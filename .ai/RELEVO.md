@@ -1,5 +1,13 @@
 # RELEVO
 
+- **28-11 ~13:20 México (claude-code) — Nexara Piloto, ola 1, tanda 14: caja negra de errores. Solo API; sin migraciones; SIN DESPLEGAR.**
+  - Hecho: `common/caja-negra/` (`acumulador-hora.ts` puro, `caja-negra.service.ts`, `caja-negra.module.ts` @Global con `GET /api/audit/caja-negra?horas=24`, CONSOLE_ADMIN). El filtro global (`AllExceptionsFilter`, 2.º argumento opcional; `APP_FILTER` en `app.module.ts` ahora inyecta `CajaNegraService`) le pasa cada rechazo salvo el 404 de escáneres. Cada 10 min baja un renglón por error distinto a `audit_logs` (`entityType CajaNegra`, `action ERR_HORA`, `source caja-negra`, sin empresa ni usuario): veces, personas distintas (solo el número), anónimos, primera/última y commit. Quien lee suma los tramos.
+  - Interruptor `piloto.caja_negra`: sin fila = `observar` (una línea en el log por tramo, NO escribe en la base); `activo` guarda; `apagado` tira. `CAJA_NEGRA=0` la apaga sin consultar. Sin `@Cron` (setInterval sin referencia), así que no va al catálogo de tareas. Tope 400 errores distintos por hora (lo demás al renglón «desbordado»).
+  - `AuditService.query/exportCsv` ya no enseñan renglones `CajaNegra` salvo que se pidan por `entityType`. La purga de retención de auditoría los borra igual que al resto.
+  - Verificado: jest caja-negra + errors + audit + `arranque-di.spec.ts` 322/322; `tsc --noEmit` de la API exit 0.
+  - Queda fuera (parte D del plan): guardar también los `POST_DENIED` del interceptor. Siguiente: tandas 10, 12–13, 16–18, 20.
+  - Paridad: Web no aplica (aún sin pantalla; llega con el Centro de control) · API hecho · Android no aplica · iOS no aplica (es interno de administración).
+
 - **28-11 ~12:15 México (claude-code) — Nexara Piloto, ola 1, tanda 15: versión visible. API, web y despliegue; sin migraciones; SIN DESPLEGAR.**
   - `deploy/update.sh` exporta `GIT_SHA` (con `-sucio` si el árbol del servidor tiene cambios) y `BUILD_TIME`; los dos Dockerfile los reciben como `ARG` al FINAL de la etapa runner (para no invalidar la caché de `npm ci` ni del build) y el compose los pasa en `build.args`.
   - API: `common/version.ts` (`versionActual`); `GET /api/health/live` agrega `version` (los 8 primeros caracteres) y `construidoAt`; `GET /api/health` agrega el indicador `version`. Web: la imagen escribe `public/version.json` (el middleware deja pasar los `.json`; hay prueba).

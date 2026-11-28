@@ -60,7 +60,9 @@ export class AuditService {
     limit?: number;
   }) {
     const where: any = {};
-    if (filters.entityType) where.entityType = filters.entityType;
+    // Los renglones de la caja negra (cuenta de errores por hora) viven en esta tabla pero no son auditoría:
+    // solo salen si se piden por su nombre (o por `GET /audit/caja-negra`).
+    where.entityType = filters.entityType ? filters.entityType : { not: 'CajaNegra' };
     if (filters.entityId) where.entityId = filters.entityId;
     if (filters.action) where.action = filters.action;
     if (filters.userId) where.userId = filters.userId;
@@ -97,7 +99,9 @@ export class AuditService {
     to?: string;
   }) {
     const where: any = {};
-    if (filters.entityType) where.entityType = filters.entityType;
+    // Los renglones de la caja negra (cuenta de errores por hora) viven en esta tabla pero no son auditoría:
+    // solo salen si se piden por su nombre (o por `GET /audit/caja-negra`).
+    where.entityType = filters.entityType ? filters.entityType : { not: 'CajaNegra' };
     if (filters.action) where.action = filters.action;
     if (filters.userId) where.userId = filters.userId;
     if (filters.companyId != null) where.companyId = filters.companyId;

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/errors/all-exception.filter';
+import { CajaNegraModule } from './common/caja-negra/caja-negra.module';
+import { CajaNegraService } from './common/caja-negra/caja-negra.service';
 import { appLogger } from './common/errors/logger';
 import { Reflector } from '@nestjs/core';
 import { CoreModule } from './common/core.module';
@@ -236,13 +238,15 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     AsistenteChatModule,
     CelebrationsModule,
     CctvDisenosModule,
+    CajaNegraModule, // @Global() — cuenta por hora de los errores
   ],
   controllers: [AppController, ExcelExportController, ExcelImportController],
   providers: [
     AppService,
     {
       provide: APP_FILTER,
-      useFactory: () => new AllExceptionsFilter(appLogger),
+      useFactory: (cajaNegra: CajaNegraService) => new AllExceptionsFilter(appLogger, cajaNegra),
+      inject: [CajaNegraService],
     },
     // Ninguna respuesta lleva passwordHash ni mfaSecret, aunque el servicio devuelva el User completo.
     {

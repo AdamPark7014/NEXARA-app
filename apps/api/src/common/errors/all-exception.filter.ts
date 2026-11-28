@@ -119,7 +119,21 @@ function detallesParaLog(
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-  constructor(private readonly logger: any) {}
+  /**
+   * `cajaNegra` es opcional: solo necesita `registrar`. Sin ella (las pruebas, un arranque parcial) el filtro
+   * se comporta exactamente igual que antes.
+   */
+  constructor(
+    private readonly logger: any,
+    private readonly cajaNegra?: { registrar(ev: {
+      metodo: string;
+      ruta: string;
+      estado: number;
+      codigo?: string | null;
+      mensaje?: unknown;
+      usuarioId?: number | null;
+    }): void } | null,
+  ) {}
 
   private isExpectedNoise404(pathname: string, method: string): boolean {
     if (method === 'POST' && pathname === '/') {
@@ -200,6 +214,23 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.warn(evento, payload);
     } else {
       this.logger.error(evento, payload);
+    }
+
+    // Caja negra: la cuenta por hora de cada error. El ruido de escáneres (404 esperados) no entra.
+    if (this.cajaNegra && !esRuido404) {
+      try {
+        const quien = Number((request as any).user?.id);
+        this.cajaNegra.registrar({
+          metodo: request.method,
+          ruta: payload.ruta,
+          estado: status,
+          codigo: code ?? errorCode,
+          mensaje: clasificado.message,
+          usuarioId: Number.isInteger(quien) && quien > 0 ? quien : null,
+        });
+      } catch {
+        // la caja negra jamás cambia una respuesta
+      }
     }
 
     // Suggest possible solutions for common errors
