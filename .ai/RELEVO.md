@@ -1,5 +1,7 @@
 # RELEVO
 
+- **28-11 ~15:22 México (claude-code) — DESPLEGADO: producción corre f281c36a3 (API y web), sin corte, sin migraciones.** Verificado: `/api/health/live` → `version f281c36a`; web y sitio 200; arranque sin errores; desde nexara-api la puerta responde `GET /resumen-diario` 200. La puerta de IA quedó publicada en d9e5cfe. Todo lo que dice «SIN DESPLEGAR» de aquí hacia abajo con fecha 28-11 ya está en producción.
+
 - **28-11 ~15:20 México (claude-code) — Reporte diario de uso de la IA dentro del servidor. Solo API; sin migraciones. (Las horas «16:00» y «16:40» de las dos entradas de abajo están mal: fueron hacia las 14:35 y 14:50.)**
   - Por qué: Adam (28-11) no quiere nada corriendo en su PC; pidió que avise por la app y la web.
   - Hecho: `ai/uso/reporte-uso-ia.service.ts` (cron `ia:reporte-uso`, 08:15 México, con fila en `tareas-catalogo.ts`). Pide a la puerta `GET <CLAUDE_BASE_URL>/resumen-diario?dia=<ayer>` con el token `pia_nexara_…` que ya usa la IA y, si hay alertas en ROJO, deja una tarjeta con push a CEO y directores (categoría `ia-uso`, una por persona y día). Interruptor `piloto.ia.reporte_uso`: sin fila = `activo`; `observar` solo deja log; `apagado` no pide nada. Nunca manda una llave que no empiece con `pia_`.
