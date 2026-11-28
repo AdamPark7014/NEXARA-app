@@ -3,6 +3,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/errors/all-exception.filter';
 import { CajaNegraModule } from './common/caja-negra/caja-negra.module';
 import { CajaNegraService } from './common/caja-negra/caja-negra.service';
+import { ReglasNuevasModule } from './common/reglas-nuevas/reglas-nuevas.service';
 import { appLogger } from './common/errors/logger';
 import { Reflector } from '@nestjs/core';
 import { CoreModule } from './common/core.module';
@@ -239,6 +240,7 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     CelebrationsModule,
     CctvDisenosModule,
     CajaNegraModule, // @Global() — cuenta por hora de los errores
+    ReglasNuevasModule, // @Global() — reglas nuevas en modo aprendizaje
   ],
   controllers: [AppController, ExcelExportController, ExcelImportController],
   providers: [
