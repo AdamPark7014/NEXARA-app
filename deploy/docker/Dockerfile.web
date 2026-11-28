@@ -68,5 +68,14 @@ COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /app/apps/web/public ./apps/web/public
 
+# Versión de la imagen. Va AL FINAL a propósito: un ARG antes de `npm ci` o del build invalidaría la caché en cada
+# commit y llenaría el disco. Es el commit con que se construyó ESTA imagen: un despliegue que no la reconstruye
+# conserva el anterior, y es lo correcto. Los pone deploy/update.sh.
+ARG GIT_SHA=desconocido
+ARG BUILD_TIME=desconocido
+ENV GIT_SHA=${GIT_SHA} BUILD_TIME=${BUILD_TIME}
+# Next sirve `public/` y el middleware deja pasar los .json: https://app.nexara.com.mx/version.json
+RUN printf '{"servicio":"web","sha":"%s","construidoAt":"%s"}\n' "$GIT_SHA" "$BUILD_TIME" > apps/web/public/version.json
+
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

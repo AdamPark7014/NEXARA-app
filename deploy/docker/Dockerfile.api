@@ -58,6 +58,13 @@ RUN --mount=type=bind,from=build,source=/app/apps/api/scripts/comprobar-dependen
 
 RUN mkdir -p /app/uploads
 
+# Versión de la imagen. Va AL FINAL a propósito: un ARG antes de `npm ci` o del build invalidaría la caché en cada
+# commit y llenaría el disco. Es el commit con que se construyó ESTA imagen: un despliegue que no la reconstruye
+# conserva el anterior, y es lo correcto. Los pone deploy/update.sh.
+ARG GIT_SHA=desconocido
+ARG BUILD_TIME=desconocido
+ENV GIT_SHA=${GIT_SHA} BUILD_TIME=${BUILD_TIME}
+
 EXPOSE 3001
 # Migrations run via deploy/update.sh --with-migrate (or nexara.sh), not at every
 # container start — otherwise every restart serves 502 until prisma finishes.

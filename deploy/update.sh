@@ -83,6 +83,15 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   NEW_REV="$(git rev-parse HEAD)"
 fi
 
+# Versión que quedará grabada en las imágenes que se construyan (ver los Dockerfile). Las variables del shell ganan
+# sobre --env-file, así que no hay que tocar deploy/.env.nexara.
+GIT_SHA="${NEW_REV:-desconocido}"
+if [[ -n "$NEW_REV" && -n "$(git status --porcelain --untracked-files=no 2>/dev/null || true)" ]]; then
+  GIT_SHA="${GIT_SHA}-sucio"
+fi
+BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+export GIT_SHA BUILD_TIME
+
 # El CI manda (07-11-2026): si el workflow CI de este commit falló, no se construye. Si sigue
 # corriendo o no hay corrida (commit [skip ci], sin red), avisa y sigue. Emergencia: --skip-ci.
 if [[ "$SKIP_CI" == false && -n "$NEW_REV" ]] && command -v python3 >/dev/null 2>&1; then

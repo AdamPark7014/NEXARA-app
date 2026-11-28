@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, MemoryHealthIndicator, DiskHealthIndicator } from '@nestjs/terminus';
 import { PrismaHealthIndicator } from './prisma.health';
 import { InfraHealthIndicator } from './infra.health';
+import { versionActual } from '../common/version';
 
 @ApiTags('system')
 @Controller('health')
@@ -37,6 +38,13 @@ export class HealthController {
           return (e as any)?.causes || { go2rtc: { status: 'down' } };
         }
       },
+      // Qué versión corre: sale igual cuando todo está bien y cuando Terminus responde 503.
+      async () => {
+        const v = versionActual();
+        return {
+          version: { status: 'up' as const, sha: v.corto, construidoAt: v.construidoAt, arranqueAt: v.arranqueAt },
+        };
+      },
     ]);
   }
 
@@ -52,6 +60,8 @@ export class HealthController {
   @Get('live')
   @ApiOperation({ summary: 'Liveness check (proceso activo)' })
   liveness() {
-    return { status: 'ok', uptime: process.uptime() };
+    // Ruta pública que miran el monitor y el relevo del despliegue (solo el código 200): del commit sale el corto.
+    const v = versionActual();
+    return { status: 'ok', uptime: process.uptime(), version: v.corto, construidoAt: v.construidoAt };
   }
 }

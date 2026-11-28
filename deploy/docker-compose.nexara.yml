@@ -43,6 +43,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/docker/Dockerfile.api
+      args:
+        GIT_SHA: ${GIT_SHA:-desconocido}
+        BUILD_TIME: ${BUILD_TIME:-desconocido}
     container_name: nexara-api
     restart: unless-stopped
     mem_limit: ${API_MEM_LIMIT:-2560m}
@@ -319,6 +322,8 @@ services:
         NEXT_PUBLIC_CONTACT_EMAIL: ${WEB_NEXT_PUBLIC_CONTACT_EMAIL}
         NEXT_PUBLIC_CITY: ${WEB_NEXT_PUBLIC_CITY}
         NEXT_PUBLIC_STATE: ${WEB_NEXT_PUBLIC_STATE}
+        GIT_SHA: ${GIT_SHA:-desconocido}
+        BUILD_TIME: ${BUILD_TIME:-desconocido}
     container_name: nexara-web
     restart: unless-stopped
     mem_limit: ${WEB_MEM_LIMIT:-1536m}
