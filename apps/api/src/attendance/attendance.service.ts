@@ -32,6 +32,7 @@ import {
 import { ACTIVITY_STATUS, statusVariants } from '../activities/activity-status.js';
 import { ejecutoresDeActividad, yaEntrego } from '../activities/recordatorios-jornada.js';
 import { limiteDeEntrega } from '../activities/semaforo-actividad.js';
+import { buscarPorCerrar } from '../activities/por-cerrar.js';
 import { NO_CUMPLIDA_VIGENTE_DESDE } from '../activities/incumplimiento.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
 import { HorarioService } from './horario/horario.service.js';
@@ -1286,57 +1287,13 @@ export class AttendanceService {
   ): Promise<{ corriendo: ActividadEnRiesgo[]; porCerrar: ActividadEnRiesgo[] }> {
     const prisma = this.prisma as any;
     if (typeof prisma?.activityWorkSession?.findMany !== 'function') return { corriendo: [], porCerrar: [] };
-    const finDelDia = workDayEnd(ahora);
-    const [relojes, abiertas] = await Promise.all([
+    // La consulta de «lo que quedaría No cumplida» vive en `activities/por-cerrar.ts`: la comparte el aviso antes del cierre.
+    const [relojes, porPersona] = await Promise.all([
       prisma.activityWorkSession.findMany({
         where: { userId, endedAt: null, ...companyWhere(tenantId) },
         select: { activity: { select: { id: true, anNumber: true, titulo: true } } },
       }),
-      prisma.activity.findMany({
-        where: {
-          ...companyWhere(tenantId),
-          deletedAt: null,
-          estatus: {
-            in: [
-              ACTIVITY_STATUS.PENDIENTE,
-              ACTIVITY_STATUS.ASIGNADA,
-              ACTIVITY_STATUS.EN_PROCESO,
-              ACTIVITY_STATUS.RECHAZADA,
-            ].flatMap((s) => statusVariants(s)),
-          },
-          OR: [
-            { responsableId: userId },
-            { assignees: { some: { userId, retiradoAt: null } } },
-          ],
-          AND: [
-            {
-              OR: [
-                { periodoFin: { lte: finDelDia } },
-                { periodoFin: null, fechaMaxima: { lte: finDelDia } },
-                { periodoFin: null, fechaEntregaEsperada: { lte: finDelDia } },
-              ],
-            },
-          ],
-        },
-        select: {
-          id: true,
-          anNumber: true,
-          titulo: true,
-          responsableId: true,
-          assignmentCharge: true,
-          fechaInicio: true,
-          fechaMaxima: true,
-          fechaEntregaEsperada: true,
-          periodoInicio: true,
-          periodoFin: true,
-          assignees: {
-            where: { retiradoAt: null },
-            select: { userId: true, rol: true, asignadoAt: true, finRealAt: true },
-          },
-          activityEvidences: { select: { userId: true, status: true } },
-        },
-        take: 50,
-      }),
+      buscarPorCerrar(prisma, { userIds: [userId], companyId: tenantId, ahora }),
     ]);
     const enRiesgo = (a: any): ActividadEnRiesgo => ({
       id: Number(a?.id ?? 0),
@@ -1348,18 +1305,7 @@ export class AttendanceService {
       const a = enRiesgo(r.activity);
       if (a.folio) corriendo.set(a.folio, a);
     }
-    const porCerrar = (abiertas as any[])
-      .filter((a) => {
-        const limite = limiteDeEntrega(a);
-        if (!limite || limite.getTime() < NO_CUMPLIDA_VIGENTE_DESDE.getTime()) return false;
-        if (limite.getTime() > finDelDia.getTime()) return false;
-        const ejecutores = ejecutoresDeActividad({
-          ...a,
-          assignees: a.assignees.map((m: any) => ({ ...m, rol: String(m.rol) })),
-        });
-        return ejecutores.includes(userId) && !yaEntrego(userId, a);
-      })
-      .map(enRiesgo);
+    const porCerrar: ActividadEnRiesgo[] = porPersona.get(userId) ?? [];
     return { corriendo: [...corriendo.values()], porCerrar };
   }
 

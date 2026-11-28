@@ -1,5 +1,12 @@
 # RELEVO
 
+- **28-11 ~15:55 México (claude-code) — Nexara Piloto, ola 1, tanda 13: aviso antes del cierre de jornada, en aprendizaje. Solo API; sin migraciones; SIN DESPLEGAR (producción sigue en f281c36a3).**
+  - Hecho: `activities/por-cerrar.ts` (`buscarPorCerrar`: la consulta de «lo que quedaría No cumplida» en un solo sitio; `attendance.service.ts` `riesgoDeSalida` ahora la llama, sus pruebas pasan sin tocarse), `activities/recordatorio-cierre.ts` (puro: ventana de 30 min antes de la salida de cada quien, texto) y `recordatorio-cierre.service.ts` (cron `actividades:recordatorio-cierre`, cada 5 min de 15 a 19 h de lunes a sábado, con fila en `tareas-catalogo.ts`; registrado en `activities.module.ts`).
+  - Regla `recordatorio_cierre`: nace en APRENDIZAJE (no manda nada; cuenta una vez por persona y día y se ve en `GET /api/reglas-nuevas/resumen`). Activa: un push por persona y día, solo a la persona, con reclamo atómico en `user_preferences` (`recordatorio_cierre` = AAAA-MM-DD). Apagada: ni una consulta.
+  - Diferencia con el plan: el horario se lee de `user.horario` (WorkSchedule); no se consulta `HorarioService.horarioDeTolerante` (plantillas y horario por día): quien tenga horario por día distinto usa el de su WorkSchedule o el de oficina. Revisarlo antes de activarla.
+  - Verificado: jest activities + attendance 1,028/1,028, `tareas-catalogo.spec.ts`, `tareas-envueltas.spec.ts`, `arranque-di.spec.ts`, tsc exit 0.
+  - Paridad: Web y apps no cambian (cuando se active, el aviso llega por push y a notificaciones como cualquier otro) · API hecho.
+
 - **28-11 ~15:35 México (claude-code) — Estudio de ERP, ola 1: lista explícita de las 58 tablas con `companyId` fuera del filtro automático. Solo API (un archivo de datos y una prueba); no cambia ningún comportamiento; sin desplegar.**
   - Hecho: `common/tenant/modelos-fuera-de-alcance.ts` (58 modelos: 5 REVISADO con su razón, 53 PENDIENTE por familia) y `modelos-fuera-de-alcance.spec.ts`, que lee `schema.prisma` y falla si una tabla nueva con `companyId` no está en `tenant-models.ts` ni en esa lista, si la lista tiene sobrantes o si los pendientes pasan de 53.
   - OJO: PENDIENTE es deuda, no visto bueno. Falta revisar consulta por consulta (INTEGRA 20 tablas, actividades y reuniones 14, personal y nómina 9, catálogos 10) y mover a `tenant-models.ts` las que se pueda, de una en una y con prueba, porque meter una tabla al filtro cambia lo que devuelven sus consultas.

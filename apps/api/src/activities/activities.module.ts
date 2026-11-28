@@ -12,6 +12,7 @@ import { TicketAlertsService } from './ticket-alerts.service.js';
 import { ActivityTimeAlertsService } from './activity-time-alerts.service.js';
 import { ActivityOverdueAlertsService } from './activity-overdue-alerts.service.js';
 import { RecordatoriosJornadaService } from './recordatorios-jornada.service.js';
+import { RecordatorioCierreService } from './recordatorio-cierre.service.js';
 import { ActivityNonComplianceService } from './activity-non-compliance.service.js';
 import { ResumenDiarioService } from './resumen-diario.service.js';
 import { ActivityLifecycleService } from './activity-lifecycle.service.js';
@@ -55,6 +56,7 @@ import {
     ActivityTimeAlertsService,
     ActivityOverdueAlertsService,
     RecordatoriosJornadaService,
+    RecordatorioCierreService,
     ActivityNonComplianceService,
     ResumenDiarioService,
     ActivityLifecycleService,

@@ -308,6 +308,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
   },
 
   // ── Pulso (vigilancia de las propias tareas) ─────────────────────────────────────────────────
+  'actividades:recordatorio-cierre': {
+    cron: '*/5 15-19 * * 1-6', zona: 'MX', grupo: 'actividades',
+    que: 'Media hora antes de la salida de cada quien, cuenta (y, cuando se active, avisa una sola vez) a quien tiene actividades sin entregar que quedarían No cumplida.',
+  },
   'ia:reporte-uso': {
     cron: '15 8 * * *', zona: 'MX', grupo: 'ia',
     que: 'Cada mañana pide a la puerta de IA el resumen de ayer y avisa a dirección si hay uso raro (bucles, llaves rechazadas, presupuesto agotado).',
