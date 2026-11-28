@@ -1,5 +1,13 @@
 # RELEVO
 
+- **28-11 ~12:15 México (claude-code) — Nexara Piloto, ola 1, tanda 15: versión visible. API, web y despliegue; sin migraciones; SIN DESPLEGAR.**
+  - `deploy/update.sh` exporta `GIT_SHA` (con `-sucio` si el árbol del servidor tiene cambios) y `BUILD_TIME`; los dos Dockerfile los reciben como `ARG` al FINAL de la etapa runner (para no invalidar la caché de `npm ci` ni del build) y el compose los pasa en `build.args`.
+  - API: `common/version.ts` (`versionActual`); `GET /api/health/live` agrega `version` (los 8 primeros caracteres) y `construidoAt`; `GET /api/health` agrega el indicador `version`. Web: la imagen escribe `public/version.json` (el middleware deja pasar los `.json`; hay prueba).
+  - Cómo leerlo: es el commit con que se construyó ESA imagen; un despliegue que no reconstruye la API conserva el anterior.
+  - Al desplegar: `update.sh` reconstruye API y web cuando cambian `deploy/docker/` o el compose; en este despliegue ya se iban a reconstruir las dos porque la ola 1 toca ambas. Revisar `df -h` antes (disco al 87 %). Comprobar después: `curl https://api.nexara.com.mx/api/health/live` trae `version` igual a `git rev-parse --short=8 HEAD` del servidor y `https://app.nexara.com.mx/version.json` trae el de la web.
+  - Verificado: jest de health, `common/version` y la guardiana de arranque (12 en verde); vitest de `middleware-version.spec.ts`; `typecheck:api` en cero; `bash -n deploy/update.sh`; `docker compose config` muestra los dos args en api y web. NO verificado: `docker buildx build --check` de los dos Dockerfile, porque Docker Desktop estaba apagado en la laptop.
+  - Paridad: API hecho · Web hecho · Android e iOS no aplican.
+
 - **28-11 ~10:30 México (claude-code) — Nexara Piloto, ola 1, tanda 11 (parte 1): «Mis actividades» pide a la base solo lo que se muestra. Solo API; sin migraciones; SIN DESPLEGAR.**
   - 92f2bfb35: `me/lo-que-se-muestra.ts` (`loQueSeMuestra`, `esCerradaParaLaCola`) filtra en la consulta lo abierto, lo cerrado hoy (día de México) y lo «No cumplida» de 7 días. Es un superconjunto de lo que `list()` filtra después; el filtrado en memoria no se tocó y la respuesta es la misma. Se agregó `orderBy asignadoAt desc` al `take 300`.
   - Comprobado en producción, solo lectura: de 816 asignaciones vigentes la pantalla enseña 19; el filtro trae 19, con 0 perdidas y 0 de más.
