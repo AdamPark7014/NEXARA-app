@@ -1,5 +1,12 @@
 # RELEVO
 
+- **28-11 ~15:10 México (claude-code) — Nexara Piloto, ola 1, tanda 10: relleno de la complejidad sugerida. Solo API; sin migraciones; SIN DESPLEGAR.**
+  - Hecho: `ai/complejidad/relleno-complejidad.service.ts` y `POST /api/ai/complejidad/relleno` (CONSOLE_ADMIN + dirección/desarrollo). Body `{ desdeId, hastaId?, limite? (1-40, 20), aplicar? }`. Llena SOLO `complejidadSugerida` donde está vacía (updateMany con `complejidadSugerida: null` y `companyId` en el where; `data` de una sola clave). Nunca toca complejidad, tiempos, fechas ni estatus.
+  - Interruptor `ia.relleno_complejidad.modo`: sin fila = `observar` (cuenta candidatas, no llama a la IA ni escribe); `activo` + `aplicar: true` escribe; `apagado` = 403. Se detiene en la primera `ia_no_disponible`. Pausa de 700 ms entre llamadas; una corrida a la vez (409). Proceso en la puerta: `complejidad-relleno`. No corre solo.
+  - Para producción (con OK de Adam, tras desplegar): rango 713 a 840 (128 actividades del 23 al 28-11, costo ≈ 0.013 USD); el plan trae la huella md5 de lo que no debe cambiar (`ver-cambio.cjs compuerta-ia 7`).
+  - Verificado: jest ai 524 (incluye 5 pruebas nuevas), `arranque-di.spec.ts`, tsc exit 0. `ai.controller.salud.spec.ts` recibió el proveedor nuevo.
+  - Paridad: Web no aplica (la ficha ya enseña «La IA sugirió…») · API hecho · Android no aplica · iOS no aplica.
+
 - **28-11 ~14:40 México (claude-code) — Nexara Piloto, ola 1, tanda 17: «Programar actividades del proyecto» por día. API y web; sin migraciones; SIN DESPLEGAR.**
   - Por qué: estaba roto desde el 20-11. Mandaba el periodo entero de la etapa y `validarUnSoloDia` respondía 422 a cualquier etapa de más de un día.
   - Hecho (API): `projects/proyecto-programacion-dias.ts` (puro: `diasDeEtapa` lun-vie, `planearDias`, `serieDeEtapa`, `cubreDia`). `proyecto-programacion.service.ts` crea UNA actividad por día de trabajo (título «… · día i de n», serie `proy-<id>-e<hito>[-s<sitio>]`, 420 min fijos, `{ sinAviso: true, tiempoFijoMin: 420 }`), omite los días ya cubiertos, sigue si un día falla (`fallidas` en la respuesta) y manda UN aviso por persona. El tope de 200 se cuenta por día y antes de crear. `sugerida` ahora mira si falta algún día.

@@ -6,6 +6,7 @@ import { AiTriageService } from './ai-triage.service';
 import { AsistenteActividadesService } from './asistente/asistente-actividades.service';
 import { ClaudeService } from './claude/claude.service';
 import { ComplejidadService } from './complejidad/complejidad.service';
+import { RellenoComplejidadService } from './complejidad/relleno-complejidad.service';
 import { EstandarService } from './estandar/estandar.service';
 import { RevisionActividadService } from './revision/revision-actividad.service';
 import { TranscriptorService } from './voz/transcriptor.service';
@@ -28,7 +29,7 @@ describe('AiController: GET /ai/salud', () => {
   beforeEach(() => {
     estado = jest.fn().mockResolvedValue(RESPUESTA);
     const sinUso = {} as never;
-    controller = new AiController(sinUso, sinUso, sinUso, sinUso, sinUso, sinUso, { estado } as unknown as SaludIaService);
+    controller = new AiController(sinUso, sinUso, sinUso, sinUso, sinUso, sinUso, { estado } as unknown as SaludIaService, sinUso);
   });
 
   const conConsoleAdmin = (email: string | null, extra: Record<string, unknown> = {}) => ({
@@ -98,6 +99,7 @@ describe('AiController: GET /ai/salud', () => {
         { provide: AsistenteActividadesService, ...sinUso },
         { provide: TranscriptorService, ...sinUso },
         { provide: ComplejidadService, ...sinUso },
+        { provide: RellenoComplejidadService, ...sinUso },
         { provide: EstandarService, ...sinUso },
         { provide: RevisionActividadService, ...sinUso },
       ],

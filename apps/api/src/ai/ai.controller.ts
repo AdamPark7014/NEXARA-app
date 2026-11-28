@@ -24,6 +24,7 @@ import { TranscriptorService } from './voz/transcriptor.service.js';
 import { extensionAudio } from './voz/transcriptor.js';
 import { ComplejidadService } from './complejidad/complejidad.service.js';
 import { SugerirComplejidadDto } from './complejidad/sugerir-complejidad.dto.js';
+import { RellenoComplejidadDto, RellenoComplejidadService } from './complejidad/relleno-complejidad.service.js';
 import { EstandarService } from './estandar/estandar.service.js';
 import { RutaEstandarDto } from './estandar/ruta.dto.js';
 import { RevisionActividadService } from './revision/revision-actividad.service.js';
@@ -45,6 +46,7 @@ export class AiController {
     private readonly estandar: EstandarService,
     private readonly revision: RevisionActividadService,
     private readonly saludIa: SaludIaService,
+    private readonly relleno: RellenoComplejidadService,
   ) {}
 
   /**
@@ -110,6 +112,17 @@ export class AiController {
   ) {
     if (!(await this.asistente.puedeUsar(user))) throw new ForbiddenException('«Asignar con IA» no está disponible para tu cuenta.');
     return this.asistente.interpretar(body.texto, user, companyId);
+  }
+
+  /**
+   * Relleno de la complejidad SUGERIDA de actividades viejas (las que se crearon con la IA caída). Solo escribe esa
+   * columna, y solo con el interruptor `ia.relleno_complejidad.modo` en `activo` y `aplicar: true`. No corre solo.
+   */
+  @Post('complejidad/relleno')
+  @RBAC({ permissions: [PERMISSIONS.CONSOLE_ADMIN] })
+  rellenarComplejidad(@Body() body: RellenoComplejidadDto, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    if (!isChainTopAuthority(user)) throw new ForbiddenException('Solo dirección y desarrollo corren el relleno.');
+    return this.relleno.correr(requireCompanyId(companyId), body);
   }
 
   /** Tiempo típico de un tipo de trabajo (mediana del reloj de las anteriores), en total y por complejidad. */
