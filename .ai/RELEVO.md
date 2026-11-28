@@ -1,5 +1,11 @@
 # RELEVO
 
+- **28-11 ~16:40 México (claude-code) — Nexara Piloto, ola 1, tanda 12 parte 2: repetidos de la comida. Solo API; sin migraciones; SIN DESPLEGAR.**
+  - Hecho: `attendance/checada-repetida.ts` (puro: `esRepetida` = misma hora capturada ±2 s, o guardado hace menos de 10 min; `mismaHoraCapturada`). Lo reutilizará la idempotencia de checadas. `attendance/lunch/lunch-breaks.service.ts` recibe `ReglasNuevasService` con `@Optional()` y, SOLO con la regla `idempotencia_comida` en `activa`: el regreso repetido devuelve el registro guardado sin escribir ni avisar, y el «salgo a comer» reenviado con la misma hora no pisa la hora ni repite el aviso a los jefes. En aprendizaje (como nace) todo se porta igual que hoy y solo cuenta.
+  - Verificado: jest attendance completo y `arranque-di.spec.ts` en verde, tsc exit 0. Prueba nueva `lunch-breaks.repetida.spec.ts` (9 casos).
+  - Faltan de la tanda 12: evidencias (#3, grande) y checadas (#4, de ahí sale la nómina: el plan pide prueba contra Postgres desechable).
+  - Paridad: Web no aplica · API hecho · Android e iOS no aplica (ya reenvían con la misma hora; lo que cambia es la respuesta del servidor cuando se active).
+
 - **28-11 ~16:00 México (claude-code) — Nexara Piloto, ola 1, tanda 12 parte 1: mecanismo «regla nueva en aprendizaje». Solo API; sin migraciones; SIN DESPLEGAR.**
   - Hecho: `common/reglas-nuevas/reglas-nuevas.ts` (puro: `REGLAS`, `modoEfectivo`, `decidirRegla`, `ventanaVencida`) y `reglas-nuevas.service.ts` (servicio, `GET /api/reglas-nuevas/resumen` CONSOLE_ADMIN y `ReglasNuevasModule` @Global, registrado en `app.module.ts`). Modos `apagada | aprendizaje | activa` en `reglas.<clave>.modo`; `reglas.todas.apagadas=true` apaga todo. Un valor ilegible nunca es `activa`. Contadores en memoria con una línea de log cada 10 min (la tabla llega en la tanda 21).
   - Todavía NADIE lo llama: es inerte. Faltan de la tanda 12 las tres idempotencias (#3 evidencias, #5 comida, #4 checadas, en ese orden y con un solo escritor) y la tanda 13 (aviso antes del cierre), que usan `decidir(clave, { companyId, chocaria })` con `@Optional()`.

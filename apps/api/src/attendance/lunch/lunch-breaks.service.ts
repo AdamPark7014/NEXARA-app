@@ -3,7 +3,7 @@ import {
   rechazoComidaSinSalida,
   rechazoComidaYaCompletada,
 } from '../mensajes-checada';
-import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import type { LunchBreak } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service.js';
@@ -15,6 +15,8 @@ import { horaAviso } from '../../notifications/notification-push-meta.js';
 import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
 import { horarioDePersona } from '../../me/kpis-equipo.js';
 import { minutoDelDia } from '../recordatorio-entrada.js';
+import { esRepetida, mismaHoraCapturada } from '../checada-repetida.js';
+import { ReglasNuevasService } from '../../common/reglas-nuevas/reglas-nuevas.service.js';
 import {
   TOLERANCIA_REGRESO_MIN,
   aMinutos,
@@ -48,7 +50,19 @@ export class LunchBreaksService {
   constructor(
     private prisma: PrismaService,
     private notificationHierarchy: NotificationHierarchyService,
+    /** Regla en aprendizaje `idempotencia_comida`. Opcional: sin ella todo se porta como siempre. */
+    @Optional() private readonly reglas?: ReglasNuevasService,
   ) {}
+
+  /** ¿La regla de repetidos actúa aquí? Sin el servicio, o si falla, no (comportamiento de siempre). */
+  private async repetidoAplica(companyId: number, chocaria: boolean): Promise<boolean> {
+    if (!this.reglas) return false;
+    try {
+      return (await this.reglas.decidir('idempotencia_comida', { companyId, chocaria })).aplicar;
+    } catch {
+      return false;
+    }
+  }
 
   /**
    * Día de comida listo para la columna `date`, que es `@db.Date`.
@@ -174,6 +188,20 @@ export class LunchBreaksService {
 
     let lunchBreak;
 
+    // Reenvío del MISMO «salgo a comer» (misma hora capturada): ya está guardado y los jefes ya fueron avisados.
+    // Con la regla activa se devuelve tal cual, sin pisar la hora ni repetir el aviso. Otra hora u otra foto es una
+    // corrección y sigue actualizando como siempre.
+    if (existingLunch && data.checkinTime) {
+      const mismo = mismaHoraCapturada(data.checkinTime, existingLunch.checkinTime);
+      if ((await this.repetidoAplica(tenantId, mismo)) && mismo) {
+        const guardado = await this.prisma.lunchBreak.findUnique({
+          where: { id: existingLunch.id },
+          include: { user: { select: { nombre: true, email: true, id: true } } },
+        });
+        if (guardado) return guardado;
+      }
+    }
+
     if (existingLunch) {
       // Actualizar registro existente
       lunchBreak = await this.prisma.lunchBreak.update({
@@ -252,6 +280,21 @@ export class LunchBreaksService {
     }
 
     if (lunch.checkoutTime) {
+      // Doble toque o reenvío de la cola: el regreso ya está. Con la regla activa se responde con lo guardado,
+      // sin escribir ni volver a avisar; en aprendizaje solo se cuenta y se rechaza como siempre.
+      const repetido = esRepetida({
+        horaCapturada: data.checkoutTime,
+        horaGuardada: lunch.checkoutTime,
+        guardadoAt: lunch.updatedAt,
+        ahora: now,
+      });
+      if ((await this.repetidoAplica(tenantId, repetido)) && repetido) {
+        const guardado = await this.prisma.lunchBreak.findUnique({
+          where: { id: lunch.id },
+          include: { user: { select: { nombre: true, email: true } } },
+        });
+        if (guardado) return guardado;
+      }
       throw new BadRequestException(rechazoComidaRegresoYaRegistrado());
     }
 
