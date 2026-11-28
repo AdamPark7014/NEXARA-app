@@ -1,5 +1,13 @@
 # RELEVO
 
+- **28-11 ~15:20 México (claude-code) — Reporte diario de uso de la IA dentro del servidor. Solo API; sin migraciones. (Las horas «16:00» y «16:40» de las dos entradas de abajo están mal: fueron hacia las 14:35 y 14:50.)**
+  - Por qué: Adam (28-11) no quiere nada corriendo en su PC; pidió que avise por la app y la web.
+  - Hecho: `ai/uso/reporte-uso-ia.service.ts` (cron `ia:reporte-uso`, 08:15 México, con fila en `tareas-catalogo.ts`). Pide a la puerta `GET <CLAUDE_BASE_URL>/resumen-diario?dia=<ayer>` con el token `pia_nexara_…` que ya usa la IA y, si hay alertas en ROJO, deja una tarjeta con push a CEO y directores (categoría `ia-uso`, una por persona y día). Interruptor `piloto.ia.reporte_uso`: sin fila = `activo`; `observar` solo deja log; `apagado` no pide nada. Nunca manda una llave que no empiece con `pia_`.
+  - Depende de PUERTA-IA-app d9e5cfe (`GET /resumen-diario`, lo lee el proyecto nexara o el administrador), que hay que PUBLICAR (`pnpm --dir C:/dev/apps/PUERTA-IA-app desplegar`). Hasta entonces la puerta responde 404 y el cron anota `puerta_no_responde` sin romper nada.
+  - DESPLIEGUE: a las 14:59 México se lanzó `/root/desplegar-cuando-libre.sh` con main en 049cd9c71 (GIT_SHA exportado). Este commit va DESPUÉS: necesita otro despliegue.
+  - Verificado: jest ai/uso (4), `tareas-catalogo.spec.ts`, `tareas-envueltas.spec.ts`, `arranque-di.spec.ts`, tsc exit 0.
+  - Paridad: Web y apps hecho por la vía de siempre (la tarjeta sale en notificaciones y por push) · API hecho.
+
 - **28-11 ~16:40 México (claude-code) — Nexara Piloto, ola 1, tanda 12 parte 2: repetidos de la comida. Solo API; sin migraciones; SIN DESPLEGAR.**
   - Hecho: `attendance/checada-repetida.ts` (puro: `esRepetida` = misma hora capturada ±2 s, o guardado hace menos de 10 min; `mismaHoraCapturada`). Lo reutilizará la idempotencia de checadas. `attendance/lunch/lunch-breaks.service.ts` recibe `ReglasNuevasService` con `@Optional()` y, SOLO con la regla `idempotencia_comida` en `activa`: el regreso repetido devuelve el registro guardado sin escribir ni avisar, y el «salgo a comer» reenviado con la misma hora no pisa la hora ni repite el aviso a los jefes. En aprendizaje (como nace) todo se porta igual que hoy y solo cuenta.
   - Verificado: jest attendance completo y `arranque-di.spec.ts` en verde, tsc exit 0. Prueba nueva `lunch-breaks.repetida.spec.ts` (9 casos).
