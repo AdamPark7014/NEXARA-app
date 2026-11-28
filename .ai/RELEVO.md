@@ -1,5 +1,10 @@
 # RELEVO
 
+- **28-11 ~15:35 México (claude-code) — Estudio de ERP, ola 1: lista explícita de las 58 tablas con `companyId` fuera del filtro automático. Solo API (un archivo de datos y una prueba); no cambia ningún comportamiento; sin desplegar.**
+  - Hecho: `common/tenant/modelos-fuera-de-alcance.ts` (58 modelos: 5 REVISADO con su razón, 53 PENDIENTE por familia) y `modelos-fuera-de-alcance.spec.ts`, que lee `schema.prisma` y falla si una tabla nueva con `companyId` no está en `tenant-models.ts` ni en esa lista, si la lista tiene sobrantes o si los pendientes pasan de 53.
+  - OJO: PENDIENTE es deuda, no visto bueno. Falta revisar consulta por consulta (INTEGRA 20 tablas, actividades y reuniones 14, personal y nómina 9, catálogos 10) y mover a `tenant-models.ts` las que se pueda, de una en una y con prueba, porque meter una tabla al filtro cambia lo que devuelven sus consultas.
+  - Siguientes piezas del estudio (C:/dev/datos/proyectos-claude/nexara/estudio-sistemas-gigantes-2026-11-28/PARTE-2.md): catálogo único de tipos de registro, bandeja de salida durable (migración: pide OK de Adam para desplegar), `$use` a `$extends`.
+
 - **28-11 ~15:22 México (claude-code) — DESPLEGADO: producción corre f281c36a3 (API y web), sin corte, sin migraciones.** Verificado: `/api/health/live` → `version f281c36a`; web y sitio 200; arranque sin errores; desde nexara-api la puerta responde `GET /resumen-diario` 200. La puerta de IA quedó publicada en d9e5cfe. Todo lo que dice «SIN DESPLEGAR» de aquí hacia abajo con fecha 28-11 ya está en producción.
 
 - **28-11 ~15:20 México (claude-code) — Reporte diario de uso de la IA dentro del servidor. Solo API; sin migraciones. (Las horas «16:00» y «16:40» de las dos entradas de abajo están mal: fueron hacia las 14:35 y 14:50.)**
