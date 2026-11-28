@@ -14,6 +14,7 @@ import {
 import { aInputFecha } from "@/lib/proyecto-plan";
 import { formatApiError } from "@/lib/erp-api";
 import { rangosSeEmpalman, reencadenar, resumenDelRango } from "@/lib/actividad-periodo";
+import { fechasLaborablesEnRango } from "@/lib/actividad-un-solo-dia";
 import { PersonaSelect } from "./personas";
 import type { SeccionProps } from "./tipos";
 import styles from "./secciones.module.css";
@@ -47,6 +48,28 @@ function filaDe(e: EtapaPropuesta): Fila {
   };
 }
 
+/** El mismo tope que el servidor (`MAX_ACTIVIDADES_POR_PROGRAMACION`). */
+export const TOPE_ACTIVIDADES = 200;
+
+/**
+ * Cuántas actividades salen de una etapa: una por día de trabajo (lunes a viernes). Si la etapa cae entera en fin
+ * de semana se cuentan sus días de calendario. Es la misma cuenta del servidor (`proyecto-programacion-dias.ts`).
+ */
+export function diasDeTrabajo(inicio: string, fin: string): number {
+  if (!inicio || !fin || fin < inicio) return 0;
+  const laborables = fechasLaborablesEnRango(inicio, fin).length;
+  if (laborables > 0) return laborables;
+  const dia = (clave: string) => Date.parse(`${clave.slice(0, 10)}T00:00:00Z`);
+  const calendario = Math.round((dia(fin) - dia(inicio)) / 86_400_000) + 1;
+  return Number.isFinite(calendario) && calendario > 0 ? calendario : 0;
+}
+
+/** Total de actividades que se van a crear con las etapas marcadas. */
+export function contarActividades(filas: Pick<Fila, "incluir" | "inicio" | "fin">[], porSitio: boolean, sitios: number | null): number {
+  const dias = filas.filter((f) => f.incluir).reduce((suma, f) => suma + diasDeTrabajo(f.inicio, f.fin), 0);
+  return dias * (porSitio && sitios ? sitios : 1);
+}
+
 /** Problemas de una fila incluida: lo que impide crear (error) o conviene revisar (aviso). */
 export function revisarFila(
   fila: Fila,
@@ -66,8 +89,9 @@ export function revisarFila(
 
 /**
  * «Programar actividades del proyecto»: de las etapas del cronograma y la ventana del
- * proyecto salen las actividades con su periodo, todas de una vez. Cada etapa empieza al
- * día siguiente de que termina la anterior; si se mueve una, las siguientes se recorren.
+ * proyecto salen las actividades, todas de una vez: una por día de trabajo de cada etapa.
+ * Cada etapa empieza al día siguiente de que termina la anterior; si se mueve una, las
+ * siguientes se recorren.
  */
 export default function ProgramarActividades({ proyecto: p, token, ocupado, personas, mutar }: SeccionProps) {
   const [abierto, setAbierto] = useState(false);
@@ -114,8 +138,7 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
   }
 
   const incluidas = filas.filter((f) => f.incluir);
-  const porEtapa = porSitio && sitios ? sitios : 1;
-  const total = incluidas.length * porEtapa;
+  const total = contarActividades(filas, porSitio, sitios);
   // La «anterior» de cada fila es la incluida previa (las excluidas no cuentan).
   const revisiones = filas.map((f, i) => {
     if (!f.incluir) return null;
@@ -134,6 +157,10 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
       setError("Revisa las etapas marcadas: hay datos incompletos.");
       return;
     }
+    if (total > TOPE_ACTIVIDADES) {
+      setError(`Serían ${total} actividades y el tope por vez es ${TOPE_ACTIVIDADES}. Desmarca etapas y prográmalas por partes.`);
+      return;
+    }
     setError(null);
     const ok = await mutar(async () => {
       const r = await programarActividades(token, p.id, {
@@ -146,7 +173,7 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
           ...(f.apoyoIds.length ? { apoyoIds: f.apoyoIds } : {}),
         })),
       });
-      setResultado({ creadas: r.creadas, omitidas: r.omitidas });
+      setResultado({ creadas: r.creadas, omitidas: r.omitidas, fallidas: r.fallidas ?? [] });
       return r.proyecto;
     }, "Actividades programadas.");
     if (ok) setAbierto(false);
@@ -158,7 +185,7 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
   return (
     <RecordSection
       title="Programar actividades del proyecto"
-      subtitle="Una actividad por etapa del cronograma, con su periodo: sale en la pizarra de quien la lleva cada día, del primero al último, sin volver a cargarla. Cada etapa empieza al día siguiente de que termina la anterior."
+      subtitle="Cada etapa se parte en una actividad por día de trabajo (lunes a viernes), con su responsable. Cada etapa empieza al día siguiente de que termina la anterior."
       end={
         !abierto ? (
           <Button variant="tonal" iconStart={<EventRepeatOutlinedIcon />} disabled={ocupado || cerrado || sinEtapas} onClick={() => void abrir()}>
@@ -175,15 +202,22 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
         ) : null}
 
         {resultado && !abierto ? (
-          <Alert tone="success" role="status">
+          <Alert tone={resultado.fallidas?.length ? "warning" : "success"} role="status">
             {resultado.creadas.length
-              ? `Se crearon ${resultado.creadas.length} actividad${resultado.creadas.length === 1 ? "" : "es"}: `
-              : "No se creó ninguna actividad nueva. "}
-            {resultado.creadas
-              .map((c) => `${c.anNumber} (${etapaDe(c.hitoId)}${c.sitio ? ` · Sucursal ${c.sitio}` : ""})`)
-              .join(", ")}
+              ? `Se crearon ${resultado.creadas.length} actividad${resultado.creadas.length === 1 ? "" : "es"} de un día${
+                  resultado.creadas.length <= 12
+                    ? `: ${resultado.creadas.map((c) => `${c.anNumber} (${etapaDe(c.hitoId)}${c.sitio ? ` · Sucursal ${c.sitio}` : ""})`).join(", ")}`
+                    : `, de ${resultado.creadas[0].anNumber} a ${resultado.creadas[resultado.creadas.length - 1].anNumber}`
+                }.`
+              : "No se creó ninguna actividad nueva."}
             {resultado.omitidas.length
-              ? ` · Omitidas por estar ya programadas: ${resultado.omitidas.map((o) => etapaDe(o.hitoId)).join(", ")}.`
+              ? ` Omitidas por estar ya programadas: ${[...new Set(resultado.omitidas.map((o) => etapaDe(o.hitoId)))].join(", ")}.`
+              : ""}
+            {resultado.fallidas?.length
+              ? ` No se pudieron crear ${resultado.fallidas.length}: ${resultado.fallidas
+                  .slice(0, 3)
+                  .map((f) => `${etapaDe(f.hitoId)} del ${f.dia} (${f.motivo})`)
+                  .join("; ")}${resultado.fallidas.length > 3 ? "…" : ""}. Vuelve a pulsar «Programar actividades» para completarlas.`
               : ""}
           </Alert>
         ) : null}
@@ -273,7 +307,12 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
                                 className={styles.selectCompacto}
                               />
                             </div>
-                            <span className={styles.meta}>{resumenDelRango({ inicio: f.inicio, fin: f.fin }) ?? ""}</span>
+                            <span className={styles.meta}>
+                              {resumenDelRango({ inicio: f.inicio, fin: f.fin }) ?? ""}
+                              {diasDeTrabajo(f.inicio, f.fin) > 0
+                                ? ` · se ${diasDeTrabajo(f.inicio, f.fin) === 1 ? "crea 1 actividad" : `crean ${diasDeTrabajo(f.inicio, f.fin)} actividades`} de un día${porSitio && sitios ? " por sitio" : ""}`
+                                : ""}
+                            </span>
                             {revision?.error && intentado ? (
                               <Alert tone="danger" role="alert" dense>
                                 {revision.error}

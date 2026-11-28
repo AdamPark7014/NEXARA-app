@@ -3,21 +3,30 @@
  *
  * Regla del dueño (18-09): el tiempo de ejecución del proyecto define los periodos de
  * sus actividades, para no cargarlas cada día cuando el trabajo dura semanas. Aquí se
- * propone una actividad por etapa del cronograma (o por etapa × sitio), cada una con su
- * periodo encadenado —la siguiente empieza cuando termina la anterior—, y al confirmar
- * se crean todas de una vez.
+ * proponen las etapas del cronograma (o etapa × sitio), cada una con su periodo
+ * encadenado —la siguiente empieza cuando termina la anterior—, y al confirmar se crean
+ * todas de una vez.
  *
- * Se crean con `ActivitiesService.create` (folio AN-xxxx, aviso de asignación, fila LEAD
- * y evidencia) y el apoyo con `ActivityTeamService.addMember` (su aviso de despacho):
- * es el mismo camino que la pizarra, no uno paralelo.
+ * Desde el 20-11 una actividad dura un solo día, así que cada etapa se parte en UNA
+ * ACTIVIDAD POR DÍA de trabajo (lunes a viernes), todas de la misma serie
+ * (`proyecto-programacion-dias.ts`). Antes se mandaba el periodo entero y cualquier etapa
+ * de más de un día respondía 422.
+ *
+ * Se crean con `ActivitiesService.create` (folio AN-xxxx, fila LEAD y evidencia) y el
+ * apoyo con `ActivityTeamService.addMember`: es el mismo camino que la pizarra, no uno
+ * paralelo. Los avisos por actividad se callan y al final sale UNO por persona.
  */
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import { ActivityTeamService } from '../activities/activity-team.service.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { esCerrada } from '../activities/actividad-tiempos.js';
+import { MINUTOS_JORNADA_NETOS } from '../activities/actividad-un-solo-dia.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { appUrls } from '../common/app-urls.js';
+import { cubreDia, diasDeEtapa, planearDias } from './proyecto-programacion-dias.js';
 import {
   claveDia,
   encadenarEtapas,
@@ -30,7 +39,7 @@ import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/t
 import { ProyectosProfesionalService } from './proyectos-profesional.service.js';
 import type { ProgramarActividadesDto } from './dto/programar-actividades.dto.js';
 
-/** Tope de actividades por llamada (etapas × sitios): más que esto es un error de captura. */
+/** Tope de actividades por llamada (días de cada etapa × sitios): más que esto se programa por tramos. */
 export const MAX_ACTIVIDADES_POR_PROGRAMACION = 200;
 
 export type ActividadProgramada = {
@@ -56,7 +65,7 @@ export type EtapaPropuesta = {
   ajustada: boolean;
   /** Actividades que ya ejecutan esta etapa (no se vuelven a crear). */
   programadas: ActividadProgramada[];
-  /** ¿Conviene incluirla? No si ya se cumplió, se canceló o ya tiene actividades. */
+  /** ¿Conviene incluirla? No si ya se cumplió, se canceló o ya tiene actividad en todos sus días. */
   sugerida: boolean;
 };
 
@@ -79,11 +88,14 @@ const ETAPA_TERMINADA = new Set(['CUMPLIDO', 'CANCELADO']);
 
 @Injectable()
 export class ProyectoProgramacionService {
+  private readonly logger = new Logger(ProyectoProgramacionService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly activities: ActivitiesService,
     private readonly team: ActivityTeamService,
     private readonly proyectos: ProyectosProfesionalService,
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   private async cargar(projectId: number, tenantId: number) {
@@ -188,16 +200,20 @@ export class ProyectoProgramacionService {
           dias: tramo?.dias ?? 1,
           ajustada: tramo?.ajustada ?? false,
           programadas: yaTiene,
-          sugerida: !ETAPA_TERMINADA.has(h.status) && yaTiene.length === 0,
+          // Falta programar si algún día de trabajo de la etapa no lo cubre ninguna actividad.
+          sugerida:
+            !ETAPA_TERMINADA.has(h.status) &&
+            (!tramo || diasDeEtapa(tramo).some((dia) => !yaTiene.some((a) => cubreDia(a, dia)))),
         };
       }),
     };
   }
 
   /**
-   * Crea las actividades de las etapas elegidas. Todo se valida antes de crear la
-   * primera, para no dejar media programación si algo venía mal. Lo que ya existe para
-   * la misma etapa (y sitio) se omite: pulsar dos veces no duplica.
+   * Crea las actividades de las etapas elegidas, una por día de trabajo. Todo se valida
+   * antes de crear la primera. Lo que ya existe para la misma etapa, sitio y día se omite:
+   * pulsar dos veces no duplica, y si un día falla los demás siguen y basta volver a
+   * pulsar para completar lo que faltó.
    */
   async programar(
     projectId: number,
@@ -268,9 +284,11 @@ export class ProyectoProgramacionService {
       dto.porSitio && (p.siteCount ?? 0) > 0
         ? Array.from({ length: p.siteCount as number }, (_, i) => i + 1)
         : [null];
-    if (planes.length * sitios.length > MAX_ACTIVIDADES_POR_PROGRAMACION) {
+    const diasPorEtapa = planes.reduce((suma, plan) => suma + diasDeEtapa(plan.periodo).length, 0);
+    const totalReal = diasPorEtapa * sitios.length;
+    if (totalReal > MAX_ACTIVIDADES_POR_PROGRAMACION) {
       throw new BadRequestException(
-        `Serían ${planes.length * sitios.length} actividades; el tope por programación es ${MAX_ACTIVIDADES_POR_PROGRAMACION}`,
+        `Serían ${totalReal} actividades (${diasPorEtapa} días × ${sitios.length} ${sitios.length === 1 ? 'sitio' : 'sitios'} en ${planes.length} ${planes.length === 1 ? 'etapa' : 'etapas'}); el tope por programación es ${MAX_ACTIVIDADES_POR_PROGRAMACION}. Programa por tramos.`,
       );
     }
 
@@ -278,69 +296,142 @@ export class ProyectoProgramacionService {
     const yaProgramadas = this.programadasPorEtapa(p.activities, ahora);
     const creadas: Array<ActividadProgramada & { hitoId: number }> = [];
     const omitidas: Array<{ hitoId: number; sitio: string | null; motivo: string; activityId: number }> = [];
+    const fallidas: Array<{ hitoId: number; sitio: string | null; dia: string; motivo: string }> = [];
+    /** Cuántas actividades nuevas le tocan a cada persona (para un solo aviso). */
+    const porPersona = new Map<number, { n: number; primera: number }>();
+    const anotar = (userId: number, activityId: number) => {
+      const actual = porPersona.get(userId);
+      if (actual) actual.n += 1;
+      else porPersona.set(userId, { n: 1, primera: activityId });
+    };
 
     for (const plan of planes) {
       for (const sitio of sitios) {
         const sitioTexto = sitio == null ? null : String(sitio);
-        const existente = (yaProgramadas.get(plan.hito.id) ?? []).find(
+        const existentes = (yaProgramadas.get(plan.hito.id) ?? []).filter(
           (a) => sitioTexto == null || a.sitio === sitioTexto,
         );
-        if (existente) {
+        const tituloBase =
+          plan.titulo ?? `${p.title} — ${plan.hito.name}${sitio == null ? '' : ` · Sucursal ${sitio}`}`;
+        const dias = planearDias({
+          periodo: plan.periodo,
+          titulo: tituloBase,
+          proyectoId: p.id,
+          hitoId: plan.hito.id,
+          sitio,
+        });
+        const pendientes = dias.filter((dia) => !existentes.some((a) => cubreDia(a, dia.fecha)));
+        if (pendientes.length < dias.length && existentes.length > 0) {
+          const cubiertos = dias.length - pendientes.length;
           omitidas.push({
             hitoId: plan.hito.id,
             sitio: sitioTexto,
-            motivo: `Ya tiene la actividad ${existente.anNumber}`,
-            activityId: existente.id,
+            motivo:
+              pendientes.length === 0 && existentes.length === 1
+                ? `Ya tiene la actividad ${existentes[0].anNumber}`
+                : `Ya tenía ${cubiertos} de ${dias.length} días`,
+            activityId: existentes[0].id,
           });
-          continue;
         }
 
-        const titulo = (
-          plan.titulo ??
-          `${p.title} — ${plan.hito.name}${sitio == null ? '' : ` · Sucursal ${sitio}`}`
-        ).slice(0, 200);
-        const creada = await this.activities.create(
-          {
-            titulo,
-            descripcion: plan.hito.description || p.scopeSummary || p.description || undefined,
-            indicaciones: plan.indicaciones ?? undefined,
-            projectId: p.id,
-            clientId: p.clientId,
-            activityType: 'CLIENT',
-            ticketType: 'INSTALACION',
-            workType: 'ISSUE',
-            coreKind: 'proyecto',
-            assignmentCharge: 'ejecucion',
-            prioridad: 'MEDIA',
-            creadoPorId: actor.id,
-            responsableId: plan.responsableId,
-            periodoInicio: plan.periodo.inicio,
-            periodoFin: plan.periodo.fin,
-            projectMilestoneId: plan.hito.id,
-            ...(sitio == null ? {} : { branchName: `Sucursal ${sitio}`, branchNumber: String(sitio) }),
-          } as CreateActivityDto,
-          p.companyId,
-        );
-        for (const userId of plan.apoyoIds) {
-          await this.team.addMember(creada.id, { userId, rol: 'TECNICO' }, p.companyId, actor.id);
+        for (const dia of pendientes) {
+          try {
+            const creada = await this.activities.create(
+              {
+                titulo: dia.titulo,
+                descripcion: plan.hito.description || p.scopeSummary || p.description || undefined,
+                indicaciones: plan.indicaciones ?? undefined,
+                projectId: p.id,
+                clientId: p.clientId,
+                activityType: 'CLIENT',
+                ticketType: 'INSTALACION',
+                workType: 'ISSUE',
+                coreKind: 'proyecto',
+                assignmentCharge: 'ejecucion',
+                prioridad: 'MEDIA',
+                creadoPorId: actor.id,
+                responsableId: plan.responsableId,
+                // Un solo día: es lo que exige `validarUnSoloDia`.
+                periodoInicio: dia.fecha,
+                periodoFin: dia.fecha,
+                // La jornada completa, ya con su estándar: no se le pregunta a la IA por cada día.
+                tiempoEstimadoMin: MINUTOS_JORNADA_NETOS,
+                tiempoEstandarMin: MINUTOS_JORNADA_NETOS,
+                estandarDesglose: [{ concepto: 'Jornada del proyecto', minutos: MINUTOS_JORNADA_NETOS }],
+                ...(dia.serieClave ? { serieClave: dia.serieClave, serieDia: dia.dia, serieTotal: dia.total } : {}),
+                projectMilestoneId: plan.hito.id,
+                ...(sitio == null ? {} : { branchName: `Sucursal ${sitio}`, branchNumber: String(sitio) }),
+              } as unknown as CreateActivityDto,
+              p.companyId,
+              { sinAviso: true, tiempoFijoMin: MINUTOS_JORNADA_NETOS },
+            );
+            anotar(plan.responsableId, creada.id);
+            for (const userId of plan.apoyoIds) {
+              await this.team.addMember(creada.id, { userId, rol: 'TECNICO' }, p.companyId, actor.id, {
+                sinAviso: true,
+              });
+              anotar(userId, creada.id);
+            }
+            creadas.push({
+              hitoId: plan.hito.id,
+              id: creada.id,
+              anNumber: creada.anNumber,
+              titulo: creada.titulo,
+              estatus: creada.estatus,
+              sitio: sitioTexto,
+              responsableId: creada.responsableId,
+              periodo: periodoDto(creada, ahora),
+            });
+          } catch (e) {
+            // Un día que falla no tira los demás: se reporta y se puede reintentar (lo ya creado se omite).
+            const motivo = e instanceof BadRequestException || (e as { status?: number })?.status
+              ? String((e as Error).message).slice(0, 200)
+              : 'No se pudo crear';
+            if (motivo === 'No se pudo crear') this.logger.warn(`Programar proyecto ${p.id}: ${(e as Error)?.name ?? 'error'}`);
+            fallidas.push({ hitoId: plan.hito.id, sitio: sitioTexto, dia: dia.fecha, motivo });
+          }
         }
-        creadas.push({
-          hitoId: plan.hito.id,
-          id: creada.id,
-          anNumber: creada.anNumber,
-          titulo: creada.titulo,
-          estatus: creada.estatus,
-          sitio: sitioTexto,
-          responsableId: creada.responsableId,
-          periodo: periodoDto(creada, ahora),
-        });
       }
     }
+
+    await this.avisar(p.title, porPersona, actor, p.companyId);
 
     return {
       creadas,
       omitidas,
+      fallidas,
       proyecto: await this.proyectos.detalle(projectId, tenantId),
     };
+  }
+
+  /** Un solo aviso por persona, no uno por día. Quien programa no se avisa a sí mismo. */
+  private async avisar(
+    proyecto: string,
+    porPersona: Map<number, { n: number; primera: number }>,
+    actor: Actor,
+    companyId: number,
+  ) {
+    if (!this.notifications) return;
+    for (const [userId, { n, primera }] of porPersona) {
+      if (userId === actor.id) continue;
+      await this.notifications
+        .createNotification({
+          userId,
+          type: 'ACTIVITY_ASSIGNED',
+          category: 'activities',
+          title:
+            n === 1
+              ? `Te programaron una actividad del proyecto «${proyecto}»`
+              : `Te programaron ${n} actividades del proyecto «${proyecto}»`,
+          message: 'Cada una es de un día. Ábrelas en Mis actividades para ver cuándo te toca cada una.',
+          entityType: 'Activity',
+          relatedEntityId: primera,
+          relatedUrl: n === 1 ? appUrls.erpActividad(primera) : appUrls.erpMisActividades(),
+          triggerUserId: actor.id,
+          companyId,
+          dedupeSeconds: 0,
+        } as never)
+        .catch((e) => this.logger.warn(`Aviso de programación: ${(e as Error)?.name ?? 'error'}`));
+    }
   }
 }

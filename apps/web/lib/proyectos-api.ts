@@ -344,6 +344,8 @@ export type EtapaAProgramar = {
 export type ResultadoProgramacion = {
   creadas: Array<ActividadProgramada & { hitoId: number }>;
   omitidas: Array<{ hitoId: number; sitio: string | null; motivo: string; activityId: number }>;
+  /** Días que no se pudieron crear (los demás sí): volver a pulsar crea solo estos. */
+  fallidas?: Array<{ hitoId: number; sitio: string | null; dia: string; motivo: string }>;
   proyecto: ProyectoDetalle;
 };
 

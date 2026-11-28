@@ -312,7 +312,8 @@ describe("detalle del proyecto", () => {
     const etapas = await screen.findByRole("list", { name: "Etapas a programar" });
 
     // La etapa sin responsable no se puede crear hasta elegir a alguien.
-    await user.click(within(etapas.parentElement as HTMLElement).getByRole("button", { name: "Crear 2 actividades" }));
+    // Una actividad por día de trabajo: 8 del levantamiento y 14 de la instalación.
+    await user.click(within(etapas.parentElement as HTMLElement).getByRole("button", { name: "Crear 22 actividades" }));
     expect(await screen.findByText("Elige quién la lleva.")).toBeInTheDocument();
     expect(llamadas.some((l) => l.method === "POST")).toBe(false);
 
@@ -324,7 +325,7 @@ describe("detalle del proyecto", () => {
     expect(screen.getByLabelText("Al", { selector: "#prog-12-al" })).toHaveValue("2026-10-02");
 
     await user.selectOptions(screen.getByLabelText("La lleva", { selector: "#prog-12-resp" }), "1");
-    await user.click(screen.getByRole("button", { name: "Crear 2 actividades" }));
+    await user.click(screen.getByRole("button", { name: "Crear 24 actividades" }));
 
     await waitFor(() => expect(llamadas.find((l) => l.method === "POST")).toBeTruthy());
     expect(llamadas.find((l) => l.method === "POST")?.body).toEqual({
@@ -334,6 +335,6 @@ describe("detalle del proyecto", () => {
         { hitoId: 12, inicio: "2026-09-13", fin: "2026-10-02", responsableId: 1 },
       ],
     });
-    expect(await screen.findByText(/Se crearon 2 actividades: AN-0090/)).toBeInTheDocument();
+    expect(await screen.findByText(/Se crearon 2 actividades de un día: AN-0090/)).toBeInTheDocument();
   });
 });

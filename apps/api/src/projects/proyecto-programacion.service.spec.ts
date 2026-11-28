@@ -55,13 +55,15 @@ function build(p = proyecto(), activos = [3, 4, 5, 6]) {
     assertAlcanzaA: jest.fn().mockResolvedValue(undefined),
     detalle: jest.fn().mockResolvedValue({ id: 7 }),
   };
+  const notifications = { createNotification: jest.fn().mockResolvedValue({}) };
   const service = new ProyectoProgramacionService(
     prisma as never,
     activities as never,
     team as never,
     proyectos as never,
+    notifications as never,
   );
-  return { service, prisma, activities, team, proyectos };
+  return { service, prisma, activities, team, proyectos, notifications };
 }
 
 describe('propuesta de programación', () => {
@@ -117,8 +119,8 @@ describe('propuesta de programación', () => {
 });
 
 describe('programar actividades', () => {
-  it('crea una por etapa con su periodo, reusando la creación normal, y suma el apoyo', async () => {
-    const { service, activities, team, proyectos } = build();
+  it('crea una por día de trabajo de cada etapa, reusando la creación normal, y suma el apoyo', async () => {
+    const { service, activities, team, proyectos, notifications } = build();
     const r = await service.programar(
       7,
       {
@@ -130,43 +132,108 @@ describe('programar actividades', () => {
       { id: 3 },
       1,
     );
-    expect(activities.create).toHaveBeenCalledTimes(2);
+    // Lunes a viernes: 5 días de la primera etapa y 15 de la segunda (del sábado 26-09 al viernes 16-10).
+    expect(activities.create).toHaveBeenCalledTimes(20);
     expect(activities.create.mock.calls[0][0]).toMatchObject({
-      titulo: 'CCTV Plaza Norte — Levantamiento',
+      titulo: 'CCTV Plaza Norte — Levantamiento · día 1 de 5',
       projectId: 7,
       clientId: 11,
       coreKind: 'proyecto',
       creadoPorId: 3,
       responsableId: 4,
       periodoInicio: '2026-09-21',
-      periodoFin: '2026-09-25',
+      periodoFin: '2026-09-21',
+      serieClave: 'proy-7-e101',
+      serieDia: 1,
+      serieTotal: 5,
+      tiempoEstimadoMin: 420,
       projectMilestoneId: 101,
     });
     expect(activities.create.mock.calls[0][1]).toBe(1);
-    // El responsable no se suma dos veces como apoyo, ni el apoyo repetido.
-    expect(team.addMember).toHaveBeenCalledTimes(1);
-    expect(team.addMember).toHaveBeenCalledWith(42, { userId: 6, rol: 'TECNICO' }, 1, 3);
-    expect(proyectos.assertAlcanzaA).toHaveBeenCalledWith({ id: 3 }, [4, 5, 6]);
-    expect(r.creadas.map((c) => [c.hitoId, c.periodo?.dias])).toEqual([
-      [101, 5],
-      [102, 21],
+    // Sin aviso por actividad y con el tiempo fijo: ni 20 notificaciones ni 20 llamadas a la IA.
+    expect(activities.create.mock.calls[0][2]).toEqual({ sinAviso: true, tiempoFijoMin: 420 });
+    // Cada actividad es de un solo día.
+    expect(activities.create.mock.calls.every((c) => c[0].periodoInicio === c[0].periodoFin)).toBe(true);
+    expect(activities.create.mock.calls.slice(5).map((c) => c[0].periodoInicio)).toEqual([
+      '2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02',
+      '2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09',
+      '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16',
     ]);
+    // El responsable no se suma dos veces como apoyo, ni el apoyo repetido: una vez por día de su etapa.
+    expect(team.addMember).toHaveBeenCalledTimes(15);
+    expect(team.addMember).toHaveBeenCalledWith(46, { userId: 6, rol: 'TECNICO' }, 1, 3, { sinAviso: true });
+    expect(proyectos.assertAlcanzaA).toHaveBeenCalledWith({ id: 3 }, [4, 5, 6]);
+    expect(r.creadas.map((c) => c.hitoId)).toEqual([...Array(5).fill(101), ...Array(15).fill(102)]);
+    expect(r.creadas.every((c) => c.periodo?.dias === 1)).toBe(true);
     expect(r.omitidas).toEqual([]);
+    expect(r.fallidas).toEqual([]);
+    // Un solo aviso por persona, con su cuenta.
+    expect(notifications.createNotification.mock.calls.map((c) => [c[0].userId, c[0].title])).toEqual([
+      [4, 'Te programaron 5 actividades del proyecto «CCTV Plaza Norte»'],
+      [5, 'Te programaron 15 actividades del proyecto «CCTV Plaza Norte»'],
+      [6, 'Te programaron 15 actividades del proyecto «CCTV Plaza Norte»'],
+    ]);
   });
 
-  it('por sitio: una por etapa × sucursal', async () => {
+  it('una etapa de un día no lleva serie ni sufijo, y quien programa no se avisa a sí mismo', async () => {
+    const { service, activities, notifications } = build();
+    await service.programar(7, { etapas: [{ hitoId: 103, inicio: '2026-10-30', fin: '2026-10-30', responsableId: 3 }] }, { id: 3 }, 1);
+    expect(activities.create).toHaveBeenCalledTimes(1);
+    expect(activities.create.mock.calls[0][0].titulo).toBe('CCTV Plaza Norte — Entrega');
+    expect(activities.create.mock.calls[0][0].serieClave).toBeUndefined();
+    expect(notifications.createNotification).not.toHaveBeenCalled();
+  });
+
+  it('si un día falla, los demás se crean y el reintento completa solo lo que faltó', async () => {
+    const primera = build();
+    primera.activities.create.mockImplementationOnce(() => Promise.reject(new BadRequestException('El técnico ya tiene el día lleno')));
+    const etapas = [{ hitoId: 101, inicio: '2026-09-21', fin: '2026-09-25', responsableId: 4 }];
+    const r = await primera.service.programar(7, { etapas }, { id: 3 }, 1);
+    expect(r.creadas).toHaveLength(4);
+    expect(r.fallidas).toEqual([{ hitoId: 101, sitio: null, dia: '2026-09-21', motivo: 'El técnico ya tiene el día lleno' }]);
+
+    // Segunda vuelta: ya existen los cuatro días que sí se crearon.
+    const yaHechas = primera.activities.create.mock.calls.slice(1).map((c, i) => ({
+      id: 50 + i, anNumber: `AN-005${i}`, titulo: c[0].titulo, estatus: 'Pendiente', branchNumber: null, responsableId: 4,
+      projectMilestoneId: 101, periodoInicio: d(c[0].periodoInicio as string), periodoFin: d(c[0].periodoFin as string),
+    }));
+    const segunda = build(proyecto({ activities: yaHechas }));
+    const r2 = await segunda.service.programar(7, { etapas }, { id: 3 }, 1);
+    expect(segunda.activities.create).toHaveBeenCalledTimes(1);
+    expect(segunda.activities.create.mock.calls[0][0]).toMatchObject({ periodoInicio: '2026-09-21', serieDia: 1, serieTotal: 5 });
+    expect(r2.omitidas).toEqual([{ hitoId: 101, sitio: null, motivo: 'Ya tenía 4 de 5 días', activityId: 50 }]);
+
+    // Un error que no es de validación no enseña su texto.
+    const rota = build();
+    rota.activities.create.mockImplementationOnce(() => Promise.reject(new Error('connection refused 10.0.0.5')));
+    const r3 = await rota.service.programar(7, { etapas }, { id: 3 }, 1);
+    expect(r3.fallidas[0].motivo).toBe('No se pudo crear');
+  });
+
+  it('el tope de 200 se cuenta por día y antes de crear nada', async () => {
+    const { service, activities } = build(proyecto({ siteCount: 20 }));
+    await expect(
+      service.programar(7, { porSitio: true, etapas: [{ hitoId: 102, inicio: '2026-09-26', fin: '2026-10-16', responsableId: 5 }] }, { id: 3 }, 1),
+    ).rejects.toThrow('Serían 300 actividades (15 días × 20 sitios en 1 etapa); el tope por programación es 200. Programa por tramos.');
+    expect(activities.create).not.toHaveBeenCalled();
+  });
+
+  it('por sitio: una por día × sucursal', async () => {
     const { service, activities } = build(proyecto({ siteCount: 3 }));
     const r = await service.programar(
       7,
-      { porSitio: true, etapas: [{ hitoId: 102, inicio: '2026-09-26', fin: '2026-10-16', responsableId: 5 }] },
+      { porSitio: true, etapas: [{ hitoId: 102, inicio: '2026-10-15', fin: '2026-10-16', responsableId: 5 }] },
       { id: 3 },
       1,
     );
-    expect(r.creadas).toHaveLength(3);
-    expect(activities.create.mock.calls.map((c) => [c[0].branchNumber, c[0].titulo])).toEqual([
-      ['1', 'CCTV Plaza Norte — Instalación · Sucursal 1'],
-      ['2', 'CCTV Plaza Norte — Instalación · Sucursal 2'],
-      ['3', 'CCTV Plaza Norte — Instalación · Sucursal 3'],
+    expect(r.creadas).toHaveLength(6);
+    expect(activities.create.mock.calls.map((c) => [c[0].branchNumber, c[0].titulo, c[0].serieClave])).toEqual([
+      ['1', 'CCTV Plaza Norte — Instalación · Sucursal 1 · día 1 de 2', 'proy-7-e102-s1'],
+      ['1', 'CCTV Plaza Norte — Instalación · Sucursal 1 · día 2 de 2', 'proy-7-e102-s1'],
+      ['2', 'CCTV Plaza Norte — Instalación · Sucursal 2 · día 1 de 2', 'proy-7-e102-s2'],
+      ['2', 'CCTV Plaza Norte — Instalación · Sucursal 2 · día 2 de 2', 'proy-7-e102-s2'],
+      ['3', 'CCTV Plaza Norte — Instalación · Sucursal 3 · día 1 de 2', 'proy-7-e102-s3'],
+      ['3', 'CCTV Plaza Norte — Instalación · Sucursal 3 · día 2 de 2', 'proy-7-e102-s3'],
     ]);
   });
 

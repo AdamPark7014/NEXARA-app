@@ -1,5 +1,12 @@
 # RELEVO
 
+- **28-11 ~14:40 México (claude-code) — Nexara Piloto, ola 1, tanda 17: «Programar actividades del proyecto» por día. API y web; sin migraciones; SIN DESPLEGAR.**
+  - Por qué: estaba roto desde el 20-11. Mandaba el periodo entero de la etapa y `validarUnSoloDia` respondía 422 a cualquier etapa de más de un día.
+  - Hecho (API): `projects/proyecto-programacion-dias.ts` (puro: `diasDeEtapa` lun-vie, `planearDias`, `serieDeEtapa`, `cubreDia`). `proyecto-programacion.service.ts` crea UNA actividad por día de trabajo (título «… · día i de n», serie `proy-<id>-e<hito>[-s<sitio>]`, 420 min fijos, `{ sinAviso: true, tiempoFijoMin: 420 }`), omite los días ya cubiertos, sigue si un día falla (`fallidas` en la respuesta) y manda UN aviso por persona. El tope de 200 se cuenta por día y antes de crear. `sugerida` ahora mira si falta algún día.
+  - Hecho (web): `ProgramarActividades.tsx` cuenta por día (`diasDeTrabajo`, `contarActividades`, `TOPE_ACTIVIDADES`), cambia el subtítulo y el botón, y enseña las fallidas. `lib/proyectos-api.ts`: `fallidas?`.
+  - Verificado: jest projects 128/128 (incluye que lo enviado pasa `completarTiempos` + `validarUnSoloDia`), `arranque-di.spec.ts`, tsc API y web exit 0, vitest proyectos 34/34. NO se probó contra Postgres real (el plan lo pedía): antes de usarlo en producción conviene programar un proyecto de la empresa Demo.
+  - Paridad: Web hecho · API hecho · Android no aplica · iOS no aplica (las apps no tienen esta pantalla; las actividades creadas les llegan como cualquier otra).
+
 - **28-11 ~13:55 México (claude-code) — Nexara Piloto, ola 1, tanda 16: salud para el monitor. API y compose; sin migraciones; SIN DESPLEGAR.**
   - Hecho: `GET /api/health/integraciones` y `/api/health/integraciones/:id` (tareas, ct, integra-sync, integra-push, ia, disco, respaldo, cola). Archivos nuevos en `apps/api/src/health/`: `llave-salud.guard.ts`, `salud-integraciones.ts` (evaluadores puros y umbrales), `salud-integraciones.service.ts` (consultas con tope de 3 s y memoria de 30 s), `estado.controller.ts`. `health.module.ts` los registra; el compose pasa `HEALTH_READ_TOKEN`.
   - Llave: sin `HEALTH_READ_TOKEN` (o con menos de 32 caracteres) las rutas dan 404; llave en `X-Health-Token` o Bearer, comparación en tiempo constante. La genera y la pone quien despliegue (`openssl rand -hex 32` en `deploy/.env.nexara`); yo no abrí secretos.
