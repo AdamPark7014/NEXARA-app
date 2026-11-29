@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, ForbiddenException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
 
 /** Columnas JSON del tiempo estándar: Prisma no acepta `null` en ellas, pide `DbNull` para vaciarlas. */
 const CAMPOS_JSON_ESTANDAR = ['unidades', 'destino', 'estandarDesglose'] as const;
@@ -74,6 +75,7 @@ export class ActivitiesService {
     @Optional() private readonly tiempos?: TiemposActividadService,
     @Optional() private readonly chat?: ChatService,
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
 
   // Dummy implementation to avoid controller errors
@@ -1560,6 +1562,15 @@ export class ActivitiesService {
       },
     });
 
+    // Expediente: qué campos seguidos cambiaron, con su antes y su después. Es un testigo: no espera ni falla.
+    void this.expediente?.registrar({
+      tipo: 'Activity',
+      registroId: id,
+      companyId: prev.companyId,
+      autorId: actor?.id ?? null,
+      antes: prev as Record<string, unknown>,
+      despues: updatedActivity as unknown as Record<string, unknown>,
+    });
     return updatedActivity;
   }
 
