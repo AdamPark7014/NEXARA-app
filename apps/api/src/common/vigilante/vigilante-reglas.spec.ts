@@ -18,7 +18,7 @@ describe('reglas del vigilante · catálogo', () => {
     const ids = REGLAS_VIGILANTE.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const r of REGLAS_VIGILANTE) {
-      expect(r.id).toMatch(/^R\d{1,2}$/);
+      expect(r.id).toMatch(/^R\d{1,2}[a-c]?$/);
       expect(r.debe.length).toBeGreaterThan(15);
       expect(`${r.id}: ${esConsultaSegura(r.sql)}`).toBe(`${r.id}: true`);
       expect(`${r.id}: ${/\bid\b/.test(r.sql)}`).toBe(`${r.id}: true`);

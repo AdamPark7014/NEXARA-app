@@ -6,8 +6,8 @@
  * (solo 6 de las 39 reglas admiten arreglo automático seguro, y cada una con su visto bueno).
  *
  * Los números (R3, R5…) son los del catálogo aprobado el 28-11-2026 (`revision-1-verificacion.md`). Aquí están las
- * primeras once, las que se pudieron comprobar contra producción en solo lectura ese día; las demás entran igual:
- * una fila más, con su consulta probada antes.
+ * primeras once, las que se pudieron comprobar contra producción en solo lectura ese día. El resto del catálogo está
+ * en `reglas-vigilante-2.ts`. Una regla nueva entra igual: una fila más, con su consulta probada antes.
  *
  * REGLAS PARA ESCRIBIR UNA CONSULTA
  *   - Solo `SELECT`, texto fijo (sin datos de nadie pegados), una columna `id`, con `LIMIT` (lo pone el servicio).
@@ -15,11 +15,12 @@
  *   - Nombres de tabla y columna tal cual en Postgres (`"Activity"`, `cotizaciones`).
  */
 import type { ClaveTipo } from '../registros/tipos-registro.js';
+import { REGLAS_VIGILANTE_2 } from './reglas-vigilante-2.js';
 
 export type ReglaVigilante = {
-  /** Número del catálogo (`R3`). */
+  /** Número del catálogo (`R3`); con letra cuando una regla se parte en varias consultas (`R26a`). */
   id: string;
-  area: 'actividades' | 'asistencia' | 'ventas' | 'personal';
+  area: 'actividades' | 'asistencia' | 'ventas' | 'personal' | 'almacen' | 'dinero' | 'vehiculos';
   /** Lo que debe ser cierto, en una línea y en español sencillo. */
   debe: string;
   /** A qué tipo de registro apuntan los `id` que devuelve (para abrirlos). */
@@ -34,7 +35,8 @@ export type ReglaVigilante = {
 
 const ABIERTAS = `('Pendiente','Asignada','En Proceso','Rechazada')`;
 
-export const REGLAS_VIGILANTE: readonly ReglaVigilante[] = [
+/** La primera tanda. La lista completa que corre el vigilante es `REGLAS_VIGILANTE` (al final del archivo). */
+const REGLAS_VIGILANTE_1: readonly ReglaVigilante[] = [
   {
     id: 'R3', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: true,
     debe: 'Toda actividad Finalizada tiene su fecha de finalización.',
@@ -93,6 +95,8 @@ export const REGLAS_VIGILANTE: readonly ReglaVigilante[] = [
     sql: `SELECT id FROM "User" WHERE "managerId" = id`,
   },
 ];
+
+export const REGLAS_VIGILANTE: readonly ReglaVigilante[] = [...REGLAS_VIGILANTE_1, ...REGLAS_VIGILANTE_2];
 
 /** Lo único que puede traer una consulta del vigilante. Se comprueba en una prueba y antes de correrla. */
 export function esConsultaSegura(sql: string): boolean {
