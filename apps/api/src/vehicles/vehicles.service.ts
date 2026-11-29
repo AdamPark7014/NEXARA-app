@@ -248,18 +248,23 @@ export class VehiclesService {
     });
   }
 
-  async updateAsset(id: number, data: any, companyId?: number | null) {
+  /** `actorId`: quién hizo el cambio (queda en el expediente). Sin él, el cambio se guarda pero sin autor. */
+  async updateAsset(id: number, data: any, companyId?: number | null, actorId?: number | null) {
     const antes = await this.getAsset(id, companyId);
     const { companyId: _ignored, ...rest } = data ?? {};
     const despues = await this.prisma['vehicleAsset'].update({ where: { id }, data: rest });
     // Expediente: a quién se le asignó, si se dio de baja, si cambió de placas. No espera ni falla.
-    void this.expediente?.registrar({
-      tipo: 'VehicleAsset',
-      registroId: id,
-      companyId: (despues as { companyId?: number | null }).companyId ?? companyId ?? null,
-      antes: antes as unknown as Record<string, unknown>,
-      despues: despues as unknown as Record<string, unknown>,
-    });
+    // Si la unidad desapareció entre la lectura y el guardado, el update devuelve null: no hay nada que registrar.
+    if (despues) {
+      void this.expediente?.registrar({
+        tipo: 'VehicleAsset',
+        registroId: id,
+        companyId: (despues as { companyId?: number | null } | null)?.companyId ?? companyId ?? null,
+        autorId: actorId ?? null,
+        antes: antes as unknown as Record<string, unknown>,
+        despues: despues as unknown as Record<string, unknown>,
+      });
+    }
     return despues;
   }
 

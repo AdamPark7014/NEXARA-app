@@ -327,6 +327,8 @@ export type PropuestaProgramacion = {
     fin: string | null;
     siteCount: number | null;
     responsableId: number | null;
+    /** Hoy según el servidor (día de México): los días anteriores no se programan. */
+    hoy?: string;
   };
   etapas: EtapaPropuesta[];
 };
@@ -343,9 +345,12 @@ export type EtapaAProgramar = {
 
 export type ResultadoProgramacion = {
   creadas: Array<ActividadProgramada & { hitoId: number }>;
-  omitidas: Array<{ hitoId: number; sitio: string | null; motivo: string; activityId: number }>;
-  /** Días que no se pudieron crear (los demás sí): volver a pulsar crea solo estos. */
+  /** Lo que no se creó: lo que ya existía, o los días que ya pasaron (`activityId` es null en ese caso). */
+  omitidas: Array<{ hitoId: number; sitio: string | null; motivo: string; activityId: number | null }>;
+  /** Días que no se pudieron crear (los demás sí): al repetir con las mismas fechas se crean solo estos. */
   fallidas?: Array<{ hitoId: number; sitio: string | null; dia: string; motivo: string }>;
+  /** La actividad SÍ se creó (va en `creadas`), pero no se pudo sumar a esa persona de apoyo. */
+  apoyosFallidos?: Array<{ activityId: number; userId: number; motivo: string }>;
   proyecto: ProyectoDetalle;
 };
 

@@ -1,6 +1,7 @@
 import { enVentanaDeCierre, salidaDeLaPersona, textoAvisoCierre } from './recordatorio-cierre';
 import { RecordatorioCierreService } from './recordatorio-cierre.service';
 import { buscarPorCerrar } from './por-cerrar';
+import { salidaMasTarde } from './incumplimiento';
 
 // Lunes 30-11-2026, 17:35 en México.
 const AHORA = new Date('2026-11-30T23:35:00Z');
@@ -12,6 +13,22 @@ describe('aviso antes del cierre · reglas', () => {
     expect([17 * 60 + 29, 17 * 60 + 30, 18 * 60, 18 * 60 + 1].map((m) => enVentanaDeCierre(m, oficina))).toEqual([false, true, true, false]);
     const temprano = salidaDeLaPersona({ entrada: '08:00', salida: '16:00' });
     expect([15 * 60 + 29, 15 * 60 + 30, 16 * 60].map((m) => enVentanaDeCierre(m, temprano))).toEqual([false, true, true]);
+  });
+
+  it('la salida es la misma que usa el cierre «No cumplida»: su horaSalida tal cual, o las 18:00', () => {
+    // Solo entrada (hereda el resto): el cierre usa 18:00, no entrada + 9 h.
+    expect(salidaDeLaPersona({ entrada: '08:00', salida: null })).toBe(18 * 60);
+    // Solo salida, sin entrada: se respeta (antes se ignoraba y quedaban las 18:00).
+    expect(salidaDeLaPersona({ entrada: null, salida: '16:00' })).toBe(16 * 60);
+    expect(salidaDeLaPersona({ entrada: '08:00', salida: '17:00' })).toBe(17 * 60);
+    // Sin horario, o con una hora que no es válida: 18:00.
+    for (const salida of [undefined, null, '', 'tarde', '25:99']) {
+      expect(salidaDeLaPersona({ entrada: '09:00', salida })).toBe(18 * 60);
+    }
+    // Es la misma regla, no una parecida: coincide con `salidaMasTarde` del cierre para cada caso.
+    for (const salida of [null, '14:00', '16:30', '18:00', '22:00', '16:00:00', 'x']) {
+      expect(salidaDeLaPersona({ entrada: '07:00', salida })).toBe(salidaMasTarde([salida]));
+    }
   });
 
   it('el texto dice qué pasa y qué hacer, con 1, 3 y 5 folios', () => {
@@ -49,13 +66,45 @@ describe('buscarPorCerrar', () => {
     expect(where.companyId).toBeUndefined();
     expect((await buscarPorCerrar({ activity: { findMany } }, { userIds: [], ahora: AHORA })).size).toBe(0);
   });
+
+  it('el corte por tope es determinista y se queda con lo más reciente (id descendente)', async () => {
+    const findMany = jest.fn(async () => []);
+    await buscarPorCerrar({ activity: { findMany } }, { userIds: [3], ahora: AHORA });
+    await buscarPorCerrar({ activity: { findMany } }, { userIds: [3, 4], ahora: AHORA, tope: 500 });
+    const [uno, varios] = findMany.mock.calls.map((c) => (c as any)[0]);
+    expect(uno.orderBy).toEqual({ id: 'desc' });
+    expect(varios.orderBy).toEqual({ id: 'desc' });
+    expect([uno.take, varios.take]).toEqual([50, 500]);
+    // El `where` no cambió: sigue sin cota inferior de fecha (el descarte por 22-10 sigue en memoria).
+    expect(JSON.stringify(uno.where)).not.toContain('gte');
+  });
+
+  it('lo vencido antes del 22-10-2026 sigue sin contarse', async () => {
+    const findMany = jest.fn(async () => [
+      actividad(410, { fechaMaxima: new Date('2026-10-21T05:59:59Z') }),
+      actividad(411),
+    ]);
+    const r = await buscarPorCerrar({ activity: { findMany } }, { userIds: [3], ahora: AHORA });
+    expect(r.get(3)?.map((a) => a.folio)).toEqual(['AN-0411']);
+  });
 });
 
 describe('RecordatorioCierreService', () => {
-  function armar(modo: 'apagada' | 'aprendizaje' | 'activa', opciones: { reclamoPerdido?: boolean; yaAvisado?: boolean; salida?: string } = {}) {
+  function armar(
+    modo: 'apagada' | 'aprendizaje' | 'activa',
+    opciones: {
+      reclamoPerdido?: boolean;
+      yaAvisado?: boolean;
+      salida?: string;
+      horario?: { horaEntrada: string | null; horaSalida: string | null };
+    } = {},
+  ) {
     const dia = (userId: number, email = `u${userId}@nexara.com.mx`) => ({
       userId, companyId: 1,
-      user: { email, isActive: true, horario: opciones.salida ? { horaEntrada: '08:00', horaSalida: opciones.salida } : null },
+      user: {
+        email, isActive: true,
+        horario: opciones.horario ?? (opciones.salida ? { horaEntrada: '08:00', horaSalida: opciones.salida } : null),
+      },
     });
     const prisma: any = {
       attendanceDay: { findMany: jest.fn(async () => [dia(3), dia(4), dia(9, 'developer@nexara.com.mx')]) },
@@ -111,6 +160,22 @@ describe('RecordatorioCierreService', () => {
     const repetido = armar('activa', { yaAvisado: true });
     expect((await repetido.svc.revisar(AHORA)).avisados).toBe(0);
     expect(repetido.prisma.userPreference.create).not.toHaveBeenCalled();
+  });
+
+  it('horario con solo la entrada: sale a las 18:00 como para el cierre, así que a las 17:35 sí está en ventana', async () => {
+    // Antes se estimaba entrada + 9 h = 17:00 y el aviso había salido a las 16:30, una hora y media antes del cierre.
+    const { svc } = armar('activa', { horario: { horaEntrada: '08:00', horaSalida: null } });
+    expect(await svc.revisar(AHORA)).toMatchObject({ enJornada: 2, enVentana: 2, conPendientes: 1, avisados: 1 });
+  });
+
+  it('horario con solo la salida (16:00): usa esa salida y a las 17:35 ya no está en ventana', async () => {
+    // Antes se ignoraba sin horaEntrada y quedaban las 18:00.
+    const { svc } = armar('activa', { horario: { horaEntrada: null, horaSalida: '16:00' } });
+    expect(await svc.revisar(AHORA)).toMatchObject({ enJornada: 2, enVentana: 0, avisados: 0 });
+    // A las 15:45 sí: dentro de la media hora previa a su salida.
+    const aLas1545 = new Date('2026-11-30T21:45:00Z');
+    const { svc: otro } = armar('activa', { horario: { horaEntrada: null, horaSalida: '16:00' } });
+    expect(await otro.revisar(aLas1545)).toMatchObject({ enVentana: 2 });
   });
 
   it('fuera de su ventana (sale a las 16:00 y son las 17:35) no se le avisa', async () => {

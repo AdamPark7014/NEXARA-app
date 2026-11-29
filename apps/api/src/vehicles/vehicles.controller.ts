@@ -589,8 +589,9 @@ export class VehiclesController {
     @Param('id') id: string,
     @Body() body: any,
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: any,
   ) {
-    return this.vehiclesService.updateAsset(+id, body, companyId);
+    return this.vehiclesService.updateAsset(+id, body, companyId, user?.id ?? null);
   }
 
   @Delete('inventory/:id')

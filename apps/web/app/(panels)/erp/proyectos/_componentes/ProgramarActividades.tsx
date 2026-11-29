@@ -11,7 +11,7 @@ import {
   type EtapaPropuesta,
   type ResultadoProgramacion,
 } from "@/lib/proyectos-api";
-import { aInputFecha } from "@/lib/proyecto-plan";
+import { aInputFecha, diaDe, hoyISO, isoDeDia } from "@/lib/proyecto-plan";
 import { formatApiError } from "@/lib/erp-api";
 import { rangosSeEmpalman, reencadenar, resumenDelRango } from "@/lib/actividad-periodo";
 import { fechasLaborablesEnRango } from "@/lib/actividad-un-solo-dia";
@@ -51,22 +51,41 @@ function filaDe(e: EtapaPropuesta): Fila {
 /** El mismo tope que el servidor (`MAX_ACTIVIDADES_POR_PROGRAMACION`). */
 export const TOPE_ACTIVIDADES = 200;
 
+/** Los días de trabajo de una etapa: lunes a viernes; si cae entera en fin de semana, sus días de calendario. */
+function diasDeLaEtapa(inicio: string, fin: string): string[] {
+  const desde = diaDe(inicio);
+  const hasta = diaDe(fin);
+  if (!inicio || !fin || fin < inicio || desde === null || hasta === null) return [];
+  const laborables = fechasLaborablesEnRango(inicio, fin);
+  if (laborables.length > 0) return laborables;
+  const dias: string[] = [];
+  for (let n = desde; n <= hasta && dias.length < 400; n += 1) dias.push(isoDeDia(n));
+  return dias;
+}
+
 /**
  * Cuántas actividades salen de una etapa: una por día de trabajo (lunes a viernes). Si la etapa cae entera en fin
  * de semana se cuentan sus días de calendario. Es la misma cuenta del servidor (`proyecto-programacion-dias.ts`).
+ * Con `hoy` (`AAAA-MM-DD`) no cuenta los días anteriores: el servidor no los crea.
  */
-export function diasDeTrabajo(inicio: string, fin: string): number {
-  if (!inicio || !fin || fin < inicio) return 0;
-  const laborables = fechasLaborablesEnRango(inicio, fin).length;
-  if (laborables > 0) return laborables;
-  const dia = (clave: string) => Date.parse(`${clave.slice(0, 10)}T00:00:00Z`);
-  const calendario = Math.round((dia(fin) - dia(inicio)) / 86_400_000) + 1;
-  return Number.isFinite(calendario) && calendario > 0 ? calendario : 0;
+export function diasDeTrabajo(inicio: string, fin: string, hoy?: string): number {
+  const dias = diasDeLaEtapa(inicio, fin);
+  return hoy ? dias.filter((dia) => dia >= hoy).length : dias.length;
 }
 
-/** Total de actividades que se van a crear con las etapas marcadas. */
-export function contarActividades(filas: Pick<Fila, "incluir" | "inicio" | "fin">[], porSitio: boolean, sitios: number | null): number {
-  const dias = filas.filter((f) => f.incluir).reduce((suma, f) => suma + diasDeTrabajo(f.inicio, f.fin), 0);
+/** Cuántos días de la etapa ya pasaron según `hoy` (el servidor no los crea). Sin `hoy`, ninguno. */
+export function diasPasados(inicio: string, fin: string, hoy?: string): number {
+  return hoy ? diasDeLaEtapa(inicio, fin).filter((dia) => dia < hoy).length : 0;
+}
+
+/** Total de actividades que se van a crear con las etapas marcadas (sin los días que ya pasaron, si se da `hoy`). */
+export function contarActividades(
+  filas: Pick<Fila, "incluir" | "inicio" | "fin">[],
+  porSitio: boolean,
+  sitios: number | null,
+  hoy?: string,
+): number {
+  const dias = filas.filter((f) => f.incluir).reduce((suma, f) => suma + diasDeTrabajo(f.inicio, f.fin, hoy), 0);
   return dias * (porSitio && sitios ? sitios : 1);
 }
 
@@ -103,6 +122,14 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
   const [porSitio, setPorSitio] = useState(false);
   const [intentado, setIntentado] = useState(false);
   const [resultado, setResultado] = useState<Omit<ResultadoProgramacion, "proyecto"> | null>(null);
+  /** Hoy según el servidor: los días anteriores no se crean, así que no se cuentan. */
+  const [hoy, setHoy] = useState<string>(() => hoyISO());
+  /**
+   * Las etapas tal como se mandaron cuando la programación quedó a medias (algún día falló). Al volver a abrir
+   * aparecen igual (mismas fechas, responsable y apoyo); si no, volverían a los valores de la propuesta y confirmar
+   * crearía otra cosa. Se borra al terminar sin fallos o al cancelar.
+   */
+  const [reintento, setReintento] = useState<{ proyectoId: number; filas: Fila[]; porSitio: boolean } | null>(null);
 
   const cerrado = p.status === "CANCELLED" || p.status === "COMPLETED";
   const sinEtapas = p.milestones.length === 0;
@@ -115,10 +142,30 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
     setIntentado(false);
     try {
       const propuesta = await obtenerProgramacion(token, p.id);
-      setFilas(propuesta.etapas.map(filaDe));
+      const previo = reintento && reintento.proyectoId === p.id ? reintento : null;
+      const enviadas = new Map((previo?.filas ?? []).map((f) => [f.hitoId, f]));
+      const siteCount = propuesta.proyecto.siteCount && propuesta.proyecto.siteCount > 0 ? propuesta.proyecto.siteCount : null;
+      setFilas(
+        propuesta.etapas.map((e) => {
+          const base = filaDe(e);
+          const enviada = enviadas.get(e.hitoId);
+          return enviada
+            ? {
+                ...base,
+                incluir: enviada.incluir,
+                inicio: enviada.inicio,
+                fin: enviada.fin,
+                responsableId: enviada.responsableId,
+                apoyoIds: enviada.apoyoIds,
+                ajustada: false,
+              }
+            : base;
+        }),
+      );
       setVentana({ inicio: propuesta.proyecto.inicio, fin: propuesta.proyecto.fin });
-      setSitios(propuesta.proyecto.siteCount && propuesta.proyecto.siteCount > 0 ? propuesta.proyecto.siteCount : null);
-      setPorSitio(false);
+      setHoy(propuesta.proyecto.hoy ?? hoyISO());
+      setSitios(siteCount);
+      setPorSitio(Boolean(previo?.porSitio && siteCount));
     } catch (e) {
       setError(formatApiError(e, "No se pudo preparar la programación"));
     } finally {
@@ -138,7 +185,7 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
   }
 
   const incluidas = filas.filter((f) => f.incluir);
-  const total = contarActividades(filas, porSitio, sitios);
+  const total = contarActividades(filas, porSitio, sitios, hoy);
   // La «anterior» de cada fila es la incluida previa (las excluidas no cuentan).
   const revisiones = filas.map((f, i) => {
     if (!f.incluir) return null;
@@ -162,6 +209,8 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
       return;
     }
     setError(null);
+    // Lo que se manda, para poder volver a abrirlo igual si algún día falla.
+    const enviadas = { proyectoId: p.id, filas, porSitio: Boolean(porSitio && sitios) };
     const ok = await mutar(async () => {
       const r = await programarActividades(token, p.id, {
         porSitio: Boolean(porSitio && sitios),
@@ -173,7 +222,8 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
           ...(f.apoyoIds.length ? { apoyoIds: f.apoyoIds } : {}),
         })),
       });
-      setResultado({ creadas: r.creadas, omitidas: r.omitidas, fallidas: r.fallidas ?? [] });
+      setResultado({ creadas: r.creadas, omitidas: r.omitidas, fallidas: r.fallidas ?? [], apoyosFallidos: r.apoyosFallidos ?? [] });
+      setReintento(r.fallidas?.length ? enviadas : null);
       return r.proyecto;
     }, "Actividades programadas.");
     if (ok) setAbierto(false);
@@ -181,6 +231,9 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
 
   const nombreDe = (id: number) => personas.find((x) => x.id === id)?.nombre ?? `Persona ${id}`;
   const etapaDe = (hitoId: number) => p.milestones.find((h) => h.id === hitoId)?.name ?? "Etapa";
+  // Lo que no se creó por dos razones distintas: ya existía (trae la actividad) o el día ya pasó (no la trae).
+  const yaProgramadas = resultado?.omitidas.filter((o) => o.activityId != null) ?? [];
+  const yaPasaron = resultado?.omitidas.filter((o) => o.activityId == null) ?? [];
 
   return (
     <RecordSection
@@ -202,7 +255,7 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
         ) : null}
 
         {resultado && !abierto ? (
-          <Alert tone={resultado.fallidas?.length ? "warning" : "success"} role="status">
+          <Alert tone={resultado.fallidas?.length || resultado.apoyosFallidos?.length ? "warning" : "success"} role="status">
             {resultado.creadas.length
               ? `Se crearon ${resultado.creadas.length} actividad${resultado.creadas.length === 1 ? "" : "es"} de un día${
                   resultado.creadas.length <= 12
@@ -210,14 +263,26 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
                     : `, de ${resultado.creadas[0].anNumber} a ${resultado.creadas[resultado.creadas.length - 1].anNumber}`
                 }.`
               : "No se creó ninguna actividad nueva."}
-            {resultado.omitidas.length
-              ? ` Omitidas por estar ya programadas: ${[...new Set(resultado.omitidas.map((o) => etapaDe(o.hitoId)))].join(", ")}.`
+            {yaProgramadas.length
+              ? ` Omitidas por estar ya programadas: ${[...new Set(yaProgramadas.map((o) => etapaDe(o.hitoId)))].join(", ")}.`
+              : ""}
+            {yaPasaron.length
+              ? ` No se crearon los días que ya pasaron: ${yaPasaron
+                  .slice(0, 3)
+                  .map((o) => `${etapaDe(o.hitoId)}${o.sitio ? ` · Sucursal ${o.sitio}` : ""} (${o.motivo})`)
+                  .join("; ")}${yaPasaron.length > 3 ? "…" : ""}.`
+              : ""}
+            {resultado.apoyosFallidos?.length
+              ? ` La actividad sí se creó, pero no se pudo sumar al apoyo en ${resultado.apoyosFallidos.length} caso${resultado.apoyosFallidos.length === 1 ? "" : "s"}: ${resultado.apoyosFallidos
+                  .slice(0, 3)
+                  .map((a) => `${resultado.creadas.find((c) => c.id === a.activityId)?.anNumber ?? `#${a.activityId}`} · ${nombreDe(a.userId)} (${a.motivo})`)
+                  .join("; ")}${resultado.apoyosFallidos.length > 3 ? "…" : ""}. Súmalo desde la actividad.`
               : ""}
             {resultado.fallidas?.length
               ? ` No se pudieron crear ${resultado.fallidas.length}: ${resultado.fallidas
                   .slice(0, 3)
                   .map((f) => `${etapaDe(f.hitoId)} del ${f.dia} (${f.motivo})`)
-                  .join("; ")}${resultado.fallidas.length > 3 ? "…" : ""}. Vuelve a pulsar «Programar actividades» para completarlas.`
+                  .join("; ")}${resultado.fallidas.length > 3 ? "…" : ""}. Para completarlas, vuelve a abrir «Programar actividades»: las etapas quedan como las mandaste (si recargas la página, pon las mismas fechas, responsable y apoyo de esa etapa, y vuelve a marcar «por sitio» si lo usaste). Los días ya creados no se duplican.`
               : ""}
           </Alert>
         ) : null}
@@ -233,6 +298,8 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
                 {filas.map((f, i) => {
                   const revision = revisiones[i];
                   const idBase = `prog-${f.hitoId}`;
+                  const nDias = diasDeTrabajo(f.inicio, f.fin, hoy);
+                  const nPasados = diasPasados(f.inicio, f.fin, hoy);
                   return (
                     <li key={f.hitoId} className={`${styles.fila} ${styles.filaEdicion} ${f.incluir ? "" : styles.filaApagada}`}>
                       <div className={styles.edicion}>
@@ -309,8 +376,13 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
                             </div>
                             <span className={styles.meta}>
                               {resumenDelRango({ inicio: f.inicio, fin: f.fin }) ?? ""}
-                              {diasDeTrabajo(f.inicio, f.fin) > 0
-                                ? ` · se ${diasDeTrabajo(f.inicio, f.fin) === 1 ? "crea 1 actividad" : `crean ${diasDeTrabajo(f.inicio, f.fin)} actividades`} de un día${porSitio && sitios ? " por sitio" : ""}`
+                              {nDias > 0
+                                ? ` · se ${nDias === 1 ? "crea 1 actividad" : `crean ${nDias} actividades`} de un día${porSitio && sitios ? " por sitio" : ""}`
+                                : ""}
+                              {nPasados > 0
+                                ? nDias > 0
+                                  ? ` · ${nPasados === 1 ? "1 día ya pasó y no se crea" : `${nPasados} días ya pasaron y no se crean`}`
+                                  : " · todos sus días ya pasaron: mueve las fechas"
                                 : ""}
                             </span>
                             {revision?.error && intentado ? (
@@ -345,7 +417,15 @@ export default function ProgramarActividades({ proyecto: p, token, ocupado, pers
                 </Alert>
               ) : null}
               <div className={styles.botonera}>
-                <Button variant="tertiary" disabled={ocupado} onClick={() => setAbierto(false)}>
+                <Button
+                  variant="tertiary"
+                  disabled={ocupado}
+                  onClick={() => {
+                    setAbierto(false);
+                    // Cancelar es dejarlo: la próxima vez vuelve la propuesta, no lo que quedó a medias.
+                    setReintento(null);
+                  }}
+                >
                   Cancelar
                 </Button>
                 <Button variant="tonal" loading={ocupado} disabled={total === 0} onClick={() => void confirmar()}>

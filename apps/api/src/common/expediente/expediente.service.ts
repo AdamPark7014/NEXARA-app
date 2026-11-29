@@ -1,19 +1,41 @@
-import { BadRequestException, Controller, Get, Global, Injectable, Logger, Module, Param, ParseIntPipe, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  ForbiddenException,
+  Get,
+  Global,
+  Injectable,
+  Logger,
+  Module,
+  Optional,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { RBAC, RbacGuard } from '../rbac.guard.js';
 import { PERMISSIONS } from '../permissions.js';
+import { CurrentUser } from '../current-user.decorator.js';
 import { CurrentCompanyId } from '../tenant/current-company.decorator.js';
 import { requireCompanyId } from '../tenant/tenant-scope.js';
+import { getTenantStore } from '../tenant/tenant-context.js';
 import { leerModoPiloto } from '../piloto/interruptor-piloto.js';
 import { normalizarTipo, type ClaveTipo } from '../registros/tipos-registro.js';
+import { VisibilidadService } from '../visibilidad/visibilidad.service.js';
+import type { Actor } from '../visibilidad/visibilidad.js';
 import {
+  accesoAlExpediente,
   diffSeguido,
+  esAdministradorConsola,
   leerFilaExpediente,
+  origenDeUserAgent,
   type ClaseExpediente,
   type EntradaExpediente,
   type FilaExpediente,
   type OrigenExpediente,
+  type QuienConsulta,
 } from './expediente.js';
 
 /** Interruptor (`PUT /api/settings`, categoría `piloto`). Sin fila: `activo`. `observar` cuenta y no guarda. */
@@ -27,7 +49,14 @@ export type RegistroDeCambio = {
   registroId: number;
   companyId: number | null | undefined;
   autorId?: number | null;
+  /** Si no se da, se deduce del `userAgent`. */
   origen?: OrigenExpediente;
+  /**
+   * User-Agent de la petición que hizo el cambio. Si tampoco se da, se lee del contexto de la petición en curso
+   * (el mismo que usa la bitácora); sin contexto (tareas programadas) el origen queda `web`: esas tareas deben decir
+   * su `origen` (`regla`, `ia`, `sistema`).
+   */
+  userAgent?: string | null;
   clase?: ClaseExpediente;
   /** El registro como estaba y como quedó. Solo se guardan los campos seguidos que cambiaron. */
   antes?: Record<string, unknown> | null;
@@ -62,6 +91,8 @@ export class ExpedienteService {
       const nota = (cambio.nota ?? '').trim().slice(0, 500);
       if (clase === 'cambio' && !campos) return 0;
       if (clase !== 'cambio' && clase !== 'alta' && !nota) return 0;
+      // Antes del primer await: el contexto de la petición sigue vivo y el User-Agent se lee de él.
+      const origen: OrigenExpediente = cambio.origen ?? origenDeUserAgent(cambio.userAgent !== undefined ? cambio.userAgent : getTenantStore()?.userAgent);
 
       const modo = await leerModoPiloto(this.prisma as any, CLAVE_EXPEDIENTE, 'activo');
       if (modo === 'apagado') return 0;
@@ -73,7 +104,7 @@ export class ExpedienteService {
       const fila: FilaExpediente = {
         v: 1,
         clase,
-        origen: cambio.origen ?? 'web',
+        origen,
         ...(campos ? { campos } : {}),
         ...(nota ? { nota } : {}),
         ...(cambio.motor ? { motor: String(cambio.motor).slice(0, 80) } : {}),
@@ -114,18 +145,44 @@ export class ExpedienteService {
 @Controller('expediente')
 @UseGuards(RbacGuard)
 export class ExpedienteController {
-  constructor(private readonly expediente: ExpedienteService) {}
+  constructor(
+    private readonly expediente: ExpedienteService,
+    @Optional() private readonly visibilidad?: VisibilidadService,
+  ) {}
 
-  /** Por ahora solo quien ve la bitácora. Abrirlo a quien ve el registro llega con el componente de Historial. */
+  /**
+   * Por ahora solo quien ve la bitácora. Abrirlo a quien ve el registro llega con el componente de Historial.
+   * Dinero, nómina y personas piden además ser administrador; cotizaciones y proyectos, ver precios; y una
+   * cotización, poder verla (como `/cotizaciones/:id`).
+   */
   @Get(':tipo/:id')
   @RBAC({ anyPermissions: [PERMISSIONS.AUDIT_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
-  historial(
+  async historial(
     @Param('tipo') tipo: string,
     @Param('id', ParseIntPipe) id: number,
     @Query('limite') limite: string | undefined,
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: QuienConsulta,
   ) {
-    return this.expediente.historial(tipo, id, requireCompanyId(companyId), limite ? Number(limite) : 100);
+    const empresa = requireCompanyId(companyId);
+    const clave = normalizarTipo(tipo);
+    // Un tipo desconocido lo rechaza `historial` con su propio mensaje.
+    if (clave) await this.revisarAcceso(clave, id, user, empresa);
+    return this.expediente.historial(tipo, id, empresa, limite ? Number(limite) : 100);
+  }
+
+  private async revisarAcceso(clave: ClaveTipo, id: number, user: QuienConsulta, companyId: number): Promise<void> {
+    const acceso = accesoAlExpediente(clave, user);
+    if (acceso === 'solo-administradores') {
+      throw new ForbiddenException('El historial de dinero, nómina y personas es solo para administradores.');
+    }
+    if (acceso === 'sin-precios') {
+      throw new ForbiddenException('Este historial lleva montos y tu perfil no tiene «Ver precios».');
+    }
+    // Una cotización, además, solo si quien consulta puede verla (con «quién ve qué» apagado no consulta nada).
+    if (clave === 'Cotizacion' && !esAdministradorConsola(user)) {
+      await this.visibilidad?.assertCotizacionVisible(id, user as Actor, companyId);
+    }
   }
 }
 

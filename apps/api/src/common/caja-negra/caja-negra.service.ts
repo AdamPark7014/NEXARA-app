@@ -13,6 +13,8 @@ export const ACCION_CAJA_NEGRA = 'ERR_HORA';
 export const FUENTE_CAJA_NEGRA = 'caja-negra';
 /** Cada cuánto se baja a la base lo acumulado. */
 export const TRAMO_MS = 10 * 60_000;
+/** Lo más que se espera, al apagarse, a que el último tramo llegue a la base. */
+export const PLAZO_VOLCADO_FINAL_MS = 2_000;
 /** Tope de renglones que se leen para un resumen (el de Prisma corta en 5,000 sin avisar). */
 const MAX_FILAS_LECTURA = 4_000;
 
@@ -51,8 +53,20 @@ export class CajaNegraService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    // Al apagarse el contenedor (un despliegue) se guarda lo que iba del tramo: es justo cuando más interesa.
-    await this.bajar();
+    // Al apagarse el contenedor (un despliegue) se INTENTA guardar lo que iba del tramo, pero no está garantizado:
+    // `main.ts` cierra el servidor y sale por su cuenta, y puede terminar antes de que esto llegue a la base. Por eso
+    // se espera a lo más `PLAZO_VOLCADO_FINAL_MS`: una base lenta no debe retener el apagado. Lo que no alcance a
+    // bajar (hasta un tramo de 10 minutos de conteo) se pierde.
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    const plazo = new Promise<void>((resolver) => {
+      reloj = setTimeout(resolver, PLAZO_VOLCADO_FINAL_MS);
+      reloj.unref?.();
+    });
+    try {
+      await Promise.race([this.bajar(), plazo]);
+    } finally {
+      clearTimeout(reloj);
+    }
   }
 
   /** Lo llama el filtro de excepciones. Síncrono y a prueba de todo: una falla aquí no puede cambiar una respuesta. */
@@ -85,8 +99,10 @@ export class CajaNegraService implements OnModuleInit, OnModuleDestroy {
       }
 
       const version = versionActual().corto;
-      const r = await withTenantBypassAsync(() =>
-        this.prisma.auditLog.createMany({
+      // `async` + `await` adentro: la consulta de Prisma corre al esperarla y debe correr con el bypass puesto.
+      // Sin eso, desde una petición se guardaría con la empresa de quien llama en lugar de `companyId: null`.
+      const r = await withTenantBypassAsync(async () => {
+        return await this.prisma.auditLog.createMany({
           data: renglones.map((renglon) => ({
             entityType: ENTIDAD_CAJA_NEGRA,
             entityId: 0,
@@ -96,8 +112,8 @@ export class CajaNegraService implements OnModuleInit, OnModuleDestroy {
             userId: null,
             changes: { ...renglon, version },
           })),
-        }),
-      );
+        });
+      });
       return { modo, renglones: renglones.length, guardados: r.count };
     } catch (e) {
       // Lo del tramo se pierde: es preferible a reintentar contra una base enferma y crecer en memoria.
@@ -123,14 +139,16 @@ export class CajaNegraService implements OnModuleInit, OnModuleDestroy {
     const modo = this.encendidaPorEntorno
       ? await leerModoPiloto(this.prisma as any, CLAVE_CAJA_NEGRA, 'observar')
       : 'apagado';
-    const filas = await withTenantBypassAsync(() =>
-      this.prisma.auditLog.findMany({
+    // Los renglones se guardan sin empresa (`companyId: null`) y `AuditLog` se acota por empresa: con el filtro de la
+    // petición puesto, esta lectura vería siempre cero. `async` + `await` adentro para que la consulta corra con bypass.
+    const filas = await withTenantBypassAsync(async () => {
+      return await this.prisma.auditLog.findMany({
         where: { entityType: ENTIDAD_CAJA_NEGRA, action: ACCION_CAJA_NEGRA, createdAt: { gte: desde } },
         select: { changes: true },
         orderBy: { createdAt: 'desc' },
         take: MAX_FILAS_LECTURA,
-      }),
-    );
+      });
+    });
     const errores = resumirRenglones(filas.map((f) => f.changes));
     return {
       desde: desde.toISOString(),

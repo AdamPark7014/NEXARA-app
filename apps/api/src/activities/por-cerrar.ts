@@ -70,6 +70,10 @@ export async function buscarPorCerrar(
       },
       activityEvidences: { select: { userId: true, status: true } },
     },
+    // Sin orden, el corte por `take` dependía del orden físico de la tabla (casi siempre lo más viejo, que se descarta
+    // abajo por ser anterior a NO_CUMPLIDA_VIGENTE_DESDE). Con `id desc` el corte se queda con lo más reciente y es el
+    // mismo en cada corrida. El `where` y el descarte en memoria no cambian: de ellos cuelga el freno de salida.
+    orderBy: { id: 'desc' },
     take: entrada.tope ?? POR_CERRAR_TOPE,
   });
 

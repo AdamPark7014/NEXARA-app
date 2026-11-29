@@ -1,7 +1,19 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { PERMISSIONS } from '../permissions';
 import { reiniciarCachePiloto } from '../piloto/interruptor-piloto';
-import { CLAVES_TIPO, TIPOS_REGISTRO, normalizarTipo, permiteEscrituraAutomatica, rutaDeRegistro } from '../registros/tipos-registro';
-import { diffSeguido, leerFilaExpediente, valorAnterior, valorSeguido } from './expediente';
-import { ACCION_EXPEDIENTE, ExpedienteService } from './expediente.service';
+import { CLAVES_TIPO, TIPOS_REGISTRO, normalizarTipo, permiteEscrituraAutomatica, rutaDeRegistro, tipoRegistro } from '../registros/tipos-registro';
+import { runWithTenantAsync } from '../tenant/tenant-context';
+import { fijarCompartimentada } from '../visibilidad/visibilidad';
+import {
+  accesoAlExpediente,
+  diffSeguido,
+  esAdministradorConsola,
+  leerFilaExpediente,
+  origenDeUserAgent,
+  valorAnterior,
+  valorSeguido,
+} from './expediente';
+import { ACCION_EXPEDIENTE, ExpedienteController, ExpedienteService } from './expediente.service';
 
 describe('catálogo de tipos de registro', () => {
   it('cualquier forma de escribirlo da la misma clave', () => {
@@ -132,5 +144,172 @@ describe('ExpedienteService', () => {
     expect(r.entradas).toHaveLength(1);
     expect((findMany.mock.calls[0] as any)[0].where).toEqual({ entityType: 'Activity', entityId: 407, action: 'EXP', companyId: 1 });
     await expect(svc.historial('inventado', 1, 1)).rejects.toThrow('no tiene expediente');
+  });
+});
+
+describe('expediente · de dónde vino el cambio', () => {
+  const APP_ANDROID = 'NexaraApp/1.4.0 (Android 14; samsung SM-A536B) OkHttp';
+  const APP_IOS = 'NexaraApp/1.4.0 (iOS 18.1; iPhone 16 Pro)';
+  const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
+  const SAFARI_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+
+  it('las dos apps, y sus clientes de cola sin identidad, son «app»', () => {
+    for (const ua of [APP_ANDROID, APP_IOS, 'nexaraapp/2.0', 'okhttp/4.12.0', 'Nexara/1 CFNetwork/1494.0.7 Darwin/23.4.0']) {
+      expect(origenDeUserAgent(ua)).toBe('app');
+    }
+  });
+
+  it('un navegador, aunque sea de un teléfono, o la falta de dato, son «web»', () => {
+    for (const ua of [CHROME, SAFARI_IPHONE, 'Mozilla/5.0 (iPhone) CFNetwork/1494 Darwin/23.4', '', '   ', null, undefined]) {
+      expect(origenDeUserAgent(ua)).toBe('web');
+    }
+  });
+
+  const armar = () => {
+    const create = jest.fn(async () => ({}));
+    const prisma = { systemSetting: { findFirst: jest.fn(async () => null) }, auditLog: { create, findMany: jest.fn(async () => []) } };
+    return { svc: new ExpedienteService(prisma as never), create };
+  };
+  const cambio = { tipo: 'actividades', registroId: 407, companyId: 1, autorId: 3, antes: { estatus: 'Pendiente' }, despues: { estatus: 'En Proceso' } };
+  const origenGuardado = (create: jest.Mock) => (create.mock.calls.at(-1) as any)[0].data.changes.origen;
+
+  beforeEach(() => {
+    reiniciarCachePiloto();
+    delete process.env.EXPEDIENTE;
+  });
+
+  it('sin `origen`, lo deduce del User-Agent que le pasan', async () => {
+    const { svc, create } = armar();
+    await svc.registrar({ ...cambio, userAgent: APP_ANDROID });
+    expect(origenGuardado(create)).toBe('app');
+    await svc.registrar({ ...cambio, userAgent: CHROME });
+    expect(origenGuardado(create)).toBe('web');
+  });
+
+  it('sin `origen` ni User-Agent, lo toma de la petición en curso; fuera de una petición queda «web»', async () => {
+    const { svc, create } = armar();
+    await runWithTenantAsync({ companyId: 1, userAgent: APP_IOS }, () => svc.registrar(cambio));
+    expect(origenGuardado(create)).toBe('app');
+    await runWithTenantAsync({ companyId: 1, userAgent: CHROME }, () => svc.registrar(cambio));
+    expect(origenGuardado(create)).toBe('web');
+    await svc.registrar(cambio);
+    expect(origenGuardado(create)).toBe('web');
+  });
+
+  it('el `origen` que da quien llama manda sobre el User-Agent (reglas e IA)', async () => {
+    const { svc, create } = armar();
+    await runWithTenantAsync({ companyId: 1, userAgent: APP_ANDROID }, () => svc.registrar({ ...cambio, origen: 'regla', userAgent: APP_ANDROID }));
+    expect(origenGuardado(create)).toBe('regla');
+  });
+});
+
+describe('expediente · quién puede leer qué historial', () => {
+  afterEach(() => fijarCompartimentada(false));
+
+  const auditor = { id: 7, permissions: [PERMISSIONS.AUDIT_VIEW] };
+  const conPrecios = { id: 8, permissions: [PERMISSIONS.AUDIT_VIEW], accesos: ['precios.ver'] };
+  const admin = { id: 9, permissions: [PERMISSIONS.CONSOLE_ADMIN] };
+  const ROJOS = CLAVES_TIPO.filter((c) => tipoRegistro(c)?.rojo);
+
+  it('reconoce al administrador igual que el guardia: permiso, bandera vieja o superadmin', () => {
+    expect(esAdministradorConsola(admin)).toBe(true);
+    expect(esAdministradorConsola({ admin: true })).toBe(true);
+    expect(esAdministradorConsola({ roleFlags: { accesoConsoleAdmin: true } })).toBe(true);
+    expect(esAdministradorConsola({ isSuperAdmin: true })).toBe(true);
+    expect(esAdministradorConsola({ role: 'super_admin' })).toBe(true);
+    expect(esAdministradorConsola(auditor)).toBe(false);
+    expect(esAdministradorConsola(null)).toBe(false);
+  });
+
+  it('lista roja (dinero, nómina, personas): solo administradores, estén o no prendidas las reglas', () => {
+    expect(ROJOS.sort()).toEqual(['EmployeePayment', 'Expense', 'User', 'Viatico']);
+    for (const prendida of [false, true]) {
+      fijarCompartimentada(prendida);
+      for (const rojo of ROJOS) {
+        expect(accesoAlExpediente(rojo, auditor)).toBe('solo-administradores');
+        expect(accesoAlExpediente(rojo, conPrecios)).toBe('solo-administradores');
+        expect(accesoAlExpediente(rojo, admin)).toBe('ok');
+      }
+    }
+  });
+
+  it('cotizaciones y proyectos traen montos: con las reglas prendidas piden «Ver precios»', () => {
+    fijarCompartimentada(true);
+    for (const tipo of ['Cotizacion', 'OperationalProject'] as const) {
+      expect(accesoAlExpediente(tipo, auditor)).toBe('sin-precios');
+      expect(accesoAlExpediente(tipo, conPrecios)).toBe('ok');
+      expect(accesoAlExpediente(tipo, admin)).toBe('ok');
+      expect(accesoAlExpediente(tipo, { id: 1, isSuperAdmin: true })).toBe('ok');
+    }
+  });
+
+  it('con las reglas apagadas todo sigue como antes: quien ve la bitácora ve cotizaciones y proyectos', () => {
+    fijarCompartimentada(false);
+    expect(accesoAlExpediente('Cotizacion', auditor)).toBe('ok');
+    expect(accesoAlExpediente('OperationalProject', auditor)).toBe('ok');
+  });
+
+  it('actividades, clientes y vehículos no cambian: los ve quien ve la bitácora', () => {
+    fijarCompartimentada(true);
+    for (const tipo of ['Activity', 'ServiceClient', 'VehicleAsset'] as const) expect(accesoAlExpediente(tipo, auditor)).toBe('ok');
+  });
+
+  describe('la ruta GET /expediente/:tipo/:id', () => {
+    const armar = () => {
+      const historial = jest.fn(async () => ({ tipo: 'Activity', registroId: 5, entradas: [] }));
+      const assertCotizacionVisible = jest.fn(async () => undefined);
+      const controlador = new ExpedienteController({ historial } as never, { assertCotizacionVisible } as never);
+      return { controlador, historial, assertCotizacionVisible };
+    };
+
+    it('un auditor no abre el historial de un viático ni de una persona', async () => {
+      const { controlador, historial } = armar();
+      for (const tipo of ['viaticos', 'user', 'EmployeePayment', 'gastos']) {
+        await expect(controlador.historial(tipo, 5, undefined, 1, auditor)).rejects.toBeInstanceOf(ForbiddenException);
+      }
+      expect(historial).not.toHaveBeenCalled();
+      await controlador.historial('viaticos', 5, undefined, 1, admin);
+      expect(historial).toHaveBeenCalledTimes(1);
+    });
+
+    it('sin «Ver precios», con las reglas prendidas, no abre cotizaciones ni proyectos', async () => {
+      fijarCompartimentada(true);
+      const { controlador, historial, assertCotizacionVisible } = armar();
+      await expect(controlador.historial('cotizaciones', 5, undefined, 1, auditor)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(controlador.historial('project', 5, undefined, 1, auditor)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(historial).not.toHaveBeenCalled();
+      expect(assertCotizacionVisible).not.toHaveBeenCalled();
+    });
+
+    it('con «Ver precios», una cotización se abre solo si quien consulta puede verla', async () => {
+      fijarCompartimentada(true);
+      const { controlador, historial, assertCotizacionVisible } = armar();
+      await controlador.historial('Cotizacion', 5, undefined, 1, conPrecios);
+      expect(assertCotizacionVisible).toHaveBeenCalledWith(5, conPrecios, 1);
+      expect(historial).toHaveBeenCalledTimes(1);
+      assertCotizacionVisible.mockRejectedValueOnce(new NotFoundException('Cotización no encontrada'));
+      await expect(controlador.historial('Cotizacion', 6, undefined, 1, conPrecios)).rejects.toBeInstanceOf(NotFoundException);
+      expect(historial).toHaveBeenCalledTimes(1);
+      // Un proyecto con «Ver precios» no consulta cotizaciones.
+      assertCotizacionVisible.mockClear();
+      await controlador.historial('project', 5, undefined, 1, conPrecios);
+      expect(assertCotizacionVisible).not.toHaveBeenCalled();
+    });
+
+    it('el administrador de la consola entra a todo, sin preguntar por la cotización', async () => {
+      fijarCompartimentada(true);
+      const { controlador, historial, assertCotizacionVisible } = armar();
+      for (const tipo of ['cotizaciones', 'project', 'viaticos', 'actividades']) await controlador.historial(tipo, 5, undefined, 1, admin);
+      expect(historial).toHaveBeenCalledTimes(4);
+      expect(assertCotizacionVisible).not.toHaveBeenCalled();
+    });
+
+    it('actividades, clientes y vehículos siguen abiertos a quien ve la bitácora; un tipo raro lo rechaza el servicio', async () => {
+      fijarCompartimentada(true);
+      const { controlador, historial } = armar();
+      for (const tipo of ['actividades', 'clientes', 'vehiculos', 'inventado']) await controlador.historial(tipo, 5, '20', 1, auditor);
+      expect(historial).toHaveBeenCalledTimes(4);
+      expect(historial).toHaveBeenLastCalledWith('inventado', 5, 1, 20);
+    });
   });
 });

@@ -284,7 +284,8 @@ describe("detalle del proyecto", () => {
 
   it("programar actividades: propone periodos encadenados, recorre la siguiente y crea todo en un POST", async () => {
     const propuesta = {
-      proyecto: { id: 7, title: "Videovigilancia Plaza Norte", status: "ACTIVE", inicio: "2026-09-01", fin: "2026-10-30", siteCount: 2, responsableId: 1 },
+      // `hoy` lo manda el servidor: antes del 01-09, ningún día de estas etapas cuenta como pasado.
+      proyecto: { id: 7, title: "Videovigilancia Plaza Norte", status: "ACTIVE", inicio: "2026-09-01", fin: "2026-10-30", siteCount: 2, responsableId: 1, hoy: "2026-08-31" },
       etapas: [
         { hitoId: 11, nombre: "Levantamiento", descripcion: null, estado: "PENDIENTE", responsableId: 1, inicio: "2026-09-01", fin: "2026-09-10", dias: 10, ajustada: false, programadas: [], sugerida: true },
         { hitoId: 12, nombre: "Instalación", descripcion: null, estado: "PENDIENTE", responsableId: null, inicio: "2026-09-11", fin: "2026-09-30", dias: 20, ajustada: false, programadas: [], sugerida: true },
@@ -336,5 +337,118 @@ describe("detalle del proyecto", () => {
       ],
     });
     expect(await screen.findByText(/Se crearon 2 actividades de un día: AN-0090/)).toBeInTheDocument();
+  });
+
+  function propuestaUnaEtapa(hoy: string) {
+    return {
+      proyecto: { id: 7, title: "Videovigilancia Plaza Norte", status: "ACTIVE", inicio: "2026-09-01", fin: "2026-10-30", siteCount: null, responsableId: 1, hoy },
+      etapas: [
+        { hitoId: 11, nombre: "Levantamiento", descripcion: null, estado: "PENDIENTE", responsableId: 1, inicio: "2026-09-01", fin: "2026-09-10", dias: 10, ajustada: false, programadas: [], sugerida: true },
+      ],
+    };
+  }
+
+  it("programar actividades: no cuenta los días que ya pasaron y la fila lo dice", async () => {
+    // 01-09 al 10-09 son 8 días de trabajo; hoy es viernes 04-09: los tres primeros (01, 02, 03) ya pasaron.
+    servidor([(l) => (l.method === "GET" && l.url.includes("proyectos/7/programacion") ? json(propuestaUnaEtapa("2026-09-04")) : undefined)]);
+    const user = userEvent.setup();
+    render(<ProyectoDetallePage />);
+
+    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(screen.getByRole("button", { name: "Programar actividades" }));
+    await screen.findByRole("list", { name: "Etapas a programar" });
+
+    expect(screen.getByRole("button", { name: "Crear 5 actividades" })).toBeInTheDocument();
+    expect(screen.getByText(/se crean 5 actividades de un día · 3 días ya pasaron y no se crean/)).toBeInTheDocument();
+
+    // Si todo ya pasó, no hay nada que crear y la fila dice qué hacer.
+    const fin = screen.getByLabelText("Al", { selector: "#prog-11-al" });
+    await user.clear(fin);
+    await user.type(fin, "2026-09-03");
+    expect(screen.getByText(/todos sus días ya pasaron: mueve las fechas/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Crear 0 actividades" })).toBeDisabled();
+  });
+
+  it("programar actividades: si quedó a medias, el aviso dice qué hacer y al reabrir todo queda como se mandó", async () => {
+    const llamadas = servidor([
+      (l) => (l.method === "GET" && l.url.includes("proyectos/7/programacion") ? json(propuestaUnaEtapa("2026-08-31")) : undefined),
+      (l) =>
+        l.method === "POST" && l.url.includes("proyectos/7/programar-actividades")
+          ? json({
+              creadas: [{ hitoId: 11, id: 90, anNumber: "AN-0090", titulo: "Levantamiento", estatus: "Pendiente", sitio: null, responsableId: 1, periodo: null }],
+              omitidas: [{ hitoId: 11, sitio: null, motivo: "2 días ya pasaron", activityId: null }],
+              fallidas: [{ hitoId: 11, sitio: null, dia: "2026-09-03", motivo: "El técnico ya tiene el día lleno" }],
+              apoyosFallidos: [{ activityId: 90, userId: 1, motivo: "No se pudo sumar" }],
+              proyecto: proyecto(),
+            })
+          : undefined,
+    ]);
+    const user = userEvent.setup();
+    render(<ProyectoDetallePage />);
+
+    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(screen.getByRole("button", { name: "Programar actividades" }));
+    await screen.findByRole("list", { name: "Etapas a programar" });
+
+    // La persona acorta la etapa: la propuesta traía hasta el 10-09.
+    const fin = screen.getByLabelText("Al", { selector: "#prog-11-al" });
+    await user.clear(fin);
+    await user.type(fin, "2026-09-04");
+    await user.click(screen.getByRole("button", { name: "Crear 4 actividades" }));
+    await waitFor(() => expect(llamadas.find((l) => l.method === "POST")).toBeTruthy());
+    const primero = llamadas.find((l) => l.method === "POST")?.body;
+    expect(primero).toEqual({ porSitio: false, etapas: [{ hitoId: 11, inicio: "2026-09-01", fin: "2026-09-04", responsableId: 1 }] });
+
+    // El aviso no promete lo que no pasa: dice cómo completar, qué días no se crearon y qué apoyo no se sumó.
+    const aviso = await screen.findByText(/No se pudieron crear 1: Levantamiento del 2026-09-03 \(El técnico ya tiene el día lleno\)/);
+    expect(aviso).toHaveTextContent(/Para completarlas, vuelve a abrir «Programar actividades»: las etapas quedan como las mandaste/);
+    expect(aviso).toHaveTextContent(/pon las mismas fechas, responsable y apoyo de esa etapa/);
+    expect(aviso).toHaveTextContent(/Los días ya creados no se duplican/);
+    expect(aviso).not.toHaveTextContent(/Vuelve a pulsar/);
+    expect(aviso).toHaveTextContent(/No se crearon los días que ya pasaron: Levantamiento \(2 días ya pasaron\)/);
+    expect(aviso).toHaveTextContent(/La actividad sí se creó, pero no se pudo sumar al apoyo en 1 caso: AN-0090 · .* \(No se pudo sumar\)\. Súmalo desde la actividad/);
+    expect(aviso).not.toHaveTextContent(/Omitidas por estar ya programadas/);
+
+    // Al volver a abrir, la etapa sigue con las fechas que se mandaron y no con las de la propuesta.
+    await user.click(screen.getByRole("button", { name: "Programar actividades" }));
+    await screen.findByRole("list", { name: "Etapas a programar" });
+    expect(screen.getByLabelText("Al", { selector: "#prog-11-al" })).toHaveValue("2026-09-04");
+    await user.click(screen.getByRole("button", { name: "Crear 4 actividades" }));
+    await waitFor(() => expect(llamadas.filter((l) => l.method === "POST")).toHaveLength(2));
+    expect(llamadas.filter((l) => l.method === "POST")[1].body).toEqual(primero);
+  });
+
+  it("programar actividades: al cancelar tras un fallo parcial, la próxima vez vuelve la propuesta", async () => {
+    servidor([
+      (l) => (l.method === "GET" && l.url.includes("proyectos/7/programacion") ? json(propuestaUnaEtapa("2026-08-31")) : undefined),
+      (l) =>
+        l.method === "POST" && l.url.includes("proyectos/7/programar-actividades")
+          ? json({
+              creadas: [],
+              omitidas: [],
+              fallidas: [{ hitoId: 11, sitio: null, dia: "2026-09-03", motivo: "No se pudo crear" }],
+              proyecto: proyecto(),
+            })
+          : undefined,
+    ]);
+    const user = userEvent.setup();
+    render(<ProyectoDetallePage />);
+
+    await user.click(await screen.findByRole("tab", { name: /Actividades/ }));
+    await user.click(screen.getByRole("button", { name: "Programar actividades" }));
+    await screen.findByRole("list", { name: "Etapas a programar" });
+    const fin = screen.getByLabelText("Al", { selector: "#prog-11-al" });
+    await user.clear(fin);
+    await user.type(fin, "2026-09-04");
+    await user.click(screen.getByRole("button", { name: "Crear 4 actividades" }));
+    await screen.findByText(/No se pudieron crear 1/);
+
+    await user.click(screen.getByRole("button", { name: "Programar actividades" }));
+    await screen.findByRole("list", { name: "Etapas a programar" });
+    expect(screen.getByLabelText("Al", { selector: "#prog-11-al" })).toHaveValue("2026-09-04");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    await user.click(screen.getByRole("button", { name: "Programar actividades" }));
+    await screen.findByRole("list", { name: "Etapas a programar" });
+    expect(screen.getByLabelText("Al", { selector: "#prog-11-al" })).toHaveValue("2026-09-10");
   });
 });

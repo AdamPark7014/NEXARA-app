@@ -65,6 +65,39 @@ import { workDateRange, workDayStart } from '../common/time/workday.js';
 /** Cap list endpoints when the client omits limit (mobile dashboard was unbounded). */
 const DEFAULT_LIST_TAKE = 200;
 
+/**
+ * Lo que `update` lee de la actividad ANTES de guardar. Sirve para las reglas de edición y para el antes del
+ * expediente: el expediente solo compara los campos que vienen en el antes Y en el después, así que todo campo
+ * seguido de Activity (`tipos-registro.ts`) tiene que estar aquí o su cambio nunca se registra.
+ */
+export const SELECT_ACTIVIDAD_ANTES = {
+  estatus: true,
+  responsableId: true,
+  creadoPorId: true,
+  anNumber: true,
+  titulo: true,
+  prioridad: true,
+  projectId: true,
+  clientId: true,
+  companyId: true,
+  fechaInicio: true,
+  fechaMaxima: true,
+  fechaEntregaEsperada: true,
+  periodoInicio: true,
+  periodoFin: true,
+  tiempoEstimadoMin: true,
+  tiempoEstandarMin: true,
+  estandarDesglose: true,
+  estandarCambiadoMotivo: true,
+  complejidad: true,
+  unidades: true,
+  destino: true,
+  trasladoMin: true,
+  trasladoModo: true,
+} as const satisfies Prisma.ActivitySelect;
+/** Las llaves de ese select, para comprobar que cubre los campos seguidos. */
+export const CAMPOS_LEIDOS_ANTES: readonly string[] = Object.keys(SELECT_ACTIVIDAD_ANTES);
+
 @Injectable()
 export class ActivitiesService {
   constructor(
@@ -1289,28 +1322,7 @@ export class ActivitiesService {
   ) {
     const prev = await this.prisma['activity'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
-      select: {
-        estatus: true,
-        responsableId: true,
-        creadoPorId: true,
-        anNumber: true,
-        titulo: true,
-        companyId: true,
-        fechaInicio: true,
-        fechaMaxima: true,
-        fechaEntregaEsperada: true,
-        periodoInicio: true,
-        periodoFin: true,
-        tiempoEstimadoMin: true,
-        tiempoEstandarMin: true,
-        estandarDesglose: true,
-        estandarCambiadoMotivo: true,
-        complejidad: true,
-        unidades: true,
-        destino: true,
-        trasladoMin: true,
-        trasladoModo: true,
-      },
+      select: SELECT_ACTIVIDAD_ANTES,
     });
     assertCompanyAccess(prev, companyId, 'Actividad');
     // Tiempo, complejidad y entrega: en la autoasignación los fija el sistema; en lo asignado solo
@@ -1362,11 +1374,15 @@ export class ActivitiesService {
 
     // La cancelación documentada no se puede saltar editando el estatus.
     const { cancelReason, ...rest } = updateActivityDto;
+    // El «antes» del expediente. Si `cancel()` ya registró el paso a «Cancelada», lo de abajo parte de ahí para no
+    // contar dos veces el mismo cambio de estatus. `prev` no se toca: las reglas y el evento usan el estatus viejo.
+    let antesExpediente = prev as Record<string, unknown>;
     if (updateActivityDto.estatus !== undefined && isCancelledStatus(updateActivityDto.estatus)) {
       if (!isCancelledStatus(prev.estatus)) {
         const otros = Object.entries(rest).filter(([k, v]) => k !== 'estatus' && v !== undefined);
         const cancelled = await this.cancel(id, cancelReason, actor, companyId);
         if (otros.length === 0) return cancelled;
+        antesExpediente = { ...antesExpediente, estatus: cancelled.estatus };
       }
       updateActivityDto = { ...rest };
       delete updateActivityDto.estatus;
@@ -1576,7 +1592,7 @@ export class ActivitiesService {
       registroId: id,
       companyId: prev.companyId,
       autorId: actor?.id ?? null,
-      antes: prev as Record<string, unknown>,
+      antes: antesExpediente,
       despues: updatedActivity as unknown as Record<string, unknown>,
     });
     return updatedActivity;

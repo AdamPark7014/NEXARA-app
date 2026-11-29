@@ -6,6 +6,7 @@ import { withTenantBypassAsync } from '../common/tenant/tenant-context';
 import { latido } from '../common/cron/latido-tareas';
 import { evaluarTareas } from '../common/cron/evaluar-tareas';
 import { TAREAS_CATALOGO } from '../common/cron/tareas-catalogo';
+import { interruptorEncendido } from '../integra/integra-automatizacion.env';
 import { JobQueueService } from '../jobs/job-queue.service';
 import { ClaudeService } from '../ai/claude/claude.service';
 import {
@@ -24,6 +25,7 @@ import {
   sinDato,
   type CheckSalud,
   type IdSalud,
+  type Parcial,
 } from './salud-integraciones';
 
 /** Cuánto vale una respuesta antes de volver a consultar (el monitor pregunta cada 5 min por cada causa). */
@@ -105,13 +107,15 @@ export class SaludIntegracionesService {
   }
 
   private async ajuste(clave: string): Promise<string | null> {
-    const fila = await withTenantBypassAsync(() =>
-      this.prisma.systemSetting.findFirst({
+    // `async` + `await` adentro, igual que en las demás lecturas de este archivo: la consulta de Prisma corre al
+    // esperarla y debe correr con el bypass puesto, venga la petición con la empresa que venga.
+    const fila = await withTenantBypassAsync(async () => {
+      return await this.prisma.systemSetting.findFirst({
         where: { key: clave },
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
         select: { value: true },
-      }),
-    );
+      });
+    });
     return fila?.value ?? null;
   }
 
@@ -147,43 +151,46 @@ export class SaludIntegracionesService {
       process.env.CT_SYNC_ENABLED === '0' || !process.env.CT_FTP_USER?.trim() || !process.env.CT_FTP_PASSWORD?.trim();
     if (apagado) return evaluarCt({ apagado: true, jsonUltimoOkMs: null, xmlUltimoOkMs: null, errores24h: 0 }, ahora);
     const codigo = process.env.CT_SUPPLIER_CODE || 'CT';
-    const [porFuente, errores24h] = await withTenantBypassAsync(() =>
-      Promise.all([
-        this.prisma.supplierCatalogSyncRun.groupBy({
-          by: ['source'],
-          where: { supplierCode: codigo, status: 'OK', startedAt: { gte: new Date(ahora - 7 * DIA) } },
-          _max: { startedAt: true },
-        }),
-        this.prisma.supplierCatalogSyncRun.count({
-          where: { supplierCode: codigo, status: 'ERROR', startedAt: { gte: new Date(ahora - DIA) } },
-        }),
-      ]),
-    );
+    const { porFuente, errores24h } = await withTenantBypassAsync(async () => {
+      const porFuente = await this.prisma.supplierCatalogSyncRun.groupBy({
+        by: ['source'],
+        where: { supplierCode: codigo, status: 'OK', startedAt: { gte: new Date(ahora - 7 * DIA) } },
+        _max: { startedAt: true },
+      });
+      const errores24h = await this.prisma.supplierCatalogSyncRun.count({
+        where: { supplierCode: codigo, status: 'ERROR', startedAt: { gte: new Date(ahora - DIA) } },
+      });
+      return { porFuente, errores24h };
+    });
     const ultimo = (fuente: string) =>
       porFuente.find((f) => String(f.source).toUpperCase() === fuente)?._max.startedAt?.getTime() ?? null;
     return evaluarCt({ apagado: false, jsonUltimoOkMs: ultimo('JSON'), xmlUltimoOkMs: ultimo('XML'), errores24h }, ahora);
   }
 
-  private async integraSync(ahora: number) {
-    const [sitios, ultimos] = await withTenantBypassAsync(() =>
-      Promise.all([
-        this.prisma.integraSite.findMany({ where: { isActive: true }, select: { id: true }, take: 500 }),
-        this.prisma.integraSyncRun.groupBy({
-          by: ['siteId'],
-          where: { status: 'OK', startedAt: { gte: new Date(ahora - 7 * DIA) } },
-          _max: { startedAt: true },
-        }),
-      ]),
-    );
+  private async integraSync(ahora: number): Promise<Parcial> {
+    // `INTEGRA_SYNC_CRON=0` apaga la reconciliación sin desplegar (`reconciliarSitiosActivos`): sin corridas nuevas,
+    // la edad de la última crecería hasta ponerse en rojo por algo apagado a propósito. Igual que `ct`, eso es «ok».
+    if (!interruptorEncendido(process.env.INTEGRA_SYNC_CRON)) {
+      return { estado: 'ok', detalle: 'apagado por configuración' };
+    }
+    const { sitios, ultimos } = await withTenantBypassAsync(async () => {
+      const sitios = await this.prisma.integraSite.findMany({ where: { isActive: true }, select: { id: true }, take: 500 });
+      const ultimos = await this.prisma.integraSyncRun.groupBy({
+        by: ['siteId'],
+        where: { status: 'OK', startedAt: { gte: new Date(ahora - 7 * DIA) } },
+        _max: { startedAt: true },
+      });
+      return { sitios, ultimos };
+    });
     const porSitio = new Map(ultimos.map((u) => [u.siteId, u._max.startedAt?.getTime() ?? null]));
     return evaluarIntegraSync(sitios.map((s) => porSitio.get(s.id) ?? null), ahora);
   }
 
   private async integraPush(ahora: number) {
     // Por `id` y no por `receivedAt`: la tabla pesa casi 1 GB y no tiene índice por fecha.
-    const ultimo = await withTenantBypassAsync(() =>
-      this.prisma.integraPushEvent.findFirst({ orderBy: { id: 'desc' }, select: { receivedAt: true } }),
-    );
+    const ultimo = await withTenantBypassAsync(async () => {
+      return await this.prisma.integraPushEvent.findFirst({ orderBy: { id: 'desc' }, select: { receivedAt: true } });
+    });
     return evaluarIntegraPush(ultimo?.receivedAt?.getTime() ?? null, ahora);
   }
 

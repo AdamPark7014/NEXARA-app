@@ -11,7 +11,9 @@
  *   - `activa`      : lo hace y lo cuenta.
  *
  * Se cambia sin desplegar: `PUT /api/settings` con `{ key: 'reglas.<clave>.modo', value, category: 'reglas' }`.
- * `reglas.todas.apagadas = true` apaga todas de un golpe (botón rojo). Nunca sube de nivel sola.
+ * `reglas.todas.apagadas = true` apaga todas de un golpe (botón rojo): cualquier valor no vacío que no sea claramente
+ * falso (`false`, `0`, `no`, `off`) lo oprime, para que un error de dedo apague en vez de dejar todo encendido.
+ * Nunca sube de nivel sola.
  *
  * Este archivo es puro.
  */
@@ -61,8 +63,19 @@ export function interpretarModoRegla(valor: unknown): ModoRegla | null {
   return null;
 }
 
+/** Lo que dice «no» sin dudas. Todo lo demás, si no está vacío, cuenta como «sí» (ver `esVerdadero`). */
+const CLARAMENTE_FALSO = new Set(['false', '0', 'no', 'n', 'off', 'falso', 'desactivado', 'inactivo']);
+
+/**
+ * ¿Está oprimido el botón rojo? Falla hacia APAGAR: un texto no vacío que no sea claramente falso (`activo`,
+ * `encendido`, `yes`, `y`, `apagadas`, `verdadero`, un error de dedo…) cuenta como oprimido. Apagar de más es seguro
+ * (las reglas nuevas solo dejan de actuar); no apagar con el botón oprimido no lo es. Sin valor (fila ausente) no.
+ */
 export function esVerdadero(valor: unknown): boolean {
-  return ['true', '1', 'si', 'on'].includes(limpio(valor));
+  if (typeof valor === 'boolean') return valor;
+  if (typeof valor === 'number') return valor !== 0;
+  const texto = limpio(valor);
+  return texto !== '' && !CLARAMENTE_FALSO.has(texto);
 }
 
 /** El modo que rige: el botón rojo gana a todo; un valor ilegible deja el de fábrica. */

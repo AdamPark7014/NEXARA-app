@@ -10,6 +10,11 @@
  */
 export const TOLERANCIA_MISMA_HORA_MS = 2_000;
 export const VENTANA_DOBLE_TOQUE_MS = 10 * 60_000;
+/**
+ * Desfase aceptado entre la hora del teléfono y la del servidor: pasado esto, el servidor guarda SU hora y no la
+ * capturada (ver `horaRegistro` de comida).
+ */
+export const DESFASE_MAX_MS = 10 * 60_000;
 
 function aMs(valor: unknown): number | null {
   if (valor instanceof Date) return Number.isNaN(valor.getTime()) ? null : valor.getTime();
@@ -42,4 +47,35 @@ export function esRepetida(entrada: {
   if (guardado == null) return false;
   const edad = entrada.ahora.getTime() - guardado;
   return edad >= 0 && edad <= VENTANA_DOBLE_TOQUE_MS;
+}
+
+/**
+ * ¿La hora capturada se aleja de la del servidor más de lo aceptado? Entonces el servidor guarda la suya, y la hora
+ * guardada de ese registro nunca coincide con la capturada (un envío que llegó tarde desde una cola sin conexión).
+ */
+export function horaDesfasada(horaCapturada: unknown, ahora: Date): boolean {
+  const capturada = aMs(horaCapturada);
+  return capturada != null && Math.abs(capturada - ahora.getTime()) > DESFASE_MAX_MS;
+}
+
+/**
+ * ¿Este «salgo a comer» es el mismo que ya está guardado (y no una corrección)? Solo si no trae nada nuevo
+ * (`mismoContenido`: misma foto, tipo, motivo y justificación, o sin foto nueva) y además:
+ *   - trae la misma hora capturada que la guardada (±2 s); o
+ *   - su hora capturada llegó tan desfasada que el servidor guardó la suya (`horaDesfasada`): la guardada no puede
+ *     coincidir, así que se mira cuándo se guardó (menos de 10 min = el duplicado de la cola o un doble toque).
+ *
+ * Con una hora capturada reciente y distinta de la guardada NO es repetido: es una corrección de hora.
+ */
+export function esSalidaRepetida(entrada: {
+  horaCapturada?: unknown;
+  horaGuardada: unknown;
+  guardadoAt?: unknown;
+  ahora: Date;
+  mismoContenido: boolean;
+}): boolean {
+  if (!entrada.mismoContenido) return false;
+  if (mismaHoraCapturada(entrada.horaCapturada, entrada.horaGuardada)) return true;
+  if (!horaDesfasada(entrada.horaCapturada, entrada.ahora)) return false;
+  return esRepetida(entrada);
 }

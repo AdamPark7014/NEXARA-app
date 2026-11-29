@@ -72,13 +72,15 @@ export const REGLAS_VIGILANTE: readonly ReglaVigilante[] = [
   },
   {
     id: 'R11', area: 'asistencia', tipo: null, importante: true, arregloSeguro: true,
-    debe: 'Nadie tiene una jornada abierta de un día anterior.',
-    sql: `SELECT id FROM "AttendanceDay" WHERE "isOpen" = true AND date < (now() AT TIME ZONE 'America/Mexico_City')::date`,
+    debe: 'Nadie tiene una jornada abierta de antes de ayer (la de ayer puede ser un turno de noche que sigue en curso).',
+    // Un turno de noche entra de noche y sigue abierto hasta la mañana siguiente: solo se marca lo abierto de antes de ayer.
+    sql: `SELECT id FROM "AttendanceDay" WHERE "isOpen" = true AND date < ((now() AT TIME ZONE 'America/Mexico_City')::date - 1)`,
   },
   {
     id: 'R24', area: 'ventas', tipo: 'Cotizacion', importante: false, arregloSeguro: true,
-    debe: 'Una cotización enviada cuya vigencia ya pasó queda Vencida.',
-    sql: `SELECT id FROM cotizaciones WHERE "deletedAt" IS NULL AND status = 'SENT' AND "validUntil" < now()`,
+    debe: 'Una cotización enviada cuyo último día de vigencia ya terminó queda Vencida.',
+    // «Válida hasta el 18» incluye todo el 18 en México: se compara el día, no el instante (igual que `vigenciaTerminada`).
+    sql: `SELECT id FROM cotizaciones WHERE "deletedAt" IS NULL AND status = 'SENT' AND "validUntil"::date < (now() AT TIME ZONE 'America/Mexico_City')::date`,
   },
   {
     id: 'R36', area: 'personal', tipo: 'User', importante: true, arregloSeguro: true,

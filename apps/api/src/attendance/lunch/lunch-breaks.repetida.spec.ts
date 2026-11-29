@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { esRepetida, mismaHoraCapturada } from '../checada-repetida';
+import { esRepetida, esSalidaRepetida, horaDesfasada, mismaHoraCapturada } from '../checada-repetida';
 import { LunchBreaksService } from './lunch-breaks.service';
 
 // 15:30 en México: dentro de la ventana de comida de oficina.
@@ -37,6 +37,33 @@ describe('esRepetida', () => {
     expect(esRepetida({ horaGuardada: hace(11), guardadoAt: hace(11), ahora: AHORA })).toBe(false);
     expect(esRepetida({ horaCapturada: 'basura', horaGuardada: null, guardadoAt: hace(1), ahora: AHORA })).toBe(false);
     expect(mismaHoraCapturada(undefined, guardada)).toBe(false);
+  });
+});
+
+describe('esSalidaRepetida', () => {
+  const base = { horaGuardada: hace(2), guardadoAt: hace(2), ahora: AHORA, mismoContenido: true };
+
+  it('horaDesfasada: más de 10 min de diferencia con el servidor, hacia cualquier lado', () => {
+    expect(horaDesfasada(hace(10).toISOString(), AHORA)).toBe(false);
+    expect(horaDesfasada(hace(11).toISOString(), AHORA)).toBe(true);
+    expect(horaDesfasada(new Date(AHORA.getTime() + 11 * 60_000).toISOString(), AHORA)).toBe(true);
+    expect(horaDesfasada('basura', AHORA)).toBe(false);
+    expect(horaDesfasada(undefined, AHORA)).toBe(false);
+  });
+
+  it('misma hora capturada: repetido; hora reciente y distinta: corrección, aunque se guardara hace un momento', () => {
+    expect(esSalidaRepetida({ ...base, horaCapturada: hace(2).toISOString() })).toBe(true);
+    expect(esSalidaRepetida({ ...base, horaCapturada: AHORA.toISOString() })).toBe(false);
+  });
+
+  it('hora capturada desfasada (la guardada es la del servidor): repetido solo si se guardó hace menos de 10 min', () => {
+    expect(esSalidaRepetida({ ...base, horaCapturada: hace(180).toISOString() })).toBe(true);
+    expect(esSalidaRepetida({ ...base, horaCapturada: hace(180).toISOString(), guardadoAt: hace(15) })).toBe(false);
+  });
+
+  it('con contenido distinto (otra foto, motivo o justificación) nunca es repetido', () => {
+    expect(esSalidaRepetida({ ...base, horaCapturada: hace(2).toISOString(), mismoContenido: false })).toBe(false);
+    expect(esSalidaRepetida({ ...base, horaCapturada: hace(180).toISOString(), mismoContenido: false })).toBe(false);
   });
 });
 
@@ -102,5 +129,82 @@ describe('salida a comer repetida', () => {
     const { service, prisma } = build(enCurso, 'aprendizaje');
     await service.createCheckin(3, { checkinTime: enCurso.checkinTime.toISOString() } as any, 1);
     expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+  });
+
+  describe('qué cuenta como el mismo envío', () => {
+    const conFoto = { ...enCurso, checkinPhotoUrl: 'https://f.nexara/1.jpg', checkinFotoTipo: 'escritorio', checkinMotivoFuera: null, checkinJustificacion: null };
+    const envio = (extra: Record<string, unknown> = {}) => ({ checkinTime: enCurso.checkinTime.toISOString(), checkinPhotoUrl: 'https://f.nexara/1.jpg', fotoTipo: 'escritorio', ...extra }) as any;
+
+    it('misma hora, misma foto y mismo tipo: repetido', async () => {
+      const { service, prisma, avisos } = build(conFoto, 'activa');
+      await expect(service.createCheckin(3, envio(), 1)).resolves.toMatchObject({ id: 9 });
+      expect(prisma.lunchBreak.update).not.toHaveBeenCalled();
+      expect(avisos.notifyLunchBreakChange).not.toHaveBeenCalled();
+    });
+
+    it('misma hora pero OTRA foto es una corrección: se actualiza aunque la regla esté activa', async () => {
+      const { service, prisma } = build(conFoto, 'activa');
+      await service.createCheckin(3, envio({ checkinPhotoUrl: 'https://f.nexara/2.jpg' }), 1);
+      expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+      expect(prisma.lunchBreak.update.mock.calls[0][0].data.checkinPhotoUrl).toBe('https://f.nexara/2.jpg');
+    });
+
+    it('misma hora pero otro tipo de foto o motivo es una corrección', async () => {
+      const { service, prisma } = build(conFoto, 'activa');
+      await service.createCheckin(3, envio({ fotoTipo: 'personal', motivoFuera: 'Estoy en obra' }), 1);
+      expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+      expect(prisma.lunchBreak.update.mock.calls[0][0].data).toMatchObject({ checkinFotoTipo: 'personal', checkinMotivoFuera: 'Estoy en obra' });
+    });
+
+    it('misma hora pero otra justificación es una corrección', async () => {
+      const { service, prisma } = build({ ...conFoto, checkinJustificacion: 'Cita médica' }, 'activa');
+      await service.createCheckin(3, envio({ justificacion: 'Otra razón distinta' }), 1);
+      expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('a tiempo y sin justificación guardada, el texto que mande el teléfono no lo vuelve una corrección', async () => {
+      const { service, prisma, avisos } = build(conFoto, 'activa');
+      await expect(service.createCheckin(3, envio({ justificacion: 'Texto que la web manda siempre' }), 1)).resolves.toMatchObject({ id: 9 });
+      expect(prisma.lunchBreak.update).not.toHaveBeenCalled();
+      expect(avisos.notifyLunchBreakChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('el envío llegó tarde de una cola sin conexión (el servidor guardó su propia hora)', () => {
+    // La salida se capturó hace tres horas y se entregó hace 2 min: se guardó la hora del servidor, no la capturada.
+    const entregada = { checkinTime: hace(2), checkoutTime: null, updatedAt: hace(2), status: 'IN_PROGRESS', checkinPhotoUrl: 'https://f.nexara/1.jpg' };
+    const duplicado = (extra: Record<string, unknown> = {}) => ({ checkinTime: hace(180).toISOString(), checkinPhotoUrl: 'https://f.nexara/1.jpg', ...extra }) as any;
+
+    it('el duplicado con la hora original no pisa la hora ni repite el aviso a los jefes', async () => {
+      const { service, prisma, avisos } = build(entregada, 'activa');
+      await expect(service.createCheckin(3, duplicado(), 1)).resolves.toMatchObject({ id: 9, status: 'IN_PROGRESS' });
+      expect(prisma.lunchBreak.update).not.toHaveBeenCalled();
+      expect(avisos.notifyLunchBreakChange).not.toHaveBeenCalled();
+    });
+
+    it('si el duplicado no trae foto nueva, también es repetido', async () => {
+      const { service, prisma } = build(entregada, 'activa');
+      await service.createCheckin(3, { checkinTime: hace(180).toISOString() } as any, 1);
+      expect(prisma.lunchBreak.update).not.toHaveBeenCalled();
+    });
+
+    it('con otra foto es una corrección y actualiza', async () => {
+      const { service, prisma } = build(entregada, 'activa');
+      await service.createCheckin(3, duplicado({ checkinPhotoUrl: 'https://f.nexara/2.jpg' }), 1);
+      expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('pasada la ventana de 10 min de lo guardado ya no se reconoce y actualiza como siempre', async () => {
+      const { service, prisma } = build({ ...entregada, checkinTime: hace(15), updatedAt: hace(15) }, 'activa');
+      await service.createCheckin(3, duplicado(), 1);
+      expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('en aprendizaje se cuenta como choque pero se actualiza como siempre', async () => {
+      const { service, prisma, reglas } = build(entregada, 'aprendizaje');
+      await service.createCheckin(3, duplicado(), 1);
+      expect(reglas!.decidir).toHaveBeenCalledWith('idempotencia_comida', { companyId: 1, chocaria: true });
+      expect(prisma.lunchBreak.update).toHaveBeenCalledTimes(1);
+    });
   });
 });

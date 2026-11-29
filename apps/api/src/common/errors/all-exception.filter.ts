@@ -132,6 +132,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       codigo?: string | null;
       mensaje?: unknown;
       usuarioId?: number | null;
+      sinRuta?: boolean;
     }): void } | null,
   ) {}
 
@@ -227,6 +228,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
           codigo: code ?? errorCode,
           mensaje: clasificado.message,
           usuarioId: Number.isInteger(quien) && quien > 0 ? quien : null,
+          // Un 404 de una URL que ningún controlador atiende (un escáner): todos van al mismo renglón.
+          sinRuta: status === 404 && typeof (request as any).route?.path !== 'string',
         });
       } catch {
         // la caja negra jamás cambia una respuesta

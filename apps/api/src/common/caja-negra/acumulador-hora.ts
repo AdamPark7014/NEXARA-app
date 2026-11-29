@@ -15,12 +15,21 @@ import { huellaDeError, normalizarMensaje } from '../errors/normalizar.js';
 
 /** Cuántos errores distintos caben en una hora. Lo que no cabe se suma en el renglón «desbordado». */
 export const MAX_HUELLAS_POR_HORA = 400;
+/**
+ * De esos 400 lugares, los últimos 100 son solo para fallas del servidor (estado 500 o más). Así una avalancha de
+ * rechazos 4xx (un escáner, un bucle del cliente) llena sus 300 lugares y se va a «desbordado», pero un 500 real
+ * todavía conserva su propia huella.
+ */
+export const HUELLAS_RESERVADAS_5XX = 100;
 /** Hasta cuántas personas distintas se cuentan por renglón (después dice «100 o más»). */
 export const MAX_PERSONAS = 100;
 /** Largo máximo del mensaje guardado. */
 export const MAX_MENSAJE = 200;
 /** Huella del renglón que junta lo que ya no cupo. */
 export const HUELLA_DESBORDE = 'desbordado';
+/** Ruta y mensaje del renglón único donde se juntan los 404 de URLs que ninguna ruta de la API atiende. */
+export const RUTA_SIN_RUTA = '*';
+export const MENSAJE_SIN_RUTA = '404 de rutas que no existen';
 
 export type EventoError = {
   metodo: string;
@@ -32,6 +41,11 @@ export type EventoError = {
   mensaje?: unknown;
   /** Id del usuario si había sesión. Solo se usa para contar personas distintas; no se guarda. */
   usuarioId?: number | null;
+  /**
+   * `true` cuando Express no encontró ninguna ruta para la petición (no hay `req.route`). Con estado 404, esos
+   * rechazos se juntan en un solo renglón (`RUTA_SIN_RUTA`) en vez de gastar una huella por cada URL inventada.
+   */
+  sinRuta?: boolean;
 };
 
 export type RenglonHora = {
@@ -60,6 +74,21 @@ export function inicioDeHora(ms: number): string {
   return new Date(Math.floor(ms / 3_600_000) * 3_600_000).toISOString();
 }
 
+/** El carácter de reemplazo (U+FFFD) que ocupa el lugar de una mitad suelta. */
+const CARACTER_DE_REEMPLAZO = String.fromCharCode(0xfffd);
+/** Un sustituto suelto (mitad de un emoji) no es texto válido: el JSON de la base lo rechaza. */
+const SUSTITUTO_SUELTO = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+
+/**
+ * Corta a `max` caracteres sin partir un par sustituto (un emoji) y sin dejar sustitutos sueltos. Una mitad suelta
+ * haría fallar el guardado de todo el tramo, no solo de este renglón.
+ */
+function cortarSeguro(texto: string, max: number): string {
+  // El doble de `max` unidades alcanza para `max` caracteres; así no se recorre un texto sin tope.
+  const corto = Array.from(texto.slice(0, max * 2)).slice(0, max).join('');
+  return corto.replace(SUSTITUTO_SUELTO, CARACTER_DE_REEMPLAZO);
+}
+
 /**
  * Junta eventos en memoria y los entrega como renglones cuando se le pide (`vaciar`). Cada entrega es un TRAMO:
  * si en la misma hora se vacía dos veces, salen dos renglones con la misma hora y huella, y quien lee los suma.
@@ -74,10 +103,12 @@ export class AcumuladorHora {
 
   registrar(ev: EventoError, ahoraMs: number): void {
     const estado = Number.isFinite(ev.estado) ? Math.trunc(ev.estado) : 500;
-    const metodo = String(ev.metodo ?? '').toUpperCase().slice(0, 10);
-    const ruta = String(ev.ruta ?? '').slice(0, 160);
-    const codigo = ev.codigo ? String(ev.codigo).slice(0, 80) : null;
-    const mensaje = normalizarMensaje(ev.mensaje).slice(0, MAX_MENSAJE);
+    // Un 404 de una URL que ninguna ruta atiende (`/api/x1`, `/api/x2`…) es una sola cosa: «alguien pide lo que no hay».
+    const sinRuta = estado === 404 && ev.sinRuta === true;
+    const metodo = cortarSeguro(String(ev.metodo ?? '').toUpperCase(), 10);
+    const ruta = sinRuta ? RUTA_SIN_RUTA : cortarSeguro(String(ev.ruta ?? ''), 160);
+    const codigo = ev.codigo ? cortarSeguro(String(ev.codigo), 80) : null;
+    const mensaje = sinRuta ? MENSAJE_SIN_RUTA : cortarSeguro(normalizarMensaje(ev.mensaje), MAX_MENSAJE);
     const hora = inicioDeHora(ahoraMs);
     const momento = new Date(ahoraMs).toISOString();
 
@@ -86,7 +117,9 @@ export class AcumuladorHora {
     let celda = this.celdas.get(llave);
     if (!celda) {
       const usadas = this.huellasPorHora.get(hora) ?? 0;
-      if (usadas >= MAX_HUELLAS_POR_HORA) {
+      // Los últimos lugares de la hora son solo para fallas del servidor (5xx).
+      const tope = estado >= 500 ? MAX_HUELLAS_POR_HORA : MAX_HUELLAS_POR_HORA - HUELLAS_RESERVADAS_5XX;
+      if (usadas >= tope) {
         // Una avalancha de errores distintos (un escáner, un bucle) no puede llenar la memoria ni la tabla.
         huella = HUELLA_DESBORDE;
         llave = `${hora}|${huella}`;

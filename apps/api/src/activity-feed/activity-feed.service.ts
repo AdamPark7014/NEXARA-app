@@ -6,6 +6,7 @@ import { PERMISSIONS } from '../common/permissions.js';
 import { closedStatusVariants } from '../activities/activity-status.js';
 import { appUrls } from '../common/app-urls.js';
 import { workDateColumn } from '../common/time/workday.js';
+import { ACCION_EXPEDIENTE } from '../common/expediente/expediente.service.js';
 
 export type ActivityFeedItem = {
   id: string;
@@ -82,7 +83,8 @@ export class ActivityFeedService {
     if (canAudit || canSalesAudit) {
       signalQueries.push(
         (async () => {
-          const auditWhere: Record<string, unknown> = { ...scope };
+          // Las filas del expediente (`EXP`) no son actividad: tienen su propia vista y duplican la fila de la escritura.
+          const auditWhere: Record<string, unknown> = { ...scope, action: { not: ACCION_EXPEDIENTE } };
           if (!canAudit && canSalesAudit) {
             auditWhere.source = 'sales';
           }

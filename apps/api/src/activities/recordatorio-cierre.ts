@@ -4,20 +4,20 @@
  * Hoy la persona se entera al checar la salida, cuando ya decidió irse. Este aviso sale una sola vez, media hora
  * antes de SU hora de salida, y solo si tiene algo sin entregar. Reglas puras; el servicio está al lado.
  */
-import { jornadaDeHorario } from './tiempo-entrega.js';
+import { salidaMasTarde } from './incumplimiento.js';
 import type { ActividadPorCerrar } from './por-cerrar.js';
 
 /** Con cuánta anticipación a la salida se avisa. */
 export const ANTICIPACION_MIN = 30;
 
-const aMinutos = (hm: string): number => {
-  const [h, m] = hm.split(':').map(Number);
-  return (h || 0) * 60 + (m || 0);
-};
-
-/** Minuto del día en que sale la persona: su horario propio o, sin él, el de oficina. */
+/**
+ * Minuto del día en que sale la persona: la misma hora que usa el cierre «No cumplida» (`horasDeSalida` +
+ * `salidaMasTarde` en `incumplimiento.ts`). Es la `horaSalida` de su horario tal cual si existe y es válida; si no,
+ * las 18:00 de la jornada normal. NO se deduce de la entrada: un horario con solo `horaEntrada` sale a las 18:00,
+ * igual que para el cierre, y uno con solo `horaSalida` usa esa salida.
+ */
 export function salidaDeLaPersona(horario?: { entrada?: string | null; salida?: string | null } | null): number {
-  return aMinutos(jornadaDeHorario(horario).salida);
+  return salidaMasTarde([horario?.salida]);
 }
 
 /** ¿Estamos en la media hora previa a su salida (incluida la hora de salida)? */

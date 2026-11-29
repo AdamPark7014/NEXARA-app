@@ -15,7 +15,7 @@ import { horaAviso } from '../../notifications/notification-push-meta.js';
 import { resolveAccessScheduleKey } from '../../integra/access-schedule-defaults.js';
 import { horarioDePersona } from '../../me/kpis-equipo.js';
 import { minutoDelDia } from '../recordatorio-entrada.js';
-import { esRepetida, mismaHoraCapturada } from '../checada-repetida.js';
+import { DESFASE_MAX_MS, esRepetida, esSalidaRepetida } from '../checada-repetida.js';
 import { ReglasNuevasService } from '../../common/reglas-nuevas/reglas-nuevas.service.js';
 import {
   TOLERANCIA_REGRESO_MIN,
@@ -31,8 +31,6 @@ import {
 /** No registran comida ni salen como pendientes: quien no es empleado (ver platform-accounts). */
 const SIN_COMIDA = new Set<string>(NON_EMPLOYEE_EMAILS);
 const JUSTIFICACION_MIN = 5;
-/** Desfase aceptado entre la hora del teléfono y la del servidor. */
-const DESFASE_MAX_MS = 10 * 60_000;
 
 const norm = (email?: string | null) => (email || '').trim().toLowerCase();
 
@@ -188,11 +186,33 @@ export class LunchBreaksService {
 
     let lunchBreak;
 
-    // Reenvío del MISMO «salgo a comer» (misma hora capturada): ya está guardado y los jefes ya fueron avisados.
-    // Con la regla activa se devuelve tal cual, sin pisar la hora ni repetir el aviso. Otra hora u otra foto es una
-    // corrección y sigue actualizando como siempre.
+    // Reenvío del MISMO «salgo a comer»: ya está guardado y los jefes ya fueron avisados. Es el mismo si no trae nada
+    // nuevo (misma foto, tipo, motivo y justificación; sin foto nueva también cuenta) y además:
+    //  - trae la misma hora capturada que la guardada (±2 s), o
+    //  - su hora capturada se aleja más de 10 min de la del servidor (lo que llega tarde de una cola sin conexión):
+    //    el servidor guardó su propia hora y la guardada ya no puede coincidir, así que se mira si lo guardado se
+    //    registró hace menos de 10 min.
+    // Con la regla activa se devuelve tal cual, sin pisar la hora ni repetir el aviso. Otra foto, otro tipo o motivo,
+    // otra justificación, o una hora capturada reciente y distinta, es una corrección y sigue actualizando como
+    // siempre. Un duplicado desfasado que llega más de 10 min después de guardarse no se reconoce (haría falta
+    // guardar la hora capturada), y actualiza como siempre.
     if (existingLunch && data.checkinTime) {
-      const mismo = mismaHoraCapturada(data.checkinTime, existingLunch.checkinTime);
+      const mismoContenido =
+        (!data.checkinPhotoUrl || data.checkinPhotoUrl === existingLunch.checkinPhotoUrl) &&
+        (foto.tipo == null || foto.tipo === existingLunch.checkinFotoTipo) &&
+        (foto.motivo == null || foto.motivo === existingLunch.checkinMotivoFuera) &&
+        // La justificación solo se guarda cuando sale fuera de su horario: a tiempo y sin nada guardado, el texto que
+        // mande el teléfono no distingue un envío de otro.
+        (!justificacion ||
+          (!isLate && !existingLunch.checkinJustificacion) ||
+          justificacion === (existingLunch.checkinJustificacion ?? '').trim());
+      const mismo = esSalidaRepetida({
+        horaCapturada: data.checkinTime,
+        horaGuardada: existingLunch.checkinTime,
+        guardadoAt: existingLunch.updatedAt,
+        ahora: now,
+        mismoContenido,
+      });
       if ((await this.repetidoAplica(tenantId, mismo)) && mismo) {
         const guardado = await this.prisma.lunchBreak.findUnique({
           where: { id: existingLunch.id },

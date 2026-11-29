@@ -1,7 +1,9 @@
-import { Controller, Get, Global, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Global, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit, UseGuards } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { CurrentUser } from '../current-user.decorator.js';
 import { RBAC, RbacGuard } from '../rbac.guard.js';
+import { ROLES } from '../rbac/roles.v2.js';
 import { PERMISSIONS } from '../permissions.js';
 import { workDateKey } from '../time/workday.js';
 import { withTenantBypassAsync } from '../tenant/tenant-context.js';
@@ -14,6 +16,7 @@ import {
   claveModo,
   decidirRegla,
   diasDeAprendizaje,
+  esVerdadero,
   modoEfectivo,
   ventanaVencida,
   type ClaveRegla,
@@ -30,6 +33,11 @@ const MAX_CELDAS = 2_000;
 
 const CERO: Conteo = { evaluadas: 0, choques: 0, aplicadas: 0 };
 
+/** Lo que se sabe de la base: `valores` es `null` si nunca se pudo leer; `ok` dice si el último intento funcionó. */
+type Lectura = { valores: Map<string, string> | null; ok: boolean };
+
+const NOTA_CONTEOS = 'Los conteos son de este proceso y se reinician en cada despliegue.';
+
 /**
  * Interruptor y contadores de las reglas nuevas (ver `reglas-nuevas.ts`).
  *
@@ -40,7 +48,7 @@ const CERO: Conteo = { evaluadas: 0, choques: 0, aplicadas: 0 };
 @Injectable()
 export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('ReglasNuevas');
-  private modos: { leidoAt: number; valores: Map<string, string> } | null = null;
+  private modos: ({ leidoAt: number } & Lectura) | null = null;
   private leyendo: Promise<Map<string, string> | null> | null = null;
   private conteos = new Map<string, Conteo>();
   private sinVolcar = new Set<string>();
@@ -85,23 +93,34 @@ export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
   }
 
   async modo(clave: ClaveRegla, ahora: number = Date.now()): Promise<ModoRegla> {
-    const valores = await this.valores(ahora);
+    const { valores } = await this.lectura(ahora);
     if (!valores) return 'apagada';
     return modoEfectivo(clave, valores.get(claveModo(clave)), valores.get(CLAVE_TODAS_APAGADAS));
   }
 
-  /** Lo que se le enseña a un administrador: cada regla con su modo y lo contado desde que arrancó este proceso. */
+  /**
+   * Lo que se le enseña a un administrador: cada regla con su modo y lo contado desde que arrancó este proceso.
+   * `lecturaOk` dice si la base respondió en la última lectura. Si nunca ha respondido, todas rigen `apagada` por
+   * seguridad, y eso NO es el botón rojo: `todasApagadas` solo habla de lo que dice la base, y la nota lo explica.
+   */
   async resumen(ahora: number = Date.now()) {
-    const valores = (await this.valores(ahora)) ?? new Map<string, string>();
+    const { valores: leidos, ok } = await this.lectura(ahora);
+    const valores = leidos ?? new Map<string, string>();
     const hoy = workDateKey(new Date(ahora));
+    const avisoBase = ok
+      ? ''
+      : leidos
+        ? ' No se pudo leer la base en la última lectura: rige lo último que se leyó.'
+        : ' No se pudo leer la base y aún no se ha leído nunca: todas las reglas están apagadas por seguridad (no es el botón rojo).';
     return {
       generadoAt: new Date(ahora).toISOString(),
-      todasApagadas: modoEfectivo(CLAVES_REGLA[0]!, 'activa', valores.get(CLAVE_TODAS_APAGADAS)) === 'apagada',
-      nota: 'Los conteos son de este proceso y se reinician en cada despliegue.',
+      lecturaOk: ok,
+      todasApagadas: esVerdadero(valores.get(CLAVE_TODAS_APAGADAS)),
+      nota: `${NOTA_CONTEOS}${avisoBase}`,
       reglas: CLAVES_REGLA.map((clave) => {
         const dias = diasDeAprendizaje(clave, valores.get(claveDias(clave)));
         const desde = valores.get(claveDesde(clave)) ?? null;
-        const modo = modoEfectivo(clave, valores.get(claveModo(clave)), valores.get(CLAVE_TODAS_APAGADAS));
+        const modo: ModoRegla = leidos ? modoEfectivo(clave, valores.get(claveModo(clave)), valores.get(CLAVE_TODAS_APAGADAS)) : 'apagada';
         const porDia: Array<{ dia: string } & Conteo> = [];
         const total: Conteo = { ...CERO };
         for (const [celda, c] of this.conteos) {
@@ -123,7 +142,8 @@ export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
           modo,
           dias,
           desde,
-          listoParaDecidir: modo === 'aprendizaje' && ventanaVencida(desde, dias, hoy),
+          // Los conteos viven en memoria: sin nada contado (p. ej. recién desplegado) no hay con qué decidir.
+          listoParaDecidir: modo === 'aprendizaje' && total.evaluadas > 0 && ventanaVencida(desde, dias, hoy),
           total,
           porDia: porDia.sort((a, b) => (a.dia < b.dia ? 1 : -1)).slice(0, 14),
         };
@@ -155,17 +175,17 @@ export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
     this.sinVolcar.clear();
   }
 
-  private async valores(ahora: number): Promise<Map<string, string> | null> {
-    if (this.modos && ahora - this.modos.leidoAt >= 0 && ahora - this.modos.leidoAt < CACHE_REGLAS_MS) return this.modos.valores;
+  private async lectura(ahora: number): Promise<Lectura> {
+    if (this.modos && ahora - this.modos.leidoAt >= 0 && ahora - this.modos.leidoAt < CACHE_REGLAS_MS) return this.modos;
     if (!this.leyendo) {
-      this.leyendo = withTenantBypassAsync(() =>
-        this.prisma.systemSetting.findMany({
+      this.leyendo = withTenantBypassAsync(async () => {
+        return await this.prisma.systemSetting.findMany({
           where: { key: { startsWith: 'reglas.' } },
           orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
           select: { key: true, value: true },
           take: 200,
-        }),
-      )
+        });
+      })
         // Con varias filas de la misma clave gana la más reciente (la última del orden).
         .then((filas) => new Map(filas.map((f) => [f.key, f.value] as [string, string])))
         .catch(() => null)
@@ -174,10 +194,18 @@ export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
         });
     }
     const leidos = await this.leyendo;
-    // Si la base falló rige lo último leído, y no se insiste hasta pasados otros 30 s.
-    this.modos = { leidoAt: ahora, valores: leidos ?? this.modos?.valores ?? new Map([[CLAVE_TODAS_APAGADAS, 'true']]) };
-    return this.modos.valores;
+    // Si la base falló rige lo último leído (o `apagada` si nunca se leyó), y no se insiste hasta pasados otros 30 s.
+    this.modos = { leidoAt: ahora, valores: leidos ?? this.modos?.valores ?? null, ok: leidos !== null };
+    return this.modos;
   }
+}
+
+/**
+ * ¿Es de la plataforma (desarrollo y dirección general) y no solo administrador de una empresa? Se lee igual que
+ * `RbacGuard` y `SoloPlataformaGuard`. `console.admin` NO basta: lo tienen el CEO y la dirección de cada empresa.
+ */
+function esDePlataforma(user: any): boolean {
+  return Boolean(user?.isSuperAdmin || user?.superadmin || user?.role === ROLES.SUPER_ADMIN || user?.roleKey === ROLES.SUPER_ADMIN);
 }
 
 @Controller('reglas-nuevas')
@@ -185,9 +213,14 @@ export class ReglasNuevasService implements OnModuleInit, OnModuleDestroy {
 export class ReglasNuevasController {
   constructor(private readonly reglas: ReglasNuevasService) {}
 
+  /**
+   * Los modos y los conteos son del proceso entero, de todas las empresas (la fila `reglas.*` de `system_settings`
+   * rige para todas): por eso, además del permiso de consola, pide ser de la plataforma.
+   */
   @Get('resumen')
   @RBAC({ permissions: [PERMISSIONS.CONSOLE_ADMIN] })
-  resumen() {
+  resumen(@CurrentUser() user: any) {
+    if (!esDePlataforma(user)) throw new ForbiddenException('Solo la plataforma ve el resumen de las reglas nuevas: suma lo de todas las empresas.');
     return this.reglas.resumen();
   }
 }

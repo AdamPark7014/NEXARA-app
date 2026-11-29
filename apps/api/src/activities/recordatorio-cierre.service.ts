@@ -29,6 +29,10 @@ export type ResultadoRecordatorioCierre = {
  * Es la regla `recordatorio_cierre` y nace en APRENDIZAJE: no manda nada, solo cuenta a cuántas personas les habría
  * avisado (se ve en `GET /api/reglas-nuevas/resumen`). Activa, manda UN push por persona y día, solo a la persona
  * (ni al jefe ni al cliente). No toca asistencia, minutos ni estatus: solo lee y avisa.
+ *
+ * La salida de cada persona es la misma que usa el cierre «No cumplida» (su `horaSalida` o, sin ella, las 18:00).
+ * Alcance real: el cron corre de lunes a sábado de 15:00 a 19:55, así que solo llega a quien sale entre las 15:30 y
+ * las 20:00; quien sale antes (sábado de medio día, turno de mañana) o después no recibe el aviso.
  */
 @Injectable()
 export class RecordatorioCierreService {

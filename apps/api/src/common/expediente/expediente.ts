@@ -8,11 +8,68 @@
  *
  * Este archivo es puro: compara y da forma. Guardar y leer lo hace `expediente.service.ts`.
  */
-import { TIPOS_REGISTRO, normalizarTipo, type ClaveTipo } from '../registros/tipos-registro.js';
+import { TIPOS_REGISTRO, normalizarTipo, tipoRegistro, type ClaveTipo } from '../registros/tipos-registro.js';
+import { PERMISSIONS } from '../permissions.js';
+import { ROLES } from '../rbac/roles.v2.js';
+import { puedeVerPrecios, type Actor } from '../visibilidad/visibilidad.js';
 
 export type ClaseExpediente = 'cambio' | 'alta' | 'comentario' | 'sistema';
 /** De dónde vino el cambio. `regla` e `ia` son los motores automáticos. */
 export type OrigenExpediente = 'web' | 'app' | 'regla' | 'ia' | 'sistema';
+
+/**
+ * De dónde vino una petición, según su User-Agent: `app` si la mandó una de las dos apps nativas, `web` en lo demás
+ * (navegador, o sin dato). Las apps se presentan como `NexaraApp/<versión> (Android …)` o `NexaraApp/<versión> (iOS …)`.
+ * La cola sin conexión de Android reenviaba con `okhttp/…` pelón y la de iOS con `CFNetwork/… Darwin/…`: ningún
+ * navegador manda eso (el WebView lleva `Mozilla/`), así que también cuentan como app. Mismo criterio que
+ * `origenChecada` en asistencia, sin traer ese módulo.
+ */
+export function origenDeUserAgent(userAgent?: string | null): OrigenExpediente {
+  const ua = String(userAgent ?? '').trim().toLowerCase();
+  if (!ua) return 'web';
+  if (/nexaraapp\//.test(ua)) return 'app';
+  if (/^okhttp\//.test(ua)) return 'app';
+  if (/cfnetwork\/.*darwin\//.test(ua) && !/mozilla\//.test(ua)) return 'app';
+  return 'web';
+}
+
+/** Quien consulta: es el `req.user` de la sesión. */
+export type QuienConsulta = {
+  id?: number;
+  superadmin?: boolean | null;
+  isSuperAdmin?: boolean | null;
+  role?: string | null;
+  admin?: boolean | null;
+  roleFlags?: { accesoConsoleAdmin?: boolean | null } | null;
+  permissions?: readonly string[] | null;
+  accesos?: readonly string[] | null;
+};
+
+/** Mismo criterio que `RbacGuard` para decir que alguien es administrador de la consola (el superadmin también). */
+export function esAdministradorConsola(user: QuienConsulta | null | undefined): boolean {
+  if (!user) return false;
+  if (user.superadmin || user.isSuperAdmin || user.role === ROLES.SUPER_ADMIN) return true;
+  return Boolean(user.admin || user.roleFlags?.accesoConsoleAdmin || user.permissions?.includes(PERMISSIONS.CONSOLE_ADMIN));
+}
+
+/** Tipos que no son lista roja pero cuyo antes y después traen montos: se ven con el mismo permiso que los montos. */
+export const TIPOS_CON_MONTOS: readonly ClaveTipo[] = ['Cotizacion', 'OperationalProject'];
+
+export type AccesoExpediente = 'ok' | 'solo-administradores' | 'sin-precios';
+
+/**
+ * Quién puede leer el historial de un tipo, además de tener la bitácora (`AUDIT_VIEW`):
+ * - lista roja (dinero, nómina, personas): solo administradores de la consola;
+ * - cotizaciones y proyectos (montos): quien ve precios (`precios.ver`; con «quién ve qué» apagado, todos);
+ * - el resto: quien ve la bitácora.
+ * El administrador de la consola entra a todo.
+ */
+export function accesoAlExpediente(tipo: ClaveTipo, user: QuienConsulta | null | undefined): AccesoExpediente {
+  if (esAdministradorConsola(user)) return 'ok';
+  if (tipoRegistro(tipo)?.rojo) return 'solo-administradores';
+  if (TIPOS_CON_MONTOS.includes(tipo) && !puedeVerPrecios(user as Actor | null | undefined)) return 'sin-precios';
+  return 'ok';
+}
 
 export type CambioDeCampo = { antes: ValorSeguido; despues: ValorSeguido };
 export type ValorSeguido = string | number | boolean | null;
