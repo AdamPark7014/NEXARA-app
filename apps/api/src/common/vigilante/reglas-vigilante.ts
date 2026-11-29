@@ -31,6 +31,13 @@ export type ReglaVigilante = {
   importante: boolean;
   /** ¿Admite arreglo automático seguro algún día? (Solo informativo: hoy nadie arregla.) */
   arregloSeguro: boolean;
+  /**
+   * `true` si la consulta solo mira una VENTANA DE TIEMPO QUE SE MUEVE (p. ej. `timestamp > now() - interval '60 days'`):
+   * un registro roto que nadie corrige envejece, sale de la ventana y deja de aparecer sin estar arreglado. Los hallazgos
+   * guardados de una regla así no se cierran por ausencia (ver `hallazgos-vigilante.ts`). NO es para los márgenes de
+   * gracia (`createdAt < now() - interval '10 minutes'`): ahí el registro roto sigue saliendo mientras siga roto.
+   */
+  ventanaMovil?: boolean;
 };
 
 const ABIERTAS = `('Pendiente','Asignada','En Proceso','Rechazada')`;
@@ -40,49 +47,49 @@ const REGLAS_VIGILANTE_1: readonly ReglaVigilante[] = [
   {
     id: 'R3', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: true,
     debe: 'Toda actividad Finalizada tiene su fecha de finalización.',
-    sql: `SELECT id FROM "Activity" WHERE "deletedAt" IS NULL AND estatus = 'Finalizada' AND "fechaFinalizacion" IS NULL`,
+    sql: `SELECT id, "companyId" FROM "Activity" WHERE "deletedAt" IS NULL AND estatus = 'Finalizada' AND "fechaFinalizacion" IS NULL`,
   },
   {
     id: 'R5', area: 'actividades', tipo: 'Activity', importante: true, arregloSeguro: false,
     debe: 'El folio de actividad (AN) no se repite dentro de una empresa.',
-    sql: `SELECT min(id) AS id FROM "Activity" GROUP BY "companyId", "anNumber" HAVING count(*) > 1`,
+    sql: `SELECT min(id) AS id, "companyId" FROM "Activity" GROUP BY "companyId", "anNumber" HAVING count(*) > 1`,
   },
   {
     id: 'R6', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: true,
     debe: 'El responsable de una actividad abierta es también su líder vigente en el equipo.',
-    sql: `SELECT a.id FROM "Activity" a WHERE a."deletedAt" IS NULL AND a.estatus IN ('Pendiente','Asignada','En Proceso','Rechazada','Por Validar') AND NOT EXISTS (SELECT 1 FROM activity_assignees s WHERE s."activityId" = a.id AND s."userId" = a."responsableId" AND s.rol = 'LEAD' AND s."retiradoAt" IS NULL)`,
+    sql: `SELECT a.id, a."companyId" FROM "Activity" a WHERE a."deletedAt" IS NULL AND a.estatus IN ('Pendiente','Asignada','En Proceso','Rechazada','Por Validar') AND NOT EXISTS (SELECT 1 FROM activity_assignees s WHERE s."activityId" = a.id AND s."userId" = a."responsableId" AND s.rol = 'LEAD' AND s."retiradoAt" IS NULL)`,
   },
   {
-    id: 'R13', area: 'asistencia', tipo: null, importante: true, arregloSeguro: false,
+    id: 'R13', area: 'asistencia', tipo: null, importante: true, arregloSeguro: false, ventanaMovil: true,
     debe: 'La salida de un día no es anterior a su entrada.',
-    sql: `SELECT s.id FROM "Attendance" e JOIN "Attendance" s ON s."companyId" = e."companyId" AND s."userId" = e."userId" AND s."workDate" = e."workDate" AND s.type = 'salida' WHERE e.type = 'entrada' AND s.timestamp < e.timestamp AND e.timestamp > now() - interval '60 days'`,
+    sql: `SELECT s.id, s."companyId" FROM "Attendance" e JOIN "Attendance" s ON s."companyId" = e."companyId" AND s."userId" = e."userId" AND s."workDate" = e."workDate" AND s.type = 'salida' WHERE e.type = 'entrada' AND s.timestamp < e.timestamp AND e.timestamp > now() - interval '60 days'`,
   },
   {
     id: 'R34', area: 'ventas', tipo: 'ServiceClient', importante: false, arregloSeguro: false,
     debe: 'Un cliente activo no está repetido en el padrón con el mismo nombre.',
-    sql: `SELECT min(id) AS id FROM service_clients WHERE "isActive" = true GROUP BY "companyId", lower(regexp_replace(trim(name), ' +', ' ', 'g')) HAVING count(*) > 1`,
+    sql: `SELECT min(id) AS id, "companyId" FROM service_clients WHERE "isActive" = true GROUP BY "companyId", lower(regexp_replace(trim(name), ' +', ' ', 'g')) HAVING count(*) > 1`,
   },
   {
     id: 'R7', area: 'actividades', tipo: 'Activity', importante: true, arregloSeguro: false,
     debe: 'Ninguna actividad abierta tiene un responsable dado de baja.',
-    sql: `SELECT a.id FROM "Activity" a JOIN "User" u ON u.id = a."responsableId" WHERE a."deletedAt" IS NULL AND a.estatus IN ('Pendiente','Asignada','En Proceso','Rechazada','Por Validar') AND u."isActive" = false`,
+    sql: `SELECT a.id, a."companyId" FROM "Activity" a JOIN "User" u ON u.id = a."responsableId" WHERE a."deletedAt" IS NULL AND a.estatus IN ('Pendiente','Asignada','En Proceso','Rechazada','Por Validar') AND u."isActive" = false`,
   },
   {
     id: 'R8', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: false,
     debe: 'Toda actividad abierta tiene tiempo estimado, tiempo estándar y fecha de entrega.',
-    sql: `SELECT id FROM "Activity" WHERE "deletedAt" IS NULL AND estatus IN ${ABIERTAS} AND ("tiempoEstimadoMin" IS NULL OR "tiempoEstandarMin" IS NULL OR ("fechaEntregaEsperada" IS NULL AND "fechaMaxima" IS NULL AND "periodoFin" IS NULL))`,
+    sql: `SELECT id, "companyId" FROM "Activity" WHERE "deletedAt" IS NULL AND estatus IN ${ABIERTAS} AND ("tiempoEstimadoMin" IS NULL OR "tiempoEstandarMin" IS NULL OR ("fechaEntregaEsperada" IS NULL AND "fechaMaxima" IS NULL AND "periodoFin" IS NULL))`,
   },
   {
     id: 'R11', area: 'asistencia', tipo: null, importante: true, arregloSeguro: true,
     debe: 'Nadie tiene una jornada abierta de antes de ayer (la de ayer puede ser un turno de noche que sigue en curso).',
     // Un turno de noche entra de noche y sigue abierto hasta la mañana siguiente: solo se marca lo abierto de antes de ayer.
-    sql: `SELECT id FROM "AttendanceDay" WHERE "isOpen" = true AND date < ((now() AT TIME ZONE 'America/Mexico_City')::date - 1)`,
+    sql: `SELECT id, "companyId" FROM "AttendanceDay" WHERE "isOpen" = true AND date < ((now() AT TIME ZONE 'America/Mexico_City')::date - 1)`,
   },
   {
     id: 'R24', area: 'ventas', tipo: 'Cotizacion', importante: false, arregloSeguro: true,
     debe: 'Una cotización enviada cuyo último día de vigencia ya terminó queda Vencida.',
     // «Válida hasta el 18» incluye todo el 18 en México: se compara el día, no el instante (igual que `vigenciaTerminada`).
-    sql: `SELECT id FROM cotizaciones WHERE "deletedAt" IS NULL AND status = 'SENT' AND "validUntil"::date < (now() AT TIME ZONE 'America/Mexico_City')::date`,
+    sql: `SELECT id, "companyId" FROM cotizaciones WHERE "deletedAt" IS NULL AND status = 'SENT' AND "validUntil"::date < (now() AT TIME ZONE 'America/Mexico_City')::date`,
   },
   {
     id: 'R36', area: 'personal', tipo: 'User', importante: true, arregloSeguro: true,

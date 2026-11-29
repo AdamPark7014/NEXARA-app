@@ -188,6 +188,82 @@ export function leerFilaExpediente(fila: {
   };
 }
 
+/**
+ * El id que ven la web y las apps de una fila de `historial_registros` (`piloto.historial_tabla` en `activo`).
+ *
+ * Las filas `EXP` de `audit_logs` se muestran con su propio id (hoy la secuencia va en 9.6 millones) y la web y las
+ * apps pueden tenerlas en caché. Los ids de la tabla nueva empiezan en 1 y subirían por el mismo carril: para que una
+ * entrada de la tabla nunca choque con una entrada de la bitácora ya vista, la tabla se muestra con este
+ * desplazamiento. 1,000 millones cabe en `Int` de 32 bits (Android lo lee como `Long`, iOS como `Int`) y deja 1,147
+ * millones de filas por delante; la secuencia de `audit_logs` tardaría décadas en llegar a él.
+ *
+ * El id de la fila NO cambia: solo el que sale en `GET /api/expediente/…`. Quien más adelante reciba un id de una
+ * entrada (por ejemplo «Deshacer», que escribe `revierteId`) lo devuelve a la tabla con `idDeTablaDesdeVisible`.
+ */
+export const DESPLAZAMIENTO_ID_TABLA = 1_000_000_000;
+
+/** Id de una fila de `historial_registros` → el que se muestra. */
+export function idVisibleDeTabla(id: number): number {
+  return DESPLAZAMIENTO_ID_TABLA + id;
+}
+
+/** El id que se mostró → el de la fila de `historial_registros`; `null` si es de la bitácora (no pasó el desplazamiento). */
+export function idDeTablaDesdeVisible(idVisible: number): number | null {
+  return Number.isInteger(idVisible) && idVisible > DESPLAZAMIENTO_ID_TABLA ? idVisible - DESPLAZAMIENTO_ID_TABLA : null;
+}
+
+/**
+ * Dónde guarda la tabla la huella de la `Idempotency-Key` de una nota, sin columna nueva: dentro de `campos`, que en
+ * un comentario nunca lleva cambios. La clave jamás se guarda tal cual (es la huella SHA-256 recortada). Esa llave NO
+ * sale en lo que se le muestra a la gente: `leerFilaHistorial` la salta, y `armarEntrada` solo ve campos de verdad.
+ */
+export const CLAVE_ENVIO_EN_CAMPOS = '_claveEnvio';
+
+/** Una fila de `historial_registros` tal como la devuelve Prisma (el modelo no tiene relación con `User`). */
+export type FilaHistorial = {
+  id: number;
+  createdAt: Date;
+  tipo: string;
+  registroId: number;
+  clase: string;
+  origen: string;
+  autorId: number | null;
+  campos: unknown;
+  nota: string | null;
+  motor: string | null;
+};
+
+/**
+ * Una fila de la tabla → una entrada para mostrar, con la misma forma que `leerFilaExpediente` (la tabla no lleva el
+ * sobre `{ v, clase, … }`: cada dato tiene su columna). `autor` llega ya resuelto, porque la fila solo trae el id.
+ * Tolera basura: un tipo o una clase desconocidos dan `null`. El id sale desplazado (`idVisibleDeTabla`).
+ */
+export function leerFilaHistorial(fila: FilaHistorial, autor: { id: number; nombre: string } | null): EntradaExpediente | null {
+  const tipo = normalizarTipo(fila.tipo);
+  if (!tipo || !CLASES.includes(fila.clase as ClaseExpediente)) return null;
+  const campos: EntradaExpediente['campos'] = [];
+  const guardados = fila.campos;
+  if (guardados && typeof guardados === 'object' && !Array.isArray(guardados)) {
+    for (const [campo, cambio] of Object.entries(guardados as Record<string, unknown>)) {
+      if (campo === CLAVE_ENVIO_EN_CAMPOS) continue;
+      if (!cambio || typeof cambio !== 'object') continue;
+      campos.push({ campo, antes: valorSeguido((cambio as CambioDeCampo).antes), despues: valorSeguido((cambio as CambioDeCampo).despues) });
+    }
+  }
+  return {
+    id: idVisibleDeTabla(fila.id),
+    at: fila.createdAt.toISOString(),
+    tipo,
+    registroId: fila.registroId,
+    clase: fila.clase as ClaseExpediente,
+    origen: ORIGENES.includes(fila.origen as OrigenExpediente) ? (fila.origen as OrigenExpediente) : 'sistema',
+    autor,
+    campos,
+    nota: typeof fila.nota === 'string' && fila.nota ? fila.nota : null,
+    motor: typeof fila.motor === 'string' && fila.motor ? fila.motor : null,
+  };
+}
+
 /** El valor que tenía un campo ANTES del último cambio registrado (para deshacer). `undefined` si no hay cambio. */
 export function valorAnterior(entradas: readonly EntradaExpediente[], campo: string): ValorSeguido | undefined {
   // `entradas` viene de la más reciente a la más vieja.

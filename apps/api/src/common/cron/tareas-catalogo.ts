@@ -318,7 +318,7 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
   },
   'vigilante:reglas': {
     cron: '40 7 * * *', zona: 'MX', grupo: 'pulso',
-    que: 'Cada mañana revisa las reglas que siempre deben cumplirse en los datos (folios repetidos, jornadas abiertas de ayer, responsables dados de baja…) y deja el conteo. Solo lee.',
+    que: 'Cada mañana revisa las reglas que siempre deben cumplirse en los datos (folios repetidos, jornadas abiertas de ayer, responsables dados de baja…) y deja el conteo. Solo lee los datos del negocio; con piloto.vigilante_hallazgos activo guarda además lo roto en piloto_hallazgos.',
   },
   'aprobaciones:escalacion': {
     cron: '20 8-19 * * 1-5', zona: 'MX', grupo: 'flujos',

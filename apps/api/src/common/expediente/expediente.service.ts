@@ -27,21 +27,25 @@ import { CurrentUser } from '../current-user.decorator.js';
 import { CurrentCompanyId } from '../tenant/current-company.decorator.js';
 import { requireCompanyId } from '../tenant/tenant-scope.js';
 import { getTenantStore } from '../tenant/tenant-context.js';
-import { leerModoPiloto } from '../piloto/interruptor-piloto.js';
+import { leerModoPiloto, type ModoPiloto } from '../piloto/interruptor-piloto.js';
 import { normalizarTipo, type ClaveTipo } from '../registros/tipos-registro.js';
 import { huellaDeClave, validarClaveIdempotencia } from '../idempotency/clave-idempotencia.js';
 import { createInMemoryRateLimiter } from '../security/security.utils.js';
 import { VisibilidadService } from '../visibilidad/visibilidad.service.js';
 import { decidirAcceso, type AccesoRegistro, type UsuarioDeSesion } from './acceso-registro.js';
 import {
+  CLAVE_ENVIO_EN_CAMPOS,
   diffSeguido,
   leerFilaExpediente,
+  leerFilaHistorial,
   origenDeUserAgent,
   type ClaseExpediente,
   type EntradaExpediente,
   type FilaExpediente,
+  type FilaHistorial,
   type OrigenExpediente,
 } from './expediente.js';
+import { CLAVE_HISTORIAL_TABLA, datosParaTabla, FallaDeTablaHistorial, type DatosHistorial, type OperacionDeTabla } from './historial-tabla.js';
 import { CLASES_CON_NOMBRE, marcaDeId, type ClaseConNombre, type Nombres } from './formato-valores.js';
 import { armarEntrada, armarEntradas, idsPorResolver, type EntradaContrato, type HistorialContrato } from './historial-contrato.js';
 import { NOTA_MAX, NOTA_MIN, NotaExpedienteDto } from './nota-expediente.dto.js';
@@ -95,6 +99,24 @@ type FilaGuardada = {
   user?: { id: number; nombre: string } | null;
 };
 
+/** Lo que acaba de guardarse o de encontrarse, según el lado donde vive: la bitácora (`audit_logs`) o la tabla propia. */
+type Guardada = { lado: 'bitacora'; fila: FilaGuardada } | { lado: 'tabla'; fila: FilaHistorial };
+
+/**
+ * De qué lado se lee: solo en `activo` el historial se lee de `historial_registros`. En `apagado` y en `observar`
+ * se sigue leyendo de `audit_logs` (en observar la tabla es solo el espejo para comparar).
+ */
+const ladoDeLectura = (modo: ModoPiloto): 'bitacora' | 'tabla' => (modo === 'activo' ? 'tabla' : 'bitacora');
+
+/**
+ * Lo guardado o encontrado → una entrada para mostrar. La fila de la tabla solo trae el id del autor: `comentar` lo
+ * completa (quien escribe la nota es quien la guardó), igual que cuando `audit_logs` no trae a la persona.
+ */
+function entradaDeGuardada(guardada: Guardada | null): EntradaExpediente | null {
+  if (!guardada) return null;
+  return guardada.lado === 'tabla' ? leerFilaHistorial(guardada.fila, null) : leerFilaExpediente({ ...guardada.fila, user: guardada.fila.user ?? null });
+}
+
 /** Cuántas notas puede escribir una persona por minuto. Es un freno al abuso, no un límite de uso normal. */
 const LIMITE_NOTAS_POR_MINUTO = 20;
 const limitarNotas = createInMemoryRateLimiter({
@@ -106,15 +128,20 @@ const limitarNotas = createInMemoryRateLimiter({
 /**
  * Expediente general (ver `expediente.ts`).
  *
- * ALMACÉN PROVISIONAL: guarda en `audit_logs` (`action = 'EXP'`, `source = 'expediente'`, con el tipo canónico en
- * `entityType`), que ya tiene índice por tipo e id. Así no pide migración. Límite conocido: la purga de la bitácora
- * (90 días) también se lleva estas filas; la tabla propia, con su retención, llega con la tanda de migraciones.
+ * DÓNDE VIVE (interruptor `piloto.historial_tabla`, ver `historial-tabla.ts`):
+ *   - `apagado` (fábrica): `audit_logs` (`action = 'EXP'`, `source = 'expediente'`, con el tipo canónico en `entityType`).
+ *     Límite conocido: la purga de la bitácora (90 días) también se lleva estas filas.
+ *   - `observar`: se escribe en `audit_logs` y en `historial_registros` con la misma hora; se lee de `audit_logs`.
+ *   - `activo`: se escribe y se lee SOLO de `historial_registros` (sin purga). Si la tabla falla, se avisa una vez y
+ *     se sigue por `audit_logs`: una falla de la tabla nueva jamás tumba lo que la persona estaba haciendo.
  *
  * `registrar` nunca lanza y nunca hace fallar el guardado que lo llama: el expediente es un testigo, no un requisito.
  */
 @Injectable()
 export class ExpedienteService {
   private readonly logger = new Logger('Expediente');
+  /** Qué operaciones de la tabla ya avisaron su falla (una vez por operación hasta que vuelvan a funcionar). */
+  private readonly fallasAvisadas = new Set<OperacionDeTabla | 'sin-empresa'>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -122,10 +149,66 @@ export class ExpedienteService {
     @Optional() private readonly visibilidad?: VisibilidadService,
   ) {}
 
+  /** Posición de `piloto.historial_tabla` (sin fila: `apagado`). El lector nunca lanza y guarda 30 s lo leído. */
+  private modoTabla(): Promise<ModoPiloto> {
+    return leerModoPiloto(this.prisma as any, CLAVE_HISTORIAL_TABLA, 'apagado');
+  }
+
+  /**
+   * Corre algo contra `historial_registros`. Si falla (la tabla no existe todavía: `P2021` / `42P01`; la base la
+   * rechaza; se cae la conexión) avisa UNA vez en el log y lanza `FallaDeTablaHistorial`, que quien llama atrapa para
+   * seguir por `audit_logs`. Cuando la tabla vuelve a responder, el aviso se rearma.
+   */
+  private async enTabla<T>(operacion: OperacionDeTabla, trabajo: () => Promise<T>): Promise<T> {
+    try {
+      const resultado = await trabajo();
+      this.fallasAvisadas.delete(operacion);
+      return resultado;
+    } catch (e) {
+      const falla = new FallaDeTablaHistorial(operacion, e);
+      if (!this.fallasAvisadas.has(operacion)) {
+        this.fallasAvisadas.add(operacion);
+        this.logger.warn(`${falla.message}; el historial sigue por audit_logs`);
+      }
+      throw falla;
+    }
+  }
+
+  /** El espejo de `observar`: una fila más en la tabla, con la hora de la de `audit_logs`. Nunca lanza. */
+  private async espejar(datos: DatosHistorial): Promise<void> {
+    try {
+      await this.enTabla('espejo', () => (this.prisma as any).historialRegistro.create({ data: datos }));
+    } catch {
+      // Ya se avisó en el log. La fila de `audit_logs` quedó, y eso es lo que la gente ve.
+    }
+  }
+
+  /**
+   * Corre `trabajo` con el modo dado y, en `activo`, si la tabla falla lo repite por `audit_logs`. Si hay una
+   * transacción abierta se deshace antes (el error sale de ella), así que no queda nada a medias en ningún lado.
+   */
+  private async conRespaldoDeBitacora<T>(modo: ModoPiloto, trabajo: (modo: ModoPiloto) => Promise<T>): Promise<T> {
+    try {
+      return await trabajo(modo);
+    } catch (e) {
+      if (modo === 'activo' && e instanceof FallaDeTablaHistorial) return trabajo('apagado');
+      throw e;
+    }
+  }
+
   /** Devuelve cuántos campos quedaron registrados (0 si no cambió nada seguido, o si está apagado). */
   async registrar(cambio: RegistroDeCambio): Promise<number> {
     try {
-      return (await this.guardar(cambio)).n;
+      // El origen se fija antes del primer `await`: el contexto de la petición sigue vivo y, si hay que repetir por
+      // `audit_logs`, la segunda vuelta guarda el mismo.
+      const origen: OrigenExpediente = cambio.origen ?? origenDeUserAgent(cambio.userAgent !== undefined ? cambio.userAgent : getTenantStore()?.userAgent);
+      const fijo: RegistroDeCambio = { ...cambio, origen };
+      try {
+        return (await this.guardar(fijo)).n;
+      } catch (e) {
+        if (!(e instanceof FallaDeTablaHistorial)) throw e;
+        return (await this.guardar(fijo, { modoTabla: 'apagado' })).n;
+      }
     } catch (e) {
       this.logger.warn(`no se pudo guardar el expediente: ${(e as Error)?.name ?? 'error'}`);
       return 0;
@@ -134,15 +217,26 @@ export class ExpedienteService {
 
   /**
    * Lo que hace `registrar`, pero devolviendo la fila guardada (la nota que se acaba de escribir se contesta con
-   * ella). `fila` es `null` si no se guardó nada: apagado, en modo observar, sin cambio seguido o sin texto.
-   * Aquí los errores de la base sí se lanzan; `registrar` es quien los calla.
+   * ella). `guardada` es `null` si no se guardó nada: apagado, en modo observar, sin cambio seguido o sin texto.
+   * Aquí los errores de la base sí se lanzan; `registrar` es quien los calla. En `activo`, una falla de la tabla sale
+   * como `FallaDeTablaHistorial` (no se repite aquí: quien llama decide, porque puede haber una transacción abierta).
    */
   private async guardar(
     cambio: RegistroDeCambio,
-    /** `db`: el cliente de una transacción abierta. `claveEnvio`: la huella de la `Idempotency-Key` de una nota. */
-    opciones: { db?: any; claveEnvio?: string } = {},
-  ): Promise<{ n: number; fila: FilaGuardada | null }> {
-    const nada = { n: 0, fila: null };
+    opciones: {
+      /** El cliente de una transacción abierta. */
+      db?: any;
+      /** `db` es una transacción de verdad: lo que falle en la tabla la estropea, así que el espejo va después de ella. */
+      enTransaccion?: boolean;
+      /** La huella de la `Idempotency-Key` de una nota. */
+      claveEnvio?: string;
+      /** La posición de `piloto.historial_tabla` ya leída por quien llama; sin ella se lee aquí. */
+      modoTabla?: ModoPiloto;
+      /** La hora de la fila (`observar` y `activo`). Sin ella, ahora. En `apagado` no se pone: la pone la base, como siempre. */
+      hora?: Date;
+    } = {},
+  ): Promise<{ n: number; guardada: Guardada | null; espejo: DatosHistorial | null }> {
+    const nada = { n: 0, guardada: null, espejo: null };
     if (process.env.EXPEDIENTE === '0') return nada;
     const tipo = normalizarTipo(cambio.tipo);
     if (!tipo || !Number.isInteger(cambio.registroId) || cambio.registroId <= 0) return nada;
@@ -171,33 +265,125 @@ export class ExpedienteService {
       ...(opciones.claveEnvio ? { claveEnvio: opciones.claveEnvio } : {}),
     };
     const db = opciones.db ?? this.prisma;
-    const creada = await db.auditLog.create({
-      data: {
-        entityType: tipo,
-        entityId: cambio.registroId,
-        action: ACCION_EXPEDIENTE,
-        source: FUENTE_EXPEDIENTE,
-        companyId: cambio.companyId ?? null,
-        userId: cambio.autorId ?? null,
-        changes: fila as any,
-      },
-      include: { user: { select: { id: true, nombre: true } } },
+    const datosBitacora = {
+      entityType: tipo,
+      entityId: cambio.registroId,
+      action: ACCION_EXPEDIENTE,
+      source: FUENTE_EXPEDIENTE,
+      companyId: cambio.companyId ?? null,
+      userId: cambio.autorId ?? null,
+      changes: fila as any,
+    };
+    const conAutor = { user: { select: { id: true, nombre: true } } };
+
+    const modoTabla = opciones.modoTabla ?? (await this.modoTabla());
+    if (modoTabla === 'apagado') {
+      // El camino de siempre. La tabla nueva ni se nombra.
+      const creada = await db.auditLog.create({ data: datosBitacora, include: conAutor });
+      return { n: Math.max(n, 1), guardada: { lado: 'bitacora', fila: (creada ?? {}) as FilaGuardada }, espejo: null };
+    }
+
+    // `observar` y `activo`: UNA hora para los dos lados (la copia de ida y la de vuelta comparan `createdAt` exacta).
+    const hora = opciones.hora ?? new Date();
+    const datosTabla = datosParaTabla({
+      companyId: cambio.companyId,
+      tipo,
+      registroId: cambio.registroId,
+      clase,
+      origen,
+      autorId: cambio.autorId,
+      campos,
+      nota,
+      motor: cambio.motor,
+      claveEnvio: opciones.claveEnvio,
+      createdAt: hora,
     });
-    return { n: Math.max(n, 1), fila: (creada ?? {}) as FilaGuardada };
+
+    if (modoTabla === 'observar') {
+      const creada = await db.auditLog.create({ data: { ...datosBitacora, createdAt: hora }, include: conAutor });
+      let espejo: DatosHistorial | null = null;
+      if (datosTabla) {
+        // Dentro de una transacción un fallo de la tabla la deshace entera (y con ella la fila de `audit_logs`, que es
+        // lo único que importa): el espejo espera a que la transacción confirme.
+        if (opciones.enTransaccion) espejo = datosTabla;
+        else await this.espejar(datosTabla);
+      }
+      return { n: Math.max(n, 1), guardada: { lado: 'bitacora', fila: (creada ?? {}) as FilaGuardada }, espejo };
+    }
+
+    // `activo`: solo la tabla. Sin empresa no hay fila (la columna es NOT NULL y nadie la vería).
+    if (!datosTabla) {
+      if (!this.fallasAvisadas.has('sin-empresa')) {
+        this.fallasAvisadas.add('sin-empresa');
+        this.logger.warn(`historial: ${tipo} ${cambio.registroId} sin empresa; no se guardó`);
+      }
+      return nada;
+    }
+    const creada = await this.enTabla('escribir', () => db.historialRegistro.create({ data: datosTabla }));
+    return { n: Math.max(n, 1), guardada: { lado: 'tabla', fila: (creada ?? {}) as FilaHistorial }, espejo: null };
   }
 
   /** El historial de un registro, de lo más reciente a lo más viejo. Siempre acotado a la empresa. */
   async historial(tipoTexto: string, registroId: number, companyId: number, limite = 100): Promise<{ tipo: ClaveTipo; registroId: number; entradas: EntradaExpediente[] }> {
     const tipo = normalizarTipo(tipoTexto);
     if (!tipo) throw new BadRequestException('Ese tipo de registro no tiene expediente.');
+    const take = Math.min(500, Math.max(1, Math.trunc(limite) || 100));
+    if (ladoDeLectura(await this.modoTabla()) === 'tabla') {
+      try {
+        return { tipo, registroId, entradas: await this.historialDeTabla(tipo, registroId, companyId, take) };
+      } catch (e) {
+        // La tabla no responde: se lee de `audit_logs`, como en `apagado` (ya se avisó en el log).
+        if (!(e instanceof FallaDeTablaHistorial)) throw e;
+      }
+    }
     const filas = await this.prisma.auditLog.findMany({
       where: { entityType: tipo, entityId: registroId, action: ACCION_EXPEDIENTE, companyId },
       include: { user: { select: { id: true, nombre: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: Math.min(500, Math.max(1, Math.trunc(limite) || 100)),
+      take,
     });
     const entradas = filas.map((f) => leerFilaExpediente(f as any)).filter((e): e is EntradaExpediente => e !== null);
     return { tipo, registroId, entradas };
+  }
+
+  /** El historial leído de `historial_registros`, con el nombre de cada autor (la tabla solo guarda su id). */
+  private async historialDeTabla(tipo: ClaveTipo, registroId: number, companyId: number, take: number): Promise<EntradaExpediente[]> {
+    const filas: FilaHistorial[] = await this.enTabla('leer', () =>
+      (this.prisma as any).historialRegistro.findMany({
+        where: { companyId, tipo, registroId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take,
+      }),
+    );
+    const autores = await this.resolverAutores(filas.map((f) => f.autorId), companyId);
+    return filas
+      .map((f) => leerFilaHistorial(f, f.autorId != null ? { id: f.autorId, nombre: autores.get(f.autorId) ?? marcaDeId(f.autorId) } : null))
+      .filter((e): e is EntradaExpediente => e !== null);
+  }
+
+  /**
+   * Los nombres de quienes escribieron las filas (la tabla nueva no tiene relación con `User`). Los ids salen de filas
+   * de ESTA empresa. Primero se buscan entre quienes pertenecen a la empresa; el resto (alguien que ya no está en
+   * ella, una cuenta de plataforma que escribió desde fuera) se busca solo por esos mismos ids, que es lo que hacía el
+   * `include` de `audit_logs` y así el nombre no cambia al pasar a la tabla. Una consulta que falla deja el nombre como
+   * «#id»: el historial no se cae por eso.
+   */
+  private async resolverAutores(ids: ReadonlyArray<number | null>, companyId: number): Promise<Map<number, string>> {
+    const nombres = new Map<number, string>();
+    const unicos = [...new Set(ids.filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0))];
+    if (unicos.length === 0) return nombres;
+    try {
+      const usuarios = (this.prisma as any).user;
+      const anotar = (filas: Array<{ id: number; nombre: string | null }>) => {
+        for (const f of filas) if (f.nombre) nombres.set(f.id, f.nombre);
+      };
+      anotar(await usuarios.findMany({ where: { id: { in: unicos }, companyMemberships: { some: { companyId } } }, select: { id: true, nombre: true } }));
+      const faltan = unicos.filter((id) => !nombres.has(id));
+      if (faltan.length > 0) anotar(await usuarios.findMany({ where: { id: { in: faltan } }, select: { id: true, nombre: true } }));
+    } catch (e) {
+      this.logger.warn(`no se pudieron leer los nombres de los autores: ${(e as Error)?.name ?? 'error'}`);
+    }
+    return nombres;
   }
 
   /**
@@ -303,19 +489,27 @@ export class ExpedienteService {
 
     const clave = validarClaveIdempotencia(claveEnvio);
     const huellaEnvio = clave ? huellaDeClave(clave).slice(0, LARGO_HUELLA_ENVIO) : undefined;
-    let fila: FilaGuardada | null;
-    if (huellaEnvio) {
-      fila = await this.notaConClave(tipo, registroId, companyId, autorId, texto, huellaEnvio, ahora);
-    } else {
-      const repetida = await this.notaRecienGuardada(this.prisma, tipo, registroId, companyId, autorId, texto, ahora);
-      fila = repetida ?? (await this.guardar({ tipo, registroId, companyId, autorId, clase: 'comentario', nota: texto })).fila;
-    }
-    const entrada = fila ? leerFilaExpediente({ ...fila, user: fila.user ?? null }) : null;
+    // La posición de `piloto.historial_tabla` se lee UNA vez: todo lo de esta nota (buscar repetidas, guardar) va del
+    // mismo lado. En `activo`, si la tabla falla, se repite todo por `audit_logs`.
+    const modoTabla = await this.modoTabla();
+    const guardada = await this.conRespaldoDeBitacora(modoTabla, async (modo): Promise<Guardada | null> => {
+      if (huellaEnvio) return this.notaConClave(tipo, registroId, companyId, autorId, texto, huellaEnvio, ahora, modo);
+      const repetida = await this.notaRecienGuardada(this.prisma, ladoDeLectura(modo), tipo, registroId, companyId, autorId, texto, ahora);
+      return repetida ?? (await this.guardar({ tipo, registroId, companyId, autorId, clase: 'comentario', nota: texto }, { modoTabla: modo, hora: ahora })).guardada;
+    });
+    const entrada = entradaDeGuardada(guardada);
     if (!entrada) throw new ServiceUnavailableException('No se pudo guardar la nota. Intenta de nuevo en un momento.');
 
     if (!entrada.autor) {
-      const nombres = await this.resolverNombres({ persona: [autorId], proyecto: [], cliente: [], clienteVentas: [], departamento: [] }, companyId);
-      entrada.autor = { id: autorId, nombre: nombres.persona?.get(autorId) ?? marcaDeId(autorId) };
+      // La fila de la tabla solo trae el id del autor. Se resuelve igual que en `historial` (primero entre los miembros de
+      // la empresa y, si no sale —cuenta de plataforma, quien ya no es de la empresa—, por su id), que es lo que hacía el
+      // `include` de `audit_logs`: la respuesta de la nota no cambia de nombre al pasar a la tabla ni difiere del GET.
+      // En `apagado`/`observar` la fila de `audit_logs` ya trae al autor y, si no lo trajera, queda el respaldo de siempre.
+      const nombre =
+        guardada?.lado === 'tabla'
+          ? (await this.resolverAutores([autorId], companyId)).get(autorId)
+          : (await this.resolverNombres({ persona: [autorId], proyecto: [], cliente: [], clienteVentas: [], departamento: [] }, companyId)).persona?.get(autorId);
+      entrada.autor = { id: autorId, nombre: nombre ?? marcaDeId(autorId) };
     }
     const armada = armarEntrada(entrada, { tipo, nombres: {}, verMontos: acceso.verMontos, ahora });
     if (!armada) throw new ServiceUnavailableException('No se pudo guardar la nota. Intenta de nuevo en un momento.');
@@ -325,9 +519,30 @@ export class ExpedienteService {
   /**
    * La misma nota, de la misma persona, en el mismo registro y hace menos de 30 segundos: es un doble toque o el
    * reenvío de la cola sin conexión. Se devuelve la ya guardada en vez de escribir otra. Si la búsqueda falla, se
-   * guarda normal (más vale una nota repetida que una perdida).
+   * guarda normal (más vale una nota repetida que una perdida). En la tabla, una falla NO se calla: sale como
+   * `FallaDeTablaHistorial` y toda la nota se repite por `audit_logs` (ver `conRespaldoDeBitacora`).
    */
-  private async notaRecienGuardada(db: any, tipo: ClaveTipo, registroId: number, companyId: number, autorId: number, texto: string, ahora: Date) {
+  private async notaRecienGuardada(
+    db: any,
+    lado: 'bitacora' | 'tabla',
+    tipo: ClaveTipo,
+    registroId: number,
+    companyId: number,
+    autorId: number,
+    texto: string,
+    ahora: Date,
+  ): Promise<Guardada | null> {
+    const desde = new Date(ahora.getTime() - VENTANA_NOTA_REPETIDA_MS);
+    if (lado === 'tabla') {
+      const recientes: FilaHistorial[] = await this.enTabla('leer', () =>
+        db.historialRegistro.findMany({
+          where: { companyId, tipo, registroId, autorId, clase: 'comentario', nota: texto, createdAt: { gte: desde } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+        }),
+      );
+      return recientes[0] ? { lado: 'tabla', fila: recientes[0] } : null;
+    }
     try {
       const recientes = await db.auditLog.findMany({
         where: {
@@ -336,18 +551,17 @@ export class ExpedienteService {
           action: ACCION_EXPEDIENTE,
           companyId,
           userId: autorId,
-          createdAt: { gte: new Date(ahora.getTime() - VENTANA_NOTA_REPETIDA_MS) },
+          createdAt: { gte: desde },
         },
         include: { user: { select: { id: true, nombre: true } } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 5,
       });
-      return (
-        recientes.find((f: { changes: unknown }) => {
-          const c = f.changes as { clase?: unknown; nota?: unknown } | null;
-          return c?.clase === 'comentario' && c?.nota === texto;
-        }) ?? null
-      );
+      const repetida = recientes.find((f: { changes: unknown }) => {
+        const c = f.changes as { clase?: unknown; nota?: unknown } | null;
+        return c?.clase === 'comentario' && c?.nota === texto;
+      });
+      return repetida ? { lado: 'bitacora', fila: repetida as FilaGuardada } : null;
     } catch {
       return null;
     }
@@ -355,9 +569,28 @@ export class ExpedienteService {
 
   /**
    * La nota que esa persona ya mandó con esa clave para ese registro (la primera, si por una carrera hubiera dos), sin
-   * límite de tiempo. Busca por tipo, registro, empresa, autor y la huella guardada en `changes.claveEnvio`.
+   * límite de tiempo. Busca por tipo, registro, empresa, autor y la huella: en `audit_logs`, `changes.claveEnvio`; en
+   * la tabla, `campos._claveEnvio` (la tabla no tiene columna para ella).
    */
-  private async notaPorClave(db: any, tipo: ClaveTipo, registroId: number, companyId: number, autorId: number, huellaEnvio: string): Promise<FilaGuardada | null> {
+  private async notaPorClave(
+    db: any,
+    lado: 'bitacora' | 'tabla',
+    tipo: ClaveTipo,
+    registroId: number,
+    companyId: number,
+    autorId: number,
+    huellaEnvio: string,
+  ): Promise<Guardada | null> {
+    if (lado === 'tabla') {
+      const fila: FilaHistorial | null = await this.enTabla('leer', () =>
+        db.historialRegistro.findFirst({
+          where: { companyId, tipo, registroId, autorId, clase: 'comentario', campos: { path: [CLAVE_ENVIO_EN_CAMPOS], equals: huellaEnvio } },
+          orderBy: [{ id: 'asc' }],
+        }),
+      );
+      const huella = (fila?.campos as Record<string, unknown> | null | undefined)?.[CLAVE_ENVIO_EN_CAMPOS];
+      return fila && fila.clase === 'comentario' && huella === huellaEnvio ? { lado: 'tabla', fila } : null;
+    }
     const fila = await db.auditLog.findFirst({
       where: {
         entityType: tipo,
@@ -372,7 +605,7 @@ export class ExpedienteService {
     });
     if (!fila) return null;
     const c = fila.changes as { clase?: unknown; claveEnvio?: unknown } | null;
-    return c?.clase === 'comentario' && c?.claveEnvio === huellaEnvio ? (fila as FilaGuardada) : null;
+    return c?.clase === 'comentario' && c?.claveEnvio === huellaEnvio ? { lado: 'bitacora', fila: fila as FilaGuardada } : null;
   }
 
   /**
@@ -381,6 +614,10 @@ export class ExpedienteService {
    * si sigue sin estar, se guarda. Dos envíos simultáneos con la misma clave se turnan en el candado: el segundo ya
    * encuentra la fila del primero. Aquí la regla de los 30 s sigue valiendo para la misma nota con otra clave.
    * Sin `$transaction` (una base de mentira) se hace lo mismo sin candado.
+   *
+   * `modo` es la posición de `piloto.historial_tabla`: en `activo` todo (buscar y guardar) pasa por la tabla; en
+   * `observar` se busca y se guarda en `audit_logs` y la fila espejo de la tabla se escribe DESPUÉS de confirmar la
+   * transacción (si la tabla falla dentro de ella, Postgres la deshace entera y se perdería la nota).
    */
   private async notaConClave(
     tipo: ClaveTipo,
@@ -390,34 +627,45 @@ export class ExpedienteService {
     texto: string,
     huellaEnvio: string,
     ahora: Date,
-  ): Promise<FilaGuardada | null> {
+    modo: ModoPiloto,
+  ): Promise<Guardada | null> {
+    const lado = ladoDeLectura(modo);
     try {
-      const previa = await this.notaPorClave(this.prisma, tipo, registroId, companyId, autorId, huellaEnvio);
+      const previa = await this.notaPorClave(this.prisma, lado, tipo, registroId, companyId, autorId, huellaEnvio);
       if (previa) return previa;
     } catch (e) {
+      // La tabla caída no se calla: la nota se repite entera por `audit_logs`.
+      if (e instanceof FallaDeTablaHistorial) throw e;
       // Una búsqueda que falla no pierde la nota: se sigue al camino con candado, que vuelve a buscar.
       this.logger.warn(`no se pudo buscar la clave de la nota: ${(e as Error)?.name ?? 'error'}`);
     }
 
     const cambio: RegistroDeCambio = { tipo, registroId, companyId, autorId, clase: 'comentario', nota: texto };
-    const trabajo = async (db: any): Promise<FilaGuardada | null> => {
-      const ya = await this.notaPorClave(db, tipo, registroId, companyId, autorId, huellaEnvio);
-      if (ya) return ya;
-      const repetida = await this.notaRecienGuardada(db, tipo, registroId, companyId, autorId, texto, ahora);
-      if (repetida) return repetida;
-      return (await this.guardar(cambio, { db, claveEnvio: huellaEnvio })).fila;
+    const trabajo = async (db: any, enTransaccion: boolean): Promise<{ guardada: Guardada | null; espejo: DatosHistorial | null }> => {
+      const ya = await this.notaPorClave(db, lado, tipo, registroId, companyId, autorId, huellaEnvio);
+      if (ya) return { guardada: ya, espejo: null };
+      const repetida = await this.notaRecienGuardada(db, lado, tipo, registroId, companyId, autorId, texto, ahora);
+      if (repetida) return { guardada: repetida, espejo: null };
+      const { guardada, espejo } = await this.guardar(cambio, { db, enTransaccion, claveEnvio: huellaEnvio, modoTabla: modo, hora: ahora });
+      return { guardada, espejo };
     };
 
     const cliente = this.prisma as any;
-    if (typeof cliente.$transaction !== 'function') return trabajo(cliente);
-    const candado = `exp-nota:${companyId}:${tipo}:${registroId}:${autorId}:${huellaEnvio}`;
-    return cliente.$transaction(
-      async (tx: any) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${candado}))`;
-        return trabajo(tx);
-      },
-      { maxWait: 5_000, timeout: 15_000 },
-    );
+    let resultado: { guardada: Guardada | null; espejo: DatosHistorial | null };
+    if (typeof cliente.$transaction !== 'function') {
+      resultado = await trabajo(cliente, false);
+    } else {
+      const candado = `exp-nota:${companyId}:${tipo}:${registroId}:${autorId}:${huellaEnvio}`;
+      resultado = await cliente.$transaction(
+        async (tx: any) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${candado}))`;
+          return trabajo(tx, true);
+        },
+        { maxWait: 5_000, timeout: 15_000 },
+      );
+    }
+    if (resultado.espejo) await this.espejar(resultado.espejo);
+    return resultado.guardada;
   }
 
   /**

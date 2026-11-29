@@ -121,6 +121,10 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
+// Cada prueba vuelve a cargar `main.ts` (y con él el AppModule entero): sola tarda 2 s, pero con la suite completa
+// ocupando todos los núcleos pasó de los 5 s de fábrica y falló por tiempo, no por lógica (29-11-2026).
+jest.setTimeout(120_000);
+
 describe('apagado del API: espera a los ganchos de Nest con un tope', () => {
   it('no deja el oyente propio de Nest (correría los ganchos dos veces) y arranca el cierre una sola vez', async () => {
     const e = await arrancar();

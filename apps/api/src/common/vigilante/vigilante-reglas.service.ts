@@ -1,15 +1,19 @@
-import { Controller, ForbiddenException, Get, Injectable, Logger, Module, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Injectable, Logger, Module, Optional, UseGuards } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { runScheduledJob } from '../cron/run-scheduled-job.js';
 import { CurrentUser } from '../current-user.decorator.js';
 import { RBAC, RbacGuard } from '../rbac.guard.js';
-import { ROLES } from '../rbac/roles.v2.js';
 import { PERMISSIONS } from '../permissions.js';
 import { leerModoPiloto, type ModoPiloto } from '../piloto/interruptor-piloto.js';
 import { rutaDeRegistro } from '../registros/tipos-registro.js';
 import { withTenantBypassAsync } from '../tenant/tenant-context.js';
+import { conTope } from './con-tope.js';
+import { esDePlataforma } from './es-de-plataforma.js';
+import { lecturaDeFilas, type FilaRegla, type LecturaRegla } from './hallazgos-vigilante.js';
+import { VigilanteHallazgosController } from './hallazgos-vigilante.controller.js';
+import { HallazgosVigilanteService } from './hallazgos-vigilante.service.js';
 import { REGLAS_VIGILANTE, esConsultaSegura, type ReglaVigilante } from './reglas-vigilante.js';
 
 /** Interruptor (`PUT /api/settings`, categoría `piloto`). Sin fila: `observar` (revisa y enseña; nunca corrige). */
@@ -35,6 +39,13 @@ export type ResultadoRegla = {
   hayMas: boolean;
   muestra: Array<{ id: number; ruta: string | null }>;
   ms: number;
+  /**
+   * Solo con `piloto.vigilante_hallazgos` en `activo`: cuántos hallazgos de esta regla siguen abiertos en la tabla
+   * (puede ser más que `rotos`, que solo cuenta la muestra de esta revisión)…
+   */
+  abiertos?: number;
+  /** …y desde cuándo: la PRIMERA vez que se vio roto el más antiguo de ellos (ISO), o `null` si no hay abiertos. */
+  desde?: string | null;
 };
 
 export type RevisionVigilante = {
@@ -49,16 +60,24 @@ export type RevisionVigilante = {
 /**
  * Vigilante de reglas: corre las consultas de `reglas-vigilante.ts`, cuenta y enseña. Solo lee.
  *
- * No guarda nada en la base (la última revisión vive en memoria; la tabla de hallazgos llega con las migraciones) y no
- * avisa a nadie todavía: se consulta en `GET /api/vigilante/reglas`. Cada mañana deja una línea en el log.
+ * La última revisión vive en memoria y no avisa a nadie todavía: se consulta en `GET /api/vigilante/reglas`. Cada
+ * mañana deja una línea en el log. Con `piloto.vigilante_hallazgos` en `activo` además guarda lo roto en la tabla
+ * `piloto_hallazgos` (ver `hallazgos-vigilante.ts`); sin ese interruptor no toca la tabla y todo es como antes.
  */
 @Injectable()
 export class VigilanteReglasService {
   private readonly logger = new Logger('VigilanteReglas');
   private ultima: { at: number; reglas: ResultadoRegla[] } | null = null;
   private enCurso: Promise<ResultadoRegla[]> | null = null;
+  /** Lo guardado de cada revisión y la lectura de la tabla. `@Optional()` para que las pruebas lo armen con solo Prisma. */
+  readonly hallazgos: HallazgosVigilanteService;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() hallazgos?: HallazgosVigilanteService,
+  ) {
+    this.hallazgos = hallazgos ?? new HallazgosVigilanteService(prisma);
+  }
 
   /** El interruptor va DENTRO del trabajo (regla del catálogo de tareas). */
   @Cron('40 7 * * *', { name: 'vigilante-reglas', timeZone: 'America/Mexico_City' })
@@ -77,7 +96,7 @@ export class VigilanteReglasService {
     const vigente = this.ultima && ahora - this.ultima.at >= 0 && ahora - this.ultima.at < VIGENCIA_REVISION_MS;
     if (forzar || !vigente) {
       if (!this.enCurso) {
-        this.enCurso = this.revisar(reglas).finally(() => {
+        this.enCurso = this.revisarYGuardar(reglas).finally(() => {
           this.enCurso = null;
         });
       }
@@ -94,9 +113,28 @@ export class VigilanteReglasService {
     };
   }
 
-  /** Corre las reglas una por una (no en paralelo: son para una base en producción). */
-  private async revisar(reglas: readonly ReglaVigilante[]): Promise<ResultadoRegla[]> {
+  /**
+   * Una revisión completa: corre las reglas y, si `piloto.vigilante_hallazgos` lo pide, guarda lo que vio. Va dentro de
+   * la promesa compartida (`enCurso`), así que dos peticiones a la vez cuentan UNA revisión y se guarda UNA vez.
+   * Guardar nunca lanza: una falla de la tabla nueva no puede tumbar la revisión.
+   */
+  private async revisarYGuardar(reglas: readonly ReglaVigilante[]): Promise<ResultadoRegla[]> {
+    const { resultados, lecturas } = await this.revisar(reglas);
+    try {
+      await this.hallazgos.registrar(lecturas, resultados);
+    } catch {
+      // `registrar` ya atrapa todo; esto es la segunda red.
+    }
+    return resultados;
+  }
+
+  /**
+   * Corre las reglas una por una (no en paralelo: son para una base en producción). Además de lo que enseña, anota de
+   * cada una lo que necesita el guardado de hallazgos (`lecturas`): los ids vistos y si la regla se leyó completa.
+   */
+  private async revisar(reglas: readonly ReglaVigilante[]): Promise<{ resultados: ResultadoRegla[]; lecturas: LecturaRegla[] }> {
     const salida: ResultadoRegla[] = [];
+    const lecturas: LecturaRegla[] = [];
     for (const regla of reglas) {
       const t0 = Date.now();
       const base = { id: regla.id, area: regla.area, debe: regla.debe, importante: regla.importante, arregloSeguro: regla.arregloSeguro };
@@ -105,21 +143,27 @@ export class VigilanteReglasService {
         const filas = await conTope(this.consultar(regla.sql), TOPE_REGLA_MS + MARGEN_ESPERA_MS);
         const ids = filas.map((f) => Number(f.id)).filter((n) => Number.isInteger(n) && n > 0);
         const muestra = ids.slice(0, MUESTRA_VIGILANTE);
+        const estado = ids.length ? 'rota' : 'cumple';
+        // Completa = la consulta no llegó a su tope de filas. Si llegó, lo que no vino NO está resuelto.
+        const lectura = lecturaDeFilas(filas, MUESTRA_VIGILANTE);
         salida.push({
           ...base,
-          estado: ids.length ? 'rota' : 'cumple',
+          estado,
           rotos: muestra.length,
           hayMas: ids.length > MUESTRA_VIGILANTE,
           muestra: muestra.slice(0, 10).map((id) => ({ id, ruta: regla.tipo ? rutaDeRegistro(regla.tipo, id) : null })),
           ms: Date.now() - t0,
         });
+        lecturas.push({ reglaId: regla.id, tipo: regla.tipo, estado, vistos: lectura.vistos, completa: lectura.completa, ventanaMovil: regla.ventanaMovil === true });
       } catch (e) {
         // El texto del error no sale de aquí: puede traer datos.
         this.logger.warn(`regla ${regla.id} sin dato: ${(e as Error)?.name ?? 'error'}`);
         salida.push({ ...base, estado: 'sin_dato', rotos: 0, hayMas: false, muestra: [], ms: Date.now() - t0 });
+        // Falló, tardó más que su tope o no era una consulta permitida: no se vio, así que tampoco se cierra nada.
+        lecturas.push({ reglaId: regla.id, tipo: regla.tipo, estado: 'sin_dato', vistos: [], completa: false });
       }
     }
-    return salida;
+    return { resultados: salida, lecturas };
   }
 
   /**
@@ -128,32 +172,15 @@ export class VigilanteReglasService {
    * promesa no basta: la consulta seguiría viva y ocupando su conexión.
    * El `async/await` va DENTRO del bypass: una consulta de Prisma corre al esperarla, no al crearla.
    */
-  private consultar(sql: string): Promise<Array<{ id: unknown }>> {
+  private consultar(sql: string): Promise<FilaRegla[]> {
     return withTenantBypassAsync(async () => {
       const [, filas] = await this.prisma.$transaction([
         this.prisma.$executeRawUnsafe(`SET LOCAL statement_timeout = ${TOPE_REGLA_MS}`),
-        this.prisma.$queryRawUnsafe<Array<{ id: unknown }>>(`${sql} LIMIT ${MUESTRA_VIGILANTE + 1}`),
+        this.prisma.$queryRawUnsafe<FilaRegla[]>(`${sql} LIMIT ${MUESTRA_VIGILANTE + 1}`),
       ]);
       return filas;
     });
   }
-}
-
-function conTope<T>(promesa: Promise<T>, ms: number): Promise<T> {
-  let reloj: ReturnType<typeof setTimeout>;
-  const tope = new Promise<never>((_, rechazar) => {
-    reloj = setTimeout(() => rechazar(new Error('tope')), ms);
-    reloj.unref?.();
-  });
-  return Promise.race([promesa, tope]).finally(() => clearTimeout(reloj));
-}
-
-/**
- * ¿Es de la plataforma (desarrollo y dirección general) y no solo administrador de una empresa? Se lee igual que
- * `RbacGuard` y `SoloPlataformaGuard`. `console.admin` NO basta: lo tienen el CEO y la dirección de cada empresa.
- */
-function esDePlataforma(user: any): boolean {
-  return Boolean(user?.isSuperAdmin || user?.superadmin || user?.role === ROLES.SUPER_ADMIN || user?.roleKey === ROLES.SUPER_ADMIN);
 }
 
 @Controller('vigilante')
@@ -175,8 +202,8 @@ export class VigilanteReglasController {
 
 @Module({
   imports: [PrismaModule],
-  controllers: [VigilanteReglasController],
-  providers: [VigilanteReglasService],
+  controllers: [VigilanteReglasController, VigilanteHallazgosController],
+  providers: [VigilanteReglasService, HallazgosVigilanteService],
   exports: [VigilanteReglasService],
 })
 export class VigilanteReglasModule {}
