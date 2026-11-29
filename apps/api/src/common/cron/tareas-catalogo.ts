@@ -316,6 +316,10 @@ export const TAREAS_CATALOGO: Record<string, TareaCatalogo> = {
     cron: '15 8 * * *', zona: 'MX', grupo: 'ia',
     que: 'Cada mañana pide a la puerta de IA el resumen de ayer y avisa a dirección si hay uso raro (bucles, llaves rechazadas, presupuesto agotado).',
   },
+  'vigilante:reglas': {
+    cron: '40 7 * * *', zona: 'MX', grupo: 'pulso',
+    que: 'Cada mañana revisa las reglas que siempre deben cumplirse en los datos (folios repetidos, jornadas abiertas de ayer, responsables dados de baja…) y deja el conteo. Solo lee.',
+  },
   'pulso:vigilante': {
     cron: '*/5 * * * *', zona: 'UTC', grupo: 'pulso',
     que: 'Cada 5 minutos revisa que las demás tareas sigan corriendo y deja un solo aviso en el log por cada una que se atrase o se atore.',

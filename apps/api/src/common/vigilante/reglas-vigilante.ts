@@ -1,0 +1,88 @@
+/**
+ * Reglas del vigilante: cosas que SIEMPRE deben ser ciertas en los datos.
+ *
+ * Cada regla es un renglón: qué debe cumplirse, de qué tipo de registro habla y una consulta de SOLO LECTURA que
+ * devuelve los `id` que la rompen. El vigilante las corre, cuenta y enseña; NO corrige nada. Corregir es otra etapa
+ * (solo 6 de las 39 reglas admiten arreglo automático seguro, y cada una con su visto bueno).
+ *
+ * Los números (R3, R5…) son los del catálogo aprobado el 28-11-2026 (`revision-1-verificacion.md`). Aquí están las
+ * primeras ocho, las que se pudieron comprobar contra producción en solo lectura ese día; las demás entran igual:
+ * una fila más, con su consulta probada antes.
+ *
+ * REGLAS PARA ESCRIBIR UNA CONSULTA
+ *   - Solo `SELECT`, texto fijo (sin datos de nadie pegados), una columna `id`, con `LIMIT` (lo pone el servicio).
+ *   - Debe apoyarse en índices o en tablas chicas: corre con tope de tiempo y, si lo pasa, la regla sale «sin dato».
+ *   - Nombres de tabla y columna tal cual en Postgres (`"Activity"`, `cotizaciones`).
+ */
+import type { ClaveTipo } from '../registros/tipos-registro.js';
+
+export type ReglaVigilante = {
+  /** Número del catálogo (`R3`). */
+  id: string;
+  area: 'actividades' | 'asistencia' | 'ventas' | 'personal';
+  /** Lo que debe ser cierto, en una línea y en español sencillo. */
+  debe: string;
+  /** A qué tipo de registro apuntan los `id` que devuelve (para abrirlos). */
+  tipo: ClaveTipo | null;
+  /** `SELECT … AS id` sin `LIMIT`. Devuelve una fila por registro que rompe la regla. */
+  sql: string;
+  /** Si se rompe, ¿alguien debe verlo hoy? */
+  importante: boolean;
+  /** ¿Admite arreglo automático seguro algún día? (Solo informativo: hoy nadie arregla.) */
+  arregloSeguro: boolean;
+};
+
+const ABIERTAS = `('Pendiente','Asignada','En Proceso','Rechazada')`;
+
+export const REGLAS_VIGILANTE: readonly ReglaVigilante[] = [
+  {
+    id: 'R3', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: true,
+    debe: 'Toda actividad Finalizada tiene su fecha de finalización.',
+    sql: `SELECT id FROM "Activity" WHERE "deletedAt" IS NULL AND estatus = 'Finalizada' AND "fechaFinalizacion" IS NULL`,
+  },
+  {
+    id: 'R5', area: 'actividades', tipo: 'Activity', importante: true, arregloSeguro: false,
+    debe: 'El folio de actividad (AN) no se repite dentro de una empresa.',
+    sql: `SELECT min(id) AS id FROM "Activity" GROUP BY "companyId", "anNumber" HAVING count(*) > 1`,
+  },
+  {
+    id: 'R7', area: 'actividades', tipo: 'Activity', importante: true, arregloSeguro: false,
+    debe: 'Ninguna actividad abierta tiene un responsable dado de baja.',
+    sql: `SELECT a.id FROM "Activity" a JOIN "User" u ON u.id = a."responsableId" WHERE a."deletedAt" IS NULL AND a.estatus IN ('Pendiente','Asignada','En Proceso','Rechazada','Por Validar') AND u."isActive" = false`,
+  },
+  {
+    id: 'R8', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: false,
+    debe: 'Toda actividad abierta tiene tiempo estimado, tiempo estándar y fecha de entrega.',
+    sql: `SELECT id FROM "Activity" WHERE "deletedAt" IS NULL AND estatus IN ${ABIERTAS} AND ("tiempoEstimadoMin" IS NULL OR "tiempoEstandarMin" IS NULL OR ("fechaEntregaEsperada" IS NULL AND "fechaMaxima" IS NULL AND "periodoFin" IS NULL))`,
+  },
+  {
+    id: 'R11', area: 'asistencia', tipo: null, importante: true, arregloSeguro: true,
+    debe: 'Nadie tiene una jornada abierta de un día anterior.',
+    sql: `SELECT id FROM "AttendanceDay" WHERE "isOpen" = true AND date < (now() AT TIME ZONE 'America/Mexico_City')::date`,
+  },
+  {
+    id: 'R24', area: 'ventas', tipo: 'Cotizacion', importante: false, arregloSeguro: true,
+    debe: 'Una cotización enviada cuya vigencia ya pasó queda Vencida.',
+    sql: `SELECT id FROM cotizaciones WHERE "deletedAt" IS NULL AND status = 'SENT' AND "validUntil" < now()`,
+  },
+  {
+    id: 'R36', area: 'personal', tipo: 'User', importante: true, arregloSeguro: true,
+    debe: 'Activo y estado de RH de una persona dicen lo mismo (Baja = inactivo).',
+    sql: `SELECT id FROM "User" WHERE ("isActive" = false AND coalesce("estadoRRHH", 'Activo') <> 'Baja') OR ("isActive" = true AND "estadoRRHH" = 'Baja')`,
+  },
+  {
+    id: 'R38', area: 'personal', tipo: 'User', importante: true, arregloSeguro: false,
+    debe: 'Nadie es su propio jefe.',
+    sql: `SELECT id FROM "User" WHERE "managerId" = id`,
+  },
+];
+
+/** Lo único que puede traer una consulta del vigilante. Se comprueba en una prueba y antes de correrla. */
+export function esConsultaSegura(sql: string): boolean {
+  const texto = sql.trim();
+  if (!/^select\s/i.test(texto)) return false;
+  if (/;|--|\/\*/.test(texto)) return false;
+  if (/\b(insert|update|delete|drop|alter|truncate|grant|revoke|create|copy|call|do|vacuum|set|lock|into)\b/i.test(texto)) return false;
+  if (/\blimit\b/i.test(texto)) return false; // el LIMIT lo pone el servicio
+  return true;
+}

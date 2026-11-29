@@ -1,5 +1,13 @@
 # RELEVO
 
+- **28-11 ~18:50 México (claude-code) — Ola 3, base: vigilante de reglas (R1 a R39), solo detecta. Solo API; SIN migración.**
+  - Hecho: `common/vigilante/reglas-vigilante.ts` (cada regla es un renglón con su consulta de SOLO LECTURA que devuelve los `id` que la rompen; `esConsultaSegura` rechaza todo lo que no sea un SELECT sin `;`, comentarios, escrituras ni LIMIT propio) y `vigilante-reglas.service.ts` (corre una por una con tope de 8 s y muestra de 50; `GET /api/vigilante/reglas` CONSOLE_ADMIN; cron `vigilante:reglas` 07:40 México con fila en el catálogo; `VigilanteReglasModule` en `app.module.ts`). No guarda ni corrige ni avisa: la última revisión vive en memoria.
+  - Primeras 8 reglas, probadas contra producción en solo lectura el 28-11: R3 (1 rota), R5 (0), R7 (0), R8 (1), R11 (0), R24 (1), R36 (1), R38 (0). Para agregar otra: una fila más, con la consulta probada antes con `herramientas/nxsql.sh`. Ojo: la tabla de checadas NO se llama `AttendanceRecord` (R9 quedó fuera por eso).
+  - Interruptor `piloto.vigilante_reglas`: sin fila = `observar` (revisa y enseña); `apagado` no consulta nada.
+  - Falta: las otras 31 reglas; tabla de hallazgos y bandeja (migración); arreglo automático solo de R3, R6, R11, R24, R35 y R36 y cada una con visto bueno de Adam.
+  - Verificado: jest vigilante 5, `tareas-catalogo.spec.ts`, `tareas-envueltas.spec.ts`, `arranque-di.spec.ts`, tsc exit 0.
+  - Paridad: API hecho · Web, Android e iOS no aplica todavía (se verá en el Centro de control).
+
 - **28-11 ~18:25 México (claude-code) — Ola 2 (estudio de ERP, motores 0 y 1): catálogo de tipos de registro y expediente con antes y después. Solo API; SIN migración; SIN DESPLEGAR (producción sigue en f281c36a3).**
   - Hecho: `common/registros/tipos-registro.ts` (catálogo único: clave = modelo de Prisma, etiqueta, `camposSeguidos`, variantes, ruta y `rojo`; `normalizarTipo`, `permiteEscrituraAutomatica`, `rutaDeRegistro`). 9 tipos: Activity, Cotizacion, OperationalProject, ServiceClient, VehicleAsset y, en lista roja, Viatico, Expense, EmployeePayment y User.
   - Hecho: `common/expediente/expediente.ts` (puro: `diffSeguido`, `leerFilaExpediente`, `valorAnterior`) y `expediente.service.ts` (`ExpedienteService.registrar` nunca lanza; `historial`; `GET /api/expediente/:tipo/:id` con AUDIT_VIEW o CONSOLE_ADMIN; `ExpedienteModule` @Global en `app.module.ts`). Primer llamador: `ActivitiesService.update` registra los campos seguidos que cambiaron.
