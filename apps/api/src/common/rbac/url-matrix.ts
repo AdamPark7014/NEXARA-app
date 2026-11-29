@@ -481,6 +481,10 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/proceso-tiempos', methods: ['POST'], scope: 'write' },
   // «Deshacer» de los primeros segundos (o de un superior): quién puede lo decide `DeshacerService`.
   { path: '/api/deshacer', methods: ['POST'], scope: 'write' },
+  // Historial de un registro y sus notas: quién ve cada registro lo decide `ExpedienteService` (la regla del detalle
+  // de ese registro), no la matriz. Sin estas dos líneas solo dirección podía abrirlo.
+  { path: '/api/expediente/*/*', methods: ['GET'], scope: 'read' },
+  { path: '/api/expediente/*/*/notas', methods: ['POST'], scope: 'write' },
   { path: '/api/users/me', methods: ['GET', 'PATCH'], scope: 'write' },
   { path: '/api/users/profile/**', scope: 'write' },
   // Alta delegada: la ve todo el personal interno, pero el API solo deja pasar a quien tiene

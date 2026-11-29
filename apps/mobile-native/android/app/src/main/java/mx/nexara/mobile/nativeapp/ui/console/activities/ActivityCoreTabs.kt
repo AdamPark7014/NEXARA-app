@@ -41,6 +41,7 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -113,9 +114,14 @@ fun ActivityEvidenciasTab(
     }
 }
 
-/** Pestaña «Historial»: línea de tiempo unificada (GET activities/:id/timeline). */
+/**
+ * Pestaña «Historial»: línea de tiempo unificada (GET activities/:id/timeline).
+ *
+ * Arriba lleva la fila que abre el Historial de cambios y notas (quién cambió qué, con su
+ * antes y su después), que es una pantalla aparte.
+ */
 @Composable
-fun ActivityHistorialTab(activity: ActivityDto) {
+fun ActivityHistorialTab(activity: ActivityDto, onOpenHistorial: (() -> Unit)? = null) {
     val context = LocalContext.current
     val repo = remember(context) { ConsoleRepository(context) }
     var events by remember(activity.id) { mutableStateOf<List<Map<String, Any?>>>(emptyList()) }
@@ -139,6 +145,9 @@ fun ActivityHistorialTab(activity: ActivityDto) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (onOpenHistorial != null) {
+            item { HistorialEntrada(onAbrir = onOpenHistorial) }
+        }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ToneChip("${events.size} evento${if (events.size == 1) "" else "s"}", icon = NxIcons.Calendar)

@@ -2,11 +2,13 @@
 
 // Historial de la actividad (incluye el registro de despacho). Vivía en
 // /ops/activities/[id]/historial y Core la reexportaba; ahora vive aquí.
-// Línea de tiempo v2 (`Timeline`), del suceso más reciente al más viejo.
+// Arriba, el Historial del expediente (quién cambió qué, con su antes y su después, y las notas).
+// Abajo, la línea de tiempo de la operación (`Timeline`), del suceso más reciente al más viejo: trae
+// lo que el expediente no guarda (llegadas por control de acceso, evidencias, materiales, incidencias).
 
 import { useCallback, useEffect, useState } from "react";
 import { formatDateTime } from "@/components/detail/DetailFrame";
-import { Alert, Badge, Button, EmptyState, RecordSection, SkeletonRows, Timeline, TimelineItem, type TimelineState } from "@/components/base";
+import { Alert, Badge, Button, EmptyState, Historial, RecordSection, SkeletonRows, Timeline, TimelineItem, type TimelineState } from "@/components/base";
 import { useActivityDetail } from "@/components/ops/ActivityDetailShell";
 import { useUser } from "@/components/UserContext";
 import { listActivityTimeline, type ActivityTimelineEvent } from "@/lib/ops-activities-api";
@@ -150,8 +152,9 @@ export default function ActivityHistoryPage() {
           No se pudo actualizar: {error}
         </Alert>
       ) : null}
+      <Historial tipo="Activity" registroId={activity.id} variante="incrustado" />
       <RecordSection
-        title="Línea de tiempo unificada"
+        title="Línea de tiempo de la operación"
         subtitle={
           loading
             ? "Cargando historial…"

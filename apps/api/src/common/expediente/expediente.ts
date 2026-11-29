@@ -79,6 +79,11 @@ export const MAX_TEXTO_SEGUIDO = 300;
 /** Nombres de campo que jamás se guardan aunque alguien los declare por error. */
 const NUNCA = /pass|secret|token|hash|mfa|clabe|cuenta|tarjeta|card|curp|nss/i;
 
+/** ¿El nombre del campo suena a dato que jamás se guarda ni se muestra? También se revisa al leer. */
+export function esCampoSensible(campo: string): boolean {
+  return NUNCA.test(campo);
+}
+
 /** Un valor comparable y guardable: fechas a ISO, decimales a número o texto, objetos a JSON corto. */
 export function valorSeguido(valor: unknown): ValorSeguido {
   if (valor === null || valor === undefined) return null;

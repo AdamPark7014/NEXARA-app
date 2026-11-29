@@ -9,7 +9,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { Tag } from "@/components/ui/DataTable";
-import { ButtonLink, SkeletonRows } from "@/components/base";
+import { ButtonLink, Historial, SkeletonRows } from "@/components/base";
 import { Aviso } from "@/components/mesa-contable/piezas";
 import { useUser } from "@/components/UserContext";
 import EspecificacionesVehiculo from "@/components/vehiculos/EspecificacionesVehiculo";
@@ -45,6 +45,7 @@ const PESTANAS = [
   { id: "viajes", texto: "Viajes" },
   { id: "gasolina", texto: "Gasolina" },
   { id: "mantenimiento", texto: "Mantenimiento" },
+  { id: "historial", texto: "Historial" },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["id"];
@@ -215,7 +216,7 @@ export default function VehiculoDetallePage() {
         </Section>
       )}
 
-      {ficha && !ficha.tieneFicha && puedeEditar && pestana !== "viajes" ? (
+      {ficha && !ficha.tieneFicha && puedeEditar && pestana !== "viajes" && pestana !== "historial" ? (
         <Aviso tono="info" titulo="Este vehículo aún no tiene ficha.">
           <Link href={`${VEHICULOS_PATH}/nuevo?vehiculo=${id}`}>Súbele el manual</Link> para sacarle costo, rendimiento oficial y programa de servicio.
         </Aviso>
@@ -242,6 +243,8 @@ export default function VehiculoDetallePage() {
       {pestana === "mantenimiento" && ficha ? (
         <MantenimientoVehiculo ficha={ficha} token={token} puedeEditar={puedeEditar} onCambio={setFicha} />
       ) : null}
+
+      {pestana === "historial" ? <Historial tipo="VehicleAsset" registroId={Number(id)} /> : null}
 
       {pestana === "viajes" ? (
         <Section title={!datos ? "Historial" : `Historial · ${datos.historial.length} viajes`}>

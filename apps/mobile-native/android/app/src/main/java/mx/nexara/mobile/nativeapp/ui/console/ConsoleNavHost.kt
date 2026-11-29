@@ -101,6 +101,8 @@ import mx.nexara.mobile.nativeapp.ui.shared.OfflineQueueScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.EvidenciaApertura
 import mx.nexara.mobile.nativeapp.ui.console.activities.FormatosScreen
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_ACTIVIDAD
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen
 
 internal object ConsoleRoutes {
     /**
@@ -231,6 +233,20 @@ internal object ConsoleRoutes {
     const val Notifications = "console/notifications"
     const val OfflineQueue = "console/offline-queue"
     const val ActivityDetail = "console/activity/{id}?tab={tab}"
+
+    /**
+     * Historial de una actividad (`GET expediente/Activity/:id`). `ref` («AN-0407 · Título») solo
+     * sirve para ubicarse en la pantalla; sin él, la ruta es la misma.
+     */
+    const val ActivityHistorial = "console/activity/{id}/historial?ref={ref}"
+
+    fun activityHistorial(id: Long, referencia: String?): String =
+        if (referencia.isNullOrBlank()) {
+            "console/activity/$id/historial"
+        } else {
+            "console/activity/$id/historial?ref=${android.net.Uri.encode(referencia)}"
+        }
+
     /**
      * Alta Core: `self=true` = /erp/mis-actividades/nueva; `userId` = /erp/pizarra/:userId/asignar.
      */
@@ -509,6 +525,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Notifications -> "Notificaciones"
         ConsoleRoutes.OfflineQueue -> "Cola offline"
         ConsoleRoutes.ActivityDetail -> "Detalle de actividad"
+        ConsoleRoutes.ActivityHistorial -> "Historial"
         ConsoleRoutes.BoardPerson -> "Equipo"
         ConsoleRoutes.NewActivity -> "Nueva actividad"
         else -> "NEXARA"
@@ -519,7 +536,9 @@ fun ConsoleNavHost(
     /** Inicio trae su propia cabecera (saludo, fecha y campana): sin barra superior. */
     val enInicio = (currentRoute ?: startRoute) == ConsoleRoutes.Inicio
     /** El detalle de actividad lleva su dock con la acción grande: ahí la barra inferior estorba. */
-    val conBarraInferior = currentRoute != ConsoleRoutes.ActivityDetail
+    // El historial lleva su campo de nota pegado abajo: ahí la barra inferior también estorba.
+    val conBarraInferior = currentRoute != ConsoleRoutes.ActivityDetail &&
+        currentRoute != ConsoleRoutes.ActivityHistorial
 
     // La barra superior va clara, sobre el fondo de la pantalla: los iconos de la barra de
     // estado se quedan oscuros en todas las pestañas.
@@ -959,6 +978,18 @@ fun ConsoleNavHost(
                     activityId = id,
                     onBack = { navController.popBackStack() },
                     initialTabKey = tab,
+                    onOpenHistorial = { referencia ->
+                        navController.navigate(ConsoleRoutes.activityHistorial(id, referencia)) { launchSingleTop = true }
+                    },
+                )
+            }
+            nxComposable(ConsoleRoutes.ActivityHistorial, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                HistorialScreen(
+                    tipo = HISTORIAL_TIPO_ACTIVIDAD,
+                    registroId = id,
+                    referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
+                    sujeto = "esta actividad",
                 )
             }
             nxComposable(ConsoleRoutes.BoardPerson, style = NxNavAnimStyle.Push) { entry ->

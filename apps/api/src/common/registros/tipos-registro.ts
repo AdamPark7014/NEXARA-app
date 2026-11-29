@@ -15,9 +15,51 @@
  * LISTA ROJA: ningún motor automático (reglas, IA) puede escribir en los tipos con `rojo: true`. Ahí solo personas.
  */
 
+/**
+ * Qué clase de valor guarda un campo seguido. De ella depende cómo se escribe en el historial:
+ * - `instante`: fecha con hora, en hora de México («sáb 28 nov, 6:00 p.m.»).
+ * - `dia`: día sin hora («sáb 28 nov»); un día guardado a medianoche UTC se lee tal cual, sin pasarlo a México.
+ * - `minutos`: «45 min», «7 h», «7 h 30 min».
+ * - `dinero`: «$1,234.50». Quien no ve montos no ve estos campos.
+ * - `booleano`: «Sí» / «No».
+ * - `estado` y `opcion`: un código o una palabra de una lista; sale con la primera en mayúscula, o con el texto de `valores`.
+ * - `persona`, `proyecto`, `cliente`, `clienteVentas`, `departamento`: un id que se cambia por su nombre.
+ * - `numero` y `texto`: tal cual.
+ */
+export type ClaseValor =
+  | 'texto'
+  | 'numero'
+  | 'booleano'
+  | 'estado'
+  | 'opcion'
+  | 'instante'
+  | 'dia'
+  | 'minutos'
+  | 'dinero'
+  | 'persona'
+  | 'proyecto'
+  | 'cliente'
+  | 'clienteVentas'
+  | 'departamento';
+
+/** Cómo se llama y cómo se escribe un campo seguido. */
+export type CampoDeRegistro = {
+  /** Lo que ve la gente arriba de «antes → después»: «Entrega», «Estado», «La lleva». */
+  etiqueta: string;
+  /** Artículo con el que se nombra: «cambió la entrega», «cambió el estado». */
+  articulo: 'el' | 'la' | 'los' | 'las';
+  clase: ClaseValor;
+  /** Lo que sigue a «cambió» cuando artículo y etiqueta no alcanzan («quién la lleva»). */
+  frase?: string;
+  /** Código guardado → texto para mostrar (`DRAFT` → «Borrador»). Lo que no esté aquí sale con la primera en mayúscula. */
+  valores?: Readonly<Record<string, string>>;
+};
+
 export type TipoRegistro = {
   /** Clave única. Es el nombre del modelo de Prisma. */
   clave: string;
+  /** Género de «la actividad», «el proyecto»: decide «la creó» o «lo creó» en los títulos del historial. */
+  genero: 'f' | 'm';
   /** Cómo se le dice en singular y en plural, para pantallas y avisos. */
   etiqueta: string;
   plural: string;
@@ -25,6 +67,8 @@ export type TipoRegistro = {
   campoFolio: string | null;
   /** Campos cuyo antes y después se guardan en el expediente. */
   camposSeguidos: readonly string[];
+  /** Una entrada por cada campo seguido, con su etiqueta y su clase de valor (la prueba lo exige). */
+  campos: Readonly<Record<string, CampoDeRegistro>>;
   /** Otras formas con que el código o la bitácora lo han escrito. */
   variantes: readonly string[];
   /** A dónde se abre en la web (`{id}` se sustituye). */
@@ -35,58 +79,148 @@ export type TipoRegistro = {
 
 const tipo = (t: TipoRegistro): TipoRegistro => t;
 
+/** Atajo para escribir un campo seguido: artículo, etiqueta, clase y, si hace falta, su frase o sus textos. */
+const campo = (
+  articulo: CampoDeRegistro['articulo'],
+  etiqueta: string,
+  clase: ClaseValor,
+  extra: Pick<CampoDeRegistro, 'frase' | 'valores'> = {},
+): CampoDeRegistro => ({ etiqueta, articulo, clase, ...extra });
+
 export const TIPOS_REGISTRO = {
   Activity: tipo({
-    clave: 'Activity', etiqueta: 'actividad', plural: 'actividades', campoFolio: 'anNumber',
+    clave: 'Activity', genero: 'f', etiqueta: 'actividad', plural: 'actividades', campoFolio: 'anNumber',
     camposSeguidos: ['estatus', 'responsableId', 'titulo', 'prioridad', 'fechaMaxima', 'fechaEntregaEsperada', 'periodoInicio', 'periodoFin', 'tiempoEstimadoMin', 'complejidad', 'projectId', 'clientId'],
+    campos: {
+      estatus: campo('el', 'Estado', 'estado'),
+      responsableId: campo('la', 'La lleva', 'persona', { frase: 'quién la lleva' }),
+      titulo: campo('el', 'Título', 'texto'),
+      prioridad: campo('la', 'Prioridad', 'opcion'),
+      fechaMaxima: campo('la', 'Entrega', 'instante'),
+      fechaEntregaEsperada: campo('la', 'Entrega', 'instante'),
+      periodoInicio: campo('el', 'Día', 'dia'),
+      periodoFin: campo('el', 'Día', 'dia'),
+      tiempoEstimadoMin: campo('el', 'Tiempo', 'minutos'),
+      complejidad: campo('la', 'Complejidad', 'opcion'),
+      projectId: campo('el', 'Proyecto', 'proyecto'),
+      clientId: campo('el', 'Cliente', 'cliente'),
+    },
     variantes: ['ACTIVITY', 'activity', 'activities', 'actividad', 'actividades'],
     ruta: '/erp/actividades/{id}',
   }),
   Cotizacion: tipo({
-    clave: 'Cotizacion', etiqueta: 'cotización', plural: 'cotizaciones', campoFolio: 'quoteNumber',
+    clave: 'Cotizacion', genero: 'f', etiqueta: 'cotización', plural: 'cotizaciones', campoFolio: 'quoteNumber',
     camposSeguidos: ['status', 'total', 'subtotal', 'validUntil', 'salesClientId', 'clientName', 'revision', 'currency', 'conIva'],
+    campos: {
+      status: campo('el', 'Estado', 'estado', {
+        valores: { DRAFT: 'Borrador', SENT: 'Enviada', APPROVED: 'Aprobada', REJECTED: 'Rechazada', EXPIRED: 'Vencida' },
+      }),
+      total: campo('el', 'Total', 'dinero'),
+      subtotal: campo('el', 'Subtotal', 'dinero'),
+      validUntil: campo('la', 'Vigencia', 'dia'),
+      salesClientId: campo('el', 'Cliente', 'clienteVentas'),
+      clientName: campo('el', 'Cliente', 'texto'),
+      revision: campo('la', 'Revisión', 'numero'),
+      currency: campo('la', 'Moneda', 'texto'),
+      conIva: campo('el', 'Con IVA', 'booleano', { frase: 'si lleva IVA' }),
+    },
     variantes: ['COTIZACION', 'cotizacion', 'cotizaciones', 'quote', 'Quote'],
     ruta: '/erp/cotizaciones/{id}',
   }),
   OperationalProject: tipo({
-    clave: 'OperationalProject', etiqueta: 'proyecto', plural: 'proyectos', campoFolio: 'title',
+    clave: 'OperationalProject', genero: 'm', etiqueta: 'proyecto', plural: 'proyectos', campoFolio: 'title',
     camposSeguidos: ['status', 'title', 'startDate', 'endDate', 'actualEndDate', 'responsableId', 'clientId', 'siteCount', 'budgetAmount'],
+    campos: {
+      status: campo('el', 'Estado', 'estado', {
+        valores: { ACTIVE: 'Activo', ON_HOLD: 'En pausa', COMPLETED: 'Completado', PLANNED: 'Planeado', CANCELLED: 'Cancelado' },
+      }),
+      title: campo('el', 'Nombre', 'texto'),
+      startDate: campo('el', 'Inicio', 'dia'),
+      endDate: campo('el', 'Fin', 'dia'),
+      actualEndDate: campo('el', 'Fin real', 'dia'),
+      responsableId: campo('la', 'Lo lleva', 'persona', { frase: 'quién lo lleva' }),
+      clientId: campo('el', 'Cliente', 'cliente'),
+      siteCount: campo('los', 'Sitios', 'numero'),
+      budgetAmount: campo('el', 'Presupuesto', 'dinero'),
+    },
     variantes: ['project', 'Project', 'PROJECT', 'proyecto', 'proyectos', 'operational-project'],
     ruta: '/erp/proyectos/{id}',
   }),
   ServiceClient: tipo({
-    clave: 'ServiceClient', etiqueta: 'cliente', plural: 'clientes', campoFolio: 'name',
+    clave: 'ServiceClient', genero: 'm', etiqueta: 'cliente', plural: 'clientes', campoFolio: 'name',
     camposSeguidos: ['name', 'isActive', 'contactName', 'contactEmail', 'contactPhone', 'accountCode'],
+    campos: {
+      name: campo('el', 'Nombre', 'texto'),
+      isActive: campo('el', 'Activo', 'booleano', { frase: 'si está activo' }),
+      contactName: campo('el', 'Contacto', 'texto'),
+      contactEmail: campo('el', 'Correo', 'texto'),
+      contactPhone: campo('el', 'Teléfono', 'texto'),
+      accountCode: campo('el', 'Código de cuenta', 'texto'),
+    },
     variantes: ['client', 'Client', 'CLIENT', 'cliente', 'clientes', 'service-client'],
     ruta: '/erp/clientes/{id}',
   }),
   VehicleAsset: tipo({
-    clave: 'VehicleAsset', etiqueta: 'vehículo', plural: 'vehículos', campoFolio: 'placas',
+    clave: 'VehicleAsset', genero: 'm', etiqueta: 'vehículo', plural: 'vehículos', campoFolio: 'placas',
     camposSeguidos: ['estatus', 'activo', 'assignedToId', 'placas', 'nombre'],
+    campos: {
+      estatus: campo('el', 'Estado', 'estado'),
+      activo: campo('el', 'Activo', 'booleano', { frase: 'si está activo' }),
+      assignedToId: campo('el', 'Asignado a', 'persona', { frase: 'a quién está asignado' }),
+      placas: campo('las', 'Placas', 'texto'),
+      nombre: campo('el', 'Nombre', 'texto'),
+    },
     variantes: ['vehicle', 'Vehicle', 'VEHICLE', 'vehiculo', 'vehiculos'],
     ruta: '/erp/vehiculos/{id}',
   }),
   Viatico: tipo({
-    clave: 'Viatico', etiqueta: 'viático', plural: 'viáticos', campoFolio: null,
+    clave: 'Viatico', genero: 'm', etiqueta: 'viático', plural: 'viáticos', campoFolio: null,
     camposSeguidos: ['estatus', 'approvalStep', 'montoSolicitado', 'montoAprobado', 'montoComprobado', 'usuarioId'],
+    campos: {
+      estatus: campo('el', 'Estado', 'estado'),
+      approvalStep: campo('el', 'Paso de aprobación', 'numero'),
+      montoSolicitado: campo('el', 'Monto solicitado', 'dinero'),
+      montoAprobado: campo('el', 'Monto aprobado', 'dinero'),
+      montoComprobado: campo('el', 'Monto comprobado', 'dinero'),
+      usuarioId: campo('la', 'Persona', 'persona'),
+    },
     variantes: ['VIATICO', 'viatico', 'viaticos'],
     ruta: '/erp/viaticos/{id}', rojo: true,
   }),
   Expense: tipo({
-    clave: 'Expense', etiqueta: 'gasto', plural: 'gastos', campoFolio: 'concepto',
+    clave: 'Expense', genero: 'm', etiqueta: 'gasto', plural: 'gastos', campoFolio: 'concepto',
     camposSeguidos: ['estatusPago', 'montoSolicitado', 'categoria', 'usuarioId'],
+    campos: {
+      estatusPago: campo('el', 'Estado del pago', 'estado'),
+      montoSolicitado: campo('el', 'Monto solicitado', 'dinero'),
+      categoria: campo('la', 'Categoría', 'opcion'),
+      usuarioId: campo('la', 'Persona', 'persona'),
+    },
     variantes: ['EXPENSE', 'expense', 'expenses', 'gasto', 'gastos'],
     ruta: '/erp/gastos/{id}', rojo: true,
   }),
   EmployeePayment: tipo({
-    clave: 'EmployeePayment', etiqueta: 'pago de nómina', plural: 'pagos de nómina', campoFolio: null,
+    clave: 'EmployeePayment', genero: 'm', etiqueta: 'pago de nómina', plural: 'pagos de nómina', campoFolio: null,
     camposSeguidos: ['status', 'amount', 'paidAt'],
+    campos: {
+      status: campo('el', 'Estado', 'estado'),
+      amount: campo('el', 'Monto', 'dinero'),
+      paidAt: campo('la', 'Fecha de pago', 'instante'),
+    },
     variantes: ['employee-payment', 'pago', 'nomina'],
     ruta: null, rojo: true,
   }),
   User: tipo({
-    clave: 'User', etiqueta: 'persona', plural: 'personas', campoFolio: 'nombre',
+    clave: 'User', genero: 'f', etiqueta: 'persona', plural: 'personas', campoFolio: 'nombre',
     camposSeguidos: ['isActive', 'estadoRRHH', 'roleKey', 'managerId', 'puesto', 'departmentId'],
+    campos: {
+      isActive: campo('el', 'Activo', 'booleano', { frase: 'si está activa' }),
+      estadoRRHH: campo('el', 'Estado en RH', 'estado'),
+      roleKey: campo('el', 'Rol', 'opcion'),
+      managerId: campo('el', 'Jefe', 'persona'),
+      puesto: campo('el', 'Puesto', 'texto'),
+      departmentId: campo('el', 'Departamento', 'departamento'),
+    },
     variantes: ['USER', 'user', 'users', 'usuario', 'usuarios', 'persona'],
     ruta: '/erp/personal/{id}', rojo: true,
   }),

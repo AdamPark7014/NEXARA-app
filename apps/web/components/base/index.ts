@@ -109,4 +109,5 @@ export {
   type SelectProps,
   type TextareaProps,
 } from "./campos";
+export { Historial, type HistorialProps } from "./Historial";
 export { default as tabla } from "./tabla.module.css";

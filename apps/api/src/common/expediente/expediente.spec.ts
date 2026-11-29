@@ -255,12 +255,27 @@ describe('expediente · quién puede leer qué historial', () => {
   });
 
   describe('la ruta GET /expediente/:tipo/:id', () => {
+    /**
+     * El controlador con el servicio de verdad y una base de mentira donde TODO registro con id 5 existe en la
+     * empresa 1 (lo que se prueba aquí es quién entra; la base completa se simula en `acceso-registro.spec.ts`).
+     */
     const armar = () => {
-      const historial = jest.fn(async () => ({ tipo: 'Activity', registroId: 5, entradas: [] }));
+      const existe = () => ({ findFirst: jest.fn(async () => ({ id: 5, responsableId: 99, creadoPorId: 99, assignees: [] })), findMany: jest.fn(async () => []) });
+      const auditLog = { create: jest.fn(async () => ({})), findMany: jest.fn(async () => [] as unknown[]) };
+      const prisma = {
+        systemSetting: { findFirst: jest.fn(async () => null) },
+        auditLog,
+        activity: existe(), cotizacion: existe(), operationalProject: existe(), serviceClient: existe(), vehicleAsset: existe(),
+        viatico: existe(), expense: existe(), employeePayment: existe(), user: existe(),
+      };
       const assertCotizacionVisible = jest.fn(async () => undefined);
-      const controlador = new ExpedienteController({ historial } as never, { assertCotizacionVisible } as never);
-      return { controlador, historial, assertCotizacionVisible };
+      const servicio = new ExpedienteService(prisma as never, { assertCotizacionVisible } as never);
+      const historial = jest.spyOn(servicio, 'historial');
+      return { controlador: new ExpedienteController(servicio), historial, assertCotizacionVisible, prisma };
     };
+    // Quienes abren el detalle del registro (sin rol de matriz: aquí cuentan los permisos del controlador).
+    const contador = { id: 21, permissions: [PERMISSIONS.COTIZACIONES_ACCESS] };
+    const contadorConPrecios = { ...contador, accesos: ['precios.ver'] };
 
     it('un auditor no abre el historial de un viático ni de una persona', async () => {
       const { controlador, historial } = armar();
@@ -272,44 +287,58 @@ describe('expediente · quién puede leer qué historial', () => {
       expect(historial).toHaveBeenCalledTimes(1);
     });
 
-    it('sin «Ver precios», con las reglas prendidas, no abre cotizaciones ni proyectos', async () => {
+    it('quien no puede abrir la cotización ni el proyecto no ve su historial (404, no se dice si existe)', async () => {
       fijarCompartimentada(true);
       const { controlador, historial, assertCotizacionVisible } = armar();
-      await expect(controlador.historial('cotizaciones', 5, undefined, 1, auditor)).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(controlador.historial('project', 5, undefined, 1, auditor)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(controlador.historial('cotizaciones', 5, undefined, 1, auditor)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(controlador.historial('project', 5, undefined, 1, auditor)).rejects.toBeInstanceOf(NotFoundException);
       expect(historial).not.toHaveBeenCalled();
       expect(assertCotizacionVisible).not.toHaveBeenCalled();
     });
 
-    it('con «Ver precios», una cotización se abre solo si quien consulta puede verla', async () => {
+    it('una cotización se abre solo si quien consulta puede verla; sin «Ver precios» se abre sin los montos', async () => {
       fijarCompartimentada(true);
       const { controlador, historial, assertCotizacionVisible } = armar();
-      await controlador.historial('Cotizacion', 5, undefined, 1, conPrecios);
-      expect(assertCotizacionVisible).toHaveBeenCalledWith(5, conPrecios, 1);
+      const r = await controlador.historial('Cotizacion', 5, undefined, 1, contadorConPrecios);
+      expect(assertCotizacionVisible).toHaveBeenCalledWith(5, contadorConPrecios, 1);
+      expect(r).toMatchObject({ tipo: 'Cotizacion', registroId: 5, puedeComentar: true });
       expect(historial).toHaveBeenCalledTimes(1);
       assertCotizacionVisible.mockRejectedValueOnce(new NotFoundException('Cotización no encontrada'));
-      await expect(controlador.historial('Cotizacion', 6, undefined, 1, conPrecios)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(controlador.historial('Cotizacion', 5, undefined, 1, contadorConPrecios)).rejects.toBeInstanceOf(NotFoundException);
       expect(historial).toHaveBeenCalledTimes(1);
-      // Un proyecto con «Ver precios» no consulta cotizaciones.
+      // Sin «Ver precios» la cotización se abre igual que su detalle (con los montos en «Confidencial»): el historial, sin dinero.
+      await expect(controlador.historial('Cotizacion', 5, undefined, 1, contador)).resolves.toMatchObject({ puedeComentar: true });
+      // Un proyecto no consulta cotizaciones.
       assertCotizacionVisible.mockClear();
-      await controlador.historial('project', 5, undefined, 1, conPrecios);
+      await controlador.historial('project', 5, undefined, 1, { id: 22, permissions: [PERMISSIONS.CONSOLE_ACCESS] });
       expect(assertCotizacionVisible).not.toHaveBeenCalled();
     });
 
-    it('el administrador de la consola entra a todo, sin preguntar por la cotización', async () => {
+    it('el administrador de una empresa entra a todo, pero en cotizaciones respeta «quién ve qué»; el de plataforma no pregunta', async () => {
       fijarCompartimentada(true);
       const { controlador, historial, assertCotizacionVisible } = armar();
       for (const tipo of ['cotizaciones', 'project', 'viaticos', 'actividades']) await controlador.historial(tipo, 5, undefined, 1, admin);
       expect(historial).toHaveBeenCalledTimes(4);
-      expect(assertCotizacionVisible).not.toHaveBeenCalled();
+      // Solo la cotización pasa por la regla de visibilidad: el detalle real también se la aplicaría.
+      expect(assertCotizacionVisible).toHaveBeenCalledTimes(1);
+
+      await controlador.historial('cotizaciones', 5, undefined, 1, { ...admin, isSuperAdmin: true });
+      expect(assertCotizacionVisible).toHaveBeenCalledTimes(1);
     });
 
-    it('actividades, clientes y vehículos siguen abiertos a quien ve la bitácora; un tipo raro lo rechaza el servicio', async () => {
+    it('actividades, clientes y vehículos se abren a quien puede abrir su detalle, no a quien solo ve la bitácora; un tipo raro da 400', async () => {
       fijarCompartimentada(true);
       const { controlador, historial } = armar();
-      for (const tipo of ['actividades', 'clientes', 'vehiculos', 'inventado']) await controlador.historial(tipo, 5, '20', 1, auditor);
-      expect(historial).toHaveBeenCalledTimes(4);
-      expect(historial).toHaveBeenLastCalledWith('inventado', 5, 1, 20);
+      for (const tipo of ['actividades', 'clientes', 'vehiculos']) {
+        await expect(controlador.historial(tipo, 5, '20', 1, auditor)).rejects.toBeInstanceOf(NotFoundException);
+      }
+      await expect(controlador.historial('inventado', 5, '20', 1, auditor)).rejects.toThrow('no tiene expediente');
+      expect(historial).not.toHaveBeenCalled();
+
+      const conDetalle = { id: 30, permissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.SUPPORT_VIEW, PERMISSIONS.VEHICLES_VIEW] };
+      for (const tipo of ['actividades', 'clientes', 'vehiculos']) await controlador.historial(tipo, 5, '20', 1, conDetalle);
+      expect(historial).toHaveBeenCalledTimes(3);
+      expect(historial).toHaveBeenLastCalledWith('VehicleAsset', 5, 1, 20);
     });
   });
 });

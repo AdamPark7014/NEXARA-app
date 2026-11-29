@@ -1,0 +1,413 @@
+/**
+ * Historial de un registro (el «expediente»): quién cambió qué, con su antes y su después.
+ *
+ * API (`apps/api/src/common/expediente`), con la sesión de siempre:
+ * - `GET  expediente/:tipo/:id?limite=100`   las entradas, de la más reciente a la más vieja
+ * - `POST expediente/:tipo/:id/notas`        cuerpo `{ nota }` (1 a 500 caracteres); responde la entrada creada
+ *
+ * `:tipo` es la clave del registro: `Activity`, `Cotizacion`, `OperationalProject`, `VehicleAsset`…
+ * En esta versión no hay «deshacer»: la web no lo pinta ni lo pide.
+ *
+ * Los textos de las entradas (fechas, nombres, dinero) ya llegan listos para mostrar: aquí no se
+ * vuelven a formatear. Lo único que se calcula en el cliente es el día y la hora de las entradas,
+ * siempre en hora de México, para agruparlas.
+ */
+import { apiRequest } from "@/lib/api-base";
+import { MENSAJE_SIN_CONEXION } from "@/lib/red-caida";
+
+/* ─────────────────────────────── Tipos del contrato ─────────────────────────────── */
+
+export type ClaseEntrada = "cambio" | "alta" | "comentario" | "sistema";
+export type OrigenEntrada = "web" | "app" | "regla" | "ia" | "sistema";
+
+/** Los registros que tienen historial. Acepta otra clave por si la API suma tipos. */
+export type TipoExpediente =
+  | "Activity"
+  | "Cotizacion"
+  | "OperationalProject"
+  | "ServiceClient"
+  | "VehicleAsset"
+  | "Viatico"
+  | "Expense"
+  | "EmployeePayment"
+  | "User"
+  | (string & {});
+
+export type CampoEntrada = {
+  campo: string;
+  /** «Entrega», «La lleva»: lo que ve la persona. */
+  etiqueta: string;
+  antes: string | null;
+  despues: string | null;
+};
+
+export type EntradaHistorial = {
+  id: number;
+  /** ISO 8601 en UTC. */
+  at: string;
+  clase: ClaseEntrada;
+  origen: OrigenEntrada;
+  /** `null`: lo hizo el sistema («Nexara»). */
+  autor: { id: number; nombre: string } | null;
+  /** La frase sin el nombre: «cambió la entrega», «comentó», «la reasignó sola». */
+  titulo: string;
+  campos: CampoEntrada[];
+  /** El texto del comentario o la explicación del sistema. */
+  nota: string | null;
+  /** La regla o función automática que lo hizo («R7»). */
+  motor: string | null;
+};
+
+export type Historial = {
+  tipo: string;
+  registroId: number;
+  /** Si quien consulta puede agregar una nota. */
+  puedeComentar: boolean;
+  entradas: EntradaHistorial[];
+};
+
+/** Cuántas entradas se piden. Si llegan tantas, puede haber más viejas que no se muestran. */
+export const LIMITE_HISTORIAL = 100;
+/** Largo máximo de una nota, igual que la API (`NOTA_MAX`). */
+export const NOTA_MAX = 500;
+
+/* ─────────────────────────────── Errores ─────────────────────────────── */
+
+export type MotivoError =
+  | "sin-sesion"
+  | "sin-permiso"
+  | "no-existe"
+  | "sin-historial"
+  | "muchas-notas"
+  | "nota-invalida"
+  | "servidor"
+  | "red";
+
+/** Un fallo de la API ya traducido a una frase que cualquiera entiende. */
+export class ErrorExpediente extends Error {
+  readonly motivo: MotivoError;
+  /** Código HTTP, o `null` si no hubo respuesta. */
+  readonly estado: number | null;
+
+  constructor(motivo: MotivoError, mensaje: string, estado: number | null = null) {
+    super(mensaje);
+    this.name = "ErrorExpediente";
+    this.motivo = motivo;
+    this.estado = estado;
+  }
+}
+
+const MENSAJE_SERVIDOR = "El servidor tuvo un problema. Vuelve a intentarlo en un momento.";
+
+/** El mensaje legible que manda la API (`{ message }`), si lo hay. Nunca HTML ni rutas internas. */
+function mensajeDelCuerpo(texto: string): string | null {
+  try {
+    const cuerpo = JSON.parse(texto) as { message?: unknown };
+    const m = Array.isArray(cuerpo?.message)
+      ? cuerpo.message.filter((x): x is string => typeof x === "string").join(" ")
+      : cuerpo?.message;
+    return typeof m === "string" && m.trim() ? m.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Código HTTP + qué se estaba haciendo → la frase y el motivo. */
+export function errorDeRespuesta(estado: number, texto: string, accion: "leer" | "agregar"): ErrorExpediente {
+  if (estado === 401) return new ErrorExpediente("sin-sesion", "Tu sesión venció. Vuelve a entrar.", estado);
+  if (estado === 403) {
+    return accion === "agregar"
+      ? new ErrorExpediente("sin-permiso", "No tienes permiso para agregar notas aquí.", estado)
+      : new ErrorExpediente("sin-permiso", "No tienes permiso para ver este historial.", estado);
+  }
+  // Sin permiso, no existe, es de otra empresa o se borró: la API no distingue, nosotros tampoco.
+  if (estado === 404) {
+    return new ErrorExpediente("no-existe", "No encontramos este registro o no tienes permiso para verlo.", estado);
+  }
+  if (estado === 400) {
+    return accion === "agregar"
+      ? new ErrorExpediente("nota-invalida", mensajeDelCuerpo(texto) ?? `La nota debe tener de 1 a ${NOTA_MAX} caracteres.`, estado)
+      : new ErrorExpediente("sin-historial", "Este tipo de registro no tiene historial.", estado);
+  }
+  if (estado === 429) {
+    return new ErrorExpediente("muchas-notas", "Agregaste muchas notas seguidas. Espera un minuto y vuelve a intentarlo.", estado);
+  }
+  return new ErrorExpediente("servidor", MENSAJE_SERVIDOR, estado);
+}
+
+function esAborto(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { name?: unknown }).name === "AbortError";
+}
+
+/** Un fallo de `fetch` sin respuesta (sin red, servidor caído): frase de siempre. El aborto se deja pasar. */
+function errorDeRed(e: unknown): never {
+  if (e instanceof ErrorExpediente || esAborto(e)) throw e;
+  throw new ErrorExpediente("red", MENSAJE_SIN_CONEXION);
+}
+
+/* ─────────────────────────────── Lectura segura de la respuesta ─────────────────────────────── */
+
+const CLASES: readonly ClaseEntrada[] = ["cambio", "alta", "comentario", "sistema"];
+const ORIGENES: readonly OrigenEntrada[] = ["web", "app", "regla", "ia", "sistema"];
+
+function textoONulo(v: unknown): string | null {
+  if (v === null || v === undefined) return null;
+  return typeof v === "string" ? v : String(v);
+}
+
+function esObjeto(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * Una entrada de la API → una entrada segura para pintar. Si falta lo indispensable (id o fecha) se
+ * descarta: una versión nueva de la API que sume campos o clases no rompe esta pantalla.
+ */
+export function normalizarEntrada(crudo: unknown): EntradaHistorial | null {
+  if (!esObjeto(crudo)) return null;
+  const id = Number(crudo.id);
+  const at = typeof crudo.at === "string" ? crudo.at : "";
+  if (!Number.isFinite(id) || Number.isNaN(new Date(at).getTime())) return null;
+
+  const autorCrudo = esObjeto(crudo.autor) ? crudo.autor : null;
+  const nombre = autorCrudo && typeof autorCrudo.nombre === "string" ? autorCrudo.nombre.trim() : "";
+  const autor = autorCrudo && nombre ? { id: Number(autorCrudo.id), nombre } : null;
+
+  const campos: CampoEntrada[] = [];
+  if (Array.isArray(crudo.campos)) {
+    for (const c of crudo.campos) {
+      if (!esObjeto(c) || typeof c.etiqueta !== "string" || !c.etiqueta.trim()) continue;
+      campos.push({
+        campo: typeof c.campo === "string" ? c.campo : c.etiqueta,
+        etiqueta: c.etiqueta.trim(),
+        antes: textoONulo(c.antes),
+        despues: textoONulo(c.despues),
+      });
+    }
+  }
+
+  const nota = textoONulo(crudo.nota);
+  const motor = textoONulo(crudo.motor);
+  const titulo = typeof crudo.titulo === "string" ? crudo.titulo.trim() : "";
+
+  return {
+    id,
+    at,
+    clase: CLASES.includes(crudo.clase as ClaseEntrada) ? (crudo.clase as ClaseEntrada) : "cambio",
+    origen: ORIGENES.includes(crudo.origen as OrigenEntrada) ? (crudo.origen as OrigenEntrada) : "sistema",
+    autor,
+    titulo: titulo || "hizo un cambio",
+    campos,
+    nota: nota && nota.trim() ? nota : null,
+    motor: motor && motor.trim() ? motor.trim() : null,
+  };
+}
+
+/** El historial de la API → uno seguro para pintar. `null` si no tiene la forma del contrato. */
+export function normalizarHistorial(crudo: unknown): Historial | null {
+  if (!esObjeto(crudo) || !Array.isArray(crudo.entradas)) return null;
+  const entradas: EntradaHistorial[] = [];
+  for (const e of crudo.entradas) {
+    const entrada = normalizarEntrada(e);
+    if (entrada) entradas.push(entrada);
+  }
+  return {
+    tipo: typeof crudo.tipo === "string" ? crudo.tipo : "",
+    registroId: Number(crudo.registroId),
+    puedeComentar: crudo.puedeComentar === true,
+    entradas,
+  };
+}
+
+/* ─────────────────────────────── Cliente HTTP ─────────────────────────────── */
+
+function conSesion(token: string | null | undefined, init: RequestInit = {}): RequestInit {
+  const headers = new Headers(init.headers || {});
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return { ...init, credentials: "include", headers };
+}
+
+function rutaDe(tipo: string, registroId: number): string {
+  if (!tipo.trim() || !Number.isInteger(registroId) || registroId <= 0) {
+    throw new ErrorExpediente("no-existe", "No encontramos este registro.");
+  }
+  return `expediente/${encodeURIComponent(tipo)}/${registroId}`;
+}
+
+async function cuerpoDe(res: Response): Promise<string> {
+  try {
+    return await res.text();
+  } catch {
+    return "";
+  }
+}
+
+/** Las entradas de un registro, de la más reciente a la más vieja. */
+export async function obtenerHistorial(
+  token: string | null | undefined,
+  tipo: TipoExpediente,
+  registroId: number,
+  opciones: { limite?: number; signal?: AbortSignal } = {},
+): Promise<Historial> {
+  const limite = opciones.limite ?? LIMITE_HISTORIAL;
+  const ruta = `${rutaDe(tipo, registroId)}?limite=${encodeURIComponent(String(limite))}`;
+  let res: Response;
+  try {
+    res = await apiRequest(ruta, conSesion(token, { signal: opciones.signal }));
+  } catch (e) {
+    return errorDeRed(e);
+  }
+  const texto = await cuerpoDe(res);
+  if (!res.ok) throw errorDeRespuesta(res.status, texto, "leer");
+  let crudo: unknown = null;
+  try {
+    crudo = texto ? JSON.parse(texto) : null;
+  } catch {
+    /* no era JSON: cae abajo */
+  }
+  const historial = normalizarHistorial(crudo);
+  if (!historial) throw new ErrorExpediente("servidor", MENSAJE_SERVIDOR, res.status);
+  return historial;
+}
+
+/**
+ * Agrega una nota al historial. Devuelve la entrada creada, o `null` si la API la guardó pero su
+ * respuesta no se pudo leer: quien llama debe volver a pedir el historial, no reenviar la nota.
+ */
+export async function agregarNota(
+  token: string | null | undefined,
+  tipo: TipoExpediente,
+  registroId: number,
+  nota: string,
+): Promise<EntradaHistorial | null> {
+  const ruta = `${rutaDe(tipo, registroId)}/notas`;
+  let res: Response;
+  try {
+    res = await apiRequest(ruta, conSesion(token, { method: "POST", body: JSON.stringify({ nota: nota.trim() }) }));
+  } catch (e) {
+    return errorDeRed(e);
+  }
+  const texto = await cuerpoDe(res);
+  if (!res.ok) throw errorDeRespuesta(res.status, texto, "agregar");
+  try {
+    return normalizarEntrada(texto ? JSON.parse(texto) : null);
+  } catch {
+    return null;
+  }
+}
+
+/* ─────────────────────────────── Día y hora de México ─────────────────────────────── */
+
+const ZONA_MX = "America/Mexico_City";
+const DIAS_SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+
+type PartesMx = { anio: number; mes: number; dia: number; hora: number; minuto: number };
+
+let formatoMx: Intl.DateTimeFormat | null = null;
+
+/** Fecha y hora de pared en Ciudad de México; no depende de la zona del navegador. */
+function partesEnMexico(iso: string | Date): PartesMx | null {
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  if (Number.isNaN(d.getTime())) return null;
+  formatoMx ??= new Intl.DateTimeFormat("en-US", {
+    timeZone: ZONA_MX,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  });
+  const p: Record<string, number> = {};
+  for (const parte of formatoMx.formatToParts(d)) {
+    if (parte.type !== "literal") p[parte.type] = Number(parte.value);
+  }
+  return { anio: p.year, mes: p.month, dia: p.day, hora: (p.hour ?? 0) % 24, minuto: p.minute ?? 0 };
+}
+
+const dosDigitos = (n: number) => String(n).padStart(2, "0");
+
+/** El día de México de un instante, como `2026-11-28`. Vacío si la fecha no vale. */
+export function diaDeMexico(iso: string | Date): string {
+  const p = partesEnMexico(iso);
+  return p ? `${p.anio}-${dosDigitos(p.mes)}-${dosDigitos(p.dia)}` : "";
+}
+
+/** La hora de México como se dice: «4:12 p.m.», «10:07 a.m.». */
+export function horaDeMexico(iso: string | Date): string {
+  const p = partesEnMexico(iso);
+  if (!p) return "";
+  return `${p.hora % 12 || 12}:${dosDigitos(p.minuto)} ${p.hora < 12 ? "a.m." : "p.m."}`;
+}
+
+const mayuscula = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);
+
+/**
+ * El rótulo del día de una entrada: «Hoy, sábado 28 de noviembre», «Ayer, viernes 27 de noviembre»
+ * y, de ahí para atrás, «Jueves 26 de noviembre» (con el año si no es el de hoy).
+ */
+export function rotuloDeDia(iso: string | Date, ahora: Date = new Date()): string {
+  const f = partesEnMexico(iso);
+  const h = partesEnMexico(ahora);
+  if (!f || !h) return "";
+  const dias = Math.round((Date.UTC(h.anio, h.mes - 1, h.dia) - Date.UTC(f.anio, f.mes - 1, f.dia)) / 86_400_000);
+  const semana = DIAS_SEMANA[new Date(Date.UTC(f.anio, f.mes - 1, f.dia)).getUTCDay()]!;
+  const fecha = `${semana} ${f.dia} de ${MESES[f.mes - 1]}`;
+  // Con el reloj del equipo un poco atrasado, algo de «hoy» llega con la fecha de mañana: sigue siendo hoy.
+  if (dias === 0 || dias === -1) return `Hoy, ${fecha}`;
+  if (dias === 1) return `Ayer, ${fecha}`;
+  return `${mayuscula(fecha)}${f.anio !== h.anio ? ` de ${f.anio}` : ""}`;
+}
+
+/* ─────────────────────────────── Filtros y grupos ─────────────────────────────── */
+
+export type FiltroHistorial = "todo" | "cambio" | "comentario" | "sistema";
+
+/**
+ * A qué filtro pertenece una entrada (cada una cae en uno solo):
+ * - Comentarios: lo que escribió una persona.
+ * - Sistema: lo que hizo Nexara sola (sin autor, una regla, la IA o un aviso).
+ * - Cambios: el resto, incluida la creación.
+ */
+export function categoriaDeEntrada(e: Pick<EntradaHistorial, "clase" | "origen" | "autor">): Exclude<FiltroHistorial, "todo"> {
+  if (e.clase === "comentario") return "comentario";
+  if (e.clase === "sistema" || e.autor === null || e.origen === "regla" || e.origen === "ia" || e.origen === "sistema") {
+    return "sistema";
+  }
+  return "cambio";
+}
+
+export function filtrarEntradas(entradas: readonly EntradaHistorial[], filtro: FiltroHistorial): EntradaHistorial[] {
+  return filtro === "todo" ? [...entradas] : entradas.filter((e) => categoriaDeEntrada(e) === filtro);
+}
+
+export type GrupoDeDia = { clave: string; rotulo: string; entradas: EntradaHistorial[] };
+
+/** Las entradas agrupadas por día de México, en el orden en que llegan (la más reciente primero). */
+export function agruparPorDia(entradas: readonly EntradaHistorial[], ahora: Date = new Date()): GrupoDeDia[] {
+  const grupos = new Map<string, GrupoDeDia>();
+  for (const e of entradas) {
+    const clave = diaDeMexico(e.at);
+    let grupo = grupos.get(clave);
+    if (!grupo) {
+      grupo = { clave, rotulo: rotuloDeDia(e.at, ahora), entradas: [] };
+      grupos.set(clave, grupo);
+    }
+    grupo.entradas.push(e);
+  }
+  return [...grupos.values()];
+}

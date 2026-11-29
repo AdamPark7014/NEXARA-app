@@ -885,6 +885,18 @@ struct ActivityCoreDetailView: View {
         }
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 10) {
+                // «Quién cambió qué»: el historial con antes y después, notas y lo que Nexara hace sola.
+                NavigationLink {
+                    ExpedienteHistorialView(
+                        tipo: "Activity",
+                        registroId: activityId,
+                        encabezado: [folio, titulo].filter { !$0.isEmpty }.joined(separator: " · ")
+                    )
+                    .nxBrandNavBar(title: "Historial")
+                } label: {
+                    HistorialEnlaceTarjeta()
+                }
+                .buttonStyle(.plain)
                 HStack(alignment: .center, spacing: 8) {
                     CoreChip(icon: "calendar", text: "\(events.count) evento\(events.count == 1 ? "" : "s")")
                     CoreChip(text: chipTexto, color: chipColor)

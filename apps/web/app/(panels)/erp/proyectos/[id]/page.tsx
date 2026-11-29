@@ -21,6 +21,7 @@ import {
   DateInput,
   EmptyState,
   Field,
+  Historial,
   KeyFacts,
   LinkButton,
   Progress,
@@ -73,6 +74,7 @@ const PESTANAS = [
   { id: "documentos", titulo: "Documentos" },
   { id: "actividades", titulo: "Actividades" },
   { id: "costos", titulo: "Costos" },
+  { id: "historial", titulo: "Historial" },
 ] as const;
 
 type Pestana = (typeof PESTANAS)[number]["id"];
@@ -706,6 +708,8 @@ export default function ProyectoDetallePage() {
             <SeccionDocumentos {...seccion} />
           ) : pestana === "costos" ? (
             veCostos ? <SeccionCostos proyecto={p} token={seccion.token} /> : null
+          ) : pestana === "historial" ? (
+            <Historial tipo="OperationalProject" registroId={p.id} variante="incrustado" />
           ) : (
             <SeccionActividades {...seccion} />
           )}

@@ -1,0 +1,40 @@
+import Foundation
+
+/// Historial de un registro (`GET expediente/:tipo/:id`) y notas (`POST expediente/:tipo/:id/notas`).
+///
+/// El API decide quién lo ve y quién puede escribir; aquí solo se piden y se mandan. El tipo va con su
+/// clave canónica («Activity», «Cotizacion», «OperationalProject», «VehicleAsset»).
+final class ExpedienteRepository {
+    static let shared = ExpedienteRepository()
+    private let api = ApiClient.shared
+    private init() {}
+
+    /// Cuántas entradas se piden por omisión (el API corta ahí aunque se pida más).
+    static let limiteDeEntradas = 100
+
+    func historial(tipo: String, registroId: Int, limite: Int = ExpedienteRepository.limiteDeEntradas) async throws -> ExpedienteHistorial {
+        let data = try await api.get(
+            Self.ruta(tipo: tipo, registroId: registroId),
+            query: ["limite": String(limite)]
+        )
+        return try ExpedienteHistorial.leer(data)
+    }
+
+    /// Agrega una nota. Sin señal, `ApiClient` la deja en la cola del teléfono y contesta `{"queued":true}`:
+    /// eso sale como `.enCola`, no como error, porque la nota no se pierde.
+    func agregarNota(tipo: String, registroId: Int, nota: String) async throws -> ResultadoNotaExpediente {
+        struct Cuerpo: Encodable {
+            let nota: String
+        }
+        let data = try await api.postJSON(
+            Self.ruta(tipo: tipo, registroId: registroId) + "/notas",
+            body: Cuerpo(nota: nota)
+        )
+        return ExpedienteHistorial.leerRespuestaDeNota(data)
+    }
+
+    /// `expediente/Activity/5`, sin barra al principio (el cliente ya trae `/api`).
+    static func ruta(tipo: String, registroId: Int) -> String {
+        "expediente/\(tipo)/\(registroId)"
+    }
+}

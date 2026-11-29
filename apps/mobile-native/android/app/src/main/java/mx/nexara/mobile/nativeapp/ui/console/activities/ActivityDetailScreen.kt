@@ -45,6 +45,8 @@ import mx.nexara.mobile.nativeapp.data.api.EvidenceFlowDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
@@ -80,6 +82,8 @@ fun ActivityDetailScreen(
     @Suppress("UNUSED_PARAMETER") onCaptureEvidence: ((Long) -> Unit)? = null,
     initialTab: Int = ACTIVITY_TAB_DETALLE,
     @Suppress("UNUSED_PARAMETER") onOpenGps: (() -> Unit)? = null,
+    /** Abre el Historial (quién cambió qué y notas); recibe «AN-0407 · Título» para ubicarse. */
+    onOpenHistorial: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -119,6 +123,9 @@ fun ActivityDetailScreen(
     val statusColor = activStatusColor(detail.estatus)
     val scope = rememberCoroutineScope()
     val snackbarHostState = rememberNxSnackbarHostState()
+    val abrirHistorial: (() -> Unit)? = onOpenHistorial?.let { abrir ->
+        { abrir(HistorialRules.referencia(detail.anNumber, detail.titulo)) }
+    }
 
     fun saveActivityEdits() {
         scope.launch {
@@ -556,6 +563,8 @@ fun ActivityDetailScreen(
                             },
                             extraContent = {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    // Historial: quién cambió qué y las notas del equipo (pantalla propia).
+                                    abrirHistorial?.let { HistorialEntrada(onAbrir = it) }
                                     // Costo directo (28-10): solo dirección y coordinación de Admin y Operaciones.
                                     ActividadCostoCard(
                                         activityId = detail.id,
@@ -601,7 +610,7 @@ fun ActivityDetailScreen(
                         LaunchedEffect(dockEvidencias?.label) { flowTick++ }
                     }
                 }
-                else -> ActivityHistorialTab(activity = detail)
+                else -> ActivityHistorialTab(activity = detail, onOpenHistorial = abrirHistorial)
             }
         }
     }

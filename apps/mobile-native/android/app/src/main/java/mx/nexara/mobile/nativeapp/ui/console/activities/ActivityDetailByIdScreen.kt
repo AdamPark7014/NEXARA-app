@@ -28,6 +28,8 @@ fun ConsoleActivityDetailByIdScreen(
     onBack: () -> Unit,
     initialTabKey: String? = null,
     onOpenGps: (() -> Unit)? = null,
+    /** Abre el Historial de la actividad; recibe «AN-0407 · Título» para ubicarse. */
+    onOpenHistorial: ((String?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val repo = remember(context) { ConsoleRepository(context) }
@@ -55,6 +57,7 @@ fun ConsoleActivityDetailByIdScreen(
             onBack = onBack,
             initialTab = initialTab,
             onOpenGps = onOpenGps,
+            onOpenHistorial = onOpenHistorial,
         )
         // Un solo camino claro: reintentar (volver ya está en la barra superior).
         else -> Column(

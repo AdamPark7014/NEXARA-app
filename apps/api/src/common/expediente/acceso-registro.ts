@@ -1,0 +1,238 @@
+/**
+ * Quién puede ver (y comentar) el historial de UN registro.
+ *
+ * El historial lo ve quien puede abrir el registro: la regla es la del detalle de cada módulo, no la de la bitácora.
+ * No se llama a los servicios de esos módulos (cada lectura trae decenas de relaciones solo para decir sí o no): se
+ * reutiliza lo que decide el detalle —la matriz de URL del rol, los permisos que declara el controlador, y la regla
+ * por registro cuando la hay (`puedeVerDetalleActividad`, `assertCotizacionVisible`)— y la existencia se comprueba con
+ * una consulta de solo el id y la empresa. La prueba compara los permisos de aquí con los decoradores reales.
+ *
+ * Lo que no se puede resolver sale como «no lo ve»: ante la duda, cerrado.
+ */
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { puedeVerDetalleActividad } from '../../activities/detalle-actividad-propia.js';
+import { PERMISSIONS } from '../permissions.js';
+import { LEGACY_TO_V2, ROLES, type RoleKey } from '../rbac/roles.v2.js';
+import { checkUrlAccess } from '../rbac/url-matrix.js';
+import { TIPOS_REGISTRO, type ClaveTipo } from '../registros/tipos-registro.js';
+import { puedeVerPrecios, type Actor } from '../visibilidad/visibilidad.js';
+import { accesoAlExpediente, esAdministradorConsola, type QuienConsulta } from './expediente.js';
+
+/** El `req.user` de la sesión, con lo que miran las guardas de rol. */
+export type UsuarioDeSesion = QuienConsulta & {
+  roleKey?: string | null;
+  orgRoleKey?: string | null;
+  ingeniero?: boolean | null;
+  vendedor?: boolean | null;
+};
+
+export type AccesoRegistro =
+  | { ver: true; verMontos: boolean; puedeComentar: boolean }
+  /**
+   * `lista-roja` y `sin-precios` se contestan con 403 (la persona sabe por qué); `no-visible` con 404 (no se
+   * distingue «no existe» de «no es tuyo»).
+   */
+  | { ver: false; motivo: 'lista-roja' | 'sin-precios' | 'no-visible' };
+
+/** Solo lo que hace falta de `VisibilidadService`. */
+export type VisibilidadMinima = {
+  assertCotizacionVisible(id: number, actor: Actor, companyId?: number | null): Promise<void>;
+};
+
+export type ReglaDeDetalle = {
+  /** La ruta del detalle del registro: la matriz de URL del rol tiene que dejarla pasar. */
+  ruta: (id: number) => string;
+  /** Lo que declara `@RBAC({ permissions })` en el controlador del detalle (todos). */
+  permissions?: readonly string[];
+  /** Lo que declara `@RBAC({ anyPermissions })` (alguno). */
+  anyPermissions?: readonly string[];
+  /** La regla por registro que aplica el módulo después de las guardas. Sin ella, basta con las guardas. */
+  porRegistro?: (contexto: {
+    fila: Record<string, any>;
+    id: number;
+    user: UsuarioDeSesion;
+    companyId: number;
+    visibilidad: VisibilidadMinima | null | undefined;
+  }) => Promise<boolean> | boolean;
+};
+
+/**
+ * La regla del detalle de cada tipo que la tiene. Los tipos de la lista roja no están aquí: solo los ven los
+ * administradores. Un tipo que no esté aquí se queda con la regla de la bitácora (`audit.view`).
+ *
+ * - Actividad: `GET /activities/:id` (ver actividades o consola) y, para los roles que solo abren lo suyo, ser
+ *   responsable, creador o parte del equipo.
+ * - Cotización: `GET /cotizaciones/:id` (acceso a cotizaciones) y «quién ve qué»: quien la creó, a quien se la
+ *   mandaron, participantes o con «ver todas».
+ * - Proyecto: `GET /proyectos/:id`, la pantalla de `/erp/proyectos/{id}` (acceso a consola).
+ * - Cliente: `GET /service-clients/:id`.
+ * - Vehículo: `GET /vehicles/flotilla/:id`.
+ */
+export const REGLAS_DE_DETALLE: Partial<Record<ClaveTipo, ReglaDeDetalle>> = {
+  Activity: {
+    ruta: (id) => `/api/activities/${id}`,
+    anyPermissions: [PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.CONSOLE_ACCESS, PERMISSIONS.CONSOLE_ADMIN],
+    porRegistro: ({ fila, user }) => puedeVerDetalleActividad(user as never, fila as never),
+  },
+  Cotizacion: {
+    ruta: (id) => `/api/cotizaciones/${id}`,
+    permissions: [PERMISSIONS.COTIZACIONES_ACCESS],
+    porRegistro: async ({ id, user, companyId, visibilidad }) => {
+      // Sin el servicio de «quién ve qué» no se puede asegurar: cerrado.
+      if (!visibilidad) return false;
+      try {
+        await visibilidad.assertCotizacionVisible(id, user as unknown as Actor, companyId);
+        return true;
+      } catch (e) {
+        if (e instanceof NotFoundException || e instanceof ForbiddenException) return false;
+        throw e;
+      }
+    },
+  },
+  OperationalProject: {
+    ruta: (id) => `/api/proyectos/${id}`,
+    permissions: [PERMISSIONS.CONSOLE_ACCESS],
+  },
+  ServiceClient: {
+    ruta: (id) => `/api/service-clients/${id}`,
+    anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.SUPPORT_VIEW, PERMISSIONS.MAINTENANCE_VIEW, PERMISSIONS.ASSETS_VIEW],
+  },
+  VehicleAsset: {
+    ruta: (id) => `/api/vehicles/flotilla/${id}`,
+    anyPermissions: [PERMISSIONS.VEHICLES_VIEW, PERMISSIONS.VEHICLES_REQUEST, PERMISSIONS.VEHICLES_INVENTORY],
+  },
+};
+
+type Existencia = {
+  /** Cómo se llama el modelo en el cliente de Prisma. */
+  delegado: string;
+  /** `companyId` en la fila, o por membresía (las personas pertenecen a empresas por `companyMemberships`). */
+  empresa: 'companyId' | 'membresia';
+  /** Se oculta lo borrado (`deletedAt`), igual que el detalle. */
+  sinBorrados?: boolean;
+  select?: Record<string, unknown>;
+};
+
+const EXISTENCIA: Record<ClaveTipo, Existencia> = {
+  Activity: {
+    delegado: 'activity',
+    empresa: 'companyId',
+    sinBorrados: true,
+    // Lo que mira `puedeVerDetalleActividad`: responsable, quien la creó y el equipo vigente.
+    select: { id: true, responsableId: true, creadoPorId: true, assignees: { where: { retiradoAt: null }, select: { userId: true } } },
+  },
+  Cotizacion: { delegado: 'cotizacion', empresa: 'companyId', sinBorrados: true },
+  OperationalProject: { delegado: 'operationalProject', empresa: 'companyId', sinBorrados: true },
+  ServiceClient: { delegado: 'serviceClient', empresa: 'companyId' },
+  VehicleAsset: { delegado: 'vehicleAsset', empresa: 'companyId' },
+  Viatico: { delegado: 'viatico', empresa: 'companyId', sinBorrados: true },
+  Expense: { delegado: 'expense', empresa: 'companyId', sinBorrados: true },
+  EmployeePayment: { delegado: 'employeePayment', empresa: 'companyId', sinBorrados: true },
+  User: { delegado: 'user', empresa: 'membresia' },
+};
+
+/** El registro (solo lo necesario) si existe en la empresa y no está borrado; si no, `null`. */
+export async function buscarRegistro(
+  prisma: unknown,
+  tipo: ClaveTipo,
+  id: number,
+  companyId: number,
+): Promise<Record<string, any> | null> {
+  const e = EXISTENCIA[tipo];
+  const delegado = (prisma as Record<string, any>)[e.delegado];
+  // 2,147,483,647 es el mayor id que cabe en la base: más allá no existe (y Prisma lanzaría en vez de no encontrar).
+  if (!delegado || !Number.isSafeInteger(id) || id <= 0 || id > 2_147_483_647) return null;
+  const where: Record<string, unknown> = { id };
+  if (e.empresa === 'companyId') where['companyId'] = companyId;
+  else where['companyMemberships'] = { some: { companyId } };
+  if (e.sinBorrados) where['deletedAt'] = null;
+  return (await delegado.findFirst({ where, select: e.select ?? { id: true } })) ?? null;
+}
+
+/** El rol de la matriz de URL, igual que lo resuelve `RbacGuard`. */
+function resolverRolV2(user: UsuarioDeSesion): RoleKey | null {
+  const validas = Object.values(ROLES) as string[];
+  if (user.roleKey && validas.includes(user.roleKey)) return user.roleKey as RoleKey;
+  if (user.orgRoleKey && LEGACY_TO_V2[user.orgRoleKey]) return LEGACY_TO_V2[user.orgRoleKey]!;
+  if (user.admin) return LEGACY_TO_V2['admin'] ?? null;
+  if (user.ingeniero) return LEGACY_TO_V2['ingeniero'] ?? null;
+  if (user.vendedor) return LEGACY_TO_V2['vendedor'] ?? null;
+  return null;
+}
+
+/**
+ * ¿Las guardas del detalle lo dejarían pasar? La matriz de URL del rol y los permisos que declara el controlador
+ * (todos los de `permissions`, alguno de `anyPermissions`). No incluye las excepciones por correo (almacén, mesa
+ * contable): esas no aplican a estos detalles, y si aplicaran, aquí quedaría más cerrado, nunca más abierto.
+ */
+export function puedeAbrirElDetalle(user: UsuarioDeSesion, regla: ReglaDeDetalle, id: number): boolean {
+  if (user.superadmin || user.isSuperAdmin || user.role === ROLES.SUPER_ADMIN) return true;
+  const rol = resolverRolV2(user);
+  if (rol && !checkUrlAccess(rol, regla.ruta(id), 'GET').allowed) return false;
+  const permisos = user.permissions ?? [];
+  if (regla.permissions?.length && !regla.permissions.every((p) => permisos.includes(p))) return false;
+  if (regla.anyPermissions?.length && !regla.anyPermissions.some((p) => permisos.includes(p))) return false;
+  return true;
+}
+
+/**
+ * Decide si `user` ve el historial de `tipo`/`id` en la empresa, si ve los montos y si puede comentar.
+ *
+ * 1. Lista roja (dinero, nómina, personas): solo administradores de la consola; los demás, 403 sin consultar nada.
+ * 2. El registro tiene que existir en la empresa (404 si no, también para administradores).
+ * 3. Administrador de la consola: todo, con montos.
+ * 4. Tipo con regla de detalle: se ve si se puede abrir el detalle. Los montos, solo con «Ver precios».
+ * 5. Tipo sin regla de detalle: se queda con la de la bitácora (`audit.view`, y sin montos no se abren los tipos con
+ *    montos).
+ */
+export async function decidirAcceso(
+  contexto: {
+    prisma: unknown;
+    visibilidad?: VisibilidadMinima | null;
+    reglas?: Partial<Record<ClaveTipo, ReglaDeDetalle>>;
+  },
+  tipo: ClaveTipo,
+  id: number,
+  user: UsuarioDeSesion | null | undefined,
+  companyId: number,
+): Promise<AccesoRegistro> {
+  if (!user) return { ver: false, motivo: 'no-visible' };
+  const admin = esAdministradorConsola(user);
+  if (TIPOS_REGISTRO[tipo].rojo && !admin) return { ver: false, motivo: 'lista-roja' };
+
+  const fila = await buscarRegistro(contexto.prisma, tipo, id, companyId);
+  if (!fila) return { ver: false, motivo: 'no-visible' };
+  if (admin) {
+    // El de plataforma ve todo. El administrador de UNA empresa también, salvo lo que el resto del sistema le
+    // esconde cuando «quién ve qué» está prendido: cotizaciones ajenas y montos.
+    if (user.superadmin || user.isSuperAdmin || user.role === ROLES.SUPER_ADMIN || user.roleKey === ROLES.SUPER_ADMIN) {
+      return { ver: true, verMontos: true, puedeComentar: true };
+    }
+    const reglaAdmin = (contexto.reglas ?? REGLAS_DE_DETALLE)[tipo];
+    if (tipo === 'Cotizacion' && reglaAdmin?.porRegistro) {
+      const permitido = await reglaAdmin.porRegistro({ fila, id, user, companyId, visibilidad: contexto.visibilidad });
+      if (!permitido) return { ver: false, motivo: 'no-visible' };
+    }
+    // En la lista roja (viáticos, gastos, nómina) el monto ES el registro: quien lo administra lo ve.
+    const verMontosAdmin = TIPOS_REGISTRO[tipo].rojo ? true : puedeVerPrecios(user as unknown as Actor);
+    return { ver: true, verMontos: verMontosAdmin, puedeComentar: true };
+  }
+
+  const regla = (contexto.reglas ?? REGLAS_DE_DETALLE)[tipo];
+  const verMontos = puedeVerPrecios(user as unknown as Actor);
+  if (!regla) {
+    const antiguo = accesoAlExpediente(tipo, user);
+    if (antiguo === 'sin-precios') return { ver: false, motivo: 'sin-precios' };
+    if (antiguo !== 'ok') return { ver: false, motivo: 'lista-roja' };
+    const permisos = user.permissions ?? [];
+    if (!permisos.includes(PERMISSIONS.AUDIT_VIEW)) return { ver: false, motivo: 'no-visible' };
+    return { ver: true, verMontos, puedeComentar: true };
+  }
+
+  if (!puedeAbrirElDetalle(user, regla, id)) return { ver: false, motivo: 'no-visible' };
+  if (regla.porRegistro) {
+    const permitido = await regla.porRegistro({ fila, id, user, companyId, visibilidad: contexto.visibilidad });
+    if (!permitido) return { ver: false, motivo: 'no-visible' };
+  }
+  return { ver: true, verMontos, puedeComentar: true };
+}
