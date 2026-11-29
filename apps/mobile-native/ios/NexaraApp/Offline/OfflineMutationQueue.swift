@@ -9,6 +9,14 @@ struct QueuedMutation: Codable, Identifiable {
     var attempts: Int
     var lastAttemptAt: Double?
     var lastError: String?
+    /// Quién la encoló (`DuenoDeCola.clave`). La cola vive en el teléfono y no se vacía al cerrar sesión:
+    /// con este dato lo de una cuenta no se reenvía con el token de otra ni se enseña como suyo.
+    /// `nil` en lo que se guardó antes de que existiera el campo (se trata como hasta hoy).
+    let ownerKey: String?
+    /// `Idempotency-Key` con la que salió (o saldrá) esta petición. Si el primer intento sí llegó al
+    /// servidor y solo se perdió la respuesta, el reenvío lleva la misma clave y el servidor contesta
+    /// lo que ya guardó en vez de crearlo otra vez. `nil` si quien llamó no mandó una.
+    let idempotencyKey: String?
 
     init(
         id: String,
@@ -18,7 +26,9 @@ struct QueuedMutation: Codable, Identifiable {
         contentType: String,
         attempts: Int = 0,
         lastAttemptAt: Double? = nil,
-        lastError: String? = nil
+        lastError: String? = nil,
+        ownerKey: String? = nil,
+        idempotencyKey: String? = nil
     ) {
         self.id = id
         self.method = method
@@ -28,10 +38,12 @@ struct QueuedMutation: Codable, Identifiable {
         self.attempts = attempts
         self.lastAttemptAt = lastAttemptAt
         self.lastError = lastError
+        self.ownerKey = ownerKey
+        self.idempotencyKey = idempotencyKey
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, method, url, body, contentType, attempts, lastAttemptAt, lastError
+        case id, method, url, body, contentType, attempts, lastAttemptAt, lastError, ownerKey, idempotencyKey
     }
 
     init(from decoder: Decoder) throws {
@@ -44,6 +56,28 @@ struct QueuedMutation: Codable, Identifiable {
         attempts = try c.decodeIfPresent(Int.self, forKey: .attempts) ?? 0
         lastAttemptAt = try c.decodeIfPresent(Double.self, forKey: .lastAttemptAt)
         lastError = try c.decodeIfPresent(String.self, forKey: .lastError)
+        ownerKey = try c.decodeIfPresent(String.self, forKey: .ownerKey)
+        idempotencyKey = try c.decodeIfPresent(String.self, forKey: .idempotencyKey)
+    }
+}
+
+/// Quién es el dueño de lo que espera en la cola (paridad con `DuenoDeCola` de Android). El archivo de la
+/// cola es uno por teléfono y un teléfono puede pasar de una persona a otra: lo que una escribió sin señal
+/// no se enseña ni se reenvía con la sesión de la siguiente. Lo guardado espera a que su dueña vuelva a entrar.
+enum DuenoDeCola {
+    /// La clave de quien tiene la sesión abierta; `nil` si no hay sesión o no se pudo leer.
+    static func clave(_ sesion: SessionUser?) -> String? {
+        guard let sesion, !sesion.id.isEmpty else { return nil }
+        // Un usuario de portal y uno del personal pueden compartir id: no son la misma persona.
+        let tipo = (sesion.isClient || sesion.isBranchUser) ? "p" : "u"
+        return tipo + sesion.id
+    }
+
+    /// ¿Esta mutación se puede ver y reenviar con la sesión `clave`? Sí si es de esa persona, y también si
+    /// no se sabe de quién es (la de una versión anterior) o no se sabe quién mira: en esos casos la cola
+    /// se porta como siempre.
+    static func esDe(_ mutacion: QueuedMutation, clave: String?) -> Bool {
+        mutacion.ownerKey == nil || clave == nil || mutacion.ownerKey == clave
     }
 }
 
@@ -121,7 +155,15 @@ final class OfflineMutationQueue {
         NotificationCenter.default.post(name: .nexaraOfflineQueueChanged, object: nil)
     }
 
-    var pendingCount: Int { load().count }
+    /// Lo que espera de la persona que tiene la sesión abierta (y lo que no tiene dueño conocido).
+    /// Lo de otra cuenta del mismo teléfono se queda guardado, pero no se cuenta ni se enseña aquí:
+    /// no se puede reenviar con esta sesión y el aviso de «pendientes» no se acabaría nunca.
+    func loadDeLaSesion() -> [QueuedMutation] {
+        let clave = DuenoDeCola.clave(SessionStore.shared.currentUser)
+        return load().filter { DuenoDeCola.esDe($0, clave: clave) }
+    }
+
+    var pendingCount: Int { loadDeLaSesion().count }
 
     private func loadUnlocked() -> [QueuedMutation] {
         guard let data = try? Data(contentsOf: file) else { return [] }

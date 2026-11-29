@@ -40,6 +40,7 @@ function build(opts: { conGuardia?: boolean; sinTabla?: boolean; over?: Record<s
       findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 1, isOpen: true }),
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     attendanceRejection: { create: jest.fn().mockResolvedValue({ id: 1 }) },
     user: {
@@ -140,6 +141,7 @@ describe('checada en fin de semana', () => {
           findFirst: jest.fn().mockResolvedValue({ id: 1, isOpen: true, lastEntryAt: new Date(SAB_10.getTime() - 3_600_000) }),
           upsert: jest.fn(),
           update: jest.fn().mockResolvedValue({ id: 1 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
       },
     });

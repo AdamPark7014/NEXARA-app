@@ -319,11 +319,17 @@ export class AttendanceService {
         },
         orderBy: { timestamp: 'desc' },
       }),
+      // La salida de una jornada NO está acotada por el día de calendario de su entrada: la de un turno de noche (entró
+      // el lunes 22:00, salió el martes 08:00) cae al día siguiente. Con tope `lte: dayEnd` esta consulta no la veía y
+      // `reconcileOpenDay(ayer)` REABRÍA una jornada ya cerrada; el cierre atómico de `cerrarJornadaUnaVez` la volvía a
+      // cerrar sumando otra vez los minutos (1,200 en vez de 600) cuando una segunda salida llegaba después de la primera.
+      // Basta con que haya una salida desde el inicio de ese día en adelante: toda salida posterior a la entrada cierra
+      // su jornada. Lo que ya era «cerrada» (salida dentro del día) sigue igual: solo deja de reabrirse lo que no debía.
       this.prisma.attendance.findFirst({
         where: {
           userId,
           type: 'salida',
-          timestamp: { gte: dayStart, lte: dayEnd },
+          timestamp: { gte: dayStart },
           ...tenant,
         },
         orderBy: { timestamp: 'desc' },
@@ -1682,6 +1688,27 @@ export class AttendanceService {
   }
 
   /**
+   * Cierra una jornada y le suma sus minutos UNA sola vez, aunque dos peticiones lleguen al mismo tiempo.
+   *
+   * Antes era `update` con `increment`: dos salidas simultáneas de la misma persona (un doble toque en el móvil, o su
+   * salida y el cierre automático de las 23:30 en el mismo instante) leían la jornada abierta y las dos sumaban, así
+   * que los minutos del día —de donde sale la nómina— quedaban duplicados. Ahora la condición `isOpen: true` va en la
+   * MISMA sentencia que la suma: Postgres deja pasar a una sola y la otra encuentra la jornada ya cerrada (0 filas).
+   *
+   * Devuelve `true` si fue ESTA petición la que la cerró. Con una sola salida nada cambia: mismos minutos, mismas
+   * columnas, misma respuesta.
+   * Va por `id` y sin empresa a propósito: el filtro de empresa lo pone el middleware de tenant cuando hay contexto
+   * HTTP y, en las tareas programadas (sin contexto), el `id` ya es de una jornada de la empresa que se está cerrando.
+   */
+  private async cerrarJornadaUnaVez(jornadaId: number, minutos: number): Promise<boolean> {
+    const { count } = await this.prisma.attendanceDay.updateMany({
+      where: { id: jornadaId, isOpen: true },
+      data: { totalMinutes: { increment: minutos }, lastEntryAt: null, isOpen: false },
+    });
+    return count > 0;
+  }
+
+  /**
    * Cierra una jornada que nadie cerró: salida a `min(entrada + 9 h, 23:30)`,
    * marcada como cierre automático y a revisión.
    *
@@ -1730,10 +1757,15 @@ export class AttendanceService {
       }
     }
 
-    await this.prisma.attendanceDay.update({
-      where: { id: day.id },
-      data: { totalMinutes: { increment: minutos }, lastEntryAt: null, isOpen: false },
-    });
+    if (!(await this.cerrarJornadaUnaVez(day.id, minutos))) {
+      // Otra petición (la salida de la persona, o el otro cierre automático) cerró esta jornada mientras tanto: ya
+      // sumó sus minutos. Sumar los de esta salida inventada duplicaría la nómina y avisar «cerrada automáticamente»
+      // sería falso. Lo que sí quedó escrito arriba (la fila de salida) no se toca.
+      this.logger.warn(
+        `Cierre automático: la jornada ${day.id} (userId=${day.userId}) ya estaba cerrada; no se suman otra vez los ${minutos} min`,
+      );
+      return null;
+    }
 
     await this.avisarChecadaMarcada({
       userId: day.userId,
@@ -2529,14 +2561,24 @@ export class AttendanceService {
 
     const diffMs = now.getTime() - openDay.lastEntryAt.getTime();
     const durationMinutes = diffMs > 0 ? Math.ceil(diffMs / 60000) : 0;
-    const updatedDay = await this.prisma.attendanceDay.update({
-      where: { id: openDay.id },
-      data: {
-        totalMinutes: { increment: durationMinutes },
-        lastEntryAt: null,
-        isOpen: false,
-      },
-    });
+    // Los minutos se suman solo si esta petición es la que cierra la jornada (ver `cerrarJornadaUnaVez`).
+    const cerrada = await this.cerrarJornadaUnaVez(openDay.id, durationMinutes);
+    // La fila tal como quedó (la haya cerrado esta petición u otra): es lo que siempre se contestó en `day`.
+    const updatedDay = await this.prisma.attendanceDay.findFirst({ where: { id: openDay.id } });
+    if (!cerrada) {
+      // Limitación aceptada (revisor, 29-11): si la que cerró primero fue el cierre automático de las 23:30 (ventana de
+      // milisegundos, entre que crea su fila de salida y cierra la jornada), los minutos que quedan son los de ese cierre
+      // y no los reales de la persona, aunque su fila de salida sí quede con su hora real. Antes se sumaban los dos (1,410
+      // en vez de 870). No se «corrige» sumando la diferencia: sin una marca en `AttendanceDay` (no hay columna y esta
+      // pieza no migra) no se puede saber de forma atómica quién cerró, y un ajuste a ciegas podría duplicar minutos de
+      // nómina con tres peticiones a la vez. La regla R12 del vigilante lo detecta pasados 10 min (minutos distintos del
+      // techo de entrada → salida; es «importante» y sin arreglo automático, lo resuelve una persona); por eso el aviso
+      // lleva las dos cifras.
+      this.logger.warn(
+        `Salida simultánea: la jornada ${openDay.id} (userId=${userId}) ya la había cerrado otra petición; ` +
+          `no se suman otra vez los ${durationMinutes} min (la jornada quedó en ${updatedDay?.totalMinutes ?? '?'} min)`,
+      );
+    }
 
     // Su salida detiene el reloj de las actividades que tenga en curso. No las termina:
     // siguen «En Proceso» y mañana las reanuda (si no, los KPI cuentan la noche como trabajo).

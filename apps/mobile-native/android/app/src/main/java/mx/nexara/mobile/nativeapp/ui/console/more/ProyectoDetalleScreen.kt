@@ -40,6 +40,8 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
@@ -99,11 +101,17 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** Un proyecto completo. Cada actividad abre su detalle. */
+/**
+ * Un proyecto completo. Cada actividad abre su detalle.
+ *
+ * @param onOpenHistorial abre el Historial del proyecto (quién cambió qué y las notas del equipo)
+ *   con el título como referencia; `null` = no se ofrece.
+ */
 @Composable
 fun ProyectoDetalleScreen(
     proyectoId: Long,
     onOpenActivity: (Long, String?) -> Unit,
+    onOpenHistorial: ((String?) -> Unit)? = null,
     vm: ProyectoDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -152,14 +160,22 @@ fun ProyectoDetalleScreen(
                         }
                     }
                     when (seccion) {
-                        ProyectoDetalleRules.Seccion.RESUMEN -> item(key = "resumen") {
-                            Resumen(
-                                p = p,
-                                puedeCambiar = vm.puedeCambiarEstado,
-                                ocupado = state.cambiando,
-                                error = state.errorCambio,
-                                onCambiar = { cambiando = true },
-                            )
+                        ProyectoDetalleRules.Seccion.RESUMEN -> {
+                            item(key = "resumen") {
+                                Resumen(
+                                    p = p,
+                                    puedeCambiar = vm.puedeCambiarEstado,
+                                    ocupado = state.cambiando,
+                                    error = state.errorCambio,
+                                    onCambiar = { cambiando = true },
+                                )
+                            }
+                            // Historial: quién cambió qué y las notas del equipo (pantalla propia).
+                            onOpenHistorial?.let { abrir ->
+                                item(key = "historial") {
+                                    HistorialEntrada(onAbrir = { abrir(HistorialRules.referencia(null, p.title)) })
+                                }
+                            }
                         }
                         ProyectoDetalleRules.Seccion.CRONOGRAMA ->
                             items(ProyectoDetalleRules.etapasEnOrden(p.milestones), key = { "etapa-${it.id}" }) { e ->

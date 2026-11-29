@@ -46,6 +46,33 @@ struct NotaEnCola: Equatable {
     let texto: String
 }
 
+/// Qué pasa con el campo y qué se avisa cuando el teléfono deja de intentar mandar una nota guardada.
+struct HistorialDescarte: Equatable {
+    let campo: String
+    let aviso: String
+}
+
+/// La `Idempotency-Key` de la nota que se está mandando. El mismo texto reintentado lleva la misma clave
+/// (si el primer intento sí llegó, el servidor no la crea otra vez); un texto distinto, clave nueva.
+/// Se olvida cuando el envío se resuelve (llegó o quedó en la cola con su clave), para que dos notas
+/// iguales escritas a propósito, una después de otra, sigan siendo dos.
+struct ClaveDeEnvio {
+    private var actual: (texto: String, clave: String)?
+
+    init() {}
+
+    mutating func clave(para texto: String, nueva: () -> String = { UUID().uuidString }) -> String {
+        if let vigente = actual, vigente.texto == texto { return vigente.clave }
+        let generada = nueva()
+        actual = (texto: texto, clave: generada)
+        return generada
+    }
+
+    mutating func olvidar() {
+        actual = nil
+    }
+}
+
 /// Un dato que cambió, listo para pintar.
 struct HistorialFilaCampo: Equatable {
     let etiqueta: String
@@ -122,21 +149,37 @@ enum HistorialReglas {
         texto.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Cuánto mide la nota para el servidor: cuenta en UTF-16 (un emoji vale 2) y sin los espacios de los
+    /// bordes. Es la única medida: el aviso del campo y el error de «Agregar» la comparten.
+    static func largoDeNota(_ texto: String) -> Int {
+        limpiarNota(texto).utf16.count
+    }
+
     /// Por qué una nota no se puede mandar; `nil` si va bien. El servidor cuenta en UTF-16 (1 a 500),
     /// así que aquí también.
     static func errorDeNota(_ texto: String) -> String? {
-        let nota = limpiarNota(texto)
-        if nota.isEmpty { return "Escribe la nota." }
-        if nota.utf16.count > notaMaxima { return "Máximo \(notaMaxima) caracteres: llevas \(nota.utf16.count)." }
+        let largo = largoDeNota(texto)
+        if largo == 0 { return "Escribe la nota." }
+        if largo > notaMaxima { return "Máximo \(notaMaxima) caracteres: llevas \(largo)." }
         return nil
     }
 
+    /// «470 de 500» cuando ya falta poco para el tope; `nil` mientras sobra espacio.
+    static func ayudaDeLargo(_ texto: String) -> String? {
+        let largo = largoDeNota(texto)
+        return largo >= notaMaxima - 50 ? "\(largo) de \(notaMaxima)" : nil
+    }
+
     /// Las notas de este registro que esperan en la cola del teléfono (`POST expediente/:tipo/:id/notas`).
-    static func notasEnCola(_ cola: [QueuedMutation], tipo: String, registroId: Int) -> [NotaEnCola] {
+    /// Solo las de quien tiene la sesión (`dueno`, ver `DuenoDeCola`): la cola es del teléfono y puede traer
+    /// notas de otra cuenta que entró antes. Lo guardado sin dueño (antes de que existiera el dato), o sin
+    /// saber quién mira, se enseña como siempre.
+    static func notasEnCola(_ cola: [QueuedMutation], tipo: String, registroId: Int, dueno: String? = nil) -> [NotaEnCola] {
         let sufijo = "/expediente/\(tipo)/\(registroId)/notas".lowercased()
         var notas: [NotaEnCola] = []
         for item in cola {
             guard item.method.uppercased() == "POST" else { continue }
+            guard DuenoDeCola.esDe(item, clave: dueno) else { continue }
             let ruta = (URL(string: item.url)?.path ?? item.url).lowercased()
             guard ruta.hasSuffix(sufijo) else { continue }
             guard let cuerpo = item.body, let datos = cuerpo.data(using: .utf8),
@@ -191,6 +234,31 @@ enum HistorialReglas {
             motivo = error.toUserMessage(fallback: "No se pudo agregar la nota.")
         }
         return conPunto(motivo) + " Tu nota sigue aquí."
+    }
+
+    /// El teléfono dejó de intentar mandar una nota guardada sin señal (el servidor la rechazó, por ejemplo
+    /// porque ya no hay permiso o el registro se borró, o se acabaron los intentos). Esa nota no llegó y no
+    /// va a llegar sola, así que no se pierde en silencio: vuelve al campo para revisarla, o se agrega debajo
+    /// de lo que la persona ya escribía. Si ni así cabe, se cita en el aviso.
+    static func alDescartarse(nota: String, campo: String) -> HistorialDescarte {
+        if limpiarNota(campo).isEmpty {
+            return HistorialDescarte(
+                campo: nota,
+                aviso: "No se pudo enviar una nota guardada. Quedó en el campo para que la revises."
+            )
+        }
+        let junto = campo + "\n\n" + nota
+        if largoDeNota(junto) <= notaMaxima {
+            return HistorialDescarte(
+                campo: junto,
+                aviso: "No se pudo enviar una nota guardada. Quedó debajo de lo que escribías."
+            )
+        }
+        let cita = nota.count > 80 ? String(nota.prefix(80)) + "…" : nota
+        return HistorialDescarte(
+            campo: campo,
+            aviso: "No se pudo enviar esta nota: «\(cita)». Escríbela de nuevo."
+        )
     }
 
     // MARK: Fechas (siempre en la hora de México)

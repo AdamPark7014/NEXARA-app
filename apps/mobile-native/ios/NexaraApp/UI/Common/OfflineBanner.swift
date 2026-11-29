@@ -92,4 +92,7 @@ struct OfflineBanner: View {
 
 extension Notification.Name {
     static let nexaraOfflineQueueChanged = Notification.Name("nexara.offline.queue.changed")
+    /// El teléfono dejó de intentar mandar una mutación guardada (el servidor la rechazó o se agotaron
+    /// los intentos). `userInfo["id"]` es el id de la cola. Se avisa antes de sacarla de la cola.
+    static let nexaraOfflineMutationDiscarded = Notification.Name("nexara.offline.mutation.discarded")
 }

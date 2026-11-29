@@ -9,9 +9,10 @@
  *
  * Lo que no se puede resolver sale como «no lo ve»: ante la duda, cerrado.
  */
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { puedeVerDetalleActividad } from '../../activities/detalle-actividad-propia.js';
 import { PERMISSIONS } from '../permissions.js';
+import { leerModoPiloto, type LectorSettings } from '../piloto/interruptor-piloto.js';
 import { LEGACY_TO_V2, ROLES, type RoleKey } from '../rbac/roles.v2.js';
 import { checkUrlAccess } from '../rbac/url-matrix.js';
 import { TIPOS_REGISTRO, type ClaveTipo } from '../registros/tipos-registro.js';
@@ -22,9 +23,12 @@ import { accesoAlExpediente, esAdministradorConsola, type QuienConsulta } from '
 export type UsuarioDeSesion = QuienConsulta & {
   roleKey?: string | null;
   orgRoleKey?: string | null;
+  departmentId?: number | null;
   ingeniero?: boolean | null;
   vendedor?: boolean | null;
 };
+
+const logger = new Logger('ExpedienteAcceso');
 
 export type AccesoRegistro =
   | { ver: true; verMontos: boolean; puedeComentar: boolean }
@@ -103,6 +107,61 @@ export const REGLAS_DE_DETALLE: Partial<Record<ClaveTipo, ReglaDeDetalle>> = {
   },
 };
 
+/**
+ * Interruptor del acceso por detalle a los historiales de DINERO (viáticos y gastos). Es un interruptor del Piloto
+ * (`PUT /api/settings`, categoría `piloto`; solo la plataforma lo cambia):
+ *
+ * - `apagado` (sin fila: la posición de fábrica) o un valor ilegible: como hasta hoy. Estos dos tipos son de la lista
+ *   roja y su historial lo ven solo los administradores de la consola.
+ * - `observar`: se decide igual que hoy, pero se calcula además lo que diría la regla del detalle y, si la respuesta
+ *   sería otra, queda una línea en el log (sin nombres ni correos: solo tipo, ids y número de persona).
+ * - `activo`: lo ve quien puede abrir el detalle del registro (ver `REGLAS_DE_DETALLE_DINERO`) y los montos solo quien
+ *   ve precios.
+ */
+export const CLAVE_ACCESO_DETALLE_DINERO = 'piloto.expediente.acceso_dinero';
+
+/**
+ * La regla del detalle de los tipos de dinero que NO son nómina ni personas. Viven aparte de `REGLAS_DE_DETALLE`
+ * porque todavía no mandan: solo valen con `CLAVE_ACCESO_DETALLE_DINERO` en `activo`. Los tipos rojos que no están
+ * aquí (pagos de nómina, personas) se quedan para administradores, pase lo que pase.
+ *
+ * - Viático: `GET /viatics/:id` (ver o administrar viáticos) y lo que decide `ViaticosService.findOne` por registro:
+ *   quien no administra solo abre los suyos; quien administra, todos, o solo los de su departamento si tiene uno y su
+ *   rol no es dirección, administración ni contabilidad.
+ * - Gasto: `GET /expenses/:id` (ver contabilidad). `ExpensesService.findOne` no filtra por persona.
+ */
+export const REGLAS_DE_DETALLE_DINERO: Partial<Record<ClaveTipo, ReglaDeDetalle>> = {
+  Viatico: {
+    ruta: (id) => `/api/viatics/${id}`,
+    anyPermissions: [PERMISSIONS.VIATICS_VIEW, PERMISSIONS.VIATICS_MANAGE],
+    porRegistro: ({ fila, user }) => puedeVerDetalleViatico(user, fila),
+  },
+  Expense: {
+    ruta: (id) => `/api/expenses/${id}`,
+    permissions: [PERMISSIONS.CONTABILIDAD_VIEW],
+  },
+};
+
+/** Lo que hay que leer del registro para aplicar su regla de detalle (más que solo el id). */
+const SELECT_DETALLE_DINERO: Partial<Record<ClaveTipo, Record<string, unknown>>> = {
+  Viatico: { id: true, usuarioId: true, User: { select: { departmentId: true, role: { select: { accesoConsoleAdmin: true } } } } },
+};
+
+/**
+ * Lo mismo que filtra `ViaticosService.buildListWhere` para ABRIR un viático. Va con las mismas cadenas que usa ese
+ * método (`'CONSOLE_ADMIN'` y `viatics.manage`): copiar otra sería abrir más que el detalle.
+ */
+export function puedeVerDetalleViatico(user: UsuarioDeSesion, fila: Record<string, any>): boolean {
+  if (user.superadmin || user.isSuperAdmin || user.role === ROLES.SUPER_ADMIN) return true;
+  const permisos = user.permissions ?? [];
+  const administra = permisos.includes('CONSOLE_ADMIN') || permisos.includes(PERMISSIONS.VIATICS_MANAGE);
+  if (!administra) return Number(fila['usuarioId']) === Number(user.id);
+  const rol = user.roleKey ?? null;
+  if (!user.departmentId || rol === ROLES.CEO || rol === ROLES.DIR_ADMIN || rol === ROLES.CONTABILIDAD) return true;
+  const dueno = fila['User'] as { departmentId?: number | null; role?: { accesoConsoleAdmin?: boolean | null } | null } | null | undefined;
+  return dueno?.departmentId === user.departmentId && dueno?.role?.accesoConsoleAdmin === false;
+}
+
 type Existencia = {
   /** Cómo se llama el modelo en el cliente de Prisma. */
   delegado: string;
@@ -131,12 +190,16 @@ const EXISTENCIA: Record<ClaveTipo, Existencia> = {
   User: { delegado: 'user', empresa: 'membresia' },
 };
 
-/** El registro (solo lo necesario) si existe en la empresa y no está borrado; si no, `null`. */
+/**
+ * El registro (solo lo necesario) si existe en la empresa y no está borrado; si no, `null`. `select` pide más que el
+ * id cuando la regla de su detalle lo necesita (solo los tipos de dinero con regla de detalle).
+ */
 export async function buscarRegistro(
   prisma: unknown,
   tipo: ClaveTipo,
   id: number,
   companyId: number,
+  select?: Record<string, unknown>,
 ): Promise<Record<string, any> | null> {
   const e = EXISTENCIA[tipo];
   const delegado = (prisma as Record<string, any>)[e.delegado];
@@ -146,7 +209,7 @@ export async function buscarRegistro(
   if (e.empresa === 'companyId') where['companyId'] = companyId;
   else where['companyMemberships'] = { some: { companyId } };
   if (e.sinBorrados) where['deletedAt'] = null;
-  return (await delegado.findFirst({ where, select: e.select ?? { id: true } })) ?? null;
+  return (await delegado.findFirst({ where, select: select ?? e.select ?? { id: true } })) ?? null;
 }
 
 /** El rol de la matriz de URL, igual que lo resuelve `RbacGuard`. */
@@ -184,13 +247,91 @@ export function puedeAbrirElDetalle(user: UsuarioDeSesion, regla: ReglaDeDetalle
  * 4. Tipo con regla de detalle: se ve si se puede abrir el detalle. Los montos, solo con «Ver precios».
  * 5. Tipo sin regla de detalle: se queda con la de la bitácora (`audit.view`, y sin montos no se abren los tipos con
  *    montos).
+ *
+ * Viáticos y gastos (rojos, con regla de detalle en `REGLAS_DE_DETALLE_DINERO`) siguen los pasos de arriba mientras
+ * `CLAVE_ACCESO_DETALLE_DINERO` esté `apagado` u `observar`. En `activo` los ve quien puede abrir su detalle (ver
+ * `decidirPorDetalleDeDinero`).
  */
+export type ContextoDeAcceso = {
+  prisma: unknown;
+  visibilidad?: VisibilidadMinima | null;
+  reglas?: Partial<Record<ClaveTipo, ReglaDeDetalle>>;
+  /** Solo para pruebas: otras reglas de detalle de los tipos de dinero. */
+  reglasDinero?: Partial<Record<ClaveTipo, ReglaDeDetalle>>;
+};
+
 export async function decidirAcceso(
-  contexto: {
-    prisma: unknown;
-    visibilidad?: VisibilidadMinima | null;
-    reglas?: Partial<Record<ClaveTipo, ReglaDeDetalle>>;
-  },
+  contexto: ContextoDeAcceso,
+  tipo: ClaveTipo,
+  id: number,
+  user: UsuarioDeSesion | null | undefined,
+  companyId: number,
+): Promise<AccesoRegistro> {
+  const reglaDinero = TIPOS_REGISTRO[tipo].rojo ? (contexto.reglasDinero ?? REGLAS_DE_DETALLE_DINERO)[tipo] : undefined;
+  if (!reglaDinero) return decidirAccesoVigente(contexto, tipo, id, user, companyId);
+
+  const modo = await leerModoPiloto(contexto.prisma as LectorSettings, CLAVE_ACCESO_DETALLE_DINERO, 'apagado');
+  if (modo === 'apagado') return decidirAccesoVigente(contexto, tipo, id, user, companyId);
+  if (modo === 'activo') return decidirPorDetalleDeDinero(contexto, reglaDinero, tipo, id, user, companyId);
+
+  // Observar: manda la decisión de hoy; la nueva solo se compara y, si difiere, se anota. Nunca estorba.
+  const hoy = await decidirAccesoVigente(contexto, tipo, id, user, companyId);
+  try {
+    const nueva = await decidirPorDetalleDeDinero(contexto, reglaDinero, tipo, id, user, companyId);
+    if (sentido(hoy) !== sentido(nueva)) {
+      logger.log(
+        `observar: ${tipo} ${id} (empresa ${companyId}, persona ${user?.id ?? 'sin sesión'}): hoy ${resumen(hoy)}; con la regla del detalle ${resumen(nueva)}`,
+      );
+    }
+  } catch (e) {
+    logger.warn(`observar: no se pudo calcular la regla del detalle de ${tipo} ${id}: ${(e as Error)?.name ?? 'error'}`);
+  }
+  return hoy;
+}
+
+/** «lo ve con montos», «lo ve sin montos» o «no lo ve (motivo)»: lo que se anota en modo observar. */
+function resumen(acceso: AccesoRegistro): string {
+  if (!acceso.ver) return `no lo ve (${acceso.motivo})`;
+  return acceso.verMontos ? 'lo ve con montos' : 'lo ve sin montos';
+}
+
+/** Lo que se compara en modo observar: ver o no ver, y con o sin montos. Dos «no» con motivos distintos son lo mismo. */
+function sentido(acceso: AccesoRegistro): string {
+  if (!acceso.ver) return 'no';
+  return acceso.verMontos ? 'con-montos' : 'sin-montos';
+}
+
+/**
+ * La regla de detalle de un viático o un gasto: se ve si se puede abrir su detalle (matriz de URL del rol, permisos del
+ * controlador y la regla por registro), y los montos solo con «Ver precios». Sin administradores aparte: si el rol no
+ * abre el detalle, tampoco el historial. Quien lo ve de plataforma lo ve todo. Un registro que no existe, que es de
+ * otra empresa o que está borrado es 404, incluso para quien lo vería.
+ */
+async function decidirPorDetalleDeDinero(
+  contexto: ContextoDeAcceso,
+  regla: ReglaDeDetalle,
+  tipo: ClaveTipo,
+  id: number,
+  user: UsuarioDeSesion | null | undefined,
+  companyId: number,
+): Promise<AccesoRegistro> {
+  if (!user) return { ver: false, motivo: 'no-visible' };
+  const fila = await buscarRegistro(contexto.prisma, tipo, id, companyId, SELECT_DETALLE_DINERO[tipo]);
+  if (!fila) return { ver: false, motivo: 'no-visible' };
+  if (user.superadmin || user.isSuperAdmin || user.role === ROLES.SUPER_ADMIN || user.roleKey === ROLES.SUPER_ADMIN) {
+    return { ver: true, verMontos: true, puedeComentar: true };
+  }
+  if (!puedeAbrirElDetalle(user, regla, id)) return { ver: false, motivo: 'no-visible' };
+  if (regla.porRegistro) {
+    const permitido = await regla.porRegistro({ fila, id, user, companyId, visibilidad: contexto.visibilidad });
+    if (!permitido) return { ver: false, motivo: 'no-visible' };
+  }
+  return { ver: true, verMontos: puedeVerPrecios(user as unknown as Actor), puedeComentar: true };
+}
+
+/** La decisión de siempre (pasos 1 a 5 de arriba), sin el acceso por detalle de los tipos de dinero. */
+async function decidirAccesoVigente(
+  contexto: ContextoDeAcceso,
   tipo: ClaveTipo,
   id: number,
   user: UsuarioDeSesion | null | undefined,

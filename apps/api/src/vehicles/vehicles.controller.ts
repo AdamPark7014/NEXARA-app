@@ -8,6 +8,7 @@ import {
   Body,
   Param,
   Query,
+  UseFilters,
   UseGuards,
   Res,
   UploadedFile,
@@ -33,6 +34,7 @@ import { ExcelExportService } from '../common/excel-export.service.js';
 import { COLUMNAS_VEHICULOS } from '../common/excel/reportes.js';
 import { ExcelImportService } from '../common/excel-import.service.js';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
+import { FiltroEdicionSimultanea } from '../common/edicion-simultanea/filtro-edicion-simultanea.js';
 import {
   SLOTS_CHECKLIST,
   leerMetaDelBody,
@@ -582,8 +584,10 @@ export class VehiclesController {
     );
   }
 
+  /** Acepta `versionEsperada` (edición simultánea): el 409 lo contesta `FiltroEdicionSimultanea` con su cuerpo completo. */
   @Patch('inventory/:id')
   @UseGuards(RbacGuard)
+  @UseFilters(FiltroEdicionSimultanea)
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_INVENTORY] })
   updateInventory(
     @Param('id') id: string,

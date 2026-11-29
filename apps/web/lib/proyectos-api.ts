@@ -428,7 +428,8 @@ async function pedir<T>(path: string, token: string, init?: RequestInit): Promis
       payload = texto;
     }
   }
-  if (!res.ok) throw new Error(mensajeDeError(payload, res.status));
+  // El estado y el cuerpo quedan en el error: el 409 de edición simultánea trae `codigo` y `actual` (lib/edicion-simultanea.ts).
+  if (!res.ok) throw Object.assign(new Error(mensajeDeError(payload, res.status)), { status: res.status, cuerpo: payload });
   return payload as T;
 }
 
@@ -519,6 +520,8 @@ export type ActualizarProyecto = Partial<{
   budgetAmount: number | null;
   currency: string;
   cotizacionId: number | null;
+  /** El `updatedAt` del proyecto que se cargó: si otra persona lo cambió después, la API responde 409 (edición simultánea). */
+  versionEsperada: string;
 }>;
 
 export function actualizarProyecto(token: string, id: number, datos: ActualizarProyecto) {

@@ -1,5 +1,7 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { registrarSinFallar } from '../common/expediente/registrar-sin-fallar.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CreateServiceClientDto } from './dto/create-service-client.dto.js';
 import { UpdateServiceClientDto } from './dto/update-service-client.dto.js';
@@ -20,7 +22,11 @@ import { isClosedStatus } from '../activities/activity-status.js';
 
 @Injectable()
 export class ServiceClientsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** Historial de cambios del cliente (global). Sin él, el cliente se edita igual y no se anota nada. */
+    @Optional() private readonly expediente?: ExpedienteService,
+  ) {}
 
   private get db() {
     return this.prisma as any;
@@ -611,7 +617,8 @@ export class ServiceClientsService {
     };
   }
 
-  async update(id: number, dto: UpdateServiceClientDto, logoUrl?: string, companyId?: number | null) {
+  /** `actorId`: quién hizo el cambio (queda en el historial del cliente). Sin él, el cambio se anota sin autor. */
+  async update(id: number, dto: UpdateServiceClientDto, logoUrl?: string, companyId?: number | null, actorId?: number | null) {
     const existing = await this.findOne(id, companyId);
 
     const normalizeBoolean = (value: unknown) => {
@@ -643,7 +650,7 @@ export class ServiceClientsService {
     }
 
     // companyId is intentionally omitted from data — tenant stamp is immutable.
-    return this.db.serviceClient.update({
+    const actualizado = await this.db.serviceClient.update({
       where: { id: existing.id },
       data: {
         name: dto.name?.trim(),
@@ -661,6 +668,19 @@ export class ServiceClientsService {
         isActive: normalizedIsActive,
       },
     });
+    // Historial: nombre, activo, contacto y código de cuenta, con su antes y su después. No espera ni falla. Si el
+    // cliente desapareció entre la lectura y el guardado, el update devuelve null: no hay nada que anotar.
+    if (actualizado) {
+      registrarSinFallar(this.expediente, {
+        tipo: 'ServiceClient',
+        registroId: existing.id,
+        companyId: (actualizado as { companyId?: number | null }).companyId ?? existing.companyId ?? companyId ?? null,
+        autorId: actorId ?? null,
+        antes: existing as Record<string, unknown>,
+        despues: actualizado as Record<string, unknown>,
+      });
+    }
+    return actualizado;
   }
 
   async getPortalByEmail(email: string, companyId?: number | null) {

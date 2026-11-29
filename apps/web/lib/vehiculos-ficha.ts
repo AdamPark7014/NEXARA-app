@@ -116,7 +116,15 @@ export type FichaCosto = {
 };
 
 export type FichaVehiculo = {
-  vehiculo: { id: number; nombre: string; placas: string | null; estatus: string; activo: boolean };
+  vehiculo: {
+    id: number;
+    nombre: string;
+    placas: string | null;
+    estatus: string;
+    activo: boolean;
+    /** La versión del vehículo, tal cual llegó: al guardar la ficha se manda como `versionEsperada` (lib/edicion-simultanea.ts). */
+    updatedAt?: string | null;
+  };
   tieneFicha: boolean;
   especificacion: Especificacion | null;
   odometro: { km: number; fecha: string } | null;
@@ -218,6 +226,8 @@ export type DatosFicha = Partial<Omit<Especificacion, "fuentes">> & {
   plan?: PlanEditable[];
   costo?: Partial<FichaCostoOmision> & { valor?: number };
   manual?: { url: string; nombre: string; paginas?: number | null } | null;
+  /** El `updatedAt` del vehículo que se cargó (solo al corregir uno que ya existe): si otra persona lo cambió, la API responde 409. */
+  versionEsperada?: string;
 };
 
 export type CampoLeido = { valor: string | number; fuente: Fuente };

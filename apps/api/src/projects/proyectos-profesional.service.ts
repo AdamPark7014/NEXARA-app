@@ -18,6 +18,14 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import {
+  errorDeChoque,
+  errorTrasEscrituraPerdida,
+  escribirConGuardia,
+  evaluarEdicion,
+  type ContextoChoque,
+} from '../common/edicion-simultanea/edicion-simultanea.js';
 import {
   assertCompanyAccess,
   companyWhere,
@@ -155,6 +163,8 @@ export class ProyectosProfesionalService {
     private readonly prisma: PrismaService,
     @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService,
     @ProyectoOptional() private readonly expediente?: ExpedienteService,
+    /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
+    @ProyectoOptional() private readonly reglasNuevas?: ReglasNuevasService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -558,27 +568,55 @@ export class ProyectosProfesionalService {
       throw new BadRequestException('El fin planeado no puede ser anterior al inicio planeado');
     }
 
-    await this.prisma.operationalProject.update({
-      where: { id },
-      data: {
-        ...(dto.title !== undefined && { title: dto.title.trim() }),
-        ...(dto.description !== undefined && { description: dto.description?.trim() || null }),
-        ...(dto.objective !== undefined && { objective: dto.objective?.trim() || null }),
-        ...(dto.scopeSummary !== undefined && { scopeSummary: dto.scopeSummary?.trim() || null }),
-        ...(dto.projectType !== undefined && { projectType: dto.projectType }),
-        ...(dto.siteCount !== undefined && { siteCount: dto.siteCount ?? null }),
-        ...(dto.responsableId !== undefined && { responsableId: dto.responsableId ?? null }),
-        ...(startDate !== undefined && { startDate }),
-        ...(endDate !== undefined && { endDate }),
-        ...(dto.actualStartDate !== undefined && { actualStartDate: this.fecha(dto.actualStartDate) }),
-        ...(dto.actualEndDate !== undefined && { actualEndDate: this.fecha(dto.actualEndDate) }),
-        ...(dto.budgetAmount !== undefined && {
-          budgetAmount: dto.budgetAmount == null ? null : new Prisma.Decimal(dto.budgetAmount),
-        }),
-        ...(dto.currency !== undefined && { currency: (dto.currency || 'MXN').toUpperCase().slice(0, 10) }),
-        ...(dto.cotizacionId !== undefined && { cotizacionId: dto.cotizacionId ?? null }),
-      },
+    // Edición simultánea: después de las validaciones (un 403 o un 400 mandan sobre un 409) y antes de escribir.
+    // `versionEsperada` solo se compara: `data` se arma campo por campo y ese campo nunca llega a la base.
+    const contextoChoque: ContextoChoque = {
+      tipo: 'OperationalProject',
+      registroId: id,
+      companyId: tenantId,
+      expediente: this.expediente,
+    };
+    const guardia = await evaluarEdicion(this.reglasNuevas, {
+      versionEsperada: dto.versionEsperada,
+      actualUpdatedAt: actual.updatedAt,
+      companyId: tenantId,
     });
+    if (guardia.rechazar) throw await errorDeChoque(contextoChoque, guardia.actual ?? new Date());
+
+    await escribirConGuardia(
+      guardia,
+      (donde) =>
+        this.prisma.operationalProject.update({
+          where: { id, ...donde },
+          data: {
+            ...(dto.title !== undefined && { title: dto.title.trim() }),
+            ...(dto.description !== undefined && { description: dto.description?.trim() || null }),
+            ...(dto.objective !== undefined && { objective: dto.objective?.trim() || null }),
+            ...(dto.scopeSummary !== undefined && { scopeSummary: dto.scopeSummary?.trim() || null }),
+            ...(dto.projectType !== undefined && { projectType: dto.projectType }),
+            ...(dto.siteCount !== undefined && { siteCount: dto.siteCount ?? null }),
+            ...(dto.responsableId !== undefined && { responsableId: dto.responsableId ?? null }),
+            ...(startDate !== undefined && { startDate }),
+            ...(endDate !== undefined && { endDate }),
+            ...(dto.actualStartDate !== undefined && { actualStartDate: this.fecha(dto.actualStartDate) }),
+            ...(dto.actualEndDate !== undefined && { actualEndDate: this.fecha(dto.actualEndDate) }),
+            ...(dto.budgetAmount !== undefined && {
+              budgetAmount: dto.budgetAmount == null ? null : new Prisma.Decimal(dto.budgetAmount),
+            }),
+            ...(dto.currency !== undefined && { currency: (dto.currency || 'MXN').toUpperCase().slice(0, 10) }),
+            ...(dto.cotizacionId !== undefined && { cotizacionId: dto.cotizacionId ?? null }),
+          },
+        }),
+      async () => {
+        throw await errorTrasEscrituraPerdida(contextoChoque, async () => {
+          const fila = await this.prisma.operationalProject.findFirst({
+            where: { id, ...(companyWhere(tenantId) as Prisma.OperationalProjectWhereInput) },
+            select: { updatedAt: true },
+          });
+          return fila?.updatedAt ?? null;
+        });
+      },
+    );
 
     // Quien lleva el proyecto está siempre en su equipo.
     if (dto.responsableId) {

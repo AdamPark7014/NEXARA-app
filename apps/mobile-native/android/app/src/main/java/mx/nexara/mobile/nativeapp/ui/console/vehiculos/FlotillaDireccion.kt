@@ -57,6 +57,7 @@ import mx.nexara.mobile.nativeapp.data.api.VehiculoDelMesDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
+import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -198,6 +199,8 @@ class FlotillaDireccionViewModel(app: Application) : AndroidViewModel(app) {
 internal fun FlotillaDireccionScreen(
     encabezado: (@Composable () -> Unit)? = null,
     onAviso: (String) -> Unit = {},
+    /** Abre el Historial de un vehículo (su id y su nombre como referencia); `null` = no se ofrece. */
+    onAbrirHistorial: ((Long, String?) -> Unit)? = null,
 ) {
     val vm: FlotillaDireccionViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -232,6 +235,9 @@ internal fun FlotillaDireccionScreen(
             error = state.errorFicha,
             onVolver = vm::cerrar,
             onReintentar = vm::cargarFicha,
+            onAbrirHistorial = abierto.id?.takeIf { it > 0L }?.let { id ->
+                onAbrirHistorial?.let { abrir -> { abrir(id, FlotillaRules.nombre(abierto)) } }
+            },
         )
         return
     }
@@ -519,6 +525,8 @@ internal fun FichaDireccionContenido(
     error: String?,
     onVolver: () -> Unit,
     onReintentar: () -> Unit,
+    /** Abre el Historial del vehículo (quién cambió qué y las notas del equipo); `null` = no se ofrece. */
+    onAbrirHistorial: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -529,6 +537,8 @@ internal fun FichaDireccionContenido(
             TextButton(onClick = onVolver) { Text("‹ Flotilla") }
             NxSectionHeader(title = FlotillaRules.nombre(vehiculo), subtitle = FlotillaRules.quienLoTrae(vehiculo))
         }
+        // El historial no depende de que la ficha de costos haya cargado.
+        onAbrirHistorial?.let { abrir -> item(key = "historial") { HistorialEntrada(onAbrir = abrir) } }
         if (cargando && ficha == null) {
             item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
         }

@@ -35,6 +35,7 @@ function build(over: Record<string, any> = {}) {
       findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 1, isOpen: true }),
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     user: { update: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]) },
     notification: { create: jest.fn().mockResolvedValue({}) },
@@ -131,6 +132,7 @@ describe('coordenadas 0,0: no son un sitio, son la ausencia de GPS', () => {
         }),
         upsert: jest.fn().mockResolvedValue({ id: 1, isOpen: true }),
         update: jest.fn().mockResolvedValue({ id: 1 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     });
 
@@ -201,6 +203,7 @@ describe('el consentimiento de ubicación sólo lo otorga el usuario', () => {
         }),
         upsert: jest.fn().mockResolvedValue({ id: 1 }),
         update: jest.fn().mockResolvedValue({ id: 1 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     });
 

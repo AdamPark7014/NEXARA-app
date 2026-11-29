@@ -262,7 +262,7 @@ fun OfflineQueueScreen(
             title = { Text("¿Vaciar la cola?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Se pierden las ${items.size} mutaciones sin sincronizar de este aparato " +
+                    "Se pierden las ${items.size} mutaciones sin sincronizar de tu cuenta en este aparato " +
                         "(fotos, cambios de actividad) y no se pueden recuperar.",
                     fontSize = 13.sp,
                     color = NxColors.Muted,

@@ -2,11 +2,15 @@ import SwiftUI
 
 /// Tipo de cambio en cola, deducido de la ruta (Android `OfflineMutationKind`).
 private enum OfflineMutationKind {
-    case evidencia, actividad, chat, asistencia, gps, generico
+    case evidencia, actividad, chat, asistencia, gps, nota, generico
 
     init(url: String) {
         let path = (URL(string: url)?.path ?? url).lowercased()
-        if path.contains("evidencia") || path.contains("evidence") {
+        // Las notas del Historial van a `expediente/<tipo>/<id>/notas`. Se revisa primero: la de una
+        // actividad también dice «activity» en la ruta y saldría como «Actividad».
+        if path.contains("/expediente/") && path.hasSuffix("/notas") {
+            self = .nota
+        } else if path.contains("evidencia") || path.contains("evidence") {
             self = .evidencia
         } else if path.contains("actividad") || path.contains("activity") || path.contains("activities") {
             self = .actividad
@@ -28,6 +32,7 @@ private enum OfflineMutationKind {
         case .chat: return "Chat"
         case .asistencia: return "Asistencia"
         case .gps: return "GPS"
+        case .nota: return "Nota del historial"
         case .generico: return "Mutación"
         }
     }
@@ -39,6 +44,7 @@ private enum OfflineMutationKind {
         case .chat: return "message"
         case .asistencia: return "list.clipboard"
         case .gps: return "location"
+        case .nota: return "text.bubble"
         case .generico: return "arrow.triangle.2.circlepath.icloud"
         }
     }
@@ -50,6 +56,7 @@ private enum OfflineMutationKind {
         case .chat: return NxColors.rgb(0x6366F1)
         case .asistencia: return NxColors.brandText
         case .gps: return NxColors.accent
+        case .nota: return NxColors.brandText
         case .generico: return NxColors.muted
         }
     }
@@ -331,7 +338,7 @@ struct OfflineQueueView: View {
     // MARK: Acciones
 
     private func refresh() {
-        items = OfflineMutationQueue.shared.load()
+        items = OfflineMutationQueue.shared.loadDeLaSesion()
     }
 
     private func syncNow() async {

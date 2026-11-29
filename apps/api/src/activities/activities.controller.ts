@@ -7,6 +7,7 @@ import {
   Patch,
   Param,
   Delete,
+  UseFilters,
   UseGuards,
   ForbiddenException,
   UploadedFile,
@@ -18,6 +19,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
+import { FiltroEdicionSimultanea } from '../common/edicion-simultanea/filtro-edicion-simultanea.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -318,8 +320,10 @@ export class ActivitiesController {
     return res.send(result.pdf);
   }
 
+  /** Acepta `versionEsperada` (edición simultánea): el 409 lo contesta `FiltroEdicionSimultanea` con su cuerpo completo. */
   @Patch(':id')
   @UseGuards(RbacGuard)
+  @UseFilters(FiltroEdicionSimultanea)
   @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
   async update(
     @Param('id') id: string,

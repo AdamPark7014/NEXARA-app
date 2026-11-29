@@ -2,6 +2,15 @@ import { esDestinatarioFinanzas } from '../common/finance-notification-recipient
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import {
+  errorDeChoque,
+  errorTrasEscrituraPerdida,
+  escribirConGuardia,
+  evaluarEdicion,
+  separarVersionEsperada,
+  type ContextoChoque,
+} from '../common/edicion-simultanea/edicion-simultanea.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import {
@@ -122,6 +131,8 @@ export class VehiclesService {
     private readonly notificationHierarchy: NotificationHierarchyService,
     @Optional() private readonly danos?: DanosVehiculoService,
     @Optional() private readonly expediente?: ExpedienteService,
+    /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
+    @Optional() private readonly reglasNuevas?: ReglasNuevasService,
   ) {}
 
   private aActor(quien: number | ActorVehiculo): ActorVehiculo {
@@ -251,8 +262,33 @@ export class VehiclesService {
   /** `actorId`: quién hizo el cambio (queda en el expediente). Sin él, el cambio se guarda pero sin autor. */
   async updateAsset(id: number, data: any, companyId?: number | null, actorId?: number | null) {
     const antes = await this.getAsset(id, companyId);
-    const { companyId: _ignored, ...rest } = data ?? {};
-    const despues = await this.prisma['vehicleAsset'].update({ where: { id }, data: rest });
+    // `versionEsperada` es del contrato de edición simultánea: se comprueba y nunca se guarda.
+    const { companyId: _ignored, versionEsperada, ...rest } = data ?? {};
+    const contexto: ContextoChoque = {
+      tipo: 'VehicleAsset',
+      registroId: id,
+      companyId: (antes as { companyId?: number | null } | null)?.companyId ?? companyId ?? null,
+      expediente: this.expediente,
+    };
+    const guardia = await evaluarEdicion(this.reglasNuevas, {
+      versionEsperada,
+      actualUpdatedAt: (antes as { updatedAt?: unknown } | null)?.updatedAt,
+      companyId: contexto.companyId,
+    });
+    if (guardia.rechazar) throw await errorDeChoque(contexto, guardia.actual ?? new Date());
+    const despues = await escribirConGuardia(
+      guardia,
+      (donde) => this.prisma['vehicleAsset'].update({ where: { id, ...donde }, data: rest }),
+      async () => {
+        throw await errorTrasEscrituraPerdida(contexto, async () => {
+          const fila = await this.prisma['vehicleAsset'].findFirst({
+            where: { id, ...companyWhere(companyId ?? null) },
+            select: { updatedAt: true },
+          });
+          return fila?.updatedAt ?? null;
+        });
+      },
+    );
     // Expediente: a quién se le asignó, si se dio de baja, si cambió de placas. No espera ni falla.
     // Si la unidad desapareció entre la lectura y el guardado, el update devuelve null: no hay nada que registrar.
     if (despues) {
@@ -1266,6 +1302,8 @@ export class VehiclesService {
         null,
       gpsProveedor: asset.gpsProveedor ?? null,
       tieneRastreador: Boolean(asset.gpsProveedor && asset.gpsDispositivoId),
+      // La versión del registro: quien lo edita la manda de vuelta como `versionEsperada` (edición simultánea).
+      updatedAt: (asset.updatedAt ?? null) as Date | null,
     };
   }
 

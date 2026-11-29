@@ -15,7 +15,9 @@ import { useAccesoCostos } from "@/components/costos/piezas";
 import { Aviso } from "@/components/mesa-contable/piezas";
 import { useUser } from "@/components/UserContext";
 import { FilaPrograma, IconoManual, Pastilla, PastillaFuente, c, v } from "@/components/vehiculos/piezas";
+import AvisoEdicionSimultanea from "@/app/(panels)/erp/proyectos/_componentes/AvisoEdicionSimultanea";
 import { pesos2 } from "@/lib/costos";
+import { conVersion, elegirVersion, leerConflicto, versionDe, type ConflictoEdicion } from "@/lib/edicion-simultanea";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import { VEHICULOS_PATH } from "@/lib/recursos-core";
 import {
@@ -146,10 +148,17 @@ function AltaVehiculo() {
   const [ajustando, setAjustando] = useState(false);
   const [recostear, setRecostear] = useState(false);
   const [tieneTarifa, setTieneTarifa] = useState(false);
+  // Edición simultánea: la versión del vehículo que se cargó (`updatedAt`, tal cual llegó) y, si otra persona
+  // lo guardó mientras se editaba, lo que dijo la API. `recarga` vuelve a leer la ficha con «Ver lo nuevo».
+  const [version, setVersion] = useState<string | null>(null);
+  const [conflicto, setConflicto] = useState<ConflictoEdicion | null>(null);
+  const [recarga, setRecarga] = useState(0);
   const entrada = useRef<HTMLInputElement>(null);
   const estandarPropuesto = useRef(false);
+  // El estándar de costo de la empresa, con el que arranca la página. «Ver lo nuevo» vuelve a él si la ficha no trae tarifa.
+  const costoEstandar = useRef<Costo | null>(null);
 
-  const valor = (id: string) => campos[id]?.valor ?? "";
+  const valor =(id: string) => campos[id]?.valor ?? "";
   const poner = (id: string, texto: string) => setCampos((x) => ({ ...x, [id]: { valor: texto, fuente: { tipo: "CAPTURA" } } }));
 
   // Con qué arranca: el estándar de la empresa, que se ajusta en Tarifas.
@@ -157,7 +166,11 @@ function AltaVehiculo() {
     if (!token) return;
     getOmisiones(token)
       .then((o) => {
-        if (o.vidaKm != null) setCosto((previo) => previo ?? costoDesde(o as Omisiones));
+        if (o.vidaKm != null) {
+          const estandar = costoDesde(o as Omisiones);
+          costoEstandar.current = estandar;
+          setCosto((previo) => previo ?? estandar);
+        }
         setPlanEstandar((o.plan ?? []).map((p) => ({ ...p, estandar: true })));
       })
       .catch(() => undefined);
@@ -177,6 +190,11 @@ function AltaVehiculo() {
     getFicha(token, vehiculoId)
       .then((f) => {
         if (!vivo) return;
+        setVersion(versionDe(f.vehiculo));
+        // Lo escrito antes de leer de nuevo («Ver lo nuevo») se suelta aquí: solo si la lectura salió bien.
+        setConflicto(null);
+        setManual(null);
+        setRecostear(false);
         setNombre(f.vehiculo.nombre);
         setPlacas(f.vehiculo.placas ?? "");
         const e = f.especificacion;
@@ -190,8 +208,9 @@ function AltaVehiculo() {
           setKmHoy(e.odometroAlta != null ? String(e.odometroAlta) : "");
           setFechaCompra(e.fechaCompra ?? "");
         } else {
-          // Sin ficha: lo que se sabe sale del nombre que ya tiene.
+          // Sin ficha: lo que se sabe sale del nombre que ya tiene. Lo escrito antes («Ver lo nuevo») no se queda.
           setKmHoy(f.odometro ? String(f.odometro.km) : "");
+          setFechaCompra("");
           const delNombre: Campos = {};
           for (const [id, dato] of Object.entries(datosDelNombre(f.vehiculo.nombre))) {
             delNombre[id] = { valor: dato as string, fuente: { tipo: "CAPTURA" } };
@@ -227,6 +246,10 @@ function AltaVehiculo() {
             vidaLlantasKm: String(x.vidaLlantasKm),
             otrosAnuales: String(x.otrosAnuales),
           });
+        } else {
+          // Sin tarifa guardada: lo escrito antes («Ver lo nuevo») se suelta y vuelve el estándar, como al abrir la página.
+          setTieneTarifa(false);
+          setCosto(costoEstandar.current);
         }
         setPaso(f.tieneFicha ? 2 : 1);
       })
@@ -235,7 +258,7 @@ function AltaVehiculo() {
     return () => {
       vivo = false;
     };
-  }, [token, vehiculoId]);
+  }, [token, vehiculoId, recarga]);
 
   const buscarOficial = useCallback(
     async (actuales: Campos): Promise<Campos> => {
@@ -323,7 +346,8 @@ function AltaVehiculo() {
     });
   }, [costo, rendimiento]);
 
-  async function guardar() {
+  /** `versionForzada` es solo de «Guardar de todos modos»: la versión nueva (o `null`) en lugar de la que se cargó. */
+  async function guardar(versionForzada?: string | null) {
     if (!token) return;
     const nombreFinal = nombre.trim() || nombreDeVehiculo({ marca: valor("marca"), modelo: valor("modelo"), anio: valor("anio") });
     if (!vehiculoId && !nombreFinal) {
@@ -332,6 +356,7 @@ function AltaVehiculo() {
     }
     setGuardando(true);
     setError(null);
+    setConflicto(null);
     try {
       const datos: DatosFicha = { nombre: nombreFinal || null, placas: placas.trim() || null, fuentes: {} };
       const destino = datos as Record<string, unknown>;
@@ -371,12 +396,23 @@ function AltaVehiculo() {
           otrosAnuales: aNumero(costo.otrosAnuales) ?? undefined,
         };
       }
-      const f = await guardarFicha(token, vehiculoId, datos, recostear);
+      // Solo al corregir uno que ya existe: con la versión que se cargó, la API avisa si alguien más lo cambió.
+      const cuerpo = conVersion(datos, vehiculoId ? elegirVersion(version, versionForzada) : null);
+      const f = await guardarFicha(token, vehiculoId, cuerpo, recostear);
       router.push(`${VEHICULOS_PATH}/${f.vehiculo.id}`);
     } catch (e) {
-      setError(formatApiError(e, "No se pudo guardar el vehículo"));
+      // El formulario se queda como está: nada de lo escrito se pierde.
+      const choque = leerConflicto(e);
+      if (choque) setConflicto(choque);
+      else setError(formatApiError(e, "No se pudo guardar el vehículo"));
       setGuardando(false);
     }
+  }
+
+  /** «Ver lo nuevo», ya confirmado: se lee la ficha otra vez; al llegar, el efecto de arriba suelta lo escrito. */
+  function verLoNuevo() {
+    setCargando(true);
+    setRecarga((n) => n + 1);
   }
 
   if (cargando) return <SkeletonRows rows={6} />;
@@ -504,6 +540,14 @@ function AltaVehiculo() {
 
       {aviso ? <Aviso tono="warning">{aviso}</Aviso> : null}
       {error ? <Aviso tono="danger">{error}</Aviso> : null}
+      {conflicto ? (
+        <AvisoEdicionSimultanea
+          conflicto={conflicto}
+          ocupado={guardando}
+          alVerLoNuevo={verLoNuevo}
+          alGuardarDeTodosModos={(versionNueva) => guardar(versionNueva)}
+        />
+      ) : null}
 
       <div className={v.columnas}>
         <div className={v.principal}>

@@ -180,7 +180,7 @@ export class ExpensesController {
   @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
   @UseInterceptors(FileInterceptor('ticketEvidencia', { dest: getUploadSubdir(__dirname, 'expenses') }))
   update(
-    @CurrentUser() _user: any,
+    @CurrentUser() user: any,
     @Param('id') id: string,
     @CurrentCompanyId() companyId: number | null,
     @Body() body: UpdateExpenseDto & Record<string, unknown>,
@@ -212,10 +212,11 @@ export class ExpensesController {
           ticketEvidenciaUrl,
         },
         companyId,
+        user?.id ?? null,
       );
     }
     const { estatusPago: _e, usuarioId: _u, ...safe } = body as UpdateExpenseDto & Record<string, unknown>;
-    return this.expensesService.update(+id, safe as UpdateExpenseDto, companyId);
+    return this.expensesService.update(+id, safe as UpdateExpenseDto, companyId, user?.id ?? null);
   }
 
   @Delete(':id')

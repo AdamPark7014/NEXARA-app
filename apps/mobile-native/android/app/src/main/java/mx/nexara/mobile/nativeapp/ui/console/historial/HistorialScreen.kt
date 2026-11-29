@@ -66,6 +66,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconBadge
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
@@ -74,12 +75,22 @@ import java.time.LocalDate
 /** Clave del tipo de registro en la API para una actividad (`expediente/Activity/:id`). */
 const val HISTORIAL_TIPO_ACTIVIDAD = "Activity"
 
+/** Clave del tipo para un proyecto (`expediente/OperationalProject/:id`). */
+const val HISTORIAL_TIPO_PROYECTO = "OperationalProject"
+
+/** Clave del tipo para un vehículo de la flotilla (`expediente/VehicleAsset/:id`). */
+const val HISTORIAL_TIPO_VEHICULO = "VehicleAsset"
+
 /**
  * Historial de un registro, en el teléfono: filtros Todo · Cambios · Notas, entradas por día
  * (quién, qué cambió y cómo estaba antes) y, abajo, el campo para dejar una nota.
  *
- * Es una sola pantalla para todo tipo de registro: hoy se abre desde la actividad
- * ([HISTORIAL_TIPO_ACTIVIDAD]); cotizaciones, proyectos y vehículos solo cambian el `tipo`.
+ * Es una sola pantalla para todo tipo de registro: se abre desde la actividad
+ * ([HISTORIAL_TIPO_ACTIVIDAD]), el proyecto ([HISTORIAL_TIPO_PROYECTO]) y el vehículo
+ * ([HISTORIAL_TIPO_VEHICULO]); cada uno solo cambia el `tipo`.
+ *
+ * Sin señal, una nota nueva se guarda en la cola sin conexión de la app: se ve «por enviar» arriba
+ * de la lista y se manda sola al volver la conexión, sin duplicarse.
  *
  * @param referencia «AN-0407 · Instalar 14 cámaras»: ubica de qué registro es.
  * @param sujeto cómo se nombra el registro en el texto de «sin movimientos» («esta actividad»).
@@ -106,6 +117,9 @@ fun HistorialScreen(
         onReintentar = { vm.cargar() },
         onTexto = vm::escribir,
         onEnviar = vm::enviar,
+        onEnviarAhora = vm::enviarAhora,
+        onRecuperar = vm::recuperarNota,
+        onDescartar = vm::descartarNota,
         modifier = modifier,
     )
 }
@@ -126,6 +140,11 @@ internal fun HistorialContenido(
     modifier: Modifier = Modifier,
     /** El «hoy» de México; se pasa para que las capturas de prueba no cambien con el calendario. */
     hoy: LocalDate = LocalDate.now(HistorialRules.ZONA_MEXICO),
+    /** «Enviar ahora» de las notas guardadas en el teléfono. */
+    onEnviarAhora: () -> Unit = {},
+    /** «Volver a escribirla» de una nota que no llegó (su id en la cola). */
+    onRecuperar: (String) -> Unit = {},
+    onDescartar: (String) -> Unit = {},
 ) {
     val c = NxTheme.colors
     val pantalla = HistorialEstado.pantalla(ui)
@@ -152,7 +171,7 @@ internal fun HistorialContenido(
             )
             HistorialEstado.avisoDeRecarga(ui)?.let { fallo ->
                 NxRefreshErrorBanner(
-                    message = HistorialFallos.avisoConDatos(fallo),
+                    message = HistorialFallos.avisoConDatos(fallo, historialVisto = ui.cargado),
                     onRetry = onReintentar,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
@@ -185,7 +204,7 @@ internal fun HistorialContenido(
                         if (ui.puedeComentar) ", o con la primera nota que dejes." else ".",
                     icon = Icons.Outlined.History,
                 )
-                NxEstadoPantalla.CONTENIDO -> ListaHistorial(ui, listState, hoy)
+                NxEstadoPantalla.CONTENIDO -> ListaHistorial(ui, listState, hoy, onEnviarAhora, onRecuperar, onDescartar)
             }
         }
 
@@ -250,13 +269,41 @@ private fun CabeceraHistorial(
 // ── Lista ───────────────────────────────────────────────────────────────────
 
 @Composable
-private fun ListaHistorial(ui: HistorialUi, listState: LazyListState, hoy: LocalDate) {
+private fun ListaHistorial(
+    ui: HistorialUi,
+    listState: LazyListState,
+    hoy: LocalDate,
+    onEnviarAhora: () -> Unit,
+    onRecuperar: (String) -> Unit,
+    onDescartar: (String) -> Unit,
+) {
     val c = NxTheme.colors
     val grupos = remember(ui.entradas, ui.filtro, hoy) {
         HistorialRules.agrupar(HistorialRules.filtrar(ui.entradas, ui.filtro), hoy)
     }
+    // Lo escrito sin señal que todavía no llegó: arriba de todo, porque es lo más nuevo.
+    val porEnviar = remember(ui.pendientes, ui.porConfirmar, ui.entradas, ui.filtro, ui.yoId) {
+        HistorialEstado.notasPorEnviar(ui)
+    }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        if (grupos.isEmpty()) {
+        // Una nota que no llegó se avisa siempre, con el filtro que sea.
+        items(ui.perdidas, key = { "perdida-${it.id}" }) { nota ->
+            NotaPerdida(nota, onRecuperar = onRecuperar, onDescartar = onDescartar)
+        }
+        if (porEnviar.isNotEmpty()) {
+            item(key = "dia-por-enviar") { EncabezadoDia(HistorialCola.ENCABEZADO) }
+            items(porEnviar, key = { "pendiente-${it.first.id}" }) { (nota, confirmando) ->
+                val vista = remember(nota, confirmando, ui.yoNombre, ui.enLinea) {
+                    HistorialCola.vista(nota, ui.yoNombre, confirmando, ui.enLinea)
+                }
+                EntradaFila(vista)
+            }
+            // Con señal pero sin enviarse (señal débil): se puede empujar a mano, sin esperar.
+            if (ui.enLinea && ui.pendientes.isNotEmpty()) {
+                item(key = "enviar-ahora") { EnviarAhora(enCurso = ui.reenviando, onClick = onEnviarAhora) }
+            }
+        }
+        if (grupos.isEmpty() && porEnviar.isEmpty() && ui.perdidas.isEmpty()) {
             item(key = "sin-resultados") {
                 Text(
                     HistorialRules.sinResultados(ui.filtro, ui.puedeComentar),
@@ -351,9 +398,62 @@ private fun EntradaFila(v: VistaEntrada) {
                 v.campos.forEach { CampoCambio(it) }
                 v.comentario?.let { Comentario(it) }
                 v.textoSuelto?.let { Text(it, fontSize = 13.sp, lineHeight = 19.sp, color = c.fg2) }
-                v.origen?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = c.muted) }
+                // Una nota que aún no llegó lleva su línea en color de aviso (como en la muestra aprobada).
+                v.origen?.let {
+                    Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = if (v.porEnviar) c.warningText else c.muted)
+                }
             }
         }
+    }
+    HorizontalDivider(color = c.borderSubtle)
+}
+
+/**
+ * Una nota que la cola sin conexión dejó de intentar y no llegó (el registro ya no existe, se
+ * perdió el permiso…). Nada se borra solo: el texto sigue aquí y la persona decide.
+ */
+@Composable
+private fun NotaPerdida(nota: NotaPendiente, onRecuperar: (String) -> Unit, onDescartar: (String) -> Unit) {
+    val c = NxTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(c.warningSoft)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(HistorialCola.TITULO_PERDIDA, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = c.warningText)
+        Text(HistorialCola.MENSAJE_PERDIDA, fontSize = 13.sp, lineHeight = 18.sp, color = c.warningText)
+        Comentario(nota.texto)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxSecondaryButton(
+                text = "Volver a escribirla",
+                onClick = { onRecuperar(nota.id) },
+                modifier = Modifier.weight(1f),
+            )
+            NxSecondaryButton(
+                text = "Descartar",
+                onClick = { onDescartar(nota.id) },
+                modifier = Modifier.weight(1f),
+                contentColor = c.muted,
+            )
+        }
+    }
+    HorizontalDivider(color = c.borderSubtle)
+}
+
+/** «Enviar ahora»: pide a la cola que reintente ya. Solo se ofrece con conexión. */
+@Composable
+private fun EnviarAhora(enCurso: Boolean, onClick: () -> Unit) {
+    val c = NxTheme.colors
+    Column(Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        NxSecondaryButton(
+            text = "Enviar ahora",
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            loading = enCurso,
+        )
     }
     HorizontalDivider(color = c.borderSubtle)
 }
@@ -478,6 +578,16 @@ private fun PieDeNota(ui: HistorialUi, onTexto: (String) -> Unit, onEnviar: () -
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                     color = c.dangerText,
+                )
+            }
+            // Sin señal no hay error: la nota se guarda en el teléfono. Se dice antes de escribir.
+            if (!ui.enLinea && ui.falloNota == null) {
+                Text(
+                    HistorialCola.SIN_SENAL,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = c.warningText,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {

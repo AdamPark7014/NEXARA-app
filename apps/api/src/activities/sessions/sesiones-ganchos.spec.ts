@@ -168,6 +168,7 @@ describe('checada de salida → sesiones de trabajo', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 1, isOpen: true, lastEntryAt: new Date(Date.now() - 3 * 3_600_000) }),
         upsert: jest.fn().mockResolvedValue({ id: 1, isOpen: true }),
         update: jest.fn().mockResolvedValue({ id: 1 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       user: { update: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]) },
       notification: { create: jest.fn().mockResolvedValue({}) },

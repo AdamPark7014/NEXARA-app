@@ -117,8 +117,11 @@ export default function SeccionEquipo({ proyecto: p, token, ocupado, personas, m
                               confirmLabel: "Hacer responsable",
                               danger: false,
                               fn: async () => {
+                                // Sin versión (`null`): aquí no hay texto escrito que cuidar y esta pestaña no muestra el
+                                // aviso de edición simultánea. Con versión, un cambio ajeno (el nombre, por ejemplo)
+                                // daría un error rojo sin «Ver lo nuevo» ni «Guardar de todos modos».
                                 await mutar(
-                                  () => guardarCabecera(token, p, { responsableId: m.userId }),
+                                  () => guardarCabecera(token, p, { responsableId: m.userId }, null),
                                   `${m.user.nombre} es ahora el responsable.`,
                                 );
                               },

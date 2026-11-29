@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.data.offline
 
 import android.content.Context
+import mx.nexara.mobile.nativeapp.data.session.SessionRefresher
 
 object NexaraOffline {
     private var queue: OfflineMutationQueue? = null
@@ -10,7 +11,8 @@ object NexaraOffline {
     fun install(context: Context) {
         val app = context.applicationContext
         NetworkMonitor.install(app)
-        queue = OfflineMutationQueue(app)
+        // La cola es una por teléfono: cada mutación anota quién la escribió y solo esa persona la ve y la reenvía.
+        queue = OfflineMutationQueue(app, sesion = { DuenoDeCola.clave(SessionRefresher.storedSession()) })
         cache = OfflineApiCache(app)
         media = OfflineMediaStore(app)
     }

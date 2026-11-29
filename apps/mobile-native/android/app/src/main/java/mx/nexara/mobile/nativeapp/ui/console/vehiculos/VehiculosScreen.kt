@@ -65,7 +65,10 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
  * con cámara en vivo, nunca galería. Quien lleva el inventario (Iván) además da de alta unidades.
  */
 @Composable
-fun VehiculosScreen() {
+fun VehiculosScreen(
+    /** Abre el Historial de un vehículo desde su ficha (solo la de dirección); `null` = no se ofrece. */
+    onOpenHistorial: ((Long, String?) -> Unit)? = null,
+) {
     val vm: VehiculosViewModel = viewModel()
     val state by vm.state.collectAsState()
     val snackbar = rememberNxSnackbarHostState()
@@ -141,6 +144,7 @@ fun VehiculosScreen() {
                     { AsignacionActivaCard(activa = activa, onAccion = vm::abrirChecklist, onGasolina = vm::abrirGasolina) }
                 },
                 onAviso = vm::avisar,
+                onAbrirHistorial = onOpenHistorial,
             )
             NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }

@@ -109,6 +109,8 @@ function escenario(o: { filas?: Fila[]; dias?: Fila[]; modo?: Modo | null; regla
       findFirst: jest.fn(buscar(dias)),
       upsert: jest.fn(async (args: Fila) => jornada({ date: args.where.companyId_userId_date.date, isOpen: true, lastEntryAt: args.create?.lastEntryAt ?? hace(1), ...args.update })),
       update: jest.fn().mockResolvedValue({ id: 1, isOpen: false }),
+      // Cerrar la jornada es `updateMany` con `isOpen: true` (una sola petición suma los minutos); aquí siempre gana.
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     user: { update: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]) },
     notification: { create: jest.fn().mockResolvedValue({}) },
@@ -134,6 +136,7 @@ function sinEfectos(e: ReturnType<typeof escenario>) {
   expect(e.prisma.attendance.update).not.toHaveBeenCalled();
   expect(e.prisma.attendanceDay.upsert).not.toHaveBeenCalled();
   expect(e.prisma.attendanceDay.update).not.toHaveBeenCalled();
+  expect(e.prisma.attendanceDay.updateMany).not.toHaveBeenCalled();
   expect(e.prisma.user.update).not.toHaveBeenCalled();
   expect(e.prisma.locationTracking.create).not.toHaveBeenCalled();
   expect(e.prisma.locationTracking.updateMany).not.toHaveBeenCalled();
@@ -575,7 +578,7 @@ describe('salida repetida', () => {
     expect(r.repetida).toBeUndefined();
     expect(r.message).toBe('Salida registrada exitosamente');
     expect(e.prisma.attendance.update).toHaveBeenCalledTimes(1); // la salida previa se reutiliza
-    expect(e.prisma.attendanceDay.update).toHaveBeenCalledTimes(1); // y la jornada se cierra
+    expect(e.prisma.attendanceDay.updateMany).toHaveBeenCalledTimes(1); // y la jornada se cierra
   });
 
   it('una salida nueva con la jornada abierta se registra como siempre, aunque haya una salida reciente de otra persona', async () => {
@@ -649,11 +652,17 @@ describe('salida repetida', () => {
     expect(r).toMatchObject({ repetida: true, data: { id: salida.id }, day: { totalMinutes: 480, isOpen: false } });
     sinEfectos(activa);
 
-    // En aprendizaje todo sigue EXACTAMENTE como hoy: reabre la jornada de ayer y suma otra vez (la regla solo cuenta).
+    // En aprendizaje la respuesta sigue siendo el rechazo de siempre de una segunda salida, pero YA NO reabre la jornada
+    // de ayer ni suma otra vez sus minutos. Antes sí: `reconcileOpenDay` no veía la salida del turno de noche (cae al día
+    // siguiente), reabría la jornada y la salida atómica la cerraba sumando 480 + 480. Eso era la salida doble en la
+    // nómina, no un comportamiento que haya que conservar «hasta activar la regla». La regla sigue contando lo que habría
+    // contestado. (Un turno de día ya se rechazaba así.)
     const aprendiendo = escenario({ filas: [entrada, salida], dias: [dia], modo: 'aprendizaje' });
-    await expect(aprendiendo.service.register(SALIDA as any, ANA, PETICION_APP, EMPRESA)).resolves.toMatchObject({ message: 'Salida registrada exitosamente' });
-    expect(aprendiendo.prisma.attendanceDay.upsert).toHaveBeenCalledTimes(1);
-    expect(aprendiendo.prisma.attendanceDay.update).toHaveBeenCalledTimes(1);
+    await expect(aprendiendo.service.register(SALIDA as any, ANA, PETICION_APP, EMPRESA)).rejects.toThrow('Ya existe una salida registrada para hoy');
+    expect(aprendiendo.prisma.attendanceDay.upsert).not.toHaveBeenCalled();
+    expect(aprendiendo.prisma.attendanceDay.update).not.toHaveBeenCalled();
+    expect(aprendiendo.prisma.attendanceDay.updateMany).not.toHaveBeenCalled();
+    expect(aprendiendo.prisma.attendance.create).not.toHaveBeenCalled();
     expect(aprendiendo.reglas.decidir).toHaveBeenCalledTimes(1);
     expect(aprendiendo.reglas.decidir).toHaveBeenCalledWith('idempotencia_checada', { companyId: EMPRESA, chocaria: true });
   });
@@ -669,6 +678,7 @@ describe('salida: carrera de dos peticiones (el índice único)', () => {
     expect(fallo).toBeInstanceOf(ChecadaDuplicadaError);
     expect(fallo.getResponse()).toEqual(rechazoSalidaYaRegistrada());
     expect(e.prisma.attendanceDay.update).not.toHaveBeenCalled();
+    expect(e.prisma.attendanceDay.updateMany).not.toHaveBeenCalled();
   });
 
   it('con la regla activa y la ganadora siendo este mismo toque: éxito repetido, sin cerrar de nuevo y sin foto huérfana', async () => {
@@ -682,6 +692,7 @@ describe('salida: carrera de dos peticiones (el índice único)', () => {
 
     expect(r).toMatchObject({ repetida: true, data: { type: 'salida', photoUrl: '/uploads/attendance/la-ganadora.jpg' } });
     expect(e.prisma.attendanceDay.update).not.toHaveBeenCalled();
+    expect(e.prisma.attendanceDay.updateMany).not.toHaveBeenCalled();
     expect(e.prisma.user.update).not.toHaveBeenCalled();
     expect(e.prisma.locationTracking.updateMany).not.toHaveBeenCalled();
     expect(e.eventos.publish).not.toHaveBeenCalled();
@@ -695,5 +706,6 @@ describe('salida: carrera de dos peticiones (el índice único)', () => {
     const fallo = await e.service.register(SALIDA as any, ANA, PETICION_APP, EMPRESA).catch((x) => x);
     expect(fallo.getResponse()).toEqual(rechazoSalidaYaRegistrada());
     expect(e.prisma.attendanceDay.update).not.toHaveBeenCalled();
+    expect(e.prisma.attendanceDay.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -59,6 +59,7 @@ const armar = (o: { jornadaAbierta?: boolean; salidaPorDeshacer?: boolean } = {}
       ),
       upsert: jest.fn(async () => ({ id: 9, isOpen: true })),
       update: jest.fn(async () => ({ id: 9, isOpen: false })),
+      updateMany: jest.fn(async () => ({ count: 1 })),
     },
     attendanceRejection: {
       create: jest.fn(async () => ({ id: 1 })),

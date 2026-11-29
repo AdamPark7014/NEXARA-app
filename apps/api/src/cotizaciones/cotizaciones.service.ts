@@ -13,6 +13,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import {
+  EscrituraPerdida,
+  alPerderEnTransaccion,
+  errorDeChoque,
+  errorTrasEscrituraPerdida,
+  escribirConGuardia,
+  evaluarEdicion,
+  type ContextoChoque,
+} from '../common/edicion-simultanea/edicion-simultanea.js';
 import { ApprovalThresholdService } from '../workflow/approval-thresholds.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CotizacionStatus, Prisma } from '@prisma/client';
@@ -148,6 +158,8 @@ export class CotizacionesService {
     // Topes de aprobación por monto (política de empresa). Opcional: sin él, o sin tope configurado, no se exige nada.
     @Optional() private readonly aprobacionPorMonto?: ApprovalThresholdService,
     @Optional() private readonly expediente?: ExpedienteService,
+    /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
+    @Optional() private readonly reglasNuevas?: ReglasNuevasService,
   ) {}
 
   private get db() {
@@ -516,6 +528,15 @@ export class CotizacionesService {
     return quote;
   }
 
+  /** El `updatedAt` de ahora, para contestar el 409 de edición simultánea. `null` si la cotización ya no está. */
+  private async versionActualDe(id: number, companyId?: number | null): Promise<Date | null> {
+    const fila = await this.db.cotizacion.findFirst({
+      where: { id, ...companyWhere(companyId ?? null) },
+      select: { updatedAt: true },
+    });
+    return fila?.updatedAt ?? null;
+  }
+
   /** Partidas en la forma que entienden los grupos de la propuesta técnica. */
   private partidasParaGrupos(items: any[]) {
     return (items ?? []).map((item) => ({
@@ -809,6 +830,24 @@ export class CotizacionesService {
     if (esFinal(existing.status)) {
       throw new BadRequestException(motivoTransicionInvalida(existing.status, ESTADO.BORRADOR));
     }
+
+    // Edición simultánea: antes de escribir nada (ni la versión enviada ni el alta del cliente). `versionEsperada`
+    // solo se compara: `updateData` se arma campo por campo y ese campo nunca llega a la base.
+    const contextoChoque: ContextoChoque = {
+      tipo: 'Cotizacion',
+      registroId: id,
+      companyId: existing.companyId ?? companyId ?? null,
+      expediente: this.expediente,
+    };
+    const guardia = await evaluarEdicion(this.reglasNuevas, {
+      versionEsperada: dto.versionEsperada,
+      actualUpdatedAt: existing.updatedAt,
+      companyId: contextoChoque.companyId,
+    });
+    if (guardia.rechazar) throw await errorDeChoque(contextoChoque, guardia.actual ?? new Date());
+    /** Con la regla activa, la escritura protegida no encontró la versión leída: alguien guardó en medio. */
+    const choqueAlEscribir = () => errorTrasEscrituraPerdida(contextoChoque, () => this.versionActualDe(id, companyId));
+
     const veniaBloqueada = estaBloqueada(existing.status);
     if (veniaBloqueada) {
       await this.guardarVersion(existing, updatedById, `Edición sobre ${ETIQUETA_ESTADO[estadoDesdeDb(existing.status)]}`);
@@ -937,19 +976,31 @@ export class CotizacionesService {
       // y el filtro lo devolvía como HTTP 400 INVALID_REQUEST. Las partidas se
       // escriben en su propia tabla; el padre solo recibe columnas.
       const scalars = Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined));
-      result = await this.db.$transaction(async (tx) => {
-        await tx.cotizacionItem.deleteMany({ where: { cotizacionId: id } });
-        if (itemData.length) {
-          await tx.cotizacionItem.createMany({
-            data: itemData.map((item) => ({ ...item, cotizacionId: id })),
+      // Con la regla `edicion_simultanea` activa, lo primero que se escribe es la cotización con su versión en el
+      // `where`: si alguien guardó antes, no encuentra nada, la transacción se deshace y no se toca ninguna partida.
+      // En aprendizaje o sin versión el orden es el de siempre.
+      const protegida = guardia.proteger && guardia.actual != null;
+      try {
+        result = await this.db.$transaction(async (tx) => {
+          if (protegida) {
+            await escribirConGuardia(guardia, (donde) => tx.cotizacion.update({ where: { id, ...donde }, data: scalars }), alPerderEnTransaccion);
+          }
+          await tx.cotizacionItem.deleteMany({ where: { cotizacionId: id } });
+          if (itemData.length) {
+            await tx.cotizacionItem.createMany({
+              data: itemData.map((item) => ({ ...item, cotizacionId: id })),
+            });
+          }
+          if (!protegida) await tx.cotizacion.update({ where: { id }, data: scalars });
+          return tx.cotizacion.findFirstOrThrow({
+            where: { id },
+            include: { items: { orderBy: { id: 'asc' } }, createdBy: true },
           });
-        }
-        await tx.cotizacion.update({ where: { id }, data: scalars });
-        return tx.cotizacion.findFirstOrThrow({
-          where: { id },
-          include: { items: { orderBy: { id: 'asc' } }, createdBy: true },
         });
-      });
+      } catch (error) {
+        if (error instanceof EscrituraPerdida) throw await choqueAlEscribir();
+        throw error;
+      }
       finalItems = items;
     } else if ((dto.marginPercent !== undefined || dto.conIva !== undefined) && existing.items.length) {
       // Solo cambió el porcentaje o el IVA: las partidas se quedan y el total se recalcula.
@@ -961,18 +1012,34 @@ export class CotizacionesService {
       updateData['iepsTotal'] = round2(totals.iepsTotal);
       updateData['retentionTotal'] = round2(totals.retentionTotal);
       updateData['total'] = round2(totals.total);
-      result = await this.db.cotizacion.update({
-        where: { id },
-        data: Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined)),
-        include: { items: { orderBy: { id: 'asc' } }, createdBy: true },
-      });
+      const datos = Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined));
+      result = await escribirConGuardia(
+        guardia,
+        (donde) =>
+          this.db.cotizacion.update({
+            where: { id, ...donde },
+            data: datos,
+            include: { items: { orderBy: { id: 'asc' } }, createdBy: true },
+          }),
+        async () => {
+          throw await choqueAlEscribir();
+        },
+      );
       finalItems = items;
     } else {
-      result = await this.db.cotizacion.update({
-        where: { id },
-        data: Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined)),
-        include: { items: true, createdBy: true },
-      });
+      const datos = Object.fromEntries(Object.entries(updateData).filter(([, value]) => value !== undefined));
+      result = await escribirConGuardia(
+        guardia,
+        (donde) =>
+          this.db.cotizacion.update({
+            where: { id, ...donde },
+            data: datos,
+            include: { items: true, createdBy: true },
+          }),
+        async () => {
+          throw await choqueAlEscribir();
+        },
+      );
       // Sin items en el payload reutilizamos los existentes para evaluar política
       // de descuentos: así detectamos si el descuento previo (1%) ya rebasaba
       // los umbrales aunque el PATCH actual sólo cambió status/cliente/etc.

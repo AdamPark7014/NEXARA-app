@@ -79,6 +79,15 @@ struct ExpedienteHistorialView: View {
         ) { _ in
             store.colaCambio()
         }
+        // Una nota guardada que el teléfono dejó de intentar: su texto vuelve al campo y se avisa.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .nexaraOfflineMutationDiscarded)
+                .receive(on: DispatchQueue.main)
+        ) { notificacion in
+            if let id = notificacion.userInfo?["id"] as? String {
+                store.notaDescartada(id: id)
+            }
+        }
         .onChange(of: store.filtro) { _, nuevo in
             avisarAVoiceOver(HistorialReglas.anuncio(filtro: nuevo, visibles: store.visibles))
         }
@@ -304,10 +313,10 @@ struct ExpedienteHistorialView: View {
         }
     }
 
-    /// «470 de 500» cuando ya falta poco para el tope.
+    /// «470 de 500» cuando ya falta poco para el tope. Cuenta igual que el error de «Agregar» y que el
+    /// servidor (UTF-16, sin espacios en los bordes): un emoji vale 2.
     private var ayudaDeLargo: String? {
-        let largo = store.texto.count
-        return largo >= HistorialReglas.notaMaxima - 50 ? "\(largo) de \(HistorialReglas.notaMaxima)" : nil
+        HistorialReglas.ayudaDeLargo(store.texto)
     }
 }
 

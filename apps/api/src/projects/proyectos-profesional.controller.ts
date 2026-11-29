@@ -17,9 +17,11 @@ import {
   Post,
   Query,
   UploadedFiles,
+  UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { FiltroEdicionSimultanea } from '../common/edicion-simultanea/filtro-edicion-simultanea.js';
 import { FilesInterceptor } from '../common/files/interceptores-subida.js';
 import { diskStorage } from 'multer';
 import * as path from 'path';
@@ -158,7 +160,9 @@ export class ProyectosProfesionalController {
     return this.proyectos.crear(dto, this.actor(user), companyId);
   }
 
+  /** Acepta `versionEsperada` (edición simultánea): el 409 lo contesta `FiltroEdicionSimultanea` con su cuerpo completo. */
   @Patch(':id')
+  @UseFilters(FiltroEdicionSimultanea)
   @RBAC({ permissions: [PERMISSIONS.ACTIVITIES_MANAGE] })
   actualizar(
     @Param('id', ParseIntPipe) id: number,

@@ -1,0 +1,7 @@
+/* NEXARA · Historial bajo el editor de la cotización.
+   Va con la clase `carga` de ../cotizaciones-core.module.css (mismo ancho y centrado); aquí solo
+   el aire que lo separa del editor. Solo tokens --ui-*. */
+
+.zona {
+  padding-top: var(--ui-s5);
+}

@@ -65,7 +65,10 @@ async function bootstrap() {
   // van abajo, en el orden que hace falta.
   const app = await NestFactory.create(AppModule, { bodyParser: false });
   const httpServer = app.getHttpAdapter().getInstance();
-  app.enableShutdownHooks();
+  // Sin `app.enableShutdownHooks()`: ese oyente corría los ganchos de apagado de Nest (`onModuleDestroy`: el volcado final
+  // de la caja negra, la base) por su cuenta y nadie los esperaba, y `gracefulShutdown` (abajo) salía con `process.exit`
+  // en cuanto el servidor cerraba, a veces antes de que terminaran. Ahora `gracefulShutdown` llama a `app.close()` una
+  // sola vez y la espera con un tope. Dos cierres a la vez correrían cada gancho dos veces.
 
   httpServer.disable('x-powered-by');
   httpServer.set('trust proxy', 1);
@@ -689,6 +692,9 @@ async function bootstrap() {
 
   let isShuttingDown = false;
   const shutdownGraceMs = readPositiveIntEnv('SHUTDOWN_GRACE_MS', 15_000);
+  // Lo que se espera a los ganchos de apagado de Nest una vez que el servidor ya dejó de atender. Corto a propósito:
+  // un despliegue sin corte no puede colgarse por un gancho lento; si se pasa, el proceso sale igual (y lo dice en el log).
+  const shutdownHooksMs = readPositiveIntEnv('SHUTDOWN_HOOKS_MS', 5_000);
   const gracefulShutdown = (signal: string) => {
     if (isShuttingDown) {
       return;
@@ -701,15 +707,39 @@ async function bootstrap() {
       process.exit(1);
     }, shutdownGraceMs);
 
-    server.close((error?: Error) => {
-      clearTimeout(forceExitRef);
+    // Los ganchos de Nest (volcado final de la caja negra, cierre de la base) arrancan YA, junto con el cierre del
+    // servidor, y el proceso no sale hasta que terminan o se acaba el tope. `app.close()` tampoco puede tumbar el cierre:
+    // si falla se registra y se sale con 1.
+    let hooksFailed = false;
+    const hooksDone: Promise<void> = Promise.resolve()
+      .then(() => app.close())
+      .catch((error: unknown) => {
+        hooksFailed = true;
+        console.error('[shutdown] app.close() failed:', error);
+      });
+
+    server.close(async (error?: Error) => {
       if (error) {
+        clearTimeout(forceExitRef);
         console.error('[shutdown] close error:', error);
         process.exit(1);
         return;
       }
       console.error('[shutdown] server closed gracefully');
-      process.exit(0);
+      // El servidor ya no atiende nada: solo faltan los ganchos. Se les da hasta `shutdownHooksMs`.
+      let hooksTimerRef: ReturnType<typeof setTimeout> | undefined;
+      const hooksOnTime = await Promise.race([
+        hooksDone.then(() => true),
+        new Promise<boolean>((resolve) => {
+          hooksTimerRef = setTimeout(() => resolve(false), shutdownHooksMs);
+        }),
+      ]);
+      clearTimeout(hooksTimerRef);
+      clearTimeout(forceExitRef);
+      if (!hooksOnTime) {
+        console.error(`[shutdown] app.close() did not finish within ${shutdownHooksMs} ms; exiting anyway`);
+      }
+      process.exit(hooksFailed ? 1 : 0);
     });
   };
 

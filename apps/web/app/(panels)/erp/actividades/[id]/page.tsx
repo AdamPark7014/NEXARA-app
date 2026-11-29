@@ -38,6 +38,8 @@ import PrioritySemaforo from "@/components/ops/PrioritySemaforo";
 import { SesionPropia } from "@/components/pizarra/SesionActividad";
 import { normalizarPrioridad } from "@/lib/actividad-tiempos";
 import { fechasCambiadas, fechasParaEditar } from "@/lib/campo-fecha";
+import { conVersion, elegirVersion, leerConflicto, versionDe, type ConflictoEdicion } from "@/lib/edicion-simultanea";
+import AvisoEdicionSimultanea from "@/app/(panels)/erp/proyectos/_componentes/AvisoEdicionSimultanea";
 import {
   Alert,
   Badge,
@@ -87,7 +89,8 @@ async function apiFetch(path: string, token: string, init: RequestInit = {}) {
   });
   if (!res.ok) {
     const raw = await res.text().catch(() => `HTTP ${res.status}`);
-    throw parseApiErrorWithEvidence(raw, res.status);
+    // El cuerpo queda en el error: el 409 de edición simultánea trae `codigo` y `actual` (lib/edicion-simultanea.ts).
+    throw Object.assign(parseApiErrorWithEvidence(raw, res.status), { cuerpo: raw });
   }
   if (res.status === 204) return null;
   const t = await res.text();
@@ -135,6 +138,8 @@ export default function ActivityDetailPage() {
   });
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
+  // Otra persona guardó la actividad mientras se editaba: lo escrito se queda y se avisa (edición simultánea).
+  const [conflicto, setConflicto] = useState<ConflictoEdicion | null>(null);
   const [missingEvidence, setMissingEvidence] = useState<string[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<ConfirmState | null>(null);
   const [visor, setVisor] = useState<number | null>(null);
@@ -167,6 +172,7 @@ export default function ActivityDetailPage() {
     });
     setSaveErr(null);
     setMissingEvidence(null);
+    setConflicto(null);
     setEditing(true);
   }, [activity]);
 
@@ -189,11 +195,13 @@ export default function ActivityDetailPage() {
     });
   }, [activity, puedeEliminar, token, router, hrefs.back]);
 
-  const saveEdit = useCallback(async () => {
+  /** `versionForzada` es solo de «Guardar de todos modos»: la versión nueva (o `null`) en lugar de la que se cargó. */
+  const saveEdit = useCallback(async (versionForzada?: string | null) => {
     if (!token || !id) return;
     setSaving(true);
     setSaveErr(null);
     setMissingEvidence(null);
+    setConflicto(null);
     try {
       const payload: Record<string, string | null> = {
         estatus: form.estatus,
@@ -205,10 +213,18 @@ export default function ActivityDetailPage() {
       // superior (y en la autoasignación la fija el sistema): reenviarla igual la daría por
       // cambiada; y un inicio reenviado se volvía a validar contra la ventana de «desde ayer».
       Object.assign(payload, fechasCambiadas(form, activity ?? {}));
-      await apiFetch(`activities/${id}`, token, { method: "PATCH", body: JSON.stringify(payload) });
+      // Con la versión que se cargó, la API avisa si alguien más cambió la actividad mientras se editaba.
+      const cuerpo = conVersion(payload, elegirVersion(versionDe(activity), versionForzada));
+      await apiFetch(`activities/${id}`, token, { method: "PATCH", body: JSON.stringify(cuerpo) });
       setEditing(false);
       reload();
     } catch (e) {
+      const choque = leerConflicto(e);
+      if (choque) {
+        // El formulario se queda como está: nada de lo escrito se pierde.
+        setConflicto(choque);
+        return;
+      }
       const missing = getMissingEvidence(e);
       if (missing) {
         setMissingEvidence(missing);
@@ -220,6 +236,13 @@ export default function ActivityDetailPage() {
       setSaving(false);
     }
   }, [token, id, form, reload, activity]);
+
+  /** «Ver lo nuevo», ya confirmado: se lee la actividad otra vez y se cierra el formulario, soltando lo escrito. */
+  const verLoNuevo = useCallback(async () => {
+    await reload();
+    setConflicto(null);
+    setEditing(false);
+  }, [reload]);
 
   // La ficha (shell) ya pinta la carga y el error cuando la actividad no llegó.
   if (!activity) return null;
@@ -555,8 +578,24 @@ export default function ActivityDetailPage() {
                 {saveErr}
               </Alert>
             ) : null}
+            {conflicto ? (
+              <AvisoEdicionSimultanea
+                conflicto={conflicto}
+                ocupado={saving}
+                alVerLoNuevo={verLoNuevo}
+                alGuardarDeTodosModos={(versionNueva) => saveEdit(versionNueva)}
+              />
+            ) : null}
             <div className={s.edicionPie}>
-              <Button variant="tertiary" size="lg" onClick={() => setEditing(false)} disabled={saving}>
+              <Button
+                variant="tertiary"
+                size="lg"
+                onClick={() => {
+                  setConflicto(null);
+                  setEditing(false);
+                }}
+                disabled={saving}
+              >
                 Cancelar
               </Button>
               <Button variant="primary" size="lg" onClick={() => void saveEdit()} disabled={!form.estatus} loading={saving}>

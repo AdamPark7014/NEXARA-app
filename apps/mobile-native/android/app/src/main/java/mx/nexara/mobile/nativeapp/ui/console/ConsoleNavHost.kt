@@ -102,6 +102,8 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.EvidenciaApertura
 import mx.nexara.mobile.nativeapp.ui.console.activities.FormatosScreen
 import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_ACTIVIDAD
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_PROYECTO
+import mx.nexara.mobile.nativeapp.ui.console.historial.HISTORIAL_TIPO_VEHICULO
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialScreen
 
 internal object ConsoleRoutes {
@@ -245,6 +247,26 @@ internal object ConsoleRoutes {
             "console/activity/$id/historial"
         } else {
             "console/activity/$id/historial?ref=${android.net.Uri.encode(referencia)}"
+        }
+
+    /** Historial de un proyecto (`GET expediente/OperationalProject/:id`). Misma pantalla, otro `tipo`. */
+    const val ProyectoHistorial = "console/proyectos/{id}/historial?ref={ref}"
+
+    fun proyectoHistorial(id: Long, referencia: String?): String =
+        if (referencia.isNullOrBlank()) {
+            "console/proyectos/$id/historial"
+        } else {
+            "console/proyectos/$id/historial?ref=${android.net.Uri.encode(referencia)}"
+        }
+
+    /** Historial de un vehículo de la flotilla (`GET expediente/VehicleAsset/:id`). Misma pantalla, otro `tipo`. */
+    const val VehiculoHistorial = "console/vehiculos/{id}/historial?ref={ref}"
+
+    fun vehiculoHistorial(id: Long, referencia: String?): String =
+        if (referencia.isNullOrBlank()) {
+            "console/vehiculos/$id/historial"
+        } else {
+            "console/vehiculos/$id/historial?ref=${android.net.Uri.encode(referencia)}"
         }
 
     /**
@@ -525,7 +547,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Notifications -> "Notificaciones"
         ConsoleRoutes.OfflineQueue -> "Cola offline"
         ConsoleRoutes.ActivityDetail -> "Detalle de actividad"
-        ConsoleRoutes.ActivityHistorial -> "Historial"
+        ConsoleRoutes.ActivityHistorial, ConsoleRoutes.ProyectoHistorial, ConsoleRoutes.VehiculoHistorial -> "Historial"
         ConsoleRoutes.BoardPerson -> "Equipo"
         ConsoleRoutes.NewActivity -> "Nueva actividad"
         else -> "NEXARA"
@@ -538,7 +560,9 @@ fun ConsoleNavHost(
     /** El detalle de actividad lleva su dock con la acción grande: ahí la barra inferior estorba. */
     // El historial lleva su campo de nota pegado abajo: ahí la barra inferior también estorba.
     val conBarraInferior = currentRoute != ConsoleRoutes.ActivityDetail &&
-        currentRoute != ConsoleRoutes.ActivityHistorial
+        currentRoute != ConsoleRoutes.ActivityHistorial &&
+        currentRoute != ConsoleRoutes.ProyectoHistorial &&
+        currentRoute != ConsoleRoutes.VehiculoHistorial
 
     // La barra superior va clara, sobre el fondo de la pantalla: los iconos de la barra de
     // estado se quedan oscuros en todas las pestañas.
@@ -810,7 +834,20 @@ fun ConsoleNavHost(
                 )
             }
             nxComposable(ConsoleRoutes.Vehiculos, style = NxNavAnimStyle.Push) {
-                VehiculosScreen()
+                VehiculosScreen(
+                    onOpenHistorial = { id, referencia ->
+                        navController.navigate(ConsoleRoutes.vehiculoHistorial(id, referencia)) { launchSingleTop = true }
+                    },
+                )
+            }
+            nxComposable(ConsoleRoutes.VehiculoHistorial, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
+                HistorialScreen(
+                    tipo = HISTORIAL_TIPO_VEHICULO,
+                    registroId = id,
+                    referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
+                    sujeto = "este vehículo",
+                )
             }
             // Los tres de solo consulta. Cada uno comprueba su permiso igual que
             // el resto de «Más»: sin el módulo en el rol, de vuelta a la casa.
@@ -830,7 +867,25 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.ProyectoDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()
                 if (CoreExtraModule.PROYECTOS in extras && id != null) {
-                    ProyectoDetalleScreen(proyectoId = id, onOpenActivity = openActivity)
+                    ProyectoDetalleScreen(
+                        proyectoId = id,
+                        onOpenActivity = openActivity,
+                        onOpenHistorial = { referencia ->
+                            navController.navigate(ConsoleRoutes.proyectoHistorial(id, referencia)) { launchSingleTop = true }
+                        },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.ProyectoHistorial, style = NxNavAnimStyle.Push) { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull()
+                // Mismo módulo que el detalle del proyecto: sin «Proyectos» en el rol, ni se abre.
+                if (CoreExtraModule.PROYECTOS in extras && id != null) {
+                    HistorialScreen(
+                        tipo = HISTORIAL_TIPO_PROYECTO,
+                        registroId = id,
+                        referencia = entry.arguments?.getString("ref")?.takeIf { it.isNotBlank() },
+                        sujeto = "este proyecto",
+                    )
                 }
             }
             nxComposable(ConsoleRoutes.Almacen, style = NxNavAnimStyle.Push) {

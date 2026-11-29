@@ -2,6 +2,15 @@ import { Injectable, BadRequestException, ForbiddenException, Optional, Unproces
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import {
+  errorDeChoque,
+  errorTrasEscrituraPerdida,
+  escribirConGuardia,
+  evaluarEdicion,
+  separarVersionEsperada,
+  type ContextoChoque,
+} from '../common/edicion-simultanea/edicion-simultanea.js';
 
 /** Columnas JSON del tiempo estándar: Prisma no acepta `null` en ellas, pide `DbNull` para vaciarlas. */
 const CAMPOS_JSON_ESTANDAR = ['unidades', 'destino', 'estandarDesglose'] as const;
@@ -109,6 +118,8 @@ export class ActivitiesService {
     @Optional() private readonly chat?: ChatService,
     @Optional() private readonly notifications?: NotificationsService,
     @Optional() private readonly expediente?: ExpedienteService,
+    /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
+    @Optional() private readonly reglasNuevas?: ReglasNuevasService,
   ) {}
 
   // Dummy implementation to avoid controller errors
@@ -1320,6 +1331,10 @@ export class ActivitiesService {
     actor?: { id: number; nombre?: string; email?: string | null },
     companyId?: number | null,
   ) {
+    // `versionEsperada` es del contrato de edición simultánea: se compara y NUNCA se guarda, así que sale del cuerpo
+    // antes de que nada lo lea o lo mande a la base.
+    const { versionEsperada, resto: sinVersion } = separarVersionEsperada(updateActivityDto);
+    updateActivityDto = sinVersion;
     const prev = await this.prisma['activity'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
       select: SELECT_ACTIVIDAD_ANTES,
@@ -1372,6 +1387,22 @@ export class ActivitiesService {
       }
     }
 
+    // Edición simultánea: después de los permisos y las validaciones, y antes de que algo escriba (cancelar escribe).
+    // OJO: la tabla `Activity` NO tiene `updatedAt`, así que hoy `prev` no trae versión y esta guardia no actúa:
+    // `versionEsperada` se ignora. Cuando la tabla lo tenga, basta pedir `updatedAt` en `SELECT_ACTIVIDAD_ANTES`.
+    const contextoChoque: ContextoChoque = {
+      tipo: 'Activity',
+      registroId: id,
+      companyId: prev.companyId,
+      expediente: this.expediente,
+    };
+    let guardia = await evaluarEdicion(this.reglasNuevas, {
+      versionEsperada,
+      actualUpdatedAt: (prev as Record<string, unknown>)['updatedAt'],
+      companyId: prev.companyId,
+    });
+    if (guardia.rechazar) throw await errorDeChoque(contextoChoque, guardia.actual ?? new Date());
+
     // La cancelación documentada no se puede saltar editando el estatus.
     const { cancelReason, ...rest } = updateActivityDto;
     // El «antes» del expediente. Si `cancel()` ya registró el paso a «Cancelada», lo de abajo parte de ahí para no
@@ -1383,6 +1414,8 @@ export class ActivitiesService {
         const cancelled = await this.cancel(id, cancelReason, actor, companyId);
         if (otros.length === 0) return cancelled;
         antesExpediente = { ...antesExpediente, estatus: cancelled.estatus };
+        // Cancelar ya cambió la fila: la escritura de abajo no puede exigir la versión de antes.
+        guardia = { ...guardia, proteger: false };
       }
       updateActivityDto = { ...rest };
       delete updateActivityDto.estatus;
@@ -1537,11 +1570,22 @@ export class ActivitiesService {
       } as UpdateActivityDto;
     }
 
-    const updatedActivity = await this.prisma['activity'].update({
-      where: { id },
-      data: { ...conJsonNulo(updateActivityDto), ...periodoData },
-      include: { responsable: { select: { nombre: true, id: true } } },
-    });
+    const updatedActivity = await escribirConGuardia(
+      guardia,
+      (donde) =>
+        this.prisma['activity'].update({
+          where: { id, ...donde },
+          data: { ...conJsonNulo(updateActivityDto), ...periodoData },
+          include: { responsable: { select: { nombre: true, id: true } } },
+        }),
+      async () => {
+        throw await errorTrasEscrituraPerdida(contextoChoque, async () => {
+          // Solo corre con la guardia de protección, que exige que la tabla tenga `updatedAt`.
+          const fila = await this.prisma['activity'].findFirst({ where: { id, deletedAt: null, ...companyWhere(companyId ?? null) } });
+          return fila ? ((fila as Record<string, unknown>)['updatedAt'] ?? null) : null;
+        });
+      },
+    );
 
     if (actor?.id && prev && updateActivityDto.estatus !== undefined) {
       const nextStatus = String(updateActivityDto.estatus);

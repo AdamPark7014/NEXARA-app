@@ -28,6 +28,8 @@ data class VistaEntrada(
     val textoSuelto: String?,
     /** «Regla R7 · El responsable anterior se dio de baja.» */
     val origen: String?,
+    /** Una nota escrita sin señal que todavía no llegó al servidor: su línea de abajo va en color de aviso. */
+    val porEnviar: Boolean = false,
 )
 
 enum class ErrorNota { VACIA, LARGA }
@@ -245,4 +247,42 @@ object HistorialRules {
                 (e.instante == null || !e.instante.isBefore(limite))
         }
     }
+
+    /**
+     * Qué hacer antes de mandar una nota, según lo que se sabe de un envío anterior.
+     *
+     * Un envío que se corta a media petición pudo haber llegado al servidor sin que la respuesta
+     * volviera. Antes de repetirlo se lee el historial: si la nota ya está, no se manda otra; si no
+     * está, se manda. Y si **no se puede leer** (otra vez sin señal), tampoco se manda: la nota
+     * podría quedar guardada dos veces, y guardarla en el teléfono para después no lo evita.
+     *
+     * @param dudosoDesde cuándo empezó el envío que se cortó; `null` = no hay ninguna duda.
+     * @param historial el historial recién leído; `null` = no se pudo leer.
+     */
+    fun revisarAntesDeEnviar(
+        dudosoDesde: Instant?,
+        historial: Historial?,
+        texto: String,
+        autorId: Long?,
+    ): RevisionEnvio {
+        if (dudosoDesde == null) return RevisionEnvio.Mandar
+        if (historial == null || autorId == null) return RevisionEnvio.NoSePudoVerificar
+        return if (yaEnviada(historial.entradas, texto, autorId, dudosoDesde)) {
+            RevisionEnvio.YaEsta(historial)
+        } else {
+            RevisionEnvio.Mandar
+        }
+    }
+}
+
+/** Lo que se decide antes de mandar una nota (ver [HistorialRules.revisarAntesDeEnviar]). */
+sealed interface RevisionEnvio {
+    /** No hay duda, o la nota de un envío anterior no está: se manda. */
+    data object Mandar : RevisionEnvio
+
+    /** La nota ya está arriba: se toma esta lista y no se manda otra. */
+    data class YaEsta(val historial: Historial) : RevisionEnvio
+
+    /** Un envío anterior pudo llegar y no se pudo comprobar: no se manda; el texto se queda. */
+    data object NoSePudoVerificar : RevisionEnvio
 }

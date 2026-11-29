@@ -53,8 +53,10 @@ final class ApiClient {
         return try await perform(req)
     }
 
-    func postJSON<T: Encodable>(_ path: String, body: T) async throws -> Data {
-        try await sendJSON(path, method: "POST", body: body)
+    /// `idempotencyKey` va como `Idempotency-Key`: si el envío se corta sin saber si llegó y la cola lo
+    /// reenvía, lleva la misma clave y el servidor no lo crea dos veces (el API guarda la respuesta 24 h).
+    func postJSON<T: Encodable>(_ path: String, body: T, idempotencyKey: String? = nil) async throws -> Data {
+        try await sendJSON(path, method: "POST", body: body, idempotencyKey: idempotencyKey)
     }
 
     func putJSON<T: Encodable>(_ path: String, body: T) async throws -> Data {
@@ -134,10 +136,11 @@ final class ApiClient {
 
     // MARK: Helpers
 
-    private func sendJSON<T: Encodable>(_ path: String, method: String, body: T) async throws -> Data {
+    private func sendJSON<T: Encodable>(_ path: String, method: String, body: T, idempotencyKey: String? = nil) async throws -> Data {
         var req = try buildRequest(path, method: method)
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
+        Self.aplicarClave(idempotencyKey, a: &req)
         do {
             req.httpBody = try JSONEncoder().encode(body)
         } catch {
@@ -179,6 +182,25 @@ final class ApiClient {
 
     private static let mutatingMethods: Set<String> = ["POST", "PUT", "PATCH", "DELETE"]
     private static let queuedBody = Data("{\"queued\":true,\"offline\":true}".utf8)
+
+    /// Cabecera con la que el API reconoce un envío repetido (`IdempotencyInterceptor`).
+    static let cabeceraDeIdempotencia = "Idempotency-Key"
+    /// El API rechaza una clave de más de 120 caracteres.
+    static let claveDeIdempotenciaMaxima = 120
+
+    /// La clave lista para mandar: sin espacios en los bordes, y `nil` si viene vacía o es muy larga.
+    static func claveDeIdempotencia(_ cruda: String?) -> String? {
+        guard let limpia = cruda?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !limpia.isEmpty,
+              limpia.utf16.count <= claveDeIdempotenciaMaxima else { return nil }
+        return limpia
+    }
+
+    /// Pone `Idempotency-Key` en la petición si hay una clave válida; si no, no toca nada.
+    static func aplicarClave(_ cruda: String?, a req: inout URLRequest) {
+        guard let clave = claveDeIdempotencia(cruda) else { return }
+        req.setValue(clave, forHTTPHeaderField: cabeceraDeIdempotencia)
+    }
 
     /// Rutas que NUNCA van a la cola sin conexión (paridad con `NOT_QUEUEABLE` de
     /// `OfflineHttpInterceptor.kt`): el acceso y el registro del teléfono se repiten
@@ -433,7 +455,11 @@ final class ApiClient {
             method: req.httpMethod ?? "POST",
             url: urlStr,
             body: bodyStr,
-            contentType: ct
+            contentType: ct,
+            // De quién es: el reenvío solo se hace con la sesión de la misma cuenta.
+            ownerKey: DuenoDeCola.clave(SessionStore.shared.currentUser),
+            // La clave con la que ya salió el primer intento (solo quien la manda; el resto, como siempre).
+            idempotencyKey: Self.claveDeIdempotencia(req.value(forHTTPHeaderField: Self.cabeceraDeIdempotencia))
         ))
     }
 

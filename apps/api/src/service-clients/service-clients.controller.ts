@@ -27,6 +27,7 @@ import { ServiceClientsService } from './service-clients.service.js';
 import { Request } from 'express';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
+import { CurrentUser } from '../common/current-user.decorator.js';
 
 // Resuelve la ruta absoluta a /uploads/clients en la raíz del proyecto y asegura su existencia
 const ensureUploadsDir = () => {
@@ -239,6 +240,7 @@ export class ServiceClientsController {
     @Body() body: UpdateServiceClientDto,
     @Req() req: Request,
     @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user?: { id?: number | null },
   ) {
     console.error(`[uploads] update request content-type: ${req.headers['content-type'] || ''}`);
     const isActive = this.normalizeBoolean(body.isActive);
@@ -249,6 +251,6 @@ export class ServiceClientsController {
       console.error('[uploads] update without file');
     }
     const logoUrl = file ? `/uploads/clients/${file.filename}` : undefined;
-    return this.serviceClientsService.update(id, body, logoUrl, companyId);
+    return this.serviceClientsService.update(id, body, logoUrl, companyId, user?.id ?? null);
   }
 }

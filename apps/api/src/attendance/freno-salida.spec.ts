@@ -26,6 +26,7 @@ function build(opciones: { relojes?: any[]; actividades?: any[]; avisoAt?: Date 
       findUnique: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 9, isOpen: true }),
       update: jest.fn().mockResolvedValue({ id: 9, isOpen: false }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     attendanceRejection: {
       create: jest.fn().mockResolvedValue({ id: 1 }),

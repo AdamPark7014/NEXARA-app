@@ -77,14 +77,15 @@ object HistorialFallos {
      * Aviso que va arriba de lo que ya se había leído (la recarga falló, lo anterior sigue ahí).
      * El banner del sistema de diseño ya empieza con «No se pudo actualizar.»: aquí va el resto.
      */
-    fun avisoConDatos(f: FalloHistorial): String {
+    fun avisoConDatos(f: FalloHistorial, historialVisto: Boolean = true): String {
         val causa = when (f.tipo) {
             TipoFallo.SIN_CONEXION -> "Sin conexión. "
             TipoFallo.SERVIDOR -> "El servidor no respondió. "
             TipoFallo.FORMATO -> "No se pudo leer la respuesta. "
             else -> ""
         }
-        return "${causa}Lo que ya habías visto sigue aquí."
+        // Sin lectura previa lo único que sigue ahí son las notas guardadas en el teléfono.
+        return if (historialVisto) "${causa}Lo que ya habías visto sigue aquí." else "${causa}Tus notas guardadas siguen aquí."
     }
 
     /** Debajo del campo de nota. El texto escrito no se pierde, y se dice. */

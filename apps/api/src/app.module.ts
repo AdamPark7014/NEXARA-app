@@ -6,6 +6,7 @@ import { CajaNegraService } from './common/caja-negra/caja-negra.service';
 import { ReglasNuevasModule } from './common/reglas-nuevas/reglas-nuevas.service';
 import { ExpedienteModule } from './common/expediente/expediente.service';
 import { VigilanteReglasModule } from './common/vigilante/vigilante-reglas.service';
+import { EscalacionModule } from './common/escalacion/escalacion.module';
 import { appLogger } from './common/errors/logger';
 import { Reflector } from '@nestjs/core';
 import { CoreModule } from './common/core.module';
@@ -245,6 +246,7 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     ReglasNuevasModule, // @Global() — reglas nuevas en modo aprendizaje
     ExpedienteModule, // @Global() — historial de cada registro con su antes y su después
     VigilanteReglasModule, // reglas que siempre deben cumplirse en los datos (solo detecta)
+    EscalacionModule, // aprobaciones que esperan un sí: cuenta y, con el interruptor, avisa (nunca aprueba)
   ],
   controllers: [AppController, ExcelExportController, ExcelImportController],
   providers: [

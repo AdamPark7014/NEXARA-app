@@ -398,6 +398,21 @@ struct FichaDireccionView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
         }
+        // «Quién cambió qué» del vehículo: cambios con su antes y su después, notas y lo que Nexara hace sola.
+        if vehiculo.id > 0 {
+            NavigationLink {
+                ExpedienteHistorialView(
+                    tipo: "VehicleAsset",
+                    registroId: vehiculo.id,
+                    encabezado: vehiculo.titulo,
+                    etiquetaRegistro: "este vehículo"
+                )
+                .nxBrandNavBar(title: "Historial")
+            } label: {
+                HistorialEnlaceTarjeta()
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private func detalle(de c: CargaDireccion) -> String {

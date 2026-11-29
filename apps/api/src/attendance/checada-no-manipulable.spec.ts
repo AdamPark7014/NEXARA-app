@@ -26,6 +26,7 @@ function build(over: Record<string, any> = {}) {
       findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 1, isOpen: true }),
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     user: { update: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]) },
     notification: { create: jest.fn().mockResolvedValue({}) },
@@ -126,6 +127,7 @@ describe('una captura sin conexión fuera de la ventana no toca la jornada de ho
     expect(prisma.attendance.create).not.toHaveBeenCalled();
     expect(prisma.attendance.update).not.toHaveBeenCalled();
     expect(prisma.attendanceDay.update).not.toHaveBeenCalled();
+    expect(prisma.attendanceDay.updateMany).not.toHaveBeenCalled();
     expect(prisma.attendanceDay.upsert).not.toHaveBeenCalled();
   });
 

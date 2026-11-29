@@ -195,11 +195,10 @@ conBaseDesechable('checadas repetidas contra Postgres', (base) => {
     const salidas = (await checadas(ana.id)).filter((f) => f.type === 'salida');
     expect(salidas).toHaveLength(1);
     expect(resultados.map((r) => r.data.id)).toEqual([salidas[0].id, salidas[0].id]);
-    // La jornada quedó cerrada. Los minutos NO se comprueban aquí: si la perdedora leyó la jornada abierta justo antes de
-    // que la ganadora la cerrara, todavía los suma dos veces (ver el informe de la pieza); la prueba en memoria fija el
-    // resto de los caminos.
+    // La jornada quedó cerrada y sus minutos se sumaron una sola vez, pierda quien pierda la carrera: la jornada se
+    // cierra con `updateMany({ where: { id, isOpen: true } })` (la carrera forzada está en `salida-simultanea.base.spec.ts`).
     const [dia] = await jornadas(ana.id);
-    expect(dia).toMatchObject({ isOpen: false });
+    expect(dia).toMatchObject({ isOpen: false, totalMinutes: 120 });
   });
 
   it('la checada de otra persona o de otra empresa nunca se devuelve', async () => {

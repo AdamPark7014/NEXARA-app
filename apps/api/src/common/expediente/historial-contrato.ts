@@ -90,6 +90,18 @@ const VERBOS_DE_ESTADO: Partial<Record<ClaveTipo, Readonly<Record<string, string
   },
   Cotizacion: { sent: 'envió', approved: 'aprobó', rejected: 'rechazó' },
   OperationalProject: { completed: 'completó', cancelled: 'canceló', onhold: 'pausó' },
+  // Lo que pasa con un viático o un gasto: se autoriza, se rechaza o se paga. («Aprobado» llega como «Aprobado».)
+  Viatico: { aprobado: 'aprobó', rechazado: 'rechazó', pagado: 'pagó' },
+  Expense: { aprobado: 'aprobó', rechazado: 'rechazó', pagado: 'pagó' },
+};
+
+/**
+ * Campos que se mueven junto con el estado cuando alguien autoriza un viático: el paso de aprobación avanza y el monto
+ * aprobado se sella. No cambian de qué trata la entrada («lo aprobó»), así que el verbo del estado se queda aunque
+ * vengan con él. Solo aquí: en el resto de los tipos, un estado con otro dato sigue diciendo «cambió dos datos».
+ */
+const ACOMPANANTES_DEL_ESTADO: Partial<Record<ClaveTipo, readonly string[]>> = {
+  Viatico: ['approvalStep', 'montoAprobado'],
 };
 
 /** Campos que, si cambian solos por una regla o por la IA, hacen que el título diga «reasignó». */
@@ -104,6 +116,12 @@ function claveDeValor(valor: ValorSeguido): string {
 }
 
 type FilaDeCampo = CampoContrato & { crudoDespues: ValorSeguido; def: CampoDeRegistro | undefined };
+
+/** El verbo de un campo de estado que pasó a un estado conocido («aprobó», «pagó»); `undefined` si no es de estado o no lo conoce. */
+function verboDeEstado(tipo: ClaveTipo, c: { campo: string; def?: CampoDeRegistro; crudoDespues?: ValorSeguido }): string | undefined {
+  if (c.def?.clase !== 'estado' || !/^(estatus|status|estatusPago)$/.test(c.campo)) return undefined;
+  return VERBOS_DE_ESTADO[tipo]?.[claveDeValor(c.crudoDespues ?? null)];
+}
 
 /**
  * La frase del título, sin el nombre de quien lo hizo. Con una regla o la IA y sin autor, el cambio es «sola» o
@@ -126,13 +144,20 @@ export function tituloDeEntrada(
   if (automatico) {
     return campos.some((c) => CAMPOS_DE_RESPONSABLE.includes(c.campo)) ? `${lo} reasignó ${solo}` : `${lo} cambió ${solo}`;
   }
-  if (campos.length > 1) return `cambió ${NUMEROS[campos.length] ?? campos.length} datos`;
+  if (campos.length > 1) {
+    // Un estado conocido con solo sus acompañantes («lo aprobó» con el paso y el monto aprobado) conserva su verbo, y
+    // así el título no depende de si quien lo lee ve los montos.
+    const acompanantes = ACOMPANANTES_DEL_ESTADO[tipo];
+    const estado = acompanantes ? campos.find((c) => verboDeEstado(tipo, c)) : undefined;
+    if (estado && campos.every((c) => c === estado || acompanantes!.includes(c.campo))) {
+      return `${lo} ${verboDeEstado(tipo, estado)}`;
+    }
+    return `cambió ${NUMEROS[campos.length] ?? campos.length} datos`;
+  }
 
   const [unico] = campos;
-  if (unico!.def?.clase === 'estado' && /^(estatus|status)$/.test(unico!.campo)) {
-    const verbo = VERBOS_DE_ESTADO[tipo]?.[claveDeValor(unico!.crudoDespues ?? null)];
-    if (verbo) return `${lo} ${verbo}`;
-  }
+  const verbo = verboDeEstado(tipo, unico!);
+  if (verbo) return `${lo} ${verbo}`;
   const def = unico!.def;
   if (!def) return 'cambió un dato';
   return `cambió ${def.frase ?? `${def.articulo} ${def.etiqueta.toLowerCase()}`}`;

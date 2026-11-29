@@ -225,7 +225,30 @@ struct ProyectoDetalleView: View {
         }
     }
 
+    @ViewBuilder
     private func resumen(_ p: ProyectoDetalle) -> some View {
+        resumenTarjeta(p)
+        historialDelProyecto(p)
+    }
+
+    /// «Quién cambió qué» del proyecto: lo que cambió con su antes y su después, las notas y lo que
+    /// Nexara hace sola. Quien abre el proyecto (consola) también puede abrir su historial.
+    private func historialDelProyecto(_ p: ProyectoDetalle) -> some View {
+        NavigationLink {
+            ExpedienteHistorialView(
+                tipo: "OperationalProject",
+                registroId: proyectoId,
+                encabezado: p.title,
+                etiquetaRegistro: "este proyecto"
+            )
+            .nxBrandNavBar(title: "Historial")
+        } label: {
+            HistorialEnlaceTarjeta()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func resumenTarjeta(_ p: ProyectoDetalle) -> some View {
         MoreTarjeta {
             Dato(etiqueta: "Estado", valor: ProyectoDetalleRules.etiquetaEstado(p.status))
             if let avance = p.resumen?.avance?.porcentaje {

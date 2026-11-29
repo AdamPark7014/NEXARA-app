@@ -11,9 +11,11 @@ import {
   Req,
   Res,
   UploadedFile,
+  UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { FiltroEdicionSimultanea } from '../common/edicion-simultanea/filtro-edicion-simultanea.js';
 import { CotizacionVisibleInterceptor } from '../common/visibilidad/cotizacion-visible.interceptor.js';
 import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { Request, Response } from 'express';
@@ -229,7 +231,9 @@ export class CotizacionesController {
     return this.cotizacionesService.findOne(id, companyId);
   }
 
+  /** Acepta `versionEsperada` (edición simultánea): el 409 lo contesta `FiltroEdicionSimultanea` con su cuerpo completo. */
   @UseGuards(RbacGuard)
+  @UseFilters(FiltroEdicionSimultanea)
   @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
   @Put(':id')
   update(

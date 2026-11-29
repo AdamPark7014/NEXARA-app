@@ -7,6 +7,10 @@ import SwiftUI
 ///  · Un fallo al actualizar no borra lo que ya se veía (salvo un «sin permiso»: eso ya no se debe ver).
 ///  · Mandar una nota no se repite con un doble toque, y si falla el texto se queda en el campo.
 ///  · Una nota escrita sin señal queda a la vista como «Guardado en el teléfono…» hasta que sale.
+///  · La misma nota reintentada, o reenviada desde la cola, lleva la misma `Idempotency-Key`: no se duplica.
+///  · Una nota guardada que el teléfono deja de intentar (el servidor la rechazó) no se pierde en silencio:
+///    vuelve al campo y se avisa.
+///  · Solo se enseñan las notas de la cola que escribió quien tiene la sesión.
 @MainActor
 final class HistorialStore: ObservableObject {
     let tipo: String
@@ -23,10 +27,23 @@ final class HistorialStore: ObservableObject {
     /// Aviso pasajero al pie («Nota agregada.»).
     @Published var aviso: String?
 
+    /// La `Idempotency-Key` de la nota que se está mandando (ver `ClaveDeEnvio`).
+    private var claveDeEnvio = ClaveDeEnvio()
+
     init(tipo: String, registroId: Int) {
         self.tipo = tipo
         self.registroId = registroId
-        self.enCola = HistorialReglas.notasEnCola(OfflineMutationQueue.shared.load(), tipo: tipo, registroId: registroId)
+        self.enCola = Self.notasEnLaCola(tipo: tipo, registroId: registroId)
+    }
+
+    /// Las notas de la cola que son de este registro y de quien tiene la sesión.
+    private static func notasEnLaCola(tipo: String, registroId: Int) -> [NotaEnCola] {
+        HistorialReglas.notasEnCola(
+            OfflineMutationQueue.shared.load(),
+            tipo: tipo,
+            registroId: registroId,
+            dueno: DuenoDeCola.clave(SessionStore.shared.currentUser)
+        )
     }
 
     // MARK: Lo que se muestra
@@ -70,11 +87,28 @@ final class HistorialStore: ObservableObject {
 
     // MARK: Cargar
 
-    /// Pide el historial. Si ya hay una carga en curso no empieza otra.
+    /// Alguien pidió el historial mientras otra carga venía en camino.
+    private var recargarAlTerminar = false
+
+    /// Pide el historial. Si ya hay una carga en curso no empieza otra en paralelo, pero tampoco se pierde
+    /// el pedido: la carga que venía en camino pudo salir antes del cambio que lo motivó (la nota que
+    /// acaba de salir de la cola, por ejemplo), así que al terminar se vuelve a pedir una vez.
     func cargar() async {
-        guard !cargando else { return }
+        if cargando {
+            recargarAlTerminar = true
+            return
+        }
         cargando = true
         defer { cargando = false }
+        repeat {
+            recargarAlTerminar = false
+            await traer()
+            if Task.isCancelled { return }
+        } while recargarAlTerminar
+    }
+
+    /// Una sola vuelta al servidor.
+    private func traer() async {
         do {
             let nuevo = try await ExpedienteRepository.shared.historial(tipo: tipo, registroId: registroId)
             if Task.isCancelled { return }
@@ -103,13 +137,25 @@ final class HistorialStore: ObservableObject {
         enviando = true
         errorDeNota = nil
         defer { enviando = false }
+        // El mismo texto reintentado lleva la misma clave: si el envío anterior sí llegó y solo se perdió
+        // la respuesta, el servidor contesta esa nota en vez de crear otra.
+        let clave = claveDeEnvio.clave(para: nota)
         do {
-            let resultado = try await ExpedienteRepository.shared.agregarNota(tipo: tipo, registroId: registroId, nota: nota)
+            let resultado = try await ExpedienteRepository.shared.agregarNota(
+                tipo: tipo,
+                registroId: registroId,
+                nota: nota,
+                clave: clave
+            )
+            // Llegó, o quedó en la cola con su clave: la siguiente nota (aunque sea igual) es otra.
+            claveDeEnvio.olvidar()
             // Con «Cambios» la nota nueva quedaría escondida: se vuelve a «Todo» para que se vea.
             if filtro == .cambios { filtro = .todo }
             switch resultado {
             case .creada(let entrada):
                 insertar(entrada)
+                // Una carga que salió antes de esta nota la taparía al llegar: se repite al terminar.
+                if cargando { recargarAlTerminar = true }
                 texto = ""
                 aviso = "Nota agregada."
             case .enCola:
@@ -143,7 +189,21 @@ final class HistorialStore: ObservableObject {
     // MARK: Cola sin conexión
 
     private func actualizarCola() {
-        enCola = HistorialReglas.notasEnCola(OfflineMutationQueue.shared.load(), tipo: tipo, registroId: registroId)
+        let nuevas = Self.notasEnLaCola(tipo: tipo, registroId: registroId)
+        // La cola avisa por cualquier cambio de la app (también de otras pantallas): sin cambio aquí, no se redibuja.
+        if nuevas != enCola { enCola = nuevas }
+    }
+
+    /// El teléfono dejó de intentar mandar una nota guardada: el servidor la rechazó o se acabaron los
+    /// intentos. Si era de esta pantalla, no desaparece en silencio: su texto vuelve al campo (ver
+    /// `HistorialReglas.alDescartarse`) y se avisa. Si es de otra pantalla, aquí no se hace nada.
+    func notaDescartada(id: String) {
+        guard let nota = enCola.first(where: { $0.id == id }) else { return }
+        let descarte = HistorialReglas.alDescartarse(nota: nota.texto, campo: texto)
+        texto = descarte.campo
+        aviso = descarte.aviso
+        // Nunca llegó al servidor: no hay nada que volver a pedir. La fila «Por enviar» se va ya.
+        enCola = enCola.filter { $0.id != id }
     }
 
     /// La cola del teléfono cambió. Si salió una nota (o se descartó), se vuelve a pedir el historial

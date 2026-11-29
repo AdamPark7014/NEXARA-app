@@ -24,6 +24,7 @@ import {
   type Semaforo,
 } from "@/components/base";
 import { listarCotizaciones, type CotizacionRow } from "@/lib/cotizaciones-api";
+import { elegirVersion, type ConflictoEdicion } from "@/lib/edicion-simultanea";
 import {
   SALUD_TONO,
   formatoFecha,
@@ -35,6 +36,7 @@ import { aInputFecha, diaDe, diasEntre } from "@/lib/proyecto-plan";
 import { leerImporte } from "@/lib/proyecto-alta";
 import { SERVICE_PROJECT_TYPE_OPTIONS, getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { guardarCabecera } from "./acciones";
+import AvisoEdicionSimultanea from "./AvisoEdicionSimultanea";
 import { PersonaSelect } from "./personas";
 import { toneDe } from "./tono";
 import type { SeccionProps } from "./tipos";
@@ -119,6 +121,13 @@ function cambiosDe(p: ProyectoDetalle, f: FormCabecera): { cambios: ActualizarPr
   return { cambios, errores };
 }
 
+/** ¿Los campos que muestra el formulario valen lo mismo en los dos proyectos? */
+function mismosCamposDelFormulario(a: ProyectoDetalle, b: ProyectoDetalle): boolean {
+  const fa = formDe(a);
+  const fb = formDe(b);
+  return (Object.keys(fa) as (keyof FormCabecera)[]).every((campo) => fa[campo] === fb[campo]);
+}
+
 /** El tono del semáforo del proyecto en el foquito de la cifra. */
 function semaforoDe(tono: ReturnType<typeof toneDe>): Semaforo {
   if (tono === "success") return "verde";
@@ -134,14 +143,26 @@ function diferencia(plan?: string | null, real?: string | null, verbo = "llegó"
   return d > 0 ? `${verbo} ${d} día${d === 1 ? "" : "s"} tarde` : `${verbo} ${-d} día${d === -1 ? "" : "s"} antes`;
 }
 
-export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, personas, mutar, irA }: SeccionProps) {
+export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, personas, mutar, recargar, irA }: SeccionProps) {
   const [editando, setEditando] = useState(false);
   const [f, setF] = useState<FormCabecera>(() => formDe(p));
   const [errores, setErrores] = useState<string[]>([]);
+  // Otra persona guardó el proyecto mientras se editaba: lo escrito se queda y se avisa (edición simultánea).
+  const [conflicto, setConflicto] = useState<ConflictoEdicion | null>(null);
+  // El proyecto tal como estaba al abrir «Editar datos». Lo escrito se compara contra él (así solo viaja lo que
+  // la persona cambió, y lo que otra persona cambió entre tanto no se revierte) y su `updatedAt` es la versión que se manda.
+  const [base, setBase] = useState<ProyectoDetalle>(p);
   const [cotizaciones, setCotizaciones] = useState<CotizacionRow[] | null>(null);
 
   useEffect(() => {
-    if (!editando) setF(formDe(p));
+    if (!editando) {
+      setF(formDe(p));
+      return;
+    }
+    // Un proyecto nuevo mientras se edita (por ejemplo, la persona cambió el estado desde la cabecera). Si no tocó
+    // ningún campo del formulario, la base avanza a él: no hay cambio ajeno que avisar ni choque con lo propio. Si
+    // tocó alguno, la base se queda: el guardado irá con la versión vieja y la API avisará.
+    setBase((previa) => (previa === p || mismosCamposDelFormulario(previa, p) ? p : previa));
   }, [p, editando]);
 
   useEffect(() => {
@@ -170,17 +191,44 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
   const cambiar = <K extends keyof FormCabecera>(campo: K, valor: FormCabecera[K]) =>
     setF((prev) => ({ ...prev, [campo]: valor }));
 
-  async function guardar(e: FormEvent) {
-    e.preventDefault();
-    const { cambios, errores: encontrados } = cambiosDe(p, f);
+  function abrirEdicion() {
+    setBase(p);
+    setEditando(true);
+  }
+
+  /** `versionForzada` es solo de «Guardar de todos modos»: la versión nueva en lugar de la que se fijó al abrir. */
+  async function enviar(versionForzada?: string | null) {
+    const { cambios, errores: encontrados } = cambiosDe(base, f);
     setErrores(encontrados);
     if (encontrados.length) return;
     if (!Object.keys(cambios).length) {
+      setConflicto(null);
       setEditando(false);
       return;
     }
-    const ok = await mutar(() => guardarCabecera(token, p, cambios), "Datos del proyecto guardados.");
+    setConflicto(null);
+    // La versión es la de `base`, no la del `p` de ahora: `p` pudo cambiar (y traer lo de otra persona) mientras se editaba.
+    const version = elegirVersion(base.updatedAt, versionForzada);
+    const ok = await mutar((enviada) => guardarCabecera(token, p, cambios, enviada), "Datos del proyecto guardados.", {
+      versionForzada: version,
+      alConflicto: setConflicto,
+    });
     if (ok) setEditando(false);
+  }
+
+  function guardar(e: FormEvent) {
+    e.preventDefault();
+    return enviar();
+  }
+
+  /** «Ver lo nuevo», ya confirmado: se lee el proyecto otra vez y se suelta lo escrito. Si no se pudo leer, se queda todo. */
+  async function verLoNuevo() {
+    const nuevo = await recargar?.();
+    if (!nuevo) return;
+    setF(formDe(nuevo));
+    setErrores([]);
+    setConflicto(null);
+    setEditando(false);
   }
 
   const inicioTexto = p.actualStartDate
@@ -320,7 +368,7 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
         <RecordSection
           title="Datos del proyecto"
           end={
-            <Button size="sm" onClick={() => setEditando(true)} disabled={ocupado} iconStart={<EditOutlinedIcon />}>
+            <Button size="sm" onClick={abrirEdicion} disabled={ocupado} iconStart={<EditOutlinedIcon />}>
               Editar datos
             </Button>
           }
@@ -482,11 +530,20 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
               </ul>
             </Alert>
           ) : null}
+          {conflicto ? (
+            <AvisoEdicionSimultanea
+              conflicto={conflicto}
+              ocupado={ocupado}
+              alVerLoNuevo={verLoNuevo}
+              alGuardarDeTodosModos={(versionNueva) => enviar(versionNueva)}
+            />
+          ) : null}
           <div className={styles.botonera}>
             <Button
               variant="tertiary"
               onClick={() => {
                 setErrores([]);
+                setConflicto(null);
                 setEditando(false);
               }}
               disabled={ocupado}

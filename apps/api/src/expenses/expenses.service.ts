@@ -1,6 +1,9 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { registrarSinFallar } from '../common/expediente/registrar-sin-fallar.js';
+import { aprobadoPorElFlujoSolo, NOTA_APROBADO_POR_EL_FLUJO } from '../common/expediente/aprobacion-automatica.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CreateExpenseDto } from './dto/create-expense.dto.js';
 import { UpdateExpenseDto } from './dto/update-expense.dto.js';
@@ -38,6 +41,9 @@ const STATUS = {
   RECHAZADO: 'Rechazado',
 } as const;
 
+/** Lo que recibe quien llegó segundo cuando dos peticiones tocan el mismo gasto a la vez. */
+const GASTO_YA_ACTUALIZADO = 'Este gasto ya fue actualizado por otra solicitud';
+
 @Injectable()
 export class ExpensesService {
   constructor(
@@ -45,7 +51,34 @@ export class ExpensesService {
     private readonly domainEvents: DomainEventBusService,
     private readonly accounting: AccountingService,
     private readonly audit: AuditService,
+    /** Historial de cambios del gasto (global). Sin él, el gasto se edita igual y no se anota nada. */
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
+
+  /**
+   * Historial: estado del pago, monto, categoría y persona, con su antes y su después. No espera ni falla. Se llama con
+   * el gasto como estaba y como quedó, ya leídos por quien edita; si falta alguno de los dos no hay nada que anotar.
+   */
+  private anotarCambio(
+    id: number,
+    antes: unknown,
+    despues: unknown,
+    actorId?: number | null,
+    companyId?: number | null,
+    /** `porElFlujo`: lo aprobó el flujo de aprobación solo. Va sin autor (quien llega como «actor» es quien lo pidió). */
+    opciones?: { porElFlujo?: boolean },
+  ) {
+    if (!antes || !despues) return;
+    registrarSinFallar(this.expediente, {
+      tipo: 'Expense',
+      registroId: id,
+      companyId: (despues as { companyId?: number | null }).companyId ?? companyId ?? null,
+      autorId: opciones?.porElFlujo ? null : (actorId ?? null),
+      ...(opciones?.porElFlujo ? { origen: 'sistema' as const, nota: NOTA_APROBADO_POR_EL_FLUJO } : {}),
+      antes: antes as Record<string, unknown>,
+      despues: despues as Record<string, unknown>,
+    });
+  }
 
   private normalizeStatus(value?: string | null): string {
     const raw = String(value || STATUS.PENDIENTE).trim().toLowerCase();
@@ -233,6 +266,7 @@ export class ExpensesService {
       ticketEvidenciaUrl: string;
     }>,
     companyId?: number | null,
+    actorId?: number | null,
   ) {
     const tenantId = requireCompanyId(companyId);
     const existing = await this.prisma.expense.findFirst({
@@ -264,11 +298,13 @@ export class ExpensesService {
     }
     if (dto.ticketEvidenciaUrl !== undefined) data.ticketEvidenciaUrl = dto.ticketEvidenciaUrl;
 
-    return this.prisma.expense.update({
+    const actualizado = await this.prisma.expense.update({
       where: { id },
       data,
       include: { usuario: true, actividad: true, createdBy: true },
     });
+    this.anotarCambio(id, existing, actualizado, actorId, tenantId);
+    return actualizado;
   }
 
   async approveOrReject(
@@ -277,6 +313,8 @@ export class ExpensesService {
     note?: string,
     actorId?: number,
     companyId?: number | null,
+    /** `porElFlujo`: lo aprueba el flujo de aprobación solo; en el historial queda sin autor. */
+    opciones?: { porElFlujo?: boolean },
   ) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
@@ -286,31 +324,40 @@ export class ExpensesService {
       throw new BadRequestException('Solo se pueden autorizar gastos pendientes');
     }
 
+    // Reclama el cambio condicionado al estado ya leído: si otra petición se adelantó (dos toques rápidos en
+    // «Autorizar»), esta afecta 0 filas y no deja un segundo cambio idéntico en el historial. Igual que en viáticos.
+    const claimWhere = { id, estatusPago: existing.estatusPago, ...companyWhere(companyId ?? null) };
+    const include = { usuario: true, actividad: true, createdBy: true } as const;
+
     if (action === 'reject') {
-      const updated = await this.prisma.expense.update({
-        where: { id },
+      const claim = await this.prisma.expense.updateMany({
+        where: claimWhere,
         data: {
           estatusPago: STATUS.RECHAZADO,
           razonGasto: note?.trim()
             ? `${existing.concepto || existing.razonGasto || ''} · Rechazo: ${note.trim()}`.slice(0, 500)
             : existing.razonGasto,
         },
-        include: { usuario: true, actividad: true, createdBy: true },
       });
+      if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+      const updated = await this.prisma.expense.findFirst({ where: { id, ...companyWhere(companyId ?? null) }, include });
+      this.anotarCambio(id, existing, updated, actorId, companyId);
       await this.audit
         .log({ entityType: 'Expense', entityId: id, action: 'REJECT', changes: { note } }, actorId)
         .catch(() => undefined);
       return updated;
     }
 
-    const updated = await this.prisma.expense.update({
-      where: { id },
+    const claim = await this.prisma.expense.updateMany({
+      where: claimWhere,
       data: {
         estatusPago: STATUS.APROBADO,
         contabilidadRef: existing.contabilidadRef || `GAS-${id}-${workDateKey(new Date())}`,
       },
-      include: { usuario: true, actividad: true, createdBy: true },
     });
+    if (claim.count === 0) throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+    const updated = await this.prisma.expense.findFirst({ where: { id, ...companyWhere(companyId ?? null) }, include });
+    this.anotarCambio(id, existing, updated, actorId, companyId, opciones);
     await this.audit
       .log({ entityType: 'Expense', entityId: id, action: 'APPROVE' }, actorId)
       .catch(() => undefined);
@@ -344,15 +391,26 @@ export class ExpensesService {
       contabilidadRef = entry.entryNumber;
     }
 
-    const updated = await this.prisma.expense.update({
-      where: { id },
+    // Reclama el pago condicionado al estado ya leído: si otra petición (un doble toque) se adelantó, esta afecta
+    // 0 filas y no deja un segundo «lo pagó» idéntico en el historial.
+    const claim = await this.prisma.expense.updateMany({
+      where: { id, estatusPago: existing.estatusPago, ...companyWhere(companyId ?? null) },
       data: {
         estatusPago: STATUS.PAGADO,
         journalEntryId: journalEntryId ?? undefined,
         contabilidadRef: contabilidadRef || `GAS-${id}-${workDateKey(new Date())}`,
       },
+    });
+    const updated = await this.prisma.expense.findFirst({
+      where: { id, ...companyWhere(companyId ?? null) },
       include: { usuario: true, actividad: true, createdBy: true, journalEntry: true },
     });
+    if (claim.count === 0) {
+      // Pagar dos veces es lo mismo que pagar una: el que llegó segundo recibe el gasto ya pagado, sin repetir nada.
+      if (updated?.estatusPago === STATUS.PAGADO) return updated;
+      throw new BadRequestException(GASTO_YA_ACTUALIZADO);
+    }
+    this.anotarCambio(id, existing, updated, actorId, companyId);
     await this.audit
       .log(
         {
@@ -415,16 +473,19 @@ export class ExpensesService {
     return row;
   }
 
-  async update(id: number, updateExpenseDto: UpdateExpenseDto, companyId?: number | null) {
+  /** `actorId`: quién hizo el cambio (queda en el historial del gasto). Sin él, el cambio se anota sin autor. */
+  async update(id: number, updateExpenseDto: UpdateExpenseDto, companyId?: number | null, actorId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const existing = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
     });
     assertCompanyAccess(existing, tenantId, 'Gasto');
-    return this.prisma.expense.update({
+    const actualizado = await this.prisma.expense.update({
       where: { id },
       data: updateExpenseDto,
     });
+    this.anotarCambio(id, existing, actualizado, actorId, tenantId);
+    return actualizado;
   }
 
   async remove(id: number, actorId?: number, companyId?: number | null) {
@@ -541,7 +602,9 @@ export class ExpensesService {
     });
     if (!existing || existing.estatusPago !== STATUS.PENDIENTE) return;
     try {
-      await this.approveOrReject(id, 'approve', undefined, actorId, companyId);
+      // Si el flujo aprobó solo (paso con condición automática), `actorId` es quien pidió el gasto, no quien lo aprobó.
+      const porElFlujo = await aprobadoPorElFlujoSolo(this.prisma, { entityType: 'EXPENSE', entityId: id, companyId });
+      await this.approveOrReject(id, 'approve', undefined, actorId, companyId, { porElFlujo });
     } catch {
       // concurrent update — ignorar
     }

@@ -1,7 +1,10 @@
 package mx.nexara.mobile.nativeapp.data.api
 
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Headers
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -35,13 +38,30 @@ interface ExpedienteApi {
         @Query("limite") limite: Int,
     ): ExpedienteHistorialDto
 
-    /** 201 con la entrada creada (clase `comentario`). */
+    /**
+     * 201 con la entrada creada (clase `comentario`).
+     *
+     * Devuelve [Response] y no la entrada a secas porque, sin señal, la cola sin conexión de la
+     * app contesta un 202 con `{"queued":true}` y la cabecera `X-Nexara-Offline: queued`: la nota
+     * quedó guardada en el teléfono, todavía no en el servidor. Quien llama distingue las dos
+     * respuestas por la cabecera.
+     *
+     * `X-Nexara-Cola: solo-sin-senal` (la quita la capa de la cola, no llega al servidor): la nota
+     * solo se guarda en el teléfono si la app no tiene conexión o si la petición no pudo salir.
+     * Un corte a media petición NO se guarda: el servidor pudo haberla recibido, y reenviarla
+     * después la duplicaría. Ese corte sube como error y la pantalla revisa el historial antes de repetir.
+     *
+     * [clave] va como `Idempotency-Key` y viaja con la nota si queda en la cola. Hoy el servidor
+     * no la atiende (su interceptor de idempotencia no guarda nada): no se confía en ella para no duplicar.
+     */
+    @Headers("X-Nexara-Cola: solo-sin-senal")
     @POST("expediente/{tipo}/{id}/notas")
     suspend fun agregarNota(
         @Path("tipo") tipo: String,
         @Path("id") registroId: Long,
+        @Header("Idempotency-Key") clave: String,
         @Body body: NotaExpedienteRequest,
-    ): ExpedienteEntradaDto
+    ): Response<ExpedienteEntradaDto>
 }
 
 /** Cuerpo de una nota: de 1 a 500 caracteres ya recortados. */

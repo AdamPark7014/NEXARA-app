@@ -3,14 +3,20 @@
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Alert, Button, ButtonLink, SkeletonRows } from "@/components/base";
+import { Alert, Button, ButtonLink, Historial, SkeletonRows } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { obtenerCotizacion, type CotizacionDetalle } from "@/lib/cotizaciones-api";
 import { formatApiError } from "@/lib/erp-api";
 import EditorCotizacion from "../_editor/EditorCotizacion";
 import styles from "../cotizaciones-core.module.css";
+import { EVENTO_COTIZACION_GUARDADA, ESPERA_REFRESCO_HISTORIAL_MS, type DetalleCotizacionGuardada } from "./eventos";
+import zona from "./historial.module.css";
 
-/** Una cotización de Core: se abre directo en el editor que refleja la propuesta técnica. */
+/**
+ * Una cotización de Core: se abre directo en el editor que refleja la propuesta técnica.
+ * Debajo del editor va su historial (quién cambió qué y cuándo), para que no estorbe a lo que se edita.
+ * El historial se vuelve a pedir cuando el editor avisa que guardó (ver `./eventos`).
+ */
 export default function CotizacionDetallePage() {
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
@@ -36,7 +42,39 @@ export default function CotizacionDetallePage() {
     void cargar();
   }, [cargar]);
 
-  if (detalle) return <EditorCotizacion key={detalle.id} inicial={detalle} />;
+  // Cada guardado del editor deja una línea en el historial: al avisar, se vuelve a pedir (con `key` se monta de
+  // nuevo). Se espera a que pasen unos segundos sin otro aviso para no parpadear con cada pausa del autoguardado.
+  const idAbierto = detalle?.id ?? null;
+  const [versionHistorial, setVersionHistorial] = useState(0);
+  useEffect(() => {
+    if (idAbierto === null) return;
+    let espera: ReturnType<typeof setTimeout> | null = null;
+    const alGuardar = (ev: Event) => {
+      const deCual = (ev as CustomEvent<DetalleCotizacionGuardada | null | undefined>).detail?.id;
+      if (typeof deCual === "number" && deCual !== idAbierto) return;
+      if (espera) clearTimeout(espera);
+      espera = setTimeout(() => {
+        espera = null;
+        setVersionHistorial((n) => n + 1);
+      }, ESPERA_REFRESCO_HISTORIAL_MS);
+    };
+    window.addEventListener(EVENTO_COTIZACION_GUARDADA, alGuardar);
+    return () => {
+      window.removeEventListener(EVENTO_COTIZACION_GUARDADA, alGuardar);
+      if (espera) clearTimeout(espera);
+    };
+  }, [idAbierto]);
+
+  if (detalle) {
+    return (
+      <>
+        <EditorCotizacion key={detalle.id} inicial={detalle} />
+        <div className={`${styles.carga} ${zona.zona}`}>
+          <Historial key={versionHistorial} tipo="Cotizacion" registroId={detalle.id} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <div className={styles.carga}>

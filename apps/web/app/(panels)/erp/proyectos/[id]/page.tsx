@@ -35,6 +35,7 @@ import {
 } from "@/components/base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { formatApiError } from "@/lib/erp-api";
+import { leerConflicto } from "@/lib/edicion-simultanea";
 import {
   ESTADO_PROYECTO_LABEL,
   ESTADO_TONO,
@@ -217,14 +218,18 @@ export default function ProyectoDetallePage() {
     if (esPestana(tab)) setPestana(tab);
   }, []);
 
-  const cargar = useCallback(async () => {
-    if (!token || !Number.isInteger(id) || id <= 0) return;
+  /** Lee el proyecto. Devuelve el detalle nuevo, o `null` si no se pudo (entonces se queda el que ya se veía). */
+  const cargar = useCallback(async (): Promise<ProyectoDetalle | null> => {
+    if (!token || !Number.isInteger(id) || id <= 0) return null;
     setCargando(true);
     setErrorCarga(null);
     try {
-      setProyecto(await obtenerProyecto(token, id));
+      const detalle = await obtenerProyecto(token, id);
+      setProyecto(detalle);
+      return detalle;
     } catch (e) {
       setErrorCarga(formatApiError(e, "No se pudo cargar el proyecto"));
+      return null;
     } finally {
       setCargando(false);
     }
@@ -256,17 +261,20 @@ export default function ProyectoDetallePage() {
   );
   const { personas } = usePersonasAsignables(token, yo, extras);
 
-  const mutar = useCallback<SeccionProps["mutar"]>(async (accion, exito) => {
+  const mutar = useCallback<SeccionProps["mutar"]>(async (accion, exito, opciones) => {
     setOcupado(true);
     setError(null);
     setAviso(null);
     try {
-      const detalle = await accion();
+      const detalle = await accion(opciones?.versionForzada);
       setProyecto(detalle);
       if (exito) setAviso(exito);
       return true;
     } catch (e) {
-      setError(formatApiError(e, "No se pudo guardar el cambio"));
+      // Solo quien pidió enterarse (`alConflicto`) recibe el 409 de edición simultánea; los demás, como siempre.
+      const conflicto = opciones?.alConflicto ? leerConflicto(e) : null;
+      if (conflicto) opciones?.alConflicto?.(conflicto);
+      else setError(formatApiError(e, "No se pudo guardar el cambio"));
       return false;
     } finally {
       setOcupado(false);
@@ -365,7 +373,7 @@ export default function ProyectoDetallePage() {
     return peso(a) - peso(b);
   });
   const seccion: SeccionProps | null = token
-    ? { proyecto: p, token, hoy, ocupado, personas, mutar, confirmar: setConfirmacion, irA: elegirPestana }
+    ? { proyecto: p, token, hoy, ocupado, personas, mutar, recargar: cargar, confirmar: setConfirmacion, irA: elegirPestana }
     : null;
 
   function pedirCambio(accion: AccionDeEstado) {

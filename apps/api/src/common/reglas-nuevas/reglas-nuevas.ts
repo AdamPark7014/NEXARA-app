@@ -36,6 +36,11 @@ export const REGLAS = {
     dias: 7,
     descripcion: 'El segundo toque de entrada o salida devuelve la checada ya guardada, sin recalcular minutos.',
   },
+  edicion_simultanea: {
+    defecto: 'aprendizaje',
+    dias: 7,
+    descripcion: 'Si alguien más cambió el registro mientras lo editabas, se avisa en vez de pisar su cambio.',
+  },
   recordatorio_cierre: {
     defecto: 'aprendizaje',
     dias: 5,

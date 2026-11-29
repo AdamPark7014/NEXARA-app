@@ -122,6 +122,65 @@ class CapturasHistorialTest {
     @Test
     fun sinPoderComentar() = capturar("historial-solo-lectura.png") { cargada.copy(puedeComentar = false) }
 
+    // ── Sin señal: la nota queda en el teléfono ─────────────────────────────
+
+    private val guardada = NotaPendiente(
+        id = "m1",
+        texto = "Faltan 6 de las 14 cámaras, llegan el lunes.",
+        creadaMs = Instant.parse("2026-11-28T16:07:00Z").toEpochMilli(),
+    )
+
+    private val conCola = cargada.copy(yoId = 8L, yoNombre = "Marco Antonio Rosales")
+
+    @Test
+    fun sinSenalConNotaPorEnviar() = capturar("historial-por-enviar.png") {
+        conCola.copy(enLinea = false, pendientes = listOf(guardada))
+    }
+
+    @Test
+    fun sinSenalConNotaPorEnviarOscuro() = capturar("historial-por-enviar-oscuro.png", oscuro = true) {
+        conCola.copy(enLinea = false, pendientes = listOf(guardada))
+    }
+
+    @Test
+    fun conSenalPeroSinEnviar() = capturar("historial-por-enviar-con-senal.png") {
+        conCola.copy(
+            pendientes = listOf(guardada.copy(intentos = 2, ultimoError = "HTTP 503")),
+        )
+    }
+
+    @Test
+    fun confirmandoQueLlego() = capturar("historial-confirmando.png") {
+        conCola.copy(porConfirmar = listOf(guardada))
+    }
+
+    @Test
+    fun notaQueNoLlego() = capturar("historial-nota-perdida.png") {
+        conCola.copy(perdidas = listOf(guardada))
+    }
+
+    @Test
+    fun notaQueNoLlegoOscuro() = capturar("historial-nota-perdida-oscuro.png", oscuro = true) {
+        conCola.copy(perdidas = listOf(guardada))
+    }
+
+    @Test
+    fun alAbrirSinSenalSoloSeVenLasNotasGuardadas() = capturar("historial-sin-senal-con-notas.png") {
+        HistorialUi(
+            cargando = false,
+            fallo = FalloHistorial(TipoFallo.SIN_CONEXION),
+            yoId = 8L,
+            yoNombre = "Marco Antonio Rosales",
+            enLinea = false,
+            pendientes = listOf(guardada),
+        )
+    }
+
+    @Test
+    fun escribiendoSinSenal() = capturar("historial-escribiendo-sin-senal.png") {
+        conCola.copy(enLinea = false, nota = "Llegan el lunes con el pedido.")
+    }
+
     @Test
     fun textosLargos() = capturar("historial-largos.png") {
         val largo = "Instalación de las catorce cámaras del perímetro de la nave dos y tendido de trescientos ochenta metros de cable"

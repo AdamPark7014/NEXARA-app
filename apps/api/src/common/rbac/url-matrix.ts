@@ -564,6 +564,8 @@ export const URL_MATRIX: Record<RoleKey, UrlRule[]> = {
     { path: '/erp/approvals/**', scope: 'approve' },
     { path: '/api/workflow/**', methods: ['POST'], scope: 'approve' },
     { path: '/api/executive/**', scope: 'read' },
+    // Escalación de aprobaciones: solo la plataforma (el controlador exige además ser super administrador).
+    { path: '/api/escalacion/resumen', methods: ['GET'], scope: 'read' },
     // Wildcards amplios al final
     { path: '/erp/**', scope: 'read' },
     { path: '/crm/**', scope: 'read' },

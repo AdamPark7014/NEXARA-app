@@ -20,6 +20,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { VersionEsperada } from '../../common/edicion-simultanea/version-esperada.js';
 
 export class LigarActividadesProyectoDto {
   @IsArray()
@@ -349,6 +350,13 @@ export class CrearProyectoProfesionalDto {
 
 /** Edición de la cabecera. Las colecciones tienen sus propios endpoints. */
 export class ActualizarProyectoProfesionalDto {
+  /**
+   * El `updatedAt` del proyecto tal como lo cargó quien edita (texto ISO). Opcional: sin él no se comprueba
+   * nada. Nunca se guarda (ver `common/edicion-simultanea`).
+   */
+  @VersionEsperada()
+  versionEsperada?: string | null;
+
   @IsOptional()
   @IsString()
   @MinLength(3)

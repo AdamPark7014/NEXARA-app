@@ -347,6 +347,7 @@ export class ViaticosController {
     @CurrentCompanyId() companyId: number | null,
     @Body() body: UpdateViaticoDto,
     @UploadedFile() file?: any,
+    @CurrentUser() user?: { id?: number | null },
   ) {
     const data: Record<string, unknown> = {};
     if (file) data.ticketEvidenciaUrl = `/uploads/viatics/${file.filename}`;
@@ -369,6 +370,6 @@ export class ViaticosController {
       data.vehicleId = body.vehicleId ? Number(body.vehicleId) : null;
     }
     if (body.partes !== undefined) data.partes = body.partes;
-    return this.viaticosService.update(+id, data, companyId);
+    return this.viaticosService.update(+id, data, companyId, user?.id ?? null);
   }
 }

@@ -11,6 +11,7 @@ import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import FolderOffOutlinedIcon from "@mui/icons-material/FolderOffOutlined";
+import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import ApartmentOutlinedIcon from "@mui/icons-material/ApartmentOutlined";
@@ -26,6 +27,7 @@ import {
   EmptyState,
   Field,
   FieldGrid,
+  Historial,
   Input,
   LinkButton,
   Progress,
@@ -39,6 +41,7 @@ import {
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { CLIENT_SECTOR_ICONS } from "@/components/erp/ClientSectorIcon";
 import { formatApiError } from "@/lib/erp-api";
+import { ErrorExpediente, obtenerHistorial } from "@/lib/expediente-api";
 import {
   ALL_CLIENT_SECTORS,
   canAccessClientPadron,
@@ -88,7 +91,13 @@ const VACIO = {
 };
 
 type Edicion = typeof VACIO;
-type Pestana = "proyectos" | "datos";
+type Pestana = "proyectos" | "datos" | "historial";
+
+/**
+ * Lo que contesta la API cuando NO deja ver el historial de este cliente (sin permiso, no es visible o ese tipo no
+ * lo tiene). Cualquier otro fallo (sin red, servidor caído) no dice nada del permiso.
+ */
+const MOTIVOS_SIN_HISTORIAL: ReadonlyArray<ErrorExpediente["motivo"]> = ["sin-permiso", "no-existe", "sin-historial"];
 
 const RFC_MX = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -177,6 +186,30 @@ export default function ClienteDetallePage() {
   const [intentoGuardar, setIntentoGuardar] = useState(false);
   const [edit, setEdit] = useState<Edicion>(VACIO);
   const [pestana, setPestana] = useState<Pestana>("proyectos");
+  /** ¿La API le deja ver el historial a quien abre la ficha? `null` mientras se le pregunta. */
+  const [historialPermitido, setHistorialPermitido] = useState<boolean | null>(null);
+  // El historial es del cliente de operación (`ServiceClient`), no del padrón: su id es otro. Sin ese enlace no hay de qué mostrar.
+  const idClienteDeOperacion =
+    typeof client?.serviceClientId === "number" && client.serviceClientId > 0 ? client.serviceClientId : null;
+
+  // El historial lo abre quien puede abrir al cliente de OPERACIÓN, y eso no es lo mismo que abrir la ficha del padrón
+  // (hay roles que entran a esta ficha y no a aquel cliente). Lo decide la API, no una copia de su regla aquí: se le
+  // pregunta con una sola entrada y la pestaña solo sale si contesta que sí. Si no contesta (sin red), sale: dentro
+  // de la pestaña se ve el aviso y se puede reintentar.
+  useEffect(() => {
+    setHistorialPermitido(null);
+    if (!token || !idClienteDeOperacion) return;
+    const control = new AbortController();
+    obtenerHistorial(token, "ServiceClient", idClienteDeOperacion, { limite: 1, signal: control.signal })
+      .then(() => {
+        if (!control.signal.aborted) setHistorialPermitido(true);
+      })
+      .catch((e: unknown) => {
+        if (control.signal.aborted) return;
+        setHistorialPermitido(!(e instanceof ErrorExpediente && MOTIVOS_SIN_HISTORIAL.includes(e.motivo)));
+      });
+    return () => control.abort();
+  }, [token, idClienteDeOperacion]);
 
   useEffect(() => {
     if (!token) return;
@@ -446,6 +479,9 @@ export default function ClienteDetallePage() {
   if (!client) return <Cargando />;
 
   const inactivo = isInactiveClient(client.status);
+  // La pestaña existe solo si hay cliente de operación Y la API ya dijo que se puede ver.
+  const clienteDeOperacion = historialPermitido ? idClienteDeOperacion : null;
+  const pestanaVista: Pestana = pestana === "historial" && !clienteDeOperacion ? "proyectos" : pestana;
   // Quien lleva proyectos en su área, o quien administra el padrón, arranca uno desde aquí.
   const puedeCrearProyecto = mySectors.includes("PROYECTO") || permisos.puedeAgregar;
   const puedeAbrirProyectos = canUserAccessPath(user, "/erp/proyectos/nuevo");
@@ -735,8 +771,9 @@ export default function ClienteDetallePage() {
             items={[
               { id: "proyectos", label: "Proyectos", icon: AccountTreeOutlinedIcon, count: projects.length },
               { id: "datos", label: editando ? "Editar datos" : "Datos fiscales", icon: ReceiptLongOutlinedIcon },
+              ...(clienteDeOperacion ? [{ id: "historial" as const, label: "Historial", icon: HistoryOutlinedIcon }] : []),
             ]}
-            value={pestana}
+            value={pestanaVista}
             onChange={setPestana}
           />
         }
@@ -827,7 +864,13 @@ export default function ClienteDetallePage() {
             No se pudo actualizar la información; ves la última versión cargada.
           </Alert>
         ) : null}
-        {pestana === "proyectos" ? proyectos : datosFiscales}
+        {pestanaVista === "datos" ? (
+          datosFiscales
+        ) : pestanaVista === "historial" && clienteDeOperacion ? (
+          <Historial tipo="ServiceClient" registroId={clienteDeOperacion} variante="incrustado" />
+        ) : (
+          proyectos
+        )}
       </RecordPage>
     </>
   );

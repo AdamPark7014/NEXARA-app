@@ -33,6 +33,7 @@ function build(over: Record<string, any> = {}) {
       findFirst: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue({ id: 1, isOpen: true }),
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     user: { update: jest.fn().mockResolvedValue({}) },
     notification: { create: jest.fn().mockResolvedValue({}) },
@@ -169,6 +170,7 @@ describe('entrada duplicada', () => {
           .mockResolvedValue({ id: 5, userId: 3, isOpen: true, date: diaDeAyer, lastEntryAt: ayer }),
         upsert: jest.fn().mockResolvedValue({ id: 6, isOpen: true }),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     });
 
@@ -180,5 +182,10 @@ describe('entrada duplicada', () => {
       .map((c: any[]) => c[0].data)
       .find((d: any) => d.cierreAutomatico);
     expect(cierre).toMatchObject({ type: 'salida', validacion: 'REVISAR' });
+    // Y la jornada de ayer se cierra una sola vez, con la condición de que siga abierta.
+    expect(prisma.attendanceDay.updateMany).toHaveBeenCalledWith({
+      where: { id: 5, isOpen: true },
+      data: expect.objectContaining({ isOpen: false, lastEntryAt: null }),
+    });
   });
 });

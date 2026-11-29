@@ -3,8 +3,16 @@ import { IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumber, IsObj
 import { margenDeEntrada } from '../cotizacion-totals.js';
 import { CotizacionItemDto } from './cotizacion-item.dto.js';
 import { SEGMENTOS } from '../terminos-segmento.js';
+import { VersionEsperada } from '../../common/edicion-simultanea/version-esperada.js';
 
 export class UpdateCotizacionDto {
+  /**
+   * El `updatedAt` de la cotización tal como lo cargó quien edita (texto ISO). Opcional: sin él no se comprueba
+   * nada. Nunca se guarda (ver `common/edicion-simultanea`).
+   */
+  @VersionEsperada()
+  versionEsperada?: string | null;
+
   /** El folio no se reescribe desde el cliente: se conserva el que emitió el servidor. */
   @IsOptional()
   @IsString()

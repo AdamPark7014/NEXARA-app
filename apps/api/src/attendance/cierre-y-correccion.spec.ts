@@ -21,6 +21,7 @@ function build(over: Record<string, any> = {}) {
     attendanceDay: {
       findMany: jest.fn().mockResolvedValue([]),
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       upsert: jest.fn().mockResolvedValue({}),
     },
     attendanceCorrection: { create: jest.fn().mockResolvedValue({}), findMany: jest.fn().mockResolvedValue([]) },
@@ -45,6 +46,7 @@ describe('cierre automático de las 23:30', () => {
           .fn()
           .mockResolvedValue([{ id: 3, userId: 7, lastEntryAt: entrada, companyId: 1 }]),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         upsert: jest.fn().mockResolvedValue({}),
       },
     });
@@ -57,11 +59,11 @@ describe('cierre automático de las 23:30', () => {
     expect(salida.cierreAutomatico).toBe(true);
     expect(salida.validacion).toBe('REVISAR');
     expect(salida.motivoValidacion).toBe(MOTIVO_VALIDACION.cierreAutomatico);
-    expect(prisma.attendanceDay.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ isOpen: false, totalMinutes: { increment: 540 } }),
-      }),
-    );
+    // Los minutos se suman solo si la jornada seguía abierta: la condición va en la misma sentencia.
+    expect(prisma.attendanceDay.updateMany).toHaveBeenCalledWith({
+      where: { id: 3, isOpen: true },
+      data: { totalMinutes: { increment: 540 }, lastEntryAt: null, isOpen: false },
+    });
   });
 
   it('avisa a la persona y a sus jefes', async () => {
@@ -72,6 +74,7 @@ describe('cierre automático de las 23:30', () => {
           .fn()
           .mockResolvedValue([{ id: 3, userId: 7, lastEntryAt: entrada, companyId: 1 }]),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         upsert: jest.fn().mockResolvedValue({}),
       },
     });
@@ -89,6 +92,7 @@ describe('cierre automático de las 23:30', () => {
       attendanceDay: {
         findMany: jest.fn().mockResolvedValue([{ id: 3, userId: 7, lastEntryAt: entrada, companyId: 1 }]),
         update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         upsert: jest.fn().mockResolvedValue({}),
       },
     });
@@ -100,7 +104,12 @@ describe('cierre automático de las 23:30', () => {
     const entrada = new Date('2026-09-18T04:00:00Z'); // 22:00 mx del 17
     const findMany = jest.fn().mockResolvedValue([{ id: 3, userId: 7, lastEntryAt: entrada, companyId: 1 }]);
     const { service, prisma } = build({
-      attendanceDay: { findMany, update: jest.fn().mockResolvedValue({}), upsert: jest.fn().mockResolvedValue({}) },
+      attendanceDay: {
+        findMany,
+        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        upsert: jest.fn().mockResolvedValue({}),
+      },
     });
     const ahora = new Date('2026-09-18T18:05:00Z');
     await expect(service.cerrarJornadasDeNocheOlvidadas(ahora)).resolves.toEqual({ cerradas: 1 });

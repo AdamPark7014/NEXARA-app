@@ -1,5 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { registrarSinFallar } from '../common/expediente/registrar-sin-fallar.js';
+import { aprobadoPorElFlujoSolo, NOTA_APROBADO_POR_EL_FLUJO } from '../common/expediente/aprobacion-automatica.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
@@ -52,7 +55,35 @@ export class ViaticosService {
     private readonly domainEvents: DomainEventBusService,
     private readonly accounting: AccountingService,
     private readonly audit: AuditService,
+    /** Historial de cambios del viático (global). Sin él, el viático se edita igual y no se anota nada. */
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
+
+  /**
+   * Historial: estado, paso de aprobación y montos con su antes y su después. No espera ni falla. Se llama con el
+   * viático como estaba y como quedó, ya leídos por quien edita; si falta alguno de los dos (el registro desapareció a
+   * la mitad) no hay nada que anotar.
+   */
+  private anotarCambio(
+    id: number,
+    antes: unknown,
+    despues: unknown,
+    actorId?: number | null,
+    companyId?: number | null,
+    /** `porElFlujo`: lo aprobó el flujo de aprobación solo. Va sin autor (quien llega como «actor» es quien lo pidió). */
+    opciones?: { porElFlujo?: boolean },
+  ) {
+    if (!antes || !despues) return;
+    registrarSinFallar(this.expediente, {
+      tipo: 'Viatico',
+      registroId: id,
+      companyId: (despues as { companyId?: number | null }).companyId ?? companyId ?? null,
+      autorId: opciones?.porElFlujo ? null : (actorId ?? null),
+      ...(opciones?.porElFlujo ? { origen: 'sistema' as const, nota: NOTA_APROBADO_POR_EL_FLUJO } : {}),
+      antes: antes as Record<string, unknown>,
+      despues: despues as Record<string, unknown>,
+    });
+  }
 
   private resolveActorRole(actor: any): RoleKey | null {
     if (actor?.isSuperAdmin) return ROLES.SUPER_ADMIN;
@@ -694,6 +725,7 @@ export class ViaticosService {
         repartos: { select: { id: true, actividadId: true, monto: true, nota: true } },
       },
     });
+    this.anotarCambio(id, viatico, updated, actor?.id, tenantId);
 
     await this.audit
       .log(
@@ -928,6 +960,7 @@ export class ViaticosService {
         where: { id },
         include: { User: { select: { id: true, nombre: true } } },
       });
+      this.anotarCambio(id, viatico, updated, actor?.id, companyId);
       if (updated?.usuarioId) {
         await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'rejected', 0);
       }
@@ -960,6 +993,7 @@ export class ViaticosService {
           Activity: { select: { anNumber: true } },
         },
       });
+      this.anotarCambio(id, viatico, updated, actor?.id, companyId);
       if (updated?.usuarioId) {
         await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'approved', amount);
       }
@@ -984,6 +1018,7 @@ export class ViaticosService {
       where: { id },
       include: { User: { select: { id: true, nombre: true } } },
     });
+    this.anotarCambio(id, viatico, avanzado, actor?.id, companyId);
     // Avisa a quien le toca ahora (p. ej. el CEO, paso final): sin esto no se enteraba de que ya le tocaba.
     const siguiente = stepRoleAt(chain, nextStep);
     if (siguiente) {
@@ -1028,15 +1063,22 @@ export class ViaticosService {
       contabilidadRef = entry.entryNumber;
     }
 
-    const updated = await this.prisma['viatico'].update({
-      where: { id },
+    // Reclama el pago condicionado al estatus ya leído, como la autorización: si otra petición (un doble toque) ya lo
+    // pagó, esta afecta 0 filas y no deja un segundo «lo pagó» idéntico en el historial.
+    const claim = await this.prisma['viatico'].updateMany({
+      where: { id, estatus: viatico.estatus },
       data: {
         estatus: 'Pagado',
         journalEntryId: journalEntryId ?? undefined,
         contabilidadRef: contabilidadRef || `VIAT-${id}-${workDateKey(new Date())}`,
       },
+    });
+    if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
+    const updated = await this.prisma['viatico'].findUnique({
+      where: { id },
       include: { User: { select: { id: true, nombre: true } }, journalEntry: true },
     });
+    this.anotarCambio(id, viatico, updated, actorId, companyId);
     await this.audit
       .log(
         {
@@ -1051,7 +1093,8 @@ export class ViaticosService {
     return updated;
   }
 
-  async update(id: number, dto: any, companyId?: number | null) {
+  /** `actorId`: quién hizo el cambio (queda en el historial del viático). Sin él, el cambio se anota sin autor. */
+  async update(id: number, dto: any, companyId?: number | null, actorId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const currentViatico = await this.prisma['viatico'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
@@ -1139,6 +1182,7 @@ export class ViaticosService {
         Activity: { select: { anNumber: true } },
       },
     });
+    this.anotarCambio(id, currentViatico, actualizado, actorId, tenantId);
 
     if (dto.partes !== undefined) {
       await this.persistirReparto(id, dto.partes, nuevoTotal, tenantId);
@@ -1366,6 +1410,9 @@ export class ViaticosService {
       where: { id },
       include: { User: { select: { id: true, nombre: true } } },
     });
+    // Si el flujo aprobó solo (paso con condición automática), `actorId` es quien pidió el viático, no quien lo aprobó.
+    const porElFlujo = await aprobadoPorElFlujoSolo(this.prisma, { entityType: 'VIATIC', entityId: id, companyId });
+    this.anotarCambio(id, viatico, updated, actorId, companyId, { porElFlujo });
     if (updated?.usuarioId) {
       const amount = this.amountOf(updated);
       await this.notificationHierarchy.notifyViaticReview(updated.usuarioId, id, 'approved', amount);
@@ -1395,6 +1442,8 @@ export class ViaticosService {
     });
     if (claim.count === 0) return;
 
+    // La fila no se relee: el flujo solo escribió el estatus (y la bitácora de aprobación, que no se sigue).
+    this.anotarCambio(id, viatico, { ...viatico, estatus: 'Rechazado' }, actorId, companyId);
     if (viatico.usuarioId) {
       void this.notificationHierarchy
         .notifyViaticReview(viatico.usuarioId, id, 'rejected', 0)

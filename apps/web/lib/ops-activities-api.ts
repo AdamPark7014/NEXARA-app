@@ -7,6 +7,11 @@ import type { PeriodoActividad } from "@/lib/actividad-periodo";
 
 export type ActivityDetail = {
   id: number;
+  /**
+   * La versión del registro, tal cual llegó. Al guardar la edición se manda como `versionEsperada`
+   * (edición simultánea, lib/edicion-simultanea.ts). Sin ella no se manda nada y el guardado queda como siempre.
+   */
+  updatedAt?: string | null;
   anNumber: string;
   titulo: string;
   descripcion?: string | null;
