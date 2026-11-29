@@ -78,8 +78,11 @@ function todosLosModelos(): string[] {
   return [...ESQUEMA().matchAll(/^model (\w+) \{/gm)].map((m) => m[1]!);
 }
 
-/** Las FUGA del 29-11-2026. Al arreglar una, la tabla pasa a REVISADO en el archivo de datos y este número baja. */
-const FUGAS_MAXIMAS = 12;
+/**
+ * Las FUGA que siguen abiertas. Eran 12 el 29-11-2026; ese mismo día se cerraron CommercialRule (H3), FeatureFlag (H5) y
+ * las 10 de Integra y NOC (H1 y H2). Hoy no queda ninguna: una FUGA nueva hace fallar esta prueba.
+ */
+const FUGAS_MAXIMAS = 0;
 
 describe('tablas con empresa fuera del filtro automático', () => {
   const conEmpresa = modelosConEmpresa();
@@ -141,9 +144,31 @@ describe('tablas con empresa fuera del filtro automático', () => {
     expect(malas).toEqual([]);
   });
 
-  it('las fugas no crecen: como mucho las 12 del 29-11-2026', () => {
+  it('las fugas no crecen: como mucho las que siguen abiertas (FUGAS_MAXIMAS)', () => {
     const fugas = filas.filter(([, d]) => d.estado === 'FUGA').map(([m]) => m);
     expect(fugas.length).toBeLessThanOrEqual(FUGAS_MAXIMAS);
+  });
+
+  it('las que se cerraron el 29-11-2026 siguen cerradas: ya no figuran como fuga y su arreglo sigue en el código', () => {
+    for (const cerrada of ['CommercialRule', 'FeatureFlag']) {
+      expect(`${cerrada}: ${MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE[cerrada]?.estado}`).toBe(`${cerrada}: REVISADO`);
+    }
+    // H3: la regla comercial se actualiza con su empresa, nunca por id solo.
+    const reglas = leer('smart-quote/rules/commercial-rules.service.ts');
+    expect(/commercialRule\.update\(/.test(reglas)).toBe(false);
+    expect(/commercialRule\.updateMany\(\{\s*where: \{ id, \.\.\.companyWhere\(cid\) \}/.test(reglas)).toBe(true);
+    // Y el id se valida como entero antes: `updateMany` acepta filtros en `id` y un `{ gt: 0 }` tocaría todas las de la empresa.
+    expect(/const id = idDeRegla\(body\.id\);/.test(reglas)).toBe(true);
+    // H5: las tres escrituras de banderas piden super administrador antes de llamar al servicio.
+    const lab = leer('lab/lab.controller.ts');
+    for (const metodo of ['setFlag', 'upsertFlag', 'deleteFlag']) {
+      const cuerpo = new RegExp(`\\n  ${metodo}\\([\\s\\S]*?\\n  \\}\\n`).exec(lab)?.[0] ?? '';
+      expect(`${metodo}: ${/exigirPlataforma\(user\);\n\s+return this\.svc\./.test(cuerpo)}`).toBe(`${metodo}: true`);
+    }
+    // H4: la persona que entra al equipo se busca con la empresa de la sesión.
+    const equipo = leer('activities/activity-team.service.ts');
+    expect((equipo.match(/companyMemberships: \{ some: \{ companyId: (tenantId|requireCompanyId\(companyId\)) \} \}/g) ?? []).length).toBe(3);
+    expect(/companyMemberships: \{ some: \{ companyId: cid \} \}/.test(leer('me/peer-requests.service.ts'))).toBe(true);
   });
 
   it('cada fuga cae dentro de un método que alguien llama desde el código, o dentro de un controlador', () => {

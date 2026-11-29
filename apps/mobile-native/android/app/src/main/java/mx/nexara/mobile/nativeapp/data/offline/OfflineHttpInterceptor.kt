@@ -6,9 +6,6 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -26,14 +23,7 @@ class OfflineHttpInterceptor(
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        val original = chain.request()
-        // La marca es solo para esta capa: no viaja al servidor.
-        val soloSinSenal = original.header(CABECERA_COLA).equals(SOLO_SIN_SENAL, ignoreCase = true)
-        val request = if (original.header(CABECERA_COLA) == null) {
-            original
-        } else {
-            original.newBuilder().removeHeader(CABECERA_COLA).build()
-        }
+        val request = chain.request()
         val method = request.method.uppercase()
         val url = request.url.toString()
         val authTag = stableAuthTag(request.header("Authorization"))
@@ -77,7 +67,7 @@ class OfflineHttpInterceptor(
                         .body(hit.toResponseBody("application/json".toMediaType()))
                         .build()
                 }
-            } else if (method in MUTATING && isQueueable(url, method) && puedeEncolarTrasCorte(soloSinSenal, io)) {
+            } else if (method in MUTATING && isQueueable(url, method)) {
                 enqueue(request)
                 return queuedResponse(request)
             }
@@ -218,44 +208,18 @@ class OfflineHttpInterceptor(
             return true
         }
 
-        /**
-         * Marca que una llamada puede poner en la petición para pedir «solo si se sabe que no salió»:
-         * se encola cuando la app no tiene conexión o cuando la petición no pudo salir del teléfono
-         * (ver [noLlegoAlServidor]); un corte a media petición NO se encola, sube como error.
-         *
-         * Para lo que no se puede repetir a ciegas, como una nota del Historial: si el servidor la
-         * guardó y solo se perdió la respuesta, encolarla la duplicaría al reenviarla. La pantalla
-         * decide qué hacer (revisar el historial antes de repetir). Sin la marca, todo se encola
-         * como siempre.
-         */
-        const val CABECERA_COLA = "X-Nexara-Cola"
-        const val SOLO_SIN_SENAL = "solo-sin-senal"
-
-        /**
-         * ¿Este fallo prueba que la petición nunca llegó al servidor? Sin resolver el nombre o sin
-         * poder abrir la conexión no se mandó ni un byte. Un tiempo agotado, una conexión que se
-         * cae o un cierre a medias, en cambio, pueden haber pasado **después** de que el servidor
-         * guardó lo enviado: ahí no se sabe.
-         */
-        fun noLlegoAlServidor(io: IOException): Boolean =
-            io is UnknownHostException || io is ConnectException || io is NoRouteToHostException
-
-        /** Con la marca [SOLO_SIN_SENAL] solo se encola lo que se sabe que no salió. */
-        fun puedeEncolarTrasCorte(soloSinSenal: Boolean, io: IOException): Boolean =
-            !soloSinSenal || noLlegoAlServidor(io)
-
         /** El servidor rechaza una `Idempotency-Key` de más de 120 caracteres. */
         private const val CLAVE_MAX = 120
 
         /**
          * La clave con la que se reenvía lo encolado. Si quien llamó ya mandó la suya, se conserva
-         * (una nota del Historial la lleva desde el primer intento); sin clave propia, una nueva,
-         * como siempre.
+         * (una nota del Historial la lleva desde el primer intento y la cola la guarda con ella);
+         * sin clave propia, una nueva, como siempre.
          *
-         * Ojo: hoy el servidor **no** usa la clave para devolver lo ya guardado (su
-         * `IdempotencyInterceptor` corre antes de saber la empresa y no guarda nada; la tabla
-         * `idempotency_keys` está vacía en producción). Por eso nada aquí se apoya en ella para no
-         * duplicar: se conserva para cuando el servidor la atienda.
+         * Para una nota del Historial, el servidor no guarda otra con la misma clave (contesta la ya
+         * guardada). Por eso un corte a media petición también se encola: si el servidor sí la recibió
+         * y solo se perdió la respuesta, el reenvío no la duplica. Para el resto de las mutaciones
+         * la clave la atiende (o no) cada ruta del servidor.
          */
         fun claveDeIdempotencia(enCabecera: String?): String =
             enCabecera?.trim()?.takeIf { it.isNotEmpty() && it.length <= CLAVE_MAX }

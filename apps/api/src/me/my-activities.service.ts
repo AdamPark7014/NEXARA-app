@@ -15,6 +15,7 @@ import { esNoCumplida } from '../activities/incumplimiento.js';
 import { evidenceProgressPct } from '../activities/evidence/evidence-flow.helpers.js';
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
 import { workDayStart } from '../common/time/workday.js';
 import { esCerradaParaLaCola, loQueSeMuestra } from './lo-que-se-muestra.js';
@@ -73,9 +74,11 @@ export const AREA_MANAGER_EMAILS = new Set<string>([
 async function equipoDeDespacho(
   prisma: PrismaService,
   viewer: { id: number; email?: string | null },
+  companyId: number | null,
 ): Promise<Set<number>> {
+  // Solo la gente de esta empresa: un jefe que une su árbol con otra empresa no lleva el despacho hasta allá.
   const activos = await prisma.user.findMany({
-    where: { isActive: true },
+    where: { isActive: true, ...usuariosDeEstaEmpresa(companyId) },
     select: { id: true, email: true, managerId: true },
   });
   const directos = reportesDirectos(viewer.id, activos).filter((id) => id !== viewer.id);
@@ -431,7 +434,7 @@ export class MyActivitiesService {
         activityId,
         userId: viewer.id,
         retiradoAt: null,
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null },
       },
       select: {
@@ -473,7 +476,7 @@ export class MyActivitiesService {
         userId: viewer.id,
         retiradoAt: null,
         rol: 'LEAD',
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null, assignmentCharge: 'despacho' },
       },
       select: { id: true },
@@ -482,9 +485,9 @@ export class MyActivitiesService {
 
     // El departamento de quien creó la actividad no importa: Antonio reparte un
     // servicio que dejó Luis. El candado es el equipo de quien despacha.
-    const pool = await equipoDeDespacho(this.prisma, viewer);
+    const pool = await equipoDeDespacho(this.prisma, viewer, companyId);
     const targets = await this.prisma.user.findMany({
-      where: { id: { in: ids }, isActive: true },
+      where: { id: { in: ids }, isActive: true, ...usuariosDeEstaEmpresa(companyId) },
       select: { id: true, email: true, managerId: true },
     });
     if (targets.length !== ids.length || targets.some((t) => !pool.has(t.id))) {
@@ -498,7 +501,7 @@ export class MyActivitiesService {
     for (const t of targets) {
       // Si quien recibe también reparte (Luis → Antonio) entra como LEAD; si no, la ejecuta.
       // Si quien recibe también tiene gente a su cargo entra como LEAD: él reparte.
-      const rol: AssigneeRole = (await equipoDeDespacho(this.prisma, t)).size > 0 ? 'LEAD' : 'TECNICO';
+      const rol: AssigneeRole = (await equipoDeDespacho(this.prisma, t, companyId)).size > 0 ? 'LEAD' : 'TECNICO';
       await this.team.addMember(
         activityId,
         {
@@ -536,7 +539,7 @@ export class MyActivitiesService {
         userId: viewer.id,
         retiradoAt: null,
         rol: 'LEAD',
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null, assignmentCharge: 'despacho' },
       },
       select: { activity: { select: { estatus: true } } },
@@ -556,7 +559,7 @@ export class MyActivitiesService {
    */
   async teamEvidence(viewer: TeamEvidenceViewer, companyId: number | null, activityId: number) {
     const activity = await this.prisma.activity.findFirst({
-      where: { id: activityId, deletedAt: null, ...(companyId != null ? { companyId } : {}) },
+      where: { id: activityId, deletedAt: null, ...companyWhere(companyId) },
       select: {
         id: true,
         anNumber: true,
@@ -986,7 +989,7 @@ export class MyActivitiesService {
     // Recorte barato antes de la regla fina: su gente por organigrama, lo que tiene como
     // responsable y donde es encargado. Quien revisa todo no se recorta.
     const debajo = usuarios.filter((u) => jefesDe.get(u.id)?.has(viewer.id)).map((u) => u.id);
-    const deEmpresa = companyId != null ? { companyId } : {};
+    const deEmpresa = companyWhere(companyId);
 
     const evidencias = await this.prisma.activityEvidence.findMany({
       where: {
@@ -1166,7 +1169,7 @@ export class MyActivitiesService {
     // (Luis coordina servicios ajenos, pero una tarea a su nombre también es
     // suya) ni por el departamento de quien se la dejó. Sí se recorta por persona,
     // empresa y por haber salido del equipo.
-    const tenant = companyId != null ? { companyId } : {};
+    const tenant = companyWhere(companyId);
     const t0 = performance.now();
     const ahora = new Date();
     // El día de la empresa: con el reloj del servidor (UTC), «hoy» empezaba a las 18:00 de México.
@@ -1515,7 +1518,7 @@ export class MyActivitiesService {
         userId: viewer.id,
         retiradoAt: null,
         activityId: { in: ids },
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null },
       },
       select: { activityId: true },
@@ -1544,5 +1547,14 @@ export class MyActivitiesService {
 
 /** Filtro de usuarios de una empresa (membresía); sin empresa no se recorta (super admin de plataforma). */
 export function deLaEmpresa(companyId?: number | null) {
-  return companyId != null ? { companyMemberships: { some: { companyId } } } : {};
+  return usuariosDeEstaEmpresa(companyId);
+}
+
+/**
+ * Igual que `deLaEmpresa`, pero sin empresa no abre todo: no encuentra a nadie (como `companyWhere`). Para lo que
+ * escribe o reparte entre personas, donde «sin empresa» nunca debe significar «todas las empresas».
+ */
+export function usuariosDeEstaEmpresa(companyId?: number | null) {
+  const id = companyId != null && Number.isFinite(Number(companyId)) && Number(companyId) > 0 ? Number(companyId) : -1;
+  return { companyMemberships: { some: { companyId: id } } };
 }

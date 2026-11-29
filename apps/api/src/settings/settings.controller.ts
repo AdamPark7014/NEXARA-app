@@ -12,8 +12,14 @@ import { esSuperAdmin } from '../common/tenant/module-policy.js';
  * Interruptores de la PLATAFORMA: los leen los crons y los motores sin mirar la empresa (cualquier fila con esa clave
  * manda, ver `common/piloto/interruptor-piloto.ts` y `common/reglas-nuevas`). Si el administrador de una empresa pudiera
  * escribirlos, cambiaría lo que rige para todas. Por eso solo los toca un super administrador de la plataforma.
+ *
+ * Tres claves más se leen mirando CUALQUIER fila, sin empresa, y a propósito (`LECTORES_DE_AJUSTE_SIN_EMPRESA` en
+ * `common/tenant/modelos-fuera-de-alcance.ts`): `audit.retencion_dias` (la purga de la bitácora de todas las empresas),
+ * `visibilidad.compartimentada` y `vehiculos.captura_guiada`. Los lectores no se tocan: lo que protege a las demás
+ * empresas es que solo un super administrador pueda escribirlas.
  */
-const CLAVE_DE_PLATAFORMA = /^(piloto|reglas|salud|ia|pulso)\./i;
+const CLAVE_DE_PLATAFORMA =
+  /^((piloto|reglas|salud|ia|pulso)\.|audit\.retencion_dias$|visibilidad\.compartimentada$|vehiculos\.captura_guiada$)/i;
 const CATEGORIAS_DE_PLATAFORMA = new Set(['piloto', 'reglas']);
 
 export function esAjusteDePlataforma(key: unknown, category?: unknown): boolean {

@@ -37,6 +37,13 @@ export const AUDIT_EXCLUDED = new Set<string>([
 ]);
 
 /**
+ * Tablas propias de Nexara Piloto: la tabla misma es el registro. Ni se anotan en audit_logs ni se difunden por tiempo
+ * real (a diferencia de `AUDIT_EXCLUDED`, que sigue avisando): nadie se refresca con ellas y auditar el historial
+ * sería escribir dos veces lo mismo.
+ */
+export const PILOTO_SIN_AUDITORIA_NI_AVISO = new Set<string>(['HistorialRegistro', 'PilotoHallazgo', 'ReglaNuevaConteo']);
+
+/**
  * Modelos que escribe solo la sincronización del catálogo de CT y de INTEGRA. Sin una persona detrás, su registro es
  * la tabla misma: el 28-11-2026 eran 4.1 M de las 4.25 M de filas de audit_logs (96.5 %), todas con `userId` nulo y
  * los UPSERT sin siquiera guardar qué cambió. Cada escritura sin autor ni se audita ni se avisa por tiempo real
@@ -171,7 +178,7 @@ export function decidirEscritura(
   result: unknown,
   autorId?: number | null,
 ): { avisar: boolean; auditar: boolean } {
-  if (model === 'AuditLog') return { avisar: false, auditar: false };
+  if (model === 'AuditLog' || PILOTO_SIN_AUDITORIA_NI_AVISO.has(model)) return { avisar: false, auditar: false };
   const ruido = isAuditNoise(model, action, args, result, autorId);
   return { avisar: !ruido, auditar: !ruido && !AUDIT_EXCLUDED.has(model) };
 }

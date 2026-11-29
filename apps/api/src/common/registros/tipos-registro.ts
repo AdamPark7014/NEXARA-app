@@ -69,6 +69,12 @@ export type TipoRegistro = {
   camposSeguidos: readonly string[];
   /** Una entrada por cada campo seguido, con su etiqueta y su clase de valor (la prueba lo exige). */
   campos: Readonly<Record<string, CampoDeRegistro>>;
+  /**
+   * Campos seguidos que no son columnas de este modelo sino de OTRO que se edita en otra pantalla y se lee aquí:
+   * campo → modelo de Prisma donde existe (la prueba lo comprueba contra el esquema). Solo para historiales que se
+   * muestran con la clave de este tipo pero que alimenta más de un modelo.
+   */
+  camposAnexos?: Readonly<Record<string, string>>;
   /** Otras formas con que el código o la bitácora lo han escrito. */
   variantes: readonly string[];
   /** A dónde se abre en la web (`{id}` se sustituye). */
@@ -146,9 +152,18 @@ export const TIPOS_REGISTRO = {
     variantes: ['project', 'Project', 'PROJECT', 'proyecto', 'proyectos', 'operational-project'],
     ruta: '/erp/proyectos/{id}',
   }),
+  // El historial del cliente tiene DOS fuentes: el cliente de operación (`ServiceClient`: nombre, activo, contacto,
+  // código de cuenta) y la ficha del padrón (`SalesClient`: razón social, RFC, datos fiscales y de facturación, estado,
+  // encargado), que es lo que se corrige en «Editar datos». La ficha de la web muestra el historial de este tipo con el
+  // id del cliente de operación, así que las dos fuentes se anotan aquí. Cada campo del padrón lleva su propia clave y
+  // su propia etiqueta (no se disfrazan de campos de operación, que no cambian). `name` está en los dos modelos y
+  // significa lo mismo para quien lee: el nombre del cliente. Las notas y el sitio web no se siguen.
   ServiceClient: tipo({
     clave: 'ServiceClient', genero: 'm', etiqueta: 'cliente', plural: 'clientes', campoFolio: 'name',
-    camposSeguidos: ['name', 'isActive', 'contactName', 'contactEmail', 'contactPhone', 'accountCode'],
+    camposSeguidos: [
+      'name', 'isActive', 'contactName', 'contactEmail', 'contactPhone', 'accountCode',
+      'legalName', 'taxId', 'fiscalAddress', 'fiscalZipCode', 'fiscalRegime', 'billingEmail', 'billingPhone', 'industry', 'status', 'ownerId',
+    ],
     campos: {
       name: campo('el', 'Nombre', 'texto'),
       isActive: campo('el', 'Activo', 'booleano', { frase: 'si está activo' }),
@@ -156,6 +171,22 @@ export const TIPOS_REGISTRO = {
       contactEmail: campo('el', 'Correo', 'texto'),
       contactPhone: campo('el', 'Teléfono', 'texto'),
       accountCode: campo('el', 'Código de cuenta', 'texto'),
+      legalName: campo('la', 'Razón social', 'texto'),
+      // Con `frase` para que el título diga «cambió el RFC» y no «cambió el rfc».
+      taxId: campo('el', 'RFC', 'texto', { frase: 'el RFC' }),
+      fiscalAddress: campo('la', 'Dirección fiscal', 'texto'),
+      fiscalZipCode: campo('el', 'Código postal fiscal', 'texto'),
+      fiscalRegime: campo('el', 'Régimen fiscal', 'texto'),
+      billingEmail: campo('el', 'Correo de facturación', 'texto'),
+      billingPhone: campo('el', 'Teléfono de facturación', 'texto'),
+      industry: campo('el', 'Giro', 'texto'),
+      status: campo('el', 'Estado en el padrón', 'estado'),
+      ownerId: campo('el', 'Encargado', 'persona', { frase: 'quién lo lleva' }),
+    },
+    camposAnexos: {
+      legalName: 'SalesClient', taxId: 'SalesClient', fiscalAddress: 'SalesClient', fiscalZipCode: 'SalesClient',
+      fiscalRegime: 'SalesClient', billingEmail: 'SalesClient', billingPhone: 'SalesClient', industry: 'SalesClient',
+      status: 'SalesClient', ownerId: 'SalesClient',
     },
     variantes: ['client', 'Client', 'CLIENT', 'cliente', 'clientes', 'service-client'],
     ruta: '/erp/clientes/{id}',
@@ -185,7 +216,8 @@ export const TIPOS_REGISTRO = {
       usuarioId: campo('la', 'Persona', 'persona'),
     },
     variantes: ['VIATICO', 'viatico', 'viaticos'],
-    ruta: '/erp/viaticos/{id}', rojo: true,
+    // No hay pantalla de un viático: la lista abre el que lleva `?id=` (la bandeja de aprobaciones enlaza así).
+    ruta: '/erp/finance/viatics?id={id}', rojo: true,
   }),
   Expense: tipo({
     clave: 'Expense', genero: 'm', etiqueta: 'gasto', plural: 'gastos', campoFolio: 'concepto',
@@ -197,7 +229,8 @@ export const TIPOS_REGISTRO = {
       usuarioId: campo('la', 'Persona', 'persona'),
     },
     variantes: ['EXPENSE', 'expense', 'expenses', 'gasto', 'gastos'],
-    ruta: '/erp/gastos/{id}', rojo: true,
+    // No hay pantalla de un gasto: la lista lo marca con `?highlight=` («Mostrando el gasto #id desde un enlace directo»).
+    ruta: '/erp/finance/expenses?highlight={id}', rojo: true,
   }),
   EmployeePayment: tipo({
     clave: 'EmployeePayment', genero: 'm', etiqueta: 'pago de nómina', plural: 'pagos de nómina', campoFolio: null,
@@ -222,7 +255,8 @@ export const TIPOS_REGISTRO = {
       departmentId: campo('el', 'Departamento', 'departamento'),
     },
     variantes: ['USER', 'user', 'users', 'usuario', 'usuarios', 'persona'],
-    ruta: '/erp/personal/{id}', rojo: true,
+    // La ficha de la persona vive en `/erp/hr/[id]`; `/erp/personal/{id}` no existe.
+    ruta: '/erp/hr/{id}', rojo: true,
   }),
 } as const satisfies Record<string, TipoRegistro>;
 
@@ -255,6 +289,14 @@ export function normalizarTipo(texto: unknown): ClaveTipo | null {
 export function tipoRegistro(texto: unknown): TipoRegistro | null {
   const clave = normalizarTipo(texto);
   return clave ? TIPOS_REGISTRO[clave] : null;
+}
+
+/**
+ * Los campos seguidos de un tipo que vienen de OTRO modelo (`camposAnexos`). Son datos de otra pantalla con su propia
+ * puerta: quien ve el historial por la puerta del propio tipo no los ve (ver `tambienPor` en `acceso-registro.ts`).
+ */
+export function camposAnexosDe(texto: unknown): readonly string[] {
+  return Object.keys(tipoRegistro(texto)?.camposAnexos ?? {});
 }
 
 /** ¿Un motor automático (regla, IA) puede escribir en este tipo? Lo desconocido tampoco: falla cerrado. */

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { requireCompanyId, companyWhere } from '../../common/tenant/tenant-scope.js';
@@ -11,6 +11,18 @@ export type MarginCheckResult = {
   ruleName: string | null;
   message: string | null;
 };
+
+/**
+ * El id de una regla viene de un cuerpo sin validar. Solo vale un entero positivo (o su texto de puros dígitos, como
+ * lo manda un formulario). Cualquier otra cosa, como un objeto de filtro, se rechaza antes de consultar.
+ */
+function idDeRegla(valor: unknown): number {
+  const id =
+    typeof valor === 'number' ? valor : typeof valor === 'string' && /^\d{1,9}$/.test(valor) ? Number(valor) : NaN;
+  // La columna es un entero de 32 bits: más grande que eso ya no puede ser un id.
+  if (!Number.isInteger(id) || id <= 0 || id > 2147483647) throw new BadRequestException('Regla inválida');
+  return id;
+}
 
 @Injectable()
 export class CommercialRulesService {
@@ -58,8 +70,13 @@ export class CommercialRulesService {
   ) {
     const cid = requireCompanyId(companyId);
     if (body.id) {
-      return this.prisma.commercialRule.update({
-        where: { id: body.id },
+      // El cuerpo llega sin validar (`any`). `updateMany` acepta filtros en `id` (por ejemplo `{ gt: 0 }`) y tocaría
+      // todas las reglas de la empresa; el `update` de antes solo aceptaba un número. El id debe ser un entero.
+      const id = idDeRegla(body.id);
+      // La regla se busca con el id Y la empresa en la misma consulta: una regla de otra empresa se responde igual que
+      // una que no existe (404), sin cambiarla y sin decir de quién es.
+      const cambiadas = await this.prisma.commercialRule.updateMany({
+        where: { id, ...companyWhere(cid) },
         data: {
           name: body.name,
           scope: body.scope || 'GLOBAL',
@@ -72,6 +89,10 @@ export class CommercialRulesService {
           active: body.active ?? true,
         },
       });
+      if (cambiadas.count === 0) throw new NotFoundException('Regla no encontrada');
+      const regla = await this.prisma.commercialRule.findFirst({ where: { id, ...companyWhere(cid) } });
+      if (!regla) throw new NotFoundException('Regla no encontrada');
+      return regla;
     }
     return this.prisma.commercialRule.create({
       data: {

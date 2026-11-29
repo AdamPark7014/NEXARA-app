@@ -1,5 +1,18 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import {
+  EscrituraPerdida,
+  SIN_GUARDIA,
+  alPerderEnTransaccion,
+  errorDeChoque,
+  errorTrasEscrituraPerdida,
+  escribirConGuardia,
+  evaluarEdicion,
+  type ContextoChoque,
+  type Guardia,
+} from '../../common/edicion-simultanea/edicion-simultanea.js';
+import { ExpedienteService } from '../../common/expediente/expediente.service.js';
+import { ReglasNuevasService } from '../../common/reglas-nuevas/reglas-nuevas.service.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { workDateKey } from '../../common/time/workday.js';
 import { numero, redondear } from '../calculos/numeros.js';
@@ -121,6 +134,8 @@ export type DatosFichaVehiculo = {
   plan?: ReadonlyArray<DatosPlan> | null;
   costo?: CostoFichaDatos | null;
   manual?: { url: string; nombre: string; paginas?: number | null } | null;
+  /** El `updatedAt` del vehículo tal como lo cargó quien edita (edición simultánea). Solo se compara; nunca se guarda. */
+  versionEsperada?: string | null;
 };
 
 export type DatosPlan = {
@@ -209,6 +224,9 @@ export class CostosVehiculosService {
     private readonly motor: VehiculosMotorService,
     private readonly tarifas: CostosTarifasService,
     private readonly libro: LibroCostosService,
+    /** Edición simultánea: la regla `edicion_simultanea` y, para decir quién cambió antes, el expediente. Sin ellos, nada se comprueba. */
+    @Optional() private readonly reglasNuevas?: ReglasNuevasService,
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
 
   /* ── Lectura ────────────────────────────────────────────────────────────── */
@@ -453,6 +471,8 @@ export class CostosVehiculosService {
         placas: v.asset.placas ?? null,
         estatus: v.asset.estatus,
         activo: v.asset.activo !== false,
+        // La versión del vehículo (texto ISO con milisegundos): la web la devuelve como `versionEsperada` al guardar.
+        updatedAt: v.asset.updatedAt ? new Date(v.asset.updatedAt).toISOString() : null,
       },
       tieneFicha: Boolean(v.espec),
       especificacion: v.espec
@@ -792,9 +812,11 @@ export class CostosVehiculosService {
   ) {
     const tenantId = requireCompanyId(companyId);
     if (d.costo && !veTodoCostos(actor)) throw new ForbiddenException('El costo lo captura dirección o contabilidad');
+    let versionLeida: Date | null = null;
     if (id != null) {
-      const previo = await this.prisma.vehicleAsset.findFirst({ where: { id, companyId: tenantId }, select: { id: true } });
+      const previo = await this.prisma.vehicleAsset.findFirst({ where: { id, companyId: tenantId }, select: { id: true, updatedAt: true } });
       if (!previo) throw new NotFoundException('Vehículo no encontrado');
+      versionLeida = previo.updatedAt ?? null;
     }
     this.validarUrlSubida(d.manual?.url);
 
@@ -803,20 +825,69 @@ export class CostosVehiculosService {
     if (id == null && !nombre) throw new BadRequestException('Escribe la marca y el modelo del vehículo');
     const actorId = actor.id ?? null;
 
-    const vehicleId = await this.prisma.$transaction(async (tx: any) => {
+    // Edición simultánea (regla `edicion_simultanea`): solo al corregir un vehículo que ya existe y solo si llegó
+    // `versionEsperada`. Después de los errores de permiso y de validación: un 403 o un 400 mandan sobre el 409.
+    // `versionEsperada` solo se compara: `datosEspecificacion` toma los campos uno por uno y nunca llega a la base.
+    const contexto: ContextoChoque = { tipo: 'VehicleAsset', registroId: id ?? 0, companyId: tenantId, expediente: this.expediente };
+    let guardia: Guardia = SIN_GUARDIA;
+    if (id != null) {
+      guardia = await evaluarEdicion(this.reglasNuevas, { versionEsperada: d.versionEsperada, actualUpdatedAt: versionLeida, companyId: tenantId });
+      if (guardia.rechazar) throw await errorDeChoque(contexto, guardia.actual ?? new Date());
+    }
+
+    let vehicleId: number;
+    try {
+      vehicleId = await this.guardarTodo(tenantId, id, d, nombre, actorId, guardia);
+    } catch (error) {
+      // Con la regla activa, la escritura protegida no encontró la versión leída: alguien guardó en medio y la
+      // transacción se deshizo entera. Se relee la hora de ahora para contestar el 409.
+      if (error instanceof EscrituraPerdida && id != null) {
+        throw await errorTrasEscrituraPerdida(contexto, async () => {
+          const fila = await this.prisma.vehicleAsset.findFirst({ where: { id, companyId: tenantId }, select: { updatedAt: true } });
+          return fila?.updatedAt ?? null;
+        });
+      }
+      throw error;
+    }
+
+    if (opciones.recostear) await this.libro.sincronizar(tenantId, { vehicleId });
+    return this.ficha(tenantId, vehicleId, actor);
+  }
+
+  /** Vehículo, ficha, programa, costo y manual en una sola transacción: todo o nada. Devuelve el id del vehículo. */
+  private async guardarTodo(
+    tenantId: number,
+    id: number | null,
+    d: DatosFichaVehiculo,
+    nombre: string,
+    actorId: number | null,
+    guardia: Guardia,
+  ): Promise<number> {
+    return this.prisma.$transaction(async (tx: any) => {
       let asset: { id: number; nombre: string };
       if (id == null) {
         asset = await tx.vehicleAsset.create({
           data: { nombre: nombre.slice(0, 100), placas: texto(d.placas, 20), notas: texto(d.notas, 500), estatus: 'Disponible', companyId: tenantId },
         });
       } else {
-        asset = await tx.vehicleAsset.update({
-          where: { id },
-          data: {
-            ...(d.nombre?.trim() ? { nombre: d.nombre.trim().slice(0, 100) } : {}),
-            ...(d.placas !== undefined ? { placas: texto(d.placas, 20) } : {}),
-          },
-        });
+        // Con la regla activa la escritura lleva la versión leída en su `where`: si alguien guardó antes, no encuentra
+        // nada, la transacción se deshace y no se toca nada más. `updatedAt` va explícito: editar solo la ficha técnica
+        // (sin nombre ni placas) no movía la versión del vehículo, y con el cuerpo vacío la escritura ni se hacía.
+        const escrito = await escribirConGuardia<{ id: number; nombre: string } | null>(
+          guardia,
+          (donde) =>
+            tx.vehicleAsset.update({
+              where: { id, ...donde },
+              data: {
+                ...(d.nombre?.trim() ? { nombre: d.nombre.trim().slice(0, 100) } : {}),
+                ...(d.placas !== undefined ? { placas: texto(d.placas, 20) } : {}),
+                updatedAt: new Date(),
+              },
+            }),
+          alPerderEnTransaccion,
+        );
+        if (!escrito) throw new NotFoundException('Vehículo no encontrado');
+        asset = escrito;
       }
       const espec = this.datosEspecificacion(d);
       await tx.vehiculoEspecificacion.upsert({
@@ -841,9 +912,6 @@ export class CostosVehiculosService {
       if (d.costo) await this.guardarCosto(tx, tenantId, asset.id, asset.nombre, d.costo, actorId);
       return asset.id;
     });
-
-    if (opciones.recostear) await this.libro.sincronizar(tenantId, { vehicleId });
-    return this.ficha(tenantId, vehicleId, actor);
   }
 
   /** Lo que ya no viene se apaga en vez de borrarse: los servicios hechos lo siguen citando. */

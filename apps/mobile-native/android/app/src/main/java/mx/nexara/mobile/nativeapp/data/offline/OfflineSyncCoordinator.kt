@@ -14,6 +14,7 @@ import mx.nexara.mobile.nativeapp.data.api.apiBaseUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -35,11 +36,37 @@ object OfflineSyncCoordinator {
     val syncStatus: StateFlow<OfflineSyncStatus> = _syncStatus.asStateFlow()
 
     private val mutex = Mutex()
-    private val client = OkHttpClient.Builder()
+    /** El cliente con el que sale lo encolado. Solo las pruebas lo reemplazan (por uno sin red). */
+    @Volatile
+    internal var client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .writeTimeout(25, TimeUnit.SECONDS)
         .build()
+
+    /**
+     * La petición con la que sale lo encolado, igual para el reenvío automático ([replay]) y para
+     * «Enviar ahora» ([replaySingle]): una sola forma de armarla, así que las dos mandan lo mismo.
+     *
+     * Lleva la `Idempotency-Key` que se guardó con la mutación, **la misma** en cada intento: es lo
+     * que permite al servidor contestar la nota ya guardada en vez de guardar otra si un intento
+     * anterior sí llegó y solo se perdió la respuesta.
+     *
+     * Misma identidad que Retrofit: sin ella una checada reenviada llegaba como «Escritorio · PC»
+     * y el servidor la rechazaba por venir de la web.
+     */
+    internal fun peticionDeReenvio(item: QueuedMutation, bearerToken: String, body: RequestBody?): Request {
+        val reqBuilder = ApiClient.aplicarIdentidad(Request.Builder())
+            .url(item.url)
+            .method(item.method, body)
+            .header("Authorization", "Bearer $bearerToken")
+            .header("Content-Type", item.contentType)
+        val idem = item.idempotencyKey
+        if (!idem.isNullOrBlank()) {
+            reqBuilder.header("Idempotency-Key", idem)
+        }
+        return reqBuilder.build()
+    }
 
     suspend fun replay(queue: OfflineMutationQueue, bearerToken: String?) = mutex.withLock {
         if (bearerToken.isNullOrBlank()) return@withLock
@@ -85,18 +112,7 @@ object OfflineSyncCoordinator {
                         val expanded = NexaraOffline.mediaStore().expandMediaRefs(item.body)
                         expanded?.toRequestBody(item.contentType.toMediaType())
                     }
-                    // Misma identidad que Retrofit: sin ella una checada reenviada llegaba
-                    // como «Escritorio · PC» y el servidor la rechazaba por venir de la web.
-                    val reqBuilder = ApiClient.aplicarIdentidad(Request.Builder())
-                        .url(item.url)
-                        .method(item.method, body)
-                        .header("Authorization", "Bearer $bearerToken")
-                        .header("Content-Type", item.contentType)
-                    val idem = item.idempotencyKey
-                    if (!idem.isNullOrBlank()) {
-                        reqBuilder.header("Idempotency-Key", idem)
-                    }
-                    val req = reqBuilder.build()
+                    val req = peticionDeReenvio(item, bearerToken, body)
                     client.newCall(req).execute().use { res ->
                         when {
                             res.isSuccessful -> {
@@ -200,16 +216,7 @@ object OfflineSyncCoordinator {
                 val expanded = NexaraOffline.mediaStore().expandMediaRefs(item.body)
                 expanded?.toRequestBody(item.contentType.toMediaType())
             }
-            val reqBuilder = ApiClient.aplicarIdentidad(Request.Builder())
-                .url(item.url)
-                .method(item.method, body)
-                .header("Authorization", "Bearer $bearerToken")
-                .header("Content-Type", item.contentType)
-            val idem = item.idempotencyKey
-            if (!idem.isNullOrBlank()) {
-                reqBuilder.header("Idempotency-Key", idem)
-            }
-            val req = reqBuilder.build()
+            val req = peticionDeReenvio(item, bearerToken, body)
             client.newCall(req).execute().use { res ->
                 when {
                     res.isSuccessful -> {

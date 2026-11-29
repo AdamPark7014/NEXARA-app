@@ -23,10 +23,13 @@ final class ExpedienteRepository {
     /// Agrega una nota. Sin señal, `ApiClient` la deja en la cola del teléfono y contesta `{"queued":true}`:
     /// eso sale como `.enCola`, no como error, porque la nota no se pierde.
     ///
-    /// `clave` va como `Idempotency-Key`. Si el envío se corta justo después de llegar al servidor, la
-    /// cola reenvía la nota con la misma clave y el servidor contesta la que ya guardó (el API recuerda
-    /// la clave 24 h) en vez de crear otra. La misma nota reintentada lleva la misma clave.
-    func agregarNota(tipo: String, registroId: Int, nota: String, clave: String? = nil) async throws -> ResultadoNotaExpediente {
+    /// `clave` va SIEMPRE como `Idempotency-Key` (por eso es obligatoria: no hay forma de mandar una nota sin
+    /// ella). Contrato con el API: si la misma persona manda la misma clave para el mismo registro, el
+    /// servidor no guarda otra nota y contesta la que ya guardó, con el mismo cuerpo y el mismo código de
+    /// éxito que la primera vez. Si el envío se corta justo después de llegar, la cola reenvía la nota con
+    /// la misma clave (`ApiClient` la guarda en la cola junto con la nota). La misma nota reintentada
+    /// lleva la misma clave; una nota distinta, otra.
+    func agregarNota(tipo: String, registroId: Int, nota: String, clave: String) async throws -> ResultadoNotaExpediente {
         struct Cuerpo: Encodable {
             let nota: String
         }

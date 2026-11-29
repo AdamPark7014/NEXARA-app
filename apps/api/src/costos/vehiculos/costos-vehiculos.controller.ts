@@ -14,6 +14,7 @@ import {
   Query,
   UploadedFile,
   UploadedFiles,
+  UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -35,6 +36,8 @@ import {
 } from 'class-validator';
 import { diskStorage } from 'multer';
 import { CurrentUser } from '../../common/current-user.decorator.js';
+import { FiltroEdicionSimultanea } from '../../common/edicion-simultanea/filtro-edicion-simultanea.js';
+import { VersionEsperada } from '../../common/edicion-simultanea/version-esperada.js';
 import { FileFieldsInterceptor, FileInterceptor } from '../../common/files/interceptores-subida.js';
 import { PERMISSIONS } from '../../common/permissions.js';
 import { RBAC, RbacGuard } from '../../common/rbac.guard.js';
@@ -127,6 +130,11 @@ class FichaDto {
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PlanDto) plan?: PlanDto[] | null;
   @IsOptional() @ValidateNested() @Type(() => CostoDto) costo?: CostoDto | null;
   @IsOptional() @ValidateNested() @Type(() => ManualDto) manual?: ManualDto | null;
+  /**
+   * Edición simultánea: el `updatedAt` del vehículo (`vehiculo.updatedAt` de la ficha) tal como lo cargó quien edita.
+   * Solo cuenta al corregir uno que ya existe; en el alta se ignora. Nunca se guarda.
+   */
+  @VersionEsperada() versionEsperada?: string | null;
 }
 
 class EstandarDto extends CostoDto {
@@ -262,8 +270,13 @@ export class CostosVehiculosController {
     return this.vehiculos.ficha(companyId, id, await this.actor(user));
   }
 
-  /** `?recostear=1` vuelve a costear los viajes ya cargados con la tarifa nueva. */
+  /**
+   * `?recostear=1` vuelve a costear los viajes ya cargados con la tarifa nueva.
+   * Con `versionEsperada`, si alguien más guardó antes y la regla `edicion_simultanea` está activa, responde 409 con su
+   * cuerpo completo: por eso la ruta lleva su propio filtro (el global descarta `actual`).
+   */
   @Put(':id')
+  @UseFilters(FiltroEdicionSimultanea)
   @RBAC({ permissions: [PERMISSIONS.VEHICLES_INVENTORY] })
   async editar(
     @Param('id', ParseIntPipe) id: number,

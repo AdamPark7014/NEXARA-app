@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   Get,
   Global,
+  Headers,
   HttpException,
   HttpStatus,
   Injectable,
@@ -28,6 +29,7 @@ import { requireCompanyId } from '../tenant/tenant-scope.js';
 import { getTenantStore } from '../tenant/tenant-context.js';
 import { leerModoPiloto } from '../piloto/interruptor-piloto.js';
 import { normalizarTipo, type ClaveTipo } from '../registros/tipos-registro.js';
+import { huellaDeClave, validarClaveIdempotencia } from '../idempotency/clave-idempotencia.js';
 import { createInMemoryRateLimiter } from '../security/security.utils.js';
 import { VisibilidadService } from '../visibilidad/visibilidad.service.js';
 import { decidirAcceso, type AccesoRegistro, type UsuarioDeSesion } from './acceso-registro.js';
@@ -72,6 +74,16 @@ export type RegistroDeCambio = {
   nota?: string | null;
   motor?: string | null;
 };
+
+/**
+ * Lo que se guarda en `changes` de una nota que llegó con `Idempotency-Key`: la fila de siempre más la huella de la
+ * clave (`claveEnvio`). La clave nunca se guarda tal cual, y `leerFilaExpediente` solo copia los campos conocidos:
+ * `claveEnvio` no sale en ningún historial.
+ */
+type FilaConClaveDeEnvio = FilaExpediente & { claveEnvio?: string };
+
+/** Cuántos caracteres de la huella SHA-256 se guardan en la fila (128 bits: no choca por casualidad). */
+const LARGO_HUELLA_ENVIO = 32;
 
 /** La fila de `audit_logs` que acaba de guardarse, con quien la escribió. */
 type FilaGuardada = {
@@ -125,7 +137,11 @@ export class ExpedienteService {
    * ella). `fila` es `null` si no se guardó nada: apagado, en modo observar, sin cambio seguido o sin texto.
    * Aquí los errores de la base sí se lanzan; `registrar` es quien los calla.
    */
-  private async guardar(cambio: RegistroDeCambio): Promise<{ n: number; fila: FilaGuardada | null }> {
+  private async guardar(
+    cambio: RegistroDeCambio,
+    /** `db`: el cliente de una transacción abierta. `claveEnvio`: la huella de la `Idempotency-Key` de una nota. */
+    opciones: { db?: any; claveEnvio?: string } = {},
+  ): Promise<{ n: number; fila: FilaGuardada | null }> {
     const nada = { n: 0, fila: null };
     if (process.env.EXPEDIENTE === '0') return nada;
     const tipo = normalizarTipo(cambio.tipo);
@@ -145,15 +161,17 @@ export class ExpedienteService {
       this.logger.log(`observar: ${tipo} ${cambio.registroId} ${clase} (${n} campo(s)); no se guardó`);
       return nada;
     }
-    const fila: FilaExpediente = {
+    const fila: FilaConClaveDeEnvio = {
       v: 1,
       clase,
       origen,
       ...(campos ? { campos } : {}),
       ...(nota ? { nota } : {}),
       ...(cambio.motor ? { motor: String(cambio.motor).slice(0, 80) } : {}),
+      ...(opciones.claveEnvio ? { claveEnvio: opciones.claveEnvio } : {}),
     };
-    const creada = await this.prisma.auditLog.create({
+    const db = opciones.db ?? this.prisma;
+    const creada = await db.auditLog.create({
       data: {
         entityType: tipo,
         entityId: cambio.registroId,
@@ -238,18 +256,30 @@ export class ExpedienteService {
     const tipo = this.tipoOFalla(tipoTexto);
     const acceso = await this.exigirAcceso(tipo, registroId, user, companyId);
     const { entradas } = await this.historial(tipo, registroId, companyId, limite);
-    const nombres = await this.resolverNombres(idsPorResolver(tipo, entradas), companyId);
+    const nombres = await this.resolverNombres(idsPorResolver(tipo, entradas, acceso.ocultarCampos), companyId);
     return {
       tipo,
       registroId,
       puedeComentar: acceso.puedeComentar,
-      entradas: armarEntradas(entradas, { tipo, nombres, verMontos: acceso.verMontos, ahora }),
+      entradas: armarEntradas(entradas, { tipo, nombres, verMontos: acceso.verMontos, ocultar: acceso.ocultarCampos, ahora }),
     };
   }
 
   /**
    * `POST /api/expediente/:tipo/:id/notas`: guarda un comentario de quien puede ver el registro y devuelve la
    * entrada creada, con la misma forma que las del historial.
+   *
+   * CONTRATO DE LA NOTA REPETIDA (lo comparten la API y las dos apps)
+   * `claveEnvio` es la cabecera `Idempotency-Key`. Si la misma persona manda la misma clave para el mismo registro,
+   * NO se guarda otra nota: se contesta la ya guardada, con el mismo cuerpo y el mismo código de éxito que la primera
+   * vez, sin límite de tiempo mientras la fila exista. Sin clave (o con una clave inválida, que se ignora) todo sigue
+   * como siempre: la misma nota de la misma persona en 30 segundos cuenta una sola vez.
+   *
+   * Qué queda cubierto: el reenvío de una nota (cola sin conexión, doble toque, corte a media petición) y también dos
+   * peticiones SIMULTÁNEAS con la misma clave, incluso en procesos distintos: se serializan con un candado de la base
+   * (`pg_advisory_xact_lock`) y la segunda encuentra la fila de la primera. Qué NO queda cubierto: dos notas iguales
+   * con claves DISTINTAS en el mismo instante (solo las frena la regla de 30 s, que no tiene candado), y cualquier envío
+   * sin clave. No hay índice único sobre la clave porque eso pide una migración.
    */
   async comentar(
     tipoTexto: string,
@@ -258,6 +288,7 @@ export class ExpedienteService {
     companyId: number,
     user: UsuarioDeSesion | null | undefined,
     ahora: Date = new Date(),
+    claveEnvio?: string | null,
   ): Promise<EntradaContrato> {
     const tipo = this.tipoOFalla(tipoTexto);
     const acceso = await this.exigirAcceso(tipo, registroId, user, companyId);
@@ -270,10 +301,15 @@ export class ExpedienteService {
       throw new BadRequestException(`La nota debe tener de ${NOTA_MIN} a ${NOTA_MAX} caracteres.`);
     }
 
-    const repetida = await this.notaRecienGuardada(tipo, registroId, companyId, autorId, texto, ahora);
-    const { fila } = repetida
-      ? { fila: repetida }
-      : await this.guardar({ tipo, registroId, companyId, autorId, clase: 'comentario', nota: texto });
+    const clave = validarClaveIdempotencia(claveEnvio);
+    const huellaEnvio = clave ? huellaDeClave(clave).slice(0, LARGO_HUELLA_ENVIO) : undefined;
+    let fila: FilaGuardada | null;
+    if (huellaEnvio) {
+      fila = await this.notaConClave(tipo, registroId, companyId, autorId, texto, huellaEnvio, ahora);
+    } else {
+      const repetida = await this.notaRecienGuardada(this.prisma, tipo, registroId, companyId, autorId, texto, ahora);
+      fila = repetida ?? (await this.guardar({ tipo, registroId, companyId, autorId, clase: 'comentario', nota: texto })).fila;
+    }
     const entrada = fila ? leerFilaExpediente({ ...fila, user: fila.user ?? null }) : null;
     if (!entrada) throw new ServiceUnavailableException('No se pudo guardar la nota. Intenta de nuevo en un momento.');
 
@@ -291,9 +327,9 @@ export class ExpedienteService {
    * reenvío de la cola sin conexión. Se devuelve la ya guardada en vez de escribir otra. Si la búsqueda falla, se
    * guarda normal (más vale una nota repetida que una perdida).
    */
-  private async notaRecienGuardada(tipo: ClaveTipo, registroId: number, companyId: number, autorId: number, texto: string, ahora: Date) {
+  private async notaRecienGuardada(db: any, tipo: ClaveTipo, registroId: number, companyId: number, autorId: number, texto: string, ahora: Date) {
     try {
-      const recientes = await this.prisma.auditLog.findMany({
+      const recientes = await db.auditLog.findMany({
         where: {
           entityType: tipo,
           entityId: registroId,
@@ -307,7 +343,7 @@ export class ExpedienteService {
         take: 5,
       });
       return (
-        recientes.find((f) => {
+        recientes.find((f: { changes: unknown }) => {
           const c = f.changes as { clase?: unknown; nota?: unknown } | null;
           return c?.clase === 'comentario' && c?.nota === texto;
         }) ?? null
@@ -315,6 +351,73 @@ export class ExpedienteService {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * La nota que esa persona ya mandó con esa clave para ese registro (la primera, si por una carrera hubiera dos), sin
+   * límite de tiempo. Busca por tipo, registro, empresa, autor y la huella guardada en `changes.claveEnvio`.
+   */
+  private async notaPorClave(db: any, tipo: ClaveTipo, registroId: number, companyId: number, autorId: number, huellaEnvio: string): Promise<FilaGuardada | null> {
+    const fila = await db.auditLog.findFirst({
+      where: {
+        entityType: tipo,
+        entityId: registroId,
+        action: ACCION_EXPEDIENTE,
+        companyId,
+        userId: autorId,
+        changes: { path: ['claveEnvio'], equals: huellaEnvio },
+      },
+      include: { user: { select: { id: true, nombre: true } } },
+      orderBy: [{ id: 'asc' }],
+    });
+    if (!fila) return null;
+    const c = fila.changes as { clase?: unknown; claveEnvio?: unknown } | null;
+    return c?.clase === 'comentario' && c?.claveEnvio === huellaEnvio ? (fila as FilaGuardada) : null;
+  }
+
+  /**
+   * Una nota que llegó con `Idempotency-Key`: primero se busca sin candado (lo normal: un reenvío tardío); si no está,
+   * se abre una transacción con un candado de la base por (empresa, registro, persona, clave), se busca otra vez y, solo
+   * si sigue sin estar, se guarda. Dos envíos simultáneos con la misma clave se turnan en el candado: el segundo ya
+   * encuentra la fila del primero. Aquí la regla de los 30 s sigue valiendo para la misma nota con otra clave.
+   * Sin `$transaction` (una base de mentira) se hace lo mismo sin candado.
+   */
+  private async notaConClave(
+    tipo: ClaveTipo,
+    registroId: number,
+    companyId: number,
+    autorId: number,
+    texto: string,
+    huellaEnvio: string,
+    ahora: Date,
+  ): Promise<FilaGuardada | null> {
+    try {
+      const previa = await this.notaPorClave(this.prisma, tipo, registroId, companyId, autorId, huellaEnvio);
+      if (previa) return previa;
+    } catch (e) {
+      // Una búsqueda que falla no pierde la nota: se sigue al camino con candado, que vuelve a buscar.
+      this.logger.warn(`no se pudo buscar la clave de la nota: ${(e as Error)?.name ?? 'error'}`);
+    }
+
+    const cambio: RegistroDeCambio = { tipo, registroId, companyId, autorId, clase: 'comentario', nota: texto };
+    const trabajo = async (db: any): Promise<FilaGuardada | null> => {
+      const ya = await this.notaPorClave(db, tipo, registroId, companyId, autorId, huellaEnvio);
+      if (ya) return ya;
+      const repetida = await this.notaRecienGuardada(db, tipo, registroId, companyId, autorId, texto, ahora);
+      if (repetida) return repetida;
+      return (await this.guardar(cambio, { db, claveEnvio: huellaEnvio })).fila;
+    };
+
+    const cliente = this.prisma as any;
+    if (typeof cliente.$transaction !== 'function') return trabajo(cliente);
+    const candado = `exp-nota:${companyId}:${tipo}:${registroId}:${autorId}:${huellaEnvio}`;
+    return cliente.$transaction(
+      async (tx: any) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${candado}))`;
+        return trabajo(tx);
+      },
+      { maxWait: 5_000, timeout: 15_000 },
+    );
   }
 
   /**
@@ -377,7 +480,10 @@ export class ExpedienteController {
     return this.expediente.consultar(tipo, id, empresa, user, limite ? Number(limite) : 100);
   }
 
-  /** Una nota en el historial: de 1 a 500 caracteres, de quien puede ver el registro. */
+  /**
+   * Una nota en el historial: de 1 a 500 caracteres, de quien puede ver el registro. Con la cabecera `Idempotency-Key`,
+   * el mismo envío repetido contesta la nota ya guardada (ver `ExpedienteService.comentar`).
+   */
   @Post(':tipo/:id/notas')
   async comentar(
     @Param('tipo') tipo: string,
@@ -385,6 +491,7 @@ export class ExpedienteController {
     @Body() cuerpo: NotaExpedienteDto,
     @CurrentCompanyId() companyId: number | null,
     @CurrentUser() user: UsuarioDeSesion,
+    @Headers('idempotency-key') claveEnvio?: string,
   ): Promise<EntradaContrato> {
     const empresa = requireCompanyId(companyId);
     const cupo = limitarNotas(String(user?.id ?? 'sin-sesion'), '/expediente/notas');
@@ -394,7 +501,7 @@ export class ExpedienteController {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-    return this.expediente.comentar(tipo, id, cuerpo?.nota, empresa, user);
+    return this.expediente.comentar(tipo, id, cuerpo?.nota, empresa, user, undefined, claveEnvio);
   }
 }
 

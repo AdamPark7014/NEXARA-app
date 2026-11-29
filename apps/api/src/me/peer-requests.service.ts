@@ -110,8 +110,10 @@ export class PeerRequestsService {
         where: { id: viewer.id },
         select: USER_SELECT,
       }),
-      this.prisma.user.findUnique({
-        where: { id: toUserId },
+      // El destinatario tiene que ser de esta empresa (el mismo padrón de `listCandidates`): una persona de otra
+      // empresa responde igual que una que no existe, sin dar su nombre ni su correo.
+      this.prisma.user.findFirst({
+        where: { id: toUserId, companyMemberships: { some: { companyId: cid } } },
         select: { ...USER_SELECT, isActive: true },
       }),
     ]);

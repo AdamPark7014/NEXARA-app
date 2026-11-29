@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { IntegraNocAdapter } from './adapters/integra.adapter.js';
 
 export type NocDevice = {
@@ -30,6 +31,9 @@ export type NocAlert = {
 /**
  * NOC: prioriza espejo Integra para CCTV/ACS; el resto sigue sintético
  * hasta adapters reales (SNMP, MQTT, etc.).
+ *
+ * Todo se lee de UNA empresa (`companyId`, la activa de quien pregunta). Antes el controlador no la mandaba y el
+ * adaptador leía los sitios de todas. Sin empresa (`null`) no hay equipos: nunca «todas».
  */
 @Injectable()
 export class NocService {
@@ -38,8 +42,17 @@ export class NocService {
     private readonly integraAdapter: IntegraNocAdapter,
   ) {}
 
-  async listDevices(filters?: { type?: string; status?: string; clientId?: number }): Promise<NocDevice[]> {
-    const integraDevices = await this.integraAdapter.listDevices(filters?.clientId);
+  /**
+   * `filters.clientId` es un cliente de proyectos (filtra los equipos de muestra); la empresa va en `companyId`.
+   * Eran una sola cosa por error: el `clientId` se le pasaba al adaptador como si fuera la empresa.
+   */
+  async listDevices(filters: {
+    type?: string;
+    status?: string;
+    clientId?: number;
+    companyId: number | null;
+  }): Promise<NocDevice[]> {
+    const integraDevices = await this.integraAdapter.listDevices(filters.companyId);
     const hasIntegraMirror = integraDevices.length > 0;
 
     // Sin espejo Integra no inventamos routers/POS: la UI muestra EmptyState + CTA.
@@ -47,23 +60,25 @@ export class NocService {
       return [];
     }
 
-    const synthetic = await this.syntheticDevices(filters?.clientId);
+    const synthetic = await this.syntheticDevices(filters.companyId, filters.clientId);
     const merged = [
       ...integraDevices,
       ...synthetic.filter((d) => d.type !== 'CCTV' && d.type !== 'ACCESS_CONTROL'),
     ];
 
     return merged.filter((d) => {
-      if (filters?.type && d.type !== filters.type) return false;
-      if (filters?.status && d.status !== filters.status) return false;
+      if (filters.type && d.type !== filters.type) return false;
+      if (filters.status && d.status !== filters.status) return false;
       return true;
     });
   }
 
-  private async syntheticDevices(clientId?: number): Promise<NocDevice[]> {
+  private async syntheticDevices(companyId: number | null, clientId?: number): Promise<NocDevice[]> {
     const projects = await this.prisma.operationalProject
       .findMany({
         where: {
+          // Ya lo filtra el middleware de empresa en una petición; aquí queda escrito para que no dependa de él.
+          ...companyWhere(companyId),
           status: 'ACTIVE' as any,
           ...(clientId ? { clientId } : {}),
         },
@@ -135,8 +150,8 @@ export class NocService {
     return devices;
   }
 
-  async getSummary() {
-    const devices = await this.listDevices();
+  async getSummary(companyId: number | null) {
+    const devices = await this.listDevices({ companyId });
     const byStatus = devices.reduce<Record<string, number>>((acc, d) => {
       acc[d.status] = (acc[d.status] || 0) + 1;
       return acc;
@@ -161,12 +176,12 @@ export class NocService {
       offlineDevices: offline.slice(0, 8),
       alertDevices: alerts.slice(0, 8),
       generatedAt: new Date().toISOString(),
-      integraLive: await this.integraAdapter.hasMirror(),
+      integraLive: await this.integraAdapter.hasMirror(companyId),
     };
   }
 
-  async listAlerts(): Promise<NocAlert[]> {
-    const devices = await this.listDevices();
+  async listAlerts(companyId: number | null): Promise<NocAlert[]> {
+    const devices = await this.listDevices({ companyId });
     return devices
       .filter((d) => d.status !== 'ONLINE')
       .map(

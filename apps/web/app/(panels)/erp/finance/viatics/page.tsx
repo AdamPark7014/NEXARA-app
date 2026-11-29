@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
@@ -35,6 +35,7 @@ import {
   FieldGrid,
   FilterChip,
   FilterChips,
+  Historial,
   Input,
   LinkButton,
   ListCard,
@@ -71,6 +72,7 @@ import { avisoDeshacer } from "@/components/AvisoDeshacer";
 import { deshacerAlta } from "@/lib/deshacer-api";
 import { toast } from "@/components/Toast";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
+import { useHistorialPermitido } from "@/lib/historial-permitido";
 import {
   centavosViatico as centavos,
   pesosViatico as dinero,
@@ -170,6 +172,13 @@ function assetUrl(path?: string | null) {
 
 function folioViatico(id: number) {
   return `V-${String(id).padStart(4, "0")}`;
+}
+
+/** El número de viático que trae un parámetro de la URL (`?id=`, `?highlight=`), o `null` si no es un id. */
+function idDeUrl(valor: string | null): number | null {
+  if (valor === null || valor.trim() === "") return null;
+  const n = Number(valor);
+  return Number.isInteger(n) && n > 0 ? n : null;
 }
 
 function formatFecha(value?: string) {
@@ -295,6 +304,8 @@ export default function ViaticosPage() {
   const token = user?.token ?? "";
   const searchParams = useUrlQuery();
   const highlightId = searchParams.get("highlight");
+  /** La bandeja de aprobaciones enlaza con `?id=`: ese viático sube al principio y, si se puede resolver, se abre. */
+  const idDeEnlace = idDeUrl(searchParams.get("id"));
   const tabParam = searchParams.get("tab");
   const narrow = useNarrowViewport();
 
@@ -518,13 +529,18 @@ export default function ViaticosPage() {
   const filtered = useMemo(() => {
     if (tab === "analytics") return [];
     let rows = tabRows;
-    if (highlightId) {
-      const id = Number(highlightId);
-      if (!Number.isNaN(id)) rows = [...rows].sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
+    // Los que trae el enlace suben al principio: primero el de `?id=`, después el de `?highlight=`.
+    const alPrincipio = [idDeEnlace, idDeUrl(highlightId)].filter((n): n is number => n !== null);
+    if (alPrincipio.length > 0) {
+      const lugar = (v: Viatico) => {
+        const i = alPrincipio.indexOf(v.id);
+        return i === -1 ? alPrincipio.length : i;
+      };
+      rows = [...rows].sort((a, b) => lugar(a) - lugar(b));
     }
     if (filterEstatus) rows = rows.filter((v) => v.estatus === filterEstatus);
     return rows.filter(coincide);
-  }, [tabRows, coincide, filterEstatus, highlightId, tab]);
+  }, [tabRows, coincide, filterEstatus, highlightId, idDeEnlace, tab]);
 
   /** Cuántos hay de cada estatus entre lo que dejó pasar la búsqueda, para los chips. */
   const conteoEstatus = useMemo(() => {
@@ -684,6 +700,26 @@ export default function ViaticosPage() {
     setSaveErr(null);
     setFormErrors({});
   };
+
+  /**
+   * `?id=`: la bandeja de aprobaciones manda aquí y la pantalla solo conocía `?highlight=`. En cuanto la lista trae
+   * ese viático, se abre su panel de revisión, como si se hubiera pulsado «Autorizar» en su renglón: solo si la
+   * persona puede resolver y el viático sigue pendiente. Con otro estatus, o sin permiso, solo sube al principio
+   * (ver `filtered`). Se abre una vez por enlace: recargar la lista después de resolver no lo vuelve a abrir.
+   */
+  const idAbiertoDeEnlace = useRef<number | null>(null);
+  useEffect(() => {
+    if (idDeEnlace === null || idAbiertoDeEnlace.current === idDeEnlace) return;
+    const v = visibleItems.find((x) => x.id === idDeEnlace);
+    if (!v) return;
+    idAbiertoDeEnlace.current = idDeEnlace;
+    if (cfg.canApprove && v.estatus === "Pendiente") openApprove(v);
+    // `openApprove` se rehace en cada render; solo importa el momento en que llega el viático.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idDeEnlace, visibleItems, cfg.canApprove]);
+
+  /** ¿La API deja ver el historial de este viático? Se pregunta solo con el panel de revisión abierto. */
+  const historialDelViatico = useHistorialPermitido(token, "Viatico", mode === "approve" ? selected?.id : null);
 
   /**
    * El reparto tiene que sumar el total exacto. Se comprueba aquí para poder
@@ -2267,6 +2303,12 @@ export default function ViaticosPage() {
                   <Alert tone="danger" role="alert">{saveErr}</Alert>
                 </div>
               )}
+              {/* Al final, debajo de las acciones de resolver: solo si la API deja ver este historial. */}
+              {historialDelViatico ? (
+                <div className={s.completo}>
+                  <Historial tipo="Viatico" registroId={selected.id} variante="incrustado" />
+                </div>
+              ) : null}
             </FieldGrid>
           </>
         )}

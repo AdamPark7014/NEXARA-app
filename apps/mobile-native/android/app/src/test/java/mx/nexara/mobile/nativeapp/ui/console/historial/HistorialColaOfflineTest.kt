@@ -39,20 +39,18 @@ import java.net.NoRouteToHostException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import java.time.Instant
 
 /**
  * La nota del Historial por la **cola sin conexión real de la app** (`OfflineHttpInterceptor` y
  * `OfflineMutationQueue`, con su archivo en disco), con Retrofit y OkHttp de verdad y una red que
  * se corta o contesta lo que cada prueba necesita. No toca ninguna red.
  *
- * La regla que se prueba: la cola guarda la nota solo cuando **se sabe que no salió** (sin
- * conexión, o sin poder abrirla). Un corte a media petición no se guarda: el servidor pudo
- * recibirla, y reenviarla después la duplicaría.
+ * La regla que se prueba: la nota se guarda en la cola cuando no salió **o cuando no se sabe si
+ * salió** (la señal se cortó a media petición), y siempre con la `Idempotency-Key` del primer
+ * envío. Con esa clave el servidor no guarda otra nota: contesta la que ya guardó, así que
+ * reenviarla no duplica.
  *
- * Lo que NO se prueba aquí: el reenvío real al volver la señal (`OfflineSyncCoordinator` habla con
- * el servidor de la compilación). Aquí se comprueba lo que lo hace posible: que la nota entre a la
- * cola con su texto, su registro y su clave.
+ * El reenvío real (`OfflineSyncCoordinator`) se prueba en `HistorialReenvioClaveTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
@@ -97,9 +95,6 @@ class HistorialColaOfflineTest {
     /** La petición ni siquiera salió del teléfono (no se encontró el servidor). */
     private val noSalio = Interceptor { throw UnknownHostException("Unable to resolve host \"api.nexara.test\"") }
 
-    /** La señal se corta a media petición: el servidor pudo haberla recibido. */
-    private val seCortaALaMitad = Interceptor { throw SocketTimeoutException("la señal se cortó a media petición") }
-
     private fun contesta(codigo: Int, cuerpo: String) = Interceptor { chain ->
         Response.Builder()
             .request(chain.request())
@@ -112,17 +107,6 @@ class HistorialColaOfflineTest {
 
     private fun enviar(api: ExpedienteApi, texto: String, clave: String, tipo: String = "Activity", id: Long = 12L) =
         ExpedienteRepository.interpretar(runBlocking { api.agregarNota(tipo, id, clave, NotaExpedienteRequest(texto)) })
-
-    /** Manda y devuelve el error que subió (o falla si no hubo). */
-    private fun enviarYAtrapar(api: ExpedienteApi, texto: String, clave: String): Throwable {
-        try {
-            enviar(api, texto, clave)
-        } catch (e: Throwable) {
-            return e
-        }
-        fail("Debió subir un error")
-        throw AssertionError()
-    }
 
     // ── Sin señal: la nota se guarda ───────────────────────────────────────
 
@@ -144,93 +128,65 @@ class HistorialColaOfflineTest {
     }
 
     @Test
-    fun siLaPeticionNoPudoSalirLaNotaQuedaGuardada() {
-        // Sin resolver el nombre del servidor, sin poder abrir la conexión o sin ruta: no se mandó ni un byte.
-        listOf(
-            UnknownHostException("sin DNS"),
-            ConnectException("Failed to connect to api.nexara.test"),
-            NoRouteToHostException("No route to host"),
-        ).forEach { causa ->
-            cola.clear()
-            val r = enviar(api(Interceptor { throw causa }), "Llegan el lunes.", "clave-1")
-            assertTrue(causa.javaClass.simpleName, r.encolada)
-            assertEquals(causa.javaClass.simpleName, 1, cola.load().size)
-        }
-    }
-
-    @Test
     fun laNotaEncoladaLlevaLaClaveDelPrimerIntento() {
         enviar(api(noSalio), "Llegan el lunes.", "clave-del-primer-intento")
         assertEquals("clave-del-primer-intento", cola.load().single().idempotencyKey)
     }
 
-    // ── Sin señal a la mitad: NO se guarda; la pantalla decide ─────────────
+    // ── Con la señal cortada a media petición: SE guarda, con su clave ─────
 
     @Test
-    fun unCorteAMediaPeticionNoSeGuardaYSubeComoError() {
-        // El servidor pudo haber recibido la nota: guardarla a ciegas la duplicaría al reenviarla.
+    fun cualquierCorteDeRedGuardaLaNotaConLaClaveDelPrimerEnvio() {
+        // Sin poder abrir la conexión, o cortada a media petición (el servidor pudo haberla recibido):
+        // en los dos casos queda en el teléfono con la misma clave, y reenviarla no duplica.
         listOf(
+            UnknownHostException("sin DNS"),
+            ConnectException("Failed to connect to api.nexara.test"),
+            NoRouteToHostException("No route to host"),
             SocketTimeoutException("timeout"),
             SocketException("Connection reset"),
-            EOFException("\\n not found: limit=0 content=…"),
+            EOFException("\n not found: limit=0 content=…"),
             IOException("unexpected end of stream"),
         ).forEach { causa ->
             cola.clear()
-            val e = enviarYAtrapar(api(Interceptor { throw causa }), "Llegan el lunes.", "clave-1")
-            assertTrue(causa.javaClass.simpleName, e is IOException)
-            assertEquals("La pantalla lo clasifica como señal débil", TipoFallo.SIN_CONEXION, HistorialFallos.clasificar(e).tipo)
-            assertTrue("${causa.javaClass.simpleName}: no debe quedar nada en la cola", cola.load().isEmpty())
+            val r = enviar(api(Interceptor { throw causa }), "Llegan el lunes.", "clave-1")
+            val nombre = causa.javaClass.simpleName
+            assertTrue(nombre, r.encolada)
+            assertNull(nombre, r.entrada)
+            val guardada = cola.load().single()
+            assertEquals(nombre, "clave-1", guardada.idempotencyKey)
+            assertEquals(nombre, "Llegan el lunes.", HistorialCola.textoDe(guardada.body))
         }
     }
 
     @Test
-    fun siElServidorGuardoLaNotaYSePerdioLaRespuestaNoHayDosNotas() {
-        // El caso del revisor: el servidor guarda, la respuesta no llega, la persona vuelve a tocar.
-        // Un servidor de mentira que guarda cada POST antes de que se corte la señal.
+    fun siElServidorGuardoLaNotaYSePerdioLaRespuestaLaPantallaNoLaDaPorEnviada() {
+        // El servidor guarda y la respuesta no llega (se agotó la espera). La nota queda «por enviar»
+        // en el teléfono con la clave del envío: la pantalla no la da por entregada ni pierde el texto.
         val guardadasEnElServidor = mutableListOf<String>()
+        val clavesEnLaRed = mutableListOf<String?>()
         val guardaYSeCorta = Interceptor { chain ->
             guardadasEnElServidor += okio.Buffer().also { chain.request().body?.writeTo(it) }.readUtf8()
+            clavesEnLaRed += chain.request().header("Idempotency-Key")
             throw SocketTimeoutException("se agotó la espera de la respuesta")
         }
-        val inicio = Instant.now()
 
-        val e = enviarYAtrapar(api(guardaYSeCorta), "Llegan el lunes.", "clave-1")
+        val r = enviar(api(guardaYSeCorta), "Llegan el lunes.", "clave-1")
 
+        assertTrue(r.encolada)
         assertEquals(1, guardadasEnElServidor.size)
-        assertTrue("No se guarda en el teléfono: reenviarla crearía una segunda", cola.load().isEmpty())
-        assertEquals(TipoFallo.SIN_CONEXION, HistorialFallos.clasificar(e).tipo)
-
-        // Al volver a tocar, la pantalla lee el historial y ve que la nota ya llegó: no manda otra.
-        val historialDelServidor = Historial(
-            tipo = "Activity",
-            registroId = 12L,
-            puedeComentar = true,
-            entradas = listOf(
-                EntradaHistorial(
-                    id = 1L,
-                    instante = Instant.now(),
-                    clase = ClaseEntrada.COMENTARIO,
-                    origen = OrigenEntrada.APP,
-                    autorId = 5L,
-                    autorNombre = "Marco",
-                    hayAutor = true,
-                    titulo = "comentó",
-                    campos = emptyList(),
-                    nota = "Llegan el lunes.",
-                    motor = null,
-                ),
-            ),
-        )
-        val revision = HistorialRules.revisarAntesDeEnviar(inicio, historialDelServidor, "Llegan el lunes.", autorId = 5L)
-        assertTrue(revision is RevisionEnvio.YaEsta)
+        assertEquals(listOf<String?>("clave-1"), clavesEnLaRed)
+        val enCola = HistorialCola.pendientes(cola.load(), "Activity", 12L)
+        assertEquals(listOf("Llegan el lunes."), enCola.map { it.texto })
+        assertEquals("clave-1", cola.load().single().idempotencyKey)
     }
 
     @Test
-    fun laMarcaDeLaColaNoViajaAlServidorPeroLaClaveSi() {
-        var cabeceraDeCola: String? = "sin ver"
+    fun laCabeceraDeLaClaveViajaAlServidorYNingunaMarcaDeLaColaLoHace() {
+        var marcaDeCola: String? = "sin ver"
         var claveEnLaRed: String? = null
         val ve = Interceptor { chain ->
-            cabeceraDeCola = chain.request().header(OfflineHttpInterceptor.CABECERA_COLA)
+            marcaDeCola = chain.request().header("X-Nexara-Cola")
             claveEnLaRed = chain.request().header("Idempotency-Key")
             Response.Builder()
                 .request(chain.request())
@@ -242,8 +198,18 @@ class HistorialColaOfflineTest {
         }
         val r = enviar(api(ve), "Hola", "clave-del-envio")
         assertFalse(r.encolada)
-        assertNull("La marca es solo para la capa de la cola", cabeceraDeCola)
+        assertNull("La nota ya no lleva ninguna marca para la cola", marcaDeCola)
         assertEquals("clave-del-envio", claveEnLaRed)
+    }
+
+    @Test
+    fun laNotaNoPideTratoEspecialALaColaSoloLlevaSuClave() {
+        // Un corte a media petición se trata como el de cualquier otra mutación; lo que la protege es
+        // la clave. Si alguien vuelve a poner una cabecera de cola en la API, esta prueba avisa.
+        val metodo = ExpedienteApi::class.java.declaredMethods.single { it.name == "agregarNota" }
+        assertNull(metodo.getAnnotation(retrofit2.http.Headers::class.java))
+        val clave = metodo.parameterAnnotations.flatMap { it.toList() }.filterIsInstance<retrofit2.http.Header>()
+        assertEquals(listOf("Idempotency-Key"), clave.map { it.value })
     }
 
     // ── La pantalla ve lo guardado ─────────────────────────────────────────
@@ -360,8 +326,8 @@ class HistorialColaOfflineTest {
 
     @Test
     fun otraLlamadaConsuClavePropiaTambienLaConservaYSinClaveSeCreaUna() {
-        // La cola general de la app no cambia para el resto de mutaciones: sin la marca, un corte
-        // de red de cualquier tipo se guarda y, sin clave, se le crea una nueva.
+        // La cola general de la app no cambia para el resto de mutaciones: un corte de red de
+        // cualquier tipo se guarda y, sin clave, se le crea una nueva.
         val sinRed = Interceptor { throw IOException("sin red") }
         val cliente = OkHttpClient.Builder().addInterceptor(colaInterceptor).addInterceptor(sinRed).build()
         val peticion = okhttp3.Request.Builder()
@@ -374,7 +340,7 @@ class HistorialColaOfflineTest {
     }
 
     @Test
-    fun otraLlamadaSinLaMarcaSiSeGuardaTrasUnCorteAMediaPeticion() {
+    fun otraLlamadaDeLaAppTambienSeGuardaTrasUnCorteAMediaPeticion() {
         val seCorta = Interceptor { throw SocketTimeoutException("timeout") }
         val cliente = OkHttpClient.Builder().addInterceptor(colaInterceptor).addInterceptor(seCorta).build()
         val peticion = okhttp3.Request.Builder()
@@ -383,36 +349,5 @@ class HistorialColaOfflineTest {
             .build()
         cliente.newCall(peticion).execute().use { respuesta -> assertEquals(202, respuesta.code) }
         assertEquals(1, cola.load().size)
-    }
-
-    // ── Las reglas puras de la marca ───────────────────────────────────────
-
-    @Test
-    fun soloSeSabeQueNoSalioConLosFallosAntesDeMandar() {
-        assertTrue(OfflineHttpInterceptor.noLlegoAlServidor(UnknownHostException()))
-        assertTrue(OfflineHttpInterceptor.noLlegoAlServidor(ConnectException()))
-        assertTrue(OfflineHttpInterceptor.noLlegoAlServidor(NoRouteToHostException()))
-        assertFalse(OfflineHttpInterceptor.noLlegoAlServidor(SocketTimeoutException()))
-        assertFalse(OfflineHttpInterceptor.noLlegoAlServidor(SocketException()))
-        assertFalse(OfflineHttpInterceptor.noLlegoAlServidor(EOFException()))
-        assertFalse(OfflineHttpInterceptor.noLlegoAlServidor(IOException()))
-    }
-
-    @Test
-    fun sinLaMarcaCualquierCorteSeGuardaYConLaMarcaSoloLoQueNoSalio() {
-        assertTrue(OfflineHttpInterceptor.puedeEncolarTrasCorte(soloSinSenal = false, io = SocketTimeoutException()))
-        assertTrue(OfflineHttpInterceptor.puedeEncolarTrasCorte(soloSinSenal = true, io = UnknownHostException()))
-        assertFalse(OfflineHttpInterceptor.puedeEncolarTrasCorte(soloSinSenal = true, io = SocketTimeoutException()))
-    }
-
-    @Test
-    fun laMarcaDeLaApiCoincideConLaDelInterceptor() {
-        // Si alguien cambia una constante y no la anotación de Retrofit, la nota volvería a guardarse a ciegas.
-        val metodo = ExpedienteApi::class.java.declaredMethods.single { it.name == "agregarNota" }
-        val cabeceras = metodo.getAnnotation(retrofit2.http.Headers::class.java)?.value?.toList().orEmpty()
-        assertEquals(
-            listOf("${OfflineHttpInterceptor.CABECERA_COLA}: ${OfflineHttpInterceptor.SOLO_SIN_SENAL}"),
-            cabeceras,
-        )
     }
 }

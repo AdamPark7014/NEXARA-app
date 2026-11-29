@@ -94,10 +94,25 @@ object HistorialCola {
     /** Con el nombre propio se dice «Marco comentó»; sin él, «Tú comentaste». */
     const val FRASE_PROPIA = "comentaste"
     const val CONFIRMANDO = "Confirmando que llegó…"
-    const val GUARDADA = "Guardado en el teléfono, se enviará al volver la señal."
+
+    /**
+     * Sin conexión y sin haberse intentado: al volver la señal la cola la manda sola, pero solo con la
+     * app abierta (la cola corre dentro de la app; con la app cerrada espera a que se abra).
+     */
+    const val GUARDADA = "Guardado en el teléfono. Se enviará al volver la señal, con la app abierta."
+
+    /**
+     * Con señal y sin haberse intentado (por ejemplo, la señal se cortó a media petición): nada la
+     * manda sola hasta que cambie la conexión o se abra la app. Lo que sí hace es el botón.
+     */
+    const val GUARDADA_CON_SENAL = "Guardado en el teléfono. Toca «Enviar ahora» para mandarla."
+
+    /** Sin conexión y con un intento ya fallido: la cola espera un rato entre intentos; el botón no. */
+    const val GUARDADA_YA_INTENTADA = "Guardado en el teléfono. Al volver la señal, toca «Enviar ahora»."
 
     /** Debajo del campo de nota cuando no hay conexión: lo que va a pasar con lo que se escriba. */
-    const val SIN_SENAL = "Sin conexión. Tu nota se guarda en el teléfono y se envía sola al volver la señal."
+    const val SIN_SENAL =
+        "Sin conexión. Tu nota se guarda en el teléfono y se envía al volver la señal, con la app abierta."
 
     const val TITULO_PERDIDA = "No se pudo enviar una nota"
     const val MENSAJE_PERDIDA =
@@ -107,22 +122,26 @@ object HistorialCola {
     const val REINTENTAR = "No se pudo enviar. Toca «Enviar ahora» para intentarlo de nuevo."
 
     /**
-     * Lo que se dice debajo de una nota que espera.
+     * Lo que se dice debajo de una nota que espera. Solo promete lo que la cola de verdad hace:
+     * reenviar al volver la conexión (con la app abierta), al abrir la app, con el botón del aviso
+     * global o con «Enviar ahora». **Nunca** reintenta por tiempo.
      *
-     * Sin señal, la cola la manda sola al volver la conexión. **Con** señal y un reintento fallido
-     * nada la vuelve a mandar por tiempo (solo un cambio de conexión, abrir la app o «Enviar
-     * ahora»), así que se dice la causa en palabras, sin «HTTP 401», y qué hacer.
+     * - Sin señal y sin intentos: «se enviará al volver la señal».
+     * - Sin señal y con un intento fallido: la cola espera entre intentos y puede saltarse la nota
+     *   al volver la señal; se dice que toque el botón.
+     * - Con señal: nada la manda sola. Se dice la causa en palabras (sin «HTTP 401») y qué tocar.
      */
     fun aviso(n: NotaPendiente, enLinea: Boolean = true): String {
-        if (!enLinea) return GUARDADA
         val error = n.ultimoError?.trim().orEmpty()
+        val yaIntentada = error.isNotEmpty() || n.intentos > 0
+        if (!enLinea) return if (yaIntentada) GUARDADA_YA_INTENTADA else GUARDADA
         return when {
             error == "HTTP 401" -> "Tu sesión venció. Inicia sesión de nuevo y toca «Enviar ahora»."
             error == "HTTP 429" -> "Mandaste muchas notas seguidas. Espera un minuto y toca «Enviar ahora»."
             error.startsWith("HTTP 5") -> "El servidor no respondió. Toca «Enviar ahora» para intentarlo de nuevo."
             // Un corte de red con su mensaje, u otro error: ya se intentó y no salió.
-            error.isNotEmpty() || n.intentos > 0 -> REINTENTAR
-            else -> GUARDADA
+            yaIntentada -> REINTENTAR
+            else -> GUARDADA_CON_SENAL
         }
     }
 

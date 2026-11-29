@@ -7,6 +7,8 @@ import SwiftUI
 /// (el mismo `replay`); sin red no se ofrece, porque el envío no sale.
 struct OfflineBanner: View {
     @ObservedObject private var network = NetworkMonitor.shared
+    /// La banda vive en `RootView` y no se recrea al cambiar de cuenta: se mira la sesión para recontar.
+    @ObservedObject private var session = SessionStore.shared
     @State private var pending = 0
     @State private var syncing = false
 
@@ -29,7 +31,16 @@ struct OfflineBanner: View {
         .task {
             pending = OfflineMutationQueue.shared.pendingCount
         }
-        .onReceive(NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)) { _ in
+        // La cola avisa desde donde la toque el reenvío (fuera del hilo principal): se recibe en el principal.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            pending = OfflineMutationQueue.shared.pendingCount
+        }
+        // `pendingCount` cuenta lo de la cuenta en sesión. Al entrar otra cuenta (o al salir) ese número
+        // cambia aunque la cola no se haya movido, y la banda no se entera por el aviso de la cola.
+        .onChange(of: DuenoDeCola.clave(session.currentUser)) { _, _ in
             pending = OfflineMutationQueue.shared.pendingCount
         }
     }

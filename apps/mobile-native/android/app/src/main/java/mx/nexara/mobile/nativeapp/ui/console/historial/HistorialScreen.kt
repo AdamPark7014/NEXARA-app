@@ -89,8 +89,10 @@ const val HISTORIAL_TIPO_VEHICULO = "VehicleAsset"
  * ([HISTORIAL_TIPO_ACTIVIDAD]), el proyecto ([HISTORIAL_TIPO_PROYECTO]) y el vehículo
  * ([HISTORIAL_TIPO_VEHICULO]); cada uno solo cambia el `tipo`.
  *
- * Sin señal, una nota nueva se guarda en la cola sin conexión de la app: se ve «por enviar» arriba
- * de la lista y se manda sola al volver la conexión, sin duplicarse.
+ * Sin señal (o con la señal cortada a media petición), una nota nueva se guarda en la cola sin
+ * conexión de la app: se ve «por enviar» arriba de la lista y se manda al volver la conexión (con la
+ * app abierta) o con «Enviar ahora». Lleva siempre la misma clave, así que el servidor no la guarda
+ * dos veces.
  *
  * @param referencia «AN-0407 · Instalar 14 cámaras»: ubica de qué registro es.
  * @param sujeto cómo se nombra el registro en el texto de «sin movimientos» («esta actividad»).

@@ -64,8 +64,9 @@ export class AuditService {
     // solo salen si se piden por su nombre (o por `GET /audit/caja-negra`).
     where.entityType = filters.entityType ? filters.entityType : { not: 'CajaNegra' };
     if (filters.entityId) where.entityId = filters.entityId;
-    // Sin pedir una acción, no salen las filas del historial de un registro (`EXP`): tienen su propia puerta.
-    where.action = filters.action ? filters.action : { not: 'EXP' };
+    // Las filas del historial de un registro (`EXP`) nunca salen por aquí, ni pidiéndolas por su acción: solo por su
+    // puerta (`GET /api/expediente/:tipo/:id`), que decide el permiso registro por registro.
+    where.action = filters.action && filters.action !== 'EXP' ? filters.action : { not: 'EXP' };
     if (filters.userId) where.userId = filters.userId;
     if (filters.companyId != null) where.companyId = filters.companyId;
     if (filters.source) where.source = filters.source;
@@ -103,8 +104,9 @@ export class AuditService {
     // Los renglones de la caja negra (cuenta de errores por hora) viven en esta tabla pero no son auditoría:
     // solo salen si se piden por su nombre (o por `GET /audit/caja-negra`).
     where.entityType = filters.entityType ? filters.entityType : { not: 'CajaNegra' };
-    // Sin pedir una acción, no salen las filas del historial de un registro (`EXP`): tienen su propia puerta.
-    where.action = filters.action ? filters.action : { not: 'EXP' };
+    // Las filas del historial de un registro (`EXP`) nunca salen por aquí, ni pidiéndolas por su acción: solo por su
+    // puerta (`GET /api/expediente/:tipo/:id`), que decide el permiso registro por registro.
+    where.action = filters.action && filters.action !== 'EXP' ? filters.action : { not: 'EXP' };
     if (filters.userId) where.userId = filters.userId;
     if (filters.companyId != null) where.companyId = filters.companyId;
     if (filters.from || filters.to) {

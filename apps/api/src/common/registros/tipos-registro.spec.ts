@@ -1,6 +1,6 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { CLAVES_TIPO, TIPOS_REGISTRO } from './tipos-registro';
+import { CLAVES_TIPO, TIPOS_REGISTRO, camposAnexosDe, rutaDeRegistro } from './tipos-registro';
 
 /** Los campos escalares de cada modelo, leídos del esquema de verdad. */
 function camposDelEsquema(): Map<string, Set<string>> {
@@ -28,9 +28,67 @@ describe('catálogo de tipos de registro contra el esquema', () => {
     for (const clave of CLAVES_TIPO) {
       const t = TIPOS_REGISTRO[clave];
       const campos = esquema.get(clave)!;
-      const inventados = [...t.camposSeguidos, ...(t.campoFolio ? [t.campoFolio] : [])].filter((c) => !campos.has(c));
+      // Un campo anexo vive en OTRO modelo (el que se edita en otra pantalla): se comprueba contra ese.
+      const anexos: Readonly<Record<string, string>> = t.camposAnexos ?? {};
+      const inventados = [...t.camposSeguidos, ...(t.campoFolio ? [t.campoFolio] : [])].filter(
+        (c) => !(anexos[c] ? esquema.get(anexos[c]!)?.has(c) : campos.has(c)),
+      );
       expect(`${clave}: ${inventados.join(', ')}`).toBe(`${clave}: `);
     }
+  });
+
+  it('los campos anexos son seguidos, vienen de un modelo que existe y no repiten una columna del propio', () => {
+    for (const clave of CLAVES_TIPO) {
+      const t = TIPOS_REGISTRO[clave];
+      for (const [campo, modelo] of Object.entries(t.camposAnexos ?? {})) {
+        expect(`${clave}.${campo} seguido: ${(t.camposSeguidos as readonly string[]).includes(campo)}`).toBe(`${clave}.${campo} seguido: true`);
+        expect(`${clave}.${campo} en ${modelo}: ${esquema.get(modelo)?.has(campo) ?? false}`).toBe(`${clave}.${campo} en ${modelo}: true`);
+        // Si el propio modelo también tuviera esa columna, la clave diría dos cosas distintas.
+        expect(`${clave}.${campo} propio: ${esquema.get(clave)!.has(campo)}`).toBe(`${clave}.${campo} propio: false`);
+      }
+    }
+  });
+
+  it('el historial del cliente sigue los datos del padrón que se corrigen en «Editar datos», con etiquetas en español', () => {
+    const c = TIPOS_REGISTRO.ServiceClient;
+    // Los de operación de siempre no cambian.
+    for (const campo of ['name', 'isActive', 'contactName', 'contactEmail', 'contactPhone', 'accountCode']) {
+      expect(c.camposSeguidos).toContain(campo);
+      expect(c.camposAnexos).not.toHaveProperty(campo);
+    }
+    const etiquetas = Object.fromEntries(Object.entries(c.campos).map(([campo, d]) => [campo, d.etiqueta]));
+    expect(etiquetas).toMatchObject({
+      name: 'Nombre',
+      legalName: 'Razón social',
+      taxId: 'RFC',
+      fiscalAddress: 'Dirección fiscal',
+      fiscalZipCode: 'Código postal fiscal',
+      fiscalRegime: 'Régimen fiscal',
+      billingEmail: 'Correo de facturación',
+      billingPhone: 'Teléfono de facturación',
+      industry: 'Giro',
+      status: 'Estado en el padrón',
+      ownerId: 'Encargado',
+    });
+    expect(c.campos['ownerId']!.clase).toBe('persona');
+    // Texto libre y sitio web: no se siguen (no hay para qué guardar de más).
+    expect(c.camposSeguidos).not.toContain('notes');
+    expect(c.camposSeguidos).not.toContain('website');
+  });
+
+  it('los campos del padrón son los que quien ve el historial solo por la puerta del cliente de operación no recibe', () => {
+    // Cualquier forma de escribir el tipo da lo mismo.
+    expect([...camposAnexosDe('ServiceClient')].sort()).toEqual(
+      ['billingEmail', 'billingPhone', 'fiscalAddress', 'fiscalRegime', 'fiscalZipCode', 'industry', 'legalName', 'ownerId', 'status', 'taxId'],
+    );
+    expect(camposAnexosDe('cliente')).toEqual(camposAnexosDe('ServiceClient'));
+    // Nombre y contacto son del cliente de operación: los ve quien abre su detalle.
+    for (const campo of ['name', 'isActive', 'contactName', 'contactEmail', 'contactPhone', 'accountCode']) {
+      expect(camposAnexosDe('ServiceClient')).not.toContain(campo);
+    }
+    // Ningún otro tipo tiene campos anexos, y un tipo que no existe no tiene ninguno.
+    for (const clave of CLAVES_TIPO.filter((c) => c !== 'ServiceClient')) expect(`${clave}: ${camposAnexosDe(clave).join(',')}`).toBe(`${clave}: `);
+    expect(camposAnexosDe('no-existe')).toEqual([]);
   });
 
   it('cada campo seguido tiene su etiqueta en español, y no sobra ninguna', () => {
@@ -82,5 +140,41 @@ describe('catálogo de tipos de registro contra el esquema', () => {
     expect(a['clientId']!.etiqueta).toBe('Cliente');
     expect(TIPOS_REGISTRO.Cotizacion.campos['total']!.etiqueta).toBe('Total');
     expect(TIPOS_REGISTRO.Cotizacion.campos['validUntil']!.etiqueta).toBe('Vigencia');
+  });
+});
+
+/** Las pantallas de la web (`apps/web/app/(panels)`): en un checkout solo de la API no están y estas pruebas se omiten. */
+const PANTALLAS = join(__dirname, '..', '..', '..', '..', 'web', 'app', '(panels)');
+const conWeb = existsSync(PANTALLAS) ? it : it.skip;
+
+describe('catálogo de tipos de registro: a dónde se abre cada uno', () => {
+  it('sustituye el id y deja la dirección con su parámetro', () => {
+    expect(rutaDeRegistro('Activity', 407)).toBe('/erp/actividades/407');
+    expect(rutaDeRegistro('viaticos', 12)).toBe('/erp/finance/viatics?id=12');
+    expect(rutaDeRegistro('Expense', 9)).toBe('/erp/finance/expenses?highlight=9');
+    expect(rutaDeRegistro('User', 3)).toBe('/erp/hr/3');
+    expect(rutaDeRegistro('EmployeePayment', 1)).toBeNull();
+    expect(rutaDeRegistro('Viatico', 0)).toBeNull();
+  });
+
+  conWeb('cada dirección del catálogo abre una pantalla que existe en la web (un viático y un gasto no tienen pantalla propia)', () => {
+    const faltan: string[] = [];
+    for (const clave of CLAVES_TIPO) {
+      const ruta = TIPOS_REGISTRO[clave].ruta;
+      if (!ruta) continue;
+      const sinConsulta = ruta.split('?')[0]!.replace(/\{id\}/g, '[id]');
+      const pantalla = join(PANTALLAS, ...sinConsulta.split('/').filter(Boolean), 'page.tsx');
+      if (!existsSync(pantalla)) faltan.push(`${clave}: ${ruta}`);
+    }
+    expect(faltan).toEqual([]);
+  });
+
+  conWeb('la lista de viáticos y la de gastos leen el parámetro con que el catálogo los enlaza', () => {
+    const lee = (pantalla: string, parametro: string) =>
+      readFileSync(join(PANTALLAS, 'erp', 'finance', pantalla, 'page.tsx'), 'utf8').includes(`get("${parametro}")`);
+    expect(TIPOS_REGISTRO.Viatico.ruta).toContain('?id={id}');
+    expect(lee('viatics', 'id')).toBe(true);
+    expect(TIPOS_REGISTRO.Expense.ruta).toContain('?highlight={id}');
+    expect(lee('expenses', 'highlight')).toBe(true);
   });
 });

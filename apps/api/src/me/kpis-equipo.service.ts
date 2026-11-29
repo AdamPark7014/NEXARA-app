@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { workDateColumn, workDateKey, workDayEnd, workDayStart, parseWorkDate } from '../common/time/workday.js';
 import { esMultiDia, periodoDeActividad } from '../activities/actividad-periodo.js';
@@ -371,7 +372,7 @@ export class KpisEquipoService {
         where: {
           reviewerId: { in: revisores },
           createdAt: { gte: workDayStart(parseWorkDate(rango.desde)), lte: workDayEnd(parseWorkDate(rango.hasta)) },
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { reviewerId: true, activityId: true, evidenceUserId: true, createdAt: true },
       })) ?? [];
@@ -533,7 +534,7 @@ export class KpisEquipoService {
     const ini = new Date(workDayStart(parseWorkDate(rango.desde)).getTime() - DIA_MS);
     const fin = new Date(workDayEnd(parseWorkDate(rango.hasta)).getTime() + DIA_MS);
     const ventana = { gte: ini, lte: fin };
-    const tenant = companyId != null ? { companyId } : {};
+    const tenant = companyWhere(companyId);
 
     const [usuarios, checadas, comidas, asignaciones, evidencias, justificaciones] = await Promise.all([
       this.prisma.user.findMany({
@@ -799,7 +800,7 @@ export class KpisEquipoService {
       where: {
         userId: { in: userIds },
         retiradoAt: null,
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null, cancelledAt: null, fechaAsignacion: { gte: desde, lte: fin } },
       },
       select: {
@@ -870,7 +871,7 @@ export class KpisEquipoService {
           where: {
             evidenceUserId: { in: userIds },
             activityId: { in: [...new Set(propias.map((f) => f.activityId))] },
-            ...(companyId != null ? { companyId } : {}),
+            ...companyWhere(companyId),
           },
           select: { activityId: true, evidenceUserId: true, decision: true, createdAt: true, score: true, reviewerId: true },
           orderBy: { createdAt: 'asc' },
@@ -882,7 +883,7 @@ export class KpisEquipoService {
           where: {
             score: { not: null },
             createdAt: { gte: desde, lte: fin },
-            ...(companyId != null ? { companyId } : {}),
+            ...companyWhere(companyId),
           },
           select: { reviewerId: true, score: true },
         })) ?? []) as Array<{ reviewerId: number | null; score: number | null }>)
@@ -1026,7 +1027,7 @@ export class KpisEquipoService {
           status: 'APPROVED',
           startDate: { lte: workDateColumn(parseWorkDate(rango.hasta)) },
           endDate: { gte: workDateColumn(parseWorkDate(rango.desde)) },
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { userId: true, type: true, startDate: true, endDate: true },
       });
@@ -1069,7 +1070,7 @@ export class KpisEquipoService {
     if (typeof prisma?.workSchedule?.findMany !== 'function') return out;
     try {
       const filas = await prisma.workSchedule.findMany({
-        where: { userId: { in: userIds }, ...(companyId != null ? { companyId } : {}) },
+        where: { userId: { in: userIds }, ...companyWhere(companyId) },
         select: {
           userId: true,
           horaEntrada: true,
@@ -1111,7 +1112,7 @@ export class KpisEquipoService {
             gte: workDateColumn(parseWorkDate(rango.desde)),
             lte: workDateColumn(parseWorkDate(rango.hasta)),
           },
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { userId: true, fecha: true, minutos: true, estado: true, nota: true },
       });

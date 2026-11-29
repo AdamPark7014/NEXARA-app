@@ -150,6 +150,17 @@ class CapturasHistorialTest {
     }
 
     @Test
+    fun conSenalYSinIntentosLaSenalSeCortoAMediaPeticion() = capturar("historial-por-enviar-cortada.png") {
+        // Con señal y recién guardada (la señal se cortó a media petición): nada la manda sola, el botón sí.
+        conCola.copy(pendientes = listOf(guardada))
+    }
+
+    @Test
+    fun sinSenalConUnIntentoFallido() = capturar("historial-por-enviar-sin-senal-reintento.png") {
+        conCola.copy(enLinea = false, pendientes = listOf(guardada.copy(intentos = 1, ultimoError = "HTTP 503")))
+    }
+
+    @Test
     fun confirmandoQueLlego() = capturar("historial-confirmando.png") {
         conCola.copy(porConfirmar = listOf(guardada))
     }

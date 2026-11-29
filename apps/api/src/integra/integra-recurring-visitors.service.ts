@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
+import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import {
   buildWeekPlanCfg,
@@ -25,6 +26,13 @@ import { IntegraAcsFanoutService } from './integra-acs-fanout.service';
 import { formatLocalValid } from './access-schedule-defaults';
 
 type Actor = { id?: number; email?: string };
+
+/**
+ * «Todas las empresas»: lo único que abre `expireDue` sin filtro de empresa, y solo para el cron de cada hora, que
+ * recorre las visitas vencidas de todos y resuelve cada una con SU empresa. Se pide por escrito para que una empresa
+ * que falte (`null`, `undefined`, 0) nunca se lea como «todas»: con eso `expireDue` no toca nada.
+ */
+export const TODAS_LAS_EMPRESAS = 'todas' as const;
 
 export type RecurringVisitorInput = {
   visitorName: string;
@@ -498,14 +506,21 @@ export class IntegraRecurringVisitorsService {
     };
   }
 
-  /** Deshabilita visitas cuya vigencia ya pasó (Valid.enable=false). */
-  async expireDue(companyId?: number | null, siteId?: number | null) {
+  /**
+   * Deshabilita visitas cuya vigencia ya pasó (Valid.enable=false).
+   * `companyId` es la empresa, o `TODAS_LAS_EMPRESAS` (solo el cron). Sin empresa (`null`) no hay nada que hacer.
+   */
+  async expireDue(
+    companyId: number | null | typeof TODAS_LAS_EMPRESAS,
+    siteId?: number | null,
+  ) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const where: Prisma.IntegraRecurringVisitorWhereInput = {
       status: { in: ['SYNCED', 'ACTIVE', 'PENDING', 'ERROR'] },
       validTo: { lt: today },
-      ...(companyId ? { companyId } : {}),
+      // `companyWhere` con una empresa que falta no deja pasar ninguna fila (`companyId: -1`), nunca `{}`.
+      ...(companyId === TODAS_LAS_EMPRESAS ? {} : companyWhere(companyId)),
       ...(siteId ? { siteId } : {}),
     };
     const due = await this.prisma.integraRecurringVisitor.findMany({
@@ -574,7 +589,7 @@ export class IntegraRecurringVisitorsService {
   @Cron('12 * * * *', { name: 'integra-visitas-expiran' })
   async cronExpire() {
     await runScheduledJob('integra-visitas-expiran', this.logger, async () => {
-      const r = await this.expireDue();
+      const r = await this.expireDue(TODAS_LAS_EMPRESAS);
       if (r.expired > 0) this.logger.log(`Visitas recurrentes expiradas: ${r.expired}`);
     });
   }

@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { EdicionSimultaneaError } from '../../common/edicion-simultanea/edicion-simultanea';
 import { CostosTarifasService } from '../costos-tarifas.service';
 import { LibroCostosService } from '../libro-costos.service';
 import { CostosVehiculosService, OMISIONES_COSTO, PLAN_ESTANDAR, estandarDesde, limitesDelMes } from './costos-vehiculos.service';
@@ -24,8 +25,9 @@ function prismaFalso(semilla: Partial<Record<string, any[]>> = {}) {
     actividades: [],
     proyectos: [],
     cotizaciones: [],
-    // Cada prueba con su copia: una carga registrada aquí no debe verla la siguiente.
-    ...Object.fromEntries(Object.entries(semilla).map(([k, v]) => [k, [...(v ?? [])]])),
+    // Cada prueba con su copia (también de cada fila): una carga registrada aquí, o un vehículo que se edita, no debe
+    // verlo la siguiente.
+    ...Object.fromEntries(Object.entries(semilla).map(([k, v]) => [k, (v ?? []).map((fila) => ({ ...fila }))])),
   };
   let siguiente = 100;
   const coincide = (fila: any, where: any = {}) =>
@@ -87,12 +89,12 @@ function prismaFalso(semilla: Partial<Record<string, any[]>> = {}) {
   return prisma;
 }
 
-function armar(semilla: Partial<Record<string, any[]>> = {}) {
+function armar(semilla: Partial<Record<string, any[]>> = {}, extras: { reglas?: unknown; expediente?: unknown } = {}) {
   const prisma = prismaFalso(semilla);
   const motor = new VehiculosMotorService(prisma);
   const tarifas = new CostosTarifasService(prisma);
   const libro = { sincronizar: jest.fn(async () => ({})) } as unknown as LibroCostosService;
-  return { prisma, libro, servicio: new CostosVehiculosService(prisma, motor, tarifas, libro) };
+  return { prisma, libro, servicio: new CostosVehiculosService(prisma, motor, tarifas, libro, extras.reglas as never, extras.expediente as never) };
 }
 
 const ASSET = { id: 2, companyId: 1, nombre: 'Nissan Frontier 2026', placas: 'TXA-12-34', estatus: 'Disponible', activo: true, updatedAt: new Date('2026-06-30') };
@@ -576,5 +578,230 @@ describe('estándar de vehículos', () => {
     });
     const f = await servicio.ficha(1, 2, CEO);
     expect(f.programa[0]).toMatchObject({ id: 31, paginaManual: 431 });
+  });
+});
+
+/**
+ * Edición simultánea de la ficha (`PUT /vehicles/ficha/:id`, la que usa la web): `versionEsperada` es el
+ * `vehiculo.updatedAt` que cargó quien edita. Sin el campo todo es como hoy; con la regla en aprendizaje solo se
+ * cuenta; con la regla activa un choque da 409 y no se escribe nada. El campo nunca llega a la base.
+ */
+describe('edición simultánea de la ficha del vehículo', () => {
+  const T0 = new Date('2026-06-30T00:00:00.000Z'); // la versión del vehículo en la base (ASSET.updatedAt)
+  const T1 = new Date('2026-06-30T00:05:00.250Z'); // la que deja otra persona al guardar primero
+  const AJENA = '2026-06-29T10:00:00.000Z';
+  const AHORA = '2026-11-15T18:00:00.000Z'; // el reloj de estas pruebas
+
+  type Modo = 'apagada' | 'aprendizaje' | 'activa';
+
+  /** Prisma de verdad en lo que importa: con `updatedAt` en el `where` solo escribe si la versión coincide; si no, devuelve null. */
+  function armarEdicion(modo: Modo | null, semilla: Partial<Record<string, any[]>> = {}) {
+    const reglas =
+      modo === null
+        ? undefined
+        : { decidir: jest.fn(async (_clave: string, d: { chocaria: boolean }) => ({ aplicar: modo === 'activa' && d.chocaria, modo })) };
+    const expediente = { historial: jest.fn(async () => ({ entradas: [] as unknown[] })) };
+    const r = armar({ assets: [{ ...ASSET }], especs: [ESPEC], fichas: [FICHA], ...semilla }, { reglas, expediente });
+    r.prisma.vehicleAsset.update.mockImplementation(async ({ where, data }: any) => {
+      const fila = r.prisma.t.assets.find((f: any) => f.id === where.id);
+      if (!fila) return null;
+      if (where.updatedAt && new Date(where.updatedAt).getTime() !== new Date(fila.updatedAt).getTime()) return null;
+      Object.assign(fila, data);
+      return fila;
+    });
+    return { ...r, reglas, expediente };
+  }
+
+  it('la ficha trae la versión del vehículo (texto ISO con milisegundos) y guardar devuelve la nueva', async () => {
+    const { servicio } = armarEdicion('aprendizaje');
+    const antes = await servicio.ficha(1, 2, CEO);
+    expect(antes.vehiculo.updatedAt).toBe(T0.toISOString());
+    const despues = await servicio.guardar(1, 2, { placas: 'TXA-99-99' }, CEO);
+    expect(despues.vehiculo.updatedAt).toBe(AHORA);
+    expect(despues.vehiculo.updatedAt).not.toBe(antes.vehiculo.updatedAt);
+  });
+
+  it('sin versionEsperada (apps viejas): la regla ni se consulta y la escritura es la de hoy', async () => {
+    for (const modo of ['aprendizaje', 'activa'] as const) {
+      const { servicio, prisma, reglas } = armarEdicion(modo);
+      await servicio.guardar(1, 2, { placas: ' TXA-99-99 ', nombre: 'Frontier de obra' }, CEO);
+      expect(reglas!.decidir).not.toHaveBeenCalled();
+      expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({
+        where: { id: 2 },
+        data: { nombre: 'Frontier de obra', placas: 'TXA-99-99', updatedAt: expect.any(Date) },
+      });
+    }
+  });
+
+  it('para el uso legítimo (una sola petición, sin versionEsperada) lo guardado y lo contestado es idéntico con la regla en cualquier modo, o sin ella', async () => {
+    const cuerpo = { nombre: 'Frontier de obra', placas: 'TXA-99-99', marca: 'Nissan', tanqueLitros: 82, odometroAlta: 13000, plan: [{ concepto: 'Aceite y filtro', cadaKm: 10000 }] };
+    const sinRegla = armarEdicion(null);
+    const base = await sinRegla.servicio.guardar(1, 2, cuerpo, CEO);
+    const tablas = JSON.stringify(sinRegla.prisma.t);
+    for (const modo of ['apagada', 'aprendizaje', 'activa'] as const) {
+      const otro = armarEdicion(modo);
+      expect(await otro.servicio.guardar(1, 2, cuerpo, CEO)).toEqual(base);
+      expect(JSON.stringify(otro.prisma.t)).toBe(tablas);
+    }
+  });
+
+  it('editar solo la ficha técnica (sin nombre ni placas) también mueve la versión del vehículo, y ya no escribe en vacío', async () => {
+    const { servicio, prisma } = armarEdicion('aprendizaje');
+    const f = await servicio.guardar(1, 2, { marca: 'Nissan', tanqueLitros: 85 }, CEO);
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { updatedAt: expect.any(Date) } });
+    expect(f.vehiculo.updatedAt).toBe(AHORA);
+    expect(f.vehiculo.nombre).toBe(ASSET.nombre);
+    expect(f.vehiculo.placas).toBe(ASSET.placas);
+  });
+
+  it('sin la regla inyectada (como en las pruebas viejas) tampoco comprueba, aunque llegue el campo', async () => {
+    const { servicio, prisma } = armarEdicion(null);
+    await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: AJENA }, CEO);
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { placas: 'TXA-99-99', updatedAt: expect.any(Date) } });
+  });
+
+  it('versión igual en aprendizaje: pasa, la escritura no cambia y se cuenta «sin choque»', async () => {
+    const { servicio, prisma, reglas } = armarEdicion('aprendizaje');
+    await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: T0.toISOString() }, CEO);
+    expect(reglas!.decidir).toHaveBeenCalledWith('edicion_simultanea', { companyId: 1, chocaria: false });
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { placas: 'TXA-99-99', updatedAt: expect.any(Date) } });
+  });
+
+  it('versión igual con la regla activa: pasa y la escritura exige la versión que se leyó', async () => {
+    const { servicio, prisma } = armarEdicion('activa');
+    const f = await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: T0.toISOString() }, CEO);
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2, updatedAt: T0 }, data: { placas: 'TXA-99-99', updatedAt: expect.any(Date) } });
+    expect(f.vehiculo.placas).toBe('TXA-99-99');
+  });
+
+  it('versión distinta en aprendizaje: la edición pasa igual que hoy y el choque se cuenta', async () => {
+    const { servicio, prisma, reglas } = armarEdicion('aprendizaje');
+    const f = await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: AJENA }, CEO);
+    expect(reglas!.decidir).toHaveBeenCalledWith('edicion_simultanea', { companyId: 1, chocaria: true });
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { placas: 'TXA-99-99', updatedAt: expect.any(Date) } });
+    expect(f.vehiculo.placas).toBe('TXA-99-99');
+  });
+
+  it('versión distinta con la regla activa: 409 con el cuerpo del contrato y no se escribe NADA (ni la ficha, ni el programa, ni el costo)', async () => {
+    const { servicio, prisma, libro } = armarEdicion('activa');
+    const antes = JSON.stringify(prisma.t);
+    const falla = await servicio
+      .guardar(1, 2, { placas: 'TXA-99-99', plan: [{ concepto: 'Bujías', cadaKm: 100000 }], costo: { valor: 500000 }, versionEsperada: AJENA }, CEO, { recostear: true })
+      .catch((e) => e);
+    expect(falla).toBeInstanceOf(EdicionSimultaneaError);
+    expect(falla.getStatus()).toBe(409);
+    expect(falla.cuerpo).toEqual({
+      statusCode: 409,
+      codigo: 'EDICION_SIMULTANEA',
+      message: 'Alguien más cambió este registro mientras lo editabas. Recárgalo para ver lo nuevo.',
+      // La hora actual es la que tiene el vehículo en la base (T0), no la que traía quien editaba.
+      actual: { updatedAt: T0.toISOString(), cambiadoPor: null },
+    });
+    expect(prisma.vehicleAsset.update).not.toHaveBeenCalled();
+    expect(prisma.vehiculoEspecificacion.upsert).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(libro.sincronizar).not.toHaveBeenCalled();
+    expect(JSON.stringify(prisma.t)).toBe(antes);
+  });
+
+  it('el 409 dice quién cambió cuando la última entrada del expediente es de ese cambio', async () => {
+    const { servicio, expediente } = armarEdicion('activa');
+    expediente.historial.mockResolvedValue({ entradas: [{ at: new Date(T0.getTime() + 800).toISOString(), clase: 'cambio', autor: { id: 2, nombre: 'Ana' } }] });
+    const falla = await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: AJENA }, CEO).catch((e) => e);
+    expect(falla.cuerpo.actual.cambiadoPor).toEqual({ id: 2, nombre: 'Ana' });
+    expect(expediente.historial).toHaveBeenCalledWith('VehicleAsset', 2, 1, 20);
+  });
+
+  it('con la regla activa, si alguien guardó entre la lectura y la escritura: 409 con la hora nueva, y la transacción no deja nada', async () => {
+    const { servicio, prisma } = armarEdicion('activa');
+    const original = prisma.vehicleAsset.update.getMockImplementation()!;
+    // La otra persona guarda justo después de que esta leyó la versión y antes de que escriba.
+    prisma.vehicleAsset.update.mockImplementationOnce(async (args: any) => {
+      prisma.t.assets[0].updatedAt = T1;
+      return original(args);
+    });
+    const falla = await servicio
+      .guardar(1, 2, { placas: 'TXA-99-99', marca: 'Otra', plan: [{ concepto: 'Bujías', cadaKm: 100000 }], versionEsperada: T0.toISOString() }, CEO)
+      .catch((e) => e);
+    expect(falla).toBeInstanceOf(EdicionSimultaneaError);
+    expect(falla.cuerpo.actual.updatedAt).toBe(T1.toISOString());
+    // Lo primero que se escribe es el vehículo con su versión: al perder, no se tocó la ficha ni el programa.
+    expect(prisma.vehiculoEspecificacion.upsert).not.toHaveBeenCalled();
+    expect(prisma.t.planes).toHaveLength(0);
+    expect(prisma.t.assets[0].placas).toBe(ASSET.placas);
+  });
+
+  it('lo mismo si Prisma contesta P2025 en vez de null', async () => {
+    const { servicio, prisma } = armarEdicion('activa');
+    prisma.vehicleAsset.update.mockImplementationOnce(async () => {
+      prisma.t.assets[0].updatedAt = T1;
+      throw Object.assign(new Error('Record to update not found.'), { code: 'P2025' });
+    });
+    const falla = await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: T0.toISOString() }, CEO).catch((e) => e);
+    expect(falla).toBeInstanceOf(EdicionSimultaneaError);
+    expect(falla.cuerpo.actual.updatedAt).toBe(T1.toISOString());
+  });
+
+  it('con la regla activa y el vehículo borrado entre la lectura y la escritura: 404, no 409', async () => {
+    const { servicio, prisma } = armarEdicion('activa');
+    prisma.vehicleAsset.update.mockImplementationOnce(async () => {
+      prisma.t.assets.length = 0;
+      return null;
+    });
+    await expect(servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: T0.toISOString() }, CEO)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('sin la regla activa, un vehículo que desaparece en medio también da 404 (antes tronaba con un error de programa)', async () => {
+    const { servicio, prisma } = armarEdicion('aprendizaje');
+    prisma.vehicleAsset.update.mockImplementationOnce(async () => null);
+    await expect(servicio.guardar(1, 2, { placas: 'TXA-99-99' }, CEO)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('`versionEsperada` nunca llega a la base, con o sin choque, en cualquier modo', async () => {
+    for (const modo of ['apagada', 'aprendizaje', 'activa'] as const) {
+      for (const version of [T0.toISOString(), AJENA, 'basura', null]) {
+        const { servicio, prisma } = armarEdicion(modo);
+        await servicio.guardar(1, 2, { placas: 'TXA-99-99', marca: 'Nissan', plan: [{ concepto: 'Aceite', cadaKm: 10000 }], versionEsperada: version }, CEO).catch(() => undefined);
+        for (const tabla of Object.values(prisma) as any[]) {
+          for (const fn of [tabla?.create, tabla?.update, tabla?.upsert, tabla?.updateMany]) {
+            for (const [args] of fn?.mock?.calls ?? []) expect(JSON.stringify(args)).not.toContain('versionEsperada');
+          }
+        }
+      }
+    }
+  });
+
+  it('una versión que no es fecha se trata como si no llegara', async () => {
+    const { servicio, prisma, reglas } = armarEdicion('activa');
+    await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: 'ayer' }, CEO);
+    expect(reglas!.decidir).not.toHaveBeenCalled();
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { placas: 'TXA-99-99', updatedAt: expect.any(Date) } });
+  });
+
+  it('el alta no tiene versión que pisar: se ignora el campo y la regla ni se consulta', async () => {
+    const { servicio, prisma, reglas } = armarEdicion('activa', { assets: [] });
+    const f = await servicio.guardar(1, null, { marca: 'Nissan', modelo: 'NP300', anio: 2027, versionEsperada: AJENA }, CEO);
+    expect(reglas!.decidir).not.toHaveBeenCalled();
+    expect(prisma.t.assets).toHaveLength(1);
+    expect(f.vehiculo.nombre).toBe('Nissan NP300 2027');
+  });
+
+  it('los errores de permiso y de validación mandan sobre el 409', async () => {
+    const { servicio, prisma } = armarEdicion('activa');
+    // 403: el costo lo captura dirección o contabilidad.
+    await expect(servicio.guardar(1, 2, { costo: { valor: 500000 }, versionEsperada: AJENA }, TECNICO)).rejects.toBeInstanceOf(ForbiddenException);
+    // 400: un manual que no se subió aquí.
+    await expect(servicio.guardar(1, 2, { manual: { url: 'https://otro.com/m.pdf', nombre: 'm' }, versionEsperada: AJENA }, CEO)).rejects.toBeInstanceOf(BadRequestException);
+    // 404: un vehículo que no existe (o de otra empresa).
+    await expect(servicio.guardar(1, 999, { placas: 'X', versionEsperada: AJENA }, CEO)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(servicio.guardar(2, 2, { placas: 'X', versionEsperada: AJENA }, CEO)).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.vehicleAsset.update).not.toHaveBeenCalled();
+  });
+
+  it('si la regla falla por dentro, la edición sigue como hoy', async () => {
+    const { servicio, prisma, reglas } = armarEdicion('activa');
+    reglas!.decidir.mockRejectedValueOnce(new Error('base de reglas caída'));
+    await servicio.guardar(1, 2, { placas: 'TXA-99-99', versionEsperada: AJENA }, CEO);
+    expect(prisma.vehicleAsset.update).toHaveBeenCalledWith({ where: { id: 2 }, data: { placas: 'TXA-99-99', updatedAt: expect.any(Date) } });
   });
 });

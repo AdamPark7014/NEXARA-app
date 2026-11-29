@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EVENTO_COTIZACION_GUARDADA, ESPERA_REFRESCO_HISTORIAL_MS } from "./eventos";
@@ -250,5 +250,152 @@ describe("cotización · el historial se actualiza cuando el editor guarda", () 
     unmount();
     await pasar(ESPERA_REFRESCO_HISTORIAL_MS * 2);
     expect(pedidos(urls)).toBe(1);
+  });
+
+  /**
+   * El historial se vuelve a montar con `key` para releerse, y al montarse de nuevo pierde lo que tenía dentro. Una
+   * nota a medio escribir (o una que va en camino) no se puede perder por un refresco: el refresco espera.
+   */
+  describe("con una nota sin enviar", () => {
+    const campoNota = () => screen.getByLabelText("Nota para el historial") as HTMLInputElement;
+    const escribirNota = (valor: string) => fireEvent.change(campoNota(), { target: { value: valor } });
+
+    it("el refresco espera: la nota sigue ahí y el historial no se vuelve a montar", async () => {
+      const urls = servidorQueCambia();
+      render(<CotizacionDetallePage />);
+      await within((await screen.findByRole("heading", { level: 2, name: "Historial" })).closest("section")!).findByText("30 %");
+      const campo = campoNota();
+      escribirNota("Llamé al cliente, quiere cambiar el anticipo");
+
+      await avisarGuardado(7);
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS * 4);
+
+      expect(pedidos(urls)).toBe(1);
+      expect(campoNota()).toBe(campo);
+      expect(campo.value).toBe("Llamé al cliente, quiere cambiar el anticipo");
+      expect(within(tarjeta()).queryByText("60 %")).not.toBeInTheDocument();
+    });
+
+    it("cuando la nota se envía (o se borra), el refresco pendiente sale y muestra lo nuevo", async () => {
+      const urls = servidorQueCambia();
+      render(<CotizacionDetallePage />);
+      await within((await screen.findByRole("heading", { level: 2, name: "Historial" })).closest("section")!).findByText("30 %");
+      escribirNota("Llamé al cliente");
+
+      await avisarGuardado(7);
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS * 2);
+      expect(pedidos(urls)).toBe(1);
+
+      escribirNota("");
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS + 100);
+
+      expect(await within(tarjeta()).findByText("60 %")).toHaveTextContent("Después: 60 %");
+      expect(pedidos(urls)).toBe(2);
+    });
+
+    it("un campo con solo espacios no cuenta como nota: el refresco sale a tiempo", async () => {
+      const urls = servidorQueCambia();
+      render(<CotizacionDetallePage />);
+      await within((await screen.findByRole("heading", { level: 2, name: "Historial" })).closest("section")!).findByText("30 %");
+      escribirNota("   ");
+
+      await avisarGuardado(7);
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS + 100);
+
+      expect(await within(tarjeta()).findByText("60 %")).toBeInTheDocument();
+      expect(pedidos(urls)).toBe(2);
+    });
+
+    it("si guardan otra vez mientras la nota sigue sin enviar, no se acumulan refrescos: sale uno solo al final", async () => {
+      const urls = servidorQueCambia();
+      render(<CotizacionDetallePage />);
+      await within((await screen.findByRole("heading", { level: 2, name: "Historial" })).closest("section")!).findByText("30 %");
+      escribirNota("Una nota larga");
+
+      await avisarGuardado(7);
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS * 2);
+      await avisarGuardado(7);
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS * 2);
+      expect(pedidos(urls)).toBe(1);
+
+      escribirNota("");
+      await pasar(ESPERA_REFRESCO_HISTORIAL_MS * 3);
+      expect(await within(tarjeta()).findByText("60 %")).toBeInTheDocument();
+      expect(pedidos(urls)).toBe(2);
+    });
+  });
+});
+
+/**
+ * De punta a punta, con el editor de verdad: un autoguardado dispara el aviso y el historial se actualiza solo.
+ * (Las pruebas de arriba disparan el aviso a mano; esta comprueba que el editor lo dispara.)
+ */
+describe("cotización · un autoguardado del editor actualiza el historial", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("guarda el título y, unos segundos después, el historial muestra el cambio nuevo", async () => {
+    let lecturasDelHistorial = 0;
+    const guardados: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(entrada);
+        const metodo = (init?.method ?? "GET").toUpperCase();
+        if (url.includes("expediente/Cotizacion/")) {
+          lecturasDelHistorial += 1;
+          return json(
+            lecturasDelHistorial === 1
+              ? EXPEDIENTE
+              : {
+                  ...EXPEDIENTE,
+                  entradas: [
+                    {
+                      id: 92,
+                      at: "2026-11-29T09:30:00.000Z",
+                      clase: "cambio",
+                      origen: "web",
+                      autor: { id: 1, nombre: "Luis Joel Aguilar" },
+                      titulo: "cambió el título del proyecto",
+                      campos: [{ campo: "projectName", etiqueta: "Título del proyecto", antes: "Renovación del CCTV", despues: "Renovación total" }],
+                      nota: null,
+                      motor: null,
+                    },
+                    ...EXPEDIENTE.entradas,
+                  ],
+                },
+          );
+        }
+        if (metodo === "PUT" && /cotizaciones\/7$/.test(url)) {
+          guardados.push(JSON.parse(String(init?.body)));
+          return json({ id: 7, quoteNumber: DETALLE.quoteNumber, salesClientId: 7, updatedAt: "2026-11-29T20:00:03.000Z" });
+        }
+        if (url.includes("cotizaciones/core/7")) return json({ ...DETALLE, updatedAt: "2026-11-29T20:00:00.000Z" });
+        return json([]);
+      }),
+    );
+    render(<CotizacionDetallePage />);
+    const tarjetaHistorial = async () => (await screen.findByRole("heading", { level: 2, name: "Historial" })).closest("section")!;
+    await within(await tarjetaHistorial()).findByText("30 %");
+    expect(lecturasDelHistorial).toBe(1);
+
+    fireEvent.change(screen.getByLabelText("Título del proyecto"), { target: { value: "Renovación total" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1300);
+    });
+    expect(guardados).toEqual([{ projectName: "Renovación total", versionEsperada: "2026-11-29T20:00:00.000Z" }]);
+    // El historial todavía espera unos segundos sin otro guardado.
+    expect(lecturasDelHistorial).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ESPERA_REFRESCO_HISTORIAL_MS + 100);
+    });
+    expect(await within(await tarjetaHistorial()).findByText("Renovación total")).toBeInTheDocument();
+    expect(lecturasDelHistorial).toBe(2);
   });
 });

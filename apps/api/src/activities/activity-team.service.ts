@@ -169,8 +169,10 @@ export class ActivityTeamService {
         throw new ForbiddenException('Solo coordinas actividades de tipo servicio');
       }
     }
+    // El padrón es el de ESTA empresa (como `resolveScope` de la pizarra): una persona de otra empresa no se alcanza
+    // por el organigrama, aunque algún jefe de aquí o de allá la una a un árbol.
     const users = await this.prisma.user.findMany({
-      where: { isActive: true },
+      where: { isActive: true, companyMemberships: { some: { companyId: requireCompanyId(companyId) } } },
       select: { id: true, email: true, managerId: true, roleKey: true, departmentId: true },
     });
     if (puedeAsignarA(actor, users, userId)) return;
@@ -201,8 +203,10 @@ export class ActivityTeamService {
       throw new BadRequestException('Usuario inválido');
     }
 
+    // Solo gente de esta empresa: sumar a alguien de otra empresa no se hace ni deja ver su nombre ni su correo.
+    // Una persona ajena responde igual que una que no existe.
     const user = await this.prisma.user.findFirst({
-      where: { id: input.userId, isActive: true },
+      where: { id: input.userId, isActive: true, companyMemberships: { some: { companyId: tenantId } } },
       select: { id: true },
     });
     if (!user) throw new NotFoundException('El usuario no existe o está inactivo');
@@ -417,8 +421,9 @@ export class ActivityTeamService {
       throw new BadRequestException('Esa persona ya está en el equipo de la actividad');
     }
 
+    // El compañero que la continúa tiene que ser de esta empresa; uno ajeno se responde como uno que no existe.
     const destino = await this.prisma.user.findFirst({
-      where: { id: aUsuarioId, isActive: true },
+      where: { id: aUsuarioId, isActive: true, companyMemberships: { some: { companyId: tenantId } } },
       select: { id: true },
     });
     if (!destino) throw new NotFoundException('El compañero elegido no existe o está inactivo');

@@ -49,6 +49,25 @@ function normalizeProvider(raw?: string | null): IntegraProviderKind {
     : 'ARTEMIS';
 }
 
+/**
+ * Las rutas que ESCRIBEN con el `siteId` de la URL (sync, wire, unwire) deben trabajar sobre el sitio que pidieron, no
+ * sobre el que `resolveClient` les dé. `resolveClient` cae a propósito en el sitio por omisión de la empresa cuando el
+ * pedido no es suyo (un `siteId` viejo guardado en el navegador): para leer es cómodo, para escribir no. Quien siguiera
+ * usando el `siteId` de la URL con ese cliente escribiría en el sitio de otra empresa con los datos de la propia.
+ *
+ * Misma respuesta que «no existe» (404), para no decir si el sitio ajeno está o no. Si el cliente no trae sitio
+ * (`siteId` nulo: ya no pasa en estas rutas, que siempre piden sitio de una empresa) no hay con qué comparar y la
+ * comprobación no opina; los llamadores ya rechazan lo que no sea un sitio ISAPI.
+ */
+export function exigirElSitioPedido(
+  resuelto: { siteId?: number | null },
+  pedido: number,
+): void {
+  if (resuelto.siteId != null && resuelto.siteId !== pedido) {
+    throw new NotFoundException('Sitio Integra no encontrado');
+  }
+}
+
 @Injectable()
 export class IntegraSiteService {
   constructor(

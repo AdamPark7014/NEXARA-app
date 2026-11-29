@@ -173,6 +173,9 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'EmpleadoPerfil',
   'EmpleadoEvento',
   'SolicitudAprobacionRh',
+  // Nexara Piloto (29-11-2026): historial de cada registro y conteos de las reglas en aprendizaje.
+  'HistorialRegistro',
+  'ReglaNuevaConteo',
 ]);
 
 /** Models where missing companyId on create is a hard error (not soft-injected). */

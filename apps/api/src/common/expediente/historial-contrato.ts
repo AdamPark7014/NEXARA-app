@@ -54,17 +54,26 @@ export type ContextoArmado = {
   nombres: Nombres;
   /** Falso: los campos de dinero no salen. */
   verMontos: boolean;
+  /**
+   * Campos que quien consulta no ve por la puerta por la que entró (`acceso.ocultarCampos`), aunque no sean dinero.
+   * Ni salen ni delatan el cambio: una entrada que solo cambió estos campos no se arma.
+   */
+  ocultar?: readonly string[] | undefined;
   ahora?: Date;
 };
 
 /** Los ids que hay que cambiar por un nombre, por clase, sin repetir y sin los campos que la persona no ve. */
-export function idsPorResolver(tipo: ClaveTipo, entradas: readonly EntradaExpediente[]): Record<ClaseConNombre, number[]> {
+export function idsPorResolver(
+  tipo: ClaveTipo,
+  entradas: readonly EntradaExpediente[],
+  ocultar: readonly string[] = [],
+): Record<ClaseConNombre, number[]> {
   const conjuntos = Object.fromEntries(CLASES_CON_NOMBRE.map((c) => [c, new Set<number>()])) as Record<ClaseConNombre, Set<number>>;
   const defs = TIPOS_REGISTRO[tipo].campos;
   for (const entrada of entradas) {
     for (const c of entrada.campos) {
       const def = defs[c.campo];
-      if (!def || !esClaseConNombre(def.clase) || esCampoSensible(c.campo)) continue;
+      if (!def || !esClaseConNombre(def.clase) || esCampoSensible(c.campo) || ocultar.includes(c.campo)) continue;
       for (const valor of [c.antes, c.despues]) {
         const id = idDeValor(valor);
         if (id !== null) conjuntos[def.clase].add(id);
@@ -178,7 +187,7 @@ export function armarEntrada(entrada: EntradaExpediente, contexto: ContextoArmad
     if (esCampoSensible(c.campo)) continue;
     const def = defs[c.campo];
     const esDinero = def ? def.clase === 'dinero' : esClaveDeDinero(c.campo);
-    if (esDinero && !contexto.verMontos) {
+    if ((esDinero && !contexto.verMontos) || contexto.ocultar?.includes(c.campo)) {
       ocultos += 1;
       continue;
     }

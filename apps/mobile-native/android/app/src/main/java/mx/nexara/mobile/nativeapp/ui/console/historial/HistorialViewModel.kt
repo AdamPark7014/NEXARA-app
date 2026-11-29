@@ -21,7 +21,6 @@ import mx.nexara.mobile.nativeapp.data.offline.OfflineMutationQueue
 import mx.nexara.mobile.nativeapp.data.offline.OfflineSyncCoordinator
 import mx.nexara.mobile.nativeapp.data.realtime.refreshOnModels
 import java.time.Instant
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -30,8 +29,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Las reglas de cada paso viven en [HistorialEstado], [HistorialRules] y [HistorialCola] (puras y
  * probadas); aquí solo se hablan con la red y con la cola sin conexión y se enlazan.
  *
- * Una nota escrita sin señal no se pierde ni se da por enviada: la cola sin conexión de la app la
- * guarda, la pantalla la enseña «por enviar» y se manda sola al volver la conexión.
+ * Una nota escrita sin señal (o cuyo envío se cortó a media petición) no se pierde ni se da por
+ * enviada: la cola sin conexión de la app la guarda con su `Idempotency-Key`, la pantalla la enseña
+ * «por enviar» y se manda al volver la conexión o con «Enviar ahora». Como cada envío y cada
+ * reenvío de una misma nota llevan la misma clave, el servidor no la guarda dos veces.
  */
 class HistorialViewModel(
     app: Application,
@@ -62,22 +63,12 @@ class HistorialViewModel(
     private val enviandoYa = AtomicBoolean(false)
 
     /**
-     * Cuándo empezó el primer envío que se cortó sin saber si la nota llegó (señal mala). Antes
-     * del siguiente intento se mira el historial: si la nota ya está, no se manda otra igual, y si
-     * no se puede mirar, tampoco se manda (ver [HistorialRules.revisarAntesDeEnviar]).
-     *
-     * Un corte a media petición NO deja la nota en la cola del teléfono (la cola solo guarda lo
-     * que se sabe que no salió): el servidor pudo recibirla, y reenviarla después la duplicaría.
-     * Sube como error, el texto se queda en el campo y de aquí se decide si repetir.
+     * La `Idempotency-Key` de la nota en curso (ver [ClaveDeEnvio]): el mismo texto repetido lleva la
+     * misma clave, y si la nota queda en la cola se guarda y se reenvía con ella. Con la misma clave
+     * el servidor no guarda otra nota, así que repetir o reenviar un envío que se cortó a media
+     * petición no duplica.
      */
-    private var envioDudosoDesde: Instant? = null
-
-    /**
-     * La `Idempotency-Key` del envío en curso: el mismo texto reintentado lleva la misma clave, y si
-     * la nota queda en la cola, con ella se reenvía. Un texto distinto, clave nueva. Hoy el servidor
-     * no la atiende: no se confía en ella para no duplicar.
-     */
-    private var claveEnvio: Pair<String, String>? = null
+    private val claveEnvio = ClaveDeEnvio()
 
     /** De quién son las notas que esta pantalla enseña: la cola es una por teléfono. */
     private val duenoClave: String? = DuenoDeCola.clave(sesion)
@@ -160,32 +151,16 @@ class HistorialViewModel(
             enviandoYa.set(false)
             return
         }
-        val inicio = Instant.now()
-        val clave = claveDe(texto)
+        val clave = claveEnvio.para(texto)
         _state.update { HistorialEstado.empezarEnvio(it) }
         viewModelScope.launch {
             try {
-                when (val revision = revisarAntesDeEnviar(texto)) {
-                    is RevisionEnvio.YaEsta -> {
-                        cargaJob?.cancel()
-                        envioDudosoDesde = null
-                        claveEnvio = null
-                        _state.update { HistorialEstado.envioYaRegistrado(it, revision.historial) }
-                        return@launch
-                    }
-                    RevisionEnvio.NoSePudoVerificar -> {
-                        // Un envío anterior pudo llegar y no hay forma de saberlo: no se manda otra
-                        // igual ni se guarda para después. El texto se queda y se dice por qué.
-                        _state.update { HistorialEstado.envioFallido(it, FalloHistorial(TipoFallo.SIN_CONEXION)) }
-                        return@launch
-                    }
-                    RevisionEnvio.Mandar -> Unit
-                }
                 val enviada = repo.agregarNota(tipo, registroId, texto, clave)
-                envioDudosoDesde = null
-                claveEnvio = null
+                claveEnvio.soltar()
                 if (enviada.encolada) {
-                    // Sin señal: quedó en la cola del teléfono. La lista del servidor no cambió.
+                    // Sin señal, o con la señal cortada a media petición: quedó en la cola del teléfono
+                    // con su clave. La lista del servidor no cambió; si el servidor sí la había recibido,
+                    // al reenviarla contesta la que ya guardó.
                     _state.update { HistorialEstado.envioEnCola(it) }
                     sincronizarCola()
                     return@launch
@@ -205,10 +180,8 @@ class HistorialViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                val fallo = HistorialFallos.clasificar(e)
-                // Sin red puede haber llegado a medias: se recuerda para revisar antes de repetir.
-                if (fallo.tipo == TipoFallo.SIN_CONEXION && envioDudosoDesde == null) envioDudosoDesde = inicio
-                _state.update { HistorialEstado.envioFallido(it, fallo) }
+                // El texto se queda en el campo y la clave se conserva: repetirlo no guarda otra nota.
+                _state.update { HistorialEstado.envioFallido(it, HistorialFallos.clasificar(e)) }
             } finally {
                 enviandoYa.set(false)
             }
@@ -269,28 +242,6 @@ class HistorialViewModel(
         if (salio) ultimaSalidaMs = System.currentTimeMillis()
         _state.update { HistorialEstado.colaCambio(it, enCola) }
         if (salio) cargar(silencioso = true)
-    }
-
-    private fun claveDe(texto: String): String {
-        claveEnvio?.takeIf { it.first == texto }?.let { return it.second }
-        return UUID.randomUUID().toString().also { claveEnvio = texto to it }
-    }
-
-    /**
-     * Si un envío anterior se cortó sin saber si llegó, lee el historial y decide (ver
-     * [HistorialRules.revisarAntesDeEnviar]). Sin duda no lee nada.
-     */
-    private suspend fun revisarAntesDeEnviar(texto: String): RevisionEnvio {
-        val desde = envioDudosoDesde ?: return RevisionEnvio.Mandar
-        val miId = sesion?.id ?: authRepo.loadSession()?.id
-        val historial = try {
-            HistorialContrato.leer(repo.historial(tipo, registroId))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        return HistorialRules.revisarAntesDeEnviar(desde, historial, texto, miId)
     }
 
     companion object {

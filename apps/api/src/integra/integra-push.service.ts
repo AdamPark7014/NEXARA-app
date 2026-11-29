@@ -3,7 +3,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { Observable, Subject } from 'rxjs';
+import { defer, from, Observable, Subject, switchMap } from 'rxjs';
 import {
   clearHttpNotificationHost,
   disableFieldDetection,
@@ -19,9 +19,11 @@ import {
 import { resolveUploadsDir } from '../common/uploads-path';
 import { WORKDAY_TIMEZONE } from '../common/time/workday.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
+import { getRequestCompanyId } from '../common/tenant/tenant-context.js';
+import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isAcsDenied, isAcsGranted, minorsDe } from './integra-acs-codes';
-import { IntegraSiteService } from './integra-site.service';
+import { exigirElSitioPedido, IntegraSiteService } from './integra-site.service';
 import { IntegraAcsFanoutService } from './integra-acs-fanout.service';
 import { IntegraEventRouterService } from './integra-event-router.service';
 import { IntegraMediaService } from './integra-media.service';
@@ -173,13 +175,45 @@ export class IntegraPushService {
     private readonly media: IntegraMediaService,
   ) {}
 
-  stream(siteId: number): Observable<PushEventDto> {
+  /** El canal del sitio (lo crea si no está). Solo se llega aquí con un sitio ya comprobado como de la empresa. */
+  private canal(siteId: number): Subject<PushEventDto> {
     let s = this.streams.get(siteId);
     if (!s) {
       s = new Subject<PushEventDto>();
       this.streams.set(siteId, s);
     }
-    return s.asObservable();
+    return s;
+  }
+
+  /**
+   * Eventos en vivo de UN sitio, solo para la empresa dueña (SSE `push/stream`; hallazgo del revisor, 29-11-2026).
+   *
+   * Antes el canal era el del `siteId` de la URL con solo exigir que quien llamaba tuviera alguna empresa: la sesión del
+   * CEO de la empresa 1 con `?siteId=1` (sitio de la empresa 2) recibía en vivo cada evento de ese sitio (equipo,
+   * nombre de la persona, puerta, foto, resultado). Ahora, al suscribirse, se comprueba `{ id, companyId }`: un sitio
+   * ajeno, uno que no existe y una petición sin empresa dan lo mismo, un 404 que el controlador convierte en el aviso de
+   * error y cierra, sin abrir canal ni decir cuál de los tres fue. Para la empresa dueña los eventos son los mismos de
+   * antes, con una consulta más al abrir.
+   *
+   * La empresa es la que se pasa; si no se pasa (así lo llama hoy el controlador) sale de la petición en curso
+   * (`getRequestCompanyId`, la misma que pone `TenantInterceptor`), y se lee AQUÍ, al llamar y no al suscribirse. Sin
+   * ninguna de las dos no se abre nada. No toca `ingest` ni las rutas públicas de empuje: solo quien escucha.
+   */
+  stream(siteId: number, companyId?: number | null): Observable<PushEventDto> {
+    const empresa = companyId !== undefined ? companyId : getRequestCompanyId();
+    return defer(() =>
+      from(
+        this.prisma.integraSite.findFirst({
+          where: { id: siteId, ...companyWhere(empresa) },
+          select: { id: true },
+        }),
+      ),
+    ).pipe(
+      switchMap((propio) => {
+        if (!propio) throw new NotFoundException('Sitio Integra no encontrado');
+        return this.canal(siteId).asObservable();
+      }),
+    );
   }
 
   /**
@@ -237,17 +271,32 @@ export class IntegraPushService {
     };
   }
 
-  /** Token nuevo para un sitio. Se devuelve en claro una sola vez. */
-  async issueToken(siteId: number): Promise<{ token: string; url: string }> {
+  /**
+   * Token nuevo para un sitio. Se devuelve en claro una sola vez.
+   *
+   * Con `companyId` (así lo llama `wireDevices`, siempre) la escritura va sobre `{ id, companyId }`: un sitio de otra
+   * empresa no se encuentra, no se rota su token y no sale ningún token ni URL (404). Es la última puerta; antes de
+   * llegar aquí `wireDevices` ya comprobó que el sitio es el pedido. Sin `companyId` queda como era (por id solo): lo
+   * conservan solo las pruebas viejas que la llaman suelta; todo llamador nuevo debe pasar la empresa.
+   */
+  async issueToken(siteId: number, companyId?: number | null): Promise<{ token: string; url: string }> {
     const site = await this.prisma.integraSite.findUnique({ where: { id: siteId } });
     if (!site) throw new NotFoundException(`Sitio ${siteId} no existe`);
     // 24 hex = 96 bits. La URL entera tiene que caber en 128 caracteres.
     const token = randomBytes(12).toString('hex');
     const pushTokenHash = sha256(token);
-    await this.prisma.integraSite.update({
-      where: { id: siteId },
-      data: { pushTokenHash, pushTokenAt: new Date() },
-    });
+    try {
+      await this.prisma.integraSite.update({
+        where: companyId != null ? { id: siteId, companyId } : { id: siteId },
+        data: { pushTokenHash, pushTokenAt: new Date() },
+      });
+    } catch (e) {
+      // P2025: no hay fila con esa pareja `{ id, companyId }`. Mismo mensaje que «no existe».
+      if ((e as { code?: string } | null)?.code === 'P2025') {
+        throw new NotFoundException(`Sitio ${siteId} no existe`);
+      }
+      throw e;
+    }
     this.invalidateTokenCache(siteId);
     return { token, url: `${publicBase()}/api/integra/hik/${siteId}/${token}` };
   }
@@ -1074,6 +1123,9 @@ export class IntegraPushService {
     } = {},
   ) {
     const resolved = await this.sites.resolveClient({ companyId, siteId });
+    // Antes de rotar un token o tocar un equipo: el sitio es el pedido y es de `companyId`, no el que `resolveClient`
+    // tomó por omisión al no encontrar el de la URL.
+    exigirElSitioPedido(resolved, siteId);
     if (!resolved.isapiForHost) {
       throw new BadRequestException('El empuje de eventos solo aplica a sitios ISAPI');
     }
@@ -1103,12 +1155,12 @@ export class IntegraPushService {
           'Ningún equipo tiene una URL de aviso viva: no se reapunta (y no se rota el token desde aquí)',
         );
       } else {
-        const issued = await this.issueToken(siteId);
+        const issued = await this.issueToken(siteId, companyId);
         token = issued.token;
         url = issued.url;
       }
     } else {
-      const issued = await this.issueToken(siteId);
+      const issued = await this.issueToken(siteId, companyId);
       token = issued.token;
       url = issued.url;
     }
@@ -1232,6 +1284,7 @@ export class IntegraPushService {
    */
   async equiposParaAviso(companyId: number, siteId: number) {
     const resolved = await this.sites.resolveClient({ companyId, siteId });
+    exigirElSitioPedido(resolved, siteId);
     if (!resolved.isapiForHost) {
       throw new BadRequestException('El empuje de eventos solo aplica a sitios ISAPI');
     }
@@ -1278,6 +1331,8 @@ export class IntegraPushService {
   /** Deshace lo anterior: los equipos dejan de avisar y de detectar. */
   async unwireDevices(companyId: number, siteId: number, opts: { detection?: boolean } = {}) {
     const resolved = await this.sites.resolveClient({ companyId, siteId });
+    // Antes de apagar un solo equipo o borrar un token: el sitio es el pedido y es de `companyId`.
+    exigirElSitioPedido(resolved, siteId);
     if (!resolved.isapiForHost) throw new BadRequestException('Sitio no ISAPI');
     const devices = await this.prisma.integraDevice.findMany({
       where: { siteId, ip: { not: null } },
@@ -1306,7 +1361,7 @@ export class IntegraPushService {
     // El token deja de valer: aunque un equipo se quede mal configurado, sus
     // avisos ya no entran.
     await this.prisma.integraSite.update({
-      where: { id: siteId },
+      where: { id: siteId, companyId },
       data: { pushTokenHash: null, pushTokenAt: null },
     });
     this.invalidateTokenCache(siteId);

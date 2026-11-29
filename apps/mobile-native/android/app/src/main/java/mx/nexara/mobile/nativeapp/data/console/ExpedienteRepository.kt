@@ -14,7 +14,10 @@ import retrofit2.Response
 
 /** Cómo terminó el envío de una nota: ya en el servidor (con su entrada) o guardada en la cola del teléfono. */
 data class NotaEnviada(
-    /** `true` = sin señal: la cola sin conexión la guardó y la manda sola al volver la conexión. */
+    /**
+     * `true` = sin señal, o con la señal cortada a media petición: la cola sin conexión la guardó
+     * (con su clave) y la manda al volver la conexión o con «Enviar ahora».
+     */
     val encolada: Boolean,
     /** La entrada creada; `null` si quedó en la cola (todavía no existe) o si la API no la devolvió. */
     val entrada: ExpedienteEntradaDto?,
@@ -28,14 +31,14 @@ data class NotaEnviada(
  * leído.
  *
  * Las **notas** sí van por la capa offline (la misma cola de mutaciones que usa el resto de la
- * app, no una segunda): sin señal la nota queda guardada en el teléfono y se envía sola al volver
- * la conexión. La respuesta de la cola (202, `{"queued":true}`) no es una entrada, por eso
- * [agregarNota] la distingue en [NotaEnviada] y la pantalla no da por hecho algo que todavía no
- * está en el servidor.
+ * app, no una segunda): sin señal, o con la señal cortada a media petición, la nota queda guardada
+ * en el teléfono con su `Idempotency-Key` y se envía al volver la conexión o con «Enviar ahora». La
+ * respuesta de la cola (202, `{"queued":true}`) no es una entrada, por eso [agregarNota] la
+ * distingue en [NotaEnviada] y la pantalla no da por hecho algo que todavía no está en el servidor.
  *
- * Solo se guarda lo que se sabe que no salió (sin conexión, o sin poder abrirla). Si la señal se
- * corta a media petición, el servidor pudo haberla recibido: ese error sube tal cual y la pantalla
- * revisa el historial antes de repetir. Guardarla a ciegas la duplicaría al reenviarla.
+ * Guardar un envío cortado no duplica: la clave es la misma en el primer envío, en cada repetición
+ * y en cada reenvío de la cola, y con ella el servidor contesta la nota que ya guardó en vez de
+ * guardar otra.
  */
 class ExpedienteRepository(context: Context) {
     private val authRepo = AuthRepository(context.applicationContext)
@@ -55,9 +58,8 @@ class ExpedienteRepository(context: Context) {
         withContext(Dispatchers.IO) { api.historial(tipo, registroId, limite) }
 
     /**
-     * @param clave la `Idempotency-Key` de este envío. La misma nota reintentada lleva la misma
-     *   clave, y si la cola la reenvía, también. Hoy el servidor no la atiende: no se confía en
-     *   ella para no duplicar (ver [ExpedienteApi.agregarNota]).
+     * @param clave la `Idempotency-Key` de este envío. La misma nota repetida lleva la misma clave,
+     *   y si la cola la guarda y la reenvía, también (ver [ExpedienteApi.agregarNota]).
      */
     suspend fun agregarNota(tipo: String, registroId: Long, nota: String, clave: String): NotaEnviada =
         withContext(Dispatchers.IO) {

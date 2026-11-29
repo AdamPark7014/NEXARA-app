@@ -31,6 +31,9 @@ import { assertCompanyAccess, companyWhere, requireCompanyId, resolveRequiredCom
 import { appUrls } from '../common/app-urls.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ServiceClientsService } from '../service-clients/service-clients.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
+import { registrarSinFallar } from '../common/expediente/registrar-sin-fallar.js';
+import { camposAnexosDe, tipoRegistro } from '../common/registros/tipos-registro.js';
 import {
   clientSectorsForActor,
   filtroPorSector,
@@ -73,6 +76,26 @@ import { workClock, workDayStart, workMonthStart, workYearStart } from '../commo
 import { whereCotizacionesVisibles, type Actor } from '../common/visibilidad/visibilidad.js';
 import { pdfFecha } from '../common/pdf/nexara-pdf-theme.js';
 
+/**
+ * Los datos de texto del padrón que el historial del cliente sigue (razón social, RFC, dirección y datos de
+ * facturación, giro). «Editar datos» de la web manda cada uno con cadena vacía cuando está en blanco, y en la base los
+ * que nunca se llenaron están en NULL: sin igualarlos, el primer guardado de cualquier cliente anotaría un «cambio»
+ * de «—» a «—» por cada campo vacío.
+ */
+const TEXTOS_DEL_PADRON: readonly string[] = camposAnexosDe('ServiceClient').filter(
+  (campo) => tipoRegistro('ServiceClient')?.campos[campo]?.clase === 'texto',
+);
+
+/** La misma fila con sus textos del padrón en blanco (vacíos o solo espacios) como `null`. No toca la original. */
+function conBlancosComoNulos(fila: Record<string, any>): Record<string, any> {
+  const copia = { ...fila };
+  for (const campo of TEXTOS_DEL_PADRON) {
+    const valor = copia[campo];
+    if (typeof valor === 'string' && valor.trim() === '') copia[campo] = null;
+  }
+  return copia;
+}
+
 @Injectable()
 export class VentasService {
   constructor(
@@ -85,6 +108,8 @@ export class VentasService {
     private readonly serviceClientsService: ServiceClientsService,
     @Optional() private readonly audit?: AuditService,
     @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService,
+    /** Historial del cliente: lo que se corrige en «Editar datos» queda con su antes y su después. Sin él, no se anota nada. */
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
 
   private isSuperAdminUser(user?: any) {
@@ -963,6 +988,8 @@ export class VentasService {
       },
       include: this.clientInclude(),
     });
+    // Historial del cliente: lo que se corrigió en la ficha, con su antes y su después. No espera ni falla.
+    this.anotarEnElHistorialDelCliente(existing, updated, user);
 
     this.domainEvents.publishEntityLifecycle('updated', {
       entityType: 'SALES_CLIENT',
@@ -978,6 +1005,29 @@ export class VentasService {
     });
 
     return updated;
+  }
+
+  /**
+   * La ficha del padrón se edita en `SalesClient`, pero el historial que muestra es el del cliente de OPERACIÓN
+   * (`ServiceClient`, el que lleva su `serviceClientId`): ahí se anota, con los campos propios del padrón (razón
+   * social, RFC, datos fiscales y de facturación, estado, encargado; `TIPOS_REGISTRO.ServiceClient`). Sin cliente de
+   * operación enlazado no hay historial que mostrar y no se anota. Solo se guardan los campos seguidos que de verdad
+   * cambiaron: un texto en blanco (NULL en la base, cadena vacía en el cuerpo de la web) es lo mismo que otro en
+   * blanco, y vaciar un dato que tenía valor sí se anota (queda como «—»). El historial es un testigo: sin él, o si
+   * falla, el cliente se edita exactamente igual.
+   */
+  private anotarEnElHistorialDelCliente(antes: Record<string, any>, despues: Record<string, any>, user?: any): void {
+    const clienteDeOperacion = Number(despues['serviceClientId']);
+    if (!Number.isInteger(clienteDeOperacion) || clienteDeOperacion <= 0) return;
+    const autor = Number(user?.id);
+    registrarSinFallar(this.expediente, {
+      tipo: 'ServiceClient',
+      registroId: clienteDeOperacion,
+      companyId: despues['companyId'] ?? antes['companyId'] ?? null,
+      autorId: Number.isInteger(autor) && autor > 0 ? autor : null,
+      antes: conBlancosComoNulos(antes),
+      despues: conBlancosComoNulos(despues),
+    });
   }
 
   async deleteClient(id: number, user?: any, companyId?: number | null) {
@@ -1001,6 +1051,8 @@ export class VentasService {
       data: { status },
       include: this.clientInclude(),
     });
+    // Desactivar o reactivar también queda en el historial («Estado en el padrón»).
+    this.anotarEnElHistorialDelCliente(existing, updated, user);
 
     this.domainEvents.publishEntityLifecycle('updated', {
       entityType: 'SALES_CLIENT',

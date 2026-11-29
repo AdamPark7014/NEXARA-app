@@ -54,7 +54,8 @@ final class ApiClient {
     }
 
     /// `idempotencyKey` va como `Idempotency-Key`: si el envío se corta sin saber si llegó y la cola lo
-    /// reenvía, lleva la misma clave y el servidor no lo crea dos veces (el API guarda la respuesta 24 h).
+    /// reenvía, lleva la misma clave y el servidor no lo crea dos veces. El contrato fijo es el de las
+    /// notas del Historial (`POST expediente/:tipo/:id/notas`): contesta la nota ya guardada.
     func postJSON<T: Encodable>(_ path: String, body: T, idempotencyKey: String? = nil) async throws -> Data {
         try await sendJSON(path, method: "POST", body: body, idempotencyKey: idempotencyKey)
     }

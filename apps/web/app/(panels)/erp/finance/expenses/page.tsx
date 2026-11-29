@@ -27,6 +27,7 @@ import {
   FieldGrid,
   FilterChip,
   FilterChips,
+  Historial,
   Input,
   LinkButton,
   ListCard,
@@ -52,6 +53,7 @@ import { toast } from "@/components/Toast";
 import { getApiAssetOrigin } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
 import { exportToExcel } from "@/lib/export-excel";
+import { useHistorialPermitido } from "@/lib/historial-permitido";
 import { filterRowsByScope, getErpExpensesSectionConfig } from "@/lib/section-views";
 import {
   EXPENSE_CATEGORIES,
@@ -416,6 +418,9 @@ export default function ExpensesPage() {
     setSaveErr(null);
     setFormErrors({});
   };
+
+  /** ¿La API deja ver el historial de este gasto? Se pregunta solo con el panel de un gasto existente abierto. */
+  const historialDelGasto = useHistorialPermitido(token, "Expense", showForm && editing ? editing.id : null);
 
   const save = async () => {
     if (saving) return;
@@ -1276,6 +1281,12 @@ export default function ExpensesPage() {
               </Alert>
             </div>
           )}
+          {/* Al final del panel, debajo de los datos: solo si la API deja ver este historial. */}
+          {editing && historialDelGasto ? (
+            <div className={s.completo}>
+              <Historial tipo="Expense" registroId={editing.id} variante="incrustado" />
+            </div>
+          ) : null}
         </FieldGrid>
       </Modal>
 

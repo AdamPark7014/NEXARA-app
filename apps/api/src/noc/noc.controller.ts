@@ -3,7 +3,12 @@ import { AuthGuard } from '@nestjs/passport';
 import { NocService } from './noc.service.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
+import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
 
+/**
+ * Cada ruta lee solo lo de la empresa activa de quien pregunta (`@CurrentCompanyId`). Antes ninguna la mandaba y el
+ * NOC leía los sitios, cámaras, puertas y equipos de todas las empresas. Sin empresa, no devuelve nada.
+ */
 @Controller('noc')
 @UseGuards(AuthGuard('jwt'), RbacGuard)
 export class NocController {
@@ -11,19 +16,23 @@ export class NocController {
 
   @Get('summary')
   @RBAC({ anyPermissions: [PERMISSIONS.NOC_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
-  summary() {
-    return this.service.getSummary();
+  summary(@CurrentCompanyId() companyId: number | null) {
+    return this.service.getSummary(companyId);
   }
 
   @Get('devices')
   @RBAC({ anyPermissions: [PERMISSIONS.NOC_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
-  devices(@Query('type') type?: string, @Query('status') status?: string) {
-    return this.service.listDevices({ type, status });
+  devices(
+    @CurrentCompanyId() companyId: number | null,
+    @Query('type') type?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.service.listDevices({ type, status, companyId });
   }
 
   @Get('alerts')
   @RBAC({ anyPermissions: [PERMISSIONS.NOC_VIEW, PERMISSIONS.CONSOLE_ADMIN] })
-  alerts() {
-    return this.service.listAlerts();
+  alerts(@CurrentCompanyId() companyId: number | null) {
+    return this.service.listAlerts(companyId);
   }
 }

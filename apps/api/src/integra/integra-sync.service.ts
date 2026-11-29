@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { HikConnectTeamsClient } from '../hikvision-hct/index';
@@ -11,7 +11,11 @@ import {
   supportsPtz,
   type IsapiUserInfo,
 } from '../hikvision-isapi/index';
-import { IntegraSiteService, type ResolvedIntegraClient } from './integra-site.service';
+import {
+  exigirElSitioPedido,
+  IntegraSiteService,
+  type ResolvedIntegraClient,
+} from './integra-site.service';
 import { runScheduledJob } from '../common/cron/run-scheduled-job';
 import { interruptorEncendido } from './integra-automatizacion.env';
 
@@ -210,13 +214,29 @@ export class IntegraSyncService {
     return all;
   }
 
+  /**
+   * Trae el espejo de un sitio. `POST /api/integra/sync?siteId=N` llega aquí con el `siteId` de la URL tal cual.
+   *
+   * Antes de dejar rastro alguno (ni la corrida) el sitio tiene que ser de `companyId`: todo lo de abajo escribe y
+   * borra cámaras, puertas, personas, tarjetas, regiones, equipos y vehículos con ESE `siteId`. Si fuera de otra
+   * empresa, se escribiría y borraría en su espejo con los datos del sitio propio. Respuesta 404, sin escribir nada.
+   */
   async syncSite(companyId: number, siteId: number) {
+    const propio = await this.prisma.integraSite.findFirst({
+      where: { id: siteId, companyId },
+      select: { id: true },
+    });
+    if (!propio) throw new NotFoundException('Sitio Integra no encontrado');
+
     const run = await this.prisma.integraSyncRun.create({
       data: { companyId, siteId, status: 'RUNNING' },
     });
 
     try {
       const resolved = await this.sites.resolveClient({ companyId, siteId });
+      // Un sitio propio pero apagado: `resolveClient` da el cliente del sitio por omisión, y sus equipos no son los
+      // de este sitio. No se mezclan en el espejo de otro.
+      exigirElSitioPedido(resolved, siteId);
       const now = new Date();
 
       if (resolved.provider === 'HCT' && resolved.hct) {

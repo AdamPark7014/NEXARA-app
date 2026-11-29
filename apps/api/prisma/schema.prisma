@@ -9570,3 +9570,93 @@ model CargoPorPerdida {
   @@index([companyId, estado])
   @@map("cargos_por_perdida")
 }
+
+// ─── Nexara Piloto: tablas propias (bloque A; visto bueno de Adam el 29-11-2026) ─────────────────────────────────────
+// Solo aditivas y sin `@relation`: empresa y persona son columnas sueltas (como `ActivityTrayecto` y `ProcesoTiempo`);
+// el aislamiento por empresa lo pone `common/tenant/tenant-models.ts`. Diseño, tamaños y vuelta atrás:
+// docs/PILOTO.md y C:/dev/datos/proyectos-claude/nexara/ola2-historial/migraciones-propuestas/.
+
+/// Historial de cada registro (actividad, cotización, proyecto, vehículo…): quién cambió qué y cuándo, con el antes y
+/// el después, más las notas que escribe la gente. Solo se AGREGA: nadie edita ni borra una fila (deshacer escribe una
+/// fila nueva con `revierteId`). Sustituye a las filas `EXP` de `audit_logs`, que se purgan a los 90 días.
+/// Va en `TENANT_SCOPED_MODELS`. Ni se audita ni avisa por tiempo real: la tabla misma es el registro.
+model HistorialRegistro {
+  id         Int      @id @default(autoincrement())
+  companyId  Int
+  /// Clave del catálogo `common/registros/tipos-registro.ts` (Activity, Cotizacion, OperationalProject…).
+  tipo       String   @db.VarChar(40)
+  registroId Int
+  /// cambio | alta | comentario | sistema
+  clase      String   @db.VarChar(12)
+  /// web | app | regla | ia | sistema
+  origen     String   @db.VarChar(10)
+  autorId    Int?
+  /// { campo: { antes, despues } } solo con los campos seguidos que de verdad cambiaron.
+  campos     Json?
+  /// Nota de una persona (1 a 500 caracteres).
+  nota       String?  @db.VarChar(500)
+  /// Qué regla o función automática lo hizo, si aplica.
+  motor      String?  @db.VarChar(80)
+  /// Si esta fila deshace otra del mismo registro, el id de la otra.
+  revierteId Int?
+  createdAt  DateTime @default(now())
+
+  @@index([companyId, tipo, registroId, createdAt])
+  @@map("historial_registros")
+}
+
+/// Lo que el vigilante de reglas encuentra roto: UN renglón por regla y registro (no uno por revisión). Dice desde
+/// cuándo está roto, cuántas veces se vio, si ya se arregló y si una persona lo descartó por falso positivo.
+/// Es de la PLATAFORMA: las consultas del vigilante son SQL crudo que cruza empresas y solo devuelven ids, así que
+/// `companyId` es opcional y no va en `TENANT_SCOPED_MODELS` sino en `MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE` (REVISADO).
+/// Solo lo lee el super administrador, con bypass. Ni se audita ni avisa por tiempo real.
+model PilotoHallazgo {
+  id              Int       @id @default(autoincrement())
+  /// R3, R26a… (catálogo del vigilante).
+  reglaId         String    @db.VarChar(12)
+  /// Id del registro roto, en la tabla que dice `tipo` (o la que la regla nombra si `tipo` es nulo).
+  registroId      Int
+  /// Clave del catálogo de tipos de registro; nulo si la regla habla de una tabla que el catálogo no tiene.
+  tipo            String?   @db.VarChar(40)
+  /// Solo si la consulta de la regla lo devuelve; si no, nulo (la consulta hoy solo devuelve `id`).
+  companyId       Int?
+  /// abierto | resuelto | descartado
+  estado          String    @default("abierto") @db.VarChar(10)
+  primeraVezAt    DateTime  @default(now())
+  ultimaVezAt     DateTime  @default(now())
+  /// Cuántas revisiones lo han visto roto.
+  veces           Int       @default(1)
+  resueltoAt      DateTime?
+  /// Cuántas veces se arregló y volvió a romperse.
+  reaperturas     Int       @default(0)
+  descartadoPorId Int?
+  descartadoAt    DateTime?
+  /// Por qué se descartó (falso positivo, excepción aceptada…).
+  nota            String?   @db.VarChar(300)
+
+  @@unique([reglaId, registroId])
+  @@index([estado, reglaId])
+  @@map("piloto_hallazgos")
+}
+
+/// Conteos del modo aprendizaje de las reglas nuevas (`common/reglas-nuevas`): cuántas veces se evaluó, chocó y actuó
+/// cada regla, por empresa y día de México. Hoy viven en memoria y cada despliegue los borra. Se escribe con SQL crudo
+/// (`INSERT … ON CONFLICT DO UPDATE` sumando), una vez por minuto y solo si hubo movimiento. Diseño de C11 de la
+/// ola 1, con un cambio: sin llave foránea, porque `companyId = 0` significa «el intento no traía empresa».
+/// Va en `TENANT_SCOPED_MODELS` (red de seguridad si alguien la lee con Prisma). Ni se audita ni avisa.
+model ReglaNuevaConteo {
+  id            Int      @id @default(autoincrement())
+  /// 0 = el intento no traía empresa.
+  companyId     Int
+  /// Clave de la regla (`idempotencia_evidencia`…).
+  clave         String   @db.VarChar(60)
+  /// Día de México (`workDateKey`).
+  dia           DateTime @db.Date
+  evaluadas     Int      @default(0)
+  choques       Int      @default(0)
+  aplicadas     Int      @default(0)
+  actualizadoAt DateTime @default(now())
+
+  @@unique([companyId, clave, dia])
+  @@map("regla_nueva_conteos")
+}

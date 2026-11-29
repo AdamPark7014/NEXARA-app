@@ -25,9 +25,11 @@ import {
 import { useUser } from "@/components/UserContext";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { triggerFileDownload } from "@/lib/file-download";
-import { formatApiError } from "@/lib/erp-api";
+import { errorSeguidoDe, formatApiError } from "@/lib/erp-api";
 import { useListaDeApoyo } from "@/lib/lista-de-apoyo";
+import { conVersion, leerConflicto, type ConflictoEdicion } from "@/lib/edicion-simultanea";
 import AvisoDeApoyo from "@/components/ui/AvisoDeApoyo";
+import AvisoEdicionSimultanea from "@/app/(panels)/erp/proyectos/_componentes/AvisoEdicionSimultanea";
 import {
   SEGMENTO_LABEL,
   actualizarCotizacion,
@@ -74,6 +76,8 @@ import RedactarConIA from "./RedactarConIA";
 import PanelPersonalizar from "./PanelPersonalizar";
 import ElegirPlantilla from "./ElegirPlantilla";
 import { useAutoguardado, type EstadoGuardado } from "./useAutoguardado";
+import { versionDelDetalle, versionTrasEscribir } from "./version-cotizacion";
+import { avisarCotizacionGuardada } from "../[id]/eventos";
 import SeccionPortada from "./SeccionPortada";
 import SeccionObjetivo from "./SeccionObjetivo";
 import SeccionAlcance from "./SeccionAlcance";
@@ -252,6 +256,16 @@ export default function EditorCotizacion({
   const idRef = useRef<number | null>(inicial?.id ?? null);
   const docRef = useRef(doc);
   docRef.current = doc;
+  /**
+   * La versión de la cotización desde la que se edita: el `updatedAt` que se cargó y, después de cada escritura propia,
+   * el que contestó la API (ver `version-cotizacion.ts`). Va como `versionEsperada` en cada guardado. `null`: no se sabe,
+   * y entonces no se manda. Es una referencia y no un estado porque el autoguardado la lee y la cambia sin repintar.
+   */
+  const versionRef = useRef<string | null>(versionDelDetalle(inicial));
+  /** Otra persona guardó la cotización mientras se editaba (409 `EDICION_SIMULTANEA`): el autoguardado se detiene. */
+  const [conflicto, setConflicto] = useState<ConflictoEdicion | null>(null);
+  /** Sube con «Guardar de todos modos»: el guardado sale en cuanto se pinta ya sin el aviso. */
+  const [guardarForzado, setGuardarForzado] = useState(0);
 
   const [versiones, setVersiones] = useState<VersionCotizacion[]>([]);
   // Plantillas del segmento y paquetes: si no cargan se avisa arriba, con «Reintentar». Antes el
@@ -286,11 +300,18 @@ export default function EditorCotizacion({
   const cambiar = useCallback((cambio: (d: DocumentoCotizacion) => DocumentoCotizacion) => setDoc(cambio), []);
 
   // ─── Datos del servidor que no son el documento ───────────────────────
-  const recargar = useCallback(async () => {
+  /**
+   * Vuelve a leer la cotización. `adoptarVersion` es para cuando la lectura sigue a una escritura PROPIA que no
+   * devolvió la cotización: su `updatedAt` pasa a ser la versión de la siguiente edición. Una lectura que solo mira
+   * (la que sigue a un autoguardado, que ya tiene la versión de su respuesta) no la toca: si otra persona guardó en
+   * medio, esa versión vieja es justo la que hace que la API avise del choque.
+   */
+  const recargar = useCallback(async (opciones?: { adoptarVersion?: boolean }) => {
     if (!token || !idRef.current) return;
     try {
       const d = await obtenerCotizacion(token, idRef.current);
       setDetalle(d);
+      if (opciones?.adoptarVersion || versionRef.current === null) versionRef.current = versionTrasEscribir(versionRef.current, d);
       if (d.sentAt || d.revision > 1) {
         setVersiones(await versionesDeCotizacion(token, idRef.current).catch(() => []));
       }
@@ -321,12 +342,14 @@ export default function EditorCotizacion({
       // Sin cliente elegido, el nombre va como texto: el autoguardado no da de alta a nadie.
       const sinCliente = !completo.salesClientId;
       if (!idRef.current) {
+        // Crear no lleva versión: la cotización todavía no existe. La que contesta es la primera versión.
         const creada = await crearCotizacion(token, {
           ...completo,
           ...(sinCliente ? { clienteSinAlta: true } : {}),
           activityId: activityId ?? undefined,
         });
         idRef.current = creada.id;
+        versionRef.current = versionTrasEscribir(null, creada);
         setId(creada.id);
         if (creada.salesClientId) {
           setDoc((d) => (d.salesClientId ? d : { ...d, salesClientId: creada.salesClientId ?? null }));
@@ -335,14 +358,35 @@ export default function EditorCotizacion({
         window.history.replaceState(null, "", `/erp/cotizaciones/${creada.id}`);
       } else {
         const tocaCliente = "clientName" in cambios || "salesClientId" in cambios;
-        const actualizada = await actualizarCotizacion(token, idRef.current, {
-          ...cambios,
-          ...(sinCliente && tocaCliente ? { salesClientId: null, clienteSinAlta: true } : {}),
-        });
+        let actualizada: Awaited<ReturnType<typeof actualizarCotizacion>>;
+        try {
+          // La versión que se manda es la del último guardado propio (o la que se cargó): un autoguardado nunca choca
+          // contra el anterior. Sin versión conocida, el cuerpo es el de siempre, sin el campo.
+          actualizada = await actualizarCotizacion(
+            token,
+            idRef.current,
+            conVersion(
+              {
+                ...cambios,
+                ...(sinCliente && tocaCliente ? { salesClientId: null, clienteSinAlta: true } : {}),
+              },
+              versionRef.current,
+            ),
+          );
+        } catch (e) {
+          // Otra persona guardó antes: el aviso sale arriba y el autoguardado se detiene (`habilitado`). Se vuelve a
+          // lanzar para que el guardado cuente como fallido y lo escrito siga pendiente, sin perderse.
+          const choque = leerConflicto(e);
+          if (choque) setConflicto(choque);
+          throw e;
+        }
+        versionRef.current = versionTrasEscribir(versionRef.current, actualizada);
         if (actualizada.salesClientId) {
           setDoc((d) => (d.salesClientId ? d : { ...d, salesClientId: actualizada.salesClientId ?? null }));
         }
       }
+      // El historial se vuelve a pedir: este guardado dejó una línea nueva (ver `../[id]/eventos`).
+      avisarCotizacionGuardada(idRef.current);
       // La vista previa no espera al guardado: ya se arma con lo que está en pantalla.
       await recargar();
     },
@@ -352,7 +396,8 @@ export default function EditorCotizacion({
   const auto = useAutoguardado<GuardarCotizacion>({
     payload,
     base: arranque.base,
-    habilitado: editable && !falta && Boolean(token),
+    // Con un choque por resolver el autoguardado se detiene: no se manda otra vez lo mismo con una versión que ya no vale.
+    habilitado: editable && !falta && Boolean(token) && !conflicto,
     guardar,
   });
 
@@ -375,6 +420,46 @@ export default function EditorCotizacion({
     return () => clearTimeout(t);
   }, [aviso]);
 
+  // ─── Edición simultánea: las dos salidas del aviso ─────────────────────
+  /**
+   * «Ver lo nuevo», ya confirmado: se lee la cotización y se suelta lo escrito (la lectura es la nueva base y su
+   * `updatedAt`, la nueva versión). Si no se pudo leer, no se toca nada: lo escrito y el aviso se quedan.
+   */
+  async function verLoNuevo() {
+    if (!token || !idRef.current) return;
+    try {
+      const nuevo = await obtenerCotizacion(token, idRef.current);
+      const documento = documentoDesdeDetalle(nuevo);
+      setDetalle(nuevo);
+      setDoc(documento);
+      auto.fijarBase(payloadDeDocumento(documento));
+      versionRef.current = versionDelDetalle(nuevo);
+      setConflicto(null);
+      setRecargaVista((v) => v + 1);
+      setAviso("Listo: ves lo que guardó la otra persona.");
+    } catch (e) {
+      setError(errorSeguidoDe(formatApiError(e, "No se pudo leer lo nuevo"), "Lo que escribiste sigue aquí."));
+    }
+  }
+
+  /**
+   * «Guardar de todos modos»: lo escrito se vuelve a mandar con la versión que dijo la API (`null`: no la dijo y se
+   * manda sin versión). Quien lo pulsa decide pisar el cambio de la otra persona a sabiendas.
+   */
+  function guardarDeTodosModos(versionNueva: string | null) {
+    versionRef.current = versionNueva;
+    setConflicto(null);
+    setGuardarForzado((n) => n + 1);
+  }
+
+  const forzadoAtendido = useRef(0);
+  useEffect(() => {
+    if (!guardarForzado || guardarForzado === forzadoAtendido.current) return;
+    forzadoAtendido.current = guardarForzado;
+    // El aviso ya se quitó y el autoguardado volvió a estar habilitado: se guarda ahora, sin esperar el temporizador.
+    void guardarAhora().then((ok) => ok && setAviso("Listo: se guardó lo que escribiste."));
+  }, [guardarForzado, guardarAhora]);
+
   // ─── Acciones ──────────────────────────────────────────────────────────
   async function asegurarGuardado(): Promise<boolean> {
     if (falta) {
@@ -395,7 +480,11 @@ export default function EditorCotizacion({
     setDesbloqueando(true);
     setError(null);
     try {
-      await actualizarCotizacion(token, idRef.current, { status: "BORRADOR" });
+      // Sin versión: retomar solo cambia el estado (la versión enviada queda guardada), no pisa lo escrito por nadie.
+      // Pero cambia el `updatedAt`, y de aquí en adelante se edita desde el que contesta la API.
+      const retomada = await actualizarCotizacion(token, idRef.current, { status: "BORRADOR" });
+      versionRef.current = versionTrasEscribir(versionRef.current, retomada);
+      avisarCotizacionGuardada(idRef.current);
       await recargar();
       setRecargaVista((v) => v + 1);
       setAviso("Listo: la versión enviada quedó guardada y ya puedes editar.");
@@ -432,6 +521,8 @@ export default function EditorCotizacion({
     try {
       const d = await aplicarPaquete(token, idRef.current, { clave, cantidad });
       setDetalle(d);
+      versionRef.current = versionTrasEscribir(versionRef.current, d);
+      avisarCotizacionGuardada(idRef.current);
       // El servidor rehízo partidas y alcance: se toman tal cual y ya están guardados.
       const nuevo = { ...docRef.current, partidas: partidasDesdeApi(d.items), bloques: bloquesDesdeApi(d.alcanceBloques) };
       setDoc(nuevo);
@@ -527,11 +618,15 @@ export default function EditorCotizacion({
   const incluirSeccion = (clave: keyof SeccionesOpcionales) =>
     cambiar((d) => ({ ...d, opciones: { ...d.opciones, secciones: { ...d.opciones.secciones, [clave]: true } } }));
 
+  // Lo que devuelven las escrituras propias de las secciones (planos, seguimiento, cómo terminó): cambian el `updatedAt`.
   const onDetalle = useCallback(
     (d: CotizacionDetalle | null) => {
-      if (d) setDetalle(d);
-      else void recargar();
+      if (d) {
+        setDetalle(d);
+        versionRef.current = versionTrasEscribir(versionRef.current, d);
+      } else void recargar({ adoptarVersion: true });
       setRecargaVista((v) => v + 1);
+      avisarCotizacionGuardada(idRef.current);
     },
     [recargar],
   );
@@ -679,9 +774,9 @@ export default function EditorCotizacion({
         </div>
         <div className={styles.barraDer}>
           <span className={claseGuardado} role="status" aria-live="polite">
-            {textoGuardado(auto.estado, auto.guardadoEn, pausa, auto.error)}
+            {conflicto ? "En pausa: otra persona cambió esta cotización" : textoGuardado(auto.estado, auto.guardadoEn, pausa, auto.error)}
           </span>
-          {auto.estado === "error" ? (
+          {auto.estado === "error" && !conflicto ? (
             <Button size="sm" variant="ghost" onClick={() => void auto.guardarAhora()}>
               Reintentar
             </Button>
@@ -730,7 +825,8 @@ export default function EditorCotizacion({
           onError={setError}
           alEnviar={(folio) => {
             cronometro.terminar(id, `partidas:${partidasConNombre}`);
-            void recargar();
+            void recargar({ adoptarVersion: true });
+            avisarCotizacionGuardada(id);
             setRecargaVista((v) => v + 1);
             setAviso(`Listo: ${folio} quedó como enviada. Te avisamos para darle seguimiento.`);
           }}
@@ -856,8 +952,16 @@ export default function EditorCotizacion({
         />
       </div>
 
-      {aprobada || (bloqueada && detalle) || detalle?.rejectedReason || error || listasCaidas ? (
+      {aprobada || (bloqueada && detalle) || detalle?.rejectedReason || error || listasCaidas || conflicto ? (
         <div className={styles.avisos}>
+          {conflicto ? (
+            <AvisoEdicionSimultanea
+              conflicto={conflicto}
+              ocupado={auto.estado === "guardando"}
+              alVerLoNuevo={verLoNuevo}
+              alGuardarDeTodosModos={guardarDeTodosModos}
+            />
+          ) : null}
           {listasCaidas ? <AvisoDeApoyo de={[cargaPlantillas, cargaPaquetes]} /> : null}
           {aprobada ? (
             <Alert tone="success">
@@ -1024,7 +1128,8 @@ export default function EditorCotizacion({
             const enviada = await enviarCotizacion(token, idRef.current, datos);
             cronometro.terminar(idRef.current, `partidas:${partidasConNombre}`);
             setEnvio(false);
-            await recargar();
+            await recargar({ adoptarVersion: true });
+            avisarCotizacionGuardada(idRef.current);
             setRecargaVista((v) => v + 1);
             setAviso(`Enviada a ${datos.email} como ${enviada.quoteNumber}.`);
           }}

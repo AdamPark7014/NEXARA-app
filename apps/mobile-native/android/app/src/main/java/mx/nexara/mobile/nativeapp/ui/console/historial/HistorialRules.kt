@@ -226,9 +226,12 @@ object HistorialRules {
         }
 
     /**
-     * ¿Ya está arriba la nota que se intentó mandar? Si un envío se cortó sin saber si llegó
-     * (señal mala), antes de repetirlo se mira si la misma persona ya dejó ese mismo texto.
-     * Un minuto de margen hacia atrás por si los relojes no coinciden.
+     * ¿Ya está arriba la nota que salió de la cola? Se usa para saber si una nota guardada en el
+     * teléfono llegó (la misma persona dejó ese mismo texto) o si la cola la desechó.
+     *
+     * [desde] es cuándo se guardó en el teléfono. Si el envío se cortó a media petición, el servidor
+     * pudo guardarla unos segundos **antes** (hasta lo que tarda en agotarse la espera, 22 s):
+     * por eso el minuto de margen hacia atrás, que también cubre relojes que no coinciden.
      */
     fun yaEnviada(
         entradas: List<EntradaHistorial>,
@@ -247,42 +250,4 @@ object HistorialRules {
                 (e.instante == null || !e.instante.isBefore(limite))
         }
     }
-
-    /**
-     * Qué hacer antes de mandar una nota, según lo que se sabe de un envío anterior.
-     *
-     * Un envío que se corta a media petición pudo haber llegado al servidor sin que la respuesta
-     * volviera. Antes de repetirlo se lee el historial: si la nota ya está, no se manda otra; si no
-     * está, se manda. Y si **no se puede leer** (otra vez sin señal), tampoco se manda: la nota
-     * podría quedar guardada dos veces, y guardarla en el teléfono para después no lo evita.
-     *
-     * @param dudosoDesde cuándo empezó el envío que se cortó; `null` = no hay ninguna duda.
-     * @param historial el historial recién leído; `null` = no se pudo leer.
-     */
-    fun revisarAntesDeEnviar(
-        dudosoDesde: Instant?,
-        historial: Historial?,
-        texto: String,
-        autorId: Long?,
-    ): RevisionEnvio {
-        if (dudosoDesde == null) return RevisionEnvio.Mandar
-        if (historial == null || autorId == null) return RevisionEnvio.NoSePudoVerificar
-        return if (yaEnviada(historial.entradas, texto, autorId, dudosoDesde)) {
-            RevisionEnvio.YaEsta(historial)
-        } else {
-            RevisionEnvio.Mandar
-        }
-    }
-}
-
-/** Lo que se decide antes de mandar una nota (ver [HistorialRules.revisarAntesDeEnviar]). */
-sealed interface RevisionEnvio {
-    /** No hay duda, o la nota de un envío anterior no está: se manda. */
-    data object Mandar : RevisionEnvio
-
-    /** La nota ya está arriba: se toma esta lista y no se manda otra. */
-    data class YaEsta(val historial: Historial) : RevisionEnvio
-
-    /** Un envío anterior pudo llegar y no se pudo comprobar: no se manda; el texto se queda. */
-    data object NoSePudoVerificar : RevisionEnvio
 }

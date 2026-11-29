@@ -308,6 +308,9 @@ export class AttendanceService {
   private async reconcileOpenDay(userId: number, referenceDate: Date, companyId: number) {
     const { start: dayStart, end: dayEnd } = workDayBounds(referenceDate);
     const tenant = companyWhere(companyId);
+    // Una salida con hora FUTURA (una corrección con el año mal puesto) no es una salida que ya pasó: no cierra nada y
+    // no puede dejar a la persona sin poder checar. La de un turno de noche siempre es anterior a este momento.
+    const ahora = new Date();
 
     const [entry, exit] = await Promise.all([
       this.prisma.attendance.findFirst({
@@ -323,32 +326,58 @@ export class AttendanceService {
       // el lunes 22:00, salió el martes 08:00) cae al día siguiente. Con tope `lte: dayEnd` esta consulta no la veía y
       // `reconcileOpenDay(ayer)` REABRÍA una jornada ya cerrada; el cierre atómico de `cerrarJornadaUnaVez` la volvía a
       // cerrar sumando otra vez los minutos (1,200 en vez de 600) cuando una segunda salida llegaba después de la primera.
-      // Basta con que haya una salida desde el inicio de ese día en adelante: toda salida posterior a la entrada cierra
-      // su jornada. Lo que ya era «cerrada» (salida dentro del día) sigue igual: solo deja de reabrirse lo que no debía.
+      // Basta con que haya una salida desde el inicio de ese día en adelante (y que ya haya ocurrido): toda salida
+      // posterior a la entrada cierra su jornada. Lo que ya era «cerrada» (salida dentro del día) sigue igual: solo deja
+      // de reabrirse lo que no debía.
       this.prisma.attendance.findFirst({
         where: {
           userId,
           type: 'salida',
-          timestamp: { gte: dayStart },
+          timestamp: { gte: dayStart, lte: ahora },
           ...tenant,
         },
         orderBy: { timestamp: 'desc' },
       }),
     ]);
 
-    if (!entry || exit) return null;
+    if (!entry) return null;
+    const dia = workDateColumn(referenceDate);
+    if (exit) {
+      // Una salida DESPUÉS de la entrada la cierra. Una salida ANTERIOR (la de la mañana de un turno de noche, 06:00,
+      // y hoy entró a las 09:00) es de otra jornada: no cuenta, pero solo se ignora cuando la entrada es de esta
+      // jornada (su workDate es el de la fila que se reabre); en cualquier otro caso se deja como siempre.
+      const despues = exit.timestamp.getTime() >= entry.timestamp.getTime();
+      const esDeEstaJornada = entry.workDate instanceof Date && entry.workDate.getTime() === dia.getTime();
+      if (despues || !esDeEstaJornada) return null;
+    }
+
+    // Si esa jornada YA tiene su salida (con otra hora que la consulta de arriba no ve: una que aún no llega o una de
+    // antes de ese día), reabrirla es una trampa: la salida de la persona choca con el índice único (una salida por
+    // persona y día de jornada), falla y la jornada se queda abierta con 0 min. Se deja como está.
+    const salidaDeEsaJornada = await this.prisma.attendance.findFirst({
+      where: { userId, type: 'salida', workDate: dia, ...tenant },
+      select: { id: true },
+    });
+    if (salidaDeEsaJornada) return null;
 
     return this.prisma.attendanceDay.upsert({
-      where: { companyId_userId_date: { companyId, userId, date: workDateColumn(referenceDate) } },
+      where: { companyId_userId_date: { companyId, userId, date: dia } },
       create: {
         userId,
-        date: workDateColumn(referenceDate),
+        date: dia,
         totalMinutes: 0,
         lastEntryAt: entry.timestamp,
         isOpen: true,
         companyId,
       },
       update: {
+        // Se llega aquí solo cuando esta jornada NO tiene ninguna salida (ni posterior a la entrada ni con su workDate):
+        // no hay un tramo cerrado que respalde minutos ya guardados (el índice único deja una entrada y una salida por
+        // persona y día de jornada, y un segundo turno es OTRA jornada, otra fila). Si la fila los traía, son de una
+        // salida que se borró (deshacer la de un turno de noche) o de un cierre a medias: el cierre de abajo suma
+        // `ahora − entrada` encima y los contaba dos veces (1,110 en vez de 630). Una jornada con entrada y sin salida
+        // vale 0, como la deja `recalcularJornada`.
+        totalMinutes: 0,
         lastEntryAt: entry.timestamp,
         isOpen: true,
       },
@@ -1866,6 +1895,13 @@ export class AttendanceService {
     if (Number.isNaN(nueva.getTime())) {
       throw new BadRequestException('timestamp debe ser una fecha ISO8601 válida');
     }
+    // Igual que `registrarPorJefe`: una hora que todavía no llega es casi siempre un día o un año mal tecleado, y una
+    // salida a futuro dejaba a la persona sin poder checar (de ahí sale la nómina).
+    if (nueva.getTime() > Date.now() + 60_000) {
+      throw new BadRequestException(
+        'La hora corregida no puede estar en el futuro. Revisa el día y el año antes de guardar.',
+      );
+    }
 
     const checada = await this.prisma.attendance.findFirst({
       where: { id: attendanceId, ...companyWhere(tenantId) },
@@ -2001,27 +2037,94 @@ export class AttendanceService {
     return roleKey === 'rh' || roleKey === 'rrhh' || roleKey === 'recursos_humanos';
   }
 
-  /** Suma de la jornada de un día a partir de sus checadas (tras corregir una hora). */
+  /**
+   * La salida que cierra la jornada de una entrada aunque caiga en OTRO día de calendario (turno de noche: entró el
+   * lunes 22:00, salió el martes 06:00). Es la primera salida posterior a la entrada, siempre que no haya una entrada
+   * nueva en medio (esa salida sería de la jornada siguiente) y no pasen de 24 h.
+   */
+  private async salidaDeLaJornada(userId: number, entrada: { timestamp: Date }, tenantId: number) {
+    const tenant = companyWhere(tenantId);
+    const [salida, siguiente] = await Promise.all([
+      this.prisma.attendance.findFirst({
+        where: { userId, type: 'salida', timestamp: { gt: entrada.timestamp }, ...tenant },
+        orderBy: { timestamp: 'asc' },
+      }),
+      this.prisma.attendance.findFirst({
+        where: { userId, type: 'entrada', timestamp: { gt: entrada.timestamp }, ...tenant },
+        orderBy: { timestamp: 'asc' },
+      }),
+    ]);
+    if (!salida) return undefined;
+    if (siguiente && siguiente.timestamp.getTime() <= salida.timestamp.getTime()) return undefined;
+    if (salida.timestamp.getTime() - entrada.timestamp.getTime() > 24 * 60 * 60_000) return undefined;
+    return salida;
+  }
+
+  /**
+   * Suma de la jornada de un día a partir de sus checadas (tras corregir una hora, registrar por jefe o deshacer una
+   * salida).
+   *
+   * Con las checadas de un solo día de calendario (turno de día) el cálculo es el de siempre: la primera entrada y la
+   * última salida del día. Dos cosas lo acompañan para el turno de noche, donde la salida cae al día siguiente:
+   *  - Entrada sin salida en su día: se busca su salida más allá de la medianoche (`salidaDeLaJornada`); antes la
+   *    jornada se REABRÍA con 0 min aunque la salida existiera.
+   *  - Día SIN entrada: lo tocado es la salida de la noche anterior; se recalcula la jornada de esa entrada. Antes no se
+   *    escribía nada y la nómina conservaba los minutos viejos (o una salida deshecha dejaba la jornada cerrada). Si ese
+   *    día SÍ tiene una salida pero a más de 24 h de la entrada (no es «su» salida), no se escribe nada: la jornada
+   *    conserva lo que tenía, como antes (límite conocido: sus minutos no se recalculan).
+   * Y una salida de la mañana (fin del turno de ayer, otro día de jornada) que cae ANTES de la entrada de hoy no es la
+   * salida de hoy: antes cerraba la jornada de hoy con 0 min.
+   */
   private async recalcularJornada(userId: number, at: Date, tenantId: number) {
     const { start, end } = this.getDayBounds(at);
     const checadas = await this.prisma.attendance.findMany({
       where: { userId, timestamp: { gte: start, lt: end }, ...companyWhere(tenantId) },
       orderBy: { timestamp: 'asc' },
     });
-    const entrada = checadas.find((c) => c.type === 'entrada');
-    const salida = [...checadas].reverse().find((c) => c.type === 'salida');
-    if (!entrada) return;
+    type Checada = (typeof checadas)[number];
+    let entrada: Checada | undefined = checadas.find((c) => c.type === 'entrada');
+    let fecha = workDateColumn(at);
+    let salida: Checada | undefined;
+    if (entrada) {
+      const propia = entrada;
+      const esDeOtraJornada = (c: Checada) =>
+        c.timestamp.getTime() < propia.timestamp.getTime() &&
+        c.workDate instanceof Date &&
+        propia.workDate instanceof Date &&
+        c.workDate.getTime() !== propia.workDate.getTime();
+      salida = [...checadas].reverse().find((c) => c.type === 'salida' && !esDeOtraJornada(c));
+      salida ??= await this.salidaDeLaJornada(userId, propia, tenantId);
+    } else {
+      const previa = await this.prisma.attendance.findFirst({
+        where: {
+          userId,
+          type: 'entrada',
+          timestamp: { gte: new Date(start.getTime() - 24 * 60 * 60_000), lt: start },
+          ...companyWhere(tenantId),
+        },
+        orderBy: { timestamp: 'desc' },
+      });
+      if (!previa) return;
+      entrada = previa;
+      fecha = previa.workDate instanceof Date ? previa.workDate : workDateColumn(previa.timestamp);
+      salida = await this.salidaDeLaJornada(userId, previa, tenantId);
+      // El día tocado SÍ tiene una salida, pero no es la de esa entrada (a más de 24 h: una corrección que la manda al
+      // día siguiente de un turno de 24 h, o de un olvido cerrado al otro día). Esa jornada tiene su salida: reabrirla con
+      // 0 min sacaba sus minutos de la nómina y el siguiente toque de salida pisaba la que corrigió RH. No se escribe nada,
+      // como antes de esta pieza. Solo se reabre cuando el día tocado ya no tiene NINGUNA salida (deshacer la de la noche).
+      if (!salida && checadas.some((c) => c.type === 'salida')) return;
+    }
     const abierta = !salida;
     const minutos = salida
       ? Math.max(0, Math.ceil((salida.timestamp.getTime() - entrada.timestamp.getTime()) / 60000))
       : 0;
     await this.prisma.attendanceDay.upsert({
       where: {
-        companyId_userId_date: { companyId: tenantId, userId, date: workDateColumn(at) },
+        companyId_userId_date: { companyId: tenantId, userId, date: fecha },
       },
       create: {
         userId,
-        date: workDateColumn(at),
+        date: fecha,
         totalMinutes: minutos,
         lastEntryAt: abierta ? entrada.timestamp : null,
         isOpen: abierta,

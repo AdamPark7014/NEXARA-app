@@ -178,8 +178,24 @@ class HistorialColaTest {
     // ── Palabras ───────────────────────────────────────────────────────────
 
     @Test
-    fun alPrincipioDiceLoDeLaMuestraAprobada() {
-        assertEquals("Guardado en el teléfono, se enviará al volver la señal.", HistorialCola.aviso(nota))
+    fun sinSenalAlPrincipioDiceLoDeLaMuestraAprobadaSinPrometerDeMas() {
+        // El texto de la muestra aprobada, con lo que la cola de verdad hace: manda al volver la señal
+        // solo con la app abierta.
+        assertEquals(
+            "Guardado en el teléfono. Se enviará al volver la señal, con la app abierta.",
+            HistorialCola.aviso(nota, enLinea = false),
+        )
+    }
+
+    @Test
+    fun conSenalYSinIntentosNoPrometeQueSeEnvieSolaDiceQueTocar() {
+        // Pasa cuando la señal se corta a media petición, o con Wi-Fi sin internet: la app cree estar
+        // en línea y no cambia la conexión, así que nada la reenvía. Lo que sí hace es el botón.
+        val texto = HistorialCola.aviso(nota)
+        assertEquals("Guardado en el teléfono. Toca «Enviar ahora» para mandarla.", texto)
+        assertFalse(texto, texto.contains("volver la señal"))
+        assertFalse(texto, texto.contains("sola", ignoreCase = true))
+        assertFalse(texto, texto.contains("se enviará", ignoreCase = true))
     }
 
     @Test
@@ -208,25 +224,55 @@ class HistorialColaTest {
 
     @Test
     fun ningunAvisoPrometeUnReintentoAutomaticoQueLaColaNoHace() {
-        // La cola solo reintenta al cambiar la conexión, al abrir la app o a mano. Con señal y un
-        // reintento fallido, ningún texto dice «se enviará sola»: dice qué tocar.
-        val fallidas = listOf("HTTP 401", "HTTP 429", "HTTP 500", "HTTP 503", "timeout", "Unable to resolve host")
-        fallidas.forEach { e ->
-            val texto = HistorialCola.aviso(nota.copy(intentos = 1, ultimoError = e), enLinea = true)
+        // La cola solo reintenta al cambiar la conexión (con la app abierta), al abrir la app, con el
+        // botón del aviso global o con «Enviar ahora». Nunca por tiempo. Con señal, ningún texto dice
+        // «se enviará»: dice qué tocar. Aplica a una nota nueva y a una que ya falló.
+        val todas = listOf(
+            nota,
+            nota.copy(intentos = 1, ultimoError = "HTTP 401"),
+            nota.copy(intentos = 1, ultimoError = "HTTP 429"),
+            nota.copy(intentos = 1, ultimoError = "HTTP 500"),
+            nota.copy(intentos = 1, ultimoError = "HTTP 503"),
+            nota.copy(intentos = 1, ultimoError = "timeout"),
+            nota.copy(intentos = 1, ultimoError = "Unable to resolve host"),
+        )
+        todas.forEach { n ->
+            val texto = HistorialCola.aviso(n, enLinea = true)
             assertFalse(texto, texto.contains("sola", ignoreCase = true))
             assertFalse(texto, texto.contains("se enviará", ignoreCase = true))
+            assertFalse(texto, texto.contains("en un momento", ignoreCase = true))
             assertTrue(texto, texto.contains("Enviar ahora"))
         }
     }
 
     @Test
-    fun sinSenalSiEsCiertoQueSeEnviaraSolaAlVolver() {
-        // Con la conexión caída lo único que hay que esperar es la señal: la cola manda sola al volver.
-        fallidas().forEach { n ->
-            assertEquals(HistorialCola.GUARDADA, HistorialCola.aviso(n, enLinea = false))
+    fun sinSenalConUnIntentoFalladoDiceQueTocarElBoton() {
+        // Entre intentos la cola espera (2^n segundos, hasta 5 min) y al volver la señal puede saltarse
+        // la nota: «se enviará» sería falso. El botón no espera.
+        fallidas().drop(1).forEach { n ->
+            assertEquals(HistorialCola.GUARDADA_YA_INTENTADA, HistorialCola.aviso(n, enLinea = false))
+            assertFalse(HistorialCola.aviso(n, enLinea = false).contains("se enviará", ignoreCase = true))
         }
-        assertEquals(HistorialCola.GUARDADA, HistorialCola.vista(nota.copy(intentos = 3, ultimoError = "HTTP 503"), "Marco", false, enLinea = false).origen)
+        assertEquals("Guardado en el teléfono. Al volver la señal, toca «Enviar ahora».", HistorialCola.GUARDADA_YA_INTENTADA)
+    }
+
+    @Test
+    fun sinSenalYSinIntentosSiEsCiertoQueLaColaLaMandaAlVolver() {
+        // Con la conexión caída y la nota recién guardada, lo único que hay que esperar es la señal.
+        assertEquals(HistorialCola.GUARDADA, HistorialCola.aviso(nota, enLinea = false))
+        assertEquals(HistorialCola.GUARDADA, HistorialCola.vista(nota, "Marco", false, enLinea = false).origen)
         assertEquals(HistorialCola.REINTENTAR, HistorialCola.vista(nota.copy(intentos = 3, ultimoError = "timeout"), "Marco", false, enLinea = true).origen)
+        assertEquals(HistorialCola.GUARDADA_YA_INTENTADA, HistorialCola.vista(nota.copy(intentos = 3, ultimoError = "HTTP 503"), "Marco", false, enLinea = false).origen)
+    }
+
+    @Test
+    fun laLeyendaDebajoDelCampoTampocoPrometeUnEnvioSolo() {
+        // La leyenda sin conexión dice lo mismo que la nota: al volver la señal, con la app abierta.
+        assertEquals(
+            "Sin conexión. Tu nota se guarda en el teléfono y se envía al volver la señal, con la app abierta.",
+            HistorialCola.SIN_SENAL,
+        )
+        assertFalse(HistorialCola.SIN_SENAL.contains("sola", ignoreCase = true))
     }
 
     private fun fallidas() = listOf(
@@ -244,7 +290,7 @@ class HistorialColaTest {
         assertEquals("comentó", v.frase)
         assertEquals("MR", v.iniciales)
         assertEquals("Llegan el lunes.", v.comentario)
-        assertEquals(HistorialCola.GUARDADA, v.origen)
+        assertEquals(HistorialCola.GUARDADA_CON_SENAL, v.origen)
         assertTrue(v.porEnviar)
         assertFalse(v.automatico)
         // 16:00 UTC = 10:00 a.m. en México (UTC−6).

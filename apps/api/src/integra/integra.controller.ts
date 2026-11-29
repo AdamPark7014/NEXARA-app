@@ -1629,7 +1629,7 @@ export class IntegraController {
       return of({ data: { type: 'error', message: 'siteId requerido' } } as MessageEvent);
     }
     // Garantiza Subject antes del primer evento.
-    const live$ = this.push.stream(sid).pipe(
+    const live$ = this.push.stream(sid, companyId).pipe(
       map((item) => ({ data: { type: 'event', item } }) as MessageEvent),
     );
     const ping$ = interval(12_000).pipe(

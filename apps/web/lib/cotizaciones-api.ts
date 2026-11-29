@@ -312,6 +312,8 @@ export type CotizacionDetalle = {
   opciones?: OpcionesCotizacion | null;
   /** Condiciones comerciales que sugiere el segmento. */
   condicionesSugeridas?: CondicionesSugeridas | null;
+  /** La versión de la cotización: el `updatedAt` de la base, texto ISO tal cual. Es la `versionEsperada` del siguiente guardado. */
+  updatedAt?: string | null;
 };
 
 async function cotFetch<T>(path: string, token: string, init?: RequestInit): Promise<T> {
@@ -335,7 +337,9 @@ async function cotFetch<T>(path: string, token: string, init?: RequestInit): Pro
               : (payload as { message: string }).message,
           )
         : `No se pudo completar la operación (HTTP ${res.status})`;
-    throw new Error(mensaje);
+    // El estado y el cuerpo quedan en el error: el 409 de edición simultánea trae `codigo` y `actual` (lib/edicion-simultanea.ts).
+    // El mensaje es el de siempre: quien solo lee `error.message` no nota la diferencia.
+    throw Object.assign(new Error(mensaje), { status: res.status, cuerpo: payload });
   }
   return payload as T;
 }
@@ -383,16 +387,33 @@ export type GuardarCotizacion = {
   opciones?: OpcionesCotizacion;
 };
 
+/**
+ * Lo que responden crear y guardar. `updatedAt` es la versión nueva de la cotización: la siguiente edición la manda
+ * como `versionEsperada` (edición simultánea). La API la devuelve siempre; si algún día no viniera, no se manda versión.
+ */
+export type CotizacionGuardada = {
+  id: number;
+  quoteNumber: string;
+  salesClientId?: number | null;
+  updatedAt?: string | null;
+};
+
+/**
+ * Los cambios de un guardado. `versionEsperada` es el `updatedAt` de la cotización tal como la tiene quien edita
+ * (el texto ISO, igual que llegó): solo `PUT /cotizaciones/:id` lo acepta. Crear (`POST`) no lleva el campo.
+ */
+export type CambiosCotizacion = Partial<GuardarCotizacion> & { versionEsperada?: string };
+
 export function crearCotizacion(token: string, payload: GuardarCotizacion) {
-  return cotFetch<{ id: number; quoteNumber: string; salesClientId?: number | null }>("cotizaciones", token, {
+  return cotFetch<CotizacionGuardada>("cotizaciones", token, {
     method: "POST",
     // La API pide la lista de partidas aunque vaya vacía (el borrador nace sin partidas).
     body: JSON.stringify({ ...payload, items: payload.items ?? [] }),
   });
 }
 
-export function actualizarCotizacion(token: string, id: number, payload: Partial<GuardarCotizacion>) {
-  return cotFetch<{ id: number; quoteNumber: string; salesClientId?: number | null }>(`cotizaciones/${id}`, token, {
+export function actualizarCotizacion(token: string, id: number, payload: CambiosCotizacion) {
+  return cotFetch<CotizacionGuardada>(`cotizaciones/${id}`, token, {
     method: "PUT",
     body: JSON.stringify(payload),
   });

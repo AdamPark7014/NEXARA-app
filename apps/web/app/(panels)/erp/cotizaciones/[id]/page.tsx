@@ -1,7 +1,7 @@
 "use client";
 
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Alert, Button, ButtonLink, Historial, SkeletonRows } from "@/components/base";
 import { useUser } from "@/components/UserContext";
@@ -9,7 +9,12 @@ import { obtenerCotizacion, type CotizacionDetalle } from "@/lib/cotizaciones-ap
 import { formatApiError } from "@/lib/erp-api";
 import EditorCotizacion from "../_editor/EditorCotizacion";
 import styles from "../cotizaciones-core.module.css";
-import { EVENTO_COTIZACION_GUARDADA, ESPERA_REFRESCO_HISTORIAL_MS, type DetalleCotizacionGuardada } from "./eventos";
+import {
+  EVENTO_COTIZACION_GUARDADA,
+  ESPERA_REFRESCO_HISTORIAL_MS,
+  hayNotaSinEnviar,
+  type DetalleCotizacionGuardada,
+} from "./eventos";
 import zona from "./historial.module.css";
 
 /**
@@ -44,19 +49,27 @@ export default function CotizacionDetallePage() {
 
   // Cada guardado del editor deja una línea en el historial: al avisar, se vuelve a pedir (con `key` se monta de
   // nuevo). Se espera a que pasen unos segundos sin otro aviso para no parpadear con cada pausa del autoguardado.
+  // Montarlo de nuevo borra lo que tiene dentro: si alguien está escribiendo una nota (o su envío va en camino), el
+  // refresco espera y se intenta otra vez cuando pase el mismo plazo. La nota nunca se pierde por un refresco.
   const idAbierto = detalle?.id ?? null;
   const [versionHistorial, setVersionHistorial] = useState(0);
+  const zonaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (idAbierto === null) return;
     let espera: ReturnType<typeof setTimeout> | null = null;
+    const refrescar = () => {
+      espera = null;
+      if (hayNotaSinEnviar(zonaRef.current)) {
+        espera = setTimeout(refrescar, ESPERA_REFRESCO_HISTORIAL_MS);
+        return;
+      }
+      setVersionHistorial((n) => n + 1);
+    };
     const alGuardar = (ev: Event) => {
       const deCual = (ev as CustomEvent<DetalleCotizacionGuardada | null | undefined>).detail?.id;
       if (typeof deCual === "number" && deCual !== idAbierto) return;
       if (espera) clearTimeout(espera);
-      espera = setTimeout(() => {
-        espera = null;
-        setVersionHistorial((n) => n + 1);
-      }, ESPERA_REFRESCO_HISTORIAL_MS);
+      espera = setTimeout(refrescar, ESPERA_REFRESCO_HISTORIAL_MS);
     };
     window.addEventListener(EVENTO_COTIZACION_GUARDADA, alGuardar);
     return () => {
@@ -69,7 +82,7 @@ export default function CotizacionDetallePage() {
     return (
       <>
         <EditorCotizacion key={detalle.id} inicial={detalle} />
-        <div className={`${styles.carga} ${zona.zona}`}>
+        <div ref={zonaRef} className={`${styles.carga} ${zona.zona}`}>
           <Historial key={versionHistorial} tipo="Cotizacion" registroId={detalle.id} />
         </div>
       </>

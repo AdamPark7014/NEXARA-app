@@ -6,6 +6,6 @@ describe('usuarios de la empresa', () => {
     expect(deLaEmpresa(1)).toEqual({ companyMemberships: { some: { companyId: 1 } } });
   });
   it('sin empresa no recorta', () => {
-    expect(deLaEmpresa(null)).toEqual({});
+    expect(deLaEmpresa(null)).toEqual({ companyMemberships: { some: { companyId: -1 } } });
   });
 });

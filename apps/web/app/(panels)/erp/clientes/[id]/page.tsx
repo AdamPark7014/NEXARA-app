@@ -41,7 +41,7 @@ import {
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { CLIENT_SECTOR_ICONS } from "@/components/erp/ClientSectorIcon";
 import { formatApiError } from "@/lib/erp-api";
-import { ErrorExpediente, obtenerHistorial } from "@/lib/expediente-api";
+import { useHistorialPermitido } from "@/lib/historial-permitido";
 import {
   ALL_CLIENT_SECTORS,
   canAccessClientPadron,
@@ -92,12 +92,6 @@ const VACIO = {
 
 type Edicion = typeof VACIO;
 type Pestana = "proyectos" | "datos" | "historial";
-
-/**
- * Lo que contesta la API cuando NO deja ver el historial de este cliente (sin permiso, no es visible o ese tipo no
- * lo tiene). Cualquier otro fallo (sin red, servidor caído) no dice nada del permiso.
- */
-const MOTIVOS_SIN_HISTORIAL: ReadonlyArray<ErrorExpediente["motivo"]> = ["sin-permiso", "no-existe", "sin-historial"];
 
 const RFC_MX = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -186,8 +180,6 @@ export default function ClienteDetallePage() {
   const [intentoGuardar, setIntentoGuardar] = useState(false);
   const [edit, setEdit] = useState<Edicion>(VACIO);
   const [pestana, setPestana] = useState<Pestana>("proyectos");
-  /** ¿La API le deja ver el historial a quien abre la ficha? `null` mientras se le pregunta. */
-  const [historialPermitido, setHistorialPermitido] = useState<boolean | null>(null);
   // El historial es del cliente de operación (`ServiceClient`), no del padrón: su id es otro. Sin ese enlace no hay de qué mostrar.
   const idClienteDeOperacion =
     typeof client?.serviceClientId === "number" && client.serviceClientId > 0 ? client.serviceClientId : null;
@@ -195,21 +187,9 @@ export default function ClienteDetallePage() {
   // El historial lo abre quien puede abrir al cliente de OPERACIÓN, y eso no es lo mismo que abrir la ficha del padrón
   // (hay roles que entran a esta ficha y no a aquel cliente). Lo decide la API, no una copia de su regla aquí: se le
   // pregunta con una sola entrada y la pestaña solo sale si contesta que sí. Si no contesta (sin red), sale: dentro
-  // de la pestaña se ve el aviso y se puede reintentar.
-  useEffect(() => {
-    setHistorialPermitido(null);
-    if (!token || !idClienteDeOperacion) return;
-    const control = new AbortController();
-    obtenerHistorial(token, "ServiceClient", idClienteDeOperacion, { limite: 1, signal: control.signal })
-      .then(() => {
-        if (!control.signal.aborted) setHistorialPermitido(true);
-      })
-      .catch((e: unknown) => {
-        if (control.signal.aborted) return;
-        setHistorialPermitido(!(e instanceof ErrorExpediente && MOTIVOS_SIN_HISTORIAL.includes(e.motivo)));
-      });
-    return () => control.abort();
-  }, [token, idClienteDeOperacion]);
+  // de la pestaña se ve el aviso y se puede reintentar. `null` mientras se le pregunta. Solo se vuelve a preguntar si
+  // cambia el cliente: que el token se renueve no esconde ni reinicia la pestaña.
+  const historialPermitido = useHistorialPermitido(token, "ServiceClient", idClienteDeOperacion);
 
   useEffect(() => {
     if (!token) return;

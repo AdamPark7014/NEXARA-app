@@ -93,4 +93,48 @@ describe('SeguimientoCotizacionService', () => {
       expect.objectContaining({ userId: 8, title: '¿Ya mandaste tu cotización?' }),
     );
   });
+
+  it('avisar de un borrador no mueve su versión: cada fila conserva su updatedAt', async () => {
+    const v1 = new Date('2026-11-05T15:55:00Z');
+    const v2 = new Date('2026-11-05T15:56:00Z');
+    const { service, prisma } = armar({
+      borradores: [
+        { id: 1, createdById: 9, companyId: 1, updatedAt: v1 },
+        { id: 2, createdById: 9, companyId: 1, updatedAt: v2 },
+      ],
+    });
+    await service.revisar(AHORA);
+    expect(prisma.cotizacion.updateMany).toHaveBeenCalledWith({
+      where: { id: 1, borradorAvisadoAt: null, updatedAt: v1 },
+      data: { borradorAvisadoAt: AHORA, updatedAt: v1 },
+    });
+    expect(prisma.cotizacion.updateMany).toHaveBeenCalledWith({
+      where: { id: 2, borradorAvisadoAt: null, updatedAt: v2 },
+      data: { borradorAvisadoAt: AHORA, updatedAt: v2 },
+    });
+  });
+
+  it('si una persona guardó el borrador entre la lectura y la marca, esa fila no se marca ni cuenta en la tarjeta', async () => {
+    const { service, prisma, notifications } = armar({
+      borradores: [
+        { id: 1, createdById: 9, companyId: 1, updatedAt: new Date('2026-11-05T15:55:00Z') },
+        { id: 2, createdById: 9, companyId: 1, updatedAt: new Date('2026-11-05T15:56:00Z') },
+      ],
+    });
+    prisma.cotizacion.updateMany.mockImplementation(async ({ where }: any) => ({ count: where.id === 2 ? 0 : 1 }));
+    expect((await service.revisar(AHORA)).borradores).toBe(1);
+    expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+    expect(notifications.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '¿Ya mandaste tu cotización?', relatedUrl: '/erp/cotizaciones/1' }),
+    );
+  });
+
+  it('si ninguna fila se pudo marcar, no hay tarjeta', async () => {
+    const { service, notifications } = armar({
+      borradores: [{ id: 1, createdById: 9, companyId: 1, updatedAt: new Date('2026-11-05T15:55:00Z') }],
+      marcadas: 0,
+    });
+    expect((await service.revisar(AHORA)).borradores).toBe(0);
+    expect(notifications.createNotification).not.toHaveBeenCalled();
+  });
 });

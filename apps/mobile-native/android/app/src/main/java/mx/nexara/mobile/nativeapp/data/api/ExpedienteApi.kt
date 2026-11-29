@@ -4,7 +4,6 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
-import retrofit2.http.Headers
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -46,15 +45,13 @@ interface ExpedienteApi {
      * quedó guardada en el teléfono, todavía no en el servidor. Quien llama distingue las dos
      * respuestas por la cabecera.
      *
-     * `X-Nexara-Cola: solo-sin-senal` (la quita la capa de la cola, no llega al servidor): la nota
-     * solo se guarda en el teléfono si la app no tiene conexión o si la petición no pudo salir.
-     * Un corte a media petición NO se guarda: el servidor pudo haberla recibido, y reenviarla
-     * después la duplicaría. Ese corte sube como error y la pantalla revisa el historial antes de repetir.
-     *
-     * [clave] va como `Idempotency-Key` y viaja con la nota si queda en la cola. Hoy el servidor
-     * no la atiende (su interceptor de idempotencia no guarda nada): no se confía en ella para no duplicar.
+     * [clave] va como `Idempotency-Key` y es **la misma** en el primer envío, en cada repetición de
+     * esa nota y en cada reenvío de la cola (se guarda con la nota en el teléfono). Contrato con el
+     * servidor: si la misma persona manda la misma clave para el mismo registro, el servidor no
+     * guarda otra nota; contesta la ya guardada, con el mismo cuerpo y el mismo código de éxito.
+     * Por eso un corte a media petición se puede repetir o guardar para después sin riesgo de
+     * duplicar. Sin la cabecera, el servidor solo junta notas iguales dentro de 30 segundos.
      */
-    @Headers("X-Nexara-Cola: solo-sin-senal")
     @POST("expediente/{tipo}/{id}/notas")
     suspend fun agregarNota(
         @Path("tipo") tipo: String,

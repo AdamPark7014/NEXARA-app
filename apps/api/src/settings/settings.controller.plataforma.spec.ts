@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { SettingsController, esAjusteDePlataforma } from './settings.controller';
+import { LECTORES_DE_AJUSTE_SIN_EMPRESA } from '../common/tenant/modelos-fuera-de-alcance';
 
 function armar() {
   const servicio = {
@@ -15,13 +16,57 @@ const PLATAFORMA = { id: 1, isSuperAdmin: true };
 
 describe('ajustes de la plataforma: solo los cambia un super administrador', () => {
   it('reconoce los interruptores que rigen para todas las empresas', () => {
-    for (const k of ['piloto.caja_negra', 'reglas.todas.apagadas', 'salud.ia.exigido', 'ia.relleno_complejidad.modo', ' PILOTO.expediente ']) {
+    for (const k of [
+      'piloto.caja_negra',
+      'reglas.todas.apagadas',
+      'salud.ia.exigido',
+      'ia.relleno_complejidad.modo',
+      ' PILOTO.expediente ',
+      // Se leen sin mirar la empresa (LECTORES_DE_AJUSTE_SIN_EMPRESA): solo la plataforma las escribe.
+      'audit.retencion_dias',
+      'visibilidad.compartimentada',
+      'vehiculos.captura_guiada',
+      ' Audit.Retencion_Dias ',
+    ]) {
       expect(`${k}: ${esAjusteDePlataforma(k)}`).toBe(`${k}: true`);
     }
     expect(esAjusteDePlataforma('lo-que-sea', 'Piloto')).toBe(true);
     expect(esAjusteDePlataforma('lo-que-sea', 'reglas')).toBe(true);
-    for (const k of ['attendance.web_checkin_until.user.7', 'pilotos.algo', 'costos.tarifa', 'audit.retencion_dias', '', null]) {
+    for (const k of [
+      'attendance.web_checkin_until.user.7',
+      'pilotos.algo',
+      'costos.tarifa',
+      // Parecidas a las de plataforma, pero no son esas claves: siguen siendo de la empresa.
+      'audit.retencion_dias.empresa',
+      'audit.otra',
+      'visibilidad.compartimentada.x',
+      'vehiculos.captura_guiada_extra',
+      'vehiculos.otra',
+      '',
+      null,
+    ]) {
       expect(`${k}: ${esAjusteDePlataforma(k, 'attendance')}`).toBe(`${k}: false`);
+    }
+  });
+
+  it('las tres claves de lectura sin empresa del informe de tablas son de plataforma, las lea quien las lea', () => {
+    for (const { clave } of LECTORES_DE_AJUSTE_SIN_EMPRESA) {
+      expect(`${clave}: ${esAjusteDePlataforma(clave, 'sistema')}`).toBe(`${clave}: true`);
+    }
+  });
+
+  it('el administrador de una empresa no puede escribir ni borrar la retención de la bitácora, la visibilidad ni la captura guiada', async () => {
+    for (const clave of ['audit.retencion_dias', 'visibilidad.compartimentada', 'vehiculos.captura_guiada']) {
+      const { ctl, servicio } = armar();
+      expect(() => ctl.upsert({ key: clave, value: '30', category: 'sistema' } as never, 2, CEO_DE_EMPRESA)).toThrow(ForbiddenException);
+      expect(() => ctl.upsertMany([{ key: clave, value: '30', category: 'sistema' }] as never, 2, CEO_DE_EMPRESA)).toThrow(ForbiddenException);
+      expect(() => ctl.remove(clave, 2, CEO_DE_EMPRESA)).toThrow(ForbiddenException);
+      expect(servicio.upsert).not.toHaveBeenCalled();
+      expect(servicio.upsertMany).not.toHaveBeenCalled();
+      expect(servicio.remove).not.toHaveBeenCalled();
+      // La plataforma las escribe igual que antes: misma llamada al servicio, con su empresa.
+      await ctl.upsert({ key: clave, value: '180', category: 'sistema' } as never, 1, PLATAFORMA);
+      expect(servicio.upsert).toHaveBeenCalledWith(clave, '180', 'sistema', undefined, 1);
     }
   });
 

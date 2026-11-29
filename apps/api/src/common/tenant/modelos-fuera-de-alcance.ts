@@ -13,8 +13,11 @@
  *                                línea; `viva` dice si hoy, con los datos de producción, ya se puede usar.
  *
  * La prueba `modelos-fuera-de-alcance.spec.ts` falla si aparece una tabla nueva con `companyId` que no esté ni en
- * `tenant-models.ts` ni aquí, o si las FUGA suben de 12. Una tabla nueva se decide al agregarla: no hay estado
- * «pendiente». Al arreglar una fuga, la tabla pasa a REVISADO y el tope baja. Los arreglos propuestos están en
+ * `tenant-models.ts` ni aquí, o si las FUGA suben del tope (`FUGAS_MAXIMAS`, en la prueba). Una tabla nueva se
+ * decide al agregarla: no hay estado «pendiente». Al arreglar una fuga, la tabla pasa a REVISADO y el tope baja.
+ * Cerradas el 29-11-2026: CommercialRule (H3), FeatureFlag (H5) y la defensa de SystemSetting (N1); además H4 (sumar,
+ * reasignar o pedir apoyo a gente de otra empresa) y N2 (filtro «empresa si no es nula») en las pantallas de equipo.
+ * Los arreglos propuestos están en
  * `C:/dev/datos/proyectos-claude/nexara/ola2-historial/tablas-empresa-2026-11-29.md`.
  *
  * Dos cuidados que la prueba vigila (los dos salieron de la revisión de este archivo):
@@ -58,16 +61,14 @@ const FUGA = (gravedad: Gravedad, viva: boolean, donde: string[], nota: string):
 export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> = {
   // ── Plataforma y reglas globales ────────────────────────────────────────────────────────────────────────────────
   SupplierCatalogSyncRun: GLOBAL('A propósito: la sincronización del catálogo de CT corre sin petición ni empresa (cron). Todas sus filas (más de 2,500) tienen companyId nulo.'),
-  FeatureFlag: FUGA(
-    'baja',
-    true,
-    ['lab/lab.controller.ts:18', 'lab/lab.controller.ts:24', 'lab/lab.controller.ts:30', 'lab/lab.service.ts:36'],
-    'Las banderas de plataforma (companyId nulo) se leen sin empresa a propósito. Pero PATCH, POST y DELETE de /api/lab/flags los pasa el CEO de cualquier empresa (lab.access y la matriz de URL) sin ser super administrador: cambia o borra una bandera que rige para todas. Hoy solo se leen lab.ai.live y product.ai.triage.',
+  FeatureFlag: GLOBAL(
+    'A propósito: las banderas de plataforma (companyId nulo) se leen sin empresa y rigen para todas. CERRADA el 29-11-2026 (H5): PATCH, POST y DELETE de /api/lab/flags los pasaba el CEO de cualquier empresa (lab.access y la matriz de URL) sin ser super administrador; ahora lab.controller.ts exige super administrador en los tres (403 para el resto) y leer la lista sigue como siempre. Lo vigila lab/lab.controller.flags.spec.ts. Hoy solo se leen lab.ai.live y product.ai.triage.',
   ),
   SystemSetting: GLOBAL(
-    'A propósito: las filas de plataforma (companyId nulo) valen para todas; lo vigila system-settings-tenant.spec.ts. Sin fuga hoy, con una defensa que falta. Tres claves de plataforma se leen mirando CUALQUIER fila, sin empresa (ver LECTORES_DE_AJUSTE_SIN_EMPRESA): audit.retencion_dias, visibilidad.compartimentada y vehiculos.captura_guiada. Eso es el diseño y NO se arregla en los lectores: PUT /api/settings guarda la fila con la empresa de quien llama, y la del super administrador nunca es nula, así que un lector que pidiera companyId nulo no vería lo que se fije por la API. La defensa que falta está en la escritura: settings.controller.ts:16 protege piloto., reglas., salud., ia. y pulso., pero no esas tres claves. Hoy nadie que no sea super administrador llega a PUT /api/settings (la matriz de URL no se lo deja a ninguno de los otros 17 roles). El día que se abra, el administrador de una empresa cambiaría la bitácora, la visibilidad y la captura guiada de todas. Arreglo: ampliar ese regex y solo eso; los lectores no se tocan.',
+    'A propósito: las filas de plataforma (companyId nulo) valen para todas; lo vigila system-settings-tenant.spec.ts. Tres claves de plataforma se leen mirando CUALQUIER fila, sin empresa (ver LECTORES_DE_AJUSTE_SIN_EMPRESA): audit.retencion_dias, visibilidad.compartimentada y vehiculos.captura_guiada. Eso es el diseño y NO se arregla en los lectores: PUT /api/settings guarda la fila con la empresa de quien llama, y la del super administrador nunca es nula, así que un lector que pidiera companyId nulo no vería lo que se fije por la API. La defensa está en la escritura y quedó CERRADA el 29-11-2026 (N1): settings.controller.ts (CLAVE_DE_PLATAFORMA) exige super administrador para esas tres claves igual que para piloto., reglas., salud., ia. y pulso. (403 para el administrador de una empresa; lo vigila settings.controller.plataforma.spec.ts). Los lectores no se tocan.',
   ),
   UserCompany: GLOBAL('A propósito: es la tabla de membresías. Se consulta por usuario (el de la sesión o uno ya validado) o por empresa; ninguna ruta lista membresías de otra empresa.'),
+  PilotoHallazgo: GLOBAL('A propósito: es de la plataforma. La consulta del vigilante de reglas solo devuelve ids y cruza empresas, y solo la lee el super administrador con bypass (common/vigilante).'),
   FolioCounter: A_MANO('El contador solo se toca por SQL con companyId (common/folio/folio.service.ts): next() exige una empresa válida.'),
 
   // ── Catálogos y reglas comerciales ──────────────────────────────────────────────────────────────────────────────
@@ -76,12 +77,7 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   SupplierPurchaseOrder: A_MANO('Solo smart-quote/orders/ct-purchase-order.service.ts: toda consulta lleva companyId y cada update va después de un findFirst con companyId.'),
   LaborRateCard: A_MANO('smart-quote/labor/labor-catalog.service.ts: companyWhere o la llave única companyId_code en cada consulta.'),
   LaborRule: POR_PADRE('LaborRateCard', 'Ninguna consulta directa: solo el include de las tarifas, que ya se filtran por empresa. 0 filas en producción.'),
-  CommercialRule: FUGA(
-    'media',
-    false,
-    ['smart-quote/rules/commercial-rules.service.ts:61', 'smart-quote/smart-quote.controller.ts:186'],
-    'PUT /api/smart-quote/rules con un id actualiza por id sin companyId. Pasan la matriz de URL y sales.manage solo vendedor y coord_ventas; hoy no hay ningún usuario con esos roles, por eso es latente. El día que haya uno en la empresa 2, reescribe la regla de margen mínimo de la empresa 1. La lectura y el alta sí filtran.',
-  ),
+  CommercialRule: A_MANO('smart-quote/rules/commercial-rules.service.ts: toda consulta lleva companyWhere. CERRADA el 29-11-2026 (H3): PUT /api/smart-quote/rules con un id actualizaba por id sin companyId (vendedor y coord_ventas de otra empresa podían reescribir el margen mínimo); ahora actualiza con id Y empresa en la misma consulta y una regla ajena responde 404 como una que no existe. Lo vigila commercial-rules.service.spec.ts.'),
   LogisticsZoneRate: A_MANO('smart-quote/configurator/solution-configurator.service.ts: llave única companyId_zoneCode y companyWhere.'),
   SalesClientSector: POR_PADRE('SalesClient', 'Se llega por el cliente comercial, que el middleware ya filtra: ventas.service.ts addClientSector y removeClientSector cargan el cliente con companyWhere antes de tocar la tabla.'),
   ProveedorContabilizacionRegla: A_MANO('accounting/buzon-sat/poliza-propuesta.service.ts: la llave única es companyId_supplierRfc en las tres consultas.'),
@@ -99,15 +95,15 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   NominaPagoRegistro: A_MANO('employee-payments/nomina-pago.service.ts y employee-payments.service.ts: todas con companyId.'),
 
   // ── Actividades y reuniones ─────────────────────────────────────────────────────────────────────────────────────
-  ActivityPeerRequest: A_MANO('me/peer-requests.service.ts: toda consulta lleva companyId y cada update va después de un findFirst con companyId.'),
+  ActivityPeerRequest: A_MANO('me/peer-requests.service.ts: toda consulta lleva companyId y cada update va después de un findFirst con companyId. Desde el 29-11-2026 (H4) el destinatario de create() también tiene que ser de la empresa (membresía): una persona ajena responde 404 sin dar su nombre ni su correo. Lo vigila me/peer-requests.empresa.spec.ts.'),
   ActivityAssignee: POR_PADRE('Activity', 'Se llega por una actividad cargada con el filtro de empresa (loadActivity, loadActivityChain, getOrCreateActivityEvidence, filaAsignada). Las lecturas por persona llevan companyId o userId de la sesión. Revisadas las entradas y las consultas sin companyId; las 62 llamadas de notificaciones y crons no una por una.'),
   ActivityScheduleChange: A_MANO('activities/activity-team.service.ts: alta y lectura con companyId.'),
   ActivityNonCompliance: A_MANO('activities/activity-non-compliance.service.ts, incumplimiento-lectura.ts y attendance.service.ts: toda consulta lleva companyId; el delete va sobre filas leídas con companyId.'),
-  ActivityEvidenceReview: A_MANO('Lleva companyId en cada consulta. En me/kpis-equipo.service.ts el filtro es «companyId si no es nulo», que abre todo si falta; un usuario con sesión siempre trae empresa.'),
+  ActivityEvidenceReview: A_MANO('Lleva companyId en cada consulta. En me/kpis-equipo.service.ts el filtro era «companyId si no es nulo», que abría todo si faltaba; desde el 29-11-2026 (N2) usa companyWhere: sin empresa no encuentra nada. Lo vigila me/sin-empresa-no-abre-todo.spec.ts.'),
   ActivityGeofenceAlert: POR_PADRE('Activity', 'Solo se consulta por actividad y por la persona de la sesión (activity-geofence.service.ts, activity-evidence.controller.ts). justificar() exige que la alerta sea de quien llama.'),
   ActivityEvidenceField: A_MANO('activities/evidence/activity-evidence-fields.service.ts: carga la actividad con empresa y todas las consultas llevan companyId.'),
   ActivityEvidenceFieldPhoto: A_MANO('activity-evidence-fields.service.ts lleva companyId. Una lectura sin empresa por ruta de archivo (common/visibilidad/visibilidad.service.ts:190) solo devuelve userId para decidir si se abre el archivo.'),
-  ActivityReassignment: A_MANO('activity-team.service.ts: companyId en alta y lecturas. La lectura de activity-evidence.service.ts va con una actividad ya cargada con empresa.'),
+  ActivityReassignment: A_MANO('activity-team.service.ts: companyId en alta y lecturas. La lectura de activity-evidence.service.ts va con una actividad ya cargada con empresa. Desde el 29-11-2026 (H4) reassign() y addMember() exigen que la persona que entra sea de la empresa (membresía): una ajena responde 404. Lo vigila activities/activity-team.empresa-ajena.spec.ts.'),
   ActivityIncident: A_MANO('activities/activity-issues.service.ts: loadActivity con empresa y companyWhere en todas las consultas; resolver y reabrir buscan antes con companyWhere.'),
   ActivityRecommendation: A_MANO('activities/activity-issues.service.ts: igual que las incidencias.'),
   OperationalMeeting: A_MANO('meetings/meetings.service.ts, grabacion.service.ts y acta-ia.service.ts: companyWhere en cada consulta. El guard de visibilidad (meetings/visibilidad.ts:67) lee sin empresa solo para decidir si se ve; el servicio vuelve a filtrar.'),
@@ -115,89 +111,28 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   MeetingAgreement: A_MANO('meetings/meetings.service.ts: companyWhere en todas y la reunión se carga con empresa antes de tocar acuerdos.'),
 
   // ── INTEGRA ─────────────────────────────────────────────────────────────────────────────────────────────────────
-  // Las rutas normales llegan por `resolveClient({ companyId, siteId })`, que ya valida el sitio. Hay tres excepciones:
-  // /api/noc lee todas las empresas, /api/integra/sync usa el siteId de la URL y wire/unwire también.
-  IntegraSite: FUGA(
-    'alta',
-    true,
-    [
-      'noc/adapters/integra.adapter.ts:20',
-      'integra/integra-push.service.ts:1106',
-      'integra/integra-push.service.ts:1111',
-      'integra/integra-push.service.ts:1309',
-      'integra/integra-sync.service.ts:476',
-    ],
-    'Viva: /api/noc/devices lista los sitios de todas las empresas porque el controlador no manda la empresa. Latente: wireDevices y unwireDevices usan el siteId de la URL y no el resuelto; resolveClient cae en el sitio de la empresa si el de la URL es de otra, y luego se emite o se borra el token de push del sitio AJENO. Hoy solo la empresa 2 tiene un sitio.',
-  ),
+  // Las rutas llegan por `resolveClient({ companyId, siteId })`, que valida el sitio. Las tres excepciones que había
+  // (/api/noc, /api/integra/sync y wire/unwire) se cerraron el 29-11-2026.
+  IntegraSite: A_MANO('29-11-2026: syncSite exige integraSite.findFirst({ id, companyId }) antes de crear la corrida y compara el sitio resuelto con el pedido; wireDevices, unwireDevices y equiposParaAviso hacen la misma comparación; issueToken y unwire escriben sobre { id, companyId }; el flujo en vivo (IntegraPushService.stream) comprueba { id, companyId } al suscribirse; el NOC (noc/adapters/integra.adapter.ts) filtra sitios y tablas hijas con companyWhere.'),
   IntegraEdgeAgent: A_MANO('integra-edge.service.ts: issueEnrollToken, list y revoke llevan companyId. enroll, heartbeat y peers entran por token propio de la caja o del reconciliador, a propósito.'),
-  IntegraRegion: FUGA(
-    'media',
-    false,
-    ['integra/integra-sync.service.ts:434', 'integra/integra-sync.service.ts:471'],
-    'syncSite escribe y borra regiones con el siteId de la URL. Latente: pide que la empresa que llama ya tenga un sitio activo.',
-  ),
-  IntegraCamera: FUGA(
-    'alta',
-    true,
-    ['noc/adapters/integra.adapter.ts:31', 'integra/integra-sync.service.ts:250', 'integra/integra-sync.service.ts:456', 'integra/integra-sync.service.ts:965'],
-    'Viva: /api/noc lee las cámaras de todas las empresas. Latente: syncSite hace upsert y deleteMany con el siteId de la URL, o sea borra las cámaras de otro sitio que no vea la empresa que llama.',
-  ),
+  IntegraRegion: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
+  IntegraCamera: A_MANO('29-11-2026: syncSite exige integraSite.findFirst({ id, companyId }) antes de crear la corrida y compara el sitio resuelto con el pedido; wireDevices, unwireDevices y equiposParaAviso hacen la misma comparación; issueToken y unwire escriben sobre { id, companyId }; el flujo en vivo (IntegraPushService.stream) comprueba { id, companyId } al suscribirse; el NOC (noc/adapters/integra.adapter.ts) filtra sitios y tablas hijas con companyWhere.'),
   IntegraDetectionProfile: POR_PADRE('IntegraSite', 'integra-detection.service.ts resuelve el sitio con resolveClient y usa resolved.siteId en cada consulta.'),
   IntegraCameraCapability: POR_PADRE('IntegraSite', 'integra-detection.service.ts y integra-warmup.service.ts usan resolved.siteId o el sitio leído por empresa.'),
   IntegraRecurringVisitor: A_MANO('integra-recurring-visitors.service.ts: lecturas con companyId, y cada update va sobre una fila leída con companyId. expireDue() del cron corre sin empresa a propósito.'),
   IntegraRoomBooking: POR_PADRE('IntegraSite', 'integra-spaces.service.ts resuelve el sitio con integraSite.findFirst({ id, companyId }) y cancelar busca antes con empresa.'),
   IntegraSpacePolicy: POR_PADRE('IntegraSite', 'integra-spaces.service.ts: mismo sitio ya validado por empresa.'),
-  IntegraDoor: FUGA(
-    'alta',
-    true,
-    ['noc/adapters/integra.adapter.ts:32', 'integra/integra-sync.service.ts:285', 'integra/integra-sync.service.ts:461', 'integra/integra-sync.service.ts:969'],
-    'Viva: /api/noc lee las puertas de todas las empresas. Latente: syncSite hace upsert y deleteMany con el siteId de la URL.',
-  ),
+  IntegraDoor: A_MANO('29-11-2026: syncSite exige integraSite.findFirst({ id, companyId }) antes de crear la corrida y compara el sitio resuelto con el pedido; wireDevices, unwireDevices y equiposParaAviso hacen la misma comparación; issueToken y unwire escriben sobre { id, companyId }; el flujo en vivo (IntegraPushService.stream) comprueba { id, companyId } al suscribirse; el NOC (noc/adapters/integra.adapter.ts) filtra sitios y tablas hijas con companyWhere.'),
   IntegraAlarmAck: A_MANO('integra-artemis.service.ts: lectura con companyId y upsert con el sitio resuelto.'),
   IntegraSocAlarm: A_MANO('integra-acs-alarms.service.ts: ack, limpiar y ticket buscan con id y companyId; el alta entra por el sitio autenticado con su token.'),
   IntegraFloorplan: A_MANO('integra-artemis.service.ts: lecturas con companyId, alta con el sitio resuelto y los pines se buscan por el plano de la empresa.'),
-  IntegraPerson: FUGA(
-    'alta',
-    false,
-    ['integra/integra-sync.service.ts:318', 'integra/integra-sync.service.ts:466', 'integra/integra-sync.service.ts:944', 'integra/integra-sync.service.ts:956'],
-    'syncSite hace upsert y deleteMany de personas con el siteId de la URL. Latente: pide que la empresa que llama ya tenga un sitio activo. Las demás rutas de personas llevan companyId.',
-  ),
-  IntegraPersonCard: FUGA(
-    'alta',
-    false,
-    ['integra/integra-sync.service.ts:914', 'integra/integra-sync.service.ts:922', 'integra/integra-sync.service.ts:949', 'integra/integra-sync.service.ts:959'],
-    'syncSite hace upsert y deleteMany de tarjetas con el siteId de la URL. Latente.',
-  ),
-  IntegraPersonDeletePending: FUGA(
-    'media',
-    false,
-    ['integra/integra-sync.service.ts:825', 'integra/integra-sync.service.ts:941'],
-    'syncSite lee y borra pendientes de baja con el siteId de la URL. Latente.',
-  ),
+  IntegraPerson: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
+  IntegraPersonCard: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
+  IntegraPersonDeletePending: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
   IntegraPushEvent: A_MANO('Los eventos entran por el sitio autenticado con su token (siteForToken) y se leen con companyId (integra-push.service.ts). La purga y la salud leen sin empresa a propósito (cron y resumen de plataforma).'),
-  IntegraDevice: FUGA(
-    'alta',
-    true,
-    [
-      'noc/adapters/integra.adapter.ts:33',
-      'integra/integra-push.service.ts:1117',
-      'integra/integra-push.service.ts:1283',
-      'integra/integra-sync.service.ts:570',
-    ],
-    'Viva: /api/noc lee los equipos de todas las empresas. Latente: wireDevices y unwireDevices leen los equipos (IP y nombre) del siteId de la URL, y syncSite los escribe. equiposParaAviso (integra-push.service.ts) lee igual pero NO cuenta: solo la llama el script integra-recablear-equipos.cjs y las pruebas, ninguna ruta.',
-  ),
-  IntegraVehicle: FUGA(
-    'media',
-    false,
-    ['integra/integra-sync.service.ts:405'],
-    'syncSite hace upsert de vehículos con el siteId de la URL. Latente. Las demás rutas de vehículos llevan companyId.',
-  ),
-  IntegraSyncRun: FUGA(
-    'baja',
-    true,
-    ['integra/integra-sync.service.ts:214'],
-    'syncSite crea la corrida con el siteId de la URL ANTES de validarlo: una empresa sin sitio puede dejar una fila con SU companyId y el sitio de otra. Ensucia, no filtra datos. Se arregla con el mismo cambio de syncSite.',
-  ),
+  IntegraDevice: A_MANO('29-11-2026: syncSite exige integraSite.findFirst({ id, companyId }) antes de crear la corrida y compara el sitio resuelto con el pedido; wireDevices, unwireDevices y equiposParaAviso hacen la misma comparación; issueToken y unwire escriben sobre { id, companyId }; el flujo en vivo (IntegraPushService.stream) comprueba { id, companyId } al suscribirse; el NOC (noc/adapters/integra.adapter.ts) filtra sitios y tablas hijas con companyWhere.'),
+  IntegraVehicle: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
+  IntegraSyncRun: POR_PADRE('IntegraSite', '29-11-2026: syncSite valida el sitio de la empresa antes de crear la corrida y de escribir; las demás rutas usan el sitio resuelto por empresa.'),
 };
 
 /**
@@ -208,7 +143,7 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
  *
  * NO se les agrega `companyId: null`. Lo que protege a las demás empresas es quién escribe: `settings.controller.ts`
  * (`CLAVE_DE_PLATAFORMA`) debe exigir super administrador para estas tres claves, igual que para `piloto.`, `reglas.`,
- * `salud.`, `ia.` y `pulso.`. Ese cambio es del integrador (ver el informe, N1).
+ * `salud.`, `ia.` y `pulso.`. Hecho el 29-11-2026 (N1): `settings.controller.plataforma.spec.ts` lo vigila.
  *
  * `archivo` es la ruta desde `apps/api/src`. La prueba lee cada archivo y verifica que su `systemSetting.findFirst`
  * no fije `companyId`.

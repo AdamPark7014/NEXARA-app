@@ -11,16 +11,20 @@
  */
 import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { puedeVerDetalleActividad } from '../../activities/detalle-actividad-propia.js';
+import { puedeVerCliente } from '../../ventas/client-access.js';
+import { canAccessClientPadron } from '../../ventas/client-sectors.js';
 import { PERMISSIONS } from '../permissions.js';
 import { leerModoPiloto, type LectorSettings } from '../piloto/interruptor-piloto.js';
 import { LEGACY_TO_V2, ROLES, type RoleKey } from '../rbac/roles.v2.js';
 import { checkUrlAccess } from '../rbac/url-matrix.js';
-import { TIPOS_REGISTRO, type ClaveTipo } from '../registros/tipos-registro.js';
+import { TIPOS_REGISTRO, camposAnexosDe, type ClaveTipo } from '../registros/tipos-registro.js';
 import { puedeVerPrecios, type Actor } from '../visibilidad/visibilidad.js';
 import { accesoAlExpediente, esAdministradorConsola, type QuienConsulta } from './expediente.js';
 
 /** El `req.user` de la sesión, con lo que miran las guardas de rol. */
 export type UsuarioDeSesion = QuienConsulta & {
+  /** El correo de la sesión: con él se decide el sector de clientes de quien lo tiene (`canAccessClientPadron`). */
+  email?: string | null;
   roleKey?: string | null;
   orgRoleKey?: string | null;
   departmentId?: number | null;
@@ -31,7 +35,18 @@ export type UsuarioDeSesion = QuienConsulta & {
 const logger = new Logger('ExpedienteAcceso');
 
 export type AccesoRegistro =
-  | { ver: true; verMontos: boolean; puedeComentar: boolean }
+  | {
+      ver: true;
+      verMontos: boolean;
+      puedeComentar: boolean;
+      /**
+       * Campos del historial que esta persona NO ve, aunque vea el historial: entró por la puerta del propio registro y
+       * esos datos son de otro modelo con su propia puerta (el padrón de clientes: RFC, datos fiscales y de facturación,
+       * giro, estado y encargado). Quien consulta debe quitarlos de cada entrada, y una entrada que solo cambió estos
+       * campos ni siquiera sale (ni el título delata que hubo un cambio). Ausente o vacío: ve todos.
+       */
+      ocultarCampos?: readonly string[];
+    }
   /**
    * `lista-roja` y `sin-precios` se contestan con 403 (la persona sabe por qué); `no-visible` con 404 (no se
    * distingue «no existe» de «no es tuyo»).
@@ -58,7 +73,55 @@ export type ReglaDeDetalle = {
     companyId: number;
     visibilidad: VisibilidadMinima | null | undefined;
   }) => Promise<boolean> | boolean;
+  /**
+   * Otra puerta que también abre este registro: la de las filas de OTRO modelo que lo muestran. Es el caso del
+   * cliente: la ficha que la gente abre es la del padrón (`SalesClient`, `GET /ventas/clientes/:id`), y su historial
+   * es el del cliente de operación (`ServiceClient`) al que está enlazada. Quien abre esa ficha ve el historial,
+   * además de quien abre el detalle del propio registro. Nunca quita a nadie: solo suma una puerta que ya existe.
+   */
+  tambienPor?: {
+    /** Las filas del otro modelo que muestran este registro, en la empresa. */
+    buscar: (contexto: { prisma: unknown; id: number; companyId: number }) => Promise<ReadonlyArray<Record<string, any>>>;
+    /** La regla del detalle de ESAS filas: su ruta (con su id), sus permisos y su regla por registro. */
+    regla: ReglaDeDetalle;
+    /**
+     * Los campos del historial que son de ESE otro modelo (en el catálogo: `camposAnexos`). Solo los ve quien abre la
+     * ficha del otro modelo o administra la consola: quien entra solo por la puerta del propio registro ve el
+     * historial sin ellos. Así una puerta más ancha para un campo no le regala a la más estrecha datos que su
+     * endpoint nunca le dio. Sin esta lista, las dos puertas ven lo mismo.
+     */
+    camposPropios?: readonly string[];
+  };
 };
+
+/**
+ * La ficha del padrón que la gente abre en `/erp/clientes/{id}` (`SalesClient`): lo que lee `GET /ventas/clientes/:id`.
+ * Es la puerta de verdad al cliente para el personal de ventas y de coordinación, y es más ancha que la del cliente de
+ * operación (`/service-clients/:id`), que pide soporte, mantenimiento, activos o consola.
+ *
+ * - Los permisos del controlador (alguno de ellos) y la matriz de URL del rol, igual que el detalle.
+ * - `canAccessClientPadron`: la pantalla de la web manda a otra parte a quien no lleva ningún sector de clientes
+ *   (por correo o por rol), aunque la API le contestara.
+ * - `puedeVerCliente`: la regla que aplica `getClient` por registro (corporativo y proyecto, de toda la empresa; un
+ *   comercial, su dueño, quien administra el padrón y quien lleva su sector).
+ */
+export const REGLA_FICHA_DEL_PADRON: ReglaDeDetalle = {
+  ruta: (id) => `/api/ventas/clientes/${id}`,
+  anyPermissions: [PERMISSIONS.SALES_VIEW, PERMISSIONS.PANEL_VENTAS, PERMISSIONS.ACTIVITIES_VIEW, PERMISSIONS.ACTIVITIES_MANAGE],
+  porRegistro: ({ fila, user }) => canAccessClientPadron(user as never) && puedeVerCliente(fila as never, user as never),
+};
+
+/** Las fichas del padrón enlazadas a un cliente de operación (suele ser una). Solo lo que decide la regla de la ficha. */
+async function fichasDelPadronDelCliente(contexto: { prisma: unknown; id: number; companyId: number }): Promise<Array<Record<string, any>>> {
+  const delegado = (contexto.prisma as Record<string, any>)['salesClient'];
+  if (!delegado) return [];
+  const filas = await delegado.findMany({
+    where: { serviceClientId: contexto.id, companyId: contexto.companyId },
+    select: { id: true, ownerId: true, tipo: true, sectors: { select: { sector: true } } },
+    take: 20,
+  });
+  return Array.isArray(filas) ? filas : [];
+}
 
 /**
  * La regla del detalle de cada tipo que la tiene. Los tipos de la lista roja no están aquí: solo los ven los
@@ -69,7 +132,9 @@ export type ReglaDeDetalle = {
  * - Cotización: `GET /cotizaciones/:id` (acceso a cotizaciones) y «quién ve qué»: quien la creó, a quien se la
  *   mandaron, participantes o con «ver todas».
  * - Proyecto: `GET /proyectos/:id`, la pantalla de `/erp/proyectos/{id}` (acceso a consola).
- * - Cliente: `GET /service-clients/:id`.
+ * - Cliente: `GET /service-clients/:id` y, además, la ficha del padrón a la que está enlazado (ver `REGLA_FICHA_DEL_PADRON`).
+ *   Quien entra solo por la primera no ve los datos del padrón del historial (`camposAnexos`: RFC, datos fiscales y de
+ *   facturación, giro, estado, encargado): ese endpoint nunca se los dio.
  * - Vehículo: `GET /vehicles/flotilla/:id`.
  */
 export const REGLAS_DE_DETALLE: Partial<Record<ClaveTipo, ReglaDeDetalle>> = {
@@ -100,6 +165,7 @@ export const REGLAS_DE_DETALLE: Partial<Record<ClaveTipo, ReglaDeDetalle>> = {
   ServiceClient: {
     ruta: (id) => `/api/service-clients/${id}`,
     anyPermissions: [PERMISSIONS.CONSOLE_ADMIN, PERMISSIONS.SUPPORT_VIEW, PERMISSIONS.MAINTENANCE_VIEW, PERMISSIONS.ASSETS_VIEW],
+    tambienPor: { buscar: fichasDelPadronDelCliente, regla: REGLA_FICHA_DEL_PADRON, camposPropios: camposAnexosDe('ServiceClient') },
   },
   VehicleAsset: {
     ruta: (id) => `/api/vehicles/flotilla/${id}`,
@@ -244,7 +310,9 @@ export function puedeAbrirElDetalle(user: UsuarioDeSesion, regla: ReglaDeDetalle
  * 1. Lista roja (dinero, nómina, personas): solo administradores de la consola; los demás, 403 sin consultar nada.
  * 2. El registro tiene que existir en la empresa (404 si no, también para administradores).
  * 3. Administrador de la consola: todo, con montos.
- * 4. Tipo con regla de detalle: se ve si se puede abrir el detalle. Los montos, solo con «Ver precios».
+ * 4. Tipo con regla de detalle: se ve si se puede abrir el detalle. Los montos, solo con «Ver precios». Si el tipo
+ *    tiene otra puerta con datos propios (el cliente: su ficha del padrón), quien entra solo por la del propio
+ *    registro lo ve sin esos campos (`ocultarCampos`).
  * 5. Tipo sin regla de detalle: se queda con la de la bitácora (`audit.view`, y sin montos no se abren los tipos con
  *    montos).
  *
@@ -370,10 +438,55 @@ async function decidirAccesoVigente(
     return { ver: true, verMontos, puedeComentar: true };
   }
 
-  if (!puedeAbrirElDetalle(user, regla, id)) return { ver: false, motivo: 'no-visible' };
-  if (regla.porRegistro) {
-    const permitido = await regla.porRegistro({ fila, id, user, companyId, visibilidad: contexto.visibilidad });
-    if (!permitido) return { ver: false, motivo: 'no-visible' };
+  const puerta = await abreElDetalle(contexto, regla, { fila, id, user, companyId });
+  if (!puerta.abre) return { ver: false, motivo: 'no-visible' };
+  return { ver: true, verMontos, puedeComentar: true, ...(puerta.ocultar.length ? { ocultarCampos: puerta.ocultar } : {}) };
+}
+
+/** Si abre el detalle y, cuando entra por la puerta más estrecha, qué campos del historial no ve (ver `ocultarCampos`). */
+type PuertaDelDetalle = { abre: boolean; ocultar: readonly string[] };
+
+/**
+ * ¿La persona abre el detalle de este registro? Por la puerta del propio registro (matriz de URL, permisos del
+ * controlador y regla por registro) o, si el tipo la declara, por la de las filas de otro modelo que lo muestran
+ * (`tambienPor`: la ficha del padrón de un cliente). Tipo sin `tambienPor`: decide igual que siempre y no consulta
+ * nada más. Con él, la segunda puerta se consulta cuando la primera dice que no (para abrir) y también cuando la
+ * primera dice que sí y el tipo declara `camposPropios` (para saber si además ve los datos del otro modelo; no se
+ * consulta si ni sus permisos ni la matriz de URL de su rol abren ninguna ficha): quien entra solo por la primera ve
+ * el historial sin esos campos. Si esa segunda consulta falla, ve el historial sin ellos
+ * (ante la duda, cerrado) y no se le quita lo que ya veía.
+ */
+async function abreElDetalle(
+  contexto: ContextoDeAcceso,
+  regla: ReglaDeDetalle,
+  registro: { fila: Record<string, any>; id: number; user: UsuarioDeSesion; companyId: number },
+): Promise<PuertaDelDetalle> {
+  const { fila, id, user, companyId } = registro;
+  const visibilidad = contexto.visibilidad;
+  const propia = puedeAbrirElDetalle(user, regla, id) && (!regla.porRegistro || (await regla.porRegistro({ fila, id, user, companyId, visibilidad })));
+  const otra = regla.tambienPor;
+  if (propia && !otra?.camposPropios?.length) return { abre: true, ocultar: [] };
+  if (!otra) return { abre: false, ocultar: [] };
+
+  const porLaOtra = async (): Promise<boolean> => {
+    for (const ficha of await otra.buscar({ prisma: contexto.prisma, id, companyId })) {
+      const idFicha = Number(ficha['id']);
+      if (!Number.isInteger(idFicha) || idFicha <= 0) continue;
+      if (!puedeAbrirElDetalle(user, otra.regla, idFicha)) continue;
+      if (!otra.regla.porRegistro || (await otra.regla.porRegistro({ fila: ficha, id: idFicha, user, companyId, visibilidad }))) return true;
+    }
+    return false;
+  };
+
+  if (!propia) return { abre: await porLaOtra(), ocultar: [] };
+  // Entra por la puerta del propio registro: ve los campos del otro modelo solo si además abre su ficha. Los permisos y
+  // la matriz de URL no dependen del id: si no abren ninguna ficha, ni se consulta el padrón.
+  if (!puedeAbrirElDetalle(user, otra.regla, 1)) return { abre: true, ocultar: otra.camposPropios ?? [] };
+  let tambienLaFicha = false;
+  try {
+    tambienLaFicha = await porLaOtra();
+  } catch (e) {
+    logger.warn(`no se pudo comprobar la otra puerta del registro ${id} (empresa ${companyId}): ${(e as Error)?.name ?? 'error'}`);
   }
-  return { ver: true, verMontos, puedeComentar: true };
+  return { abre: true, ocultar: tambienLaFicha ? [] : (otra.camposPropios ?? []) };
 }

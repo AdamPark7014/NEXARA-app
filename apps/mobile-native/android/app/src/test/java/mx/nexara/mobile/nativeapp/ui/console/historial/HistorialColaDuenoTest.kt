@@ -112,6 +112,25 @@ class HistorialColaDuenoTest {
     }
 
     @Test
+    fun loadDevuelveSoloLasFilasDeQuienTieneLaSesionAunqueElArchivoTraigaTodas() {
+        // La pregunta de iOS («¿load() calcula la clave del dueño pero devuelve todas las filas?»):
+        // aquí NO. El archivo guarda las filas de todos; load() entrega solo las de la sesión actual.
+        cola.enqueue(nota("a1", "De Ana 1"))
+        cola.enqueue(nota("a2", "De Ana 2"))
+        sesion = beto
+        cola.enqueue(nota("b1", "De Beto"))
+
+        val archivo = File(RuntimeEnvironment.getApplication().filesDir, "nexara_offline_queue.json").readText()
+        listOf("a1", "a2", "b1").forEach { assertTrue("$it debe seguir en el archivo", archivo.contains("\"id\":\"$it\"")) }
+
+        assertEquals(listOf("b1"), ids(cola.load()))
+        sesion = ana
+        assertEquals(listOf("a1", "a2"), ids(cola.load()))
+        // Y lo que hay en la cola de Ana no trae filas de Beto ni siquiera por equivocación.
+        assertTrue(cola.load().none { it.ownerKey == beto })
+    }
+
+    @Test
     fun quitarOActualizarLoPropioNoBorraLoAjeno() {
         cola.enqueue(nota("a", "De Ana"))
         sesion = beto

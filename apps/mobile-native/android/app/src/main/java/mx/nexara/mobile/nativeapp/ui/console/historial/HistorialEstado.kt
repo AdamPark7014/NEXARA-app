@@ -130,16 +130,6 @@ object HistorialEstado {
             notasAgregadas = ui.notasAgregadas + 1,
         )
 
-    /** La nota ya estaba arriba (un envío anterior sí había llegado): se toma la lista fresca y se vacía el campo. */
-    fun envioYaRegistrado(ui: HistorialUi, historial: Historial): HistorialUi =
-        cargaLista(ui, historial).copy(
-            enviando = false,
-            nota = "",
-            falloNota = null,
-            filtro = verLaNueva(ui.filtro),
-            notasAgregadas = ui.notasAgregadas + 1,
-        )
-
     /** Con «Cambios» puesto la nota recién agregada quedaría escondida: se pasa a «Todo». */
     private fun verLaNueva(filtro: FiltroHistorial): FiltroHistorial =
         if (filtro == FiltroHistorial.CAMBIOS) FiltroHistorial.TODOS else filtro
@@ -167,8 +157,9 @@ object HistorialEstado {
     )
 
     /**
-     * Doble toque sin señal: si esa misma nota ya espera en la cola, no se guarda otra igual. El
-     * servidor las juntaría de todos modos (misma nota en 30 s), pero así la lista no enseña dos.
+     * Doble toque sin señal: si esa misma nota ya espera en la cola, no se guarda otra igual. Dos
+     * guardadas serían dos notas distintas (cada una con su clave), así que la lista enseñaría dos
+     * y el servidor guardaría las dos.
      */
     fun yaEstaEnCola(ui: HistorialUi, texto: String): Boolean {
         val buscado = HistorialRules.notaParaEnviar(texto)

@@ -90,7 +90,7 @@ export class SeguimientoCotizacionService {
         createdById: { not: null },
         OR: [{ validUntil: null }, { validUntil: { gte: workDateColumn(ahora) } }],
       },
-      select: { id: true, createdById: true, companyId: true },
+      select: { id: true, createdById: true, companyId: true, updatedAt: true },
       take: 500,
     });
     const porAutor = new Map<number, typeof borradores>();
@@ -100,11 +100,19 @@ export class SeguimientoCotizacionService {
     }
     let tarjetas = 0;
     for (const [autor, suyas] of porAutor) {
-      const { count } = await this.prisma.cotizacion.updateMany({
-        where: { id: { in: suyas.map((b) => b.id) }, borradorAvisadoAt: null },
-        data: { borradorAvisadoAt: ahora },
-      });
-      if (!count) continue;
+      // Es un aviso del sistema, no un cambio de una persona: cada fila conserva su `updatedAt`, que es la versión que
+      // comparan los editores (`versionEsperada`). Va fila por fila y con el `updatedAt` leído en el `where`: si una
+      // persona guardó entre la lectura y ahora, esa fila no se marca (se pregunta otro día) y su versión no se toca.
+      const marcadas: typeof suyas = [];
+      for (const b of suyas) {
+        const { count } = await this.prisma.cotizacion.updateMany({
+          where: { id: b.id, borradorAvisadoAt: null, updatedAt: b.updatedAt },
+          data: { borradorAvisadoAt: ahora, updatedAt: b.updatedAt },
+        });
+        if (count) marcadas.push(b);
+      }
+      if (!marcadas.length) continue;
+      const count = marcadas.length;
       const { title, message } = textoBorradores(count);
       await this.notifications.createNotification({
         userId: autor,
@@ -113,10 +121,10 @@ export class SeguimientoCotizacionService {
         title,
         message,
         entityType: 'CotizacionBorradores',
-        relatedUrl: count === 1 ? appUrls.erpCotizaciones(suyas[0].id) : '/erp/cotizaciones',
+        relatedUrl: count === 1 ? appUrls.erpCotizaciones(marcadas[0].id) : '/erp/cotizaciones',
         entrega: 'siempre',
         dedupeSeconds: 0,
-        companyId: suyas[0].companyId,
+        companyId: marcadas[0].companyId,
       });
       tarjetas += 1;
     }

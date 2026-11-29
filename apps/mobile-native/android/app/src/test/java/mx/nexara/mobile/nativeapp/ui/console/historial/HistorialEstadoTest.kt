@@ -222,17 +222,6 @@ class HistorialEstadoTest {
     }
 
     @Test
-    fun siLaNotaYaEstabaSeTomaLaListaFrescaYSeVaciaElCampo() {
-        val enviando = HistorialEstado.empezarEnvio(HistorialEstado.escribir(listoParaEscribir, "Hola"))
-        val fresca = historial.copy(entradas = listOf(vieja, entrada(2, "2026-11-28T12:00:00Z", ClaseEntrada.COMENTARIO, "Hola")))
-        val ui = HistorialEstado.envioYaRegistrado(enviando, fresca)
-        assertEquals("", ui.nota)
-        assertFalse(ui.enviando)
-        assertEquals(listOf(2L, 1L), ui.entradas.map { it.id })
-        assertEquals(1, ui.notasAgregadas)
-    }
-
-    @Test
     fun elTextoSobreviveAUnaRecargaDelHistorial() {
         val escribiendo = HistorialEstado.escribir(listoParaEscribir, "Algo a medias")
         val ui = HistorialEstado.cargaLista(HistorialEstado.empezarCarga(escribiendo), historial)

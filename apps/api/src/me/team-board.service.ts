@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { evidenceProgressPct } from '../activities/evidence/evidence-flow.helpers.js';
 import {
   parseWorkDate,
@@ -468,7 +469,7 @@ export class TeamBoardService {
       where: {
         userId: { in: userIds },
         retiradoAt: null,
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null, cancelledAt: null },
       },
       select: {
@@ -558,7 +559,7 @@ export class TeamBoardService {
       where: {
         userId: { in: userIds },
         retiradoAt: null,
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         activity: { deletedAt: null, cancelledAt: null },
       },
       select: {
@@ -691,7 +692,7 @@ export class TeamBoardService {
     const assignees = await this.prisma.activityAssignee.findMany({
       where: {
         userId,
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
       },
     });
     const porActividad = new Map<number, (typeof assignees)[number]>();
@@ -701,7 +702,7 @@ export class TeamBoardService {
       where: {
         responsableId: userId,
         deletedAt: null,
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
       },
       select: { id: true },
       take: 80,
@@ -832,7 +833,7 @@ export class TeamBoardService {
     const tipos = tiposVisibles(viewer);
     const filas = await this.prisma.activityAssignee.findMany({
       where: {
-        ...(companyId != null ? { companyId } : {}),
+        ...companyWhere(companyId),
         OR: [
           { asignadoPorId: viewer.id },
           { asignadoPorId: null, activity: { creadoPorId: viewer.id } },
@@ -974,9 +975,8 @@ export class TeamBoardService {
       email = row?.email ?? null;
     }
     const viewerResolved: Viewer = { ...viewer, email };
-    const companyScope = companyId
-      ? { companyMemberships: { some: { companyId } } }
-      : {};
+    // Sin empresa no se encuentra a nadie (antes: toda la gente de todas las empresas).
+    const companyScope = { companyMemberships: { some: { companyId: companyId && companyId > 0 ? companyId : -1 } } };
     const allActive = await this.prisma.user.findMany({
       where: { isActive: true, ...companyScope },
       select: {
@@ -1064,7 +1064,7 @@ export class TeamBoardService {
         where: {
           userId: { in: userIds },
           retiradoAt: null,
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
           // El include no hereda el soft-delete de Activity: sin esto, AN-0001
           // (deletedAt puesto) seguiría en la tarjeta de Mi equipo.
           activity: { deletedAt: null },
@@ -1128,7 +1128,7 @@ export class TeamBoardService {
         where: {
           responsableId: { in: userIds },
           deletedAt: null,
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: {
           id: true,
@@ -1173,7 +1173,7 @@ export class TeamBoardService {
         where: {
           userId: { in: userIds },
           timestamp: { gte: dayStart, lte: dayEnd },
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { userId: true, type: true, timestamp: true, workDate: true },
         orderBy: { timestamp: 'asc' },
@@ -1182,7 +1182,7 @@ export class TeamBoardService {
         where: {
           userId: { in: userIds },
           date: { gte: workDateColumn(dayStart), lte: workDateColumn(dayEnd) },
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { userId: true, checkinTime: true, checkoutTime: true },
       }),
@@ -1190,7 +1190,7 @@ export class TeamBoardService {
         where: {
           usuarioId: { in: userIds },
           OR: [{ estaActivo: true }, { ultimaActualizacion: { gte: gpsSince } }],
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { usuarioId: true },
       }),
@@ -1252,7 +1252,7 @@ export class TeamBoardService {
         where: {
           userId: { in: userIds },
           timestamp: { gte: start, lte: end },
-          ...(companyId != null ? { companyId } : {}),
+          ...companyWhere(companyId),
         },
         select: { userId: true, type: true, timestamp: true },
         orderBy: { timestamp: 'asc' },
