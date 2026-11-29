@@ -1,5 +1,7 @@
 # RELEVO
 
+- **28-11 ~18:40 México (claude-code) — DESPLEGADO: producción corre 66c2341c3, sin corte y sin migraciones.** Verificado: `/api/health/live` → `version 66c2341c`, web 200, arranque sin errores, `/api/vigilante/reglas` pide sesión (401). Todo lo fechado 28-11 de aquí hacia abajo ya está en producción. En main sin desplegar solo queda a2b660a61 (reglas R6, R13 y R34 del vigilante, ya probadas contra producción en lectura; R10 se descartó por falsos positivos del turno de noche).
+
 - **28-11 ~18:50 México (claude-code) — Ola 3, base: vigilante de reglas (R1 a R39), solo detecta. Solo API; SIN migración.**
   - Hecho: `common/vigilante/reglas-vigilante.ts` (cada regla es un renglón con su consulta de SOLO LECTURA que devuelve los `id` que la rompen; `esConsultaSegura` rechaza todo lo que no sea un SELECT sin `;`, comentarios, escrituras ni LIMIT propio) y `vigilante-reglas.service.ts` (corre una por una con tope de 8 s y muestra de 50; `GET /api/vigilante/reglas` CONSOLE_ADMIN; cron `vigilante:reglas` 07:40 México con fila en el catálogo; `VigilanteReglasModule` en `app.module.ts`). No guarda ni corrige ni avisa: la última revisión vive en memoria.
   - Primeras 8 reglas, probadas contra producción en solo lectura el 28-11: R3 (1 rota), R5 (0), R7 (0), R8 (1), R11 (0), R24 (1), R36 (1), R38 (0). Para agregar otra: una fila más, con la consulta probada antes con `herramientas/nxsql.sh`. Ojo: la tabla de checadas NO se llama `AttendanceRecord` (R9 quedó fuera por eso).
