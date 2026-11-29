@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  HttpException,
   Logger,
   Optional,
 } from '@nestjs/common';
@@ -36,6 +37,8 @@ import {
 } from '../actividad-tiempos.js';
 import { distanciaAlSitio, sitioDeActividad, type PrismaSitio } from '../sitio-actividad.js';
 import { esNoCumplida } from '../incumplimiento.js';
+import { ReglasNuevasService } from '../../common/reglas-nuevas/reglas-nuevas.service.js';
+import { archivoEnFila, candidataARepeticion, esRepeticion, type EnvioNuevo, type PasoRepetido } from './evidencia-repetida.js';
 import { ChatService } from '../../chat/chat.service.js';
 import { avisoEvidenciaPorRevisar, avisoRevision } from '../../chat/avisos-chat.js';
 import { assertCompanyAccess, companyWhere, requireCompanyId } from '../../common/tenant/tenant-scope.js';
@@ -152,7 +155,86 @@ export class ActivityEvidenceService {
     @Optional() private sesiones?: ActivitySessionsService,
     @Optional() private chat?: ChatService,
     @Optional() private visibilidad?: VisibilidadService,
+    /** Regla en aprendizaje `idempotencia_evidencia`. Opcional: sin ella todo se porta como siempre. */
+    @Optional() private reglas?: ReglasNuevasService,
   ) {}
+
+  /**
+   * ¿Este envío es EXACTAMENTE lo que esta persona ya guardó en ese paso? Entonces, con la regla
+   * `idempotencia_evidencia` activa, se responde con la fila ya guardada (como si hubiera funcionado) en vez de
+   * rechazar: casi siempre es la cola sin conexión de la app o un doble toque. En aprendizaje solo se cuenta y todo
+   * sigue rechazando como hoy.
+   *
+   * No hace NADA más: no reanuda el reloj, no escribe, no avisa ni cierra tiempos. Va antes de
+   * `getOrCreateActivityEvidence` justamente por eso. Devuelve `null` (y el flujo de siempre decide) si:
+   *  - no hay regla inyectada, o algo falla al revisar;
+   *  - la actividad está aprobada, cancelada o «No cumplida», o la persona ya no está en ella;
+   *  - la evidencia no existe, está APROBADA o devuelta a corregir (eso va por `resubmitStep`);
+   *  - la persona no ha pasado de ese paso (primer envío, o regresó con volver-paso) o el contenido no es idéntico.
+   * Solo mira la fila de quien manda (`userId`) y de su empresa: nunca la de otra persona.
+   */
+  private async respuestaSiYaGuardada(
+    paso: PasoRepetido,
+    p: { activityId: number; userId: number; companyId?: number | null; nuevo: EnvioNuevo },
+  ): Promise<ActivityEvidence | null> {
+    if (!this.reglas) return null;
+    try {
+      // Apagada no hace ni cuenta nada: ni siquiera se gastan consultas (el modo se guarda 30 s en memoria).
+      if (typeof this.reglas.modo === 'function' && (await this.reglas.modo('idempotencia_evidencia')) === 'apagada') {
+        return null;
+      }
+      const tenantId = requireCompanyId(p.companyId);
+      const fila = await this.prisma.activityEvidence.findFirst({
+        where: { activityId: p.activityId, userId: p.userId, ...companyWhere(tenantId) },
+      });
+      if (!fila || fila.reviewStatus === 'APPROVED' || fila.reviewStatus === 'REJECTED') return null;
+      // Un primer envío normal termina aquí: sin leer archivos ni consultar nada más.
+      if (!candidataARepeticion(paso, fila)) return null;
+
+      const activity = await this.loadActivityForTenant(p.activityId, tenantId);
+      if (activity.estatus === 'Aprobada' || /cancel/i.test(activity.estatus || '') || esNoCumplida(activity.estatus)) {
+        return null;
+      }
+      // Quien pasó la actividad a otro compañero ya no sube nada (mismo candado que `getOrCreateActivityEvidence`).
+      if (activity.responsableId !== p.userId) {
+        const asignacion = await this.prisma.activityAssignee.findFirst({
+          where: { activityId: p.activityId, userId: p.userId },
+          select: { retiradoAt: true },
+        });
+        if (asignacion?.retiradoAt) return null;
+      }
+
+      const igual = await esRepeticion(paso, fila, p.nuevo);
+      const decision = await this.reglas.decidir('idempotencia_evidencia', { companyId: tenantId, chocaria: igual });
+      return igual && decision.aplicar ? fila : null;
+    } catch (error) {
+      // Un 403/404 (sin empresa, actividad de otra empresa) es lo esperado: el flujo de siempre responde lo mismo.
+      if (!(error instanceof HttpException)) {
+        this.logger.warn(`idempotencia_evidencia ${p.activityId}/${p.userId}/${paso}: ${String(error)}`);
+      }
+      return null;
+    }
+  }
+
+  /**
+   * ¿La evidencia de esta persona usa ese archivo? Lo pregunta el controlador antes de borrar uno que acaba de escribir
+   * y no sirvió. Si no se puede saber, responde que sí (el archivo se queda: un sobrante es mejor que una foto perdida).
+   */
+  async archivoEnUso(
+    activityId: number,
+    userId: number,
+    companyId: number | null | undefined,
+    url: string,
+  ): Promise<boolean> {
+    try {
+      const fila = await this.prisma.activityEvidence.findFirst({
+        where: { activityId, userId, ...companyWhere(requireCompanyId(companyId)) },
+      });
+      return archivoEnFila(fila, url);
+    } catch {
+      return true;
+    }
+  }
 
   private async notifyEvidenceReadyForReview(
     activityId: number,
@@ -634,6 +716,10 @@ export class ActivityEvidenceService {
      */
     mockLocation?: boolean | null,
   ) {
+    // El segundo envío idéntico de lo ya guardado responde con la fila (regla activa): antes de tocar nada.
+    const previa = await this.respuestaSiYaGuardada('entrada', { activityId, userId, companyId, nuevo: { photoUrl } });
+    if (previa) return previa;
+
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
 
     if (evidence.status !== 'ENTRY_PHOTO') {
@@ -851,6 +937,9 @@ export class ActivityEvidenceService {
     /** Ubicación donde se tomó cada foto (opcional; clientes viejos no la mandan). */
     photoGeo?: unknown,
   ) {
+    const previa = await this.respuestaSiYaGuardada('fotos', { activityId, userId, companyId, nuevo: { photoUrls } });
+    if (previa) return previa;
+
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
     const activity = await this.loadActivityForTenant(activityId, companyId);
     const isInventoryFlow = activity?.workType === 'PREVENTIVE_INVENTORY';
@@ -917,6 +1006,10 @@ export class ActivityEvidenceService {
     if (!photoUrl) {
       throw new BadRequestException('Falta la foto.');
     }
+    // El doble toque con los mismos bytes no suma otra foto a la lista: responde la fila tal cual (regla activa).
+    const previa = await this.respuestaSiYaGuardada('borrador', { activityId, userId, companyId, nuevo: { photoUrl } });
+    if (previa) return previa;
+
     // getOrCreate fuera de la transacción (puede crear fila); el append sí va
     // serializado: dos fotos a la vez no pueden leer la misma lista y pisarse.
     const seeded = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
@@ -969,6 +1062,9 @@ export class ActivityEvidenceService {
     pdfUrl: string,
     companyId?: number | null,
   ) {
+    const previa = await this.respuestaSiYaGuardada('hoja_pdf', { activityId, userId, companyId, nuevo: { pdfUrl } });
+    if (previa) return previa;
+
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
     const activity = await this.loadActivityForTenant(activityId, companyId);
 
@@ -1005,6 +1101,9 @@ export class ActivityEvidenceService {
     data: any,
     companyId?: number | null,
   ) {
+    const previa = await this.respuestaSiYaGuardada('formulario', { activityId, userId, companyId, nuevo: { data } });
+    if (previa) return previa;
+
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
     const activity = await this.loadActivityForTenant(activityId, companyId);
 
@@ -1050,6 +1149,9 @@ export class ActivityEvidenceService {
     /** Igual que en la foto de entrada: se guarda marcada, no se bloquea. */
     mockLocation?: boolean | null,
   ) {
+    const previa = await this.respuestaSiYaGuardada('salida', { activityId, userId, companyId, nuevo: { photoUrl } });
+    if (previa) return previa;
+
     const evidence = await this.getOrCreateActivityEvidence(activityId, userId, companyId);
 
     if (evidence.status !== 'EXIT_PHOTO') {

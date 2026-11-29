@@ -45,6 +45,25 @@ describe('ruta del NVR en Traefik', () => {
     expect(router).toContain('&& PathPrefix(`/api/integra/hik`)');
   });
 
+  it('acepta también api.nexara.com.mx, el nombre que sí resuelve, y conserva integra. hasta mover todos los equipos', () => {
+    expect(router).toContain('Host(`api.nexara.com.mx`)');
+    expect(router).toContain('Host(`integra.nexara.com.mx`)');
+    expect(router).toContain('Host(`5.78.215.109`)');
+  });
+
+  it('sigue con prioridad 200, por encima del 301 a https de api-http (su prioridad es el largo de su regla)', () => {
+    const prioridad = Number(/\n {6}priority:\s*(\d+)/.exec(`\n${router}`)?.[1]);
+    expect(prioridad).toBe(200);
+    const reglaApiHttp = /\n {4}api-http:\n {6}rule: '([^']+)'/.exec(yml)?.[1] ?? '';
+    expect(reglaApiHttp).toContain('Host(`api.nexara.com.mx`)');
+    expect(prioridad).toBeGreaterThan(reglaApiHttp.length);
+  });
+
+  it('el buzón de equipos entra por web (HTTP:80) y va a la API', () => {
+    expect(router).toMatch(/entryPoints:\n {8}- web\n/);
+    expect(router).toContain('service: nexara-api');
+  });
+
   it('reescribe el Host a uno que la API admite, porque la IP la haría castigar a la oficina', () => {
     expect(isHostAllowed('5.78.215.109')).toBe(false);
     expect(router).toContain('- integra-hik-host');

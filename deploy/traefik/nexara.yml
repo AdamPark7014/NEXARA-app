@@ -35,8 +35,11 @@ http:
     # Prioridad alta para no caer en el redirect-https de erp-http.
     # Su `hostName` es el correcto, pero el firmware manda la IP en el Host (medido el 02-11):
     # sin la segunda condición Traefik contesta 404 y el aviso nunca llega a la API.
+    # `api.nexara.com.mx` es el nombre que SÍ resuelve: el grabador no habla HTTPS ni sigue el 301 de
+    # `api-http`, así que sin esta condición un equipo apuntado a `api.` por HTTP:80 perdería el aviso.
+    # `integra.` se conserva hasta que todos los equipos estén movidos (ya no resuelve en el DNS).
     integra-hik-push-http:
-      rule: '(Host(`integra.nexara.com.mx`) || Host(`5.78.215.109`)) && PathPrefix(`/api/integra/hik`)'
+      rule: '(Host(`integra.nexara.com.mx`) || Host(`api.nexara.com.mx`) || Host(`5.78.215.109`)) && PathPrefix(`/api/integra/hik`)'
       entryPoints:
         - web
       middlewares:

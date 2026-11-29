@@ -1,4 +1,6 @@
 import {
+  enmascararTokenEnUrl,
+  moverAlOrigenPublico,
   normalizeAlert,
   parseActivePostCount,
   parseEventState,
@@ -150,5 +152,120 @@ describe('normalizeAlert · estado durativo', () => {
     expect(ev?.activePostCount).toBe(1);
     expect(ev?.personId).toBe('1042');
     expect(ev?.major).toBe(5);
+  });
+});
+
+/**
+ * El token de empuje va dentro de la URL que se escribe en cada equipo. Los
+ * scripts de operación leen esas URLs y nada de lo que imprimen puede llevarlo.
+ */
+const TOKEN = '0123456789abcdef01234567';
+
+describe('enmascararTokenEnUrl', () => {
+  it('tapa el token de una URL de aviso y deja el resto', () => {
+    const out = enmascararTokenEnUrl(`https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}`);
+    expect(out).toBe('https://integra.nexara.com.mx:443/api/integra/hik/1/***');
+    expect(out.endsWith('/hik/1/***')).toBe(true);
+    expect(out).not.toContain(TOKEN);
+  });
+
+  it('una ruta sin token queda igual', () => {
+    expect(enmascararTokenEnUrl('http://192.168.9.34:80/api/integra/hik/1')).toBe(
+      'http://192.168.9.34:80/api/integra/hik/1',
+    );
+    expect(enmascararTokenEnUrl('http://192.168.9.34:80/api/integra/hik/1/')).toBe(
+      'http://192.168.9.34:80/api/integra/hik/1/',
+    );
+    expect(enmascararTokenEnUrl('https://api.nexara.com.mx/api/health')).toBe(
+      'https://api.nexara.com.mx/api/health',
+    );
+  });
+
+  it('un texto vacío o sin valor devuelve cadena vacía y no lanza', () => {
+    expect(enmascararTokenEnUrl('')).toBe('');
+    expect(enmascararTokenEnUrl(null)).toBe('');
+    expect(enmascararTokenEnUrl(undefined)).toBe('');
+  });
+
+  it('tapa todas las ocurrencias de un mismo texto', () => {
+    const otro = 'fedcba9876543210fedcba98';
+    const texto = `antes http://a/api/integra/hik/1/${TOKEN} y después https://b/api/integra/hik/12/${otro}?x=1 fin`;
+    const out = enmascararTokenEnUrl(texto);
+    expect(out).toBe('antes http://a/api/integra/hik/1/*** y después https://b/api/integra/hik/12/***?x=1 fin');
+    expect(out).not.toContain(TOKEN);
+    expect(out).not.toContain(otro);
+  });
+
+  it('tapa el token también en mayúsculas', () => {
+    const out = enmascararTokenEnUrl(`https://x/api/integra/hik/1/${TOKEN.toUpperCase()}`);
+    expect(out).toBe('https://x/api/integra/hik/1/***');
+    expect(/[0-9a-f]{24}/i.test(out)).toBe(false);
+  });
+
+  it('tapa un token suelto aunque el texto ya no traiga la ruta', () => {
+    const out = enmascararTokenEnUrl(`El equipo respondió con ${TOKEN} en el cuerpo`);
+    expect(out).toBe('El equipo respondió con *** en el cuerpo');
+  });
+
+  it('no toca cadenas cortas ni números normales', () => {
+    expect(enmascararTokenEnUrl('puerto 443, id 1042, mac 00:1a:2b')).toBe('puerto 443, id 1042, mac 00:1a:2b');
+  });
+
+  it('puede usarse varias veces seguidas con el mismo resultado (la expresión es global)', () => {
+    const url = `https://x/api/integra/hik/1/${TOKEN}`;
+    expect(enmascararTokenEnUrl(url)).toBe(enmascararTokenEnUrl(url));
+    expect(enmascararTokenEnUrl(url)).toBe('https://x/api/integra/hik/1/***');
+  });
+});
+
+describe('moverAlOrigenPublico', () => {
+  const BASE = 'https://api.nexara.com.mx';
+
+  it('lleva la URL al origen público con el token intacto', () => {
+    const out = moverAlOrigenPublico(`https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}`, BASE);
+    expect(out).toBe(`https://api.nexara.com.mx/api/integra/hik/1/${TOKEN}`);
+  });
+
+  it('una base con barra final da lo mismo', () => {
+    expect(moverAlOrigenPublico(`https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}`, `${BASE}/`)).toBe(
+      `https://api.nexara.com.mx/api/integra/hik/1/${TOKEN}`,
+    );
+  });
+
+  it('conserva el querystring', () => {
+    expect(moverAlOrigenPublico(`https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}?a=1&b=dos`, BASE)).toBe(
+      `https://api.nexara.com.mx/api/integra/hik/1/${TOKEN}?a=1&b=dos`,
+    );
+  });
+
+  it('la URL http:80 del grabador pasa al origen de la base (el equipo decide su protocolo al escribirla)', () => {
+    expect(moverAlOrigenPublico(`http://integra.nexara.com.mx:80/api/integra/hik/1/${TOKEN}`, BASE)).toBe(
+      `https://api.nexara.com.mx/api/integra/hik/1/${TOKEN}`,
+    );
+    expect(moverAlOrigenPublico(`http://5.78.215.109:80/api/integra/hik/1/${TOKEN}`, 'http://api.nexara.com.mx')).toBe(
+      `http://api.nexara.com.mx/api/integra/hik/1/${TOKEN}`,
+    );
+  });
+
+  it('una URL que no se puede leer devuelve la original', () => {
+    expect(moverAlOrigenPublico('esto no es una url', BASE)).toBe('esto no es una url');
+    expect(moverAlOrigenPublico('', BASE)).toBe('');
+  });
+
+  it('una base que no se puede leer devuelve la URL original', () => {
+    const url = `https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}`;
+    expect(moverAlOrigenPublico(url, 'no-es-url')).toBe(url);
+    expect(moverAlOrigenPublico(url, '')).toBe(url);
+  });
+
+  it('no mueve hacia ni desde un esquema que no es web', () => {
+    const url = `https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}`;
+    expect(moverAlOrigenPublico(url, 'mailto:alguien@nexara.com.mx')).toBe(url);
+    expect(moverAlOrigenPublico(`ftp://x/api/integra/hik/1/${TOKEN}`, BASE)).toBe(`ftp://x/api/integra/hik/1/${TOKEN}`);
+  });
+
+  it('mover dos veces es lo mismo que mover una (se puede repetir sobre los equipos que ya se movieron)', () => {
+    const una = moverAlOrigenPublico(`https://integra.nexara.com.mx:443/api/integra/hik/1/${TOKEN}`, BASE);
+    expect(moverAlOrigenPublico(una, BASE)).toBe(una);
   });
 });

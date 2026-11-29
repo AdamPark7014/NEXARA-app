@@ -11,6 +11,7 @@ import {
   enableMotionDetection,
   enableNvrParkingVehicleDetection,
   ensureSmartEventTriggersCenter,
+  IsapiAuthRejectedError,
   isCameraHealthEventType,
   readHttpNotificationHosts,
   setHttpNotificationHost,
@@ -25,7 +26,8 @@ import { IntegraAcsFanoutService } from './integra-acs-fanout.service';
 import { IntegraEventRouterService } from './integra-event-router.service';
 import { IntegraMediaService } from './integra-media.service';
 import { readLocalPersonFace } from './integra-person-media';
-import { identifiesDevice } from './integra-push.parse';
+import { enteroDeEntorno } from './integra-automatizacion.env';
+import { identifiesDevice, moverAlOrigenPublico } from './integra-push.parse';
 
 /** Fila lista para consola / SSE (ISO dates, sin `raw`). */
 export type PushEventDto = {
@@ -106,6 +108,25 @@ const PURGE_BATCH = 8_000;
  * solo lote por noche dejaba crecer la tabla sin fin. 40 lotes son 320 mil.
  */
 const PURGE_MAX_BATCHES = 40;
+/**
+ * Detecciones de rostro y de campo. Medido el 28-11: 1.47 de los 1.50 millones
+ * de filas eran de estas dos y casi ninguna tenía foto ni persona; sin eso no
+ * dicen nada pasados unos días, pero con foto o con persona sí son un dato.
+ */
+const DETECCION_TIPOS = ['facedetection', 'fielddetection'] as const;
+/**
+ * Días que se guardan las detecciones SIN foto y SIN persona.
+ *
+ * `INTEGRA_DETECCION_DIAS` ausente, vacía, `0` o ilegible = APAGADO: no se borra
+ * nada por esta vía y la poda queda exactamente como antes (todo lo que no es
+ * ruido aguanta `EVENT_TTL_DAYS`). Se activa con un número de días (14 es lo
+ * propuesto) y se vuelve a apagar con `0`. Se lee en cada poda, no al arrancar.
+ */
+export function deteccionSinFotoDias(
+  valor: string | undefined = process.env.INTEGRA_DETECCION_DIAS,
+): number {
+  return enteroDeEntorno(valor, 0, 0, 365);
+}
 /** Caché corta del token de empuje (evita 1 SELECT/evento a 200/min). */
 const TOKEN_CACHE_MS = 30_000;
 
@@ -310,6 +331,9 @@ export class IntegraPushService {
     const now = Date.now();
     const noiseBefore = new Date(now - NOISE_TTL_HOURS * 3_600_000);
     const anyBefore = new Date(now - EVENT_TTL_DAYS * 86_400_000);
+    // Solo la poda nocturna (la que ya toca lo que no es ruido) y solo si alguien
+    // la encendió: la de cada hora sigue siendo de ruido nada más.
+    const deteccionDias = opts.includeBusiness ? deteccionSinFotoDias() : 0;
 
     const doomed = await this.prisma.integraPushEvent.findMany({
       where: {
@@ -327,6 +351,18 @@ export class IntegraPushService {
                     { eventType: { notIn: [...NOISE_TYPES] } },
                     { occurredAt: { lt: anyBefore } },
                   ],
+                },
+              ]
+            : []),
+          // Sin foto ni persona, así no queda ningún archivo huérfano en /uploads;
+          // un acceso (AccessControllerEvent) nunca entra por aquí.
+          ...(deteccionDias > 0
+            ? [
+                {
+                  eventType: { in: [...DETECCION_TIPOS] },
+                  photoPath: null,
+                  personId: null,
+                  occurredAt: { lt: new Date(now - deteccionDias * 86_400_000) },
                 },
               ]
             : []),
@@ -1016,15 +1052,42 @@ export class IntegraPushService {
    * o en la pantalla de alguien, deja de valer en cuanto se reconfigura. Como
    * el token va en la URL de todos los equipos, reconfigurarlos es justo lo que
    * se está haciendo.
+   *
+   * `alOrigenPublico` (solo con `rotateToken: false`) lleva la URL viva de los
+   * equipos al origen de `publicBase()` conservando su token, que es como se
+   * reapunta el parque sin rotar nada. Nunca viene del cuerpo de una petición:
+   * el endpoint solo manda `detection` y `rotateToken`, así que nadie con
+   * permiso de ajustes puede mandar los avisos y sus rostros a otro destino.
+   * Con esa opción, si ningún equipo tiene una URL viva NO se emite token
+   * nuevo (eso tumbaría a los que no se muevan): se detiene con error. Y al
+   * primer rechazo de credenciales deja de tocar equipos, para no bloquearlos.
+   * `soloIps` limita la pasada a esas IPs (para probar con un equipo primero).
    */
   async wireDevices(
     companyId: number,
     siteId: number,
-    opts: { detection?: boolean; rotateToken?: boolean } = {},
+    opts: {
+      detection?: boolean;
+      rotateToken?: boolean;
+      alOrigenPublico?: boolean;
+      soloIps?: string[];
+    } = {},
   ) {
     const resolved = await this.sites.resolveClient({ companyId, siteId });
     if (!resolved.isapiForHost) {
       throw new BadRequestException('El empuje de eventos solo aplica a sitios ISAPI');
+    }
+    const alOrigenPublico = opts.rotateToken === false && opts.alOrigenPublico === true;
+    // Una lista dada pero VACÍA significa «ninguno», no «todos»: quien pidió un equipo que no está no debe terminar
+    // escribiendo en los dieciséis.
+    const soloIps = Array.isArray(opts.soloIps) ? new Set(opts.soloIps) : null;
+    if (alOrigenPublico) {
+      // Una base ilegible no mueve nada y los equipos se reescribirían igual: mejor parar.
+      try {
+        new URL(publicBase());
+      } catch {
+        throw new BadRequestException('PUBLIC_API_URL no es una URL válida: no se reapunta nada');
+      }
     }
 
     // Reusar token vivo si ya hay equipos cableados: rotar tumba el httpHosts
@@ -1034,7 +1097,11 @@ export class IntegraPushService {
     if (opts.rotateToken === false) {
       const reused = await this.livePushUrlFromDevices(resolved);
       if (reused) {
-        url = reused;
+        url = alOrigenPublico ? moverAlOrigenPublico(reused, publicBase()) : reused;
+      } else if (alOrigenPublico) {
+        throw new BadRequestException(
+          'Ningún equipo tiene una URL de aviso viva: no se reapunta (y no se rota el token desde aquí)',
+        );
       } else {
         const issued = await this.issueToken(siteId);
         token = issued.token;
@@ -1050,22 +1117,7 @@ export class IntegraPushService {
       where: { siteId, ip: { not: null } },
       select: { ip: true, name: true, kind: true },
     });
-    // Varias filas comparten IP (un terminal es ACS y a la vez fuente de video).
-    const byIp = new Map<string, { name: string; kind: string }>();
-    // Cabecera NVR: FieldDetection de PoE (Office Entrance/Azotea) solo empuja si
-    // el grabador tiene httpHosts. Las IPs 192.168.254.x no son alcanzables.
-    if (resolved.host) {
-      byIp.set(resolved.host.replace(/^https?:\/\//, '').split(':')[0], {
-        name: 'NVR cabecera',
-        kind: 'ENCODE',
-      });
-    }
-    for (const d of devices) {
-      const ip = d.ip as string;
-      const prev = byIp.get(ip);
-      // ACS manda sobre ENCODE: decide si se le piden imágenes o no.
-      if (!prev || d.kind === 'ACS') byIp.set(ip, { name: d.name, kind: d.kind });
-    }
+    const byIp = equiposDeAviso(resolved.host, devices);
 
     const results: Array<{
       ip: string;
@@ -1075,7 +1127,18 @@ export class IntegraPushService {
       detection?: 'ok' | 'no-soportado' | string;
     }> = [];
 
+    let detenidoPorCredenciales = false;
     for (const [ip, info] of byIp) {
+      if (soloIps && !soloIps.has(ip)) continue;
+      if (detenidoPorCredenciales) {
+        results.push({
+          ip,
+          name: info.name,
+          kind: info.kind,
+          push: 'omitido: un equipo rechazó las credenciales',
+        });
+        continue;
+      }
       // PoE interno del NVR: no existe en la LAN; el smart va por el grabador.
       if (ip.startsWith('192.168.254.')) {
         results.push({
@@ -1108,6 +1171,13 @@ export class IntegraPushService {
         });
       } catch (e) {
         entry.push = describeErr(e);
+        // Con credenciales malas cada equipo cuenta sus intentos y a los 5 se
+        // bloquea 30 min: al primer rechazo no se sigue con los demás.
+        if (alOrigenPublico && e instanceof IsapiAuthRejectedError) {
+          detenidoPorCredenciales = true;
+          results.push(entry);
+          continue;
+        }
       }
 
       if (opts.detection && isCamera) {
@@ -1152,6 +1222,29 @@ export class IntegraPushService {
       ok: results.filter((r) => r.push === 'ok').length,
       total: results.length,
     };
+  }
+
+  /**
+   * Los equipos del sitio a los que `wireDevices` les escribiría el aviso, sin
+   * tocar ninguno. Es lo que usan los scripts de solo lectura para recorrer
+   * exactamente los mismos que el cableado. `plugAndPlay` marca los del PoE
+   * interno del NVR, que no existen en la LAN y a los que no se les habla.
+   */
+  async equiposParaAviso(companyId: number, siteId: number) {
+    const resolved = await this.sites.resolveClient({ companyId, siteId });
+    if (!resolved.isapiForHost) {
+      throw new BadRequestException('El empuje de eventos solo aplica a sitios ISAPI');
+    }
+    const devices = await this.prisma.integraDevice.findMany({
+      where: { siteId, ip: { not: null } },
+      select: { ip: true, name: true, kind: true },
+    });
+    return [...equiposDeAviso(resolved.host, devices)].map(([ip, info]) => ({
+      ip,
+      name: info.name,
+      kind: info.kind,
+      plugAndPlay: ip.startsWith('192.168.254.'),
+    }));
   }
 
   /**
@@ -1471,6 +1564,33 @@ function sha256(v: string): string {
   return createHash('sha256').update(v).digest('hex');
 }
 
+/**
+ * Los equipos del sitio por IP: la cabecera NVR y cada IP del espejo.
+ *
+ * Varias filas comparten IP (un terminal es ACS y a la vez fuente de video).
+ * Cabecera NVR: FieldDetection de PoE (Office Entrance/Azotea) solo empuja si el
+ * grabador tiene httpHosts. Las IPs 192.168.254.x no son alcanzables.
+ */
+export function equiposDeAviso(
+  siteHost: string,
+  devices: Array<{ ip: string | null; name: string; kind: string }>,
+): Map<string, { name: string; kind: string }> {
+  const byIp = new Map<string, { name: string; kind: string }>();
+  if (siteHost) {
+    byIp.set(siteHost.replace(/^https?:\/\//, '').split(':')[0], {
+      name: 'NVR cabecera',
+      kind: 'ENCODE',
+    });
+  }
+  for (const d of devices) {
+    const ip = d.ip as string;
+    const prev = byIp.get(ip);
+    // ACS manda sobre ENCODE: decide si se le piden imágenes o no.
+    if (!prev || d.kind === 'ACS') byIp.set(ip, { name: d.name, kind: d.kind });
+  }
+  return byIp;
+}
+
 function acsOutcome(
   major: number | null,
   minor: number | null,
@@ -1480,8 +1600,13 @@ function acsOutcome(
   return null;
 }
 
-function publicBase(): string {
-  return (process.env.PUBLIC_API_URL || 'https://integra.nexara.com.mx').replace(/\/$/, '');
+/**
+ * Origen público al que los equipos mandan sus avisos. Por omisión `api.`, que
+ * es el nombre que resuelve: `integra.` ya no está en el DNS (14-11) y una URL
+ * emitida con él deja al equipo hablándole a nadie. `PUBLIC_API_URL` manda.
+ */
+export function publicBase(): string {
+  return (process.env.PUBLIC_API_URL || 'https://api.nexara.com.mx').replace(/\/$/, '');
 }
 
 /**

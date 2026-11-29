@@ -1,4 +1,4 @@
-import { rechazoEntradaYaRegistrada, rechazoSalidaYaRegistrada } from './mensajes-checada';
+import { rechazoEntradaYaRegistrada, rechazoSalidaYaRegistrada, type RechazoChecada } from './mensajes-checada';
 import {
   BadRequestException,
   Injectable,
@@ -18,7 +18,18 @@ import { detectDeviceFromUserAgent } from '../common/device-detector.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { NotificationType, Prisma } from '@prisma/client';
 import { saveBase64Photo } from '../common/file-upload.util';
+import { getUploadSubdir } from '../common/upload-paths';
+import { unlink } from 'fs/promises';
+import { basename, join } from 'path';
 import { horaAviso } from '../notifications/notification-push-meta.js';
+import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import {
+  criteriosDeChecadaRepetida,
+  esChecadaRepetida,
+  esDeLaJornada,
+  mensajeChecadaRepetida,
+  type TipoChecada,
+} from './checada-ya-guardada.js';
 import { isCeoEquivalentEmail, sinChecador } from '../common/platform-accounts.js';
 import { alcanzaA, esDeTodaLaEmpresa } from '../me/equipo-alcance.js';
 import { cerrarSesionesDeUsuario } from '../activities/sessions/activity-sessions.service.js';
@@ -90,6 +101,31 @@ import {
 } from './ubicacion-posterior.js';
 import { rechazoPorUbicacion } from './ubicacion-obligatoria.js';
 
+/**
+ * El choque del índice único de una entrada o una salida (dos peticiones al mismo tiempo). Es el mismo 400 con el mismo
+ * texto de siempre: al ser un `BadRequestException`, quien lo atrape no lo ve distinto. Existe para que `register`
+ * distinga este choque de cualquier otro 400 y pueda releer la checada que ganó la carrera.
+ */
+export class ChecadaDuplicadaError extends BadRequestException {
+  constructor(
+    readonly tipo: TipoChecada,
+    /** La foto que esta petición alcanzó a guardar en disco antes del choque (queda huérfana si se responde «ya estaba»). */
+    readonly photoUrl: string | null,
+    rechazo: RechazoChecada,
+  ) {
+    super(rechazo);
+  }
+}
+
+type ChecadaConUsuario = Prisma.AttendanceGetPayload<{ include: { user: true } }>;
+/** Lo que `register` contesta cuando el toque repite a una checada ya guardada (regla `idempotencia_checada` activa). */
+type RespuestaChecadaRepetida = {
+  message: string;
+  data: ChecadaConUsuario;
+  day: Prisma.AttendanceDayGetPayload<object> | null;
+  repetida: true;
+};
+
 @Injectable()
 export class AttendanceService {
   private readonly logger = new Logger(AttendanceService.name);
@@ -101,6 +137,8 @@ export class AttendanceService {
     @Optional() private readonly notifications?: NotificationsService,
     @Optional() private readonly domainEvents?: DomainEventBusService,
     @Optional() private readonly horarioSvc?: HorarioService,
+    /** Regla en aprendizaje `idempotencia_checada`. Opcional: sin ella (o si falla) todo se porta como siempre. */
+    @Optional() private readonly reglas?: ReglasNuevasService,
   ) {}
 
   /**
@@ -571,10 +609,148 @@ export class AttendanceService {
       return await this.prisma.attendance.create<T>(args);
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const tipo = (args as { data?: { type?: string } })?.data?.type;
-        throw new BadRequestException(tipo === 'entrada' ? rechazoEntradaYaRegistrada() : rechazoSalidaYaRegistrada());
+        const datos = (args as { data?: { type?: string; photoUrl?: string | null } })?.data;
+        const tipo = datos?.type;
+        const rechazo = tipo === 'entrada' ? rechazoEntradaYaRegistrada() : rechazoSalidaYaRegistrada();
+        // El mismo 400 y el mismo texto de siempre. Solo el choque de una entrada o una salida lleva lo que `register`
+        // necesita para responder «ya estaba»; cualquier otro sale idéntico a como salía.
+        if (tipo === 'entrada' || tipo === 'salida') throw new ChecadaDuplicadaError(tipo, datos?.photoUrl ?? null, rechazo);
+        throw new BadRequestException(rechazo);
       }
       throw error;
+    }
+  }
+
+  /** ¿La regla `idempotencia_checada` actúa aquí? Sin el servicio, o si falla, no (comportamiento de siempre). */
+  private async repetidaAplica(tenantId: number, chocaria: boolean): Promise<boolean> {
+    if (!this.reglas) return false;
+    try {
+      return (await this.reglas.decidir('idempotencia_checada', { companyId: tenantId, chocaria })).aplicar;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * La checada ya guardada que este toque repite: de la misma persona y empresa, del mismo tipo, hecha hace 10 minutos
+   * o menos o con la misma hora capturada (±2 s). Solo lee. `null` si no hay, si es de otra jornada (`dias`) o si
+   * después de ella ya pasó otra cosa (la salida que cerró la jornada, o la entrada que abrió otra): eso es otro toque.
+   */
+  private async checadaQueSeRepite(p: {
+    userId: number;
+    tenantId: number;
+    tipo: TipoChecada;
+    ahora: Date;
+    capturedAt: Date | null;
+    /** Días de jornada en que la guardada es aceptable; `null` = cualquiera. */
+    dias: Date[] | null;
+  }): Promise<ChecadaConUsuario | null> {
+    const guardada = await this.prisma.attendance.findFirst({
+      where: {
+        userId: p.userId,
+        type: p.tipo,
+        ...companyWhere(p.tenantId),
+        // La que inventó la tarea de cierre no es un toque de la persona.
+        cierreAutomatico: false,
+        OR: criteriosDeChecadaRepetida(p.ahora, p.capturedAt),
+      },
+      orderBy: { timestamp: 'desc' },
+      include: { user: true },
+    });
+    if (!guardada) return null;
+    // Lo que pidió la consulta se vuelve a comprobar con la regla pura: la base no es la única que decide.
+    if (!esChecadaRepetida(guardada, { ahora: p.ahora, capturedAt: p.capturedAt })) return null;
+    if (p.dias && !esDeLaJornada(guardada.workDate, p.dias)) return null;
+    const despues = await this.prisma.attendance.findFirst({
+      where: {
+        userId: p.userId,
+        type: p.tipo === 'entrada' ? 'salida' : 'entrada',
+        ...companyWhere(p.tenantId),
+        timestamp: { gt: guardada.timestamp },
+      },
+      select: { id: true },
+    });
+    return despues ? null : guardada;
+  }
+
+  /** La jornada de una checada guardada, tal cual está (solo lee). */
+  private diaDeLaChecada(guardada: ChecadaConUsuario, tenantId: number) {
+    return this.prisma.attendanceDay.findFirst({
+      where: {
+        userId: guardada.userId,
+        date: guardada.workDate ?? this.getDateOnly(guardada.timestamp),
+        ...companyWhere(tenantId),
+      },
+    });
+  }
+
+  /**
+   * Regla `idempotencia_checada`: si este toque repite a una checada ya guardada, la respuesta es ESA checada, sin
+   * escribir nada ni tocar los minutos de la jornada. `respuesta` solo viene con la regla en modo activa; en
+   * aprendizaje se cuenta lo que habría hecho y el rechazo (o el flujo) sigue como siempre. Sin el servicio, o si algo
+   * falla, también: es `null` y todo se porta como hoy.
+   *
+   * `contarSiNoCoincide`: donde de todos modos se iba a rechazar, también se cuenta el intento que NO coincide (para
+   * saber qué parte de los rechazos habría atendido la regla). `contada` dice si este toque ya quedó contado.
+   */
+  private async responderSiEsRepetida(p: {
+    tipo: TipoChecada;
+    userId: number;
+    tenantId: number;
+    ahora: Date;
+    capturedAt: Date | null;
+    dias: Date[] | null;
+    /** Una salida repetida solo se contesta si su jornada ya está cerrada; abierta es un cierre a medias y se repara. */
+    exigirJornadaCerrada?: boolean;
+    contarSiNoCoincide: boolean;
+  }): Promise<{ respuesta: RespuestaChecadaRepetida | null; contada: boolean }> {
+    if (!this.reglas) return { respuesta: null, contada: false };
+    let contada = false;
+    try {
+      const guardada = await this.checadaQueSeRepite(p);
+      let day: RespuestaChecadaRepetida['day'] | undefined;
+      let coincide = guardada != null;
+      if (guardada && p.exigirJornadaCerrada) {
+        day = await this.diaDeLaChecada(guardada, p.tenantId);
+        coincide = day != null && day.isOpen === false;
+      }
+      if (!coincide && !p.contarSiNoCoincide) return { respuesta: null, contada };
+      contada = true;
+      const aplica = await this.repetidaAplica(p.tenantId, coincide);
+      if (!guardada || !coincide || !aplica) return { respuesta: null, contada };
+      if (day === undefined) day = await this.diaDeLaChecada(guardada, p.tenantId);
+      return {
+        respuesta: { message: mensajeChecadaRepetida(p.tipo, guardada.timestamp), data: guardada, day, repetida: true },
+        contada,
+      };
+    } catch (error) {
+      this.logger.warn(`idempotencia_checada: no se pudo mirar si el toque era repetido (userId=${p.userId}): ${(error as Error).message}`);
+      return { respuesta: null, contada };
+    }
+  }
+
+  /**
+   * Dos peticiones al mismo tiempo chocaron en el índice único (`ChecadaDuplicadaError`). Si la que ganó es este mismo
+   * toque, se contesta con ella y se borra la foto que esta petición alcanzó a guardar (si no, quedaría huérfana).
+   * `null` = es el 400 de siempre: quien llama lo vuelve a lanzar.
+   */
+  private async respuestaSiGanoOtraPeticion(
+    error: unknown,
+    p: { userId: number; tenantId: number; ahora: Date; capturedAt: Date | null; dias: Date[] },
+  ): Promise<RespuestaChecadaRepetida | null> {
+    if (!(error instanceof ChecadaDuplicadaError)) return null;
+    const { respuesta } = await this.responderSiEsRepetida({ ...p, tipo: error.tipo, contarSiNoCoincide: true });
+    if (respuesta) await this.borrarFotoSobrante(error.photoUrl, respuesta.data.photoUrl);
+    return respuesta;
+  }
+
+  /** Borra del disco la foto que una petición guardó y ya no se usa. Nunca lanza y nunca toca la que sí está en uso. */
+  private async borrarFotoSobrante(url: string | null, enUso?: string | null) {
+    if (!url || url === enUso || !url.startsWith('/uploads/attendance/')) return;
+    try {
+      await unlink(join(getUploadSubdir(__dirname, 'attendance'), basename(url)));
+    } catch (err) {
+      this.logger.warn(`No se pudo borrar la foto sobrante de una checada repetida (${url}): ${(err as Error).message}`);
     }
   }
 
@@ -2075,6 +2251,17 @@ export class AttendanceService {
         const fechaAbierta = openDay.date instanceof Date ? openDay.date.getTime() : null;
         const esVigente = fechaAbierta != null && fechaAbierta >= today.getTime();
         if (esVigente) {
+          // Doble toque o reenvío de la cola: la entrada que abrió esta jornada es la que se acaba de mandar.
+          const { respuesta } = await this.responderSiEsRepetida({
+            tipo: 'entrada',
+            userId,
+            tenantId,
+            ahora: now,
+            capturedAt: hora.clientCapturedAt,
+            dias: [openDay.date],
+            contarSiNoCoincide: true,
+          });
+          if (respuesta) return respuesta;
           throw new BadRequestException(
             'Tienes una jornada abierta sin salida. Registra salida antes de una nueva entrada.',
           );
@@ -2104,25 +2291,50 @@ export class AttendanceService {
         horario: horarioEntrada,
       });
       if (!jornada) {
+        const { respuesta } = await this.responderSiEsRepetida({
+          tipo: 'entrada',
+          userId,
+          tenantId,
+          ahora: now,
+          capturedAt: hora.clientCapturedAt,
+          dias: [today, manana],
+          contarSiNoCoincide: true,
+        });
+        if (respuesta) return respuesta;
         throw new BadRequestException(rechazoEntradaYaRegistrada());
       }
       const diaJornada = jornada.dia;
 
-      const attendance = await this.createAttendanceRecord({
-        data: {
+      const photoUrl = this.persistAttendancePhoto(dto.photoBase64);
+      let attendance: ChecadaConUsuario;
+      try {
+        attendance = await this.createAttendanceRecord({
+          data: {
+            userId,
+            type: dto.type,
+            timestamp: now,
+            workDate: diaJornada,
+            deviceInfo,
+            photoUrl,
+            entryLatitude: coords?.latitude ?? null,
+            entryLongitude: coords?.longitude ?? null,
+            ...columnasValidacion,
+            companyId: tenantId,
+          },
+          include: { user: true },
+        });
+      } catch (error) {
+        // Dos peticiones al mismo tiempo: si la que ganó es este mismo toque, se contesta con ella.
+        const ganada = await this.respuestaSiGanoOtraPeticion(error, {
           userId,
-          type: dto.type,
-          timestamp: now,
-          workDate: diaJornada,
-          deviceInfo,
-          photoUrl: this.persistAttendancePhoto(dto.photoBase64),
-          entryLatitude: coords?.latitude ?? null,
-          entryLongitude: coords?.longitude ?? null,
-          ...columnasValidacion,
-          companyId: tenantId,
-        },
-        include: { user: true },
-      });
+          tenantId,
+          ahora: now,
+          capturedAt: hora.clientCapturedAt,
+          dias: [diaJornada],
+        });
+        if (ganada) return ganada;
+        throw error;
+      }
       await this.usarFotoComoAvatarSiFalta(userId, attendance.photoUrl, attendance.user?.avatarUrl);
 
       const day = await this.prisma.attendanceDay.upsert({
@@ -2198,12 +2410,43 @@ export class AttendanceService {
       };
     }
 
+    // Doble toque o reenvío de la cola de una salida que ya quedó guardada y cerró su jornada: se contesta con ella
+    // ANTES de mirar la jornada abierta. `resolveOpenDay` puede reabrir (escribir) la jornada de ayer de un turno de
+    // noche y la salida «huérfana» de abajo sumaría los minutos otra vez; aquí no se escribe ni se recalcula nada.
+    const salidaRepetida = await this.responderSiEsRepetida({
+      tipo: 'salida',
+      userId,
+      tenantId,
+      ahora: now,
+      capturedAt: hora.clientCapturedAt,
+      dias: null,
+      exigirJornadaCerrada: true,
+      contarSiNoCoincide: false,
+    });
+    if (salidaRepetida.respuesta) return salidaRepetida.respuesta;
+
     // Salida: resolver jornada abierta ANTES de crear el registro (evita salidas huérfanas).
     const openDay = await this.resolveOpenDay(userId, now, tenantId);
 
     if (!openDay?.isOpen || !openDay.lastEntryAt) {
       const existingExit = await this.findAttendanceOnDate(userId, 'salida', now, tenantId);
       if (existingExit) {
+        // Se iba a rechazar. Si arriba este toque no se miró (la otra petición guardó su salida entre una cosa y la
+        // otra), se vuelve a mirar ahora: la jornada ya está cerrada y la salida guardada puede ser este mismo toque.
+        // Si no coincide solo se cuenta, para saber qué parte de los rechazos habría atendido la regla.
+        if (!salidaRepetida.contada) {
+          const { respuesta } = await this.responderSiEsRepetida({
+            tipo: 'salida',
+            userId,
+            tenantId,
+            ahora: now,
+            capturedAt: hora.clientCapturedAt,
+            dias: null,
+            exigirJornadaCerrada: true,
+            contarSiNoCoincide: true,
+          });
+          if (respuesta) return respuesta;
+        }
         throw new BadRequestException(rechazoSalidaYaRegistrada());
       }
       throw new BadRequestException('No hay una entrada abierta para cerrar');
@@ -2222,6 +2465,22 @@ export class AttendanceService {
     // de noche (entró ayer 22:00, salió hoy 8:00) es de otra jornada y no se pisa.
     const orphanExit =
       salidaDeHoy && salidaDeHoy.timestamp.getTime() >= openDay.lastEntryAt.getTime() ? salidaDeHoy : null;
+    // Una salida «huérfana» cuya jornada YA se cerró (la otra petición del mismo toque la guardó y la cerró mientras
+    // esta leía) no es huérfana: es este mismo toque. Actualizarla sumaría los minutos otra vez. Con la jornada todavía
+    // abierta sí es huérfana de verdad (un cierre a medias) y se repara como siempre.
+    if (orphanExit && !salidaRepetida.contada) {
+      const { respuesta } = await this.responderSiEsRepetida({
+        tipo: 'salida',
+        userId,
+        tenantId,
+        ahora: now,
+        capturedAt: hora.clientCapturedAt,
+        dias: null,
+        exigirJornadaCerrada: true,
+        contarSiNoCoincide: false,
+      });
+      if (respuesta) return respuesta;
+    }
     const datosSalida = {
       timestamp: now,
       // La salida es del día de su jornada (turno de noche: la de ayer; segundo turno: la de mañana).
@@ -2233,18 +2492,19 @@ export class AttendanceService {
       ...columnasValidacion,
     };
 
-    const attendance = orphanExit
-      ? await (async () => {
-          this.logger.warn(
-            `Salida previa reutilizada (id=${orphanExit.id}) para userId=${userId} al cerrar jornada abierta`,
-          );
-          return this.prisma.attendance.update({
-            where: { id: orphanExit.id },
-            data: datosSalida,
-            include: { user: true },
-          });
-        })()
-      : await this.createAttendanceRecord({
+    let attendance: ChecadaConUsuario;
+    if (orphanExit) {
+      this.logger.warn(
+        `Salida previa reutilizada (id=${orphanExit.id}) para userId=${userId} al cerrar jornada abierta`,
+      );
+      attendance = await this.prisma.attendance.update({
+        where: { id: orphanExit.id },
+        data: datosSalida,
+        include: { user: true },
+      });
+    } else {
+      try {
+        attendance = await this.createAttendanceRecord({
           data: {
             userId,
             type: dto.type,
@@ -2253,6 +2513,19 @@ export class AttendanceService {
           },
           include: { user: true },
         });
+      } catch (error) {
+        // Dos peticiones al mismo tiempo: si la que ganó es este mismo toque, se contesta con ella.
+        const ganada = await this.respuestaSiGanoOtraPeticion(error, {
+          userId,
+          tenantId,
+          ahora: now,
+          capturedAt: hora.clientCapturedAt,
+          dias: [datosSalida.workDate],
+        });
+        if (ganada) return ganada;
+        throw error;
+      }
+    }
 
     const diffMs = now.getTime() - openDay.lastEntryAt.getTime();
     const durationMinutes = diffMs > 0 ? Math.ceil(diffMs / 60000) : 0;

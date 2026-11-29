@@ -16,8 +16,9 @@ import { ActivityEvidenceService } from './activity-evidence.service';
 import { ActivityGeofenceService } from '../geofence/activity-geofence.service.js';
 import { RBAC, RbacGuard } from '../../common/rbac.guard.js';
 import { UrlAccessGuard } from '../../common/rbac/url-access.guard.js';
-import { saveBase64Photo, saveBase64Pdf } from '../../common/file-upload.util';
+import { saveBase64Photo, saveBase64Pdf, deletePhotoFile } from '../../common/file-upload.util';
 import { materializarAdjuntosDeCorreccion } from './evidence-flow.helpers.js';
+import { archivoEnFila, type FilaDeEvidencia } from './evidencia-repetida.js';
 import { ActivityEvidenceFieldsService } from './activity-evidence-fields.service.js';
 import { ActivityEvidenceZipService } from './activity-evidence-zip.service.js';
 import { CurrentCompanyId } from '../../common/tenant/current-company.decorator.js';
@@ -35,6 +36,43 @@ export class ActivityEvidenceController {
     private zip: ActivityEvidenceZipService,
     private visibilidad: VisibilidadService,
   ) {}
+
+  /**
+   * Corre un envío que escribe archivos (foto o PDF en base64) y limpia al final los que sobraron.
+   *
+   * Cada reenvío en base64 se escribe con un nombre nuevo. Si el servidor rechaza el envío, o responde con lo que
+   * ya tenía guardado (el segundo envío idéntico), ese archivo queda huérfano y el disco se llena. Solo se borra lo
+   * que ESTE envío escribió, nunca una URL que mandó el cliente, y solo si la evidencia no lo usa: un rechazo puede
+   * llegar después de guardar, y entonces el archivo ya es la foto de esa evidencia.
+   */
+  private async conArchivosDelEnvio<T extends object>(
+    quien: { activityId: number; userId: number; companyId: number | null },
+    trabajo: (escritos: string[]) => Promise<T>,
+  ): Promise<T> {
+    const escritos: string[] = [];
+    let resultado: T;
+    try {
+      resultado = await trabajo(escritos);
+    } catch (error) {
+      await this.soltarSobrantes(escritos, (url) =>
+        this.service.archivoEnUso(quien.activityId, quien.userId, quien.companyId, url),
+      );
+      throw error;
+    }
+    await this.soltarSobrantes(escritos, (url) => archivoEnFila(resultado as FilaDeEvidencia, url));
+    return resultado;
+  }
+
+  /** Borra los archivos que `enUso` dice que nadie usa. Nunca lanza: si no se puede saber, el archivo se queda. */
+  private async soltarSobrantes(escritos: string[], enUso: (url: string) => boolean | Promise<boolean>) {
+    for (const url of escritos) {
+      try {
+        if (!(await enUso(url))) deletePhotoFile(url, __dirname);
+      } catch {
+        /* un sobrante en disco es mejor que perder una foto */
+      }
+    }
+  }
 
   @Get('history')
   async getOwnEvidenceHistory(@Req() req: any) {
@@ -214,23 +252,27 @@ export class ActivityEvidenceController {
     @Req() req: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    // Check if photoUrl contains base64 data and convert it
-    let fileUrl = body.photoUrl;
-    if (body.photoUrl && (body.photoUrl.startsWith('data:') || body.photoUrl.includes(';base64,'))) {
-      // It's base64 data, save it to disk
-      fileUrl = saveBase64Photo(body.photoUrl, __dirname, 'activities');
-    }
+    const id = parseInt(activityId, 10);
+    return this.conArchivosDelEnvio({ activityId: id, userId: req.user.id, companyId }, async (escritos) => {
+      // Check if photoUrl contains base64 data and convert it
+      let fileUrl = body.photoUrl;
+      if (body.photoUrl && (body.photoUrl.startsWith('data:') || body.photoUrl.includes(';base64,'))) {
+        // It's base64 data, save it to disk
+        fileUrl = saveBase64Photo(body.photoUrl, __dirname, 'activities');
+        escritos.push(fileUrl);
+      }
 
-    return this.service.saveEntryPhoto(
-      parseInt(activityId, 10),
-      req.user.id,
-      fileUrl,
-      body.latitude,
-      body.longitude,
-      companyId,
-      body.justificacionOrden ?? null,
-      body.mockLocation ?? null,
-    );
+      return this.service.saveEntryPhoto(
+        id,
+        req.user.id,
+        fileUrl,
+        body.latitude,
+        body.longitude,
+        companyId,
+        body.justificacionOrden ?? null,
+        body.mockLocation ?? null,
+      );
+    });
   }
 
   @Post(':activityId/evidence-photos')
@@ -245,21 +287,20 @@ export class ActivityEvidenceController {
     @Req() req: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    // Convert any base64 data URLs to file URLs
-    const processedUrls = body.photoUrls.map((photoUrl) => {
-      if (photoUrl && (photoUrl.startsWith('data:') || photoUrl.includes(';base64,'))) {
-        return saveBase64Photo(photoUrl, __dirname, 'activities');
-      }
-      return photoUrl;
-    });
+    const id = parseInt(activityId, 10);
+    return this.conArchivosDelEnvio({ activityId: id, userId: req.user.id, companyId }, async (escritos) => {
+      // Convert any base64 data URLs to file URLs
+      const processedUrls = body.photoUrls.map((photoUrl) => {
+        if (photoUrl && (photoUrl.startsWith('data:') || photoUrl.includes(';base64,'))) {
+          const archivo = saveBase64Photo(photoUrl, __dirname, 'activities');
+          escritos.push(archivo);
+          return archivo;
+        }
+        return photoUrl;
+      });
 
-    return this.service.saveEvidencePhotos(
-      parseInt(activityId, 10),
-      req.user.id,
-      processedUrls,
-      companyId,
-      body.photoGeo,
-    );
+      return this.service.saveEvidencePhotos(id, req.user.id, processedUrls, companyId, body.photoGeo);
+    });
   }
 
   /** Una foto de evidencia libre, en cuanto se toma (no cierra el paso). Ver `saveEvidencePhotos`. */
@@ -274,17 +315,15 @@ export class ActivityEvidenceController {
     @Req() req: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    let fileUrl = body.photoUrl;
-    if (body.photoUrl && (body.photoUrl.startsWith('data:') || body.photoUrl.includes(';base64,'))) {
-      fileUrl = saveBase64Photo(body.photoUrl, __dirname, 'activities');
-    }
-    return this.service.addEvidencePhoto(
-      parseInt(activityId, 10),
-      req.user.id,
-      fileUrl,
-      body.photoGeo,
-      companyId,
-    );
+    const id = parseInt(activityId, 10);
+    return this.conArchivosDelEnvio({ activityId: id, userId: req.user.id, companyId }, async (escritos) => {
+      let fileUrl = body.photoUrl;
+      if (body.photoUrl && (body.photoUrl.startsWith('data:') || body.photoUrl.includes(';base64,'))) {
+        fileUrl = saveBase64Photo(body.photoUrl, __dirname, 'activities');
+        escritos.push(fileUrl);
+      }
+      return this.service.addEvidencePhoto(id, req.user.id, fileUrl, body.photoGeo, companyId);
+    });
   }
 
   @Post(':activityId/service-sheet-pdf')
@@ -294,22 +333,21 @@ export class ActivityEvidenceController {
     @Req() req: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    let fileUrl = body.pdfUrl;
-    // Detect base64 PDF data: data URI prefix OR raw base64 (longer than a URL would be)
-    if (
-      body.pdfUrl &&
-      (body.pdfUrl.startsWith('data:') ||
-        body.pdfUrl.includes(';base64,') ||
-        (body.pdfUrl.length > 500 && !body.pdfUrl.startsWith('/') && !body.pdfUrl.startsWith('http')))
-    ) {
-      fileUrl = saveBase64Pdf(body.pdfUrl, __dirname, 'activities');
-    }
-    return this.service.saveServiceSheetPdf(
-      parseInt(activityId, 10),
-      req.user.id,
-      fileUrl,
-      companyId,
-    );
+    const id = parseInt(activityId, 10);
+    return this.conArchivosDelEnvio({ activityId: id, userId: req.user.id, companyId }, async (escritos) => {
+      let fileUrl = body.pdfUrl;
+      // Detect base64 PDF data: data URI prefix OR raw base64 (longer than a URL would be)
+      if (
+        body.pdfUrl &&
+        (body.pdfUrl.startsWith('data:') ||
+          body.pdfUrl.includes(';base64,') ||
+          (body.pdfUrl.length > 500 && !body.pdfUrl.startsWith('/') && !body.pdfUrl.startsWith('http')))
+      ) {
+        fileUrl = saveBase64Pdf(body.pdfUrl, __dirname, 'activities');
+        escritos.push(fileUrl);
+      }
+      return this.service.saveServiceSheetPdf(id, req.user.id, fileUrl, companyId);
+    });
   }
 
   @Post(':activityId/volver-paso')
@@ -375,22 +413,26 @@ export class ActivityEvidenceController {
     @Req() req: any,
     @CurrentCompanyId() companyId: number | null,
   ) {
-    // Check if photoUrl contains base64 data and convert it
-    let fileUrl = body.photoUrl;
-    if (body.photoUrl && (body.photoUrl.startsWith('data:') || body.photoUrl.includes(';base64,'))) {
-      // It's base64 data, save it to disk
-      fileUrl = saveBase64Photo(body.photoUrl, __dirname, 'activities');
-    }
+    const id = parseInt(activityId, 10);
+    return this.conArchivosDelEnvio({ activityId: id, userId: req.user.id, companyId }, async (escritos) => {
+      // Check if photoUrl contains base64 data and convert it
+      let fileUrl = body.photoUrl;
+      if (body.photoUrl && (body.photoUrl.startsWith('data:') || body.photoUrl.includes(';base64,'))) {
+        // It's base64 data, save it to disk
+        fileUrl = saveBase64Photo(body.photoUrl, __dirname, 'activities');
+        escritos.push(fileUrl);
+      }
 
-    return this.service.saveExitPhoto(
-      parseInt(activityId, 10),
-      req.user.id,
-      fileUrl,
-      body.latitude,
-      body.longitude,
-      companyId,
-      body.mockLocation ?? null,
-    );
+      return this.service.saveExitPhoto(
+        id,
+        req.user.id,
+        fileUrl,
+        body.latitude,
+        body.longitude,
+        companyId,
+        body.mockLocation ?? null,
+      );
+    });
   }
 
   @Post(':activityId/evidence-photo/:index')

@@ -341,3 +341,44 @@ export function splitMultipart(body: Buffer, boundary: string): MultipartPart[] 
 export function boundaryOf(contentType: string): string | null {
   return /boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType)?.slice(1).find(Boolean) ?? null;
 }
+
+/** `/api/integra/hik/<sitio>/<token>`: el token es lo único que autentica al equipo. */
+const RUTA_DE_AVISO_CON_TOKEN = /(\/api\/integra\/hik\/\d+\/)[0-9A-Za-z_-]+/gi;
+/** Un token suelto (24 hex = 96 bits) que ya no trae su ruta delante. */
+const TOKEN_HEX_SUELTO = /[0-9a-f]{24,}/gi;
+
+/**
+ * Tapa el token de empuje de cualquier texto que se vaya a imprimir o guardar.
+ *
+ * El token va en la ruta de la URL que se escribe en cada equipo, y quien lo
+ * tenga puede mandar avisos falsos al buzón. Un log, un mensaje de error o una
+ * pantalla con la URL entera lo dejarían a la vista; por eso todo lo que sale de
+ * los scripts de operación pasa por aquí. Tapa la ruta completa de avisos (el
+ * token en cualquier caja) y, por si el texto ya no trae la ruta, también
+ * cualquier cadena larga de hexadecimales. No lanza nunca: sin texto devuelve ''.
+ */
+export function enmascararTokenEnUrl(texto: string | null | undefined): string {
+  if (!texto) return '';
+  return String(texto).replace(RUTA_DE_AVISO_CON_TOKEN, '$1***').replace(TOKEN_HEX_SUELTO, '***');
+}
+
+/**
+ * Lleva la URL de aviso de un equipo al origen público de la API conservando su
+ * ruta, o sea el token. Así el equipo sigue siendo el mismo ante la API y solo
+ * cambia a dónde le habla; el que todavía no se mueva sigue con una URL válida.
+ *
+ * Con una URL o una base que no se pueden leer devuelve la URL original, sin
+ * lanzar: un equipo raro no debe tumbar el recorrido de los demás. Tampoco
+ * mueve nada hacia un esquema que no sea http o https.
+ */
+export function moverAlOrigenPublico(url: string, base: string): string {
+  try {
+    const actual = new URL(url);
+    const destino = new URL(base);
+    const web = (u: URL) => u.protocol === 'http:' || u.protocol === 'https:';
+    if (!web(actual) || !web(destino)) return url;
+    return `${destino.origin}${actual.pathname}${actual.search}`;
+  } catch {
+    return url;
+  }
+}
