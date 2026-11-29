@@ -17,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import {
   assertCompanyAccess,
   companyWhere,
@@ -150,7 +151,11 @@ export type FiltrosProyecto = {
 
 @Injectable()
 export class ProyectosProfesionalService {
-  constructor(private readonly prisma: PrismaService, @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService,
+    @ProyectoOptional() private readonly expediente?: ExpedienteService,
+  ) {}
 
   // ---------------------------------------------------------------------------
   // Lectura
@@ -584,6 +589,19 @@ export class ProyectosProfesionalService {
       });
     }
 
+    // Expediente: qué cambió del proyecto, con su antes y su después. No espera ni falla.
+    void this.cargar(id, tenantId)
+      .then((despues) =>
+        this.expediente?.registrar({
+          tipo: 'OperationalProject',
+          registroId: id,
+          companyId: tenantId,
+          autorId: actor.id,
+          antes: actual as unknown as Record<string, unknown>,
+          despues: despues as unknown as Record<string, unknown>,
+        }),
+      )
+      .catch(() => undefined);
     return this.detalle(id, tenantId);
   }
 

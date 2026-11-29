@@ -1,5 +1,7 @@
 # RELEVO
 
+- **28-11 ~19:00 México (claude-code) — Expediente: dos llamadores más, en main SIN desplegar.** `ActivitiesService.cancel` (estatus antes y después) y `ProyectosProfesionalService.actualizar` (relee el proyecto y registra lo que cambió; `ExpedienteService` entra opcional en el constructor). Faltan: cotizaciones (`cotizaciones.service.ts` `update`), vehículos (`updateAsset`), reasignar actividad y clientes (`clients.service.ts` usa el modelo viejo `client`, no `ServiceClient`: revisar antes). Verificado: tsc exit 0, jest projects + activities + `arranque-di.spec.ts` 178/178.
+
 - **28-11 ~18:40 México (claude-code) — DESPLEGADO: producción corre 66c2341c3, sin corte y sin migraciones.** Verificado: `/api/health/live` → `version 66c2341c`, web 200, arranque sin errores, `/api/vigilante/reglas` pide sesión (401). Todo lo fechado 28-11 de aquí hacia abajo ya está en producción. En main sin desplegar solo queda a2b660a61 (reglas R6, R13 y R34 del vigilante, ya probadas contra producción en lectura; R10 se descartó por falsos positivos del turno de noche).
 
 - **28-11 ~18:50 México (claude-code) — Ola 3, base: vigilante de reglas (R1 a R39), solo detecta. Solo API; SIN migración.**

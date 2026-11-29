@@ -1246,6 +1246,14 @@ export class ActivitiesService {
         cancelledBy: { select: { id: true, nombre: true } },
       },
     });
+    void this.expediente?.registrar({
+      tipo: 'Activity',
+      registroId: id,
+      companyId: (updated as { companyId?: number | null }).companyId ?? companyId ?? null,
+      autorId: actor.id,
+      antes: { estatus: chain.estatus },
+      despues: { estatus: updated.estatus },
+    });
 
     void Promise.resolve(
       this.notificationHierarchy.notifyActivityCancelled?.({
