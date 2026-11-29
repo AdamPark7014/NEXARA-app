@@ -12,6 +12,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { ApprovalThresholdService } from '../workflow/approval-thresholds.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { CotizacionStatus, Prisma } from '@prisma/client';
@@ -146,6 +147,7 @@ export class CotizacionesService {
     private readonly core: CotizacionesCoreService,
     // Topes de aprobación por monto (política de empresa). Opcional: sin él, o sin tope configurado, no se exige nada.
     @Optional() private readonly aprobacionPorMonto?: ApprovalThresholdService,
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
 
   private get db() {
@@ -1013,6 +1015,15 @@ export class CotizacionesService {
       },
     });
 
+    // Expediente: estado, totales, vigencia y cliente, con su antes y su después. No espera ni falla.
+    void this.expediente?.registrar({
+      tipo: 'Cotizacion',
+      registroId: id,
+      companyId: (result as { companyId?: number | null }).companyId ?? companyId ?? null,
+      autorId: updatedById ?? actor?.id ?? null,
+      antes: existing as unknown as Record<string, unknown>,
+      despues: result as unknown as Record<string, unknown>,
+    });
     return result;
   }
 

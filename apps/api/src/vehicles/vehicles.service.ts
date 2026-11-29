@@ -1,6 +1,7 @@
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import {
@@ -120,6 +121,7 @@ export class VehiclesService {
     private readonly prisma: PrismaService,
     private readonly notificationHierarchy: NotificationHierarchyService,
     @Optional() private readonly danos?: DanosVehiculoService,
+    @Optional() private readonly expediente?: ExpedienteService,
   ) {}
 
   private aActor(quien: number | ActorVehiculo): ActorVehiculo {
@@ -247,9 +249,18 @@ export class VehiclesService {
   }
 
   async updateAsset(id: number, data: any, companyId?: number | null) {
-    await this.getAsset(id, companyId);
+    const antes = await this.getAsset(id, companyId);
     const { companyId: _ignored, ...rest } = data ?? {};
-    return this.prisma['vehicleAsset'].update({ where: { id }, data: rest });
+    const despues = await this.prisma['vehicleAsset'].update({ where: { id }, data: rest });
+    // Expediente: a quién se le asignó, si se dio de baja, si cambió de placas. No espera ni falla.
+    void this.expediente?.registrar({
+      tipo: 'VehicleAsset',
+      registroId: id,
+      companyId: (despues as { companyId?: number | null }).companyId ?? companyId ?? null,
+      antes: antes as unknown as Record<string, unknown>,
+      despues: despues as unknown as Record<string, unknown>,
+    });
+    return despues;
   }
 
   async removeAsset(id: number, companyId?: number | null) {
