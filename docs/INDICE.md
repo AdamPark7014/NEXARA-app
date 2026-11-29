@@ -39,6 +39,7 @@
 - [`docs/INTEGRA-VISITAS-RECURRENTES.md`](../docs/INTEGRA-VISITAS-RECURRENTES.md) — Visitas recurrentes con acceso ACS limitado
 - [`docs/MOBILE-SMOKE-TEST.md`](../docs/MOBILE-SMOKE-TEST.md) — Android — smoke test manual y automatizado
 - [`docs/NEXARA-MAPA-PRODUCTOS-Y-MODULOS.pdf`](../docs/NEXARA-MAPA-PRODUCTOS-Y-MODULOS.pdf) — REGI%PDF-1.4
+- [`docs/PILOTO-MANUAL-DE-TRABAJO.md`](../docs/PILOTO-MANUAL-DE-TRABAJO.md) — Nexara Piloto: manual de trabajo (método, comandos, decisiones, estado y qué sigue)
 - [`docs/PILOTO.md`](../docs/PILOTO.md) — Nexara Piloto: guía de operación
 - [`docs/PLANTILLAS-COTIZACION-NEXARA.md`](../docs/PLANTILLAS-COTIZACION-NEXARA.md) — Plantillas de cotización de NEXARA
 - [`docs/PLAN_NEXARA_COMPLETO.md`](../docs/PLAN_NEXARA_COMPLETO.md) — Plan maestro NEXARA → plataforma nivel Odoo / superior

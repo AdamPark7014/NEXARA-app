@@ -2,6 +2,7 @@
 
 - **Fecha:** 29-11-2026, 16:25 (hora de México), tras desplegar la cuarta tanda. La versión de las 15:27 pasó por un verificador independiente (sección 13); a las 16:25 solo se quitaron las marcas «sin desplegar».
 - **Commit de referencia:** `4074e616e`. **Producción corre `4074e616e`**, lo mismo que `main` (comprobado con `curl -s https://api.nexara.com.mx/api/health/live`, versión `4074e616`, construida el 29-11 a las 22:16 UTC, 16:16 de México).
+- **Cómo se trabaja (método, comandos exactos, decisiones de Adam, qué sigue):** [`PILOTO-MANUAL-DE-TRABAJO.md`](PILOTO-MANUAL-DE-TRABAJO.md). Una sesión nueva empieza por ahí.
 - **Cómo mantener esta guía:** quien agregue un interruptor, una regla, una ruta o un cron de Piloto agrega su renglón aquí en el mismo commit.
 - **Índice:** 0 marcas · 1 qué es Piloto · 2 interruptores · 3 reglas en aprendizaje · 4 cómo se prende o se apaga · 5 rutas · 6 tareas programadas · 7 cada pieza · 8 tablas propias de Piloto · 9 lista roja · 10 decisiones de Adam y deudas · 11 trampas · 12 despliegue · 13 verificación.
 
