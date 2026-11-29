@@ -6,7 +6,7 @@
  * (solo 6 de las 39 reglas admiten arreglo automático seguro, y cada una con su visto bueno).
  *
  * Los números (R3, R5…) son los del catálogo aprobado el 28-11-2026 (`revision-1-verificacion.md`). Aquí están las
- * primeras ocho, las que se pudieron comprobar contra producción en solo lectura ese día; las demás entran igual:
+ * primeras once, las que se pudieron comprobar contra producción en solo lectura ese día; las demás entran igual:
  * una fila más, con su consulta probada antes.
  *
  * REGLAS PARA ESCRIBIR UNA CONSULTA
@@ -44,6 +44,21 @@ export const REGLAS_VIGILANTE: readonly ReglaVigilante[] = [
     id: 'R5', area: 'actividades', tipo: 'Activity', importante: true, arregloSeguro: false,
     debe: 'El folio de actividad (AN) no se repite dentro de una empresa.',
     sql: `SELECT min(id) AS id FROM "Activity" GROUP BY "companyId", "anNumber" HAVING count(*) > 1`,
+  },
+  {
+    id: 'R6', area: 'actividades', tipo: 'Activity', importante: false, arregloSeguro: true,
+    debe: 'El responsable de una actividad abierta es también su líder vigente en el equipo.',
+    sql: `SELECT a.id FROM "Activity" a WHERE a."deletedAt" IS NULL AND a.estatus IN ('Pendiente','Asignada','En Proceso','Rechazada','Por Validar') AND NOT EXISTS (SELECT 1 FROM activity_assignees s WHERE s."activityId" = a.id AND s."userId" = a."responsableId" AND s.rol = 'LEAD' AND s."retiradoAt" IS NULL)`,
+  },
+  {
+    id: 'R13', area: 'asistencia', tipo: null, importante: true, arregloSeguro: false,
+    debe: 'La salida de un día no es anterior a su entrada.',
+    sql: `SELECT s.id FROM "Attendance" e JOIN "Attendance" s ON s."companyId" = e."companyId" AND s."userId" = e."userId" AND s."workDate" = e."workDate" AND s.type = 'salida' WHERE e.type = 'entrada' AND s.timestamp < e.timestamp AND e.timestamp > now() - interval '60 days'`,
+  },
+  {
+    id: 'R34', area: 'ventas', tipo: 'ServiceClient', importante: false, arregloSeguro: false,
+    debe: 'Un cliente activo no está repetido en el padrón con el mismo nombre.',
+    sql: `SELECT min(id) AS id FROM service_clients WHERE "isActive" = true GROUP BY "companyId", lower(regexp_replace(trim(name), ' +', ' ', 'g')) HAVING count(*) > 1`,
   },
   {
     id: 'R7', area: 'actividades', tipo: 'Activity', importante: true, arregloSeguro: false,
