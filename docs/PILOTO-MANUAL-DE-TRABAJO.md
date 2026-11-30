@@ -2,7 +2,7 @@
 
 - **Para quién:** la siguiente sesión (Claude, Codex, Cursor o una persona) que tenga que **seguir este trabajo sin haber estado aquí**. Adam lo pidió el 29-11-2026: «que yo pueda dar otra sesión y decirle ve la documentación y sepa entender exactamente qué estás haciendo. Y replicarlo a la perfección».
 - **Qué es:** el método, los comandos exactos, las decisiones de Adam, el estado de hoy y lo que sigue. La otra guía, [`PILOTO.md`](PILOTO.md), dice **qué hace cada pieza** y cómo se opera; esta dice **cómo se trabaja**.
-- **Última actualización:** 29-11-2026, 20:30 (hora de México). Producción corre `3ed285366`.
+- **Última actualización:** 29-11-2026, 21:30 (hora de México). Producción corre `3ed285366`; en `main` hay además la API del Centro de control (se despliega al pasar su CI).
 - **Cómo mantenerlo:** al cerrar cada tanda se actualizan las secciones 7 (estado), 8 (qué sigue) y 9 (decisiones de Adam), en el mismo commit que el relevo. Si cambias el método, cambia la sección 3.
 
 ## 0. Si eres una sesión nueva, lee en este orden
@@ -69,6 +69,8 @@ Cada agente devuelve un informe con campos fijos: `resumen`, `archivos`, `prueba
 | `nexara-guia-piloto-…js` | Escribir un documento y verificarlo contra el código con dos verificadores |
 | `nexara-cuarta-tanda-tablas-y-centro-…js` | 3 piezas + muestra visual con director de diseño + actualización de la guía al final |
 | `nexara-quinta-tanda-…js` | 6 piezas (deshacer, folios, pruebas de iOS, idempotencia, nota web, endurecer) |
+
+**Si el modo de varios agentes no está disponible** (se apaga por sesión; el aviso dice «Ultracode is off»): la herramienta Workflow solo se puede usar si Adam lo pide con sus palabras («usa un workflow»). Mientras tanto se trabaja en solitario con el MISMO rigor, pieza por pieza: escribir, escribir las pruebas (incluida una que lea el código cuando se documenta algo que vive en otro archivo), correr la suite completa, documentar y desplegar. Así se hizo la API del Centro de control el 29-11 por la noche. Lo que toca nómina, dinero o aislamiento entre empresas NO se hace en solitario: se espera a poder ponerle un revisor independiente.
 
 Cuándo agregar **escépticos**: si la pieza toca minutos, nómina, dinero o aislamiento entre empresas. Su encargo: comparar el código anterior (`git show <commit>:<ruta>`) contra el nuevo con historias generadas (cientos o miles) contra un Postgres desechable, y medir en producción en solo lectura cuánto daño ya existe.
 
@@ -247,7 +249,7 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 
 1. **Comprobar las tablas** el 30-11 después de las 07:40 (sección 7). A las 20:25 del 29-11, domingo, seguían en 0 filas: no había habido tráfico.
 2. **Quitar `continue-on-error`** del trabajo «iOS · pruebas unitarias» cuando vuelva a salir en verde en el siguiente push.
-3. **Construir el Centro de control** según la muestra aprobada (`https://claude.ai/artifact/XHWfxGvKkUdosz5tA2FJPh`; fuente y capturas en `ola2-historial\centro-de-control\`): una ruta de API que junte hallazgos, reglas y sus conteos, escalación, salud e interruptores; la pantalla `/erp/control` (solo dirección y plataforma) con todos sus estados; y su versión en Android e iOS. Como es una pantalla nueva, enseñarle a Adam la pantalla real antes de darla por terminada.
+3. **Terminar el Centro de control** (la API ya está: `GET /api/control/resumen`, `PILOTO.md` 7.16) según la muestra aprobada (`https://claude.ai/artifact/XHWfxGvKkUdosz5tA2FJPh`; fuente y capturas en `ola2-historial\centro-de-control\`): falta la pantalla `/erp/control` (solo dirección y plataforma) con todos sus estados, copiando estructura, textos y el «reloj de jornada» de la muestra con piezas y tokens del ERP (sus acciones llaman a `PUT /api/settings`); y su versión en Android e iOS. Como es una pantalla nueva, enseñarle a Adam la pantalla real antes de darla por terminada.
 4. **Subir el historial a `activo`** tras 48 h de observar con la comparación en 0/0 (pide el sí de Adam: la copia de ida escribe en producción).
 5. **Lo demás de las olas**, en este orden: ola 3 (reparto sin IA; reglas que actúan: solo R3, R6, R11, R24, R35 y R36 pueden tener arreglo automático y cada una pide el sí de Adam), ola 4 (ciclo de vida de documentos: borrador, enviado, cancelado), ola 5 (búsquedas guardadas con aviso, plantillas de impresión, importar Excel con mapeo: cada pantalla con su muestra), ola 6 (la IA como acción de regla con tope).
 
