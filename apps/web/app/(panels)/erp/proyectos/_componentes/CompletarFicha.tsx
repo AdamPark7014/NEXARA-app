@@ -21,9 +21,20 @@ const valoresDe = (p: SeccionProps["proyecto"]) => ({ title: p.title, projectTyp
 export default function CompletarFicha({ proyecto: p, token, personas, ocupado, mutar, recargar, irA }: SeccionProps) {
   const c = p.resumen.completitud;
   const [f, setF] = useState(() => valoresDe(p));
-  // Solo cuando cambia alguno de los seis campos que se ven aquí (no con cada `updatedAt` nuevo).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setF(valoresDe(p)); }, [p.title, p.projectType, p.description, p.responsableId, p.startDate, p.endDate]);
+  // Los valores del proyecto con que se llenó el formulario la última vez.
+  const base = useRef(valoresDe(p));
+  // Solo cuando cambia alguno de los seis campos que se ven aquí (no con cada `updatedAt` nuevo), y SOLO si la persona
+  // no ha escrito nada: si el proyecto se refresca mientras llena la ficha, lo escrito no se pisa en silencio (antes sí;
+  // con la carga de la CI eso tumbaba la prueba de edición simultánea). «Ver lo nuevo» sí lo reemplaza, a propósito.
+  useEffect(() => {
+    const nuevo = valoresDe(p);
+    setF((actual) => {
+      const limpio = (Object.keys(actual) as Array<keyof typeof actual>).every((k) => actual[k] === base.current[k]);
+      base.current = nuevo;
+      return limpio ? nuevo : actual;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.title, p.projectType, p.description, p.responsableId, p.startDate, p.endDate]);
   // Otra persona guardó el proyecto mientras se llenaba la ficha: lo escrito se queda y se avisa (edición simultánea).
   const [conflicto, setConflicto] = useState<ConflictoEdicion | null>(null);
   const marco = useRef<HTMLDivElement>(null);
@@ -53,6 +64,7 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
   const verLoNuevo = async () => {
     const nuevo = await recargar?.();
     if (!nuevo) return;
+    base.current = valoresDe(nuevo);
     setF(valoresDe(nuevo));
     setConflicto(null);
   };
