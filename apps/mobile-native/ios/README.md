@@ -37,6 +37,23 @@ el runner de macOS eso ya pasa solo. A mano, si algún día hay una Mac delante:
 brew install xcodegen && xcodegen generate && open NexaraApp.xcodeproj
 ```
 
+## Pruebas unitarias (XCTest)
+
+Las pruebas de lógica viven en `NexaraAppTests/` (30 el 29-11-2026: el Historial, la cola sin conexión y la
+clave de envío). Se escribieron sin un Mac, así que **corren solo en CI**: el trabajo «iOS · pruebas
+unitarias» de `.github/workflows/ci.yml`. Por ahora **no bloquea** (`continue-on-error: true`) hasta que
+salgan en verde; el comentario del trabajo explica cómo hacerlo obligatorio.
+
+- El objetivo `NexaraAppTests` y el esquema `NexaraAppPruebas` están en `project-tests.yml`, que incluye
+  `project.yml` sin tocarlo: la compilación, las capturas de la tienda y TestFlight siguen generando el
+  mismo proyecto de siempre.
+- A mano, con una Mac: `xcodegen generate --spec project-tests.yml` y
+  `xcodebuild test -project NexaraApp.xcodeproj -scheme NexaraAppPruebas -only-testing:NexaraAppTests -destination 'platform=iOS Simulator,name=<un iPhone>'`.
+- Una prueba nueva es un archivo `.swift` dentro de `NexaraAppTests/` con `@testable import NexaraApp`.
+  Si prueba código con `@MainActor`, la clase de prueba también va con `@MainActor`.
+- `scripts/elegir-simulador.py` (crea el simulador del CI) y `scripts/resumen-pruebas.py` (cuenta y explica
+  el log) son ayudantes de ese trabajo.
+
 ## Distribución
 
 La app iOS **no se sirve desde el VPS**: se distribuye por TestFlight / App Store

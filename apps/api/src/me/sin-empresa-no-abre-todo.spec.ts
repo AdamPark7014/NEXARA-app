@@ -5,9 +5,10 @@ import { KpisEquipoService } from './kpis-equipo.service.js';
 
 /**
  * N2 (informe de tablas por empresa, 29-11-2026): el filtro «la empresa, si no es nula» abría TODO si la empresa
- * faltaba. Con sesión nunca llega nula, salvo que `TenantInterceptor` se trague un error que no sea 403 (un
- * `X-Company-Id` que no existe, por ejemplo). Ahora, sin empresa, esas consultas no encuentran nada; con empresa
- * piden exactamente lo mismo que antes.
+ * faltaba. Con sesión ya no llega nula: desde el 29-11 `TenantInterceptor` no se traga ningún error de quien tiene
+ * sesión y rechaza la petición (403 si no tiene acceso a esa empresa, 404 si la empresa no existe, 500 si la base
+ * falla). Estas consultas igual no dependen de eso: sin empresa no encuentran nada; con empresa piden exactamente lo
+ * mismo que antes.
  */
 
 type Llamada = { modelo: string; metodo: string; where: any };

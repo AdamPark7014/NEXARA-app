@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { REGLAS_VIGILANTE } from '../vigilante/reglas-vigilante';
 import { CLAVES_TIPO, TIPOS_REGISTRO, camposAnexosDe, rutaDeRegistro } from './tipos-registro';
 
 /** Los campos escalares de cada modelo, leídos del esquema de verdad. */
@@ -157,6 +158,27 @@ describe('catálogo de tipos de registro: a dónde se abre cada uno', () => {
     expect(rutaDeRegistro('Viatico', 0)).toBeNull();
   });
 
+  it('un tipo cuyo id no abre ninguna pantalla no da enlace, escrito como se escriba (el cliente de operación)', () => {
+    // `/erp/clientes/{id}` abre un cliente del PADRÓN; el id de `ServiceClient` es el de OPERACIÓN. Un enlace con ese id
+    // abriría otro cliente o daría 404, así que no hay enlace.
+    expect(TIPOS_REGISTRO.ServiceClient.ruta).toBeNull();
+    for (const forma of ['ServiceClient', 'service-client', 'cliente', 'clientes', 'client', 'CLIENT']) {
+      expect(`${forma}: ${rutaDeRegistro(forma, 5)}`).toBe(`${forma}: null`);
+    }
+    // Ninguna dirección del catálogo apunta a la ficha del padrón (ningún tipo del catálogo lleva el id del padrón).
+    const haciaElPadron = CLAVES_TIPO.filter((c) => TIPOS_REGISTRO[c].ruta?.startsWith('/erp/clientes'));
+    expect(haciaElPadron).toEqual([]);
+  });
+
+  it('el vigilante: lo roto de R34 (clientes repetidos, con el id del cliente de operación) no trae enlace', () => {
+    const r34 = REGLAS_VIGILANTE.find((r) => r.id === 'R34')!;
+    expect(r34.tipo).toBe('ServiceClient');
+    expect(r34.sql).toContain('FROM service_clients');
+    expect(rutaDeRegistro(r34.tipo, 31)).toBeNull();
+    // Las demás reglas con tipo siguen con su enlace de siempre: el cambio es solo de este tipo.
+    expect(rutaDeRegistro(REGLAS_VIGILANTE.find((r) => r.id === 'R6')!.tipo, 407)).toBe('/erp/actividades/407');
+  });
+
   conWeb('cada dirección del catálogo abre una pantalla que existe en la web (un viático y un gasto no tienen pantalla propia)', () => {
     const faltan: string[] = [];
     for (const clave of CLAVES_TIPO) {
@@ -167,6 +189,16 @@ describe('catálogo de tipos de registro: a dónde se abre cada uno', () => {
       if (!existsSync(pantalla)) faltan.push(`${clave}: ${ruta}`);
     }
     expect(faltan).toEqual([]);
+  });
+
+  conWeb('la ficha /erp/clientes/[id] sigue abriendo un cliente del padrón: mientras sea así, el cliente de operación no la usa', () => {
+    const ficha = readFileSync(join(PANTALLAS, 'erp', 'clientes', '[id]', 'page.tsx'), 'utf8');
+    // La pantalla pide `ventas/clientes/{id}` (SalesClient) y el historial lo pide con el id del cliente de operación
+    // (`serviceClientId`) que trae esa ficha. Si algún día la ficha se abre por el id de operación, este renglón y el
+    // `ruta` de `ServiceClient` se cambian juntos.
+    expect(ficha).toMatch(/getSalesClient\(token, id\)/);
+    expect(ficha).toMatch(/useHistorialPermitido\(token, "ServiceClient", idClienteDeOperacion\)/);
+    expect(TIPOS_REGISTRO.ServiceClient.ruta).toBeNull();
   });
 
   conWeb('la lista de viáticos y la de gastos leen el parámetro con que el catálogo los enlaza', () => {

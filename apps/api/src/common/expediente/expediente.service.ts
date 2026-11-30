@@ -36,6 +36,8 @@ import { decidirAcceso, type AccesoRegistro, type UsuarioDeSesion } from './acce
 import {
   CLAVE_ENVIO_EN_CAMPOS,
   diffSeguido,
+  idDeTablaDesdeVisible,
+  idVisibleDeTabla,
   leerFilaExpediente,
   leerFilaHistorial,
   origenDeUserAgent,
@@ -46,6 +48,8 @@ import {
   type OrigenExpediente,
 } from './expediente.js';
 import { CLAVE_HISTORIAL_TABLA, datosParaTabla, FallaDeTablaHistorial, type DatosHistorial, type OperacionDeTabla } from './historial-tabla.js';
+import { vinculoDeDeshacer, type AnotacionDeDeshacer } from './deshacer-contexto.js';
+import { conVinculosDeDeshacer } from './deshacer-vinculos.js';
 import { CLASES_CON_NOMBRE, marcaDeId, type ClaseConNombre, type Nombres } from './formato-valores.js';
 import { armarEntrada, armarEntradas, idsPorResolver, type EntradaContrato, type HistorialContrato } from './historial-contrato.js';
 import { NOTA_MAX, NOTA_MIN, NotaExpedienteDto } from './nota-expediente.dto.js';
@@ -77,6 +81,12 @@ export type RegistroDeCambio = {
   despues?: Record<string, unknown> | null;
   nota?: string | null;
   motor?: string | null;
+  /**
+   * El id VISIBLE (el que se ve en el Historial) de la entrada que este cambio deshace. Solo lo pone «Deshacer desde el
+   * historial» (`deshacer-contexto.ts`); quien llama a `registrar` nunca lo manda. Cada lado guarda el que le toca:
+   * `audit_logs` lo lleva en `changes.revierteId` y la tabla en su columna `revierteId` (sin el desplazamiento).
+   */
+  revierteId?: number | null;
 };
 
 /**
@@ -107,6 +117,13 @@ type Guardada = { lado: 'bitacora'; fila: FilaGuardada } | { lado: 'tabla'; fila
  * se sigue leyendo de `audit_logs` (en observar la tabla es solo el espejo para comparar).
  */
 const ladoDeLectura = (modo: ModoPiloto): 'bitacora' | 'tabla' => (modo === 'activo' ? 'tabla' : 'bitacora');
+
+/** El id con que la gente ve lo que acaba de guardarse (el de la bitácora, o el de la tabla desplazado); `null` si no hay. */
+function idVisibleDe(guardada: Guardada | null): number | null {
+  const id = (guardada?.fila as { id?: unknown } | undefined)?.id;
+  if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) return null;
+  return guardada?.lado === 'tabla' ? idVisibleDeTabla(id) : id;
+}
 
 /**
  * Lo guardado o encontrado → una entrada para mostrar. La fila de la tabla solo trae el id del autor: `comentar` lo
@@ -198,20 +215,35 @@ export class ExpedienteService {
 
   /** Devuelve cuántos campos quedaron registrados (0 si no cambió nada seguido, o si está apagado). */
   async registrar(cambio: RegistroDeCambio): Promise<number> {
+    // «Deshacer desde el historial» (ver `deshacer-contexto.ts`): si esta anotación es el cambio que está haciendo quien
+    // deshace una entrada del MISMO registro, lleva el vínculo (y el motivo, como nota) y se le avisa a quien deshace
+    // cuál fue la entrada nueva. Se lee antes del primer `await`, igual que el origen. Sin contexto (todo lo demás)
+    // este método se porta como siempre.
+    const vinculo = vinculoDeDeshacer(cambio);
+    const hecho = this.anotar(
+      vinculo ? { ...cambio, revierteId: vinculo.revierteId, nota: cambio.nota ?? vinculo.motivo } : cambio,
+    );
+    vinculo?.anotar(hecho);
+    return (await hecho).n;
+  }
+
+  /** Lo que hace `registrar`, diciendo además cuál fue la entrada nueva. Nunca lanza. */
+  private async anotar(cambio: RegistroDeCambio): Promise<AnotacionDeDeshacer> {
     try {
       // El origen se fija antes del primer `await`: el contexto de la petición sigue vivo y, si hay que repetir por
       // `audit_logs`, la segunda vuelta guarda el mismo.
       const origen: OrigenExpediente = cambio.origen ?? origenDeUserAgent(cambio.userAgent !== undefined ? cambio.userAgent : getTenantStore()?.userAgent);
       const fijo: RegistroDeCambio = { ...cambio, origen };
+      const resumen = (r: { n: number; guardada: Guardada | null }): AnotacionDeDeshacer => ({ n: r.n, entradaId: idVisibleDe(r.guardada) });
       try {
-        return (await this.guardar(fijo)).n;
+        return resumen(await this.guardar(fijo));
       } catch (e) {
         if (!(e instanceof FallaDeTablaHistorial)) throw e;
-        return (await this.guardar(fijo, { modoTabla: 'apagado' })).n;
+        return resumen(await this.guardar(fijo, { modoTabla: 'apagado' }));
       }
     } catch (e) {
       this.logger.warn(`no se pudo guardar el expediente: ${(e as Error)?.name ?? 'error'}`);
-      return 0;
+      return { n: 0, entradaId: null };
     }
   }
 
@@ -255,6 +287,11 @@ export class ExpedienteService {
       this.logger.log(`observar: ${tipo} ${cambio.registroId} ${clase} (${n} campo(s)); no se guardó`);
       return nada;
     }
+    // Solo «Deshacer desde el historial» manda `revierteId` (el id visible). La bitácora guarda el suyo y la tabla el
+    // suyo: un id de un lado no sirve en el otro, así que si no es de ese lado la llave simplemente no se escribe.
+    const revierteVisible = Number.isSafeInteger(cambio.revierteId) && (cambio.revierteId as number) > 0 ? (cambio.revierteId as number) : null;
+    const revierteDeTabla = revierteVisible === null ? null : idDeTablaDesdeVisible(revierteVisible);
+    const revierteDeBitacora = revierteVisible !== null && revierteDeTabla === null ? revierteVisible : null;
     const fila: FilaConClaveDeEnvio = {
       v: 1,
       clase,
@@ -263,6 +300,7 @@ export class ExpedienteService {
       ...(nota ? { nota } : {}),
       ...(cambio.motor ? { motor: String(cambio.motor).slice(0, 80) } : {}),
       ...(opciones.claveEnvio ? { claveEnvio: opciones.claveEnvio } : {}),
+      ...(revierteDeBitacora !== null ? { revierteId: revierteDeBitacora } : {}),
     };
     const db = opciones.db ?? this.prisma;
     const datosBitacora = {
@@ -319,7 +357,8 @@ export class ExpedienteService {
       }
       return nada;
     }
-    const creada = await this.enTabla('escribir', () => db.historialRegistro.create({ data: datosTabla }));
+    const datosConVinculo = revierteDeTabla !== null ? { ...datosTabla, revierteId: revierteDeTabla } : datosTabla;
+    const creada = await this.enTabla('escribir', () => db.historialRegistro.create({ data: datosConVinculo }));
     return { n: Math.max(n, 1), guardada: { lado: 'tabla', fila: (creada ?? {}) as FilaHistorial }, espejo: null };
   }
 
@@ -447,7 +486,11 @@ export class ExpedienteService {
       tipo,
       registroId,
       puedeComentar: acceso.puedeComentar,
-      entradas: armarEntradas(entradas, { tipo, nombres, verMontos: acceso.verMontos, ocultar: acceso.ocultarCampos, ahora }),
+      // Si alguna entrada deshace otra, las dos llevan su vínculo (`deshaceId`, `deshechaPorId`); sin ninguna, es lo de siempre.
+      entradas: conVinculosDeDeshacer(
+        armarEntradas(entradas, { tipo, nombres, verMontos: acceso.verMontos, ocultar: acceso.ocultarCampos, ahora }),
+        entradas,
+      ),
     };
   }
 

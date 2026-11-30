@@ -33,7 +33,10 @@
  *   - El id de cada entrada. En la bitácora es el de `audit_logs`; en la tabla es el de la fila más
  *     `DESPLAZAMIENTO_ID_TABLA` (ver `expediente.ts`). Una entrada copiada cambia de id al cambiar de lado: la web y las
  *     apps vuelven a pedir la lista al abrir la pestaña, así que no se nota. Los ids de un lado nunca chocan con los del otro.
- *   - Se pierde `revierteId` en la vuelta (la fila vieja no tiene dónde guardarlo; hoy nadie lo escribe).
+ *   - Se pierde `revierteId` en la vuelta (desde el 29-11-2026 lo escribe «deshacer desde el historial», `piloto.historial_deshacer`: en la bitácora vive en
+ *     `changes.revierteId` y en la tabla en la columna `revierteId`, con ids de cada lado). DEUDA: ni la ida ni la vuelta
+ *     traducen ese vínculo; antes de pasar `piloto.historial_tabla` a activo con deshechos ya hechos, hay que traducirlo
+ *     por la llave empresa + tipo + registro + hora + clase + autor, con su prueba contra Postgres.
  *   - La huella de una nota con `Idempotency-Key` viaja en las dos copias: vive en `changes.claveEnvio` en la bitácora y
  *     en `campos._claveEnvio` en la tabla, así que el reenvío de una nota (cola sin conexión) se reconoce también
  *     DESPUÉS del cambio de lado.

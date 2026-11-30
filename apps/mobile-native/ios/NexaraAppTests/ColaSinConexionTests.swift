@@ -3,9 +3,9 @@ import XCTest
 
 // MARK: - Pruebas de la cola sin conexión (qué se hace con cada respuesta al reenviar, y la clave de cada envío)
 //
-// ESTADO: escritas el 29-11-2026 y SIN CORRER. Igual que `HistorialReglasTests.swift`, vive fuera de
-// `NexaraApp/` a propósito: ningún objetivo de `project.yml` lo toma todavía, así que no puede romper la
-// compilación de hoy. Para activarlo, ver el encabezado de `HistorialReglasTests.swift`.
+// ESTADO (29-11-2026): escritas sin un Mac y todavía sin haber corrido nunca. Igual que
+// `HistorialReglasTests.swift`, las compila y corre el trabajo «iOS · pruebas unitarias» de CI (objetivo
+// `NexaraAppTests` de `project-tests.yml`); ver el encabezado de ese archivo.
 
 final class ColaSinConexionTests: XCTestCase {
 

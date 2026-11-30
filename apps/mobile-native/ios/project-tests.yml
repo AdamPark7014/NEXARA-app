@@ -1,0 +1,73 @@
+name: NexaraApp
+
+# Pruebas unitarias de iOS (XCTest): objetivo `NexaraAppTests` y esquema `NexaraAppPruebas`.
+#
+# POR QUÉ ESTÁ AQUÍ Y NO DENTRO DE `project.yml` (29-11-2026):
+#
+#   `project.yml` lo generan tres flujos con secretos o con consecuencias (`ci.yml` trabajo `ios`,
+#   `ios-screenshots.yml` e `ios-testflight.yml`) y nadie puede ejecutar XcodeGen desde Windows para
+#   comprobarlo. Este archivo INCLUYE `project.yml` sin tocarlo y solo agrega lo de las pruebas, así que:
+#
+#     - los tres flujos de siempre siguen leyendo `project.yml` y generan EXACTAMENTE el mismo proyecto
+#       que ayer (mismos objetivos, mismo esquema `NexaraApp`, misma firma);
+#     - solo el trabajo `ios-pruebas` de `.github/workflows/ci.yml` genera con este archivo
+#       (`xcodegen generate --spec project-tests.yml`), y ese trabajo no bloquea el CI mientras
+#       las pruebas nunca compiladas no salgan en verde.
+#
+#   Si este archivo está mal, solo se ve rojo ese trabajo. Si estuviera en `project.yml`, se caería
+#   también la compilación, las capturas de la tienda y TestFlight.
+#
+# CUANDO SALGA EN VERDE (ver el comentario del trabajo en ci.yml): se puede mover el bloque
+# `NexaraAppTests` a `targets:` de `project.yml` y el esquema `NexaraAppPruebas` a `schemes:`, borrar
+# este archivo y cambiar `--spec project-tests.yml` por `--spec project.yml` en ci.yml. El esquema
+# `NexaraApp` se deja como está a propósito: ahí NO va `NexaraAppTests`, porque las capturas de la
+# tienda corren `xcodebuild test -scheme NexaraApp` y un objetivo más en ese esquema se compilaría
+# (y podría romper las capturas) en cada ejecución.
+
+include:
+  - project.yml
+
+targets:
+  # Pruebas de lógica (sin pantalla). XCTest corre DENTRO de la app como anfitriona
+  # (`TEST_HOST`/`BUNDLE_LOADER`), que es lo que permite `@testable import NexaraApp`: el código vive en
+  # la app, no en un framework. Mismas decisiones que `NexaraAppUITests` en `project.yml`:
+  # solo iPhone, sin firma (solo corren en simulador), sin equipo de desarrollo.
+  NexaraAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: NexaraAppTests
+        excludes:
+          - "**/.gitkeep"
+    dependencies:
+      - target: NexaraApp
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: mx.nexara.mobile.NexaraAppTests
+        TARGETED_DEVICE_FAMILY: "1"
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGNING_ALLOWED: NO
+        # XcodeGen los pone solo al depender de una app, pero no se confía en eso: se declaran con el
+        # mismo valor que pondría Xcode (la app se llama NexaraApp y su ejecutable también).
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/NexaraApp.app/NexaraApp"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  # Esquema aparte para que `xcodebuild test -scheme NexaraAppPruebas -only-testing:NexaraAppTests`
+  # solo toque este objetivo. La app arranca en MODO DEMO (`-NEXARA_DEMO 1`, el mismo que usan las
+  # capturas): sin llavero, sin socket, sin permiso de avisos y sin una sola petición a la red.
+  NexaraAppPruebas:
+    build:
+      targets:
+        NexaraApp: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      commandLineArguments:
+        "-NEXARA_DEMO 1": true
+      environmentVariables:
+        NEXARA_DEMO: "1"
+      targets:
+        - NexaraAppTests

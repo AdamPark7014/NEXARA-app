@@ -9,6 +9,10 @@ import {
   type SerieKey,
 } from './folio-series.js';
 
+/** Hasta 9 dígitos al final del folio (caben en el INTEGER del contador). Como parámetro SQL, no dentro de la plantilla. */
+const NUMERO_AL_FINAL = '(\\d{1,9})$';
+const TERMINA_EN_NUMERO = '\\d{1,9}$';
+
 /**
  * Folios consecutivos por empresa y serie.
  *
@@ -87,12 +91,15 @@ export class FolioService {
     const tabla = Prisma.raw(`"${assertIdentificadorSeguro(def.tabla)}"`);
     const columna = Prisma.raw(`"${assertIdentificadorSeguro(def.columna)}"`);
 
+    // Los regex van como PARÁMETRO: dentro de una plantilla etiquetada `\d` se cuece a `d` (JavaScript descarta la
+    // barra), el filtro `~ 'd+$'` no encontraba nada y el contador se sembraba en cero aunque ya hubiera folios
+    // emitidos (el siguiente alta repetía `…-000001`). Probado contra Postgres real en `folios.base.spec.ts`.
     const filas = await this.prisma.$queryRaw<Array<{ max: number | null }>>`
-      SELECT COALESCE(MAX(CAST(substring(${columna} FROM '(\d+)$') AS INTEGER)), 0) AS max
+      SELECT COALESCE(MAX(CAST(substring(${columna} FROM ${NUMERO_AL_FINAL}::text) AS INTEGER)), 0) AS max
         FROM ${tabla}
        WHERE "companyId" = ${companyId}
          AND ${columna} LIKE ${prefijo + '%'}
-         AND ${columna} ~ '\d+$'
+         AND ${columna} ~ ${TERMINA_EN_NUMERO}::text
     `;
     return Number(filas[0]?.max ?? 0);
   }

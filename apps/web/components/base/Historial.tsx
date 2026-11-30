@@ -14,10 +14,12 @@ import {
   categoriaDeEntrada,
   filtrarEntradas,
   horaDeMexico,
+  intentoDeNota,
   obtenerHistorial,
   type EntradaHistorial,
   type FiltroHistorial,
   type Historial as HistorialDatos,
+  type IntentoDeNota,
   type TipoExpediente,
 } from "@/lib/expediente-api";
 import { contar } from "@/lib/plural";
@@ -200,6 +202,9 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
   const enviandoRef = useRef(false);
   const claveRef = useRef(clave);
   const campoRef = useRef<HTMLInputElement>(null);
+  // La nota que se está intentando guardar y su `Idempotency-Key`: se conserva entre un intento fallido y el
+  // siguiente para que la API no guarde dos veces lo mismo; se suelta al guardarse o al borrar el texto.
+  const intentoRef = useRef<IntentoDeNota | null>(null);
   claveRef.current = clave;
 
   useEffect(() => {
@@ -253,12 +258,17 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
       return;
     }
     const claveAlEnviar = clave;
+    // Mismo texto para el mismo registro = misma clave (reintento, reenvío tras un corte); otro texto = clave nueva.
+    const intento = intentoDeNota(intentoRef.current, claveAlEnviar, nota);
+    intentoRef.current = intento;
     enviandoRef.current = true;
     setEnviando(true);
     setErrorNota(null);
     setNotaAgregada(false);
     try {
-      const creada = await agregarNota(token, tipo, registroId, nota);
+      const creada = await agregarNota(token, tipo, registroId, nota, intento.clave);
+      // La API la guardó (con la entrada o sin ella): la nota que siga, aunque diga lo mismo, es otra y lleva clave nueva.
+      if (intentoRef.current === intento) intentoRef.current = null;
       if (claveRef.current !== claveAlEnviar) return;
       setTexto("");
       setNotaAgregada(true);
@@ -422,6 +432,8 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
               ref={campoRef}
               value={texto}
               onChange={(ev) => {
+                // Borrar todo es empezar otra nota: lo que se escriba después, aunque sea igual, lleva clave nueva.
+                if (!ev.target.value.trim()) intentoRef.current = null;
                 setTexto(ev.target.value);
                 if (errorNota) setErrorNota(null);
                 if (notaAgregada) setNotaAgregada(false);

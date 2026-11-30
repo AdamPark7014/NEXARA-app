@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { esClaveDeNota } from "@/lib/expediente-api";
 import { Historial } from "./Historial";
 
 vi.mock("@/components/UserContext", () => ({
@@ -109,21 +110,35 @@ function json(cuerpo: unknown, estado = 200): Response {
   });
 }
 
-type Llamada = { url: string; metodo: string; cuerpo: unknown };
+type Llamada = { url: string; metodo: string; cuerpo: unknown; /** La cabecera `Idempotency-Key` que salió, si salió. */ clave?: string | null };
 
-/** Un servidor de mentira: responde según el método y deja anotado todo lo que le pidieron. */
-function instalarApi(respuestas: { get?: () => Response | Promise<Response>; post?: () => Response | Promise<Response> }) {
+/**
+ * Un servidor de mentira: responde según el método y deja anotado todo lo que le pidieron.
+ * `post` recibe el número de la nota que llega (1, 2, 3…) para poder fallar la primera y aceptar la segunda.
+ */
+function instalarApi(respuestas: { get?: () => Response | Promise<Response>; post?: (n: number) => Response | Promise<Response> }) {
   const llamadas: Llamada[] = [];
+  let notas = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
       const metodo = init.method ?? "GET";
-      llamadas.push({ url: String(url), metodo, cuerpo: init.body ? JSON.parse(String(init.body)) : undefined });
-      return metodo === "POST" ? (respuestas.post ?? (() => json(NOTA_CREADA, 201)))() : (respuestas.get ?? (() => json(historial())))();
+      llamadas.push({
+        url: String(url),
+        metodo,
+        cuerpo: init.body ? JSON.parse(String(init.body)) : undefined,
+        clave: new Headers(init.headers).get("Idempotency-Key"),
+      });
+      return metodo === "POST" ? (respuestas.post ?? (() => json(NOTA_CREADA, 201)))(++notas) : (respuestas.get ?? (() => json(historial())))();
     }),
   );
   return llamadas;
 }
+
+/** Lo que mandó cada POST de nota, en orden. */
+const notasEnviadas = (llamadas: Llamada[]) => llamadas.filter((l) => l.metodo === "POST");
+
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -419,6 +434,217 @@ describe("Historial · agregar una nota", () => {
     expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
     expect(llamadas.filter((l) => l.metodo === "POST")).toHaveLength(1);
     expect(llamadas.filter((l) => l.metodo === "GET")).toHaveLength(2);
+  });
+});
+
+describe("Historial · una clave por intento de nota (Idempotency-Key)", () => {
+  const campoNota = () => screen.getByRole("textbox", { name: /Nota para el historial/ });
+  const botonAgregar = () => screen.getByRole("button", { name: "Agregar" });
+  const MENSAJE_SERVIDOR = "El servidor tuvo un problema. Vuelve a intentarlo en un momento.";
+
+  it("cada nota sale con su Idempotency-Key (un UUID) y las lecturas no llevan ninguna", async () => {
+    const llamadas = instalarApi({});
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
+
+    const [nota, ...otras] = notasEnviadas(llamadas);
+    expect(otras).toHaveLength(0);
+    expect(nota!.clave).toMatch(UUID_V4);
+    expect(nota!.cuerpo).toEqual({ nota: "Llegan el lunes." });
+    expect(llamadas.filter((l) => l.metodo === "GET").map((l) => l.clave)).toEqual([null]);
+  });
+
+  it("tras un corte de red, volver a pulsar «Agregar» con el mismo texto manda la MISMA clave", async () => {
+    const llamadas = instalarApi({ post: (n) => (n === 1 ? Promise.reject(new TypeError("Failed to fetch")) : json(NOTA_CREADA, 201)) });
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.");
+    await user.click(botonAgregar());
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo conectar con el servidor. Revisa tu internet y vuelve a intentarlo.");
+    expect(campoNota()).toHaveValue("Llegan el lunes.");
+
+    await user.click(botonAgregar());
+    expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
+    const claves = notasEnviadas(llamadas).map((l) => l.clave);
+    expect(claves).toHaveLength(2);
+    expect(claves[0]).toMatch(UUID_V4);
+    expect(claves[1]).toBe(claves[0]);
+  });
+
+  it("un error del servidor también se reintenta con la misma clave, tantas veces como haga falta", async () => {
+    const llamadas = instalarApi({ post: (n) => (n < 3 ? json({ message: "Bad gateway" }, 502) : json(NOTA_CREADA, 201)) });
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.");
+    await user.click(botonAgregar());
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SERVIDOR);
+    await user.click(botonAgregar());
+    await waitFor(() => expect(notasEnviadas(llamadas)).toHaveLength(2));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SERVIDOR);
+    await user.click(botonAgregar());
+    expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
+
+    const claves = notasEnviadas(llamadas).map((l) => l.clave);
+    expect(claves).toHaveLength(3);
+    expect(new Set(claves).size).toBe(1);
+  });
+
+  it("si la persona cambia el texto, la clave es nueva; si solo mueve espacios de los lados, es la misma", async () => {
+    const llamadas = instalarApi({ post: (n) => (n < 3 ? json({ message: "Bad gateway" }, 502) : json(NOTA_CREADA, 201)) });
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.");
+    await user.click(botonAgregar());
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SERVIDOR);
+
+    // Solo espacios al final: el mismo texto.
+    await user.type(campoNota(), "   ");
+    await user.click(botonAgregar());
+    await waitFor(() => expect(notasEnviadas(llamadas)).toHaveLength(2));
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SERVIDOR);
+
+    // Otro texto: otra nota.
+    await user.type(campoNota(), " Y el martes.");
+    await user.click(botonAgregar());
+    expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
+
+    const enviadas = notasEnviadas(llamadas);
+    expect(enviadas.map((l) => l.cuerpo)).toEqual([{ nota: "Llegan el lunes." }, { nota: "Llegan el lunes." }, { nota: "Llegan el lunes.    Y el martes." }]);
+    const [primera, segunda, tercera] = enviadas.map((l) => l.clave);
+    expect(segunda).toBe(primera);
+    expect(tercera).toMatch(UUID_V4);
+    expect(tercera).not.toBe(primera);
+  });
+
+  it("borrar todo y volver a escribir lo mismo es empezar otra nota: clave nueva", async () => {
+    const llamadas = instalarApi({ post: (n) => (n === 1 ? json({ message: "Bad gateway" }, 502) : json(NOTA_CREADA, 201)) });
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.");
+    await user.click(botonAgregar());
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SERVIDOR);
+
+    await user.clear(campoNota());
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
+
+    const [primera, segunda] = notasEnviadas(llamadas).map((l) => l.clave);
+    expect(primera).toMatch(UUID_V4);
+    expect(segunda).toMatch(UUID_V4);
+    expect(segunda).not.toBe(primera);
+  });
+
+  it("una vez guardada, la nota que sigue lleva clave nueva aunque diga exactamente lo mismo", async () => {
+    const llamadas = instalarApi({});
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    expect(await screen.findByText("Nota agregada. La ves arriba, en el día de hoy.")).toBeInTheDocument();
+
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    await waitFor(() => expect(notasEnviadas(llamadas)).toHaveLength(2));
+    const [primera, segunda] = notasEnviadas(llamadas).map((l) => l.clave);
+    expect(primera).toMatch(UUID_V4);
+    expect(segunda).toMatch(UUID_V4);
+    expect(segunda).not.toBe(primera);
+  });
+
+  it("si la API la guardó pero no devolvió la entrada, la nota que sigue también lleva clave nueva", async () => {
+    const llamadas = instalarApi({ post: (n) => (n === 1 ? json("", 201) : json(NOTA_CREADA, 201)) });
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    // Se guardó: la lista se pidió otra vez y no se reenvió nada.
+    await waitFor(() => expect(llamadas.filter((l) => l.metodo === "GET")).toHaveLength(2));
+    expect(notasEnviadas(llamadas)).toHaveLength(1);
+    await waitFor(() => expect(campoNota()).toHaveValue(""));
+
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    await waitFor(() => expect(notasEnviadas(llamadas)).toHaveLength(2));
+    const [primera, segunda] = notasEnviadas(llamadas).map((l) => l.clave);
+    expect(segunda).not.toBe(primera);
+  });
+
+  it("un doble toque con la nota ya en camino no manda otra, y lo que salió lleva una sola clave", async () => {
+    let soltar: (r: Response) => void = () => undefined;
+    const llamadas = instalarApi({ post: () => new Promise<Response>((r) => (soltar = r)) });
+    const user = userEvent.setup();
+    await pintar();
+    await user.type(campoNota(), "Llegan el lunes.{Enter}{Enter}");
+    await user.click(botonAgregar());
+    expect(notasEnviadas(llamadas)).toHaveLength(1);
+    expect(notasEnviadas(llamadas)[0]!.clave).toMatch(UUID_V4);
+    soltar(json(NOTA_CREADA, 201));
+    expect(await screen.findByText("Llegan el lunes.")).toBeInTheDocument();
+    expect(notasEnviadas(llamadas)).toHaveLength(1);
+  });
+
+  it("otro registro no hereda la clave de la nota que falló en el anterior", async () => {
+    const llamadas = instalarApi({ post: (n) => (n === 1 ? json({ message: "Bad gateway" }, 502) : json(NOTA_CREADA, 201)) });
+    const user = userEvent.setup();
+    const { rerender } = render(<Historial tipo="Activity" registroId={5} />);
+    await screen.findByRole("heading", { level: 3, name: /sábado 28 de noviembre/ });
+    await user.type(campoNota(), "Hola");
+    await user.click(botonAgregar());
+    expect(await screen.findByRole("alert")).toHaveTextContent(MENSAJE_SERVIDOR);
+
+    rerender(<Historial tipo="Activity" registroId={6} />);
+    await screen.findByRole("textbox", { name: /Nota para el historial/ });
+    await user.type(campoNota(), "Hola{Enter}");
+    await waitFor(() => expect(notasEnviadas(llamadas)).toHaveLength(2));
+
+    const [primera, segunda] = notasEnviadas(llamadas);
+    expect(primera!.url).toContain("/api/expediente/Activity/5/notas");
+    expect(segunda!.url).toContain("/api/expediente/Activity/6/notas");
+    expect(segunda!.clave).toMatch(UUID_V4);
+    expect(segunda!.clave).not.toBe(primera!.clave);
+  });
+
+  it("sin crypto.randomUUID (la web abierta por http) la nota se guarda igual y con una clave válida", async () => {
+    const llamadas = instalarApi({});
+    const user = userEvent.setup();
+    await pintar();
+    const real = globalThis.crypto;
+    vi.stubGlobal("crypto", { getRandomValues: (a: Uint8Array) => real.getRandomValues(a) });
+
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    expect(await screen.findByText("Nota agregada. La ves arriba, en el día de hoy.")).toBeInTheDocument();
+    expect(screen.getByText("Llegan el lunes.")).toBeInTheDocument();
+    const [nota] = notasEnviadas(llamadas);
+    expect(nota!.clave).toMatch(UUID_V4);
+    expect(nota!.cuerpo).toEqual({ nota: "Llegan el lunes." });
+  });
+
+  it("sin nada de crypto tampoco falla: sigue mandando una clave válida y distinta en cada nota", async () => {
+    const llamadas = instalarApi({});
+    const user = userEvent.setup();
+    await pintar();
+    vi.stubGlobal("crypto", undefined);
+
+    await user.type(campoNota(), "Primera{Enter}");
+    expect(await screen.findByText("Nota agregada. La ves arriba, en el día de hoy.")).toBeInTheDocument();
+    await user.type(campoNota(), "Segunda{Enter}");
+    await waitFor(() => expect(notasEnviadas(llamadas)).toHaveLength(2));
+
+    const [primera, segunda] = notasEnviadas(llamadas).map((l) => l.clave);
+    expect(esClaveDeNota(primera)).toBe(true);
+    expect(esClaveDeNota(segunda)).toBe(true);
+    expect(segunda).not.toBe(primera);
+  });
+
+  it("mandar la clave no cambia nada de lo que se ve: mismas piezas, mismos textos y el mismo aviso", async () => {
+    instalarApi({});
+    const user = userEvent.setup();
+    await pintar();
+    expect(screen.getByRole("button", { name: "Agregar" })).toBeEnabled();
+    expect(campoNota()).toHaveAttribute("placeholder", "Escribe una nota");
+    expect(campoNota()).toHaveAttribute("maxlength", "500");
+    await user.type(campoNota(), "Llegan el lunes.{Enter}");
+    expect(await screen.findByText("Nota agregada. La ves arriba, en el día de hoy.")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    expect(screen.queryByText(/clave|idempotency|uuid/i)).not.toBeInTheDocument();
   });
 });
 

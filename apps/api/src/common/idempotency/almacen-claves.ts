@@ -52,7 +52,10 @@ export interface AlmacenClaves {
   completar(id: number, companyId: number, statusCode: number, respuestaJson: string, vidaSeg: number): Promise<boolean>;
   /** Suelta una clave que este proceso reclamó y no terminó (error, respuesta que no se guarda). */
   liberar(id: number, companyId: number): Promise<void>;
-  /** Suma 1 a un contador dentro de la respuesta guardada de una clave terminada (solo en `observar`). */
+  /**
+   * Suma 1 a un contador dentro de la respuesta guardada de una clave terminada: `repeticiones` (solo en `observar`) y
+   * `cuerposDistintos` (en `observar` y en `activo`).
+   */
   contar(id: number, companyId: number, campo: CampoContador): Promise<void>;
   /** Borra las claves vencidas, en lotes. Devuelve cuántas. */
   purgar(): Promise<number>;

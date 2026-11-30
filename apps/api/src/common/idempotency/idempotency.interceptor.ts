@@ -16,6 +16,7 @@ import { ALMACEN_CLAVES, AlmacenPrisma, type AlmacenClaves } from './almacen-cla
 import { huellaDeClave, validarClaveIdempotencia } from './clave-idempotencia.js';
 import {
   CLAVE_PILOTO_IDEMPOTENCIA,
+  CODIGO_EN_CURSO,
   ESPERA_EN_CURSO_MS,
   LIMPIEZA_CADA_MS,
   METODOS_QUE_CAMBIAN,
@@ -23,6 +24,7 @@ import {
   VIDA_EN_CURSO_SEG,
   VIDA_TERMINADA_SEG,
   cuerpoDemasiadoGrande,
+  esEstadoDeExito,
   esMultipart,
   huellaDePeticion,
   leerRespuestaGuardada,
@@ -35,11 +37,11 @@ import {
 /** De quién es la clave: una persona (o una llave de API) dentro de una empresa. */
 type Dueno = { companyId: number; userId: number | null; principal: string };
 
+/** No hay un «rechazar»: una clave con otro cuerpo se cuenta y pasa (`pasar`), ver `decidir`. */
 type Decision =
   | { tipo: 'pasar' }
   | { tipo: 'ejecutar'; id: number; companyId: number }
   | { tipo: 'repetir'; status: number; respuesta: RespuestaGuardada }
-  | { tipo: 'cuerpo-distinto' }
   | { tipo: 'en-curso' };
 
 /**
@@ -49,9 +51,36 @@ type Decision =
  * INTERRUPTOR `piloto.idempotencia` (sin fila = `observar`):
  *   - `apagado` : no toca nada.
  *   - `observar`: guarda la clave y su respuesta y CUENTA cuántas peticiones habría contestado desde lo guardado
- *                 (`responseBody.repeticiones` en la fila, el log y `contadores`), pero deja correr la petición como
- *                 hoy: nunca contesta, nunca rechaza.
- *   - `activo`  : contesta lo guardado (mismo código y mismo cuerpo, con la cabecera `Idempotent-Replayed: true`).
+ *                 (`responseBody.repeticiones` en la fila, el log y `contadores`) y cuántas llegaron con la misma clave
+ *                 y otro cuerpo (`responseBody.cuerposDistintos`), pero deja correr la petición como hoy: nunca
+ *                 contesta, nunca rechaza.
+ *   - `activo`  : contesta lo guardado (mismo código y mismo cuerpo, con la cabecera `Idempotent-Replayed: true`) SOLO
+ *                 cuando la clave y el cuerpo son los mismos. Con la misma clave y OTRO cuerpo no contesta lo guardado ni
+ *                 rechaza: la petición corre como una normal y se cuenta en `cuerposDistintos` (igual que en `observar`).
+ *
+ * UNA RESPUESTA DE ESTE INTERCEPTOR NUNCA DEBE HACER QUE UNA APP TIRE UNA MUTACIÓN QUE EL SERVIDOR NO PROCESÓ
+ * ---------------------------------------------------------------------------------------------------------
+ * Android e iOS sacan de su cola y descartan para siempre lo que reciba 400, 403, 404, 409, 410 o 422 (iOS, además, 401
+ * ya renovada la sesión). Por eso, en `activo`, lo único que este interceptor contesta por su cuenta es:
+ *   - una respuesta 2xx que el servidor SÍ había dado a esa misma petición (`repetir`), o
+ *   - un 425 con `Retry-After` si la primera con esa clave sigue en curso (`en-curso`): las apps lo reintentan.
+ * Antes, en `activo`, la misma clave con otro cuerpo contestaba 409. Quitarlo es una defensa PREVENTIVA, no un riesgo de
+ * hoy: con las apps de ahora una checada NO vuelve con la misma clave y otro cuerpo. Android inventa la clave al encolar
+ * (`OfflineHttpInterceptor.enqueue`, `claveDeIdempotencia`) en el mismo momento en que `OfflineQueueBody.markOffline` le
+ * agrega `"offline": true` al cuerpo, y la cola reenvía siempre ese mismo cuerpo guardado con esa misma clave; el primer
+ * envío sale SIN clave (solo las notas del Historial la mandan desde el primer envío, y esas rutas no pasan por aquí). Se
+ * vuelve real cuando las apps manden la clave desde el primer envío (el hueco de abajo): entonces la checada en línea
+ * (sin `offline`) y su reenvío encolado (con `"offline": true`) compartirían clave con cuerpos distintos, y un 409 habría
+ * tirado una checada que el servidor no procesó. `respuestas-seguras-para-apps.spec.ts` lee las listas de las dos apps
+ * y falla si dejan de coincidir con esto, y también si cambia el origen de la clave (para que alguien revise la guía).
+ *
+ * Esta capa NO frena un envío repetido con otro cuerpo: lo corre como una petición normal. Quien lo frenará es la regla
+ * de cada ruta (`idempotencia_checada`, `idempotencia_comida`, `idempotencia_evidencia`) CUANDO SE ACTIVE; hoy las tres
+ * están en aprendizaje (solo cuentan, no frenan nada).
+ *
+ * Hueco que este interceptor NO cierra (las apps): solo mandan `Idempotency-Key` al REENVIAR desde la cola (Android la
+ * inventa al encolar; iOS no manda ninguna salvo en las notas), así que un primer envío que sí llegó pero cuya respuesta
+ * se perdió no se reconoce: el reenvío llega con una clave que el servidor nunca vio y corre como una petición nueva.
  *
  * POR QUÉ NO HACÍA NADA ANTES (léelo antes de moverlo)
  * ----------------------------------------------------
@@ -67,8 +96,9 @@ type Decision =
  *     `companyId, key, method, path`), así que una clave de una persona jamás encuentra la fila de otra persona ni
  *     de otra empresa, ni siquiera con la misma clave y la misma ruta. Además se vuelve a comprobar el dueño al leer.
  *   - Reclamar la clave es atómico (`INSERT … ON CONFLICT DO NOTHING`): de dos peticiones simultáneas con la misma
- *     clave solo una ejecuta. La otra, en `activo`, espera hasta 4 s a que termine la primera y contesta lo mismo; si
- *     sigue sin terminar, 425 con `Retry-After` (las apps reintentan un 425; un 409 lo descartan como definitivo).
+ *     clave solo una ejecuta. La otra, en `activo`, espera hasta 4 s a que termine la primera y contesta lo mismo (o,
+ *     si llegó con otro cuerpo, corre como una normal); si sigue sin terminar, 425 con `Retry-After` (las apps
+ *     reintentan un 425; un 409 lo descartan como definitivo).
  *   - Solo se guarda una respuesta 2xx. Un error (excepción o 4xx/5xx) suelta la clave para que el reintento corra.
  *   - Una petición «en curso» vive 120 s: si el proceso muere a medias, otra petición puede tomarla.
  *   - Una respuesta terminada vive 24 h; las vencidas se borran solas (a lo más cada 10 min por proceso).
@@ -167,11 +197,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
         const { of } = require('rxjs');
         return of(decision.respuesta.vacio ? undefined : decision.respuesta.cuerpo);
       }
-      case 'cuerpo-distinto':
-        throw new HttpException('Esa clave ya se usó con otros datos. Usa una clave nueva para este envío.', 409);
       case 'en-curso':
         res?.setHeader?.('Retry-After', '2');
-        throw new HttpException('Esta petición ya se está procesando. Espera unos segundos y vuelve a intentar.', 425);
+        throw new HttpException('Esta petición ya se está procesando. Espera unos segundos y vuelve a intentar.', CODIGO_EN_CURSO);
       case 'ejecutar':
         return this.ejecutar(next, res, decision.companyId, decision.id);
     }
@@ -262,13 +290,25 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
       if (fila.terminada) {
         if (fila.requestHash && fila.requestHash !== p.huella) {
+          // La misma clave con OTROS datos nunca se rechaza, ni en `observar` ni en `activo` (en `apagado` este código ni
+          // corre): se cuenta y la petición corre como una normal, sin contestar lo guardado y sin 409. Una app que
+          // recibe un 409 descarta la mutación de su cola para siempre, y aquí el servidor no la habría procesado.
+          // Es una defensa PREVENTIVA: con las apps de hoy no pasa con la checada (la clave nace al encolar, junto con
+          // `"offline": true`: `OfflineHttpInterceptor.enqueue` y `OfflineQueueBody.markOffline`; el primer envío sale
+          // sin clave). Pasaría cuando las apps manden la clave desde el primer envío: la checada en línea y su
+          // reenvío encolado (con `offline: true`) compartirían clave con cuerpos distintos.
+          // Esto NO frena un envío repetido: lo corre como uno normal. Lo frenará la regla de cada ruta (p. ej.
+          // `idempotencia_checada`) cuando se active; hoy está en aprendizaje (solo cuenta, no frena nada).
+          // La respuesta, el código y la huella guardados no cambian (solo sube el contador `cuerposDistintos` de esa
+          // fila): sigue valiendo para un reenvío idéntico al primero.
           this.contadores.cuerposDistintos += 1;
-          if (p.modo !== 'activo') {
-            await this.contar(fila.id, dueno.companyId, 'cuerposDistintos');
-            this.logger.log(`observar: ${p.metodo} ${p.ruta}: la misma clave llegó con otros datos; no se rechazó`);
-            return { tipo: 'pasar' };
-          }
-          return { tipo: 'cuerpo-distinto' };
+          await this.contar(fila.id, dueno.companyId, 'cuerposDistintos');
+          this.logger.log(
+            p.modo === 'activo'
+              ? `activo: ${p.metodo} ${p.ruta}: la misma clave llegó con otros datos; se procesó como una petición normal, sin repetir lo guardado`
+              : `observar: ${p.metodo} ${p.ruta}: la misma clave llegó con otros datos; no se rechazó`,
+          );
+          return { tipo: 'pasar' };
         }
         this.contadores.repeticiones += 1;
         if (p.modo !== 'activo') {
@@ -279,6 +319,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
         const respuesta = leerRespuestaGuardada(fila.responseBody);
         // Una forma que no se conoce no se repite a ciegas: la petición corre como siempre.
         if (!respuesta) return { tipo: 'pasar' };
+        // Solo se repite un éxito. Una fila con un código de error (no la escribe este código) no se contesta: una app
+        // que recibiera un 4xx descartaría la mutación sin que el servidor la hubiera procesado.
+        if (!esEstadoDeExito(fila.statusCode)) return { tipo: 'pasar' };
         return { tipo: 'repetir', status: fila.statusCode, respuesta };
       }
 

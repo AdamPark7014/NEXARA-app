@@ -485,6 +485,9 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   // de ese registro), no la matriz. Sin estas dos líneas solo dirección podía abrirlo.
   { path: '/api/expediente/*/*', methods: ['GET'], scope: 'read' },
   { path: '/api/expediente/*/*/notas', methods: ['POST'], scope: 'write' },
+  // Deshacer un cambio desde el Historial (`piloto.historial_deshacer`): el servicio decide por registro (ve el registro,
+  // hoy podría editarlo y la regla del «Deshacer»), no la matriz. Sin apagado, la ruta responde 404.
+  { path: '/api/expediente/*/*/entradas/*/deshacer', methods: ['POST'], scope: 'write' },
   { path: '/api/users/me', methods: ['GET', 'PATCH'], scope: 'write' },
   { path: '/api/users/profile/**', scope: 'write' },
   // Alta delegada: la ve todo el personal interno, pero el API solo deja pasar a quien tiene

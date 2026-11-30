@@ -22,6 +22,8 @@ import { CtCatalogSyncService } from './sync/ct-catalog-sync.service.js';
 import { ProductSearchService } from './search/product-search.service.js';
 import { LaborCatalogService } from './labor/labor-catalog.service.js';
 import { CommercialRulesService } from './rules/commercial-rules.service.js';
+// Importado como valor (no `import type`): el ValidationPipe necesita la clase en los metadatos.
+import { ReglaComercialDto } from './rules/regla-comercial.dto.js';
 import { SolutionConfiguratorService } from './configurator/solution-configurator.service.js';
 import { QuoteVersionService } from './versioning/quote-version.service.js';
 import { QuoteCopilotService } from './ai/quote-copilot.service.js';
@@ -185,7 +187,7 @@ export class SmartQuoteController {
 
   @Put('rules')
   @RBAC({ permissions: [PERMISSIONS.SALES_MANAGE] })
-  rulesUpsert(@CurrentCompanyId() companyId: number | null, @Body() body: any) {
+  rulesUpsert(@CurrentCompanyId() companyId: number | null, @Body() body: ReglaComercialDto) {
     return this.rules.upsert(companyId, body);
   }
 

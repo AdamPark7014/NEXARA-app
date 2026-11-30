@@ -15,7 +15,13 @@ import {
 } from './almacen-claves';
 import { huellaDeClave } from './clave-idempotencia';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
-import { LIMPIEZA_CADA_MS, RESPUESTA_MAX_CARACTERES, VIDA_EN_CURSO_SEG, VIDA_TERMINADA_SEG } from './idempotencia-reglas';
+import {
+  CODIGOS_QUE_LAS_APPS_DESCARTAN,
+  LIMPIEZA_CADA_MS,
+  RESPUESTA_MAX_CARACTERES,
+  VIDA_EN_CURSO_SEG,
+  VIDA_TERMINADA_SEG,
+} from './idempotencia-reglas';
 
 type Fila = Record<string, any>;
 
@@ -336,21 +342,69 @@ describe('modo activo: contesta lo guardado', () => {
     expect(segunda.res['statusCode']).toBe(204);
   });
 
-  it('la misma clave con otro cuerpo es un 409 claro y la petición no corre', async () => {
-    const { interceptor } = armarInterceptor({ modo: 'activo' });
-    await enviar(interceptor, peticion(), contador());
-    const corre = contador();
-    const error = await enviar(interceptor, peticion({ body: { nota: 'Otra cosa.' } }), corre).catch((e) => e);
-    expect(error).toBeInstanceOf(HttpException);
-    expect((error as HttpException).getStatus()).toBe(409);
-    expect(corre).not.toHaveBeenCalled();
+  it('la misma clave con otro cuerpo NO es un 409 ni contesta lo guardado: la petición corre como una normal y se cuenta', async () => {
+    const { interceptor, almacen } = armarInterceptor({ modo: 'activo' });
+    await enviar(interceptor, peticion(), contador({ id: 1 }));
+    const corre = contador({ id: 2 });
+    const res = respuesta(201);
+    const r = await enviar(interceptor, peticion({ body: { nota: 'Otra cosa.' } }), corre, res);
+    expect(corre).toHaveBeenCalledTimes(1);
+    expect(r.cuerpo).toEqual({ id: 2 });
+    expect(res['statusCode']).toBe(201);
+    expect(res['cabeceras']['Idempotent-Replayed']).toBeUndefined();
+    expect(interceptor.contadores).toMatchObject({ cuerposDistintos: 1, repetidasContestadas: 0 });
+    // Lo guardado sigue siendo lo de la primera, con el cuerpo distinto contado; la petición «pasada» no guarda nada.
+    expect(almacen.todas()).toHaveLength(1);
+    expect(almacen.todas()[0]!['responseBody']).toEqual({ v: 1, vacio: false, cuerpo: { id: 1 }, cuerposDistintos: 1 });
   });
 
-  it('el cuerpo cuenta con su cadena de consulta: la misma ruta con otra consulta es otra petición', async () => {
+  it('la checada con `offline: true` y la misma clave que otra sin él (la combinación que antes daba 409) NO se pierde: corre y se cuenta', async () => {
+    // Defensa preventiva: con las apps de hoy esta combinación no llega (la clave nace al encolar, junto con `offline`),
+    // pero llegaría cuando las apps manden la clave desde el primer envío. Ver el encabezado del interceptor.
+    const { interceptor, almacen } = armarInterceptor({ modo: 'activo' });
+    const ruta = '/api/attendance';
+    const checada = { type: 'ENTRADA', latitude: 19.04, longitude: -98.2 };
+    await enviar(interceptor, peticion({ originalUrl: ruta, body: checada }), contador({ id: 10 }));
+    const corre = contador({ id: 11 });
+    const r = await enviar(interceptor, peticion({ originalUrl: ruta, body: { offline: true, ...checada } }), corre);
+    expect(corre).toHaveBeenCalledTimes(1);
+    expect(r.cuerpo).toEqual({ id: 11 });
+    expect(almacen.todas()[0]!['responseBody']['cuerposDistintos']).toBe(1);
+  });
+
+  it('tras una con otro cuerpo, un reenvío idéntico al primero sigue recibiendo lo guardado', async () => {
     const { interceptor } = armarInterceptor({ modo: 'activo' });
-    await enviar(interceptor, peticion({ originalUrl: `${RUTA}?a=1` }), contador());
-    const error = await enviar(interceptor, peticion({ originalUrl: `${RUTA}?a=2` }), contador()).catch((e) => e);
-    expect((error as HttpException).getStatus()).toBe(409);
+    await enviar(interceptor, peticion(), contador({ id: 1 }));
+    await enviar(interceptor, peticion({ body: { nota: 'Otra cosa.' } }), contador({ id: 2 }));
+    const nada = contador({ id: 3 });
+    const r = await enviar(interceptor, peticion(), nada);
+    expect(nada).not.toHaveBeenCalled();
+    expect(r.cuerpo).toEqual({ id: 1 });
+    expect(r.res['cabeceras']['Idempotent-Replayed']).toBe('true');
+  });
+
+  it('el cuerpo cuenta con su cadena de consulta: la misma ruta con otra consulta es otra petición (corre, no es un 409)', async () => {
+    const { interceptor } = armarInterceptor({ modo: 'activo' });
+    await enviar(interceptor, peticion({ originalUrl: `${RUTA}?a=1` }), contador({ id: 1 }));
+    const corre = contador({ id: 2 });
+    const r = await enviar(interceptor, peticion({ originalUrl: `${RUTA}?a=2` }), corre);
+    expect(corre).toHaveBeenCalledTimes(1);
+    expect(r.cuerpo).toEqual({ id: 2 });
+    expect(interceptor.contadores.cuerposDistintos).toBe(1);
+  });
+
+  it('una fila guardada con un código que no es de éxito no se contesta jamás (una app lo descartaría): la petición corre', async () => {
+    const { interceptor, almacen } = armarInterceptor({ modo: 'activo' });
+    await enviar(interceptor, peticion(), contador({ id: 1 }));
+    // Una base tocada a mano o una versión vieja dejó un 409 guardado con la misma clave y el mismo cuerpo.
+    almacen.todas()[0]!['statusCode'] = 409;
+    const corre = contador({ id: 2 });
+    const res = respuesta(201);
+    const r = await enviar(interceptor, peticion(), corre, res);
+    expect(corre).toHaveBeenCalledTimes(1);
+    expect(r.cuerpo).toEqual({ id: 2 });
+    expect(res['statusCode']).toBe(201);
+    expect(res['cabeceras']['Idempotent-Replayed']).toBeUndefined();
   });
 
   it('una clave vencida (24 h) se trata como una petición nueva', async () => {
@@ -376,6 +430,51 @@ describe('modo activo: contesta lo guardado', () => {
     const r = await enviar(interceptor, peticion(), corre);
     expect(corre).toHaveBeenCalledTimes(1);
     expect(r.cuerpo).toEqual({ id: 7 });
+  });
+});
+
+describe('los tres modos, con la misma clave y el cuerpo igual o distinto: ninguno responde un código que una app descarte', () => {
+  // [modo, mismo cuerpo, ¿corre la segunda?, ¿contesta lo guardado?, lo que queda contado en la fila de la primera]
+  const casos: Array<[string, boolean, boolean, boolean, Record<string, number>]> = [
+    ['apagado', true, true, false, {}],
+    ['apagado', false, true, false, {}],
+    ['observar', true, true, false, { repeticiones: 1 }],
+    ['observar', false, true, false, { cuerposDistintos: 1 }],
+    ['activo', true, false, true, {}],
+    ['activo', false, true, false, { cuerposDistintos: 1 }],
+  ];
+
+  it.each(casos)('modo %s, cuerpo %s igual → corre la segunda: %s, contesta lo guardado: %s', async (modo, igual, correLaSegunda, contesta, contado) => {
+    const { interceptor, almacen } = armarInterceptor({ modo });
+    const primera = contador({ id: 1 });
+    await enviar(interceptor, peticion(), primera);
+    const segunda = contador({ id: 2 });
+    const res = respuesta(201);
+    const salida = await enviar(interceptor, peticion(igual ? {} : { body: { offline: true, nota: 'Llegan el lunes.' } }), segunda, res);
+
+    expect(segunda).toHaveBeenCalledTimes(correLaSegunda ? 1 : 0);
+    expect(salida.cuerpo).toEqual(contesta ? { id: 1 } : { id: 2 });
+    expect(res['statusCode']).toBe(201);
+    expect(res['cabeceras']['Idempotent-Replayed']).toBe(contesta ? 'true' : undefined);
+    // La fila de la primera: nada en apagado; la primera respuesta intacta y solo con los contadores esperados en los otros.
+    if (modo === 'apagado') {
+      expect(almacen.todas()).toHaveLength(0);
+    } else {
+      expect(almacen.todas()).toHaveLength(1);
+      expect(almacen.todas()[0]).toMatchObject({ statusCode: 201 });
+      expect(almacen.todas()[0]!['responseBody']).toEqual({ v: 1, vacio: false, cuerpo: { id: 1 }, ...contado });
+    }
+  });
+
+  it.each(['apagado', 'observar', 'activo'])('modo %s: con cuerpo igual o distinto, lo que contesta el propio interceptor nunca es un código que las apps descartan', async (modo) => {
+    const { interceptor } = armarInterceptor({ modo });
+    await enviar(interceptor, peticion(), contador());
+    for (const cuerpo of [{ nota: 'Llegan el lunes.' }, { nota: 'Otra.' }, { offline: true, nota: 'Llegan el lunes.' }, {}, undefined]) {
+      const res = respuesta(201);
+      const r = await enviar(interceptor, peticion({ body: cuerpo }), contador({ ok: true }), res).catch((e) => e);
+      expect(r).not.toBeInstanceOf(Error);
+      expect(res['statusCode']).toBe(201);
+    }
   });
 });
 
@@ -415,8 +514,49 @@ describe('modo activo: una petición todavía en curso con la misma clave', () =
     const error = await enviar(interceptor, peticion(), nada, res).catch((e) => e);
     expect(error).toBeInstanceOf(HttpException);
     expect((error as HttpException).getStatus()).toBe(425);
+    expect(CODIGOS_QUE_LAS_APPS_DESCARTAN).not.toContain((error as HttpException).getStatus());
     expect(res['cabeceras']['Retry-After']).toBe('2');
     expect(nada).not.toHaveBeenCalled();
+    soltar();
+    await primera;
+  });
+
+  it('con OTRO cuerpo también espera a la primera y luego corre como una normal (así la regla de la ruta ya ve lo guardado); nunca 409', async () => {
+    const { interceptor, almacen } = armarInterceptor({ modo: 'activo' });
+    let soltar!: () => void;
+    const detenida = new Promise<void>((r) => (soltar = r));
+    const primera = enviar(interceptor, peticion(), async () => {
+      await detenida;
+      return { id: 1 };
+    });
+    await new Promise((r) => setImmediate(r));
+    const corre = contador({ id: 2 });
+    const segunda = enviar(interceptor, peticion({ body: { nota: 'Otra cosa.' } }), corre);
+    // Mientras la primera sigue en curso, la segunda no ha corrido.
+    await new Promise((r) => setTimeout(r, 30));
+    expect(corre).not.toHaveBeenCalled();
+    soltar();
+    const [a, b] = await Promise.all([primera, segunda]);
+    expect(a.cuerpo).toEqual({ id: 1 });
+    expect(b.cuerpo).toEqual({ id: 2 });
+    expect(corre).toHaveBeenCalledTimes(1);
+    expect(almacen.todas()[0]!['responseBody']).toEqual({ v: 1, vacio: false, cuerpo: { id: 1 }, cuerposDistintos: 1 });
+  });
+
+  it('con OTRO cuerpo y la primera sin terminar a tiempo: 425 (que las apps reintentan), jamás 409', async () => {
+    const { interceptor } = armarInterceptor({ modo: 'activo' });
+    interceptor.esperaEnCursoMs = 60;
+    let soltar!: () => void;
+    const detenida = new Promise<void>((r) => (soltar = r));
+    const primera = enviar(interceptor, peticion(), async () => {
+      await detenida;
+      return { id: 1 };
+    });
+    await new Promise((r) => setImmediate(r));
+    const error = await enviar(interceptor, peticion({ body: { nota: 'Otra cosa.' } }), contador()).catch((e) => e);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(425);
+    expect(CODIGOS_QUE_LAS_APPS_DESCARTAN).not.toContain((error as HttpException).getStatus());
     soltar();
     await primera;
   });
@@ -632,6 +772,11 @@ describe('limpieza de claves vencidas', () => {
   });
 });
 
+// Cada prueba de este bloque levanta un módulo de Nest y hace varias peticiones: sola tarda 1 a 2 s, pero con la suite
+// completa ocupando todos los núcleos pasa de los 5 s de fábrica; si jest la corta, su cuerpo sigue corriendo y ensucia
+// la caché de `leerModoPiloto` de la prueba siguiente (falla intermitente vista el 29-11-2026).
+jest.setTimeout(120_000);
+
 describe('por HTTP, con Nest de verdad y el orden de producción (corre ANTES que el interceptor de empresa)', () => {
   @Controller('api/demo')
   class DemoController {
@@ -700,9 +845,17 @@ describe('por HTTP, con Nest de verdad y el orden de producción (corre ANTES qu
       expect(controlador.llamadas).toBe(2);
       expect(almacen.todas()).toHaveLength(2);
 
+      // La misma clave con otro cuerpo: ya NO es un 409 (una app lo descartaría). Corre como una petición normal.
       const d = await enviarHttp(5, 'otro texto');
-      expect(d.status).toBe(409);
-      expect(controlador.llamadas).toBe(2);
+      expect(d.status).toBe(201);
+      expect(d.headers.get('idempotent-replayed')).toBeNull();
+      expect(((await d.json()) as Fila)['texto']).toBe('otro texto');
+      expect(controlador.llamadas).toBe(3);
+      // Y un reenvío idéntico al primero sigue recibiendo lo guardado.
+      const e = await enviarHttp(5, 'hola');
+      expect(e.status).toBe(201);
+      expect(e.headers.get('idempotent-replayed')).toBe('true');
+      expect(controlador.llamadas).toBe(3);
     } finally {
       await app.close();
     }

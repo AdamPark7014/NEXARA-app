@@ -46,6 +46,11 @@ export const REGLAS = {
     dias: 5,
     descripcion: 'Aviso único antes de la salida: «esto quedará No cumplida».',
   },
+  folios_contador_actividad: {
+    defecto: 'aprendizaje',
+    dias: 7,
+    descripcion: 'El folio AN de la actividad sale de un contador atómico en vez de «el mayor + 1»: dos altas a la vez ya no chocan.',
+  },
 } as const satisfies Record<string, { defecto: ModoRegla; dias: number; descripcion: string }>;
 
 export type ClaveRegla = keyof typeof REGLAS;

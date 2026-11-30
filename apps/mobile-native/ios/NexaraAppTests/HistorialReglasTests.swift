@@ -3,45 +3,20 @@ import XCTest
 
 // MARK: - Pruebas del Historial (reglas, lectura del API y notas sin señal)
 //
-// ESTADO: escritas el 29-11-2026 y SIN CORRER. Este archivo vive fuera de `NexaraApp/` y de
-// `NexaraAppUITests/` a propósito: `project.yml` no lo toma, así que no entra en ningún objetivo ni
-// puede romper la compilación de hoy. Desde Windows no se puede comprobar que el proyecto siga
-// generándose (`xcodegen generate`), por eso el objetivo de pruebas queda PENDIENTE.
+// ESTADO (29-11-2026): escritas sin un Mac y todavía sin haber corrido nunca. Las compila y corre el
+// trabajo «iOS · pruebas unitarias» de `.github/workflows/ci.yml` (objetivo `NexaraAppTests` y esquema
+// `NexaraAppPruebas`, de `project-tests.yml`, que incluye `project.yml` sin tocarlo). Ese trabajo no
+// bloquea el CI hasta que salgan en verde (ver su comentario en `ci.yml` y `ios/README.md`).
 //
-// PARA ACTIVARLO (en un Mac, o en el runner de macOS, y revisando que genere y compile):
-//
-// 1. Agregar a `targets:` de `project.yml`, junto a `NexaraAppUITests`:
-//
-//      NexaraAppTests:
-//        type: bundle.unit-test
-//        platform: iOS
-//        sources:
-//          - path: NexaraAppTests
-//        dependencies:
-//          - target: NexaraApp
-//        settings:
-//          base:
-//            GENERATE_INFOPLIST_FILE: YES
-//            PRODUCT_BUNDLE_IDENTIFIER: mx.nexara.mobile.NexaraAppTests
-//            TARGETED_DEVICE_FAMILY: "1"
-//            DEVELOPMENT_TEAM: ""
-//            CODE_SIGNING_ALLOWED: NO
-//            # Si xcodegen no los pone solo al depender de la app:
-//            # TEST_HOST: "$(BUILT_PRODUCTS_DIR)/NexaraApp.app/NexaraApp"
-//            # BUNDLE_LOADER: "$(TEST_HOST)"
-//
-// 2. En `schemes.NexaraApp.test.targets` agregar `- NexaraAppTests` (hoy solo lleva `NexaraAppUITests`).
-//
-// 3. Correr: `xcodebuild test -scheme NexaraApp -destination 'platform=iOS Simulator,name=iPhone 16'
-//    -only-testing:NexaraAppTests`. Si una prueba falla, primero revisar si la regla de la app cambió a
-//    propósito; las expectativas de aquí salen de leer `HistorialReglas.swift` y `ExpedienteModels.swift`.
+// Si una prueba falla, primero revisar si la regla de la app cambió a propósito; las expectativas de
+// aquí salen de leer `HistorialReglas.swift` y `ExpedienteModels.swift`.
 //
 // Lo que NO cubren (hace falta inyectar el repositorio en `HistorialStore` para probarlo): el doble toque
 // en «Agregar» y el envío real. Hoy eso lo sostiene `HistorialStore.enviando` y se comprobó leyendo.
 // Tampoco cubren que la clave del primer intento sea la que queda en la cola (`ApiClient.enqueueOffline`
 // es privado y necesita red): `ColaSinConexionTests` prueba las piezas, no el recorrido completo.
 //
-// Este archivo y `ColaSinConexionTests.swift` (misma carpeta) se activan juntos con el mismo objetivo.
+// Este archivo y `ColaSinConexionTests.swift` (misma carpeta) corren juntos, en el mismo objetivo.
 
 final class HistorialReglasTests: XCTestCase {
 

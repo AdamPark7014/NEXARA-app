@@ -77,7 +77,10 @@ export type TipoRegistro = {
   camposAnexos?: Readonly<Record<string, string>>;
   /** Otras formas con que el código o la bitácora lo han escrito. */
   variantes: readonly string[];
-  /** A dónde se abre en la web (`{id}` se sustituye). */
+  /**
+   * A dónde se abre en la web (`{id}` se sustituye por el id del registro de ESTE tipo). `null` si ninguna pantalla
+   * abre el registro por ese id (un enlace con otro id abriría otro registro o daría 404).
+   */
   ruta: string | null;
   /** Lista roja: dinero, nómina, minutos, CFDI, bajas. Ninguna regla ni IA lo modifica. */
   rojo?: boolean;
@@ -189,7 +192,13 @@ export const TIPOS_REGISTRO = {
       status: 'SalesClient', ownerId: 'SalesClient',
     },
     variantes: ['client', 'Client', 'CLIENT', 'cliente', 'clientes', 'service-client'],
-    ruta: '/erp/clientes/{id}',
+    // Sin ruta a propósito. `/erp/clientes/{id}` abre un cliente del PADRÓN (`SalesClient`: la pantalla pide
+    // `ventas/clientes/{id}`) y el id de este tipo es el del cliente de OPERACIÓN (`ServiceClient`): con él abriría
+    // OTRO cliente o daría 404: son dos tablas con ids propios (el 29-11-2026, 33 de los 42 clientes de producción
+    // tenían un id distinto en cada una). No hay otra pantalla que abra un cliente de operación por su id, y pasar de
+    // uno a otro pide una consulta (`SalesClient.serviceClientId`) que esta función no hace. Quien quiera enlazar debe
+    // llevar el id del padrón.
+    ruta: null,
   }),
   VehicleAsset: tipo({
     clave: 'VehicleAsset', genero: 'm', etiqueta: 'vehículo', plural: 'vehículos', campoFolio: 'placas',

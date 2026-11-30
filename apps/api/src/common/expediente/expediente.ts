@@ -136,6 +136,11 @@ export type FilaExpediente = {
   nota?: string;
   /** Qué regla o función automática lo hizo, si aplica. */
   motor?: string;
+  /**
+   * Si esta entrada deshace otra del mismo registro: el id de esa otra, tal como se ve en el Historial (el de
+   * `audit_logs`). Solo lo escribe «Deshacer desde el historial» (`piloto.historial_deshacer`); ausente = no deshace nada.
+   */
+  revierteId?: number;
 };
 
 export type EntradaExpediente = {
@@ -149,6 +154,11 @@ export type EntradaExpediente = {
   campos: Array<{ campo: string; antes: ValorSeguido; despues: ValorSeguido }>;
   nota: string | null;
   motor: string | null;
+  /**
+   * El id VISIBLE (el mismo que se ve en el Historial) de la entrada que ésta deshace. Solo está si la fila lo trae:
+   * una entrada normal no lleva la llave.
+   */
+  revierteId?: number;
 };
 
 const CLASES: readonly ClaseExpediente[] = ['cambio', 'alta', 'comentario', 'sistema'];
@@ -185,7 +195,14 @@ export function leerFilaExpediente(fila: {
     campos,
     nota: typeof c.nota === 'string' && c.nota ? c.nota : null,
     motor: typeof c.motor === 'string' && c.motor ? c.motor : null,
+    // La llave solo existe en la entrada que deshace otra: una entrada normal sale idéntica a como siempre.
+    ...(esIdDeEntrada(c.revierteId) ? { revierteId: c.revierteId } : {}),
   };
+}
+
+/** Un id de entrada válido: entero positivo. */
+function esIdDeEntrada(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0;
 }
 
 /**
@@ -231,6 +248,8 @@ export type FilaHistorial = {
   campos: unknown;
   nota: string | null;
   motor: string | null;
+  /** Si la fila deshace otra: el id de la otra (de esta misma tabla). Ausente en las filas de siempre. */
+  revierteId?: number | null;
 };
 
 /**
@@ -261,6 +280,8 @@ export function leerFilaHistorial(fila: FilaHistorial, autor: { id: number; nomb
     campos,
     nota: typeof fila.nota === 'string' && fila.nota ? fila.nota : null,
     motor: typeof fila.motor === 'string' && fila.motor ? fila.motor : null,
+    // El id de la otra fila sale desplazado, igual que el de cada entrada de la tabla.
+    ...(esIdDeEntrada(fila.revierteId) ? { revierteId: idVisibleDeTabla(fila.revierteId) } : {}),
   };
 }
 

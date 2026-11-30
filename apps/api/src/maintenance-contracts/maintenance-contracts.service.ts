@@ -6,6 +6,8 @@ import { Prisma } from '@prisma/client';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { resolveRequiredCompanyId, companyWhere, assertCompanyAccess } from '../common/tenant/tenant-scope.js';
 import { FolioService } from '../common/folio/folio.service.js';
+import { FoliosService } from '../common/folios/folios.service.js';
+import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
 import { assertRefsBelongToCompany } from '../common/tenant/assert-refs.js';
 import { estandarDeLectura } from '../activities/tiempo-entrega.js';
 
@@ -22,13 +24,19 @@ const FREQUENCY_DAYS: Record<string, number> = {
 @Injectable()
 export class MaintenanceContractsService {
   private readonly logger = new Logger(MaintenanceContractsService.name);
+  /** Folio AN de la actividad de cada visita: el mismo contador y la misma regla que `ActivitiesService`. */
+  private readonly folios: FoliosService;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationHierarchy: NotificationHierarchyService,
     private readonly folio: FolioService,
     @ProyectoOptional() private readonly avisosProyecto?: ProyectosIncompletosService,
-  ) {}
+    /** Regla `folios_contador_actividad`. Sin ella, el folio sale como siempre (`máximo + 1`). */
+    @ProyectoOptional() private readonly reglasNuevas?: ReglasNuevasService,
+  ) {
+    this.folios = new FoliosService(prisma, reglasNuevas);
+  }
 
   // ── Contracts ──────────────────────────────────────────────────────
   private generateContractNumber(companyId: number): Promise<string> {
@@ -308,11 +316,10 @@ export class MaintenanceContractsService {
     const fechaMaxima = new Date(fechaAsignacion);
     fechaMaxima.setHours(fechaMaxima.getHours() + contract.slaResolutionHours);
 
-    const anNumber = await this.generateNextAnNumber(tenantId);
     // Ninguna actividad sin tiempo ni entrega: el estándar del servicio preventivo (sin IA aquí) y
     // la entrega al vencer el SLA.
     const estandar = estandarDeLectura({ coreKind: 'servicio', ticketType: 'PREVENTIVO' }, {});
-    const activity = await this.prisma.activity.create({
+    const crearActividad = (anNumber: string) => this.prisma.activity.create({
       data: {
         anNumber,
         titulo: `[${contract.contractNumber}] ${contract.title}`,
@@ -340,6 +347,15 @@ export class MaintenanceContractsService {
         companyId: tenantId,
       },
     });
+    // Folio: «máximo + 1» como siempre; con la regla `folios_contador_actividad` en aprendizaje solo se compara contra
+    // el contador, y activa se usa el contador.
+    const activity = await this.folios.conFolio(
+      'ACTIVITY',
+      tenantId,
+      { viejo: () => this.generateNextAnNumber(tenantId) },
+      crearActividad,
+    );
+    const anNumber = activity.anNumber;
 
     await (this.prisma as any).maintenanceContractVisit.update({
       where: { id: visit.id },

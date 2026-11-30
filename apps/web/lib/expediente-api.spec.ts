@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CABECERA_CLAVE_NOTA,
   ErrorExpediente,
   LIMITE_HISTORIAL,
   agregarNota,
@@ -7,13 +8,17 @@ import {
   categoriaDeEntrada,
   diaDeMexico,
   errorDeRespuesta,
+  esClaveDeNota,
   filtrarEntradas,
   horaDeMexico,
+  intentoDeNota,
   normalizarEntrada,
   normalizarHistorial,
+  nuevaClaveDeNota,
   obtenerHistorial,
   rotuloDeDia,
   type EntradaHistorial,
+  type IntentoDeNota,
 } from "@/lib/expediente-api";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -339,5 +344,150 @@ describe("agregarNota", () => {
     await expect(agregarNota("jwt", "Activity", 5, "Hola")).rejects.toMatchObject({ motivo: "no-existe" });
     vi.stubGlobal("fetch", vi.fn(async () => responder({ message: "ThrottlerException: Too Many Requests" }, 429)));
     await expect(agregarNota("jwt", "Activity", 5, "Hola")).rejects.toMatchObject({ motivo: "muchas-notas", estado: 429 });
+  });
+
+  it("con clave manda la cabecera Idempotency-Key y lo demás sigue igual", async () => {
+    const fetchMock = vi.fn(async () => responder(CREADA, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    const clave = "3f1c9a52-7b7e-4c11-9d3a-0b6f2a6f7e10";
+    const creada = await agregarNota("jwt", "Activity", 5, "  Llegan el lunes.  ", clave);
+    expect(creada).toMatchObject({ id: 1001, nota: "Llegan el lunes." });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/api/expediente/Activity/5/notas");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(String(init.body))).toEqual({ nota: "Llegan el lunes." });
+    const cabeceras = init.headers as Headers;
+    expect(CABECERA_CLAVE_NOTA).toBe("Idempotency-Key");
+    expect(cabeceras.get("Idempotency-Key")).toBe(clave);
+    expect(cabeceras.get("Authorization")).toBe("Bearer jwt");
+    expect(init.credentials).toBe("include");
+  });
+
+  it("sin clave, o con una que la API no aceptaría, la nota sale sin cabecera y sin romperse", async () => {
+    const fetchMock = vi.fn(async () => responder(CREADA, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    // Sin clave (como antes), nula, corta, con salto de línea, con espacios y con acentos.
+    for (const clave of [undefined, null, "corta", "una-clave-valida\ncon-salto", "con espacios por dentro", "clave-con-acento-é-123"]) {
+      await expect(agregarNota("jwt", "Activity", 5, "Hola", clave)).resolves.toMatchObject({ id: 1001 });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    for (const [, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+      expect((init.headers as Headers).has("Idempotency-Key")).toBe(false);
+      expect((init.headers as Headers).get("Authorization")).toBe("Bearer jwt");
+    }
+  });
+
+  it("la misma clave en dos envíos sale igual las dos veces (es lo que permite a la API reconocer el reenvío)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(responder(CREADA, 201));
+    vi.stubGlobal("fetch", fetchMock);
+    const clave = nuevaClaveDeNota();
+    await expect(agregarNota("jwt", "Activity", 5, "Hola", clave)).rejects.toMatchObject({ motivo: "red" });
+    await expect(agregarNota("jwt", "Activity", 5, "Hola", clave)).resolves.toMatchObject({ id: 1001 });
+    const claves = (fetchMock.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => (init.headers as Headers).get("Idempotency-Key"));
+    expect(claves).toEqual([clave, clave]);
+  });
+});
+
+describe("clave de envío de una nota", () => {
+  const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const original = globalThis.crypto;
+
+  it("es un UUID con crypto.randomUUID y la API la aceptaría", () => {
+    const a = nuevaClaveDeNota();
+    const b = nuevaClaveDeNota();
+    expect(a).toMatch(UUID_V4);
+    expect(esClaveDeNota(a)).toBe(true);
+    expect(a).not.toBe(b);
+  });
+
+  it("sin randomUUID (http por IP) arma un UUID con getRandomValues", () => {
+    vi.stubGlobal("crypto", { getRandomValues: (a: Uint8Array) => original.getRandomValues(a) });
+    const claves = Array.from({ length: 50 }, () => nuevaClaveDeNota());
+    for (const c of claves) {
+      expect(c).toMatch(UUID_V4);
+      expect(esClaveDeNota(c)).toBe(true);
+    }
+    expect(new Set(claves).size).toBe(50);
+  });
+
+  it("pone la versión y la variante del UUID aunque los bytes sean todos 255", () => {
+    vi.stubGlobal("crypto", { getRandomValues: (a: Uint8Array) => a.fill(255) });
+    expect(nuevaClaveDeNota()).toBe("ffffffff-ffff-4fff-bfff-ffffffffffff");
+  });
+
+  it("sin nada de crypto sigue dando claves válidas y distintas", () => {
+    vi.stubGlobal("crypto", undefined);
+    const claves = Array.from({ length: 200 }, () => nuevaClaveDeNota());
+    for (const c of claves) expect(esClaveDeNota(c)).toBe(true);
+    expect(new Set(claves).size).toBe(200);
+  });
+
+  it("si crypto lanza, o devuelve algo que no sirve, cae al respaldo y no lanza", () => {
+    vi.stubGlobal("crypto", {
+      randomUUID: () => {
+        throw new Error("no hay contexto seguro");
+      },
+      getRandomValues: () => {
+        throw new Error("tampoco");
+      },
+    });
+    expect(esClaveDeNota(nuevaClaveDeNota())).toBe(true);
+    vi.stubGlobal("crypto", { randomUUID: () => "x", getRandomValues: (a: Uint8Array) => original.getRandomValues(a) });
+    expect(nuevaClaveDeNota()).toMatch(UUID_V4);
+  });
+
+  it("solo acepta lo que la API acepta: de 8 a 120 caracteres seguros", () => {
+    expect(esClaveDeNota("12345678")).toBe(true);
+    expect(esClaveDeNota("a".repeat(120))).toBe(true);
+    expect(esClaveDeNota("a._:~@+=/-b")).toBe(true);
+    expect(esClaveDeNota("1234567")).toBe(false);
+    expect(esClaveDeNota("a".repeat(121))).toBe(false);
+    expect(esClaveDeNota("hay espacio")).toBe(false);
+    expect(esClaveDeNota("hay,coma-aqui")).toBe(false);
+    expect(esClaveDeNota("salto\nde-linea")).toBe(false);
+    expect(esClaveDeNota("")).toBe(false);
+    expect(esClaveDeNota(null)).toBe(false);
+    expect(esClaveDeNota(12345678)).toBe(false);
+  });
+});
+
+describe("intento de nota", () => {
+  it("el mismo texto para el mismo registro conserva la clave (los espacios de los lados no cuentan)", () => {
+    const primero = intentoDeNota(null, "Activity:5", "Llegan el lunes.");
+    expect(esClaveDeNota(primero.clave)).toBe(true);
+    expect(primero).toMatchObject({ registro: "Activity:5", nota: "Llegan el lunes." });
+    expect(intentoDeNota(primero, "Activity:5", "Llegan el lunes.")).toBe(primero);
+    expect(intentoDeNota(primero, "Activity:5", "  Llegan el lunes.  ")).toBe(primero);
+  });
+
+  it("otro texto es otra nota: clave nueva", () => {
+    const primero = intentoDeNota(null, "Activity:5", "Llegan el lunes.");
+    const otro = intentoDeNota(primero, "Activity:5", "Llegan el martes.");
+    expect(otro.clave).not.toBe(primero.clave);
+    expect(otro.nota).toBe("Llegan el martes.");
+    // Una mayúscula distinta ya es otro texto.
+    expect(intentoDeNota(primero, "Activity:5", "llegan el lunes.").clave).not.toBe(primero.clave);
+  });
+
+  it("otro registro, aunque el texto sea el mismo, es otra nota: clave nueva", () => {
+    const primero = intentoDeNota(null, "Activity:5", "Hola");
+    expect(intentoDeNota(primero, "Activity:6", "Hola").clave).not.toBe(primero.clave);
+    expect(intentoDeNota(primero, "Cotizacion:5", "Hola").clave).not.toBe(primero.clave);
+  });
+
+  it("sin intento previo (o ya soltado) la clave es nueva", () => {
+    const primero = intentoDeNota(null, "Activity:5", "Hola");
+    expect(intentoDeNota(undefined, "Activity:5", "Hola").clave).not.toBe(primero.clave);
+    expect(intentoDeNota(null, "Activity:5", "Hola").clave).not.toBe(primero.clave);
+  });
+
+  it("un intento con una clave que ya no vale no se reusa", () => {
+    const roto: IntentoDeNota = { clave: "mal", registro: "Activity:5", nota: "Hola" };
+    const nuevo = intentoDeNota(roto, "Activity:5", "Hola");
+    expect(nuevo).not.toBe(roto);
+    expect(esClaveDeNota(nuevo.clave)).toBe(true);
   });
 });

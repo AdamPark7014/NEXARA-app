@@ -22,6 +22,33 @@ export const PASO_ESPERA_MS = 200;
 export const LIMPIEZA_CADA_MS = 10 * 60 * 1000;
 export const LIMPIEZA_LOTE = 500;
 
+/**
+ * LO ÚNICO QUE ESTE INTERCEPTOR PUEDE CONTESTAR POR SU CUENTA (y por qué)
+ * ----------------------------------------------------------------------
+ * Las apps (Android: `OfflineSyncCoordinator.PERMANENT_CLIENT`; iOS: `OfflineSyncCoordinator.permanentClient`) sacan de
+ * su cola y DESCARTAN para siempre la mutación que reciba uno de estos códigos. Una checada o una captura hecha sin
+ * señal, reenviada, que recibiera uno, se perdería sin que el servidor la hubiera procesado. Por eso ninguna respuesta
+ * propia del interceptor puede ser uno de ellos. La prueba `respuestas-seguras-para-apps.spec.ts` lee los dos archivos
+ * de las apps y falla si alguno agrega un código que aquí no está, o si el interceptor llegara a contestar uno.
+ *
+ * Lo que sí contesta: (1) en `activo`, la respuesta 2xx que ya había guardado; (2) en `activo`, 425 con `Retry-After`
+ * cuando la primera petición de esa clave sigue en curso (las apps lo reintentan: no está en ninguna lista).
+ */
+export const CODIGOS_QUE_LAS_APPS_DESCARTAN: readonly number[] = [400, 401, 403, 404, 409, 410, 422];
+
+/**
+ * «Todavía lo estoy procesando, vuelve a intentar.» Es 425 y no 409 a propósito: las apps reintentan un 425 con su
+ * espera creciente (2 s, 4 s, 8 s… hasta 5 min, 8 intentos) y descartan un 409. Como una petición «en curso» vive 120 s
+ * (`VIDA_EN_CURSO_SEG`) y el séptimo intento llega después de 126 s de esperas (2+4+8+16+32+64), el 425 no agota en la
+ * práctica los 8 intentos de una app: cuando la clave en curso vence, la repetición la toma y corre.
+ */
+export const CODIGO_EN_CURSO = 425;
+
+/** Solo se repite un éxito (2xx): un código de error guardado a mano o por una versión vieja se ignora y la petición corre. */
+export function esEstadoDeExito(estado: unknown): estado is number {
+  return typeof estado === 'number' && Number.isInteger(estado) && estado >= 200 && estado < 300;
+}
+
 /** Una petición con cuerpo más grande que esto no se cubre: no se calcula su huella ni se guarda nada. */
 export const CUERPO_MAX_BYTES = 1_000_000;
 /** Una respuesta más larga que esto no se guarda (la petición se libera y, si se repite, corre otra vez). */

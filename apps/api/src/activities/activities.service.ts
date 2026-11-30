@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
 import { ReglasNuevasService } from '../common/reglas-nuevas/reglas-nuevas.service.js';
+import { FoliosService } from '../common/folios/folios.service.js';
 import {
   errorDeChoque,
   errorTrasEscrituraPerdida,
@@ -109,6 +110,12 @@ export const CAMPOS_LEIDOS_ANTES: readonly string[] = Object.keys(SELECT_ACTIVID
 
 @Injectable()
 export class ActivitiesService {
+  /**
+   * Folio de la actividad con contador (pieza «folios» de Piloto). Lo decide la regla `folios_contador_actividad`:
+   * sin ella en el catálogo, apagada o sin `ReglasNuevasService`, el folio sale como siempre (`máximo + 1`).
+   */
+  private readonly folios: FoliosService;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationHierarchy: NotificationHierarchyService,
@@ -120,7 +127,9 @@ export class ActivitiesService {
     @Optional() private readonly expediente?: ExpedienteService,
     /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
     @Optional() private readonly reglasNuevas?: ReglasNuevasService,
-  ) {}
+  ) {
+    this.folios = new FoliosService(prisma, reglasNuevas);
+  }
 
   // Dummy implementation to avoid controller errors
   toCSV(_data: any[]): string {
@@ -168,7 +177,9 @@ export class ActivitiesService {
   async getNextAnNumber(companyId?: number | null): Promise<string> {
     const resolvedCompanyId = await resolveRequiredCompanyId(this.prisma, companyId);
 
-    return this.generateNextAnNumber(resolvedCompanyId);
+    // «AN sugerido» es solo una vista previa: con la regla activa sale del contador SIN reservarlo (no gasta números).
+    const vistaPrevia = await this.folios.vistaPreviaSiActiva('ACTIVITY', resolvedCompanyId);
+    return vistaPrevia ?? this.generateNextAnNumber(resolvedCompanyId);
   }
 
   /**
@@ -295,8 +306,8 @@ export class ActivitiesService {
     const createActivityDto = this.tiempos
       ? ((await this.tiempos.completar(dtoRecibido, resolvedCompanyId, { tiempoFijoMin: opciones.tiempoFijoMin })) as CreateActivityDto)
       : dtoRecibido;
+    // Un folio escrito a mano se respeta tal cual; si no, se asigna justo al guardar (abajo).
     const trimmed = createActivityDto.anNumber?.trim();
-    const anNumber = trimmed ? trimmed : await this.generateNextAnNumber(resolvedCompanyId);
 
     const evidencePhotoRequired = Math.min(
       8,
@@ -329,26 +340,37 @@ export class ActivitiesService {
     }
     const conPeriodo = leido.periodo ? camposDePeriodo(leido.periodo, rest.fechaInicio ?? null) : {};
 
-    const activity = await db.activity.create({
-      data: {
-        ...conJsonNulo(rest),
-        ...conPeriodo,
-        anNumber,
-        companyId: resolvedCompanyId,
-        evidencePhotoRequired,
-        // Prioridad siempre en ALTA | MEDIA | BAJA (los textos viejos se traducen).
-        prioridad:
-          createActivityDto.prioridad == null || String(createActivityDto.prioridad).trim() === ''
-            ? null
-            : normalizarPrioridad(createActivityDto.prioridad),
-        coreKind: createActivityDto.coreKind?.trim() || null,
-        assignmentCharge: (() => {
-          const c = createActivityDto.assignmentCharge?.trim().toLowerCase();
-          return c === 'ejecucion' || c === 'despacho' ? c : null;
-        })(),
-      },
-      include: { responsable: { select: { nombre: true, id: true } }, creador: { select: { nombre: true } } },
-    });
+    const crearActividad = (anNumber: string) =>
+      db.activity.create({
+        data: {
+          ...conJsonNulo(rest),
+          ...conPeriodo,
+          anNumber,
+          companyId: resolvedCompanyId,
+          evidencePhotoRequired,
+          // Prioridad siempre en ALTA | MEDIA | BAJA (los textos viejos se traducen).
+          prioridad:
+            createActivityDto.prioridad == null || String(createActivityDto.prioridad).trim() === ''
+              ? null
+              : normalizarPrioridad(createActivityDto.prioridad),
+          coreKind: createActivityDto.coreKind?.trim() || null,
+          assignmentCharge: (() => {
+            const c = createActivityDto.assignmentCharge?.trim().toLowerCase();
+            return c === 'ejecucion' || c === 'despacho' ? c : null;
+          })(),
+        },
+        include: { responsable: { select: { nombre: true, id: true } }, creador: { select: { nombre: true } } },
+      });
+    // Folio: «máximo + 1» como siempre; con la regla `folios_contador_actividad` en aprendizaje solo se compara contra
+    // el contador, y activa se usa el contador (atómico; dentro de la transacción del llamador si la hay).
+    const activity = trimmed
+      ? await crearActividad(trimmed)
+      : await this.folios.conFolio(
+          'ACTIVITY',
+          resolvedCompanyId,
+          { viejo: () => this.generateNextAnNumber(resolvedCompanyId), tx: opciones.tx },
+          crearActividad,
+        );
 
     // Responsable = LEAD en equipo (+ su evidencia personal si la ejecuta él)
     await db.activityAssignee.upsert({

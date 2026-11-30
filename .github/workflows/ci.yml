@@ -261,3 +261,223 @@ jobs:
             body=$(sed -e 's/%/%25/g' -e 's/\r//g' "$f" | awk 'BEGIN{ORS="%0A"} {print}')
             echo "::error title=Swift ${n}::${body}"
           done
+
+  # ---------------------------------------------------------------------------------------------
+  # PRUEBAS UNITARIAS DE iOS (XCTest). PRIMERA VUELTA: NO BLOQUEA EL CI (29-11-2026).
+  #
+  # Qué corre: las pruebas de `apps/mobile-native/ios/NexaraAppTests/` (30 ese día: Historial, cola sin
+  # conexión, clave de envío). Se escribieron sin un Mac y nunca se habían compilado ni corrido; por eso
+  # este trabajo lleva `continue-on-error: true`: si fallan, la ejecución de CI sigue en verde (y
+  # `deploy/update.sh`, que mira la conclusión de esta ejecución, no se detiene), pero el trabajo sale
+  # marcado y el resumen y las anotaciones dicen qué pasó. El trabajo `ios` de arriba no se toca.
+  #
+  # Cómo se genera el proyecto: con `project-tests.yml`, que INCLUYE `project.yml` y solo agrega el objetivo
+  # `NexaraAppTests` y el esquema `NexaraAppPruebas`. `ios`, las capturas de tienda y TestFlight siguen con
+  # `project.yml`, así que un error en este trabajo no puede romper la compilación ni la firma de la app.
+  #
+  # Cómo leer el resultado después de un push (el repo es público):
+  #   gh run list --workflow ci.yml --branch main --limit 1       -> id de la ejecución
+  #   gh run view <id> --log-failed                               -> el log del paso que falló
+  #   Además: el resumen y las anotaciones («Pruebas iOS: N pruebas, M fallaron») en la página del trabajo,
+  #   y el log entero y el .xcresult en el artefacto `ios-pruebas-logs` (7 días).
+  #
+  # CÓMO HACERLO OBLIGATORIO cuando salga en verde (dos ejecuciones seguidas): borrar la línea
+  # `continue-on-error: true` de este trabajo. Desde entonces una prueba de iOS rota deja el CI en rojo y
+  # `deploy/update.sh` se niega a desplegar ese commit. Después se puede mover el objetivo a `project.yml`
+  # (ver el encabezado de `project-tests.yml`) y quitar `--minimo 30` si ya no hace falta.
+  # ---------------------------------------------------------------------------------------------
+  ios-pruebas:
+    name: iOS · pruebas unitarias
+    runs-on: macos-15
+    timeout-minutes: 45
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      IOS_DIR: ${{ github.workspace }}/apps/mobile-native/ios
+      LOGS_DIR: ${{ github.workspace }}/build/logs
+      RESULT: ${{ github.workspace }}/build/pruebas-ios.xcresult
+      DERIVED: ${{ github.workspace }}/build/DerivedData
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Xcode y simulador se eligen igual que en `ios-screenshots.yml`, el flujo que ya corre pruebas en un
+      # simulador (hoy termina en Xcode 26.3, iOS 26.2): el Xcode estable más reciente, y de entre los
+      # instalados el que trae el SDK de iPhoneOS más nuevo, sin betas.
+      - name: Seleccionar el Xcode estable mas reciente
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest
+
+      - name: Elegir el Xcode con el SDK de iOS mas nuevo
+        run: |
+          set -euo pipefail
+          best_path=""
+          best_ver=""
+          for X in /Applications/Xcode*.app; do
+            [ -d "$X/Contents/Developer" ] || continue
+            case "$X" in *[Bb]eta*|*_RC*|*[Cc]andidate*) continue ;; esac
+            SDK_VER="$(DEVELOPER_DIR="$X/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+            [ -n "$SDK_VER" ] || continue
+            echo "Xcode en $X: iPhoneOS SDK $SDK_VER"
+            if [ -z "$best_ver" ] || [ "$(printf '%s\n' "$best_ver" "$SDK_VER" | sort -V | tail -n1)" = "$SDK_VER" ]; then
+              best_ver="$SDK_VER"
+              best_path="$X/Contents/Developer"
+            fi
+          done
+          if [ -n "$best_path" ]; then
+            echo "Seleccionando $best_path (SDK $best_ver)"
+            sudo xcode-select -s "$best_path"
+          fi
+          echo "Xcode activo: $(xcode-select -p)"
+          xcodebuild -version
+          sw_vers
+
+      # La plataforma iOS (SDK + runtime del simulador) suele venir en la imagen; solo se descarga si
+      # no hay ningún runtime de iOS disponible (con reintentos, como en `ios-screenshots.yml`).
+      - name: Asegurar la plataforma iOS y su runtime de simulador
+        run: |
+          set -uo pipefail
+          sudo xcodebuild -license accept || true
+          sudo xcodebuild -runFirstLaunch || true
+          RUNTIMES="$(xcrun simctl list runtimes available 2>&1 || true)"
+          echo "$RUNTIMES"
+          if ! grep -q '^iOS ' <<<"$RUNTIMES"; then
+            echo "No hay runtime de iOS: descargando la plataforma iOS (hasta 3 intentos)..."
+            n=0
+            until [ $n -ge 3 ]; do
+              echo "Intento $((n+1)) de xcodebuild -downloadPlatform iOS"
+              if xcodebuild -downloadPlatform iOS; then
+                break
+              fi
+              n=$((n+1))
+              sleep 30
+            done
+            RUNTIMES="$(xcrun simctl list runtimes available 2>&1 || true)"
+            echo "$RUNTIMES"
+          fi
+          if ! grep -q '^iOS ' <<<"$RUNTIMES"; then
+            echo "::error::No hay ningun runtime de iOS para el simulador, ni tras intentar descargarlo"
+            exit 1
+          fi
+
+      - name: Instalar XcodeGen
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen --version
+
+      # `project-tests.yml` y no `project.yml`: ver el encabezado de este trabajo.
+      - name: Generar NexaraApp.xcodeproj con las pruebas
+        working-directory: apps/mobile-native/ios
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project-tests.yml
+          test -d NexaraApp.xcodeproj
+
+      # Si el proyecto no trae lo que se espera, se dice YA y claro en vez de tras minutos de compilación.
+      - name: Comprobar que el proyecto trae el objetivo y el esquema de pruebas
+        working-directory: apps/mobile-native/ios
+        run: |
+          set -euo pipefail
+          PBX=NexaraApp.xcodeproj/project.pbxproj
+          ESQUEMAS=NexaraApp.xcodeproj/xcshareddata/xcschemes
+          grep -q 'NexaraAppTests' "$PBX" || { echo "::error::project-tests.yml no genero el objetivo NexaraAppTests"; exit 1; }
+          test -f "$ESQUEMAS/NexaraAppPruebas.xcscheme" || { echo "::error::No existe el esquema compartido NexaraAppPruebas"; exit 1; }
+          grep -q 'NexaraAppTests' "$ESQUEMAS/NexaraAppPruebas.xcscheme" || { echo "::error::El esquema NexaraAppPruebas no incluye NexaraAppTests en su accion de test"; exit 1; }
+          # Lo que dependen los otros flujos sigue en el proyecto, y el esquema NexaraApp NO lleva las pruebas.
+          grep -q 'NexaraAppUITests' "$PBX" || { echo "::error::Falta el objetivo NexaraAppUITests"; exit 1; }
+          test -f "$ESQUEMAS/NexaraApp.xcscheme" || { echo "::error::Falta el esquema NexaraApp"; exit 1; }
+          if grep -q 'NexaraAppTests' "$ESQUEMAS/NexaraApp.xcscheme"; then
+            echo "::error::El esquema NexaraApp incluye NexaraAppTests: las capturas de tienda compilarian las pruebas"
+            exit 1
+          fi
+          xcodebuild -list -project NexaraApp.xcodeproj || true
+          echo "::group::Ajustes del objetivo de pruebas"
+          xcodebuild -showBuildSettings -project NexaraApp.xcodeproj -target NexaraAppTests -configuration Debug 2>/dev/null \
+            | grep -E "TEST_HOST|BUNDLE_LOADER|PRODUCT_BUNDLE_IDENTIFIER|GENERATE_INFOPLIST_FILE|CODE_SIGNING_ALLOWED|IPHONEOS_DEPLOYMENT_TARGET" || true
+          echo "::endgroup::"
+
+      # Un simulador nuevo con el runtime de iOS más nuevo, con el mismo criterio que las capturas
+      # (`scripts/elegir-simulador.py`). Deja su UDID en $UDID para el paso siguiente.
+      - name: Crear y arrancar el simulador
+        run: |
+          set -euo pipefail
+          UDID="$(python3 "$IOS_DIR/scripts/elegir-simulador.py" NEXARA-pruebas)"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      # `-only-testing:NexaraAppTests`: solo las pruebas unitarias. Sin firma, igual que el intento 1 de las
+      # capturas (que es el que funciona). La app anfitriona arranca en modo demo (lo fija el esquema).
+      # Este paso es el que se pone rojo si algo falla; los demás solo explican.
+      - name: Correr las pruebas unitarias
+        run: |
+          set +e
+          set -uo pipefail
+          mkdir -p "$LOGS_DIR" "$DERIVED"
+          rm -rf "$RESULT"
+          cd "$IOS_DIR"
+          xcodebuild test \
+            -project NexaraApp.xcodeproj \
+            -scheme NexaraAppPruebas \
+            -destination "id=$UDID" \
+            -derivedDataPath "$DERIVED" \
+            -resultBundlePath "$RESULT" \
+            -only-testing:NexaraAppTests \
+            -parallel-testing-enabled NO \
+            -enableCodeCoverage NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            DEVELOPMENT_TEAM= 2>&1 | tee "$LOGS_DIR/pruebas-ios.log"
+          exit "${PIPESTATUS[0]}"
+
+      # Cuántas corrieron, cuáles fallaron y por qué, en el resumen de la ejecución y en anotaciones.
+      # Nunca falla por sí solo.
+      - name: Resumen de las pruebas
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 "$IOS_DIR/scripts/resumen-pruebas.py" "$LOGS_DIR/pruebas-ios.log" \
+            --minimo 30 \
+            --titulo "Pruebas unitarias de iOS (primera vuelta: no bloquea el CI)" \
+            --markdown "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Xcode: $(xcodebuild -version | tr '\n' ' ')"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Igual que en el trabajo `ios`: las anotaciones se leen sin sesión de GitHub. Van en lotes de
+      # 25 líneas (GitHub guarda hasta 10 por paso). Incluye los errores de compilación de Swift y los
+      # fallos de las propias pruebas (`error: -[NexaraAppTests.Clase prueba] : …`).
+      - name: Errores de Swift como anotaciones
+        if: failure()
+        continue-on-error: true
+        run: |
+          cd "$LOGS_DIR"
+          grep -E "(fatal )?error: " pruebas-ios.log | sed -E 's#^.*/(NexaraApp[^/]*/)#\1#' | sort -u > errores.txt || true
+          echo "Errores en el log: $(wc -l < errores.txt | tr -d ' ')"
+          split -l 25 errores.txt lote_ || true
+          n=0
+          for f in lote_*; do
+            [ -f "$f" ] || continue
+            n=$((n+1))
+            [ "$n" -gt 10 ] && break
+            body=$(sed -e 's/%/%25/g' -e 's/\r//g' "$f" | awk 'BEGIN{ORS="%0A"} {print}')
+            echo "::warning title=Pruebas iOS, errores ${n}::${body}"
+          done
+          rm -f lote_*
+
+      - name: Subir el log y el resultado de las pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-pruebas-logs
+          path: |
+            build/logs/
+            build/pruebas-ios.xcresult
+          if-no-files-found: ignore
+          retention-days: 7

@@ -3,7 +3,9 @@
  *
  * API (`apps/api/src/common/expediente`), con la sesión de siempre:
  * - `GET  expediente/:tipo/:id?limite=100`   las entradas, de la más reciente a la más vieja
- * - `POST expediente/:tipo/:id/notas`        cuerpo `{ nota }` (1 a 500 caracteres); responde la entrada creada
+ * - `POST expediente/:tipo/:id/notas`        cuerpo `{ nota }` (1 a 500 caracteres); responde la entrada creada.
+ *                                            Con la cabecera `Idempotency-Key` la API no guarda dos veces la misma
+ *                                            nota de la misma persona: contesta la ya guardada (ver «Clave de envío»)
  *
  * `:tipo` es la clave del registro: `Activity`, `Cotizacion`, `OperationalProject`, `VehicleAsset`…
  * En esta versión no hay «deshacer»: la web no lo pinta ni lo pide.
@@ -219,6 +221,72 @@ export function normalizarHistorial(crudo: unknown): Historial | null {
   };
 }
 
+/* ─────────────────────────────── Clave de envío de una nota ─────────────────────────────── */
+
+/**
+ * La cabecera con la que la API (`ExpedienteService.comentar`) reconoce un reenvío: la misma persona con la
+ * misma clave para el mismo registro recibe la nota ya guardada (mismo cuerpo y 201), sin límite de tiempo.
+ * Las apps de Android e iOS la mandan igual.
+ */
+export const CABECERA_CLAVE_NOTA = "Idempotency-Key";
+
+/** Lo que la API acepta: de 8 a 120 caracteres seguros (letras, números y `. _ : ~ @ + = / -`). Otra cosa la ignora. */
+const CLAVE_NOTA_SEGURA = /^[A-Za-z0-9._:~@+=/-]{8,120}$/;
+
+/** ¿Esta clave la aceptaría la API? Así nunca sale una cabecera que el navegador rechace o que se ignore en silencio. */
+export function esClaveDeNota(clave: unknown): clave is string {
+  return typeof clave === "string" && CLAVE_NOTA_SEGURA.test(clave);
+}
+
+let clavesGeneradas = 0;
+
+/**
+ * Una clave nueva e irrepetible para un intento de nota: un UUID. `crypto.randomUUID` solo existe en
+ * páginas seguras (https o localhost); al abrir la web por una IP con http no está, y entonces se arma
+ * el UUID con `crypto.getRandomValues` y, sin ninguna de las dos, con la hora y un azar. Nunca lanza.
+ */
+export function nuevaClaveDeNota(): string {
+  const c = (globalThis as { crypto?: Partial<Crypto> }).crypto;
+  try {
+    if (c && typeof c.randomUUID === "function") {
+      const id = c.randomUUID();
+      if (esClaveDeNota(id)) return id;
+    }
+  } catch {
+    /* sin randomUUID que sirva: sigue el respaldo */
+  }
+  try {
+    if (c && typeof c.getRandomValues === "function") {
+      const b = c.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6]! & 0x0f) | 0x40; // versión 4
+      b[8] = (b[8]! & 0x3f) | 0x80; // variante RFC 4122
+      const x = Array.from(b, (n) => n.toString(16).padStart(2, "0")).join("");
+      const id = `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+      if (esClaveDeNota(id)) return id;
+    }
+  } catch {
+    /* sin getRandomValues que sirva: sigue el último respaldo */
+  }
+  clavesGeneradas += 1;
+  return `web-${Date.now().toString(36)}-${clavesGeneradas.toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** Un intento de nota: el texto que se quiere guardar, el registro y la clave que lo identifica ante la API. */
+export type IntentoDeNota = { clave: string; registro: string; nota: string };
+
+/**
+ * La clave de este intento. Es la misma mientras sea el MISMO intento (el mismo texto, sin contar los espacios
+ * de los lados, para el mismo registro): un reenvío tras un corte de red o un segundo toque reusa la clave y la
+ * API no guarda dos veces. Si el texto cambia o es otro registro, es otra nota y lleva clave nueva. Quien llama
+ * debe soltar el intento (`null`) en cuanto la API responda que la guardó: la nota siguiente, aunque diga lo
+ * mismo, es otra y necesita su propia clave.
+ */
+export function intentoDeNota(previo: IntentoDeNota | null | undefined, registro: string, nota: string): IntentoDeNota {
+  const limpia = nota.trim();
+  if (previo && previo.registro === registro && previo.nota === limpia && esClaveDeNota(previo.clave)) return previo;
+  return { clave: nuevaClaveDeNota(), registro, nota: limpia };
+}
+
 /* ─────────────────────────────── Cliente HTTP ─────────────────────────────── */
 
 function conSesion(token: string | null | undefined, init: RequestInit = {}): RequestInit {
@@ -273,17 +341,29 @@ export async function obtenerHistorial(
 /**
  * Agrega una nota al historial. Devuelve la entrada creada, o `null` si la API la guardó pero su
  * respuesta no se pudo leer: quien llama debe volver a pedir el historial, no reenviar la nota.
+ *
+ * `claveEnvio` es la `Idempotency-Key` del intento (ver «Clave de envío»): con la misma clave la API
+ * contesta la nota que ya guardó en vez de guardar otra. Sin clave, o con una que la API no acepta,
+ * la nota sale como siempre y solo la frena la regla de «misma nota en 30 segundos».
  */
 export async function agregarNota(
   token: string | null | undefined,
   tipo: TipoExpediente,
   registroId: number,
   nota: string,
+  claveEnvio?: string | null,
 ): Promise<EntradaHistorial | null> {
   const ruta = `${rutaDe(tipo, registroId)}/notas`;
   let res: Response;
   try {
-    res = await apiRequest(ruta, conSesion(token, { method: "POST", body: JSON.stringify({ nota: nota.trim() }) }));
+    res = await apiRequest(
+      ruta,
+      conSesion(token, {
+        method: "POST",
+        body: JSON.stringify({ nota: nota.trim() }),
+        headers: esClaveDeNota(claveEnvio) ? { [CABECERA_CLAVE_NOTA]: claveEnvio } : undefined,
+      }),
+    );
   } catch (e) {
     return errorDeRed(e);
   }
