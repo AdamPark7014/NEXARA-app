@@ -31,7 +31,9 @@ cuando tenga datos.
    Quién revisa y con cuánta demora (desde que se creó la evidencia): Christian (id 1) 409 revisiones, ~148 h en promedio
    (las aprueba por tandas días después); Luis (id 7) 229, ~10 h; id 39: 46, ~136 h.
 2. **Avisos de geocerca sin cerrar:** 277 en total; 112 justificados y **165 en `ABIERTA`** sin justificación. De esos 165,
-   **107 ya tienen `returnedAt`** (la persona volvió a la zona) pero siguen contándose como abiertos. Por distancia: 21 a
+   107 ya tienen `returnedAt` (la persona volvió a la zona). **No es un error de pantalla:** web, Android e iOS leen
+   `abierta` (= sin regreso) y muestran «Regresaste a las …»; `status` solo dice si se justificó. Los que de verdad quedan
+   sin regreso y sin justificar son 58. Por distancia: 21 a
    menos de 500 m, 59 de 0.5 a 2 km, 30 de 2 a 10 km y 55 a más de 10 km. Dos personas (ids 58 y 57) suman 80 de los 165.
    Código: `apps/api/src/activities/geofence/activity-geofence.service.ts` (`evaluarActividad` marca `returnedAt` pero no
    cambia `status`).
@@ -39,7 +41,6 @@ cuando tenga datos.
 ## 3. Siguiente paso exacto
 
 - Leer cómo ven Luis y Christian los avisos de geocerca y las evidencias en espera (web `components/ops/EquipoEvidencias.tsx`,
-  Android `ui/console/activities/ActivityGeofence.kt`, iOS `ActivityGeofenceViews.swift`) y proponer: (a) que un aviso
-  con regreso se vea como «regresó», no como pendiente; (b) que la revisión de Christian no se acumule (la escalación de
+  Android `ui/console/activities/ActivityGeofence.kt`, iOS `ActivityGeofenceViews.swift`) y proponer: (b) que la revisión de Christian no se acumule (la escalación de
   Piloto ya la mide: `piloto.escalacion` en observar).
 - Cualquier cambio visible se enseña a Adam antes de publicarlo; cualquier cambio de datos viejos pide su sí.
