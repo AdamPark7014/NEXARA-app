@@ -85,6 +85,12 @@ enum class CoreExtraModule(
         Group.FINANZAS,
         paraTodoElPersonal = true,
     ),
+
+    /**
+     * Centro de control de Nexara Piloto: lo que encontró, lo que hizo sola y lo que espera decisión.
+     * Solo la plataforma (super admin): rige para todas las empresas. Ver [CoreMenu.extraModulesFor].
+     */
+    CONTROL(CoreKeys.CONTROL, "Centro de control", "/erp/control", "Lo que Nexara encontró, hizo sola y espera tu decisión.", Group.GOBIERNO),
     ;
 
     /** URL completa en la web de Core. */
@@ -142,6 +148,8 @@ object CoreMenu {
         val keys = user.navModuleKeys?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }?.toSet()
         if (keys.isNullOrEmpty()) return EVERYONE_EXTRAS
         return CoreExtraModule.entries.filter { modulo ->
+            // Centro de control: solo la plataforma, aunque la navegación lo nombrara.
+            if (modulo == CoreExtraModule.CONTROL) return@filter false
             // Pagos / prenómina: dirección o RH (Tere).
             if (modulo == CoreExtraModule.PAGOS_EMPLEADOS &&
                 !PorRol.esDireccion(user) &&

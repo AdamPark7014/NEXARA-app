@@ -73,6 +73,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     /// la que `me/navigation` ya emite para cualquier ruta que contenga
     /// `viatic` (`navigation-module-map.ts`: `viatics`, `my-viatics`).
     case viaticos = "viatics"
+    /// Centro de control de Nexara Piloto. Solo la plataforma (super admin): rige para todas las empresas.
+    case control = "erp-control"
 
     var id: String { rawValue }
 
@@ -88,6 +90,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "Aprobaciones"
         case .pagosEmpleados: return "Pagos a empleados"
         case .viaticos: return "Viáticos"
+        case .control: return "Centro de control"
         }
     }
 
@@ -105,6 +108,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "list.bullet.clipboard.fill"        // FactCheck
         case .pagosEmpleados: return "wallet.pass.fill"                // AccountBalanceWallet
         case .viaticos: return "banknote.fill"                         // Payments
+        case .control: return "slider.horizontal.3"                    // Tune
         }
     }
 
@@ -121,6 +125,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "/erp/approvals"
         case .pagosEmpleados: return "/erp/finance/employee-payments"
         case .viaticos: return "/erp/finance/viatics"
+        case .control: return "/erp/control"
         }
     }
 
@@ -137,6 +142,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "Lo que espera tu visto bueno, en un solo sitio."
         case .pagosEmpleados: return "Pagos y anticipos al personal, con su comprobante."
         case .viaticos: return "Lo que pides o autorizas, con la foto del ticket."
+        case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
         }
     }
 
@@ -172,7 +178,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
-        case .proyectos, .kpisEquipo, .aprobaciones:
+        case .proyectos, .kpisEquipo, .aprobaciones, .control:
             return summary
         }
     }
@@ -210,6 +216,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .cotizaciones, .proyectos, .kpisEquipo, .aprobaciones: return .hoy
         case .almacen, .herramientas, .vehiculos: return .recursos
         case .gastos, .pagosEmpleados, .viaticos: return .finanzas
+        case .control: return .gobierno
         }
     }
 }
@@ -268,8 +275,11 @@ enum CoreNavigation {
     }
 
     /// Lo que el rol le quita aunque la navegación se lo conceda. Pagos: dirección o RH.
+    /// El Centro de control nunca pasa por aquí para la plataforma (super admin ve todo antes); a los demás,
+    /// y al modo demostración, nunca se les enseña.
     static func permitePorRol(_ modulo: CoreExtraModule, esDireccion: Bool, esRh: Bool = false) -> Bool {
-        modulo != .pagosEmpleados || esDireccion || esRh
+        if modulo == .control { return false }
+        return modulo != .pagosEmpleados || esDireccion || esRh
     }
 
     /// Revisan a su gente aunque `me/navigation` no les dé la bandeja de firmas.

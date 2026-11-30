@@ -167,6 +167,8 @@ class CoreMenuTest {
         )
         // El super admin ve todo el catálogo; cliente y sucursal, nada.
         assertEquals(CoreExtraModule.entries.toList(), CoreMenu.extraModulesFor(user(isSuperAdmin = true)))
+        // El Centro de control es solo de la plataforma: ni el CEO lo ve, aunque la navegación lo nombrara.
+        assertFalse(CoreExtraModule.CONTROL in CoreMenu.extraModulesFor(user(roleKey = "ceo", navModuleKeys = listOf("erp-control", "erp-aprobaciones"))))
         assertTrue(CoreMenu.extraModulesFor(user(isClient = true)).isEmpty())
         assertTrue(CoreMenu.extraModulesFor(null).isEmpty())
     }

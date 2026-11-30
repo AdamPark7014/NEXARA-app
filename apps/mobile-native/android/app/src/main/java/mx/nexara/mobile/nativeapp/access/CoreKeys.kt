@@ -49,6 +49,9 @@ object CoreKeys {
     /** Aprobaciones (`/erp/approvals`). */
     const val APROBACIONES = "erp-aprobaciones"
 
+    /** Centro de control de Nexara Piloto (`/erp/control`). Solo la plataforma (super admin). */
+    const val CONTROL = "erp-control"
+
     /** Pagos a empleados (`/erp/finance/employee-payments`). */
     const val PAGOS_EMPLEADOS = "erp-pagos-empleados"
 

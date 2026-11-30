@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.RequestQuote
@@ -74,6 +75,7 @@ fun CoreExtraModule.icon(): ImageVector = when (this) {
     CoreExtraModule.GASTOS -> Icons.AutoMirrored.Filled.ReceiptLong
     CoreExtraModule.APROBACIONES -> Icons.AutoMirrored.Filled.FactCheck
     CoreExtraModule.PAGOS_EMPLEADOS -> Icons.Default.AccountBalanceWallet
+    CoreExtraModule.CONTROL -> Icons.Default.Tune
 }
 
 /**

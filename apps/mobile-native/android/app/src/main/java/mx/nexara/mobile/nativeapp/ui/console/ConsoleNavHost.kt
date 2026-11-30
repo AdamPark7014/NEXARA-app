@@ -67,6 +67,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.BoardPersonScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.ConsoleActivityDetailByIdScreen
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityFormScreen
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesScreen
+import mx.nexara.mobile.nativeapp.ui.console.control.ControlScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.ClientDetailScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.ClientsListScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.NewClientScreen
@@ -185,6 +186,9 @@ internal object ConsoleRoutes {
     /** Viáticos: mis anticipos y, para quien autoriza, los de su gente. */
     const val Viaticos = "console/viaticos"
 
+    /** Centro de control de Nexara Piloto (solo lectura; los cambios, en la web). */
+    const val Control = "console/control"
+
     /**
      * Alta de viático con foto del ticket.
      *
@@ -226,6 +230,7 @@ internal object ConsoleRoutes {
         CoreExtraModule.PAGOS_EMPLEADOS -> PagosEmpleados
         CoreExtraModule.GASTOS -> Gastos
         CoreExtraModule.APROBACIONES -> Aprobaciones
+        CoreExtraModule.CONTROL -> Control
     }
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -539,6 +544,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.PagosEmpleados -> "Pagos a empleados"
         ConsoleRoutes.Gastos -> "Gastos"
         ConsoleRoutes.Aprobaciones -> "Aprobaciones"
+        ConsoleRoutes.Control -> "Centro de control"
         ConsoleRoutes.Viaticos -> "Viáticos"
         ConsoleRoutes.NuevoViatico -> "Pedir viático"
         ConsoleRoutes.AsignarViatico -> "Asignar viático"
@@ -934,6 +940,9 @@ fun ConsoleNavHost(
             // resto de «Más»; quién puede firmar **qué paso** lo decide el API
             // (`workflow.service.ts` exige ser el aprobador de ese paso, por
             // usuario o por rol), y su 403 se enseña tal cual.
+            nxComposable(ConsoleRoutes.Control, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.CONTROL in extras) ControlScreen()
+            }
             nxComposable(ConsoleRoutes.Aprobaciones, style = NxNavAnimStyle.Push) {
                 if (CoreExtraModule.APROBACIONES in extras) {
                     AprobacionesScreen(

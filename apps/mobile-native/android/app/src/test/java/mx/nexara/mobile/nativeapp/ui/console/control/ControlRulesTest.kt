@@ -1,0 +1,151 @@
+package mx.nexara.mobile.nativeapp.ui.console.control
+
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.time.Instant
+import java.time.ZoneId
+import mx.nexara.mobile.nativeapp.data.api.ResumenControlDto
+import mx.nexara.mobile.nativeapp.ui.console.ConsoleRoutes
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Mismas frases que `apps/web/lib/control-api.spec.ts`; zona fija para que no dependa de la máquina. */
+class ControlRulesTest {
+
+    private val zona = ZoneId.of("GMT-06:00")
+    private val ahora = Instant.parse("2026-11-30T15:00:00Z") // 30 nov, 9:00 a. m. en México
+    private val adapter = Moshi.Builder().add(KotlinJsonAdapterFactory()).build().adapter(ResumenControlDto::class.java)
+
+    private val json = """
+    {
+      "generadoAt": "2026-11-30T15:00:00Z",
+      "hallazgos": {"ok": true, "datos": {"modo": "activo", "revisadoAt": "2026-11-30T13:40:00Z", "sinDato": 1, "reglas": [
+        {"id": "R12", "area": "asistencia", "debe": "Toda jornada cerrada tiene salida", "importante": false, "estado": "rota", "rotos": 3, "hayMas": false, "abiertos": 3, "desde": "2026-11-29T13:40:00Z"},
+        {"id": "R2", "area": "dinero", "debe": "Todo pago tiene comprobante", "importante": true, "estado": "rota", "rotos": 50, "hayMas": true, "desde": null},
+        {"id": "R3", "area": "ventas", "debe": "Toda cotización tiene cliente", "importante": true, "estado": "ok", "rotos": 0}
+      ]}},
+      "reglas": {"ok": true, "datos": {"todasApagadas": false, "reglas": [
+        {"clave": "idempotencia_checada", "modo": "aprendizaje", "dias": 14, "desde": "2026-11-29", "listoParaDecidir": false, "total": {"evaluadas": 0, "choques": 0, "aplicadas": 0}},
+        {"clave": "edicion_simultanea", "modo": "aprendizaje", "dias": 14, "desde": "2026-11-01", "listoParaDecidir": true, "total": {"evaluadas": 1200, "choques": 4, "aplicadas": 0}},
+        {"clave": "otra", "descripcion": "Regla futura", "modo": "activa", "total": {"evaluadas": 9, "choques": 0, "aplicadas": 1}}
+      ]}},
+      "escalacion": {"ok": true, "datos": {"modo": "observar", "config": {"horasAviso": 8, "horasSuperior": 24},
+        "fuentes": [{"fuente": "evidencia", "avisa": true}, {"fuente": "pago", "avisa": false}],
+        "atoradas": [
+          {"fuente": "evidencia", "id": 1, "horasHabiles": 30.04, "alertas": ["sin_aprobador"]},
+          {"fuente": "evidencia", "id": 2, "horasHabiles": 3},
+          {"fuente": "pago", "id": 9, "horasHabiles": 12}
+        ]}},
+      "salud": {"ok": true, "datos": {"ia": {"estado": "rojo", "detalle": "la llave da 401"}, "disco": {"estado": "ok", "detalle": "81 % usado"}, "nuevo": {"estado": "aviso"}}},
+      "funciones": {"ok": true, "datos": {"botonRojo": false, "funciones": [{"clave": "piloto.reglas_conteos", "titulo": "Contar reglas", "posicion": "activo"}]}},
+      "pendientes": {"ok": false, "error": "Se tardó demasiado"}
+    }
+    """.trimIndent()
+
+    private val r = adapter.fromJson(json)!!
+
+    @Test
+    fun unBloqueCaidoNoTumbaALosDemas() {
+        val p = ControlRules.bloque(r.pendientes)
+        assertTrue(p is ControlRules.Bloque.Caido)
+        assertEquals("Se tardó demasiado", (p as ControlRules.Bloque.Caido).error)
+        assertTrue(ControlRules.bloque(r.hallazgos) is ControlRules.Bloque.Listo)
+        assertEquals(ControlRules.BLOQUE_ILEGIBLE, (ControlRules.bloque<Any>(null) as ControlRules.Bloque.Caido).error)
+    }
+
+    @Test
+    fun hallazgosVanImportantesPrimeroYConSuFecha() {
+        val h = ControlRules.hallazgos((ControlRules.bloque(r.hallazgos) as ControlRules.Bloque.Listo).datos, ahora, zona)
+        assertEquals(listOf("R2", "R12"), h.filas.map { it.id })
+        assertEquals("50+", h.filas[0].registros)
+        assertEquals("Dinero", h.filas[0].area)
+        assertEquals("todavía no se guarda desde cuándo", h.filas[0].hace)
+        assertEquals("29 nov", h.filas[1].desde)
+        assertEquals("rota desde ayer", h.filas[1].hace)
+        assertEquals(3, h.reglas)
+        assertEquals(1, h.importantes)
+    }
+
+    @Test
+    fun reglasDicenLoQueHabrianHecho() {
+        val g = ControlRules.reglas((ControlRules.bloque(r.reglas) as ControlRules.Bloque.Listo).datos, ahora, zona)
+        assertEquals("todavía no hay nada contado", g.filas[0].cuenta)
+        assertEquals("1 de 14 días", g.filas[0].avance)
+        assertEquals("habría actuado 4 veces", g.filas[1].cuenta)
+        assertEquals("14 días cumplidos", g.filas[1].avance)
+        assertTrue(g.filas[1].lista)
+        assertEquals("actuó 1 vez", g.filas[2].cuenta)
+        assertEquals("Regla futura", g.filas[2].titulo)
+        assertEquals(2, g.aprendiendo)
+        assertEquals(1, g.listas)
+    }
+
+    @Test
+    fun atoradasSeAgrupanYLaMasViejaVaPrimero() {
+        val a = ControlRules.atoradas((ControlRules.bloque(r.escalacion) as ControlRules.Bloque.Listo).datos)
+        assertEquals(listOf("evidencia", "pago"), a.grupos.map { it.fuente })
+        assertEquals("2 evidencias esperan revisión", a.grupos[0].titulo)
+        assertEquals("La más vieja lleva 30 h de jornada · nadie tiene asignado decidirla", a.grupos[0].nota)
+        assertEquals(listOf(3.0, 30.0), a.grupos[0].horas)
+        assertTrue(a.grupos[1].soloSeCuenta)
+        assertEquals("Un pago sigue en borrador", a.grupos[1].titulo)
+        assertFalse(a.avisa)
+        assertEquals(3, a.total)
+        assertEquals("12.5 h de jornada", ControlRules.horasTexto(12.46))
+    }
+
+    @Test
+    fun saludPoneLoMaloArribaYSoloLoConocido() {
+        val s = ControlRules.salud((ControlRules.bloque(r.salud) as ControlRules.Bloque.Listo).datos)
+        assertEquals(listOf("ia", "disco"), s.map { it.id })
+        assertEquals("Mal", s[0].palabra)
+        assertEquals("La llave da 401.", s[0].detalle)
+        assertEquals("Bien", s[1].palabra)
+    }
+
+    @Test
+    fun tresPreguntasConUnBloqueCaido() {
+        val t = ControlRules.tres(r, ahora, zona)
+        assertEquals("2", t.encontro!!.cifra)
+        assertEquals("1 importante · de 3 reglas", t.encontro!!.detalle)
+        assertTrue(t.encontro!!.alerta)
+        assertEquals("1", t.hizo!!.cifra)
+        assertEquals("2 reglas aprendiendo, 1 lista para decidir", t.hizo!!.detalle)
+        // Pendientes no llegó: cuenta solo las atoradas.
+        assertEquals("3", t.espera!!.cifra)
+        assertEquals("3 atoradas en aprobaciones · la más vieja, 30 h de jornada", t.espera!!.detalle)
+    }
+
+    @Test
+    fun fechasYPalabras() {
+        assertEquals("9:00 a. m.", ControlRules.horaCorta(ahora, zona))
+        assertEquals("12:05 p. m.", ControlRules.horaCorta(Instant.parse("2026-11-30T18:05:00Z"), zona))
+        assertEquals("30 nov", ControlRules.diaCorto(ahora, ahora, zona))
+        assertEquals("3 ene 2027", ControlRules.diaCorto(Instant.parse("2027-01-03T18:00:00Z"), ahora, zona))
+        assertEquals("Observar", ControlRules.palabraPosicion("observar"))
+        assertEquals("Apagado", ControlRules.palabraPosicion("raro"))
+        assertEquals("desde el 29 nov", ControlRules.desdeDia("2026-11-29"))
+        assertEquals("", ControlRules.desdeDia(null))
+        assertFalse(ControlRules.botonRojo(r))
+        assertNull(ControlRules.instante("no es fecha"))
+    }
+
+    @Test
+    fun unaApiViejaSinCamposNoTumbaLaPantalla() {
+        val vacio = adapter.fromJson("{}")!!
+        val t = ControlRules.tres(vacio, ahora, zona)
+        assertNull(t.encontro)
+        assertNull(t.hizo)
+        assertNull(t.espera)
+    }
+
+    @Test
+    fun elCentroDeControlTieneSuPantalla() {
+        assertEquals(ConsoleRoutes.Control, ConsoleRoutes.forExtra(CoreExtraModule.CONTROL))
+        assertEquals("/erp/control", CoreExtraModule.CONTROL.webPath)
+    }
+}
