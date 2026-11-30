@@ -2,7 +2,7 @@
 
 - **Para quién:** la siguiente sesión (Claude, Codex, Cursor o una persona) que tenga que **seguir este trabajo sin haber estado aquí**. Adam lo pidió el 29-11-2026: «que yo pueda dar otra sesión y decirle ve la documentación y sepa entender exactamente qué estás haciendo. Y replicarlo a la perfección».
 - **Qué es:** el método, los comandos exactos, las decisiones de Adam, el estado de hoy y lo que sigue. La otra guía, [`PILOTO.md`](PILOTO.md), dice **qué hace cada pieza** y cómo se opera; esta dice **cómo se trabaja**.
-- **Última actualización:** 29-11-2026, 18:15 (hora de México). Producción corre `4074e616e`.
+- **Última actualización:** 29-11-2026, 20:30 (hora de México). Producción corre `3ed285366`.
 - **Cómo mantenerlo:** al cerrar cada tanda se actualizan las secciones 7 (estado), 8 (qué sigue) y 9 (decisiones de Adam), en el mismo commit que el relevo. Si cambias el método, cambia la sección 3.
 
 ## 0. Si eres una sesión nueva, lee en este orden
@@ -98,7 +98,7 @@ Cifras del 29-11 para comparar: jest 9,528 pasan; vitest 2,840; Gradle 1,367. Un
 
 ### 3.5 Relevo, commit y push
 
-1. Escribir la entrada en `.ai/RELEVO.md` **arriba de todo** (debajo de `# RELEVO`), con fecha y hora de México: qué se hizo, archivos clave, interruptores nuevos, qué se verificó, qué NO se verificó, deudas, y la línea de paridad.
+1. Escribir la entrada en `.ai/RELEVO.md` **arriba de todo** (debajo de `# RELEVO` y del aviso fijo que apunta a este manual), con fecha y hora de México: qué se hizo, archivos clave, interruptores nuevos, qué se verificó, qué NO se verificó, deudas, y la línea de paridad.
 2. Commit solo de las rutas de la tanda:
 
 ```bash
@@ -223,11 +223,12 @@ SQL
 9. **Una pieza «que existe» no está probada** hasta que una prueba de punta a punta la ejerce: el interceptor de idempotencia y las rutas SSE llevaban meses sin funcionar.
 10. **`.next/types`** conserva tipos de páginas borradas y hace fallar `tsc` de la web: borrarlo antes.
 
-## 7. Estado de hoy (29-11-2026, 18:15)
+## 7. Estado de hoy (29-11-2026, 20:30)
 
-- **Producción:** `4074e616e` (API y web). Apps de Android e iOS: el código está en `main`, **no publicadas**.
+- **Producción:** `3ed285366` (API y web). Apps de Android e iOS: el código está en `main`, **no publicadas**.
+- **CI:** verde en `3ed285366`, incluido el trabajo nuevo «iOS · pruebas unitarias» (30 pruebas, 0 fallas, en su primera corrida). Sigue con `continue-on-error`: quitarlo cuando salga en verde otra vez (`.github/workflows/ci.yml`).
 - **Migraciones de Piloto aplicadas:** `20261129190500_piloto_tablas_bloque_a` (`historial_registros`, `piloto_hallazgos`, `regla_nueva_conteos`).
-- **Interruptores con fila en producción:** `piloto.reglas_conteos` = activo, `piloto.vigilante_hallazgos` = activo, `piloto.historial_tabla` = observar, y `reglas.<clave>.desde` = 2026-11-29 para las cinco reglas. Todo lo demás, de fábrica (tabla en `PILOTO.md` 2.1).
+- **Interruptores con fila en producción:** `piloto.reglas_conteos` = activo, `piloto.vigilante_hallazgos` = activo, `piloto.historial_tabla` = observar, y `reglas.<clave>.desde` = 2026-11-29 para las seis reglas (la sexta es `folios_contador_actividad`). Todo lo demás, de fábrica (tabla en `PILOTO.md` 2.1): entre ello `piloto.historial_deshacer` apagado y `piloto.idempotencia` en observar.
 - **Por comprobar el 30-11 después de las 07:40:** `select count(*) from piloto_hallazgos` (se esperan unas 5 filas), filas en `regla_nueva_conteos`, y la comparación del historial en observar en 0/0 (`PILOTO.md` 7.3.1).
 - **Servidor:** disco 81 % (era 87 %; se liberó el 29-11, memoria `hetzner-disco-mantenimiento`).
 
@@ -240,17 +241,17 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 | 29-11 mañana | Primera tanda de las olas 2 a 4 (10 piezas) | `472d15552` |
 | 29-11 mediodía | Segunda y tercera tanda (idempotencia, 12 fugas entre empresas, asistencia de turno de noche, filtro de empresa), guía `PILOTO.md` y migración de las 3 tablas | `c5e4f0062` |
 | 29-11 tarde | Cuarta tanda: código de las 3 tablas tras interruptores apagados | `4074e616e` |
-| 29-11 tarde | Quinta tanda (deshacer desde el historial, folios, pruebas de iOS en el CI, idempotencia que no rechaza, nota web con clave, endurecer) | **en construcción al escribir esto**: guion `flujos/nexara-quinta-tanda-…js`; el árbol de trabajo tiene sus archivos sin commit |
+| 29-11 noche | Quinta tanda (deshacer desde el historial, folios, pruebas de iOS en el CI, idempotencia que no rechaza, nota web con clave, endurecer) | `3ed285366` |
 
 ## 8. Qué sigue, en orden
 
-1. **Cerrar la quinta tanda** con el método de la sección 3 (integrar, verificar, commit, CI, desplegar solo código, documentar). Su trabajo de iOS agrega un trabajo de CI «iOS · pruebas unitarias» con `continue-on-error`: mirar su resultado tras el push y corregir las pruebas que fallen.
-2. **Comprobar las tablas** el 30-11 (sección 7).
+1. **Comprobar las tablas** el 30-11 después de las 07:40 (sección 7). A las 20:25 del 29-11, domingo, seguían en 0 filas: no había habido tráfico.
+2. **Quitar `continue-on-error`** del trabajo «iOS · pruebas unitarias» cuando vuelva a salir en verde en el siguiente push.
 3. **Construir el Centro de control** según la muestra aprobada (`https://claude.ai/artifact/XHWfxGvKkUdosz5tA2FJPh`; fuente y capturas en `ola2-historial\centro-de-control\`): una ruta de API que junte hallazgos, reglas y sus conteos, escalación, salud e interruptores; la pantalla `/erp/control` (solo dirección y plataforma) con todos sus estados; y su versión en Android e iOS. Como es una pantalla nueva, enseñarle a Adam la pantalla real antes de darla por terminada.
 4. **Subir el historial a `activo`** tras 48 h de observar con la comparación en 0/0 (pide el sí de Adam: la copia de ida escribe en producción).
 5. **Lo demás de las olas**, en este orden: ola 3 (reparto sin IA; reglas que actúan: solo R3, R6, R11, R24, R35 y R36 pueden tener arreglo automático y cada una pide el sí de Adam), ola 4 (ciclo de vida de documentos: borrador, enviado, cancelado), ola 5 (búsquedas guardadas con aviso, plantillas de impresión, importar Excel con mapeo: cada pantalla con su muestra), ola 6 (la IA como acción de regla con tope).
 
-**Espera decisión de Adam** (no hacer sin su sí): bloque B de tablas (`pendientes_registro`, `eventos_salida`; diseño en `migraciones-propuestas\LOTE.md`); columna `Activity.updatedAt` (sin ella la edición simultánea de actividades queda inerte); activar reglas e `piloto.idempotencia` tras leer sus conteos; publicar las apps en las tiendas; Integra (recrear el DNS `integra` o reapuntar los 16 equipos: el guion `integra-recablear-equipos.cjs` NO se ha corrido); `HEALTH_READ_TOKEN` para las rutas de salud; apagar productos de poco uso en el servidor (EBT/Pumpkin, Family, Universidad, Biblioteca).
+**Espera decisión de Adam** (no hacer sin su sí): prender `piloto.historial_deshacer` (primero en observar y probar con la empresa Demo) y cómo se ve el botón de «deshacer» en la web y las apps (hoy solo existe la API); activar `folios_contador_actividad` tras sus 7 días; bloque B de tablas (`pendientes_registro`, `eventos_salida`; diseño en `migraciones-propuestas\LOTE.md`); columna `Activity.updatedAt` (sin ella la edición simultánea de actividades queda inerte); activar reglas e `piloto.idempotencia` tras leer sus conteos; publicar las apps en las tiendas; Integra (recrear el DNS `integra` o reapuntar los 16 equipos: el guion `integra-recablear-equipos.cjs` NO se ha corrido); `HEALTH_READ_TOKEN` para las rutas de salud; apagar productos de poco uso en el servidor (EBT/Pumpkin, Family, Universidad, Biblioteca).
 
 ## 9. Decisiones de Adam (con sus palabras)
 
@@ -265,5 +266,6 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 | 29-11 14:12 y 14:23 | «mátala ciérrala ya» / «Déjala cerrada y ya y sí borra respaldos viejos y logs y todo» | La jornada 123 se queda como está; se borraron respaldos viejos del servidor |
 | 29-11 17:43 | «Continúa con todo porfa» (tras preguntarle si prendía los interruptores y por la muestra) | Prender `reglas_conteos` y `vigilante_hallazgos`, historial en observar, y construir el Centro de control según la muestra |
 | 29-11 17:55 | «que yo pueda dar otra sesión y decirle ve la documentación… y replicarlo a la perfección» | Este manual |
+| 29-11 19:40 | «continua» | Seguir: quinta tanda, pruebas, despliegue y Centro de control, documentando cada bloque |
 
 Cuando una respuesta suya es ambigua, se pregunta una vez, en una línea, y mientras tanto se sigue con lo que no depende de eso.
