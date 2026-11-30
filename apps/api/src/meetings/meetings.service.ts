@@ -436,7 +436,7 @@ export class MeetingsService {
   }
 
   /** Acuerdos abiertos cuya fecha ya pasó: el tablero de la junta de cierre. */
-  async overdueAgreements(companyId?: number | null) {
+  async overdueAgreements(companyId?: number | null, viewer?: unknown) {
     const tenantId = requireCompanyId(companyId);
     const hoy = new Date();
 
@@ -449,14 +449,22 @@ export class MeetingsService {
       },
       include: {
         responsable: USER_BRIEF,
-        meeting: { select: { id: true, titulo: true, fecha: true } },
+        meeting: { select: { id: true, titulo: true, fecha: true, tipo: true, ...SELECT_VISIBILIDAD } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
       },
       orderBy: { fechaCompromiso: 'asc' },
       take: 200,
     });
 
-    const decorados = acuerdos.map((a) => this.decorateAgreement(a, hoy)).filter((a) => a.vencido);
+    // Solo los acuerdos de juntas que quien pregunta puede ver, como en `lessons` (auditoría 29-11-2026, reuniones 1):
+    // antes salían también los de juntas de solo dirección o de otra área.
+    const usuarios = await organigrama(this.prisma);
+    const visor = visorDe(viewer);
+    const decorados = acuerdos
+      .filter((a) => !viewer || veReunion(visor, a.meeting, usuarios))
+      .map((a) => ({ ...a, meeting: { id: a.meeting.id, titulo: a.meeting.titulo, fecha: a.meeting.fecha } }))
+      .map((a) => this.decorateAgreement(a, hoy))
+      .filter((a) => a.vencido);
     return { total: decorados.length, acuerdos: decorados };
   }
 

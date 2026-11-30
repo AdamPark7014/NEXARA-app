@@ -421,9 +421,12 @@ describe('viáticos · el historial nunca estorba', () => {
     const escucha = (e: unknown) => sinManejar.push(e);
     process.on('unhandledRejection', escucha);
     try {
+      // La edición se prueba en Pendiente: lo aprobado ya no se edita (auditoría 29-11-2026, dinero 2).
+      const pendiente = armarBase({ estatus: 'Pendiente' });
+      pendiente.auditLog.create.mockRejectedValue(new Error('base caída'));
+      await expect(pendiente.conHistorial.update(50, { montoSolicitado: 1500 }, EMPRESA, 44)).resolves.toMatchObject({ montoSolicitado: 1500 });
       const { conHistorial, auditLog } = armarBase({ estatus: 'Aprobado', approvalStep: CADENA.length, montoAprobado: 1200 });
       auditLog.create.mockRejectedValue(new Error('base caída'));
-      await expect(conHistorial.update(50, { montoSolicitado: 1500 }, EMPRESA, 44)).resolves.toMatchObject({ montoSolicitado: 1500 });
       await expect(conHistorial.comprobar(50, { montoComprobado: 900 }, DUENO, EMPRESA)).resolves.toMatchObject({ montoComprobado: 0.9 * 1000 });
       await expect(conHistorial.markPagado(50, 8, EMPRESA)).resolves.toMatchObject({ estatus: 'Pagado' });
       await vaciar();

@@ -494,6 +494,11 @@ export class ExpensesService {
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
     });
     assertCompanyAccess(existing, tenantId, 'Gasto');
+    // Un gasto pagado ya tiene póliza: borrarlo la dejaba huérfana (auditoría 29-11-2026, dinero 4). Se cancela
+    // con su contrapartida en Contabilidad, no aquí.
+    if (this.normalizeStatus(existing.estatusPago) === STATUS.PAGADO) {
+      throw new BadRequestException('Este gasto ya está pagado y tiene póliza: cancélalo desde Contabilidad, no se borra.');
+    }
     const updated = await this.prisma.expense.update({
       where: { id },
       data: { deletedAt: new Date(), estatusPago: STATUS.RECHAZADO },

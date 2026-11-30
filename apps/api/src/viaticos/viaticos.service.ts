@@ -1100,6 +1100,11 @@ export class ViaticosService {
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
     });
     assertCompanyAccess(currentViatico, tenantId, 'Viático');
+    // Lo aprobado o pagado ya no se edita: el monto y la póliza los firmaron otros (auditoría 29-11-2026, dinero 2).
+    // La web ya solo ofrecía editar en Pendiente; ahora lo exige la API. El comprobante va por `/comprobar`.
+    if (['Aprobado', 'Pagado'].includes(currentViatico.estatus)) {
+      throw new BadRequestException(`Este viático ya está ${currentViatico.estatus.toLowerCase()}: no se puede editar.`);
+    }
 
     // Solo campos editables — estatus/approval/usuarioId solo vía approve/pagado.
     const allowed = [

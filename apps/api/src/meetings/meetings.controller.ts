@@ -76,8 +76,8 @@ export class MeetingsController {
 
   /** Acuerdos abiertos fuera de fecha: el tablero de la junta de cierre. */
   @Get('acuerdos/vencidos')
-  overdue(@CurrentCompanyId() companyId: number | null) {
-    return this.service.overdueAgreements(companyId);
+  overdue(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.service.overdueAgreements(companyId, user);
   }
 
   // ── Reuniones ─────────────────────────────────────────────────────────
