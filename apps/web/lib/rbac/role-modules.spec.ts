@@ -101,6 +101,8 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-almacen',
     'erp-clients',
     'erp-contabilidad',
+    // Centro de control (29-11): solo el super admin; ningún otro rol lo tiene (prueba de abajo).
+    'erp-control',
     'erp-costos',
     'erp-cotizaciones',
     'erp-herramientas',
@@ -1333,5 +1335,21 @@ describe('Clientes en el menu: quien lleva actividades comerciales', () => {
     // (su rol tiene padron), pero el menu no se la pone.
     expect(menuDe('otra.persona@nexara.com.mx', ROLES.ADMINISTRATIVO)).not.toContain('erp-clients');
     expect(canOpenPage(ROLES.ADMINISTRATIVO, '/erp/clientes')).toBe(true);
+  });
+});
+
+describe('Centro de control: solo la plataforma', () => {
+  it('ningún rol que no sea super admin lo ve en el menú, ni el CEO ni la dirección', () => {
+    for (const role of ALL_ROLES) {
+      if (role === ROLES.SUPER_ADMIN) continue;
+      expect(visibleModules(role), role).not.toContain('erp-control');
+    }
+    expect(visibleModules(ROLES.SUPER_ADMIN)).toContain('erp-control');
+  });
+
+  it('aunque alguien tenga el rol de CEO, sin ser super admin no se pinta', () => {
+    const control = MODULES['erp-control'];
+    expect(shouldShowModuleInSidebar({ roleKey: ROLES.CEO, isSuperAdmin: false }, control, { advanced: true })).toBe(false);
+    expect(shouldShowModuleInSidebar({ roleKey: ROLES.CEO, isSuperAdmin: true }, control, { advanced: true })).toBe(true);
   });
 });

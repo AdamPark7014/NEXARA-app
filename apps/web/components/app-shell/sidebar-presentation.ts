@@ -14,6 +14,8 @@ export const CORE_GROUP_ORDER: readonly string[] = [
   "Personas",
   "Gobierno",
   "Auditoría",
+  // Solo la ve el super administrador (Centro de control, 29-11).
+  "Plataforma",
   "Empresa",
   // Módulos que la empresa aún no estrena (sin un solo registro): al final y plegados (15-11).
   "Por estrenar",

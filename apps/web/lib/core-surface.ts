@@ -21,6 +21,8 @@ export const CORE_OLA1_MODULE_IDS: readonly string[] = [
   'erp-videovigilancia',
   // KPIs del equipo (retardos, uniforme, horas laboradas vs productivas): vive en /erp/asistencias.
   'kpis-equipo',
+  // Centro de control de Piloto: solo super admin (lo decide `shouldShowModuleInSidebar`).
+  'erp-control',
   // Recursos: almacén (inventario), herramientas y vehículos para todo el personal, y el
   // organigrama de solo lectura. Antes vivían en /ops y /erp/hr, fuera de Core.
   'erp-almacen',

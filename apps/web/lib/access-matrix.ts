@@ -207,6 +207,7 @@ export type ModuleId =
   | "pizarra"
   | "asistencias"
   | "kpis-equipo"
+  | "erp-control"
   | "erp-clients"
   | "erp-cotizaciones"
   | "erp-proyectos"
@@ -428,6 +429,16 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
       R.NOC_LEAD, R.ADMIN_STAFF, R.HR_SPECIALIST, R.WAREHOUSE_MANAGER, R.PROCUREMENT_OFFICER,
     ],
     group: "Equipo y recursos", visible: true,
+  },
+  // Centro de control de Nexara Piloto (29-11-2026): solo la PLATAFORMA (super administrador), porque junta
+  // datos de todas las empresas. `allowedRoles` vacío y, además, `shouldShowModuleInSidebar` lo esconde a todo
+  // el que no sea super admin: el CEO y la dirección de cada empresa tienen comodines de /erp y sin eso lo verían.
+  "erp-control": {
+    id: "erp-control", panel: PANELS.ERP, path: "/control",
+    label: "Centro de control", description: "Lo que Nexara encontró, hizo sola y espera tu decisión",
+    icon: "🎛️",
+    allowedRoles: [],
+    group: "Plataforma", visible: true,
   },
   "erp-clients": {
     id: "erp-clients", panel: PANELS.ERP, path: "/clientes",

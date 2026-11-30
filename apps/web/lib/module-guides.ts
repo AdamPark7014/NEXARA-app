@@ -98,6 +98,18 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     ],
     connects: `pizarra, attendance legacy, gps`,
   },
+  'erp-control': {
+    id: 'erp-control',
+    summary: `Centro de control de Nexara Piloto: lo que el sistema encontró mal en los datos, lo que hizo solo y lo que espera tu decisión, con la salud del servidor y la posición de cada función.`,
+    audience: `Solo la plataforma (super administrador): junta datos de todas las empresas.`,
+    how: `Lee lo que ya calcularon el vigilante de datos, las reglas nuevas y la escalación. Cada cambio de una función o regla pide confirmación y dice qué cambia.`,
+    steps: [
+      `Revisa las tres preguntas de arriba`,
+      `Atiende primero lo que espera tu decisión`,
+      `Sube o baja una función solo después de leer qué cambia`,
+    ],
+    connects: `pizarra, approvals`,
+  },
   'kpis-equipo': {
     id: 'kpis-equipo',
     summary: `KPIs del equipo: retardos, cumplimiento con uniforme, horas laboradas contra horas productivas, inactividad y tiempo extra real.`,

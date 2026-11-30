@@ -244,6 +244,8 @@ export function shouldShowModuleInSidebar(
   module: ModuleEntry,
   opts?: { advanced?: boolean },
 ): boolean {
+  // Centro de control: solo la plataforma, pase lo que pase con el rol o los comodines de /erp.
+  if (module.id === 'erp-control') return Boolean(user?.isSuperAdmin);
   const v2 = resolveV2RoleKey(user);
   // isSuperAdmin resolves to ROLES.SUPER_ADMIN via resolveV2RoleKey;
   // fall through to switch so ops-my-* modules stay hidden for admin/exec roles

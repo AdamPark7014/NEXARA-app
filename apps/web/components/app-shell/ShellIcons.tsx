@@ -123,6 +123,7 @@ const MODULE_ICONS: Record<string, ShellIconName> = {
   pizarra: "board",
   asistencias: "clock",
   "kpis-equipo": "target",
+  "erp-control": "sliders",
   chat: "chat",
   reuniones: "users",
   approvals: "shield",
