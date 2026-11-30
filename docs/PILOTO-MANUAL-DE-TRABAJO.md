@@ -2,7 +2,7 @@
 
 - **Para quién:** la siguiente sesión (Claude, Codex, Cursor o una persona) que tenga que **seguir este trabajo sin haber estado aquí**. Adam lo pidió el 29-11-2026: «que yo pueda dar otra sesión y decirle ve la documentación y sepa entender exactamente qué estás haciendo. Y replicarlo a la perfección».
 - **Qué es:** el método, los comandos exactos, las decisiones de Adam, el estado de hoy y lo que sigue. La otra guía, [`PILOTO.md`](PILOTO.md), dice **qué hace cada pieza** y cómo se opera; esta dice **cómo se trabaja**.
-- **Última actualización:** 29-11-2026, 21:30 (hora de México). Producción corre `3ed285366`; en `main` hay además la API del Centro de control (se despliega al pasar su CI).
+- **Última actualización:** 29-11-2026, 22:30 (hora de México). Producción corre `a0a303cd4` (incluye la API y la pantalla web del Centro de control). En `main`, además, el Centro de control de Android e iOS (`2bb3ba249`), que no se publica sin el sí de Adam.
 - **Cómo mantenerlo:** al cerrar cada tanda se actualizan las secciones 7 (estado), 8 (qué sigue) y 9 (decisiones de Adam), en el mismo commit que el relevo. Si cambias el método, cambia la sección 3.
 
 ## 0. Si eres una sesión nueva, lee en este orden
@@ -225,10 +225,10 @@ SQL
 9. **Una pieza «que existe» no está probada** hasta que una prueba de punta a punta la ejerce: el interceptor de idempotencia y las rutas SSE llevaban meses sin funcionar.
 10. **`.next/types`** conserva tipos de páginas borradas y hace fallar `tsc` de la web: borrarlo antes.
 
-## 7. Estado de hoy (29-11-2026, 20:30)
+## 7. Estado de hoy (29-11-2026, 22:30)
 
-- **Producción:** `3ed285366` (API y web). Apps de Android e iOS: el código está en `main`, **no publicadas**.
-- **CI:** verde en `3ed285366`, incluido el trabajo nuevo «iOS · pruebas unitarias» (30 pruebas, 0 fallas, en su primera corrida). Sigue con `continue-on-error`: quitarlo cuando salga en verde otra vez (`.github/workflows/ci.yml`).
+- **Producción:** `a0a303cd4` (API y web), desplegado a las 22:00 por otra sesión que publicó `main` completo (lo mío iba dentro: `943c4c59b` API y `0b30dde28` web del Centro de control). Comprobado: `/api/control/resumen` contesta 401 sin sesión y `/erp/control` abre. Apps de Android e iOS: el código está en `main`, **no publicadas**.
+- **CI:** verde en `3ed285366`, incluido el trabajo nuevo «iOS · pruebas unitarias» (30 pruebas, 0 fallas, en su primera corrida). Volvió a salir en verde en `416918f77` (39 pruebas, con las 9 del Centro de control) y desde entonces es obligatorio (se quitó `continue-on-error`).
 - **Migraciones de Piloto aplicadas:** `20261129190500_piloto_tablas_bloque_a` (`historial_registros`, `piloto_hallazgos`, `regla_nueva_conteos`).
 - **Interruptores con fila en producción:** `piloto.reglas_conteos` = activo, `piloto.vigilante_hallazgos` = activo, `piloto.historial_tabla` = observar, y `reglas.<clave>.desde` = 2026-11-29 para las seis reglas (la sexta es `folios_contador_actividad`). Todo lo demás, de fábrica (tabla en `PILOTO.md` 2.1): entre ello `piloto.historial_deshacer` apagado y `piloto.idempotencia` en observar.
 - **Por comprobar el 30-11 después de las 07:40:** `select count(*) from piloto_hallazgos` (se esperan unas 5 filas), filas en `regla_nueva_conteos`, y la comparación del historial en observar en 0/0 (`PILOTO.md` 7.3.1).
@@ -244,12 +244,13 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 | 29-11 mediodía | Segunda y tercera tanda (idempotencia, 12 fugas entre empresas, asistencia de turno de noche, filtro de empresa), guía `PILOTO.md` y migración de las 3 tablas | `c5e4f0062` |
 | 29-11 tarde | Cuarta tanda: código de las 3 tablas tras interruptores apagados | `4074e616e` |
 | 29-11 noche | Quinta tanda (deshacer desde el historial, folios, pruebas de iOS en el CI, idempotencia que no rechaza, nota web con clave, endurecer) | `3ed285366` |
+| 29-11 noche | Centro de control: API, pantalla web (con diálogo antes de cada cambio) y versiones de solo lectura en Android e iOS, en solitario (sin flujo de agentes) | `943c4c59b`, `0b30dde28`, `2bb3ba249` |
 
 ## 8. Qué sigue, en orden
 
 1. **Comprobar las tablas** el 30-11 después de las 07:40 (sección 7). A las 20:25 del 29-11, domingo, seguían en 0 filas: no había habido tráfico.
-2. **Quitar `continue-on-error`** del trabajo «iOS · pruebas unitarias» cuando vuelva a salir en verde en el siguiente push.
-3. **Terminar el Centro de control** (la API ya está: `GET /api/control/resumen`, `PILOTO.md` 7.16) según la muestra aprobada (`https://claude.ai/artifact/XHWfxGvKkUdosz5tA2FJPh`; fuente y capturas en `ola2-historial\centro-de-control\`): falta la pantalla `/erp/control` (solo dirección y plataforma) con todos sus estados, copiando estructura, textos y el «reloj de jornada» de la muestra con piezas y tokens del ERP (sus acciones llaman a `PUT /api/settings`); y su versión en Android e iOS. Como es una pantalla nueva, enseñarle a Adam la pantalla real antes de darla por terminada.
+2. ~~Quitar `continue-on-error` del trabajo «iOS · pruebas unitarias»~~ Hecho el 29-11 (verde dos veces seguidas: 30 y luego 39 pruebas). Desde ahora una prueba de iOS rota deja el CI en rojo y el despliegue se niega.
+3. **Centro de control: lo que falta.** Ya están la API, la pantalla web `/erp/control` (en producción, solo super administrador, por enlace directo) y Android e iOS de solo lectura (`PILOTO.md` 7.16). Falta: (a) **enseñársela a Adam** con sus datos reales (es pantalla nueva: su visto bueno antes de darla por terminada); (b) **meterla al menú de la web** solo para la plataforma: hace falta un tipo de módulo «solo plataforma» en las tres capas de `lib/rbac/role-modules.spec.ts` (agregarlo como módulo normal hace que el CEO y la dirección lo vean); (c) confirmar que el CI compila iOS y corre `ControlRulesTests` en verde (si falla, el error sale en el registro del trabajo «iOS · pruebas unitarias»).
 4. **Subir el historial a `activo`** tras 48 h de observar con la comparación en 0/0 (pide el sí de Adam: la copia de ida escribe en producción).
 5. **Lo demás de las olas**, en este orden: ola 3 (reparto sin IA; reglas que actúan: solo R3, R6, R11, R24, R35 y R36 pueden tener arreglo automático y cada una pide el sí de Adam), ola 4 (ciclo de vida de documentos: borrador, enviado, cancelado), ola 5 (búsquedas guardadas con aviso, plantillas de impresión, importar Excel con mapeo: cada pantalla con su muestra), ola 6 (la IA como acción de regla con tope).
 
@@ -269,5 +270,7 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 | 29-11 17:43 | «Continúa con todo porfa» (tras preguntarle si prendía los interruptores y por la muestra) | Prender `reglas_conteos` y `vigilante_hallazgos`, historial en observar, y construir el Centro de control según la muestra |
 | 29-11 17:55 | «que yo pueda dar otra sesión y decirle ve la documentación… y replicarlo a la perfección» | Este manual |
 | 29-11 19:40 | «continua» | Seguir: quinta tanda, pruebas, despliegue y Centro de control, documentando cada bloque |
+| 29-11 21:49 | «continua» | Seguir con el Centro de control: desplegar API y web y hacer Android e iOS |
+| 29-11 21:54 | «Asegúrate de guardar documentación y todo de cómo haces todo. Que cualquier otra sesión pueda retomar así literal el trabajo desde donde lo dejaste» | Al cerrar cada paso, dejar en el repo y en disco (este manual, RELEVO, `RETOMAR.md` del proyecto, memoria) dónde quedó y el siguiente paso exacto |
 
 Cuando una respuesta suya es ambigua, se pregunta una vez, en una línea, y mientras tanto se sigue con lo que no depende de eso.

@@ -290,7 +290,7 @@ jobs:
     name: iOS · pruebas unitarias
     runs-on: macos-15
     timeout-minutes: 45
-    continue-on-error: true
+    # Obligatorio desde el 29-11-2026: verde en `3ed285366` (30 pruebas) y en `416918f77` (39).
     defaults:
       run:
         shell: bash
