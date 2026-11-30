@@ -24,7 +24,7 @@ import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { UrlAccessGuard } from '../common/rbac/url-access.guard.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
 import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js';
-import { ActivitiesService } from './activities.service.js';
+import { ActivitiesService, EXPORT_LIST_TAKE } from './activities.service.js';
 import { UsersService } from '../users/users.service.js';
 import { CreateActivityDto } from './dto/create-activity.dto.js';
 import { UpdateActivityDto } from './dto/update-activity.dto.js';
@@ -77,18 +77,21 @@ export class ActivitiesController {
     let result: any;
     let alcance: string;
     if (user.isSuperAdmin) {
-      result = await this.activitiesService.findAll(undefined, companyId);
+      result = await this.activitiesService.findAll(undefined, companyId, null, EXPORT_LIST_TAKE);
       alcance = 'Todas las actividades de la empresa';
     } else if (this.hasTeamActivitiesScope(user)) {
       const scopeUsers = await this.usersService.findUsersForConsoleActivityScope();
       const allowedUserIds = scopeUsers.map((u: { id: number }) => u.id);
-      result = await this.activitiesService.findByAllowedUsers(allowedUserIds, companyId);
+      result = await this.activitiesService.findByAllowedUsers(allowedUserIds, companyId, null, EXPORT_LIST_TAKE);
       alcance = 'Actividades del equipo a cargo';
     } else {
-      result = await this.activitiesService.findByResponsible(user.id, companyId);
+      result = await this.activitiesService.findByResponsible(user.id, companyId, null, EXPORT_LIST_TAKE);
       alcance = 'Actividades de las que soy responsable';
     }
     const data: any[] = Array.isArray(result) ? result : (result?.data ?? []);
+    if (data.length >= EXPORT_LIST_TAKE) {
+      alcance += ` · las ${EXPORT_LIST_TAKE.toLocaleString('es-MX')} más recientes`;
+    }
     const buffer = await this.excelExport.exportarReporte({
       titulo: 'Actividades y órdenes de trabajo',
       subtitulo: alcance,

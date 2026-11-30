@@ -61,10 +61,17 @@ Las olas se traslapan: mientras Adam ve una muestra, se avanza en los arreglos s
 
 | ID | Módulo | Objetivo | Archivos | Depende | Prueba | Estado |
 |---|---|---|---|---|---|---|
-| A0 | Todos | Auditoría por grupo | solo lectura | — | 6 informes con evidencia | en curso |
+| A0 | Todos | Auditoría por grupo | solo lectura | — | 6 informes con evidencia (`docs/modulos-auditoria/`) | hecho 30-11 |
+| A1 | Actividades | Arreglos sin cambio visible, fila 2, 3 y 6 del informe: la persona de una actividad ya no trae la fila `User` completa (tampoco en los portales de clientes), rutas viejas `activity-evidence/:id/approve` y `/reject` cerradas con 410, Excel sin corte en 200 (tope 5,000 con aviso) y PDF con totales de todo el filtro | `activities/{activities.service,activities.controller,activities-report-pdf,persona-actividad}.ts`, `activity-evidence.controller.ts`, portales, `evidences`, `service-clients`, `service-sheets` | — | `persona-actividad.spec.ts`; jest de los módulos tocados 840/840 | hecho 30-11, sin desplegar |
+| A2 | Asistencia, Reuniones, Dinero | Candados de permisos de impacto 1 que contradicen reglas ya dichas por Adam: horario propio por `POST /me/kpis/horarios` (asistencia 1), RH decide extras de todos (asistencia 2, dinero 6), segunda puerta de extras que pisa decisiones (asistencia 3), RH ve juntas de solo dirección (reuniones 2), acuerdos de todas las juntas (reuniones 1), viático editable en cualquier estado (dinero 2), borrar gasto pagado sin revertir póliza (dinero 4) | por paquete, archivos de cada servicio | — | prueba por candado | siguiente |
+| A3 | Actividades | Resto de arreglo puro del informe: filas 5, 10, 17 (necesita columna `Activity.updatedAt`, decisión de Adam), 19, 22, 24, 25 | por fila | A1 | prueba por fila | pendiente |
+| B1 | Actividades | Muestras visuales para Adam: lista de actividades con búsqueda y filtros (fila 15), salidas de zona del equipo (12-13), lista de verificación de revisión (11) | solo muestra | decisiones 1-7 del informe | muestra a 390 y 1536 px | espera a Adam |
+| B2 | Dinero y Recursos | Decisiones de Adam antes de construir (informes `dinero.md` §12 y `recursos.md` §10): segunda firma en gastos, un solo modelo de pago de viáticos, regla de extras de la LFT, quién carga inventario | — | Adam | — | espera a Adam |
 
 ## 6. Dónde va
 
 - 29-11 23:45: Ola 0 lanzada (6 auditorías de solo lectura en paralelo: actividades, asistencia, chat-reuniones,
   ventas-proyectos, recursos, dinero). Siguiente: leer los 6 informes, verificar las brechas importantes en el código,
   llenar la sección 5 y mandar el plan a Adam.
+- 30-11 12:00 México (claude-code, proyecto de la cuenta anterior): los 6 informes quedaron en `docs/modulos-auditoria/`;
+  sección 5 llena. A1 hecho (sin desplegar). Siguiente: A2 (candados) y mandar a Adam las decisiones de Actividades.

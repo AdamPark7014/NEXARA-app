@@ -12,6 +12,7 @@ import { assertCompanyAccess, companyWhere, requireCompanyId } from '../common/t
 import { ACTIVITY_STATUS, isFinishedStatus } from '../activities/activity-status.js';
 import { ActivityLifecycleService } from '../activities/activity-lifecycle.service.js';
 import { DomainEventBusService } from '../domain-events/domain-event-bus.service.js';
+import { PERSONA_ACTIVIDAD } from '../activities/persona-actividad.js';
 
 @Injectable()
 export class ServiceSheetsService {
@@ -122,7 +123,7 @@ export class ServiceSheetsService {
         activity: {
           include: {
             client: true,
-            responsable: true,
+            responsable: PERSONA_ACTIVIDAD,
           },
         },
       },

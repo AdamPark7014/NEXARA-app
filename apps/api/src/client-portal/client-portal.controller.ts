@@ -19,6 +19,7 @@ import { getUploadSubdir } from '../common/upload-paths.js';
 import { isFinishedStatus, statusVariants, ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { parseWorkDate, parseWorkDateEnd, workDateColumn } from '../common/time/workday.js';
+import { PERSONA_PORTAL } from '../activities/persona-actividad.js';
 
 const ensureBranchUploadsDir = () => {
   const segments = __dirname.split(path.sep);
@@ -536,7 +537,7 @@ export class ClientPortalController {
         estatus: { in: statusVariants(ACTIVITY_STATUS.FINALIZADA) },
         clientFeedback: null,
       },
-      include: { responsable: true },
+      include: { responsable: PERSONA_PORTAL },
       orderBy: { fechaFinalizacion: 'desc' },
     });
   }
@@ -737,7 +738,7 @@ export class ClientPortalController {
     return this.prisma['activity'].findMany({
       where,
       include: {
-        responsable: true,
+        responsable: PERSONA_PORTAL,
         evidencias: true,
         serviceSheet: true,
         activityEvidences: true,
@@ -751,7 +752,7 @@ export class ClientPortalController {
   async ticket(@CurrentUser() user: any, @Param('id', ParseIntPipe) id: number) {
     return this.prisma['activity'].findFirst({
       where: { id, clientId: user.clientId },
-      include: { responsable: true, evidencias: true, serviceSheet: true, activityEvidences: true },
+      include: { responsable: PERSONA_PORTAL, evidencias: true, serviceSheet: true, activityEvidences: true },
     });
   }
 

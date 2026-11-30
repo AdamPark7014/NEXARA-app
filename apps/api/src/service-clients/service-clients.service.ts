@@ -19,6 +19,7 @@ import {
   resolveRequiredCompanyId,
 } from '../common/tenant/tenant-scope.js';
 import { isClosedStatus } from '../activities/activity-status.js';
+import { PERSONA_ACTIVIDAD } from '../activities/persona-actividad.js';
 
 @Injectable()
 export class ServiceClientsService {
@@ -705,7 +706,7 @@ export class ServiceClientsService {
 
     const activities: any[] = await this.db.activity.findMany({
       where: { clientId, ...(rangeFilter ? rangeFilter : {}) },
-      include: { responsable: true, evidencias: true, activityEvidence: true },
+      include: { responsable: PERSONA_ACTIVIDAD, evidencias: true, activityEvidence: true },
       orderBy: { fechaAsignacion: 'desc' },
     });
 
@@ -790,7 +791,7 @@ export class ServiceClientsService {
 
     const activities: any[] = await this.db.activity.findMany({
       where: { clientId, branchId, ...(rangeFilter ? rangeFilter : {}) },
-      include: { responsable: true, evidencias: true, activityEvidence: true },
+      include: { responsable: PERSONA_ACTIVIDAD, evidencias: true, activityEvidence: true },
       orderBy: { fechaAsignacion: 'desc' },
     });
 

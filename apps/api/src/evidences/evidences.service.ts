@@ -8,6 +8,7 @@ import { CreateEvidenceDto } from './dto/create-evidence.dto.js';
 import { UpdateEvidenceDto } from './dto/update-evidence.dto.js';
 import { ServiceSheetsService } from '../service-sheets/service-sheets.service.js';
 import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
+import { PERSONA_ACTIVIDAD } from '../activities/persona-actividad.js';
 
 @Injectable()
 export class EvidencesService {
@@ -102,8 +103,8 @@ export class EvidencesService {
       aprobadoPor: true,
       actividad: {
         include: {
-          creador: true,
-          responsable: true,
+          creador: PERSONA_ACTIVIDAD,
+          responsable: PERSONA_ACTIVIDAD,
         },
       },
     };

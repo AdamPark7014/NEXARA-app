@@ -200,6 +200,11 @@ export class HorasExtraService {
   ) {
     const userId = Number(body?.userId);
     if (!Number.isInteger(userId) || userId <= 0) throw new BadRequestException('Falta la persona');
+    // Misma regla que `/attendance/horarios/programar` (`puedeProgramarHorario`): nadie se escribe su propio horario
+    // (cambia retardos, tolerancia y extra). Auditoría de módulos 29-11-2026, asistencia fila 1.
+    if (viewer.id === userId) {
+      throw new ForbiddenException('Tu horario lo cambia RH o tu jefe, no tú.');
+    }
     const { scoped } = await this.teamBoard.resolveScope(viewer, companyId);
     if (!scoped.some((u) => u.id === userId)) throw new NotFoundException('Usuario fuera de tu alcance');
 

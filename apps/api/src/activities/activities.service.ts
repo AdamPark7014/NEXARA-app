@@ -37,7 +37,7 @@ import { generateTicketReportPdf } from './ticket-report-pdf.js';
 import { generateActivitiesReportPdf } from './activities-report-pdf.js';
 import { pdfFecha, pdfFechaHora, pdfPeriodo } from '../common/pdf/nexara-pdf-theme.js';
 import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId } from '../common/tenant/tenant-scope.js';
-import { ACTIVITY_STATUS, isFinishedStatus } from './activity-status.js';
+import { ACTIVITY_STATUS, isClosedStatus, isFinishedStatus, normalizeActivityStatus } from './activity-status.js';
 import { esNoCumplida } from './incumplimiento.js';
 import { leerIncumplimientos } from './incumplimiento-lectura.js';
 import { esCerrada, normalizarPrioridad, tiemposDto } from './actividad-tiempos.js';
@@ -71,9 +71,12 @@ import { avisoActividadNoProgramada as textoAvisoLuis } from '../chat/avisos-cha
 import fs from 'fs/promises';
 import path from 'path';
 import { workDateRange, workDayStart } from '../common/time/workday.js';
+import { PERSONA_ACTIVIDAD } from './persona-actividad.js';
 
 /** Cap list endpoints when the client omits limit (mobile dashboard was unbounded). */
 const DEFAULT_LIST_TAKE = 200;
+/** Tope de los exportes a Excel: la lista de pantalla corta en 200, el Excel no debe cortar sin decirlo. */
+export const EXPORT_LIST_TAKE = 5000;
 
 /**
  * Lo que `update` lee de la actividad ANTES de guardar. Sirve para las reglas de edición y para el antes del
@@ -445,7 +448,7 @@ export class ActivitiesService {
 
   }
 
-  async findAll(query?: PaginationQueryDto, companyId?: number | null, autores?: number[] | null) {
+  async findAll(query?: PaginationQueryDto, companyId?: number | null, autores?: number[] | null, take = DEFAULT_LIST_TAKE) {
     const where: any = { deletedAt: null, ...companyWhere(companyId ?? null) };
     if (query?.search) {
       where.OR = [
@@ -454,8 +457,8 @@ export class ActivitiesService {
       ];
     }
     const include = {
-      creador: true,
-      responsable: true,
+      creador: PERSONA_ACTIVIDAD,
+      responsable: PERSONA_ACTIVIDAD,
       client: true,
       project: { select: { id: true, title: true } },
       serviceSheet: true,
@@ -482,7 +485,7 @@ export class ActivitiesService {
       where,
       include,
       orderBy: { fechaAsignacion: 'desc' },
-      take: DEFAULT_LIST_TAKE,
+      take,
     });
   }
 
@@ -549,8 +552,8 @@ export class ActivitiesService {
     return this.prisma['activity'].findMany({
       where: { deletedAt: null, responsable: { departmentId } },
       include: {
-        creador: true,
-        responsable: true,
+        creador: PERSONA_ACTIVIDAD,
+        responsable: PERSONA_ACTIVIDAD,
         client: true,
         serviceSheet: true,
         activityEvidences: {
@@ -567,12 +570,12 @@ export class ActivitiesService {
     });
   }
 
-  async findByResponsible(userId: number, companyId?: number | null, autores?: number[] | null) {
+  async findByResponsible(userId: number, companyId?: number | null, autores?: number[] | null, take = DEFAULT_LIST_TAKE) {
     return this.prisma['activity'].findMany({
       where: { responsableId: userId, deletedAt: null, ...companyWhere(companyId ?? null) },
       include: {
-        creador: true,
-        responsable: true,
+        creador: PERSONA_ACTIVIDAD,
+        responsable: PERSONA_ACTIVIDAD,
         client: true,
         serviceSheet: true,
         activityEvidences: {
@@ -588,18 +591,18 @@ export class ActivitiesService {
         },
       },
       orderBy: { fechaAsignacion: 'desc' },
-      take: DEFAULT_LIST_TAKE,
+      take,
     });
   }
 
-  async findByAllowedUsers(userIds: number[], companyId?: number | null, autores?: number[] | null) {
+  async findByAllowedUsers(userIds: number[], companyId?: number | null, autores?: number[] | null, take = DEFAULT_LIST_TAKE) {
     // Actividades cuyo responsable está en la lista (p. ej. alcance de consola para admin)
     if (!userIds || userIds.length === 0) return [];
     return this.prisma['activity'].findMany({
       where: { responsableId: { in: userIds }, deletedAt: null, ...companyWhere(companyId ?? null) },
       include: {
-        creador: true,
-        responsable: true,
+        creador: PERSONA_ACTIVIDAD,
+        responsable: PERSONA_ACTIVIDAD,
         client: true,
         project: { select: { id: true, title: true } },
         serviceSheet: true,
@@ -616,7 +619,7 @@ export class ActivitiesService {
         },
       },
       orderBy: { fechaAsignacion: 'desc' },
-      take: DEFAULT_LIST_TAKE,
+      take,
     });
   }
 
@@ -682,8 +685,8 @@ export class ActivitiesService {
     const activity = await this.prisma['activity'].findFirst({
       where: { id, deletedAt: null, ...companyWhere(companyId ?? null) },
       include: {
-        creador: true,
-        responsable: true,
+        creador: PERSONA_ACTIVIDAD,
+        responsable: PERSONA_ACTIVIDAD,
         client: {
           include: {
             salesClients: { select: { id: true, name: true }, take: 1, orderBy: { id: 'asc' } },
@@ -1009,7 +1012,7 @@ export class ActivitiesService {
       where: { id: activityId, ...companyWhere(companyId ?? null) },
       include: {
         client: true,
-        responsable: true,
+        responsable: PERSONA_ACTIVIDAD,
         serviceSheet: true,
         evidencias: true,
         activityEvidences: {
@@ -1224,21 +1227,37 @@ export class ActivitiesService {
       take: 500,
     });
 
+    // Los totales salen de TODAS las actividades del filtro, no de las 500 que se listan (antes «Total» era lo leído
+    // y «No cumplida» o «Cancelada» contaban como por atender).
+    const [porEstatus, porPrioridad] = await Promise.all([
+      this.prisma['activity'].groupBy({ by: ['estatus'], where, _count: { _all: true } }),
+      this.prisma['activity'].groupBy({ by: ['prioridad'], where, _count: { _all: true } }),
+    ]);
     const byStatusMap = new Map<string, number>();
     const byPriorityMap = new Map<string, number>();
+    let total = 0;
     let abiertas = 0;
     let enProceso = 0;
     let finalizadas = 0;
 
-    for (const row of rows) {
-      const st = row.estatus || 'Sin estatus';
-      byStatusMap.set(st, (byStatusMap.get(st) || 0) + 1);
-      const pr = row.prioridad || 'Sin prioridad';
-      byPriorityMap.set(pr, (byPriorityMap.get(pr) || 0) + 1);
-      if (st === 'Finalizada' || st === 'Aprobada') finalizadas += 1;
-      else if (st === 'En Proceso') enProceso += 1;
-      else abiertas += 1;
+    for (const g of porEstatus as { estatus: string | null; _count: { _all: number } }[]) {
+      const n = g._count._all;
+      const st = g.estatus || 'Sin estatus';
+      total += n;
+      byStatusMap.set(st, (byStatusMap.get(st) || 0) + n);
+      const normal = normalizeActivityStatus(g.estatus);
+      if (isFinishedStatus(g.estatus) || st === 'Aprobada') finalizadas += n;
+      else if (normal === ACTIVITY_STATUS.EN_PROCESO) enProceso += n;
+      else if (!isClosedStatus(g.estatus)) abiertas += n;
     }
+    for (const g of porPrioridad as { prioridad: string | null; _count: { _all: number } }[]) {
+      const pr = g.prioridad || 'Sin prioridad';
+      byPriorityMap.set(pr, (byPriorityMap.get(pr) || 0) + g._count._all);
+    }
+    const nota =
+      total > rows.length
+        ? `La tabla lista las ${rows.length.toLocaleString('es-MX')} actividades más recientes de ${total.toLocaleString('es-MX')}. Los totales cuentan todas.`
+        : null;
 
     // El día en la hora de la empresa: una actividad asignada a las 7 de la tarde no es del día siguiente.
     const fmt = (d?: Date | null) => (d ? pdfFecha(d) : '—');
@@ -1250,7 +1269,8 @@ export class ActivitiesService {
       periodLabel,
       generatedAt: pdfFechaHora(new Date()),
       preparedBy: preparedBy || null,
-      total: rows.length,
+      total,
+      nota,
       abiertas,
       enProceso,
       finalizadas,

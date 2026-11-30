@@ -12,6 +12,7 @@ import { getUploadSubdir } from '../common/upload-paths.js';
 import { isFinishedStatus, ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
 import { parseWorkDate, parseWorkDateEnd } from '../common/time/workday.js';
+import { PERSONA_PORTAL } from '../activities/persona-actividad.js';
 
 @Controller('branch-portal')
 @UseGuards(BranchPortalGuard)
@@ -213,7 +214,7 @@ export class BranchPortalController {
 
     return this.prisma['activity'].findMany({
       where,
-      include: { responsable: true, evidencias: true, serviceSheet: true, activityEvidences: true },
+      include: { responsable: PERSONA_PORTAL, evidencias: true, serviceSheet: true, activityEvidences: true },
       orderBy: { fechaAsignacion: 'desc' },
     });
   }
@@ -243,7 +244,7 @@ export class BranchPortalController {
         clientId: user.clientId,
         OR: branchScope,
       },
-      include: { responsable: true, evidencias: true, serviceSheet: true, activityEvidences: true },
+      include: { responsable: PERSONA_PORTAL, evidencias: true, serviceSheet: true, activityEvidences: true },
     });
   }
 

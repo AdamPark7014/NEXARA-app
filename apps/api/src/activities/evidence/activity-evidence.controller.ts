@@ -8,6 +8,7 @@ import {
   Query,
   BadRequestException,
   ForbiddenException,
+  GoneException,
   Req,
   Res,
   UseGuards,
@@ -474,66 +475,21 @@ export class ActivityEvidenceController {
     );
   }
 
+  /**
+   * Rutas viejas de aprobar y devolver: aprobaban cualquier evidencia de la empresa sin cadena de mando, sin estrellas y
+   * sin impedir autoaprobarse. Ninguna pantalla de web, Android ni iOS las llama (auditoría del 29-11-2026). Se cierran
+   * con 410 para que nadie las use por fuera; la revisión vive en `me/.../revision` y `revisiones/aprobar-lote`.
+   */
   @Post(':activityId/approve')
   @RBAC({ permissions: [PERMISSIONS.EVIDENCES_REVIEW] })
-  async approveEvidence(
-    @Param('activityId') activityId: string,
-    @Body() body: { notes?: string; userId?: number },
-    @Query('userId') evidenceUserId: string | undefined,
-    @CurrentUser() user: { id: number },
-    @CurrentCompanyId() companyId: number | null,
-  ) {
-    if (!user?.id) {
-      throw new ForbiddenException('Sesión inválida');
-    }
-    const targetUserId = Number(evidenceUserId ?? body.userId);
-    if (!Number.isFinite(targetUserId) || targetUserId <= 0) {
-      throw new BadRequestException('userId de evidencia requerido');
-    }
-    return this.service.approveEvidence(
-      parseInt(activityId, 10),
-      targetUserId,
-      user.id,
-      body.notes,
-      companyId,
-    );
+  approveEvidence() {
+    throw new GoneException('Esta forma de aprobar ya no existe. Revisa la evidencia desde «En espera de revisión».');
   }
 
   @Post(':activityId/reject')
   @RBAC({ permissions: [PERMISSIONS.EVIDENCES_REVIEW] })
-  async rejectEvidence(
-    @Param('activityId') activityId: string,
-    @Body()
-    body: {
-      notes: string;
-      userId?: number;
-      rejectedStep?: string;
-      rejectedSteps?: string[];
-      resetFullFlow?: boolean;
-    },
-    @Query('userId') evidenceUserId: string | undefined,
-    @CurrentUser() user: { id: number },
-    @CurrentCompanyId() companyId: number | null,
-  ) {
-    if (!user?.id) {
-      throw new ForbiddenException('Sesión inválida');
-    }
-    const targetUserId = Number(evidenceUserId ?? body.userId);
-    if (!Number.isFinite(targetUserId) || targetUserId <= 0) {
-      throw new BadRequestException('userId de evidencia requerido');
-    }
-    return this.service.rejectEvidence(
-      parseInt(activityId, 10),
-      targetUserId,
-      user.id,
-      body.notes,
-      {
-        rejectedStep: body.rejectedStep,
-        rejectedSteps: body.rejectedSteps,
-        resetFullFlow: body.resetFullFlow,
-      },
-      companyId,
-    );
+  rejectEvidence() {
+    throw new GoneException('Esta forma de devolver ya no existe. Revisa la evidencia desde «En espera de revisión».');
   }
 
   @Post(':activityId/resubmit')

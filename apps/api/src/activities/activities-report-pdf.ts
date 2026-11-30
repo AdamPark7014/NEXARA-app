@@ -32,6 +32,8 @@ export type ActivitiesReportPayload = {
   generatedAt: string;
   preparedBy?: string | null;
   total: number;
+  /** Aviso cuando la tabla no lista todas las actividades del filtro. */
+  nota?: string | null;
   abiertas: number;
   enProceso: number;
   finalizadas: number;
@@ -77,6 +79,10 @@ export function generateActivitiesReportPdf(payload: ActivitiesReportPayload): P
       { label: 'Finalizadas', value: String(payload.finalizadas), accent: '#2F855A' },
     ]);
     doc.y += kpiHeight + 18;
+    if (payload.nota) {
+      doc.font(fuente(doc, 'texto')).fontSize(8.5).fillColor('#4A5568').text(payload.nota, doc.page.margins.left, doc.y, { width: doc.page.width - doc.page.margins.left - doc.page.margins.right });
+      doc.y += 8;
+    }
 
     drawSectionTitle(doc, 'Distribución');
     const toLines = (items: { name: string; count: number }[]) =>

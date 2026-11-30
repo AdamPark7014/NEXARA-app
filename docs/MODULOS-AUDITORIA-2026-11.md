@@ -29,7 +29,7 @@ cuando tenga datos.
 
 1. **La revisión de evidencias casi no corrige:** de 725 revisiones, 722 aprobadas y 3 devueltas; 621 con 5 estrellas.
    Quién revisa y con cuánta demora (desde que se creó la evidencia): Christian (id 1) 409 revisiones, ~148 h en promedio
-   (las aprueba por tandas días después); Luis (id 7) 229, ~10 h; id 39: 46, ~136 h.
+   (**corrección:** ese promedio sale de dos aprobaciones masivas, 90 el 30-10 y 129 el 16-11; desde el 17-11 revisa casi solo Luis: 228 sin devolver ninguna, 94 % con 5 estrellas; informe `actividades.md`); Luis (id 7) 229, ~10 h; id 39: 46, ~136 h.
 2. **Avisos de geocerca sin cerrar:** 277 en total; 112 justificados y **165 en `ABIERTA`** sin justificación. De esos 165,
    107 ya tienen `returnedAt` (la persona volvió a la zona). **No es un error de pantalla:** web, Android e iOS leen
    `abierta` (= sin regreso) y muestran «Regresaste a las …»; `status` solo dice si se justificó. Los que de verdad quedan
