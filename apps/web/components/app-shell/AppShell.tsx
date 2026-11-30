@@ -79,6 +79,7 @@ import {
 } from "@/lib/nav-mode";
 import styles from "./AppShell.module.scss";
 import ShellConnectionStatus from "./ShellConnectionStatus";
+import SessionLoadingScreen from "./SessionLoadingScreen";
 import BarreraJornada from "@/components/jornada/BarreraJornada";
 import CelebracionesBanner from "./CelebracionesBanner";
 import { ModuleIcon, ShellIcon } from "./ShellIcons";
@@ -693,20 +694,15 @@ export default function AppShell({ panel, children }: AppShellProps) {
   if (!user) {
     return (
       <div
-        className={`${styles.shell} nx-app-shell`}
+        className={`${styles.shell} ${styles.shellState} nx-app-shell`}
         style={{ "--panel-accent": panelMeta.accent } as React.CSSProperties}
         data-auth-state={isContextReady ? "redirecting" : "loading"}
       >
         <main className={styles.main}>
-          <div className={`${styles.contentInner} ${styles.stateScreen}`} role="status" aria-live="polite">
-            <div className={styles.stateCard}>
-              <span className={styles.stateSpinner} aria-hidden="true" />
-              <div className={styles.stateTitle}>
-                {isContextReady ? "Te llevamos a iniciar sesión…" : "Cargando tu sesión…"}
-              </div>
-              <div className={styles.stateMeta}>NEXARA · {panelMeta.name}</div>
-            </div>
-          </div>
+          <SessionLoadingScreen
+            title={isContextReady ? "Te llevamos a iniciar sesión…" : "Cargando tu sesión…"}
+            panelName={panelMeta.name}
+          />
         </main>
       </div>
     );
@@ -719,7 +715,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
   if (!hasAnyAccess) {
     return (
       <div
-        className={`${styles.shell} nx-app-shell`}
+        className={`${styles.shell} ${styles.shellState} nx-app-shell`}
         style={{ "--panel-accent": panelMeta.accent } as React.CSSProperties}
         data-auth-state="no-access"
       >
