@@ -146,9 +146,18 @@ export class ActivityGeofenceService {
           ...(params.actividadId ? { activityId: params.actividadId } : {}),
           activity: { deletedAt: null, estatus: { notIn: CERRADAS } },
         },
-        select: { activityId: true, entryLatitude: true, entryLongitude: true, companyId: true },
+        select: {
+          activityId: true,
+          entryLatitude: true,
+          entryLongitude: true,
+          companyId: true,
+          activity: { select: { coreKind: true, ticketTypeCustom: true } },
+        },
       });
       for (const e of abiertas) {
+        // Comercial, Entrega, Recolección y Compra: moverse es el trabajo. Ya no exigen la foto de salida en el mismo
+        // lugar y tampoco levantan alerta de zona (Adam, 30-11-2026; auditoría de módulos, actividades fila 7).
+        if (!exigeMismaUbicacionPorTipo(e.activity?.coreKind, e.activity?.ticketTypeCustom)) continue;
         const origen = puntoReal(e.entryLatitude, e.entryLongitude);
         if (!origen) continue;
         await this.evaluarActividad(e.activityId, params.userId, e.companyId, origen, punto);

@@ -5,6 +5,7 @@ import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { TeamBoardService } from './team-board.service.js';
 import { KpisEquipoService } from './kpis-equipo.service.js';
 import { horaValida, type EstadoExtra } from './kpis-equipo.js';
+import { esDireccion } from './equipo-alcance.js';
 
 type Viewer = { id: number; roleKey?: string | null; email?: string | null; isSuperAdmin?: boolean };
 
@@ -52,6 +53,28 @@ export class HorasExtraService {
     if (userId === viewer.id) {
       throw new ForbiddenException('Nadie aprueba sus propias horas extra');
     }
+    // RH ve a todos, pero solo decide la extra de su propia gente (Adam, 29-10 y 30-11-2026). Misma regla que
+    // `OvertimeApprovalsService.exigirSuperior` en la otra puerta.
+    if (!esDireccion(viewer) && viewer.roleKey === 'rh' && !(await this.esJefeDe(viewer.id, userId))) {
+      throw new ForbiddenException('Solo un jefe de esta persona puede decidir su tiempo extra');
+    }
+  }
+
+  private async esJefeDe(jefeId: number, userId: number): Promise<boolean> {
+    const vistos = new Set<number>([userId]);
+    let actual: number | null = userId;
+    for (let i = 0; i < 15 && actual != null; i++) {
+      const fila: { managerId: number | null } | null = await this.prisma.user.findUnique({
+        where: { id: actual },
+        select: { managerId: true },
+      });
+      const jefe: number | null = fila?.managerId ?? null;
+      if (jefe == null || vistos.has(jefe)) return false;
+      if (jefe === jefeId) return true;
+      vistos.add(jefe);
+      actual = jefe;
+    }
+    return false;
   }
 
   /**

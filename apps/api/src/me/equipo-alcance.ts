@@ -74,6 +74,17 @@ export function esDeTodaLaEmpresa(viewer: Alcanzador): boolean {
 }
 
 /**
+ * Dirección para DECIDIR (tiempo extra) y para ver juntas de solo dirección: lo mismo que `esDeTodaLaEmpresa` pero sin
+ * RH. RH ve métricas y nómina de todos, pero no decide la extra de quien no es su gente ni entra a las juntas de
+ * dirección (Adam, 29-10-2026; confirmado el 30-11-2026). Un super administrador siempre es dirección.
+ */
+export function esDireccion(viewer: Alcanzador): boolean {
+  if (viewer.isSuperAdmin) return true;
+  if (viewer.roleKey === 'rh') return false;
+  return esDeTodaLaEmpresa(viewer);
+}
+
+/**
  * Coordinación y gerencia asignan entre departamentos, a cualquiera.
  * No abre la pizarra de toda la empresa (`esDeTodaLaEmpresa` / `alcanzaA`).
  * El encargado de soporte y el de obra se quedan en su organigrama.

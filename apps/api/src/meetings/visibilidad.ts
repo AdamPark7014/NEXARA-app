@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { esDeTodaLaEmpresa, subarbolIds, type Alcanzador } from '../me/equipo-alcance.js';
+import { esDireccion, subarbolIds, type Alcanzador } from '../me/equipo-alcance.js';
 
 /**
  * Quién ve una reunión (Adam, 11-11-2026):
@@ -20,7 +20,8 @@ export function veReunion(
   reunion: ReunionVisible,
   usuarios: Array<{ id: number; managerId: number | null }>,
 ): boolean {
-  if (esDeTodaLaEmpresa(visor)) return true;
+  // RH no entra a las juntas de solo dirección (auditoría 29-11-2026, reuniones 2): ve las suyas y las de su gente.
+  if (esDireccion(visor)) return true;
   if (reunion.soloDireccion) return false;
   const presentes = new Set<number>(reunion.asistentes.map((a) => Number(a.userId)));
   if (reunion.facilitadorId != null) presentes.add(Number(reunion.facilitadorId));

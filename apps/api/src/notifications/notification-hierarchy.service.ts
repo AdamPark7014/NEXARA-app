@@ -432,22 +432,24 @@ export class NotificationHierarchyService {
   }
 
   /** Quién sigue a alguien en una actividad: esa persona, sus jefes, Christian, responsable, creador y encargados. */
+  /**
+   * Quién se entera de una salida de zona (Adam, 30-11-2026): la persona (aparte), su jefe directo y quien programa
+   * las actividades de todos (Luis, `dir_operaciones`). Antes iba también a responsables, creador, encargados y
+   * cuentas de dirección: 4 a 6 avisos por alerta que casi nadie leía (auditoría de módulos, actividades fila 7).
+   * Christian lo verá en un resumen diario (pendiente).
+   */
   private async activityZoneWatcherIds(activityId: number, userId: number) {
-    const [activity, leads] = await Promise.all([
+    const [activity, persona, programadores] = await Promise.all([
       this.prisma.activity.findUnique({
         where: { id: activityId },
         select: { titulo: true, responsableId: true, creadoPorId: true, client: { select: { name: true } } },
       }),
-      this.prisma.activityAssignee.findMany({
-        where: { activityId, rol: 'LEAD', retiradoAt: null },
-        select: { userId: true },
-      }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { managerId: true } }),
+      this.prisma.user.findMany({ where: { roleKey: 'dir_operaciones', isActive: true }, select: { id: true } }),
     ]);
-    const jefes = new Set<number>(await this.lunchReviewerIds(userId));
-    for (const s of await this.getSupervisors(userId)) jefes.add(s.id);
-    if (activity?.responsableId) jefes.add(activity.responsableId);
-    if (activity?.creadoPorId) jefes.add(activity.creadoPorId);
-    for (const l of leads) jefes.add(l.userId);
+    const jefes = new Set<number>();
+    if (persona?.managerId) jefes.add(persona.managerId);
+    for (const p of programadores) jefes.add(p.id);
     jefes.delete(userId);
     return { activity, jefes: [...jefes] };
   }

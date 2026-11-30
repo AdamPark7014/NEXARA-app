@@ -9,7 +9,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { esDeTodaLaEmpresa } from '../me/equipo-alcance.js';
+import { esDireccion } from '../me/equipo-alcance.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { leerFestivos } from '../festivos/festivos-datos.js';
@@ -259,7 +259,7 @@ export class OvertimeApprovalsService {
    */
   async exigirSuperior(actor: ActorExtra, userId: number): Promise<void> {
     if (actor.id === userId) throw new ForbiddenException('Nadie aprueba sus propias horas extra');
-    if (esDeTodaLaEmpresa(actor)) return;
+    if (esDireccion(actor)) return;
     const vistos = new Set<number>([userId]);
     let actual: number | null = userId;
     for (let i = 0; i < 15 && actual != null; i++) {

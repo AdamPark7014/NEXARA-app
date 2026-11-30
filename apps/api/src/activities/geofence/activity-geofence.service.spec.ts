@@ -22,7 +22,13 @@ function armar(actividad: { coreKind: string | null; ticketTypeCustom?: string |
         companyId: 1,
       }),
       findMany: jest.fn().mockResolvedValue([
-        { activityId: 7, entryLatitude: INICIO.lat, entryLongitude: INICIO.lng, companyId: 1 },
+        {
+          activityId: 7,
+          entryLatitude: INICIO.lat,
+          entryLongitude: INICIO.lng,
+          companyId: 1,
+          activity: actividad,
+        },
       ]),
     },
     activityGeofenceAlert: {
@@ -66,6 +72,15 @@ describe('ActivityGeofenceService', () => {
 
     await service.evaluarPunto({ userId: 3, latitude: CERCA.lat, longitude: CERCA.lng });
     expect(alertas[0].returnedAt).toBeInstanceOf(Date);
+  });
+
+  it('Comercial, Entrega y Recolección no levantan alerta de zona: moverse es su trabajo (Adam, 30-11-2026)', async () => {
+    for (const act of [{ coreKind: 'comercial' }, { coreKind: 'tarea', ticketTypeCustom: 'Entrega' }, { coreKind: 'tarea', ticketTypeCustom: 'Recolección' }]) {
+      const { service, avisos, alertas } = armar(act);
+      await service.evaluarPunto({ userId: 3, latitude: LEJOS.lat, longitude: LEJOS.lng });
+      expect(alertas).toHaveLength(0);
+      expect(avisos.notifyActivityOutOfZone).not.toHaveBeenCalled();
+    }
   });
 
   it('dentro del radio no abre alertas (a 150 m y a 300 m sigue siendo el mismo sitio)', async () => {
