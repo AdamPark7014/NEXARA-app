@@ -2,7 +2,7 @@
 
 - **Para quién:** la siguiente sesión (Claude, Codex, Cursor o una persona) que tenga que **seguir este trabajo sin haber estado aquí**. Adam lo pidió el 29-11-2026: «que yo pueda dar otra sesión y decirle ve la documentación y sepa entender exactamente qué estás haciendo. Y replicarlo a la perfección».
 - **Qué es:** el método, los comandos exactos, las decisiones de Adam, el estado de hoy y lo que sigue. La otra guía, [`PILOTO.md`](PILOTO.md), dice **qué hace cada pieza** y cómo se opera; esta dice **cómo se trabaja**.
-- **Última actualización:** 29-11-2026, 22:30 (hora de México). Producción corre `a0a303cd4` (incluye la API y la pantalla web del Centro de control). En `main`, además, el Centro de control de Android e iOS (`2bb3ba249`), que no se publica sin el sí de Adam.
+- **Última actualización:** 29-11-2026, 22:30 (hora de México). Producción corre `696a20c77` (incluye el Centro de control en el menú de la web). En `main`, además, el Centro de control de Android e iOS (`2bb3ba249`), que no se publica sin el sí de Adam.
 - **Cómo mantenerlo:** al cerrar cada tanda se actualizan las secciones 7 (estado), 8 (qué sigue) y 9 (decisiones de Adam), en el mismo commit que el relevo. Si cambias el método, cambia la sección 3.
 
 ## 0. Si eres una sesión nueva, lee en este orden
@@ -250,7 +250,7 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 
 1. **Comprobar las tablas** el 30-11 después de las 07:40 (sección 7). A las 20:25 del 29-11, domingo, seguían en 0 filas: no había habido tráfico.
 2. ~~Quitar `continue-on-error` del trabajo «iOS · pruebas unitarias»~~ Hecho el 29-11 (verde dos veces seguidas: 30 y luego 39 pruebas). Desde ahora una prueba de iOS rota deja el CI en rojo y el despliegue se niega.
-3. **Centro de control: lo que falta.** Ya están la API, la pantalla web `/erp/control` (en producción, solo super administrador, por enlace directo) y Android e iOS de solo lectura (`PILOTO.md` 7.16). Falta: (a) **enseñársela a Adam** con sus datos reales (es pantalla nueva: su visto bueno antes de darla por terminada); (b) **meterla al menú de la web** solo para la plataforma: hace falta un tipo de módulo «solo plataforma» en las tres capas de `lib/rbac/role-modules.spec.ts` (agregarlo como módulo normal hace que el CEO y la dirección lo vean); (c) confirmar que el CI compila iOS y corre `ControlRulesTests` en verde (si falla, el error sale en el registro del trabajo «iOS · pruebas unitarias»).
+3. **Centro de control: lo que falta.** Ya están la API, la pantalla web `/erp/control` (en producción, solo super administrador, por enlace directo) y Android e iOS de solo lectura (`PILOTO.md` 7.16). Falta: (a) **enseñársela a Adam** con sus datos reales (es pantalla nueva: su visto bueno antes de darla por terminada); (b) ~~menú de la web~~ hecho el 29-11 (`696a20c77`, grupo «Plataforma», solo super admin; `PILOTO.md` 7.16); (c) confirmar que el CI compila iOS y corre `ControlRulesTests` en verde (si falla, el error sale en el registro del trabajo «iOS · pruebas unitarias»).
 4. **Subir el historial a `activo`** tras 48 h de observar con la comparación en 0/0 (pide el sí de Adam: la copia de ida escribe en producción).
 5. **Lo demás de las olas**, en este orden: ola 3 (reparto sin IA; reglas que actúan: solo R3, R6, R11, R24, R35 y R36 pueden tener arreglo automático y cada una pide el sí de Adam), ola 4 (ciclo de vida de documentos: borrador, enviado, cancelado), ola 5 (búsquedas guardadas con aviso, plantillas de impresión, importar Excel con mapeo: cada pantalla con su muestra), ola 6 (la IA como acción de regla con tope).
 
@@ -272,5 +272,6 @@ Tandas hechas (cada una con su entrada en el relevo y su informe JSON):
 | 29-11 19:40 | «continua» | Seguir: quinta tanda, pruebas, despliegue y Centro de control, documentando cada bloque |
 | 29-11 21:49 | «continua» | Seguir con el Centro de control: desplegar API y web y hacer Android e iOS |
 | 29-11 21:54 | «Asegúrate de guardar documentación y todo de cómo haces todo. Que cualquier otra sesión pueda retomar así literal el trabajo desde donde lo dejaste» | Al cerrar cada paso, dejar en el repo y en disco (este manual, RELEVO, `RETOMAR.md` del proyecto, memoria) dónde quedó y el siguiente paso exacto |
+| 29-11 23:09 | «ni si quiera esta en el sidebar» | Meter el Centro de control al menú de la web, solo para la plataforma, y desplegar |
 
 Cuando una respuesta suya es ambigua, se pregunta una vez, en una línea, y mientras tanto se sigue con lo que no depende de eso.
