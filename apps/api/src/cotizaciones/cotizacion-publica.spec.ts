@@ -26,7 +26,8 @@ const cotizacion = (extra: Record<string, unknown> = {}) => ({
   quoteNumber: 'NEX-0007',
   status: 'SENT',
   issueDate: new Date('2026-11-01T00:00:00.000Z'),
-  validUntil: new Date('2026-12-01T00:00:00.000Z'),
+  // Lejos en el futuro: firmar usa la fecha real y con 2026-12-01 la prueba caducó sola el 02-12-2026.
+  validUntil: new Date('2099-12-31T00:00:00.000Z'),
   clientName: 'Ana López',
   clientCompany: 'Bachoco',
   clientEmail: 'ana@example.com',
