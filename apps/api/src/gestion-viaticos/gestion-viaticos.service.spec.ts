@@ -215,6 +215,9 @@ describe('GestionViaticosService', () => {
     expect(createNotification.mock.calls.some((c: any[]) => c[0].type === 'VIATICO_TICKET_POR_FACTURAR')).toBe(
       true,
     );
+    // Capataz §2d: el aviso al técnico abre SU viático (resaltado), no la lista general.
+    const aprobado = createNotification.mock.calls.find((c: any[]) => c[0].type === 'VIATICO_TICKET_APROBADO');
+    expect(aprobado?.[0].relatedUrl).toBe('/erp/finance/viatics?highlight=10');
   });
 
   it('revisarTicket rechazar exige motivo', async () => {

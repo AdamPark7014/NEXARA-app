@@ -403,11 +403,47 @@
   font-size: 16px;
 }
 
-/* Área de toque de ~44 px alrededor del enlace de texto, sin mover el diseño (en el teléfono medía 23 px). */
-.sitio .enlace::before {
-  content: "";
-  position: absolute;
-  inset: -11px -6px;
+/*
+ * Área de toque de 44 px en pantallas táctiles (en el teléfono medía 23 px). Antes era un ::before que se salía
+ * 6 px por los lados: el enlace medía lo mismo para el lector y el texto «se salía» de su caja. Ahora el propio
+ * enlace mide 44 px de alto solo donde hay dedo.
+ */
+@media (pointer: coarse) {
+  .sitio .enlace {
+    min-height: 44px;
+  }
+}
+
+/*
+ * Un solo arreglo para todo el sitio (capataz, 02-12-2026): en pantallas táctiles (teléfono y tablet) cada control
+ * que se toca mide 44 px de alto (Apple HIG; Material pide 48 dp). Antes cada componente decidía (34, 36, 38, 42 px)
+ * y el capataz tachó 119 objetivos chicos. `min-height` no afecta a los enlaces en línea dentro de un párrafo
+ * (siguen el renglón, como pide la excepción de WCAG 2.5.8); sí a los que son bloque, flex o grid.
+ */
+@media (pointer: coarse) {
+  /* `!important`: varios componentes fijan su alto con dos clases (p. ej. `.mosaico .pildora`, 42 px). */
+  .sitio :is(a, button, summary, select, [role="button"], [role="tab"]) {
+    min-height: 44px !important;
+  }
+  /* Solo los de ícono: un `min-width` a todos encoge los botones con texto dentro de filas flex. */
+  .sitio :is(button, [role="button"]):is(:empty, :has(> :only-child:is(svg, img, i, span:empty))) {
+    min-width: 44px !important;
+  }
+  .sitio :global(.maplibregl-ctrl-group button) {
+    width: 44px;
+    height: 44px;
+  }
+  .sitio :global(.maplibregl-ctrl-attrib-button) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* La atribución del mapa (OpenFreeMap / OpenMapTiles) traía 10 px: se lee a 12 px como el resto de la letra chica. */
+.sitio :global(.maplibregl-ctrl-attrib),
+.sitio :global(.maplibregl-ctrl-attrib a) {
+  font-size: 12px !important;
+  line-height: 1.5;
 }
 
 /* ── Apariciones al bajar (las pone Aparecer.tsx solo bajo el pliegue) ─── */
@@ -519,17 +555,24 @@
 }
 
 .camara img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.85) contrast(1.05);
 }
 
-.camara::after {
+/* Sombra arriba y abajo solo detrás de los rótulos (REC, hora, nombre): la foto queda limpia en el centro. */
+.camaraBoton::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 34%, transparent 70%, rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+.camaraBoton > span {
+  z-index: 1;
 }
 
 .camaraEtiqueta {
@@ -539,7 +582,7 @@
   bottom: 6px;
   z-index: 1;
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -552,7 +595,7 @@
   top: 6px;
   right: 8px;
   z-index: 1;
-  font-size: 10.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -565,7 +608,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #fff;
@@ -592,7 +635,7 @@
   border-radius: 3px;
   background: #5eead4;
   color: #042f2e;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1104,13 +1147,13 @@
 
 .redTitulo {
   fill: var(--fg);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .redTituloClaro {
   fill: #ffffff;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1352,7 +1395,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 /* ── Método (se cuenta al bajar) ────────────────────────────────────────── */
@@ -2462,11 +2505,15 @@ button.tarjetaFoto {
 }
 
 /* Tablero: tocar una cámara la pone en grande. */
+/* El botón ES la tarjeta: lleva dentro la imagen y sus rótulos (no es una capa vacía encima). */
 .camaraBoton {
   position: absolute;
   inset: 0;
   z-index: 2;
+  display: block;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -2488,7 +2535,6 @@ button.tarjetaFoto {
 
 .camara:hover img {
   scale: 1.06;
-  filter: saturate(1.1) contrast(1.05);
 }
 
 .visualGrande .camaras[data-foco] {
@@ -2523,3 +2569,23 @@ button.tarjetaFoto {
     grid-row: 1;
   }
 }
+
+/* Enlaces de solo ícono (redes, flechas): 44 px de ancho también, en pantallas táctiles. */
+@media (pointer: coarse) {
+  .sitio a:is(:empty, :has(> :only-child:is(svg, img, i, span:empty))) {
+    min-width: 44px !important;
+    justify-content: center;
+  }
+}
+
+/* Atribución del mapa: cada enlace con 24 px de alto para no tocar el de al lado (WCAG 2.5.8). */
+.sitio :global(.maplibregl-ctrl-attrib a) {
+  display: inline-block;
+  padding-block: 5px;
+}
+
+/* Ciudades enfocables: 44 px de alto en pantallas táctiles. */
+@media (pointer: coarse) { .sitio .ciudad { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* El tablero termina de «asentarse» en cuanto entra completo a la pantalla (antes seguía inclinado y sus botones medían menos). */
+@supports (animation-timeline: view()) { .visualGrande { animation-range: entry 0% entry 100%; } }

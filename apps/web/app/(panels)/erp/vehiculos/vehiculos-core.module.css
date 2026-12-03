@@ -67,7 +67,7 @@
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   cursor: help;
@@ -88,7 +88,7 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--state-warning-bg);
@@ -113,7 +113,7 @@
 }
 
 .datoLabel {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -151,7 +151,7 @@
 }
 
 .tiraTitulo {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -190,7 +190,7 @@
 .fotoPie {
   display: block;
   padding: 3px 5px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
   text-align: left;
@@ -232,7 +232,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -251,7 +251,7 @@
   height: 18px;
   border-radius: 50%;
   border: 1px solid var(--border);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -301,7 +301,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-secondary);
   margin-bottom: 10px;
 }
@@ -365,7 +365,7 @@
 }
 
 .slotEstado {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
@@ -819,7 +819,7 @@
   background: transparent;
   color: #c6d3d8;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }

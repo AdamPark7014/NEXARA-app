@@ -25,7 +25,7 @@
 }
 
 .label {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   color: var(--text-secondary, #64748b);
 }
@@ -95,7 +95,7 @@
 
 .hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary, #64748b);
   line-height: 1.4;
 }

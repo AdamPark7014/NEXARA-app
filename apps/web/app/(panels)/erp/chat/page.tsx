@@ -37,6 +37,22 @@ export default function ChatPage() {
         alignSelf: "stretch",
       }}
     >
+      {/* Título de la pantalla para lectores de pantalla y para la jerarquía (h1); a la vista ya lo dice el chat. */}
+      <h1
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: "hidden",
+          clip: "rect(0 0 0 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+        }}
+      >
+        Chat del equipo
+      </h1>
       <WorkspaceChat
         token={token}
         currentUserId={userId}

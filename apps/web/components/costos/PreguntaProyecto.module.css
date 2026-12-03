@@ -28,13 +28,13 @@
 
 .nota {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ui-fg-2);
 }
 
 .error {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ui-danger-fg, var(--ui-fg));
 }
 
@@ -43,6 +43,6 @@
   padding: var(--ui-s2) var(--ui-s3);
   border-radius: var(--ui-radius-md);
   background: var(--ui-brand-bg, var(--ui-surface));
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ui-fg);
 }

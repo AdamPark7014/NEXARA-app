@@ -33,7 +33,7 @@
 }
 
 .req {
-  color: var(--ui-danger);
+  color: var(--ui-danger-text);
   font-weight: var(--ui-fw-bold);
 }
 

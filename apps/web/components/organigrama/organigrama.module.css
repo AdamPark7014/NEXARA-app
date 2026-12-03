@@ -154,7 +154,7 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.22;
   letter-spacing: -0.005em;
@@ -189,7 +189,7 @@
 .tarjetaCompacta .avatar {
   width: 30px;
   height: 30px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .tarjetaCompacta .nombre {
@@ -202,7 +202,7 @@
 }
 
 .tarjetaCompacta .puesto {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 /* El director: la misma tarjeta, un escalón más grande y más marcada. */
@@ -221,7 +221,7 @@
 }
 
 .tarjetaCentro .nombre {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.012em;
@@ -249,7 +249,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--ui-warning) 12%, var(--ui-surface));
   color: var(--ui-warning-text);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -345,7 +345,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--ui-fg-2);
   cursor: default;
@@ -401,7 +401,7 @@
 }
 
 .editorNombre {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.25;
 }
@@ -434,7 +434,7 @@
 
 .nota {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--ui-fg-label, var(--ui-fg-2));
 }
@@ -515,7 +515,7 @@
 }
 
 .filaPuesto {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--ui-fg-2);
 }

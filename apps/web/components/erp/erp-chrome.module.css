@@ -59,7 +59,7 @@
 
 .poMetaLabel {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -76,7 +76,7 @@
 .poTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
   margin-bottom: 14px;
 }
 
@@ -141,7 +141,7 @@
 }
 
 .moduleCardTitle {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.25;
@@ -156,9 +156,9 @@
 
 .moduleCardCta {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
-  color: var(--panel-accent, var(--primary));
+  color: var(--ui-brand-text, var(--panel-accent, var(--primary)));
 }
 
 .kpiStrip {
@@ -177,7 +177,7 @@
 }
 
 .distLabel {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-tertiary);
   text-transform: uppercase;
@@ -194,7 +194,7 @@
   border-radius: 10px;
   border: 1px solid var(--nx-panel-hairline, var(--border));
   background: color-mix(in srgb, var(--panel-accent, var(--primary)) 6%, var(--surface));
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.45;
 }
@@ -205,7 +205,7 @@
 }
 
 .hintBanner a {
-  color: var(--panel-accent, var(--primary));
+  color: var(--ui-brand-text, var(--panel-accent, var(--primary)));
   font-weight: 650;
   text-decoration: none;
 }

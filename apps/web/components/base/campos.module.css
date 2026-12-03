@@ -8,7 +8,7 @@
   height: var(--ui-control-h);
   min-height: 0;
   padding: 0 12px;
-  border: 1px solid var(--ui-border-strong);
+  border: 1px solid var(--ui-field-border, var(--ui-border-strong));
   border-radius: var(--ui-radius);
   background: var(--ui-surface);
   box-shadow: var(--ui-elev-1);
@@ -401,7 +401,7 @@
 }
 
 .fieldRequired {
-  color: var(--ui-danger);
+  color: var(--ui-danger-text);
   font-weight: 700;
 }
 
@@ -550,7 +550,7 @@
 
 .sectionDesc {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ui-fg-3);
 }
 

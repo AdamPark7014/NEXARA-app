@@ -102,11 +102,18 @@ export default function BandejaUnica({
     return (
       <div className={s.rejilla} aria-busy="true" aria-label="Juntando lo que espera tu firma">
         <div className={s.esqueleto} />
-        <div className={s.esqueleto} />
       </div>
     );
   }
-  if (!grupos.length) return null;
+  // Sin pendientes: una tarjeta «al día» del mismo alto que el esqueleto, para que la página no salte al cargar
+  // (capataz: salto de diseño de 0.23 en Aprobaciones cuando el esqueleto desaparecía).
+  if (!grupos.length) {
+    return (
+      <section className={s.rejilla} aria-label="Lo que espera tu firma">
+        <p className={s.alDia}>Nada espera tu firma en este momento.</p>
+      </section>
+    );
+  }
 
   return (
     <section className={s.rejilla} aria-label="Lo que espera tu firma">

@@ -308,7 +308,7 @@ export default function HrKpisPage() {
                     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                       {insights.distributions.byDepartment.slice(0, 8).map((d) => (
                         <li key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 36px", gap: 10, alignItems: "center" }}>
-                          <span style={{ fontSize: 12.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.name}>{d.name}</span>
+                          <span style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.name}>{d.name}</span>
                           <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
                             <div style={{
                               height: "100%",

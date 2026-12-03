@@ -938,7 +938,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
               setMobileOpen(false);
               setPaletteOpen(true);
             }}
-            aria-label="Buscar o ir a… (módulos, clientes y acciones)"
+            title="Buscar o ir a… (módulos, clientes y acciones)"
             aria-keyshortcuts="Control+K Meta+K"
             aria-haspopup="dialog"
             aria-expanded={paletteOpen}
@@ -1063,8 +1063,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
               <span className={styles.presence} data-state={presence} />
             </span>
             <span className={styles.userInfo}>
-              <span className={styles.userName}>{user.nombre || user.email}</span>
-              <span className={styles.userRole}>{roleLabel}</span>
+              <span className={styles.userName} title={user.nombre || user.email}>{user.nombre || user.email}</span>
+              <span className={styles.userRole} title={roleLabel}>{roleLabel}</span>
               <span className={styles.srOnly}>, {presenceLabel}</span>
             </span>
             <span className={styles.userTriggerIcon} aria-hidden="true">

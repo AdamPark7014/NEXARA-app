@@ -117,8 +117,8 @@ function dayLabel(iso: string): string {
 
 const SEVERITY_META: Record<Severity, { label: string; tag: "default" | "warning" | "danger"; color: string; border: string }> = {
   info: { label: "Informativo", tag: "default", color: "var(--primary)", border: "var(--border)" },
-  warning: { label: "Atención", tag: "warning", color: "var(--warning)", border: "color-mix(in srgb, var(--warning) 35%, var(--border))" },
-  critical: { label: "Crítico", tag: "danger", color: "var(--danger)", border: "color-mix(in srgb, var(--danger) 40%, var(--border))" },
+  warning: { label: "Atención", tag: "warning", color: "var(--ui-warning-text, var(--warning))", border: "color-mix(in srgb, var(--warning) 35%, var(--border))" },
+  critical: { label: "Crítico", tag: "danger", color: "var(--ui-danger-text, var(--danger))", border: "color-mix(in srgb, var(--danger) 40%, var(--border))" },
 };
 
 const SEVERITY_ORDER: Severity[] = ["critical", "warning", "info"];
@@ -149,7 +149,7 @@ function ChangesList({ changes }: { changes: unknown }) {
     );
   }
   return (
-    <pre style={{ fontSize: 11.5, background: "var(--surface-2)", padding: "8px 10px", borderRadius: 8, overflowX: "auto", margin: 0, maxHeight: 220 }}>
+    <pre style={{ fontSize: 12, background: "var(--surface-2)", padding: "8px 10px", borderRadius: 8, overflowX: "auto", margin: 0, maxHeight: 220 }}>
       {JSON.stringify(changes, null, 2).slice(0, 1200)}
     </pre>
   );
@@ -282,7 +282,7 @@ export default function AuditPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
             {SEVERITY_ORDER.filter((s) => stats.bySev[s] > 0).map((sev) => (
               <div key={sev} style={{ display: "grid", gridTemplateColumns: "110px 1fr 48px", gap: 10, alignItems: "center" }}>
-                <span style={{ fontSize: 12.5, color: "var(--text-secondary)", fontWeight: 500 }}>{SEVERITY_META[sev].label}</span>
+                <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>{SEVERITY_META[sev].label}</span>
                 <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
                   <div style={{ height: "100%", width: `${(stats.bySev[sev] / rows.length) * 100}%`, background: SEVERITY_META[sev].color, borderRadius: 3 }} />
                 </div>
@@ -395,7 +395,7 @@ export default function AuditPage() {
                       <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flexWrap: "wrap" }}>
                         <Tag variant={meta.tag} size="sm" dot>{meta.label}</Tag>
                         {panel && <Tag variant="neutral" size="sm">{PANEL_LABEL[panel]}</Tag>}
-                        <span style={{ fontSize: 13.5, lineHeight: 1.4 }}>
+                        <span style={{ fontSize: 14, lineHeight: 1.4 }}>
                           <strong style={{ fontWeight: 600 }}>{e.user?.nombre ?? "Sistema"}</strong>{" "}
                           <span style={{ color: "var(--text-secondary)" }}>{describe(e)}</span>
                         </span>
@@ -410,7 +410,7 @@ export default function AuditPage() {
                     {isExpanded && (
                       <div
                         id={detailId}
-                        style={{ margin: "0 14px", padding: "10px 0 12px", borderTop: "1px solid var(--border)", fontSize: 12.5, color: "var(--text-secondary)", display: "grid", gap: 8 }}
+                        style={{ margin: "0 14px", padding: "10px 0 12px", borderTop: "1px solid var(--border)", fontSize: 13, color: "var(--text-secondary)", display: "grid", gap: 8 }}
                       >
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px" }}>
                           <span>Fecha: <strong style={{ fontWeight: 600 }}>{new Date(e.createdAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</strong></span>

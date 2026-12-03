@@ -10,6 +10,7 @@ import { useUser } from "@/components/UserContext";
 import { fetchKpisPersona, type KpisPersonaResponse } from "@/lib/kpis-equipo";
 import { rangoDePreset } from "@/lib/team-board-api";
 import { resumenDesempeno } from "@/lib/desempeno";
+import { isNonEmployeeEmail } from "@/lib/platform-accounts";
 import s from "./TuDesempeno.module.css";
 
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v)} %`);
@@ -18,9 +19,12 @@ export default function TuDesempeno() {
   const { user, token } = useUser();
   const [datos, setDatos] = useState<KpisPersonaResponse | null>(null);
   const userId = Number(user?.id) || 0;
+  // Christian, Adam, Getzemani, Claudia (pruebas) y la cuenta demo no son personal: no tienen desempeño y la API
+  // responde 404 (un error en consola en cada inicio). Ni se pide.
+  const sinDesempeno = isNonEmployeeEmail(user?.email);
 
   useEffect(() => {
-    if (!token || !userId) return;
+    if (!token || !userId || sinDesempeno) return;
     let vivo = true;
     fetchKpisPersona(token, userId, rangoDePreset("semana"))
       .then((r) => vivo && setDatos(r))
@@ -28,7 +32,7 @@ export default function TuDesempeno() {
     return () => {
       vivo = false;
     };
-  }, [token, userId]);
+  }, [token, userId, sinDesempeno]);
 
   if (!datos) return null;
   const t = datos.totales;

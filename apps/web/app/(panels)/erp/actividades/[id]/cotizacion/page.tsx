@@ -87,7 +87,7 @@ export default function CotizacionAbiertaPage() {
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
           <thead>
-            <tr style={{ textAlign: "left", color: "var(--ui-fg-3)", fontSize: 12.5 }}>
+            <tr style={{ textAlign: "left", color: "var(--ui-fg-3)", fontSize: 13 }}>
               <th style={{ padding: "6px 8px", minWidth: 240 }}>Concepto</th>
               <th style={{ padding: "6px 8px", width: 110 }}>Unidad</th>
               <th style={{ padding: "6px 8px", width: 90 }}>Cantidad</th>

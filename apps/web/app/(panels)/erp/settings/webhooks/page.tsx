@@ -292,7 +292,7 @@ export default function WebhooksSettingsPage() {
             </FormField>
           </FormGrid>
           <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
-            <legend style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 8, display: "flex", gap: 10, alignItems: "center" }}>
+            <legend style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 8, display: "flex", gap: 10, alignItems: "center" }}>
               Eventos
               {form.events.length > 0 && (
                 <span style={{ fontWeight: 400, color: "var(--text-tertiary)" }}>
@@ -360,7 +360,7 @@ export default function WebhooksSettingsPage() {
                     <Tag variant={h.isActive ? "positive" : "neutral"} size="sm" dot>{h.isActive ? "Activo" : "En pausa"}</Tag>
                     {h.failureCount > 0 && <Tag variant="warning" size="sm">{h.failureCount} {h.failureCount === 1 ? "fallo" : "fallos"}</Tag>}
                   </div>
-                  <div style={{ fontSize: 12.5, color: "var(--text-tertiary)", wordBreak: "break-all", marginTop: 2 }}>{h.url}</div>
+                  <div style={{ fontSize: 13, color: "var(--text-tertiary)", wordBreak: "break-all", marginTop: 2 }}>{h.url}</div>
                   <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 4, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
                     <span>{h.lastDeliveryAt ? `Último envío ${formatDateTime(h.lastDeliveryAt)}` : "Sin envíos todavía"}</span>
                     {h.lastStatusCode != null && (
@@ -375,7 +375,7 @@ export default function WebhooksSettingsPage() {
                 <div style={{ display: "flex", gap: 6, alignItems: "flex-start", flexWrap: "wrap" }}>
                   <Button size="sm" variant="secondary" loading={busyHook === h.id} onClick={() => void test(h.id)}>Enviar prueba</Button>
                   <Button size="sm" variant="ghost" disabled={busyHook === h.id} onClick={() => void toggleActive(h)}>{h.isActive ? "Pausar" : "Reactivar"}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove(h)} style={{ color: "var(--danger)" }}>Eliminar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => remove(h)} style={{ color: "var(--ui-danger-text, var(--danger))" }}>Eliminar</Button>
                 </div>
               </div>
             </li>
@@ -400,7 +400,7 @@ export default function WebhooksSettingsPage() {
               }}
             >
               <div style={{ minWidth: 0, flex: "1 1 300px" }}>
-                <strong style={{ fontSize: 13.5 }}>{eventLabel(d.event)}</strong>
+                <strong style={{ fontSize: 14 }}>{eventLabel(d.event)}</strong>
                 <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 2 }}>
                   {d.webhook?.name ?? "Destino eliminado"} · {d.attempts} {d.attempts === 1 ? "intento" : "intentos"}
                   {d.responseCode != null ? ` · respuesta ${d.responseCode}` : " · sin respuesta"} · {formatDateTime(d.createdAt)}
@@ -408,7 +408,7 @@ export default function WebhooksSettingsPage() {
                 {d.responseBody ? (
                   <div
                     title={d.responseBody}
-                    style={{ fontSize: 11.5, color: "var(--text-tertiary)", marginTop: 4, maxWidth: 560, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 4, maxWidth: 560, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                   >
                     {d.responseBody}
                   </div>

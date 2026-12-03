@@ -27,7 +27,7 @@
 
 .hint {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--text-secondary, #475569);
 }
@@ -77,7 +77,7 @@
 }
 
 .body strong {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -235,13 +235,13 @@
 
 .section li strong,
 .linkRow strong {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
 }
 
 .section li span,
 .linkRow span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-secondary, #64748b);
 }
 
@@ -265,7 +265,7 @@
 
 .empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary, #64748b);
 }
 
@@ -282,7 +282,7 @@
 }
 
 .metaGrid dt {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -292,6 +292,6 @@
 
 .metaGrid dd {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }

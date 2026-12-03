@@ -16,8 +16,8 @@
 .numero[data-dudosa="true"] { color: var(--ui-warning-text, var(--ui-warning)); }
 .dudas { display: grid; gap: var(--ui-s1); padding: var(--ui-s3); border-radius: var(--ui-radius-sm); background: var(--ui-warning-bg); border: 1px solid var(--ui-warning); color: var(--ui-warning-text); font-size: var(--ui-fs-meta); }
 .dudas strong { color: var(--ui-warning-text); }
-.marca { color: var(--ui-brand); }
-.aviso { color: var(--ui-warning); }
+.marca { color: var(--ui-brand-text); }
+.aviso { color: var(--ui-warning-text); }
 .muro { color: var(--ui-fg); }
 @media (max-width: 390px) {
   .cuerpo { gap: var(--ui-s3); }

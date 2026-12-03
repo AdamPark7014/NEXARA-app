@@ -72,7 +72,7 @@ export default function AvisosSoloUrgente({ token }: { token: string | null | un
         description="Dejan de llegarte los avisos informativos (asistencias, evidencias enviadas, «se creó…»). Te siguen llegando el resumen de cada mañana y lo que necesita tu decisión."
       />
       {error ? (
-        <p role="alert" style={{ marginTop: 8, fontSize: 13, color: "var(--danger)" }}>
+        <p role="alert" style={{ marginTop: 8, fontSize: 13, color: "var(--ui-danger-text, var(--danger))" }}>
           No se pudo guardar. Intenta de nuevo.
         </p>
       ) : null}

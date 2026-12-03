@@ -254,7 +254,7 @@ struct PagosEmpleadosView: View {
             }
             // Un 403 aquí es una respuesta legítima (`CONTABILIDAD_VIEW` lo decide
             // el servidor) y su mensaje se enseña tal cual.
-            let mensaje = error.toUserMessage(fallback: "No se pudieron cargar los pagos a empleados")
+            let mensaje = error.toUserMessage(fallback: "No se pudo cargar la nómina")
             if datos != nil {
                 avisoRefresco = mensaje
             } else {

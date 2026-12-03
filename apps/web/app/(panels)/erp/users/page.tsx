@@ -182,7 +182,7 @@ function accesosCambiaron(a: string[], b: string[]): boolean {
 }
 
 const checkRow: React.CSSProperties = {
-  display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: 13.5, cursor: "pointer",
+  display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: 14, cursor: "pointer",
 };
 
 const emptyForm = {
@@ -302,7 +302,7 @@ function MiniBars({
             borderRadius: 3,
             opacity: p.count ? 1 : 0.25,
           }} />
-          <span aria-hidden="true" style={{ fontSize: 9, color: "var(--text-tertiary)", transform: "rotate(-40deg)", whiteSpace: "nowrap" }}>
+          <span aria-hidden="true" style={{ fontSize: 11, color: "var(--text-tertiary)", transform: "rotate(-40deg)", whiteSpace: "nowrap" }}>
             {p.label.slice(5)}
           </span>
         </div>
@@ -379,7 +379,7 @@ function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
               onClick={() => { setOpen(false); a.onSelect(); }}
               style={{
                 display: "block", width: "100%", textAlign: "left", minHeight: 40, padding: "8px 12px",
-                background: "transparent", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 13.5,
+                background: "transparent", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 14,
                 color: a.tone === "danger" ? "var(--danger)" : a.tone === "success" ? "var(--success)" : "var(--text-primary)",
               }}
             >
@@ -1042,7 +1042,7 @@ export default function UsersPage() {
               onClick={() => void openDrawer(u)}
               style={{
                 background: "none", border: "none", padding: "3px 0", minHeight: 24, cursor: "pointer", fontWeight: 650,
-                fontSize: 13.5, color: "var(--text-primary)", textAlign: "left",
+                fontSize: 14, color: "var(--text-primary)", textAlign: "left",
               }}
             >
               {u.nombre}
@@ -1061,7 +1061,7 @@ export default function UsersPage() {
         <div>
           <div style={{ fontSize: 13 }}>{u.department?.nombre ?? "—"}</div>
           {u.employeeNumber && (
-            <div style={{ fontSize: 11.5, color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>Nº {u.employeeNumber}</div>
+            <div style={{ fontSize: 12, color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>Nº {u.employeeNumber}</div>
           )}
         </div>
       ),
@@ -1081,10 +1081,10 @@ export default function UsersPage() {
       key: "lastLoginAt", label: "Último acceso", width: 150,
       render: (u) => (
         <div>
-          <div style={{ fontSize: 12.5, fontVariantNumeric: "tabular-nums", color: u.lastLoginAt ? "var(--text-primary)" : "var(--text-tertiary)" }}>
+          <div style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", color: u.lastLoginAt ? "var(--text-primary)" : "var(--text-tertiary)" }}>
             {formatWhen(u.lastLoginAt)}
           </div>
-          <div style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>
+          <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
             {u.activeSessions ? `${u.activeSessions} ${u.activeSessions === 1 ? "sesión abierta" : "sesiones abiertas"}` : u.lastLoginDevice ?? ""}
           </div>
         </div>
@@ -1154,14 +1154,14 @@ export default function UsersPage() {
         >
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end", marginBottom: 8 }}>
             <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
                 Verificación en dos pasos:
                 <Tag variant={myMfa?.mfaEnabled ? "positive" : "warning"} size="sm" dot>
                   {myMfa?.mfaEnabled ? "Activa" : "Desactivada"}
                 </Tag>
               </div>
               {mfaSetup && (
-                <div style={{ fontSize: 12.5, color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
+                <div style={{ fontSize: 13, color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
                   Agrega esta clave en tu app de autenticación: <code style={{ userSelect: "all" }}>{mfaSetup.secret}</code>
                   <div style={{ marginTop: 4, color: "var(--text-tertiary)" }}>Enlace de configuración: {mfaSetup.otpauthUrl}</div>
                 </div>
@@ -1242,7 +1242,7 @@ export default function UsersPage() {
                   </button>
                 ))}
                 {!insights.riskTop.length && (
-                  <span style={{ fontSize: 12.5, color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
+                  <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
                 )}
               </div>
             </DashPanel>
@@ -1252,7 +1252,7 @@ export default function UsersPage() {
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                 {insights.distributions.byDepartment.slice(0, 6).map((d) => (
                   <div key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 32px", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 12.5, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
+                    <span style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
                     <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
                       <div style={{
                         height: "100%",
@@ -1270,7 +1270,7 @@ export default function UsersPage() {
             <DashPanel title="Dispositivos de acceso" subtitle="Último dispositivo con el que entró cada cuenta">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {insights.distributions.byDevice.length === 0 && (
-                  <span style={{ fontSize: 12.5, color: "var(--text-tertiary)" }}>Aún no hay datos de dispositivos.</span>
+                  <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Aún no hay datos de dispositivos.</span>
                 )}
                 {insights.distributions.byDevice.map((d) => (
                   <DashPill key={d.name} tone="accent">{d.name}: {d.count}</DashPill>
@@ -1320,7 +1320,7 @@ export default function UsersPage() {
             position: "sticky", top: 8, zIndex: 5,
           }}
         >
-          <strong style={{ fontSize: 13.5 }}>
+          <strong style={{ fontSize: 14 }}>
             {selected.size === 1 ? "1 seleccionada" : `${selected.size} seleccionadas`}
           </strong>
           <Button variant="secondary" size="sm" onClick={() => bulkSetActive(true)}>Activar</Button>
@@ -1389,7 +1389,7 @@ export default function UsersPage() {
 
       <Section title={initialLoading ? "Cargando cuentas" : !loaded ? "Cuentas" : `${visibleUsers.length.toLocaleString("es-MX")} ${visibleUsers.length === 1 ? "cuenta" : "cuentas"}`}>
         {highlightId && loaded && (
-          <p style={{ fontSize: 12.5, color: "var(--text-secondary)", margin: "0 0 12px" }}>
+          <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "0 0 12px" }}>
             La cuenta solicitada aparece al inicio de la lista.
           </p>
         )}
@@ -1449,7 +1449,7 @@ export default function UsersPage() {
                 <Avatar name={drawerUser.nombre} size={44} />
                 <div style={{ minWidth: 0 }}>
                   <h2 id="users-drawer-title" style={{ margin: 0, fontSize: 18, fontFamily: "var(--nx-font-display)" }}>{drawerUser.nombre}</h2>
-                  <p style={{ margin: "2px 0 0", fontSize: 12.5, color: "var(--text-secondary)", wordBreak: "break-all" }}>{drawerUser.email}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-secondary)", wordBreak: "break-all" }}>{drawerUser.email}</p>
                   <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                     <Tag variant="accent" size="sm">{userRoleLabel(drawerUser)}</Tag>
                     <RiskTag level={drawerUser.riskLevel} score={drawerUser.riskScore} />
@@ -1474,10 +1474,10 @@ export default function UsersPage() {
             {integraSchedule?.schedule && (
               <div style={{ padding: 12, borderRadius: 10, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <SectionLabel>Horario de acceso físico</SectionLabel>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--foreground)" }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)" }}>
                   {integraSchedule.schedule.label}
                 </div>
-                <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
                   {integraSchedule.schedule.hint}
                 </p>
                 <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--text-tertiary)" }}>
@@ -1488,7 +1488,7 @@ export default function UsersPage() {
                 </p>
                 <Link
                   href={integraSchedule.schedule.integraEditorPath || "/integra/people"}
-                  style={{ display: "inline-block", marginTop: 8, fontSize: 12.5, color: "var(--primary)" }}
+                  style={{ display: "inline-block", marginTop: 8, fontSize: 13, color: "var(--primary)" }}
                 >
                   Editar horario semanal →
                 </Link>
@@ -1525,7 +1525,7 @@ export default function UsersPage() {
                   aria-selected={drawerTab === key}
                   onClick={() => setDrawerTab(key)}
                   style={{
-                    minHeight: 40, padding: "8px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13.5,
+                    minHeight: 40, padding: "8px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 14,
                     fontWeight: drawerTab === key ? 650 : 500,
                     color: drawerTab === key ? "var(--text-primary)" : "var(--text-secondary)",
                     borderBottom: `2px solid ${drawerTab === key ? "var(--primary)" : "transparent"}`, marginBottom: -1,
@@ -1546,14 +1546,14 @@ export default function UsersPage() {
                   return (
                     <div key={s.id} style={{ padding: 12, borderRadius: 10, border: "1px solid var(--border)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                        <strong style={{ fontSize: 13.5 }}>{s.device || "Dispositivo sin nombre"}</strong>
+                        <strong style={{ fontSize: 14 }}>{s.device || "Dispositivo sin nombre"}</strong>
                         <Tag variant={active ? "positive" : "neutral"} size="sm" dot>{active ? "Abierta" : s.revokedAt ? "Cerrada" : "Vencida"}</Tag>
                       </div>
                       <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 6 }}>
                         Última actividad {formatWhen(s.lastSeenAt)}{s.ipAddress ? ` · IP ${s.ipAddress}` : ""}
                       </div>
                       {active && cfg.canAssign && (
-                        <Button variant="ghost" size="sm" onClick={() => void revokeOneSession(s.id)} style={{ marginTop: 8, color: "var(--danger)" }}>
+                        <Button variant="ghost" size="sm" onClick={() => void revokeOneSession(s.id)} style={{ marginTop: 8, color: "var(--ui-danger-text, var(--danger))" }}>
                           Cerrar esta sesión
                         </Button>
                       )}
@@ -1802,23 +1802,23 @@ export default function UsersPage() {
               dense
               style={{ marginBottom: 14 }}
             />
-            <dl style={{ margin: 0, display: "grid", gap: 12, fontSize: 13.5 }}>
+            <dl style={{ margin: 0, display: "grid", gap: 12, fontSize: 14 }}>
               <div>
-                <dt style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>Nombre</dt>
+                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Nombre</dt>
                 <dd style={{ margin: 0, fontWeight: 600 }}>{createdCreds.nombre}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>Correo</dt>
+                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Correo</dt>
                 <dd style={{ margin: 0 }}>{createdCreds.email}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>Número de empleado</dt>
+                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Número de empleado</dt>
                 <dd style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}>
                   {createdCreds.employeeNumber || "Asignado automáticamente (consúltalo en la lista)"}
                 </dd>
               </div>
               <div>
-                <dt style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>Contraseña temporal</dt>
+                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Contraseña temporal</dt>
                 <dd style={{ margin: 0 }}>
                   <code style={{ userSelect: "all", fontSize: 14 }}>{createdCreds.password}</code>
                 </dd>

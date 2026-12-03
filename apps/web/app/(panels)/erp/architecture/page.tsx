@@ -36,7 +36,7 @@ const FLOW_STEPS: Array<{ panel: PanelId; label: string; desc: string; icon: str
 ];
 
 const eyebrowStyle: React.CSSProperties = {
-  fontSize: 10.5,
+  fontSize: 11,
   fontWeight: 700,
   textTransform: "uppercase",
   letterSpacing: "0.06em",
@@ -165,7 +165,7 @@ export default function ArchitecturePage() {
                 <div style={{ fontWeight: 700, fontSize: 14, color: "var(--text-primary)", fontFamily: "var(--nx-font-display)", marginBottom: 4 }}>
                   {step.label}
                 </div>
-                <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.45 }}>{step.desc}</div>
+                <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.45 }}>{step.desc}</div>
                 <div style={{ ...eyebrowStyle, color: panelAccent, marginTop: 8, marginBottom: 0, opacity: 0.85 }}>
                   {panelShortName(step.panel)}
                 </div>
@@ -277,7 +277,7 @@ export default function ArchitecturePage() {
                 <span>{panelMeta.name}</span>
                 <span
                   style={{
-                    fontSize: 11.5, fontWeight: 600, padding: "2px 8px", borderRadius: 6,
+                    fontSize: 12, fontWeight: 600, padding: "2px 8px", borderRadius: 6,
                     background: `color-mix(in srgb, ${panelMeta.accent} 14%, transparent)`, color: panelMeta.accent,
                   }}
                 >
@@ -308,7 +308,7 @@ export default function ArchitecturePage() {
                               <span aria-hidden="true" style={{ fontSize: 16 }}>{m.icon}</span>
                               <span style={{ fontSize: 14, fontWeight: 650 }}>{m.label}</span>
                             </div>
-                            <p style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5, margin: "4px 0 0" }}>
+                            <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5, margin: "4px 0 0" }}>
                               {m.description}
                             </p>
                           </Link>
@@ -316,13 +316,13 @@ export default function ArchitecturePage() {
                             <details style={{ marginTop: 6 }}>
                               <summary
                                 style={{
-                                  cursor: "pointer", fontSize: 12.5, fontWeight: 650, color: "var(--primary)",
+                                  cursor: "pointer", fontSize: 13, fontWeight: 650, color: "var(--primary)",
                                   minHeight: 32, display: "flex", alignItems: "center",
                                 }}
                               >
                                 Cómo funciona
                               </summary>
-                              <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.55, color: "var(--text-secondary)", maxWidth: "70ch" }}>
+                              <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.55, color: "var(--text-secondary)", maxWidth: "70ch" }}>
                                 <p style={{ margin: "0 0 6px" }}><strong>Qué es:</strong> {guide.summary}</p>
                                 <p style={{ margin: "0 0 6px" }}><strong>Quién lo usa:</strong> {guide.audience}</p>
                                 <p style={{ margin: "0 0 6px" }}><strong>Cómo:</strong> {guide.how}</p>

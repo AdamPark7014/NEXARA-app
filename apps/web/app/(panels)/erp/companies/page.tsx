@@ -223,7 +223,7 @@ export default function CompaniesPage() {
       key: "legalName", label: "Empresa",
       render: (c) => (
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 650, fontSize: 13.5, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ fontWeight: 650, fontSize: 14, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             {c.tradeName || c.legalName}
             {c.isPrimary && <Tag variant="accent" size="sm" dot>Principal</Tag>}
           </div>
@@ -231,15 +231,15 @@ export default function CompaniesPage() {
         </div>
       ),
     },
-    { key: "rfc", label: "RFC", render: (c) => <span style={{ fontSize: 12.5, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" }}>{c.rfc}</span>, width: 140 },
+    { key: "rfc", label: "RFC", render: (c) => <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", letterSpacing: "0.02em" }}>{c.rfc}</span>, width: 140 },
     {
       key: "fiscalRegime", label: "Régimen fiscal", width: 220,
-      render: (c) => <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>{regimeLabel(c.fiscalRegime)}</span>,
+      render: (c) => <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>{regimeLabel(c.fiscalRegime)}</span>,
     },
     {
       key: "contactEmail", label: "Contacto", width: 200,
       render: (c) => (
-        <div style={{ fontSize: 12.5, minWidth: 0 }}>
+        <div style={{ fontSize: 13, minWidth: 0 }}>
           {c.contactEmail ? <a href={`mailto:${c.contactEmail}`} style={{ color: "var(--primary)" }}>{c.contactEmail}</a> : <span style={{ color: "var(--text-tertiary)" }}>—</span>}
           {c.websiteUrl && (
             <div style={{ color: "var(--text-tertiary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -266,7 +266,7 @@ export default function CompaniesPage() {
               size="sm"
               variant="ghost"
               onClick={(e) => { e.stopPropagation(); toggleActive(c); }}
-              style={c.isActive ? { color: "var(--danger)" } : undefined}
+              style={c.isActive ? { color: "var(--ui-danger-text, var(--danger))" } : undefined}
             >
               {c.isActive ? "Desactivar" : "Activar"}
             </Button>

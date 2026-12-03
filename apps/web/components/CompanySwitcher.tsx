@@ -82,7 +82,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
         {active?.logoUrl ? (
           <img src={active.logoUrl} alt="" style={{ width: 18, height: 18, borderRadius: 4, objectFit: "contain" }} />
         ) : (
-          <span style={{ width: 18, height: 18, borderRadius: 4, background: "#0ea5e9", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>
+          <span style={{ width: 18, height: 18, borderRadius: 4, background: "#0ea5e9", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700 }}>
             {(active?.tradeName || active?.legalName || "?").charAt(0)}
           </span>
         )}
@@ -106,7 +106,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
             overflow: "hidden",
           }}
         >
-          <div style={{ padding: "6px 12px", fontSize: 10, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 0.5 }}>
+          <div style={{ padding: "6px 12px", fontSize: 11, color: "var(--text-secondary)", textTransform: "uppercase", letterSpacing: 0.5 }}>
             Cambiar empresa activa
           </div>
           {companies.map((c) => {
@@ -140,7 +140,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
                   </span>
                 )}
                 <span style={{ flex: 1, fontSize: 12 }}>{c.tradeName || c.legalName}</span>
-                {c.isPrimary && <span style={{ fontSize: 9, color: "#f59e0b" }}>★</span>}
+                {c.isPrimary && <span style={{ fontSize: 11, color: "#f59e0b" }}>★</span>}
                 {isActive && <span style={{ color: "#16a34a" }}>✓</span>}
               </button>
             );

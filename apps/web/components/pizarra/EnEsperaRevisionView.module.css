@@ -64,7 +64,7 @@
 .estrellas {
   font-size: 13px;
   letter-spacing: 1px;
-  color: var(--ui-warning, #b7791f);
+  color: var(--ui-warning-text, #b7791f);
   white-space: nowrap;
 }
 
@@ -137,7 +137,7 @@
 }
 
 .estrellaOn {
-  color: var(--ui-warning);
+  color: var(--ui-warning-text);
 }
 
 .estrellaOff {

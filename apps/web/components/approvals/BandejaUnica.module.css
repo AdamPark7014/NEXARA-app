@@ -31,7 +31,7 @@
   height: 44px;
   padding: 0 10px;
   border-radius: 14px;
-  background: linear-gradient(180deg, #1b9a81, #137a65);
+  background: linear-gradient(180deg, var(--ui-brand), var(--ui-brand-press));
   color: #fff;
   font-family: var(--ui-font-display, var(--ui-font));
   font-size: 20px;
@@ -53,7 +53,7 @@
 .resumen {
   margin: 0;
   color: var(--ui-fg-2);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -105,7 +105,7 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--ui-brand) 12%, transparent);
   color: var(--ui-brand-text, #0f7a62);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -133,4 +133,17 @@
 /* El aviso de una acción fallida ocupa todo el ancho, no una columna de tarjeta. */
 .aviso {
   grid-column: 1 / -1;
+}
+
+/* Bandeja al día: mismo alto que el esqueleto, así la página no salta al terminar de cargar. */
+.alDia {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  margin: 0;
+  border-radius: 18px;
+  border: 1px dashed var(--ui-border-strong);
+  color: var(--ui-fg-3);
+  font-size: 14px;
+  text-align: center;
 }

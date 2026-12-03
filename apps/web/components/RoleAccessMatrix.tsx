@@ -180,8 +180,10 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
         </div>
       )}
 
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", fontSize: 13, minWidth: 720 }}>
+      {/* `contain: inline-size`: el ancho de la tabla ya no empuja a la tarjeta ni a la página (antes la matriz
+          salía de la pantalla en teléfono y en laptop); se desplaza dentro de su caja. */}
+      <div style={{ overflowX: "auto", maxWidth: "100%", contain: "inline-size" }}>
+        <table style={{ borderCollapse: "collapse", fontSize: 13, minWidth: 720, overflow: "visible", display: "table" }}>
           <thead>
             <tr>
               <th style={{ textAlign: "left", padding: "8px 12px", position: "sticky", left: 0, background: "var(--ui-surface)" }}>
@@ -238,7 +240,7 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
                   const found = role.acceso.modules.find((x) => x.module === m);
                   if (!found) {
                     return (
-                      <td key={m} style={{ textAlign: "center", padding: "6px 4px", color: "var(--ui-fg-4, var(--ui-fg-3))" }}>
+                      <td key={m} style={{ textAlign: "center", padding: "6px 4px", color: "var(--ui-fg-3)" }}>
                         ·
                       </td>
                     );
@@ -272,7 +274,7 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
           );
         })}
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span style={{ color: "var(--ui-fg-4, var(--ui-fg-3))" }}>·</span> Sin acceso
+          <span style={{ color: "var(--ui-fg-3)" }}>·</span> Sin acceso
         </span>
       </footer>
     </section>

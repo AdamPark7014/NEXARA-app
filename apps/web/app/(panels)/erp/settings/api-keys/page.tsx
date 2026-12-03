@@ -244,7 +244,7 @@ export default function ApiKeysSettingsPage() {
             />
           </FormField>
           <fieldset style={{ border: "none", margin: 0, padding: 0 }}>
-            <legend style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 6 }}>Permisos</legend>
+            <legend style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 6 }}>Permisos</legend>
             {initialLoading ? (
               <SkeletonList rows={2} />
             ) : catalog.length === 0 ? (
@@ -265,7 +265,7 @@ export default function ApiKeysSettingsPage() {
                     >
                       <input type="checkbox" checked={checked} onChange={() => toggleScope(s)} style={{ width: 18, height: 18, marginTop: 1 }} />
                       <span style={{ display: "grid", gap: 2 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 600 }}>{scopeLabel(s)}</span>
+                        <span style={{ fontSize: 14, fontWeight: 600 }}>{scopeLabel(s)}</span>
                         {API_SCOPE_LABEL[s]?.description && (
                           <span style={{ fontSize: 12, color: "var(--text-tertiary)", lineHeight: 1.4 }}>{API_SCOPE_LABEL[s].description}</span>
                         )}
@@ -321,7 +321,7 @@ export default function ApiKeysSettingsPage() {
                 </div>
               </div>
               {k.isActive && (
-                <Button variant="ghost" size="sm" onClick={() => revoke(k)} style={{ color: "var(--danger)" }}>
+                <Button variant="ghost" size="sm" onClick={() => revoke(k)} style={{ color: "var(--ui-danger-text, var(--danger))" }}>
                   Revocar
                 </Button>
               )}

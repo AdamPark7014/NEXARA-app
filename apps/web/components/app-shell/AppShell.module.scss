@@ -233,6 +233,26 @@
   }
 }
 
+/*
+ * Teléfono (capataz §2c, 02-12-2026): el menú es una hoja a pantalla completa, no una cajita al 77 %, con
+ * renglones de 56 px y letra de 17 px. En tablet sigue el cajón de 300 px.
+ */
+@media (max-width: 600px) {
+  .sidebar {
+    --nav-item-h: 56px;
+    width: 100vw;
+    box-shadow: none;
+  }
+
+  .sidebar .menuItem {
+    font-size: 17px;
+  }
+
+  .sidebar .searchBtn {
+    font-size: 16px;
+  }
+}
+
 /* ── 1 · Marca ──────────────────────────────────────────── */
 .brand {
   display: flex;
@@ -468,7 +488,7 @@
 .menuEmpty {
   margin: 0;
   padding: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ui-fg-2);
 }
@@ -567,7 +587,7 @@
   min-height: var(--nav-item-h);
   padding: 0 10px;
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.005em;
@@ -608,7 +628,7 @@
 }
 
 .menuItem.active .menuItemIcon {
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
 }
 
 /* Contador a la derecha del renglón: neutro, o rojo cuando espera una decisión. */
@@ -658,7 +678,7 @@
   border-radius: 8px;
   background: var(--sb-tip-bg);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
@@ -911,7 +931,7 @@
 }
 
 .userMenuItem[data-state="on"] .userMenuItemIcon {
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
 }
 
 /* Estado del interruptor sin decirlo con palabras. */
@@ -1041,7 +1061,7 @@
     height: 16px;
     padding: 0 4px;
     margin: 0;
-    font-size: 10px;
+    font-size: 11px;
     box-shadow: 0 0 0 2px var(--sb-bg);
   }
 
@@ -1248,7 +1268,7 @@
   border-radius: 12px;
   background: var(--ui-brand);
   color: var(--ui-brand-fg, #fff);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
@@ -1317,11 +1337,11 @@
   }
 
   &[data-tier="executive"] > span:first-child {
-    color: var(--ui-warning);
+    color: var(--ui-warning-text);
   }
   &[data-tier="director"] > span:first-child,
   &[data-tier="manager"] > span:first-child {
-    color: var(--ui-brand);
+    color: var(--ui-brand-text);
   }
 
   @media (max-width: 720px) {
@@ -1387,7 +1407,7 @@
   border-radius: 8px;
   background: var(--ui-danger);
   color: var(--ui-danger-fg);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -1460,7 +1480,7 @@
 
 .switcherTitle {
   padding: 10px 12px 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1517,21 +1537,21 @@
 }
 
 .switcherItemName {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   font-family: var(--ui-font);
   letter-spacing: -0.01em;
 }
 
 .switcherItemTagline {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ui-fg-2);
   margin-top: 3px;
   line-height: 1.4;
 }
 
 .switcherPill {
-  font-size: 9.5px;
+  font-size: 11px;
   padding: 2px 7px;
   border-radius: 6px;
   font-weight: 700;
@@ -1760,7 +1780,7 @@
   background: var(--ui-danger);
   color: var(--ui-danger-fg);
   box-shadow: 0 0 0 2px var(--ui-surface);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -2070,7 +2090,7 @@
 
 .stateMeta {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--ui-fg-3);
 }
 
@@ -2364,8 +2384,9 @@
 :global(body.dark) .shell {
   --sb-bg: linear-gradient(180deg, #0d1a25 0%, #0a141d 100%);
   --sb-fg: #c3ced9;
-  --sb-fg-2: #7f91a3;
-  --sb-label: #5f7286;
+  --sb-fg-2: #8b9db0;
+  /* Títulos de grupo: #5f7286 daba 3.4:1 sobre el marino (capataz 02-12-2026); #8b9db0 da 6:1. */
+  --sb-label: #8b9db0;
   --sb-hover: rgba(255, 255, 255, 0.055);
   --sb-active-bg: linear-gradient(90deg, rgba(45, 212, 172, 0.2), rgba(45, 212, 172, 0.07));
   --sb-active-fg: #ffffff;
@@ -2424,7 +2445,7 @@
 }
 
 .groupTitle {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -2456,7 +2477,7 @@
 .primaryAction {
   border: 0;
   border-radius: 10px;
-  background: linear-gradient(180deg, #1b9a81, #137a65);
+  background: linear-gradient(180deg, var(--ui-brand), var(--ui-brand-press));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 1px 2px rgba(16, 24, 40, 0.2),
@@ -2556,7 +2577,7 @@
 }
 
 .primaryAction {
-  background: linear-gradient(180deg, #1ea488, #137a65);
+  background: linear-gradient(180deg, var(--ui-brand), var(--ui-brand-press));
   transition:
     transform var(--ui-duration-fast) ease,
     box-shadow var(--ui-duration-fast) ease,
@@ -2570,3 +2591,6 @@
     transform: translateY(1px);
   }
 }
+
+/* Capataz 02-12-2026: en pantallas táctiles, 8 px entre objetivos para no tocar el de al lado. */
+@media (pointer: coarse) { .topbarActions { gap: 8px; } }

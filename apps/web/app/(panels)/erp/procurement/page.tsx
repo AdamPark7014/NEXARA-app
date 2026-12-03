@@ -1164,7 +1164,7 @@ export default function ProcurementPage() {
   ];
 
   const receiptColumns: Column<GoodsReceipt>[] = [
-    { key: "receiptNumber", label: "Folio", width: 120, render: (r) => <code style={{ fontSize: 11.5 }}>{r.receiptNumber}</code> },
+    { key: "receiptNumber", label: "Folio", width: 120, render: (r) => <code style={{ fontSize: 12 }}>{r.receiptNumber}</code> },
     {
       key: "purchaseOrder",
       label: "Orden",

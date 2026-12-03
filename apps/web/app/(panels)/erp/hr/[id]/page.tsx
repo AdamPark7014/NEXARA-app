@@ -390,7 +390,7 @@ export default function EmployeeDetailPage() {
                   )}
                   <div style={{ padding: "8px 10px" }}>
                     <Tag size="sm" variant={p.type === "entrada" ? "positive" : "accent"}>{label}</Tag>
-                    <div style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 6, fontVariantNumeric: "tabular-nums" }}>
+                    <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 6, fontVariantNumeric: "tabular-nums" }}>
                       {when}
                     </div>
                   </div>

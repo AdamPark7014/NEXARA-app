@@ -184,7 +184,7 @@ export function ToastViewport() {
               gap: 12,
               animation: "nx-toast-in 0.22s ease-out",
               fontFamily: "var(--ui-font, inherit)",
-              fontSize: 13.5,
+              fontSize: 14,
               lineHeight: 1.4,
             }}
           >

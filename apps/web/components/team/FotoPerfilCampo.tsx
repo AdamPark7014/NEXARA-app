@@ -133,7 +133,7 @@ export default function FotoPerfilCampo({
       <span style={{ fontSize: 12, color: "var(--text-tertiary)", lineHeight: 1.45 }}>
         Se recorta al centro en un cuadrado y se muestra en círculo. Es la foto fija del perfil, no la de entrada ni la de salida. Se puede cambiar después.
       </span>
-      {error ? <span style={{ fontSize: 12, color: "var(--danger)" }}>{error}</span> : null}
+      {error ? <span style={{ fontSize: 12, color: "var(--ui-danger-text, var(--danger))" }}>{error}</span> : null}
     </div>
   );
 }

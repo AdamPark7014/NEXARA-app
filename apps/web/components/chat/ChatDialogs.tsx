@@ -219,7 +219,7 @@ export function ColleaguesDialog({
           <ColleagueButton key={u.id} user={u} presence={presence} onClick={() => onPick(u.id)} />
         ))}
         {colleagues.length === 0 && (
-          <div style={{ fontSize: 12.5, color: "var(--text-tertiary)", padding: 8 }}>Sin resultados</div>
+          <div style={{ fontSize: 13, color: "var(--text-tertiary)", padding: 8 }}>Sin resultados</div>
         )}
       </div>
       <div className={styles.modalActions}>
@@ -373,7 +373,7 @@ export function SwitcherDialog({
           </button>
         ))}
         {items.length === 0 && (
-          <div style={{ fontSize: 12.5, color: "var(--text-tertiary)", padding: 10 }}>Sin coincidencias</div>
+          <div style={{ fontSize: 13, color: "var(--text-tertiary)", padding: 10 }}>Sin coincidencias</div>
         )}
       </div>
       <div className={styles.switcherHint}>↑↓ navegar · Enter abrir · Esc cerrar</div>
@@ -499,7 +499,7 @@ export function ReactionsDialog({
           </div>
         ))}
         {activeReactors.length === 0 && (
-          <div style={{ fontSize: 12.5, color: "var(--text-tertiary)", padding: 8 }}>Sin reacciones</div>
+          <div style={{ fontSize: 13, color: "var(--text-tertiary)", padding: 8 }}>Sin reacciones</div>
         )}
       </div>
       <div className={styles.modalActions}>

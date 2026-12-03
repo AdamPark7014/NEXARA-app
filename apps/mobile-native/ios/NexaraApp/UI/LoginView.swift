@@ -38,12 +38,13 @@ struct LoginView: View {
     private enum Campo { case correo, contrasena }
 
     // Paleta del acceso en Android (`LoginScreen.kt`).
-    private static let azul = NxColors.rgb(0x2563EB)
-    private static let azulOscuro = NxColors.rgb(0x1E40AF)
-    private static let campoGris = NxColors.rgb(0xF1F5F9)
-    private static let sub = NxColors.rgb(0x64748B)
-    private static let etiqueta = NxColors.rgb(0x374151)
-    private static let placeholder = NxColors.rgb(0xADB5BD)
+    // Mismo verde de marca que el login web (tokens exportados de ui-tokens.scss).
+    private static let azul = NxTokens.Light.brand
+    private static let azulOscuro = NxTokens.Dark.bg
+    private static let campoGris = NxTokens.Light.surface2
+    private static let sub = NxTokens.Light.fg3
+    private static let etiqueta = NxTokens.Light.fg2
+    private static let placeholder = NxColors.fg4
 
     private var trabajando: Bool { isLoading || isBiometricLoading }
 
@@ -75,7 +76,7 @@ struct LoginView: View {
         }
         .background(
             LinearGradient(
-                colors: [NxColors.rgb(0xDBEAFE), NxColors.surface],
+                colors: [NxTokens.Light.brandSoft, NxColors.surface],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -124,7 +125,7 @@ struct LoginView: View {
                     .padding(.top, 20)
             }
 
-            etiquetaCampo("Correo electrónico")
+            etiquetaCampo("Correo de empresa")
                 .padding(.top, 24)
             campoCorreo
                 .padding(.top, 6)
@@ -202,7 +203,7 @@ struct LoginView: View {
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
-                            .background(NxColors.rgb(0xEFF6FF), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                            .background(NxTokens.Light.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                         }
                         .buttonStyle(NxPressableStyle())
                     }
@@ -228,7 +229,7 @@ struct LoginView: View {
 
     private var campoCorreo: some View {
         caja(enfocado: focus == .correo) {
-            TextField("", text: $email, prompt: Text("correo@empresa.com").foregroundColor(Self.placeholder))
+            TextField("", text: $email, prompt: Text("nombre@nexara.com.mx").foregroundColor(Self.placeholder))
                 .font(NxType.bodyLarge)
                 .foregroundStyle(NxColors.fg)
                 .tint(Self.azul)
@@ -241,7 +242,7 @@ struct LoginView: View {
                 .onSubmit { focus = .contrasena }
                 .disabled(trabajando)
                 .padding(.horizontal, 16)
-                .accessibilityLabel("Correo electrónico")
+                .accessibilityLabel("Correo de empresa")
                 .accessibilityIdentifier("login_email")
         }
     }
@@ -341,7 +342,7 @@ struct LoginView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 52)
             .background(
-                canSubmit || isLoading ? Self.azul : NxColors.rgb(0x93C5FD),
+                canSubmit || isLoading ? Self.azul : NxTokens.Light.brandSoft2,
                 in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))

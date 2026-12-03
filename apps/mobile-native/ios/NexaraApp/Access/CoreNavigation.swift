@@ -82,13 +82,13 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .cotizaciones: return "Cotizaciones"
         case .proyectos: return "Proyectos"
-        case .kpisEquipo: return "KPIs del equipo"
+        case .kpisEquipo: return "Desempeño"
         case .almacen: return "Almacén"
         case .herramientas: return "Herramientas"
         case .vehiculos: return "Vehículos"
         case .gastos: return "Gastos"
         case .aprobaciones: return "Aprobaciones"
-        case .pagosEmpleados: return "Pagos a empleados"
+        case .pagosEmpleados: return "Nómina"
         case .viaticos: return "Viáticos"
         case .control: return "Centro de control"
         }
@@ -133,14 +133,14 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     var summary: String {
         switch self {
         case .cotizaciones: return "Propuestas técnicas: folio, envío y seguimiento."
-        case .proyectos: return "Cronograma, alcance, equipo y documentos."
-        case .kpisEquipo: return "Retardos, uniforme y horas del equipo."
+        case .proyectos: return "Fechas, cronograma, alcance, equipo, presupuesto y documentos."
+        case .kpisEquipo: return "Cumplimiento, retardos, uniforme y horas del equipo."
         case .almacen: return "Inventario, entradas y salidas, y reabastecimiento."
-        case .herramientas: return "Solicita herramienta, revisa tu kit y tus préstamos."
-        case .vehiculos: return "Solicita un vehículo; entrega y recepción con fotos."
-        case .gastos: return "Gastos de la operación: captura, comprobación y estado."
-        case .aprobaciones: return "Lo que espera tu visto bueno, en un solo sitio."
-        case .pagosEmpleados: return "Pagos y anticipos al personal, con su comprobante."
+        case .herramientas: return "Pide herramienta, revisa tu kit y tus préstamos."
+        case .vehiculos: return "Pide un vehículo; entrega y recepción con fotos."
+        case .gastos: return "Captura y autorización de gastos."
+        case .aprobaciones: return "Flujo de aprobaciones jerárquicas."
+        case .pagosEmpleados: return "Control semanal, sugerencia de nómina y pagos al personal (no CFDI)."
         case .viaticos: return "Lo que pides o autorizas, con la foto del ticket."
         case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
         }

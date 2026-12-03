@@ -43,13 +43,13 @@ const inp: React.CSSProperties = {
   borderRadius: 7,
   background: "var(--surface)",
   color: "var(--foreground)",
-  fontSize: 12.5,
+  fontSize: 13,
   boxSizing: "border-box",
 };
 
 const lbl: React.CSSProperties = {
   display: "block",
-  fontSize: 11.5,
+  fontSize: 12,
   fontWeight: 600,
   color: "var(--muted-foreground)",
   marginBottom: 4,
@@ -267,7 +267,7 @@ export default function WholesalePanel({
           />
         ) : (
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--muted-foreground)" }}>
                   <th style={th}>Proveedor</th>
@@ -419,7 +419,7 @@ export default function WholesalePanel({
                   />
                 </div>
               </div>
-              <p style={{ fontSize: 11.5, color: "var(--muted-foreground)", margin: "8px 0 0" }}>
+              <p style={{ fontSize: 12, color: "var(--muted-foreground)", margin: "8px 0 0" }}>
                 Dejar un campo vacío significa <em>sin condición pactada</em>, no cero.
                 El crédito <strong>avisa</strong> al comprar; no bloquea la orden.
               </p>
@@ -437,14 +437,14 @@ export default function WholesalePanel({
               <p style={{ margin: "0 0 4px", fontWeight: 700, fontSize: 13 }}>
                 Escalones por volumen ({escalones.length})
               </p>
-              <p style={{ margin: "0 0 10px", fontSize: 11.5, color: "var(--muted-foreground)" }}>
+              <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--muted-foreground)" }}>
                 Al comprar gana el escalón más alto que la cantidad alcanza. El escalón
                 sustituye al descuento base, no se le suma.
               </p>
 
               {escalones.length > 0 && (
                 <div style={{ overflowX: "auto", marginBottom: 12 }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                     <thead>
                       <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--muted-foreground)" }}>
                         <th style={th}>Producto</th>
@@ -551,7 +551,7 @@ export default function WholesalePanel({
               <p style={{ margin: "0 0 4px", fontWeight: 700, fontSize: 13 }}>
                 Simular compra antes de emitir la orden
               </p>
-              <p style={{ margin: "0 0 10px", fontSize: 11.5, color: "var(--muted-foreground)" }}>
+              <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--muted-foreground)" }}>
                 Qué precio toca por volumen, cuánto se ahorra contra lista y si cabe en el crédito.
               </p>
 
@@ -622,7 +622,7 @@ export default function WholesalePanel({
                   ))}
 
                   <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                       <thead>
                         <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--muted-foreground)" }}>
                           <th style={th}>Producto</th>
@@ -643,7 +643,7 @@ export default function WholesalePanel({
                             <td style={{ ...td, textAlign: "right", fontWeight: 700 }}>
                               {money(l.unitPrice)}
                             </td>
-                            <td style={{ ...td, fontSize: 11.5 }}>
+                            <td style={{ ...td, fontSize: 12 }}>
                               {PRICE_ORIGIN_LABEL[l.origen]}
                               {l.cantidadMinima ? ` (≥${l.cantidadMinima})` : ""}
                             </td>
@@ -665,7 +665,7 @@ export default function WholesalePanel({
                       background: "var(--muted)",
                       display: "grid",
                       gap: 6,
-                      fontSize: 12.5,
+                      fontSize: 13,
                     }}
                   >
                     <Fila etiqueta="Importe" valor={money(cotizacion.importe)} fuerte />

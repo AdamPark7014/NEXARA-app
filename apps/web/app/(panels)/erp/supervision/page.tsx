@@ -249,8 +249,8 @@ export default function SupervisionPage() {
         }
       />
 
-      {error ? <p role="alert" style={{ color: "var(--ui-danger, #b42318)" }}>{error} <button type="button" onClick={() => void (tab === 'plan' ? cargarPlan() : cargarCierre())}>Reintentar</button></p> : null}
-      {ok ? <p style={{ color: "var(--ui-success, #067647)" }}>{ok}</p> : null}
+      {error ? <p role="alert" style={{ color: "var(--ui-danger-text, #b42318)" }}>{error} <button type="button" onClick={() => void (tab === 'plan' ? cargarPlan() : cargarCierre())} style={{ marginLeft: 8, padding: "0 4px", border: 0, background: "none", color: "inherit", font: "inherit", fontWeight: 650, textDecoration: "underline", textUnderlineOffset: 2, cursor: "pointer" }}>Reintentar</button></p> : null}
+      {ok ? <p style={{ color: "var(--ui-success-text, #067647)" }}>{ok}</p> : null}
 
       <label style={{ display: "grid", gap: 6, marginBottom: 16, maxWidth: 220, fontSize: 13, fontWeight: 600, color: "var(--ui-fg-2)" }}>
         Fecha

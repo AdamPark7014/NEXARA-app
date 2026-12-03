@@ -38,7 +38,7 @@ export default function StudioImageHint({ spec, compact = false, style }: Props)
         borderRadius: 8,
         border: "1px solid color-mix(in srgb, var(--primary) 22%, var(--border))",
         background: "color-mix(in srgb, var(--primary) 6%, var(--surface))",
-        fontSize: 11.5,
+        fontSize: 12,
         lineHeight: 1.5,
         color: "var(--text-secondary)",
         ...style,

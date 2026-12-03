@@ -532,7 +532,7 @@ export default function Customer360Dashboard({ client, snapshot, timeline }: Pro
                         <Tag variant="neutral">{ev.kind}</Tag>
                       </div>
                       {ev.subtitle && (
-                        <div style={{ fontSize: 11.5, color: "var(--text-tertiary)", marginTop: 2 }}>{ev.subtitle}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 2 }}>{ev.subtitle}</div>
                       )}
                       <div style={{ fontSize: 11, color: "var(--text-tertiary)", marginTop: 4 }}>
                         {new Date(ev.at).toLocaleString("es-MX")}

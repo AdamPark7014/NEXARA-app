@@ -857,7 +857,7 @@ textarea:disabled {
   }
 
   body {
-    font-size: 15.5px;
+    font-size: 16px;
     line-height: 1.6;
   }
 
@@ -1481,3 +1481,67 @@ body.dark [data-nx-panel="web"] [data-nx-eyebrow] {
   background: var(--pw-accent);
 }
 
+
+/*
+ * Piso táctil de los paneles (capataz, 02-12-2026). En pantallas táctiles (teléfono y tablet) todo control mide
+ * 44 px de alto (Apple HIG; Material pide 48 dp): el capataz tachó 145 controles de 36–42 px en el ERP (botones,
+ * pestañas, chips, selects). Es un piso: nada se encoge y con mouse no cambia nada. Los enlaces dentro de un
+ * párrafo no se tocan (`min-height` no aplica a elementos en línea). `!important` porque varios componentes fijan
+ * su alto con dos clases; esto es el mínimo de accesibilidad, no un estilo.
+ */
+@media (pointer: coarse) {
+  .nx-app-shell :is(button, select, summary, [role="button"], [role="tab"], a[class], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"])) {
+    min-height: 44px !important;
+  }
+  /* Los botones de solo ícono (estrella, «+», ordenar columna) medían 24–38 px de ancho. Solo a ellos: un
+     `min-width` a todos quita el `min-width: auto` de los botones con texto dentro de filas flex y los encoge. */
+  .nx-app-shell :is(button, [role="button"]):is(:empty, :has(> :only-child:is(svg, img, i, span:empty))) {
+    min-width: 44px !important;
+  }
+}
+
+/* iPhone acerca la página si un campo trae letra de menos de 16 px. */
+@media (max-width: 480px) and (pointer: coarse) {
+  .nx-app-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    font-size: 16px !important;
+  }
+}
+
+/* Encabezados de grupo del menú lateral: medían 18 px de alto; con mouse el mínimo es 24 px (WCAG 2.5.8). */
+.nx-app-shell [id^="nx-nav-group-"] {
+  min-height: 24px;
+}
+
+/*
+ * Respuesta al presionar (capataz §2c): todo control de los paneles se oscurece un poco mientras se presiona, para que
+ * en el teléfono se sepa que se tocó. Especificidad cero: el `:active` propio de cada componente manda.
+ */
+:where(.nx-app-shell) :where(button, [role="button"], [role="tab"], a[class]):active:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+/* Encabezados de tabla con botón de ordenar o filtrar: 44 px de ancho en pantallas táctiles. */
+@media (pointer: coarse) {
+  .nx-app-shell th :is(button, [role="button"]) {
+    min-width: 44px !important;
+  }
+}
+
+/*
+ * Tablas anchas en el teléfono (matriz de permisos, hallazgos): el área que se desliza de lado no pasa de la mitad
+ * de la pantalla, para que al bajar con el pulgar la página no se vaya de lado sin querer (capataz «carrusel-alto»).
+ */
+@media (max-width: 600px) {
+  .nx-app-shell :is(div, section)[style*="overflow-x: auto"],
+  .nx-app-shell [data-tabla-ancha] {
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+}
+
+/* Señal al pasar el mouse en todo control de los paneles (capataz «sin-hover»). Especificidad cero: manda el :hover propio. */
+@media (hover: hover) {
+  :where(.nx-app-shell) :where(button, [role="button"], [role="tab"], a[class]):hover:not(:disabled) {
+    filter: brightness(0.97);
+  }
+}

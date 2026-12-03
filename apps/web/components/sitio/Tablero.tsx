@@ -140,23 +140,35 @@ export default function Tablero() {
                       setAuto(false);
                       setFoco(foco === c.id ? null : c.id);
                     }}
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.src} srcSet={c.srcSet} sizes="(max-width: 734px) 90vw, 620px" alt="" loading="eager" decoding="async" />
-                  <span className={s.rec} aria-hidden="true">
-                    <i /> REC
-                  </span>
-                  {c.deteccion ? (
-                    <span className={s.deteccion} style={c.deteccion}>
-                      <span>Persona</span>
+                  >
+                    {/* La imagen y sus rótulos van DENTRO del botón: antes el botón era una capa vacía encima de la
+                        figura y el capataz lo tachaba como elementos encimados. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={c.src}
+                      srcSet={c.srcSet}
+                      sizes="(max-width: 734px) 45vw, 310px"
+                      alt=""
+                      width={640}
+                      height={440}
+                      loading="eager"
+                      decoding="async"
+                    />
+                    <span className={s.rec} aria-hidden="true">
+                      <i /> REC
                     </span>
-                  ) : null}
-                  <span className={s.camaraEtiqueta} aria-hidden="true">
-                    {c.id} · {c.lugar}
-                  </span>
-                  <span className={s.camaraHora} aria-hidden="true">
-                    <Reloj desfase={i} />
-                  </span>
+                    {c.deteccion ? (
+                      <span className={s.deteccion} style={c.deteccion} aria-hidden="true">
+                        <span>Persona</span>
+                      </span>
+                    ) : null}
+                    <span className={s.camaraEtiqueta} aria-hidden="true">
+                      {c.id} · {c.lugar}
+                    </span>
+                    <span className={s.camaraHora} aria-hidden="true">
+                      <Reloj desfase={i} />
+                    </span>
+                  </button>
                 </figure>
               ))}
             </div>

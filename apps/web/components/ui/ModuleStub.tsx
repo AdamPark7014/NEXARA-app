@@ -137,7 +137,7 @@ export default function ModuleStub({
               <div
                 style={{
                   fontFamily: "var(--nx-font-display)",
-                  fontSize: 14.5,
+                  fontSize: 15,
                   fontWeight: 700,
                   marginBottom: 6,
                   color: "var(--text-primary)",
@@ -146,7 +146,7 @@ export default function ModuleStub({
               >
                 {c.title}
               </div>
-              <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.55 }}>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.55 }}>
                 {c.description}
               </div>
               <span
@@ -155,7 +155,7 @@ export default function ModuleStub({
                   position: "absolute",
                   top: 14,
                   right: 14,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: 700,
                   letterSpacing: "0.05em",
                   color: "var(--text-tertiary)",
@@ -217,7 +217,7 @@ export default function ModuleStub({
                 >
                   {l.icon}
                 </span>
-                <span style={{ fontSize: 13.5, fontWeight: 600, flex: 1 }}>{l.label}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{l.label}</span>
                 <span style={{ color: "var(--text-tertiary)", fontSize: 16, transition: "transform 200ms" }} className="nx-arrow">
                   →
                 </span>

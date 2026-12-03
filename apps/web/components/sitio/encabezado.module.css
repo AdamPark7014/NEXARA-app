@@ -299,7 +299,7 @@
   background: var(--card);
   box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -442,8 +442,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
-  font-size: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  font-size: 18px;
   font-weight: 500;
   color: var(--fg-2);
 }
@@ -461,9 +462,17 @@
 
 .hojaPie {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin-top: 28px;
-  font-size: 15px;
+  font-size: 16px;
+  color: var(--fg-2);
+}
+
+/* Teléfono y correo también son objetivos de dedo: 48 px de renglón. */
+.barra .hojaPie a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
   color: var(--fg-2);
 }
 
@@ -478,6 +487,28 @@
   }
 }
 
+/*
+ * Pantallas táctiles (teléfono y tablet): todo lo que se toca en la barra mide 44 px y hay 8 px entre objetivos
+ * (Apple HIG, WCAG 2.5.8). Con mouse se conserva la barra compacta de escritorio.
+ */
+@media (pointer: coarse) {
+  .lado {
+    gap: 8px;
+  }
+  .barra .navEnlace,
+  .barra .buscar,
+  .barra .cta {
+    min-height: 44px;
+  }
+  .barra .icono {
+    width: 44px;
+    height: 44px;
+  }
+  .barra .hojaEnlace {
+    min-height: 56px;
+  }
+}
+
 @media (max-width: 1200px) {
   .buscarTexto,
   .buscarTecla {
@@ -487,6 +518,13 @@
     width: 38px;
     justify-content: center;
     padding: 0;
+  }
+}
+
+@media (max-width: 1200px) and (pointer: coarse) {
+  .barra .buscar {
+    width: 44px;
+    height: 44px;
   }
 }
 

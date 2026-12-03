@@ -235,3 +235,9 @@ a.cell:hover { background: var(--ui-surface-2); }
   .lnk { min-height: var(--ui-control-h-touch, 44px); }
 }
 @media (prefers-reduced-motion: reduce) { .pantalla * { animation: none !important; transition: none !important; } }
+
+/* Capataz 02-12-2026: en pantallas táctiles, 8 px entre objetivos para no tocar el de al lado. */
+@media (pointer: coarse) { .seg, .chips { gap: 8px; } }
+
+/* Capataz 02-12-2026: en el teléfono la tabla que se desliza de lado no pasa de media pantalla. */
+@media (max-width: 600px) { .tabla { max-height: 50dvh; overflow: auto; } }

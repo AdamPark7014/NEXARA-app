@@ -48,7 +48,7 @@ export default function ModuleGuideBanner() {
         <div style={{ minWidth: 0 }}>
           <div
             style={{
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 700,
               letterSpacing: "0.06em",
               textTransform: "uppercase",
@@ -101,7 +101,7 @@ export default function ModuleGuideBanner() {
       </div>
 
       {open && (
-        <div style={{ marginTop: 12, fontSize: 12.5, lineHeight: 1.5, color: "var(--text-secondary)" }}>
+        <div style={{ marginTop: 12, fontSize: 13, lineHeight: 1.5, color: "var(--text-secondary)" }}>
           <p style={{ margin: "0 0 8px" }}>
             <strong style={{ color: "var(--text-primary)" }}>Quién lo usa:</strong> {guide.audience}
           </p>

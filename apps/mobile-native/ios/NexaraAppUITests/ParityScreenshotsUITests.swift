@@ -33,13 +33,13 @@ final class ParityScreenshotsUITests: XCTestCase {
     private static let modulosDelHub: [(clave: String, etiqueta: String)] = [
         ("erp-cotizaciones", "Cotizaciones"),
         ("erp-proyectos", "Proyectos"),
-        ("kpis-equipo", "KPIs del equipo"),
+        ("kpis-equipo", "Desempeño"),
         ("erp-aprobaciones", "Aprobaciones"),
         ("erp-almacen", "Almacén"),
         ("erp-herramientas", "Herramientas"),
         ("erp-vehiculos", "Vehículos"),
         ("erp-gastos", "Gastos"),
-        ("erp-pagos-empleados", "Pagos a empleados"),
+        ("erp-pagos-empleados", "Nómina"),
         ("viatics", "Viáticos")
     ]
 
@@ -554,7 +554,7 @@ final class ParityScreenshotsUITests: XCTestCase {
 
     /// Pagos: registrar, confirmar con a quién y cuánto, y la fila ya pagada.
     func testPagosRegistrarYConfirmar() throws {
-        guard abrirModulo("erp-pagos-empleados", "Pagos a empleados", rol: nil) else { return }
+        guard abrirModulo("erp-pagos-empleados", "Nómina", rol: nil) else { return }
         numero = 71
         capturar("pagos")
         if tocarSiExiste(textoTocable("Registrar pago"), timeout: 6) {

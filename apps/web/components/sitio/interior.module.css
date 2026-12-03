@@ -45,11 +45,14 @@
   transition: color 0.15s var(--ease);
 }
 
-/* Las migas miden 21 px: el área de toque crece hasta ~44 px sin separar la línea. */
-.migas a::before {
-  content: "";
-  position: absolute;
-  inset: -12px -5px;
+/* Las migas miden 21 px: en pantallas táctiles el propio enlace mide 44 px (un ::before que se salía hacía que el
+   texto «se saliera» de su caja y no contaba como objetivo). */
+@media (pointer: coarse) {
+  .migas a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 .migas a:hover {
@@ -701,11 +704,11 @@ a.portada:hover img,
   color: var(--fg-2);
 }
 
-/* Área de toque de ~44 px sin mover el diseño (el enlace mide 23 px de alto). */
-.volver::before {
-  content: "";
-  position: absolute;
-  inset: -11px -6px;
+/* Área de toque de 44 px en pantallas táctiles (el enlace mide 23 px de alto). */
+@media (pointer: coarse) {
+  .volver {
+    min-height: 44px;
+  }
 }
 
 .volver:hover {

@@ -105,6 +105,13 @@
   gap: 8px;
 }
 
+/* Con mouse cada enlace mide 24 px de alto (WCAG 2.5.8): antes era una línea de 11 px pegada a la siguiente. */
+.lista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 .lista a:hover {
   color: var(--fg);
   text-decoration: underline;
@@ -186,6 +193,23 @@
   color: #2a3c5a;
 }
 
+/* Pantallas táctiles: todo lo que se toca en el pie mide 44 px (Apple HIG) y hay 8 px entre objetivos. */
+@media (pointer: coarse) {
+  .redes {
+    gap: 8px;
+  }
+  .pie .red {
+    width: 44px;
+    height: 44px;
+  }
+  .pie .marca,
+  .lista a,
+  .legal > *,
+  .textoBoton {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 1068px) {
   .columnas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -201,9 +225,7 @@
     gap: 0;
   }
   .lista a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 34px;
+    min-height: 44px;
   }
   .abajo {
     flex-direction: column;
@@ -214,7 +236,7 @@
     gap: 0 20px;
   }
   .legal > * {
-    min-height: 36px;
+    min-height: 44px;
   }
   .legal > * + *::before {
     content: none;

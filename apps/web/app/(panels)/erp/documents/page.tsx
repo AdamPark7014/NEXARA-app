@@ -265,7 +265,7 @@ export default function DocumentsPage() {
           <div style={{ display: "flex", gap: 10, alignItems: "flex-start", minWidth: 0 }}>
             <span aria-hidden="true" title={f.label} style={{ fontSize: 20, lineHeight: 1.2 }}>{f.icon}</span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 650, fontSize: 13.5 }}>{d.title}</div>
+              <div style={{ fontWeight: 650, fontSize: 14 }}>{d.title}</div>
               <div style={{ fontSize: 12, color: "var(--text-tertiary)", display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontVariantNumeric: "tabular-nums" }}>{d.documentNumber}</span>
                 <span>· {d.category?.name ?? "Sin categoría"}</span>
@@ -292,11 +292,11 @@ export default function DocumentsPage() {
         const color = days >= 14 ? "var(--state-danger-text)" : days >= 7 ? "var(--state-warning-text)" : "var(--text-tertiary)";
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <time dateTime={d.createdAt} style={{ fontSize: 12.5, color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums" }}>
+            <time dateTime={d.createdAt} style={{ fontSize: 13, color: "var(--text-secondary)", fontVariantNumeric: "tabular-nums" }}>
               {new Date(d.createdAt).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" })}
             </time>
             {isPending && days > 0 && (
-              <span style={{ fontSize: 11.5, fontWeight: days >= 7 ? 650 : 400, color }}>
+              <span style={{ fontSize: 12, fontWeight: days >= 7 ? 650 : 400, color }}>
                 {days === 1 ? "1 día sin cerrar" : `${days} días sin cerrar`}
               </span>
             )}
@@ -320,7 +320,7 @@ export default function DocumentsPage() {
             <Button size="sm" variant="primary" loading={approving === d.id} onClick={(e) => { e.stopPropagation(); void approve(d); }}>Aprobar</Button>
           )}
           {cfg.canApprove && d.status !== "ARCHIVED" && (
-            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); archive(d); }} style={{ color: "var(--danger)" }}>Archivar</Button>
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); archive(d); }} style={{ color: "var(--ui-danger-text, var(--danger))" }}>Archivar</Button>
           )}
         </div>
       ),

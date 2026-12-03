@@ -76,7 +76,7 @@ export default function OpsTicketRequestQueue() {
     >
       {loading && <p style={{ fontSize: 13, color: "var(--text-secondary)" }}>Cargando solicitudes…</p>}
       {error && (
-        <p style={{ color: "var(--danger)", fontSize: 13 }}>
+        <p style={{ color: "var(--ui-danger-text, var(--danger))", fontSize: 13 }}>
           {error}{" "}
           <button
             type="button"

@@ -55,7 +55,7 @@ export default function UniformeControl({
     const texto = estado === true ? "Uniforme ✓" : estado === false ? "Sin uniforme ✗" : "Uniforme sin revisar";
     const color = estado === true ? VERDE : estado === false ? ROJO : "var(--text-tertiary)";
     return (
-      <span style={{ fontSize: 11.5, fontWeight: 650, color }} title={cuando ? `Revisado ${cuando}` : undefined}>
+      <span style={{ fontSize: 12, fontWeight: 650, color }} title={cuando ? `Revisado ${cuando}` : undefined}>
         {texto}
       </span>
     );
@@ -78,7 +78,7 @@ export default function UniformeControl({
   return (
     <div style={{ display: "grid", gap: 4 }}>
       <div role="group" aria-label="Uniforme en la entrada" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <span style={{ fontSize: 10, fontWeight: 650, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
+        <span style={{ fontSize: 11, fontWeight: 650, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-tertiary)" }}>
           Uniforme
         </span>
         <button
@@ -102,11 +102,11 @@ export default function UniformeControl({
           ✗ No
         </button>
         {cuando && estado !== null ? (
-          <span style={{ fontSize: 10.5, color: "var(--text-tertiary)" }}>Revisado {cuando}</span>
+          <span style={{ fontSize: 11, color: "var(--text-tertiary)" }}>Revisado {cuando}</span>
         ) : null}
       </div>
       {error ? (
-        <span role="alert" style={{ fontSize: 11.5, color: ROJO }}>
+        <span role="alert" style={{ fontSize: 12, color: ROJO }}>
           {error}
         </span>
       ) : null}

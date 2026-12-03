@@ -82,7 +82,7 @@
 
 .folio {
   font-family: var(--ui-font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: var(--ui-fw-semibold);
   letter-spacing: 0;
   color: var(--ui-fg);

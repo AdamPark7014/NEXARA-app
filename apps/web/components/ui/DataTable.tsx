@@ -631,7 +631,7 @@ export function Tag({
     },
     accent: {
       bg: "color-mix(in srgb, var(--primary) 14%, transparent)",
-      color: "var(--primary)",
+      color: "var(--ui-brand-text, var(--primary))",
       ring: "color-mix(in srgb, var(--primary) 32%, var(--border))",
     },
     neutral: {
@@ -641,7 +641,8 @@ export function Tag({
     },
   };
   const { bg, color, ring } = variantStyles[variant];
-  const fs = size === "sm" ? 10 : 10.5;
+  // 11 y 12 px: el mínimo legible del canon ERP (capataz 02-12-2026; antes 10 y 10.5).
+  const fs = size === "sm" ? 11 : 12;
   const padY = size === "sm" ? 2 : 3;
   const padX = size === "sm" ? 7 : 9;
 

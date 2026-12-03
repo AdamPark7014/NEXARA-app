@@ -106,7 +106,7 @@ export default function FiscalRfcLookup({
               border: "1px solid var(--border)",
               background: "var(--surface)",
               cursor: disabled || loading ? "not-allowed" : "pointer",
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: 600,
             }}
           >
@@ -148,7 +148,7 @@ export default function FiscalRfcLookup({
           {hint}
         </p>
       ) : (
-        <p style={{ margin: 0, fontSize: 11.5, color: "var(--text-tertiary)", lineHeight: 1.35 }}>
+        <p style={{ margin: 0, fontSize: 12, color: "var(--text-tertiary)", lineHeight: 1.35 }}>
           Valida el RFC y sugiere régimenes. La razón social automática solo aparece si el servidor tiene
           proveedor de datos fiscales configurado.
         </p>

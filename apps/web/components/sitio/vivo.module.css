@@ -155,7 +155,7 @@
 .fila li {
   position: relative;
   z-index: calc(20 - var(--lejos));
-  aspect-ratio: 1 / 2.5;
+  aspect-ratio: 1 / 1.55;
 }
 
 .fila button {
@@ -174,30 +174,36 @@
   border-radius: 12px;
 }
 
+/*
+ * Rediseño (capataz 02-12-2026, Adam: «rediseño»): cada retrato cabe en su columna y va a todo color; ya no se
+ * enciman con los de al lado ni se apagan en gris. El que no está elegido baja un poco de tamaño; el elegido lleva el
+ * halo de su color.
+ */
 .fila img {
   position: absolute;
   bottom: 0;
-  left: 50%;
-  width: 190%;
-  max-width: none;
-  height: auto;
-  transform: translateX(-50%) scale(calc(1.06 - min(var(--lejos), 4) * 0.045));
+  left: 0;
+  width: 100%;
+  height: 100%;
+  /* «cover»: el retrato llena su columna (rostro grande, como el diseño original) sin invadir la de al lado. */
+  object-fit: cover;
+  object-position: 50% 0%;
+  transform: scale(calc(0.96 - min(var(--lejos), 4) * 0.01));
   transform-origin: 50% 100%;
-  filter: grayscale(0.85) brightness(calc(0.72 - min(var(--lejos), 4) * 0.05));
   pointer-events: none;
   transition: transform 0.55s var(--ease-out), filter 0.45s var(--ease);
 }
 
 .fila li[data-activo] img {
-  transform: translateX(-50%) scale(1.34);
-  filter: brightness(1.06) drop-shadow(0 0 1px var(--c)) drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 22px color-mix(in srgb, var(--c) 60%, transparent));
+  transform: none;
+  filter: drop-shadow(0 0 1px var(--c)) drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 18px color-mix(in srgb, var(--c) 55%, transparent));
 }
 
 .hex {
   position: absolute;
   bottom: 8%;
   left: 50%;
-  width: 226%;
+  width: 100%;
   overflow: visible;
   opacity: 0;
   translate: -50% 0;
@@ -317,13 +323,10 @@
     width: calc(30vw * var(--n) + 70vw);
   }
   .fila li {
-    aspect-ratio: 1 / 1.9;
-  }
-  .fila img {
-    width: 165%;
+    aspect-ratio: 1 / 1.55;
   }
   .hex {
-    width: 190%;
+    width: 100%;
   }
 }
 
@@ -606,6 +609,62 @@
   }
   .puertaReloj {
     display: none;
+  }
+}
+
+/*
+ * Rediseño de las puertas (capataz 02-12-2026, Adam: «rediseño»). Antes la foto iba debajo del botón, apagada en gris
+ * y con un velo encima: texto sobre foto, imagen con filtro y elementos encimados. Ahora:
+ *   - cerrada: superficie sólida con el canto de su color, ícono y nombre (sin foto);
+ *   - abierta: el texto a la izquierda sobre fondo sólido y la foto LIMPIA a la derecha, sin velo ni filtro;
+ *   - teléfono: abierta, la foto va como bloque arriba y el texto debajo.
+ */
+.puerta > img {
+  filter: none;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease), scale 1.2s var(--ease-out);
+}
+
+.puerta::before {
+  content: none;
+}
+
+.puerta[data-abierta] > img {
+  inset: 0 0 0 auto;
+  width: 46%;
+  opacity: 1;
+  scale: 1;
+  border-radius: 0 24px 24px 0;
+}
+
+.puerta[data-abierta] h3 {
+  right: 46%;
+}
+
+.puertaCuerpo {
+  width: min(440px, calc(54% - 72px));
+}
+
+@media (max-width: 900px) {
+  .puerta > img {
+    display: none;
+  }
+  .puerta[data-abierta] > img {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: 180px;
+    border-radius: 20px 20px 0 0;
+  }
+  .puerta[data-abierta] h3 {
+    right: auto;
+  }
+  .puertaCuerpo {
+    width: auto;
+  }
+  .puerta[data-abierta] .puertaCuerpo {
+    padding-block: 4px 20px;
   }
 }
 

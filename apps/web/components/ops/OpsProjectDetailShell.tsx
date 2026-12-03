@@ -232,7 +232,7 @@ export default function OpsProjectDetailShell({
                   variant="ghost"
                   iconLeft={<DeleteOutlineOutlinedIcon aria-hidden="true" sx={{ fontSize: 16 }} />}
                   onClick={pedirEliminar}
-                  style={{ color: 'var(--danger)' }}
+                  style={{ color: 'var(--ui-danger-text, var(--danger))' }}
                 >
                   Eliminar
                 </Button>
@@ -248,7 +248,7 @@ export default function OpsProjectDetailShell({
               style={{
                 margin: '8px 0 0',
                 fontSize: 13,
-                color: 'var(--danger)',
+                color: 'var(--ui-danger-text, var(--danger))',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center',

@@ -264,7 +264,7 @@
 }
 
 .req {
-  color: var(--ui-danger);
+  color: var(--ui-danger-text);
 }
 
 /* Ocultos sin display:none (Safari de iPhone no abre el selector de un input así). */

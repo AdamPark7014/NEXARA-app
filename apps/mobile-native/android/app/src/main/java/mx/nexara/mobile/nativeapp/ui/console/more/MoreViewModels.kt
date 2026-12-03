@@ -115,7 +115,7 @@ abstract class CargaViewModel<T>(app: Application) : AndroidViewModel(app) {
  * idea serían dos cosas que aprender.
  */
 class KpisEquipoViewModel(app: Application) : CargaViewModel<KpisEquipoDto>(app) {
-    override val mensajeDeFallo = "No se pudieron cargar los KPIs del equipo"
+    override val mensajeDeFallo = "No se pudo cargar el desempeño del equipo"
 
     private val _rango = MutableStateFlow(BoardRange.SEMANA)
     val rango: StateFlow<BoardRange> = _rango

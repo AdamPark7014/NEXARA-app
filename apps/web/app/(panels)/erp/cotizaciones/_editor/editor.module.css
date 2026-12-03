@@ -512,7 +512,7 @@
 
 .ayudaSeccion {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ui-fg-3);
 }
@@ -2162,7 +2162,7 @@ select.celda {
 /* Las siglas de quien intervino, dentro del punto de la línea de tiempo. */
 .siglasPunto {
   font-family: var(--ui-font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: var(--ui-fw-bold, 700);
   letter-spacing: 0.02em;
   line-height: 1;
@@ -2415,7 +2415,7 @@ select.celda {
   background: var(--ui-surface);
   box-shadow: var(--ui-elev-2);
   color: var(--ui-fg-2);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: var(--ui-fw-regular, 400);
   line-height: 1.45;
   text-align: left;
@@ -2572,7 +2572,7 @@ select.celda {
 .puntoNumero {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
   text-align: right;
 }
 
@@ -2640,13 +2640,13 @@ select.celda {
 .dialogoSub {
   margin: 0;
   color: var(--ui-fg-2);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .dialogoNota {
   margin: 0;
   color: var(--ui-fg-2);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .dialogoDoble {
@@ -2669,7 +2669,7 @@ select.celda {
   background: var(--ui-surface);
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -2680,7 +2680,7 @@ select.celda {
 .eleccion[aria-checked="true"] {
   border-color: var(--ui-brand);
   background: var(--ui-brand-bg, var(--ui-surface));
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
   font-weight: 600;
 }
 
@@ -2690,7 +2690,7 @@ select.celda {
   padding: var(--ui-s3) var(--ui-s4);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-brand-bg, var(--ui-surface));
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .queHaceSolo ul {
@@ -2712,7 +2712,7 @@ select.celda {
   width: 16px;
   height: 16px;
   margin-top: 2px;
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
 }
 
 @media (max-width: 560px) {

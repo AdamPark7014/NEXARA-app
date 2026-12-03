@@ -231,7 +231,7 @@
 
 .numero {
   font-family: var(--font);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   text-anchor: middle;
   fill: var(--card);

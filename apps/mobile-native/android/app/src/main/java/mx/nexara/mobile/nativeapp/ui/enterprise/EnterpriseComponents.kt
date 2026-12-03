@@ -84,45 +84,45 @@ import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
  */
 object NxColors {
     /**
-     * Verde de Core (`--ui-brand` de la web, 28-10): botones, pestañas activas, chips, enlaces,
-     * progreso. El #1F9E84 de antes daba 3.2:1 con letra blanca; #168570 da 4.5:1.
+     * Valores claros de [NxTokens] (exportados desde `apps/web/app/ui-tokens.scss`).
+     * No literales: la web manda.
      */
-    val Brand = Color(0xFF168570)
-    /** `--ui-brand-text` #0F6B59: texto de marca sobre fondo claro y suave. */
-    val BrandDark = Color(0xFF0F6B59)
-    /** `--ui-brand-press` #0F6352: superficies fuertes con letras blancas. */
-    val BrandDeep = Color(0xFF0F6352)
-    /** `--ui-brand-soft` #E3F3EF: fondo de chips, iconos y pastilla de la barra inferior. */
-    val BrandSoft = Color(0xFFE3F3EF)
-    /** `--ui-brand-soft-2` #C7E8DF: pastilla activa, bordes de marca. */
-    val BrandSoft2 = Color(0xFFC7E8DF)
+    val Brand = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Brand
+    /** `--ui-brand-text`: texto de marca sobre fondo claro y suave. */
+    val BrandDark = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandText
+    /** `--ui-brand-press`: superficies fuertes con letras blancas. */
+    val BrandDeep = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandPress
+    /** `--ui-brand-soft`: fondo de chips, iconos y pastilla de la barra inferior. */
+    val BrandSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandSoft
+    /** `--ui-brand-soft-2`: pastilla activa, bordes de marca. */
+    val BrandSoft2 = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandSoft2
     /** Tinte de superficie (degradados suaves, tarjetas destacadas). */
-    val BrandTint = Color(0xFFF0F8F5)
-    /** Verde del resplandor de la banda oscura (#10A183) para gráficas e insignias. */
-    val Accent = Color(0xFF10A183)
-    /** `--ui-fg` #14171F. */
-    val Slate = Color(0xFF14171F)
-    /** `--ui-fg-3` #5B6272: ≈4.9:1 sobre el fondo y 6:1 sobre blanco. */
-    val Muted = Color(0xFF5B6272)
-    val Success = Color(0xFF10B981)
-    val SuccessSoft = Color(0xFFD1FAE5)
-    val Warning = Color(0xFFF59E0B)
-    val WarningSoft = Color(0xFFFEF3C7)
-    val Danger = Color(0xFFEF4444)
-    val DangerSoft = Color(0xFFFEE2E2)
-    val Info = Color(0xFF3B82F6)
-    val InfoSoft = Color(0xFFDBEAFE)
-    /** `--ui-bg` #EEF1F5: un tono más hondo para que las tarjetas blancas floten. */
-    val Surface = Color(0xFFEEF1F5)
-    val Card = Color.White
+    val BrandTint = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandSoft
+    /** Verde de hover de marca para gráficas e insignias. */
+    val Accent = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandHover
+    /** `--ui-fg`. */
+    val Slate = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Fg
+    /** `--ui-fg-3`. */
+    val Muted = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Fg3
+    val Success = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Success
+    val SuccessSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.SuccessSoft
+    val Warning = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Warning
+    val WarningSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.WarningSoft
+    val Danger = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Danger
+    val DangerSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.DangerSoft
+    val Info = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Info
+    val InfoSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.InfoSoft
+    /** `--ui-bg`: fondo de página. */
+    val Surface = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Bg
+    val Card = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Surface
 
     // ── Acentos de categoría (del logotipo). Son color de TIPO, nunca de estado. ──
     /** Cielo: Redes. */
-    val CategorySky = Color(0xFF3AA9CC)
+    val CategorySky = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.AccentSky
     /** Magenta: Acceso. */
-    val CategoryMagenta = Color(0xFFA64CA6)
+    val CategoryMagenta = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.AccentMagenta
     /** Naranja: Obra. */
-    val CategoryOrange = Color(0xFFEE8A2A)
+    val CategoryOrange = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.AccentOrange
     /** CCTV va en el teal de marca. */
     val CategoryCctv = Brand
 }

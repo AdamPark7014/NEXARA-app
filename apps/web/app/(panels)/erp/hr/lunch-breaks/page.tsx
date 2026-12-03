@@ -180,7 +180,7 @@ function BreakStatusHero({ todayBreak }: { todayBreak: LunchBreak | null }) {
           >
             {String(elapsedMin).padStart(2, "0")}:{String(elapsedSec).padStart(2, "0")}
           </div>
-          {isOver60 && <div style={{ fontSize: 12, color: "var(--danger)" }}>Pasaste los {MAX_MINUTES} min</div>}
+          {isOver60 && <div style={{ fontSize: 12, color: "var(--ui-danger-text, var(--danger))" }}>Pasaste los {MAX_MINUTES} min</div>}
         </div>
       )}
 
@@ -238,8 +238,8 @@ function MyHistoryList({ items }: { items: LunchBreak[] }) {
                   <Simbolo valor={b.status === "COMPLETED" ? (isLate ? "⚠" : "✅") : "⏳"} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600 }}>{fmtDate(b.date)}</div>
-                  <div style={{ fontSize: 12.5, color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>
+                  <div style={{ fontSize: 14, fontWeight: 600 }}>{fmtDate(b.date)}</div>
+                  <div style={{ fontSize: 13, color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>
                     {fmtTime(b.checkinTime)}
                     {b.checkoutTime ? ` – ${fmtTime(b.checkoutTime)}` : " – sin regreso registrado"}
                     {isLate && <span style={{ color: "var(--state-warning-text)" }}> · fuera de horario</span>}
@@ -412,7 +412,7 @@ function TeamLunchView({
       label: "Persona",
       render: (b) => (
         <div>
-          <div style={{ fontWeight: 600, fontSize: 13.5 }}>{b.user?.nombre ?? "Sin nombre"}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>{b.user?.nombre ?? "Sin nombre"}</div>
           <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{b.user?.department?.nombre ?? ""}</div>
         </div>
       ),
@@ -469,7 +469,7 @@ function TeamLunchView({
       key: "notes",
       label: "Notas",
       render: (b) => b.notes
-        ? <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>{b.notes}</span>
+        ? <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>{b.notes}</span>
         : <span style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Sin notas</span>,
     },
   ];

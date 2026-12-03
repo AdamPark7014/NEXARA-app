@@ -311,7 +311,7 @@
   min-height: 32px;
   min-width: 0;
   flex-wrap: wrap;
-  color: var(--ui-brand);
+  color: var(--ui-brand-text);
 }
 
 /* Sin nada que decir (ya hay tarjetas), la línea no ocupa espacio. */

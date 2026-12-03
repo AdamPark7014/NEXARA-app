@@ -214,6 +214,13 @@ const HEALTH_COLOR: Record<HealthDomain["variant"], string> = {
   danger: "var(--danger)",
 };
 
+/** Mismo semáforo para el TEXTO: el naranja y el rojo de relleno no llegan a 4.5:1 como letra (capataz 02-12-2026). */
+const HEALTH_TEXT: Record<HealthDomain["variant"], string> = {
+  positive: "var(--ui-success-text, var(--success))",
+  warning: "var(--ui-warning-text, var(--warning))",
+  danger: "var(--ui-danger-text, var(--danger))",
+};
+
 function greetingFor(hour: number) {
   // De 0 a 5 h también es «Buenas noches» (07-11: a las 00:26 decía «Buenos días»).
   return hour < 6 ? "Buenas noches" : hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
@@ -449,7 +456,7 @@ export default function ErpDashboardPage() {
                     <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
                       {weakDomains.map((d) => (
                         <li key={d.name} style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
-                          <strong style={{ color: HEALTH_COLOR[d.variant], fontWeight: 650 }}>
+                          <strong style={{ color: HEALTH_TEXT[d.variant], fontWeight: 650 }}>
                             {d.variant === "danger" ? "Atender" : "Vigilar"}
                           </strong>{" "}
                           {d.name}: {d.note}

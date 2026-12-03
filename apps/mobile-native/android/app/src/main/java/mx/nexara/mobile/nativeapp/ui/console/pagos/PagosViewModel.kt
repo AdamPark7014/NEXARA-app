@@ -170,7 +170,7 @@ class PagosViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Throwable) {
                 // Un 403 aquí es una respuesta legítima: `CONTABILIDAD_VIEW` lo
                 // decide el servidor, y su mensaje se enseña tal cual.
-                val mensaje = e.toUserMessage("No se pudieron cargar los pagos a empleados")
+                val mensaje = e.toUserMessage("No se pudo cargar la nómina")
                 _state.update {
                     if (it.hayDatos) {
                         it.copy(cargando = false, refrescando = false, avisoRefresco = mensaje)

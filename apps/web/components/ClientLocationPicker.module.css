@@ -67,7 +67,7 @@
   border: none;
   background: transparent;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-primary, inherit);
   cursor: pointer;
 }

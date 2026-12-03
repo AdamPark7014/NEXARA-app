@@ -249,7 +249,8 @@
 
 /* En las oscuras el velo es negro y cubre todo lo que queda detrás del texto: nada de letra sobre cables. */
 .oscura .foto img {
-  filter: saturate(0.86);
+  /* Sin `saturate(0.86)`: la foto va a todo color (capataz: un filtro que apaga la foto la hace ver gris). */
+  filter: none;
 }
 
 .oscura .foto::after {

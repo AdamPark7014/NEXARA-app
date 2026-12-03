@@ -9,12 +9,13 @@
   --login-brand: var(--ui-brand, #168570);
   --login-brand-hover: var(--ui-brand-hover, #127562);
   --login-brand-press: var(--ui-brand-press, #0f6352);
-  --login-brand-text: var(--ui-brand-text, #0f6b59);
+  /* El login siempre es claro: el texto de marca va fijo (el `--ui-brand-text` de oscuro, #4fd1b2, daba 1.5:1 aquí). */
+  --login-brand-text: #0f6b59;
   --login-ring: color-mix(in srgb, var(--login-brand) 16%, transparent);
   --login-ink: #0d0f12;
   --login-text: #2b333d;
   --login-muted: #5b6675;
-  --login-subtle: #6b7785;
+  --login-subtle: #5f6b79; /* 4.9:1 sobre el fondo (el #6b7785 daba 4.3:1) */
   --login-line: #cdd5de;
   --login-line-soft: #e1e6ec;
   --login-bg: #f7f9fb;
@@ -211,9 +212,11 @@
   font-size: 13px;
   color: #8593a1;
 
+  /* Enlace dentro del texto: subrayado para distinguirlo (con el color solo, 1.3:1 contra el texto de al lado). */
   a {
-    color: #9aa7b4;
-    text-decoration: none;
+    color: #c3ced9;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   a:hover {
@@ -429,7 +432,7 @@
   width: 100%;
   min-height: 50px;
   padding: 0 16px 0 44px;
-  border: 1px solid var(--login-line);
+  border: 1px solid #7d8799; /* 3:1 contra el fondo (WCAG 1.4.11); el gris de línea daba 1.5:1 */
   border-radius: 12px;
   background: #ffffff;
   color: var(--login-ink);
@@ -521,7 +524,7 @@
 }
 
 .rememberAyuda {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--login-subtle);
 }
@@ -602,7 +605,7 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--login-subtle);
 
@@ -779,5 +782,14 @@
   .marca::after {
     height: 70px;
     bottom: -10%;
+  }
+}
+
+/* Capataz 02-12-2026: en pantallas táctiles «¿La olvidaste?» y los enlaces del formulario miden 44 px de alto. */
+@media (pointer: coarse) {
+  .enlace {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

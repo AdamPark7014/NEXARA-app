@@ -113,3 +113,6 @@
     font-weight: 600;
   }
 }
+
+/* Capataz 02-12-2026: en pantallas táctiles, 8 px entre objetivos para no tocar el de al lado. */
+@media (pointer: coarse) { .nav, .more { gap: 8px; } }

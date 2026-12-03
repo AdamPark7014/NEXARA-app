@@ -59,7 +59,7 @@
   align-items: center;
   gap: 1px;
   white-space: nowrap;
-  color: var(--ui-warning);
+  color: var(--ui-warning-text);
 }
 
 .estrellaVacia {
@@ -718,7 +718,7 @@
 }
 
 .estrella:is(button)[data-on="true"] {
-  color: var(--ui-warning);
+  color: var(--ui-warning-text);
 }
 
 .califT {

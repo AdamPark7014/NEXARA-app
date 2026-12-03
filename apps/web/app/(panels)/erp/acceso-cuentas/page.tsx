@@ -262,7 +262,7 @@ export default function AccesoCuentasPage() {
           <Button type="submit" variant="primary" loading={trabajando} disabled={!password || trabajando || permitido !== true}>
             Entrar
           </Button>
-          <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-tertiary)", lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)", lineHeight: 1.5 }}>
             El acceso dura 5 minutos, cada entrada, cada contraseña que ves y cada restablecimiento quedan en la auditoría,
             y de las contraseñas cifradas solo se pueden ver las que se pusieron desde el sistema; a las anteriores ponles
             una nueva.
@@ -274,7 +274,7 @@ export default function AccesoCuentasPage() {
             <div role="status" style={{ display: "grid", gap: 8, padding: 14, borderRadius: 14, border: "1px solid var(--state-success-border, var(--border))", background: "var(--state-success-bg, var(--surface-2))" }}>
               <strong>{mostrada.esNueva ? "Contraseña nueva de" : "Contraseña de"} {mostrada.nombre}</strong>
               <div style={{ fontFamily: "var(--font-mono, monospace)", fontSize: 18, letterSpacing: 0.5, overflowWrap: "anywhere" }}>{mostrada.password}</div>
-              <div style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
+              <div style={{ fontSize: 13, color: "var(--text-secondary)" }}>
                 Usuario: {mostrada.email}.{" "}
                 {mostrada.esNueva ? "Se cerraron sus sesiones abiertas. " : ""}
                 Se oculta sola en 30 segundos.

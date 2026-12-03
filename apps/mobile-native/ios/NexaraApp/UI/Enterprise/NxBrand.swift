@@ -12,69 +12,67 @@ import UIKit
 /// sus propios números. Todos son FIJOS, sin variante oscura: la app se pinta
 /// siempre en claro (`UIUserInterfaceStyle = Light`), igual que Android.
 enum NxColors {
-    // ── Marca ───────────────────────────────────────────────────────────────
-    /// #168570 — verde de Core (`--ui-brand` web, 28-10): botones, pestaña activa, chips,
-    /// enlaces, progreso. El #1F9E84 de antes daba 3.2:1 con letra blanca; este da 4.5:1.
-    static let brand = rgb(0x168570)
-    /// #0F6B59 — texto de marca sobre fondo claro y suave.
-    static let brandText = rgb(0x0F6B59)
-    /// #0F6352 — superficies fuertes con letra blanca.
-    static let brandDeep = rgb(0x0F6352)
-    /// #E3F3EF — fondo de chips, iconos y baldosas.
-    static let brandSoft = rgb(0xE3F3EF)
-    /// #C7E8DF — pastilla activa, bordes de marca.
-    static let brandSoft2 = rgb(0xC7E8DF)
-    /// #F0F8F5 — tinte de superficie (círculo del estado vacío, tarjetas destacadas).
-    static let brandTint = rgb(0xF0F8F5)
-    /// #10A183 — verde del resplandor de la banda oscura, para gráficas e insignias.
-    static let accent = rgb(0x10A183)
+    // ── Marca (valores de NxTokens.Light, exportados desde la web) ───────────
+    /// Verde de Core (`--ui-brand` web): botones, pestaña activa, chips, enlaces.
+    static let brand = NxTokens.Light.brand
+    /// Texto de marca sobre fondo claro y suave.
+    static let brandText = NxTokens.Light.brandText
+    /// Superficies fuertes con letra blanca (`--ui-brand-press`).
+    static let brandDeep = NxTokens.Light.brandPress
+    /// Fondo de chips, iconos y baldosas.
+    static let brandSoft = NxTokens.Light.brandSoft
+    /// Pastilla activa, bordes de marca.
+    static let brandSoft2 = NxTokens.Light.brandSoft2
+    /// Tinte de superficie (círculo del estado vacío, tarjetas destacadas).
+    static let brandTint = NxTokens.Light.brandSoft
+    /// Verde de hover de marca para gráficas e insignias.
+    static let accent = NxTokens.Light.brandHover
 
     // ── Texto ───────────────────────────────────────────────────────────────
-    /// #14171F — texto principal.
-    static let fg = rgb(0x14171F)
-    /// #4A5060 — texto secundario que SÍ hay que leer.
-    static let fg2 = rgb(0x4A5060)
-    /// #5B6272 — texto terciario (metadatos, iconos inactivos): 4.9:1 sobre el fondo.
-    static let muted = rgb(0x5B6272)
-    /// #A3ADBA — solo deshabilitado.
+    /// Texto principal.
+    static let fg = NxTokens.Light.fg
+    /// Texto secundario que SÍ hay que leer.
+    static let fg2 = NxTokens.Light.fg2
+    /// Texto terciario (metadatos, iconos inactivos).
+    static let muted = NxTokens.Light.fg3
+    /// Solo deshabilitado.
     static let fg4 = rgb(0xA3ADBA)
 
     // ── Superficies y bordes ────────────────────────────────────────────────
-    /// #EEF1F5 — fondo de TODAS las pantallas (`--ui-bg` de Core): un tono más hondo para
-    /// que las tarjetas blancas floten.
-    static let surface = rgb(0xEEF1F5)
-    /// #FFFFFF — tarjetas.
-    static let card = rgb(0xFFFFFF)
-    /// #F8FAFB — superficie hundida (pista de progreso, campo de solo lectura).
-    static let sunken = rgb(0xF8FAFB)
-    /// #E6E9EF — borde por omisión de tarjeta, campo y botón secundario.
-    static let border = rgb(0xE6E9EF)
-    /// #EEF0F4 — separadores internos (entre filas, entre celdas).
-    static let borderSubtle = rgb(0xEEF0F4)
-    /// #CDD5DE — divisor de sección, contorno de campos y botones de contorno.
-    static let borderStrong = rgb(0xCDD5DE)
+    /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
+    static let surface = NxTokens.Light.bg
+    /// Tarjetas (`--ui-surface`).
+    static let card = NxTokens.Light.surface
+    /// Superficie hundida (pista de progreso, campo de solo lectura).
+    static let sunken = NxTokens.Light.surface2
+    /// Borde por omisión de tarjeta, campo y botón secundario.
+    static let border = NxTokens.Light.border
+    /// Separadores internos (entre filas, entre celdas).
+    static let borderSubtle = NxTokens.Light.borderSubtle
+    /// Divisor de sección, contorno de campos y botones de contorno.
+    static let borderStrong = NxTokens.Light.borderStrong
 
     // ── Semánticos ──────────────────────────────────────────────────────────
-    static let success = rgb(0x10B981)
-    static let successSoft = rgb(0xD1FAE5)
-    static let warning = rgb(0xF59E0B)
-    static let warningSoft = rgb(0xFEF3C7)
-    /// Texto sobre `warningSoft`.
-    static let warningText = rgb(0x92400E)
-    static let danger = rgb(0xEF4444)
-    static let dangerSoft = rgb(0xFEE2E2)
-    /// Texto sobre `dangerSoft`.
-    static let dangerText = rgb(0x991B1B)
-    static let info = rgb(0x3B82F6)
-    static let infoSoft = rgb(0xDBEAFE)
+    static let success = NxTokens.Light.success
+    static let successSoft = NxTokens.Light.successSoft
+    static let warning = NxTokens.Light.warning
+    static let warningSoft = NxTokens.Light.warningSoft
+    /// Texto sobre `warningSoft` (`--ui-warning-text`).
+    static let warningText = rgb(0x9A5B06)
+    static let danger = NxTokens.Light.danger
+    static let dangerSoft = NxTokens.Light.dangerSoft
+    /// Texto sobre `dangerSoft` (`--ui-danger-text`).
+    static let dangerText = rgb(0xB42020)
+    static let info = NxTokens.Light.info
+    static let infoSoft = NxTokens.Light.infoSoft
 
     // ── Categorías (del logotipo). Color de TIPO, nunca de estado. ──────────
-    /// Cielo #3AA9CC: Redes.
-    static let categorySky = rgb(0x3AA9CC)
-    /// Magenta #A64CA6: Acceso.
-    static let categoryMagenta = rgb(0xA64CA6)
-    /// Naranja #EE8A2A: Obra.
-    static let categoryOrange = rgb(0xEE8A2A)
+    /// Cielo: Redes.
+    static let categorySky = NxTokens.Light.accentSky
+    /// Magenta: Acceso.
+    static let categoryMagenta = NxTokens.Light.accentMagenta
+    /// Naranja: Obra.
+    static let categoryOrange = NxTokens.Light.accentOrange
     /// CCTV va en el teal de marca.
     static let categoryCctv = brand
 

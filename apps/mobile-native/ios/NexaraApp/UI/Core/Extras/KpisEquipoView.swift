@@ -114,7 +114,7 @@ struct KpisEquipoView: View {
             let datos = try await CoreExtrasRepository.shared.kpisEquipo(desde: fechas.desde, hasta: fechas.hasta)
             estado.exito(datos)
         } catch {
-            estado.fallo(error.toUserMessage(fallback: "No se pudieron cargar los KPIs del equipo"))
+            estado.fallo(error.toUserMessage(fallback: "No se pudo cargar el desempeño del equipo"))
         }
     }
 }

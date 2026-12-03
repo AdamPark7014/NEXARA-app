@@ -422,7 +422,7 @@ function TeamCard({ member, token, dateFilter, highlighted }: { member: TeamMemb
         <Tag size="sm" dot variant={ESTADO_VARIANT[estado]}>{ESTADO_LABEL[estado]}</Tag>
       </div>
       {/* En escritorio, como siempre; a 390 px, un dato por renglón (ATT_QUIET). */}
-      <dl className="nx-att-card-times" style={{ display: "flex", gap: 16, margin: 0, fontSize: 12.5, color: "var(--text-secondary)", flexWrap: "wrap" }}>
+      <dl className="nx-att-card-times" style={{ display: "flex", gap: 16, margin: 0, fontSize: 13, color: "var(--text-secondary)", flexWrap: "wrap" }}>
         <div style={{ display: "flex", gap: 4 }}>
           <dt>Entrada</dt>
           <dd style={{ margin: 0, fontWeight: 600, color: "var(--foreground)", fontVariantNumeric: "tabular-nums" }}>{fmtTime(ci)}</dd>
@@ -552,7 +552,7 @@ function TeamAttendanceView({
       key: "nombre", label: "Persona",
       render: m => (
         <div>
-          <Link href={`/erp/hr/${m.userId}`} style={{ fontWeight: 700, fontSize: 13.5, color: "var(--primary)", textDecoration: "none" }}>{m.nombre}</Link>
+          <Link href={`/erp/hr/${m.userId}`} style={{ fontWeight: 700, fontSize: 14, color: "var(--primary)", textDecoration: "none" }}>{m.nombre}</Link>
           <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
             {[m.roleName, m.department].filter(Boolean).join(" · ") || m.email || ""}
           </div>
@@ -564,7 +564,7 @@ function TeamAttendanceView({
     {
       key: "ubicacion", label: "Ubicación", width: 150,
       render: m => (
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 12.5 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 13 }}>
           {m.entryMapUrl ? (
             <a href={m.entryMapUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)", padding: "4px 0" }}>
               Ver entrada en mapa
@@ -654,7 +654,7 @@ function TeamAttendanceView({
           <div className="nx-att-legend" style={{ display: "flex", gap: 16, marginTop: 6, fontSize: 12, color: "var(--text-tertiary)", flexWrap: "wrap" }}>
             <span><span aria-hidden="true" style={{ color: "var(--success)", fontWeight: 700 }}>■</span> Completaron ({completos})</span>
             <span><span aria-hidden="true" style={{ color: "var(--primary)", fontWeight: 700 }}>■</span> En jornada ({presentes})</span>
-            <span><span aria-hidden="true" style={{ color: "var(--danger)", fontWeight: 700 }}>■</span> Sin registro ({ausentes})</span>
+            <span><span aria-hidden="true" style={{ color: "var(--ui-danger-text, var(--danger))", fontWeight: 700 }}>■</span> Sin registro ({ausentes})</span>
           </div>
         </div>
       )}
@@ -773,7 +773,7 @@ const ATT_QUIET = `
   display: flex;
   gap: 16px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   flex-wrap: wrap;
 }

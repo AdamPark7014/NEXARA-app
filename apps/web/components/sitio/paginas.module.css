@@ -1372,3 +1372,9 @@ span.datoIcono {
 .subnav {
   background: color-mix(in srgb, var(--bg) 97%, transparent);
 }
+
+/* Capataz 02-12-2026: 8 px entre enlaces del submenú en pantallas táctiles. */
+@media (pointer: coarse) { .subnavEnlaces { gap: 8px; } }
+
+/* Teléfono: el pie de foto del mosaico va debajo de la foto, no encima (capataz 02-12-2026, rediseño). */
+@media (max-width: 734px) { .heroPieza { display: flex; flex-direction: column; } .heroPieza img { flex: 1 1 auto; min-height: 0; } .heroPieza figcaption { position: static; align-self: flex-start; margin: 8px; background: rgb(10 18 32 / 0.9); } }

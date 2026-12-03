@@ -29,7 +29,7 @@ const H = 32;
 
 const CONTROL: CSSProperties = {
   height: H,
-  border: "1px solid var(--border)",
+  border: "1px solid var(--ui-field-border, var(--border))",
   borderRadius: 8,
   background: "var(--surface)",
   color: "var(--text-primary)",
@@ -165,7 +165,7 @@ export default function FilterToolbar({
             value={date.value}
             onChange={(e) => date.onChange(e.target.value)}
             aria-label={date.label}
-            style={{ ...CONTROL, padding: "0 8px", fontSize: 12.5 }}
+            style={{ ...CONTROL, padding: "0 8px", fontSize: 13 }}
           />
         </label>
       ))}
@@ -203,7 +203,7 @@ export default function FilterToolbar({
             whiteSpace: "nowrap",
             // Activo: se tiñe y el borde toma color. Sin pastilla extra.
             background: t.value ? "color-mix(in srgb, var(--primary) 12%, var(--surface))" : "var(--surface)",
-            borderColor: t.value ? "color-mix(in srgb, var(--primary) 45%, var(--border))" : "var(--border)",
+            borderColor: t.value ? "color-mix(in srgb, var(--primary) 45%, var(--border))" : "var(--ui-field-border, var(--border))",
             color: t.value ? "var(--text-primary)" : "var(--text-secondary)",
             transition: "background 140ms var(--nx-ease-out, ease-out), border-color 140ms var(--nx-ease-out, ease-out)",
           }}

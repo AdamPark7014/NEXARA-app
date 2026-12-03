@@ -662,7 +662,8 @@ export class GestionViaticosService {
         triggerUserId: actor.id,
         relatedEntityId: ticket.id,
         companyId,
-        relatedUrl: '/erp/finance/viatics',
+        // El aviso abre ESE viático resaltado (web `?highlight=`, Android e iOS lo leen igual), no la lista.
+        relatedUrl: `/erp/finance/viatics?highlight=${ticket.viaticoId}`,
       });
       return updated;
     }
@@ -692,7 +693,8 @@ export class GestionViaticosService {
       triggerUserId: actor.id,
       relatedEntityId: ticket.id,
       companyId,
-      relatedUrl: '/erp/finance/viatics',
+      // El aviso abre ESE viático resaltado (web `?highlight=`, Android e iOS lo leen igual), no la lista.
+      relatedUrl: `/erp/finance/viatics?highlight=${ticket.viaticoId}`,
     });
     return updated;
   }

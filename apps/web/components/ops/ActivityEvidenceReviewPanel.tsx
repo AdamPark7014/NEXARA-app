@@ -64,7 +64,7 @@ function PhotoHero({
           style={{ width: "100%", height: FOTO_ALTO, objectFit: "cover", display: "block" }}
         />
       </button>
-      <figcaption style={{ fontSize: 12.5, fontWeight: 650, color: "var(--text-secondary)" }}>{label}</figcaption>
+      <figcaption style={{ fontSize: 13, fontWeight: 650, color: "var(--text-secondary)" }}>{label}</figcaption>
     </figure>
   );
 }
@@ -225,7 +225,7 @@ export default function ActivityEvidenceReviewPanel({ activity, showHeader = tru
                   >
                     {step.label}
                   </IconLabel>
-                  <span style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>
+                  <span style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
                     {step.at ? formatDateTime(step.at) : step.done ? "Completado" : "Pendiente"}
                   </span>
                 </div>
@@ -301,7 +301,7 @@ export default function ActivityEvidenceReviewPanel({ activity, showHeader = tru
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
                 gap: 8,
-                fontSize: 12.5,
+                fontSize: 13,
               }}
             >
               {sheetFields.slice(0, 24).map((field) => (

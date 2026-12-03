@@ -62,7 +62,7 @@ export default function UserAccessTree({ value, defaultModes, onChange, disabled
 
   const btn = (active: boolean): React.CSSProperties => ({
     padding: "4px 8px",
-    fontSize: 11.5,
+    fontSize: 12,
     borderRadius: 6,
     border: `1px solid ${active ? "var(--primary)" : "var(--border)"}`,
     background: active ? "color-mix(in srgb, var(--primary) 16%, transparent)" : "var(--surface)",
@@ -118,7 +118,7 @@ export default function UserAccessTree({ value, defaultModes, onChange, disabled
                 <button
                   type="button"
                   onClick={() => toggleOpen(panel.id)}
-                  style={{ flex: 1, textAlign: "left", background: "transparent", border: 0, cursor: "pointer", fontWeight: 600, fontSize: 13.5 }}
+                  style={{ flex: 1, textAlign: "left", background: "transparent", border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14 }}
                 >
                   {isOpen ? "▾" : "▸"} {panel.label}
                 </button>

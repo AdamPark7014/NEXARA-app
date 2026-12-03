@@ -89,7 +89,7 @@ export default function Section({
             {eyebrow && (
               <div
                 style={{
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "var(--nx-panel-eyebrow-letter, 0.12em)",
@@ -104,7 +104,7 @@ export default function Section({
               <h2
                 style={{
                   fontFamily: "var(--nx-font-display)",
-                  fontSize: 15.5,
+                  fontSize: 16,
                   fontWeight: 650,
                   letterSpacing: "-0.01em",
                   margin: 0,
@@ -118,7 +118,7 @@ export default function Section({
             {subtitle && (
               <div
                 style={{
-                  fontSize: 12.5,
+                  fontSize: 13,
                   color: "var(--text-secondary)",
                   marginTop: 3,
                   lineHeight: 1.45,

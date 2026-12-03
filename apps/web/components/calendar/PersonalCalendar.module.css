@@ -9,7 +9,7 @@
   min-height: 36px;
   padding: 0 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ui-field-border, var(--border));
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
@@ -65,7 +65,7 @@ a.event:hover { background: var(--surface-2); border-color: var(--border-strong,
 
 .eventTitle {
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -82,7 +82,7 @@ a.event:hover { background: var(--surface-2); border-color: var(--border-strong,
 .eventOwner + .eventDesc::before { content: " · "; }
 
 .time {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

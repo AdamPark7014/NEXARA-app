@@ -246,7 +246,7 @@
 .statValueBig { font-size: 38px; }
 
 .statSub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-tertiary);
   line-height: 1.4;
 }
@@ -255,7 +255,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -267,13 +267,13 @@
 .deltaFlat { background: var(--surface-2); color: var(--text-secondary); }
 
 .toneAccent .statValue,
-.toneAccent .miniValue { color: var(--panel-accent, var(--primary)); }
+.toneAccent .miniValue { color: var(--ui-brand-text, var(--panel-accent, var(--primary))); }
 .tonePositive .statValue,
 .tonePositive .miniValue { color: var(--success); }
 .toneWarning .statValue,
 .toneWarning .miniValue { color: var(--state-warning-text, var(--warning)); }
 .toneDanger .statValue,
-.toneDanger .miniValue { color: var(--danger); }
+.toneDanger .miniValue { color: var(--ui-danger-text, var(--danger)); }
 
 /* ── Stat card individual ──────────────────────────────────── */
 .statCard {
@@ -328,16 +328,16 @@ a.statCard:hover {
 }
 
 .panelSub {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--text-tertiary);
   margin: 2px 0 0;
   line-height: 1.35;
 }
 
 .panelAction {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--panel-accent, var(--primary));
+  color: var(--ui-brand-text, var(--panel-accent, var(--primary)));
   text-decoration: none;
   white-space: nowrap;
   flex-shrink: 0;
@@ -388,7 +388,7 @@ a.statCard:hover {
 }
 
 .rowSub {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--text-tertiary);
   margin-top: 1px;
   white-space: nowrap;
@@ -401,7 +401,7 @@ a.statCard:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -426,7 +426,7 @@ a.statCard:hover {
 }
 
 .barLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -450,7 +450,7 @@ a.statCard:hover {
 }
 
 .barValue {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -470,14 +470,14 @@ a.statCard:hover {
   border-left-width: 3px;
 }
 
-.alertTitle { font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
-.alertMsg { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; line-height: 1.45; }
+.alertTitle { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.alertMsg { font-size: 13px; color: var(--text-secondary); margin-top: 2px; line-height: 1.45; }
 
 .empty {
   padding: 26px 16px;
   text-align: center;
   color: var(--text-tertiary);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .emptyTitle {
@@ -548,7 +548,7 @@ a.row { min-height: 44px; }
 .pillNeutral { background: var(--surface-2); color: var(--text-secondary); }
 .pillAccent {
   background: color-mix(in srgb, var(--panel-accent, var(--primary)) 12%, transparent);
-  color: var(--panel-accent, var(--primary));
+  color: var(--ui-brand-text, var(--panel-accent, var(--primary)));
 }
 .pillPositive { background: var(--state-success-bg); color: var(--state-success-text, var(--success)); }
 .pillWarning { background: var(--state-warning-bg); color: var(--state-warning-text, var(--warning)); }
@@ -584,7 +584,7 @@ a.row { min-height: 44px; }
 
 .rankIndex {
   width: 22px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-tertiary);
   text-align: center;
@@ -653,3 +653,6 @@ a.row { min-height: 44px; }
   border-left: 0;
   border-radius: 12px;
 }
+
+/* Capataz 02-12-2026: en pantallas táctiles, 8 px entre objetivos para no tocar el de al lado. */
+@media (pointer: coarse) { .row + .row { margin-top: 8px; } }

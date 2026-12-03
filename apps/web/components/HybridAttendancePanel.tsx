@@ -320,7 +320,7 @@ export default function HybridAttendancePanel({
             borderRadius: 10,
             border: "1px solid var(--border)",
             background: "var(--surface-2)",
-            fontSize: 12.5,
+            fontSize: 13,
             color: "var(--text-secondary)",
             lineHeight: 1.45,
           }}

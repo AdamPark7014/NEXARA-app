@@ -139,6 +139,8 @@
   --ui-border-subtle: #eef0f4; /* separadores internos, filas de tabla */
   --ui-border: #e6e9ef; /* borde por defecto de tarjeta: apenas se ve, la sombra da la forma */
   --ui-border-strong: #cdd5de; /* borde de control, hover, divisor mayor */
+  /* Borde de campo de captura: 3:1 contra el fondo (WCAG 1.4.11; capataz 02-12-2026). El de arriba daba 1.2:1. */
+  --ui-field-border: #7d8799;
 
   /* ----------------------------------------------------------
      Marca
@@ -404,12 +406,13 @@ body.dark {
   --ui-border-subtle: #182233;
   --ui-border: #1f2b3d;
   --ui-border-strong: #2e3c52;
+  --ui-field-border: #5f6e85;
 
-  /* Marca — en oscuro el relleno sube a #1f9e84 (sobre el ink se ve mejor y el texto blanco
-     del primario sigue legible); lo que aclara es el texto y el hover. */
-  --ui-brand: #1f9e84;
-  --ui-brand-hover: #22a98c;
-  --ui-brand-press: #188a73;
+  /* Marca — el relleno es el mismo verde del claro (#168570): con letra blanca da 4.6:1. El #1f9e84 de antes
+     daba 3.3:1 y el capataz lo tachó (02-12-2026). Lo que aclara en oscuro es el texto de marca (#4fd1b2). */
+  --ui-brand: #168570;
+  --ui-brand-hover: #127562;
+  --ui-brand-press: #0f6352;
   --ui-brand-glow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --ui-brand-fg: #ffffff;
   --ui-brand-text: #4fd1b2;
@@ -810,4 +813,17 @@ body {
 body.dark {
   --nx-hairline: 1px solid rgba(255, 255, 255, 0.08);
   --nx-hairline-strong: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/*
+ * Teléfono (canon ERP móvil, capataz 02-12-2026): la letra de lectura sube un punto; en la palma 13 px se lee chico.
+ * Solo los tokens: lo que ya usa --ui-text-* crece solo.
+ */
+@media (max-width: 480px) {
+  :root,
+  body.dark {
+    --ui-text-xs: 13px;
+    --ui-text-sm: 14px;
+    --ui-text-base: 15px;
+  }
 }

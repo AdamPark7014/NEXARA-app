@@ -257,11 +257,11 @@ export default function KbPage() {
         const tags = splitTags(a.tags);
         return (
           <div style={{ minWidth: 0, maxWidth: 520 }}>
-            <div style={{ fontWeight: 650, fontSize: 13.5 }}>{a.title}</div>
+            <div style={{ fontWeight: 650, fontSize: 14 }}>{a.title}</div>
             {a.excerpt && (
               <div
                 style={{
-                  fontSize: 12.5, color: "var(--text-tertiary)", lineHeight: 1.45, marginTop: 2,
+                  fontSize: 13, color: "var(--text-tertiary)", lineHeight: 1.45, marginTop: 2,
                   display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
                 }}
               >
@@ -301,7 +301,7 @@ export default function KbPage() {
             {a.status === "PUBLISHED" ? "Pasar a borrador" : "Publicar"}
           </Button>
           {cfg.canDelete && (
-            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); remove(a); }} style={{ color: "var(--danger)" }}>
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); remove(a); }} style={{ color: "var(--ui-danger-text, var(--danger))" }}>
               Eliminar
             </Button>
           )}

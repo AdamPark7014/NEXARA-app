@@ -303,7 +303,7 @@ export default function MyProfilePage() {
                 </div>
               </dl>
               {identity?.status !== "linked" && (
-                <p style={{ margin: "12px 0 0", fontSize: 12.5, color: "var(--text-secondary)" }}>
+                <p style={{ margin: "12px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
                   Pide a RH que vincule tu número de empleado con el control de acceso.
                 </p>
               )}

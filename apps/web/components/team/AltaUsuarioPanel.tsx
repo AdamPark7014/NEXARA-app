@@ -427,7 +427,7 @@ export default function AltaUsuarioPanel() {
                 <strong style={{ fontFamily: "var(--font-mono, monospace)" }}>{creado.password}</strong>
               </div>
             </div>
-            <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-tertiary)", lineHeight: 1.5 }}>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--text-tertiary)", lineHeight: 1.5 }}>
               Entrégasela a la persona en privado. <strong>Esta es la única vez que se muestra aquí</strong>: el sistema
               no la guarda de forma que se pueda volver a ver.
             </p>

@@ -30,8 +30,8 @@ export type TuDia = {
 };
 
 const TONO: Record<TuDiaItem["tono"], { color: string; pill: "danger" | "warning" | "neutral"; etiqueta: string }> = {
-  alerta: { color: "var(--danger)", pill: "danger", etiqueta: "Urgente" },
-  atencion: { color: "var(--warning)", pill: "warning", etiqueta: "Pendiente" },
+  alerta: { color: "var(--ui-danger-text, var(--danger))", pill: "danger", etiqueta: "Urgente" },
+  atencion: { color: "var(--ui-warning-text, var(--warning))", pill: "warning", etiqueta: "Pendiente" },
   info: { color: "var(--border-strong, var(--border))", pill: "neutral", etiqueta: "Aviso" },
 };
 

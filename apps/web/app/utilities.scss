@@ -237,7 +237,7 @@ body.dark :where(.button-secondary, button.secondary, input[type="button"].secon
   border-radius: var(--ui-radius);
   background: var(--ui-brand);
   color: var(--ui-brand-fg);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: normal;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -266,7 +266,7 @@ body.dark :where(.button-secondary, button.secondary, input[type="button"].secon
   border-radius: var(--ui-radius);
   background: var(--ui-surface);
   color: var(--ui-fg);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   box-shadow: var(--ui-elev-1);
 }

@@ -57,7 +57,7 @@
 
 .text {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--fg-2, #425466);
 }
@@ -84,7 +84,7 @@
   border: 0;
   border-radius: 999px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
@@ -195,6 +195,28 @@
   transform: translateX(16px);
 }
 
+/* Tablet y cualquier pantalla táctil: objetivos de 44 px (Apple HIG). */
+@media (pointer: coarse) {
+  .btnPrimary,
+  .btnSecondary,
+  .btnGhost {
+    min-height: 44px;
+  }
+  .toggle {
+    width: 52px;
+    height: 32px;
+  }
+  .toggleKnob {
+    top: 4px;
+    left: 4px;
+    width: 24px;
+    height: 24px;
+  }
+  .toggle[data-on="true"] .toggleKnob {
+    transform: translateX(20px);
+  }
+}
+
 /*
  * En el teléfono el aviso tapaba un cuarto de la pantalla (texto en tres líneas y «Configurar» en su propio renglón):
  * ahora va en dos bloques, con las tres acciones en una fila y botones de 40 px para el dedo.
@@ -220,7 +242,7 @@
   .btnPrimary,
   .btnSecondary,
   .btnGhost {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 10px;
     font-size: 13px;
     white-space: nowrap;
@@ -234,4 +256,19 @@
     margin-left: 0;
     padding: 0 6px;
   }
+  /* Texto corto de una línea: el aviso entero queda en ~100 px (texto + botones), no un quinto de la pantalla. */
+  .banner {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .banner .textoLargo {
+    display: none;
+  }
+  .banner .textoCorto {
+    display: inline;
+  }
+}
+
+.textoCorto {
+  display: none;
 }

@@ -241,7 +241,7 @@ export default function BillingSettingsPage() {
               </Button>
             </div>
             {!stripeReady && (
-              <p style={{ fontSize: 12.5, color: "var(--text-secondary)", margin: 0, maxWidth: "70ch", lineHeight: 1.5 }}>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0, maxWidth: "70ch", lineHeight: 1.5 }}>
                 Los pagos en línea aún no están configurados para esta instalación. Pide a soporte técnico que active la conexión con el proveedor de pagos.
               </p>
             )}
@@ -251,7 +251,7 @@ export default function BillingSettingsPage() {
             <div style={{ maxWidth: 560 }}>
               {seatLimitSaved > 0 && (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--text-secondary)", marginBottom: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6 }}>
                     <span>Usuarios activos</span>
                     <span style={{ fontVariantNumeric: "tabular-nums" }}>{seatsUsed} de {seatLimitSaved}</span>
                   </div>
@@ -293,7 +293,7 @@ export default function BillingSettingsPage() {
                 {usage.map((u) => (
                   <div
                     key={u.metric}
-                    style={{ fontSize: 13.5, display: "flex", justifyContent: "space-between", gap: 12, padding: "9px 0", borderBottom: "1px solid var(--border)" }}
+                    style={{ fontSize: 14, display: "flex", justifyContent: "space-between", gap: 12, padding: "9px 0", borderBottom: "1px solid var(--border)" }}
                   >
                     <dt style={{ color: "var(--text-secondary)" }}>{humanize(u.metric)}</dt>
                     <dd style={{ margin: 0, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{u.quantity.toLocaleString("es-MX")}</dd>
@@ -314,7 +314,7 @@ export default function BillingSettingsPage() {
                 border: "1px solid var(--border)", boxShadow: "0 10px 30px color-mix(in srgb, var(--shadow, #000) 18%, transparent)",
               }}
             >
-              <span style={{ fontSize: 13.5, color: "var(--text-secondary)" }}>Tienes cambios sin guardar en el plan.</span>
+              <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>Tienes cambios sin guardar en el plan.</span>
               <div style={{ display: "flex", gap: 8 }}>
                 <Button variant="ghost" onClick={() => { setSeatLimit(savedSeat); setPlanCode(savedPlan); }}>Descartar</Button>
                 <Button variant="primary" loading={saving} disabled={!!seatError || !!planError} onClick={() => void save()}>

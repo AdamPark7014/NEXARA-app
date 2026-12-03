@@ -326,9 +326,9 @@ export default function FinesPage() {
       render: (f) => (
         <div>
           {f.usuario?.id ? (
-            <Link href={`/erp/hr/${f.usuario.id}`} style={{ fontWeight: 600, fontSize: 13.5, color: "var(--primary)", textDecoration: "none" }}>{f.usuario.nombre ?? "Sin nombre"}</Link>
+            <Link href={`/erp/hr/${f.usuario.id}`} style={{ fontWeight: 600, fontSize: 14, color: "var(--primary)", textDecoration: "none" }}>{f.usuario.nombre ?? "Sin nombre"}</Link>
           ) : (
-            <div style={{ fontWeight: 600, fontSize: 13.5 }}>{f.usuario?.nombre ?? "Sin asignar"}</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>{f.usuario?.nombre ?? "Sin asignar"}</div>
           )}
           {f.usuario?.email && <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{f.usuario.email}</div>}
           {highlightId && String(f.id) === highlightId && <Tag size="sm" variant="accent">Enlace directo</Tag>}
@@ -360,7 +360,7 @@ export default function FinesPage() {
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 6 }} title={new Date(f.fechaCreacion).toLocaleDateString("es-MX", { dateStyle: "long" })}>
             {isPending && <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />}
-            <span style={{ fontSize: 12.5, fontWeight: isPending && days >= 14 ? 700 : 400, color, fontVariantNumeric: "tabular-nums" }}>{daysLabel(days)}</span>
+            <span style={{ fontSize: 13, fontWeight: isPending && days >= 14 ? 700 : 400, color, fontVariantNumeric: "tabular-nums" }}>{daysLabel(days)}</span>
           </div>
         );
       },
@@ -484,7 +484,7 @@ export default function FinesPage() {
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
             {stats.byTipo.map((row) => (
               <li key={row.label} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 180px) 1fr 36px", gap: 10, alignItems: "center" }}>
-                <span style={{ fontSize: 12.5, color: "var(--text-secondary)", fontWeight: 500 }}>{row.label}</span>
+                <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>{row.label}</span>
                 <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
                   <div style={{ height: "100%", width: `${(row.count / items.length) * 100}%`, background: "var(--danger)", borderRadius: 3, transition: "width .4s" }} />
                 </div>

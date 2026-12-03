@@ -426,7 +426,7 @@ export default function ApprovalsPage() {
       ) : (
         <div className={s.list}>
           {highlightId !== null && rows.some((r) => r.instanceId === highlightId) && (
-            <p style={{ fontSize: 12.5, color: "var(--text-secondary)", margin: 0 }}>
+            <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: 0 }}>
               Abriste esta bandeja desde un enlace: la solicitud señalada aparece primero.
             </p>
           )}
@@ -469,7 +469,7 @@ export default function ApprovalsPage() {
                     <Button variant="primary" iconLeft="✓" onClick={() => void approve(a)} loading={busy} disabled={decidingId !== null}>
                       {busy ? "Aprobando…" : "Aprobar"}
                     </Button>
-                    <Button variant="ghost" iconLeft="✕" onClick={() => openReject(a)} disabled={decidingId !== null} style={{ color: "var(--danger)" }}>
+                    <Button variant="ghost" iconLeft="✕" onClick={() => openReject(a)} disabled={decidingId !== null} style={{ color: "var(--ui-danger-text, var(--danger))" }}>
                       Rechazar
                     </Button>
                     <Button variant="secondary" iconLeft="💬" onClick={() => { setInfoTarget(a); setInfoMessage(""); }}>

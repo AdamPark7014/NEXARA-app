@@ -210,7 +210,7 @@ export default function ApprovalHistory({ entityType, entityId, title, compact }
                   </div>
                   <span
                     style={{
-                      fontSize: 10,
+                      fontSize: 11,
                       fontWeight: 700,
                       padding: "3px 8px",
                       borderRadius: 999,

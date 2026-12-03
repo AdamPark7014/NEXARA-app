@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useUser } from "./UserContext";
+import AvisoPermiso, { avisoPermisoEstilos } from "./AvisoPermiso";
 
 const STORAGE_GRANTED = "nexara_web_push_consent_v1";
 const STORAGE_SNOOZE = "nexara_web_push_snooze_v1";
@@ -35,41 +36,18 @@ export default function WebPushConsentBanner() {
   if (!visible || mode !== "banner") return null;
 
   return (
-    <div
-      role="dialog"
-      aria-labelledby="nexara-web-push-banner-title"
-      aria-describedby="nexara-push-banner-desc"
-      style={{
-        position: "fixed",
-        bottom: 16,
-        left: 16,
-        right: 16,
-        maxWidth: 480,
-        margin: "0 auto",
-        zIndex: 99998,
-        padding: "14px 16px",
-        borderRadius: 12,
-        background: "var(--surface, #fff)",
-        border: "1px solid var(--border, #e2e8f0)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
-        fontSize: 14,
-      }}
-    >
-      <strong id="nexara-web-push-banner-title" style={{ display: "block", marginBottom: 8 }}>
-        NEXARA quiere enviarte notificaciones
-      </strong>
-      <p
-        id="nexara-web-push-banner-desc"
-        style={{ margin: "0 0 12px", color: "var(--text-secondary, #64748b)", lineHeight: 1.5 }}
-      >
-        Recibe avisos de operación aunque no tengas la pestaña abierta (como Gmail o Slack en el navegador): el siguiente paso es el permiso oficial de tu navegador, que solo se pide una vez.
-      </p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+    <AvisoPermiso
+      idTitulo="nexara-web-push-banner-title"
+      idDescripcion="nexara-web-push-banner-desc"
+      titulo="NEXARA quiere enviarte notificaciones"
+      descripcion="Recibe avisos de operación aunque no tengas la pestaña abierta (como Gmail o Slack en el navegador): el siguiente paso es el permiso oficial de tu navegador, que solo se pide una vez."
+      descripcionSoloAncho
+      acciones={
+        <>
         <button
           type="button"
-          className="btn-primary"
+          className={avisoPermisoEstilos.boton}
           disabled={busy}
-          style={{ padding: "8px 14px", borderRadius: 8, fontWeight: 600, cursor: busy ? "wait" : "pointer" }}
           onClick={async () => {
             if (!("Notification" in window)) return;
             setBusy(true);
@@ -92,13 +70,7 @@ export default function WebPushConsentBanner() {
         </button>
         <button
           type="button"
-          style={{
-            padding: "8px 14px",
-            borderRadius: 8,
-            cursor: "pointer",
-            background: "transparent",
-            border: "1px solid var(--border, #cbd5e1)",
-          }}
+          className={avisoPermisoEstilos.botonSecundario}
           onClick={() => {
             sessionStorage.setItem(STORAGE_SNOOZE, "1");
             window.dispatchEvent(new Event("nexara-web-push-snooze"));
@@ -107,7 +79,8 @@ export default function WebPushConsentBanner() {
         >
           Ahora no
         </button>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

@@ -168,7 +168,7 @@ function Tarjeta({ aviso, cerrar }: { aviso: Aviso; cerrar: () => void }) {
         .nx-deshacer--error { background: #9f1c1c; }
         .nx-deshacer__texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
         .nx-deshacer__mensaje { font-weight: 600; overflow-wrap: anywhere; }
-        .nx-deshacer__detalle { font-size: 12.5px; opacity: .72; }
+        .nx-deshacer__detalle { font-size: 13px; opacity: .72; }
         .nx-deshacer__boton {
           flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
           min-height: 36px; padding: 0 12px; border: none; border-radius: 10px; cursor: pointer;
@@ -179,7 +179,7 @@ function Tarjeta({ aviso, cerrar }: { aviso: Aviso; cerrar: () => void }) {
         .nx-deshacer__boton:active { transform: scale(.96); }
         .nx-deshacer__seg {
           display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-          font-size: 11.5px; font-variant-numeric: tabular-nums;
+          font-size: 12px; font-variant-numeric: tabular-nums;
           border: 1.5px solid currentColor; opacity: .85;
         }
         .nx-deshacer__cerrar {

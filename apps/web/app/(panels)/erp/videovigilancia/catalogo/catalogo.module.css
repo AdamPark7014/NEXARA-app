@@ -136,13 +136,13 @@
   padding: 2px 8px;
   border-radius: 10px;
   background: var(--ui-neutral-bg);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ui-fg-2);
 }
 
 .nombre {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
   overflow-wrap: anywhere;
 }
@@ -178,7 +178,7 @@
 
 .estadoBien,
 .estadoFalta {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 

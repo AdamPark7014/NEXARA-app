@@ -804,7 +804,7 @@ export default function ProyectosPage() {
                   ? `Ya hay ${clientes.length === 1 ? "1 cliente de proyecto" : `${clientes.length} clientes de proyecto`} en el padrón. Elige uno para arrancar su primer proyecto, o créalo desde cero.`
                   : "Un proyecto junta cliente, fechas, etapas, equipo y documentos. Puedes crearlo desde cero o a partir de una cotización aprobada.",
                 action: (
-                  <ButtonLink variant="primary" href="/erp/proyectos/nuevo" iconStart={<AddRoundedIcon />}>
+                  <ButtonLink variant="secondary" href="/erp/proyectos/nuevo" iconStart={<AddRoundedIcon />}>
                     Crear el primero
                   </ButtonLink>
                 ),

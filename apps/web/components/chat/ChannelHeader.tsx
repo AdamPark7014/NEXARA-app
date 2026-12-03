@@ -254,7 +254,8 @@ export default function ChannelHeader({
             <button
               type="button"
               className={`${styles.memberStack} ${showMembers ? styles.memberStackOn : ""}`}
-              aria-label={`Ver miembros del canal (${detail.memberCount})`}
+              aria-label={`${detail.memberCount} Miembros`}
+              title="Ver quiénes están en el canal"
               aria-pressed={showMembers}
               data-tip="Miembros"
               onClick={onToggleMembers}

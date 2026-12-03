@@ -684,7 +684,7 @@ export default function HrPage() {
             <Link
               href={`/erp/hr/${e.id}`}
               onClick={(ev) => ev.stopPropagation()}
-              style={{ fontWeight: 700, fontSize: 13.5, color: "var(--primary)", textDecoration: "none" }}
+              style={{ fontWeight: 700, fontSize: 14, color: "var(--primary)", textDecoration: "none" }}
             >
               {e.nombre}
             </Link>
@@ -720,8 +720,8 @@ export default function HrPage() {
         const months = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / (1000 * 60 * 60 * 24 * 30.44)));
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
-            <span style={{ fontSize: 11.5, color: "var(--text-tertiary)" }}>Desde {shortDate(d)}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{tenureLabel(months)}</span>
+            <span style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Desde {shortDate(d)}</span>
           </div>
         );
       },
@@ -763,12 +763,12 @@ export default function HrPage() {
       </div>
     ) },
     { key: "range", label: "Fechas", render: (l) => (
-      <span style={{ fontSize: 12.5, fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
         {shortDate(l.startDate)} – {shortDate(l.endDate)}
       </span>
     ), width: 210 },
     { key: "days", label: "Días", render: (l) => <strong style={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{l.days}</strong>, width: 70, numeric: true, align: "right" },
-    { key: "reason", label: "Motivo", render: (l) => l.reason ? <span style={{ fontSize: 12.5 }}>{l.reason}</span> : <span style={muted}>Sin motivo</span> },
+    { key: "reason", label: "Motivo", render: (l) => l.reason ? <span style={{ fontSize: 13 }}>{l.reason}</span> : <span style={muted}>Sin motivo</span> },
     { key: "status", label: "Estado", width: 250, render: (l) => (
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <Tag size="sm" dot variant={l.status === "APPROVED" ? "positive" : l.status === "REJECTED" ? "danger" : l.status === "CANCELLED" ? "neutral" : "warning"}>
@@ -908,7 +908,7 @@ export default function HrPage() {
                   <ul style={{ listStyle: "none", margin: "10px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
                     {stats.byDept.map(({ nombre, count }) => (
                       <li key={nombre} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 160px) 1fr 36px", gap: 10, alignItems: "center" }}>
-                        <span style={{ fontSize: 12.5, color: "var(--text-secondary)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={nombre}>{nombre}</span>
+                        <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={nombre}>{nombre}</span>
                         <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }} aria-hidden="true">
                           <div style={{ height: "100%", width: `${(count / Math.max(stats.total, 1)) * 100}%`, background: "var(--primary)", borderRadius: 3 }} />
                         </div>

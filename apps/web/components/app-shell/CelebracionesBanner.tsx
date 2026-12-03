@@ -101,7 +101,7 @@ export default function CelebracionesBanner({ token, userId }: Props) {
                   }}
                 />
               ) : null}
-              <span style={{ fontSize: 13.5, lineHeight: 1.35, minWidth: 0 }}>
+              <span style={{ fontSize: 14, lineHeight: 1.35, minWidth: 0 }}>
                 <strong style={{ fontWeight: 700 }}>{titulo}</strong>
                 {detalle ? <span style={{ color: "var(--text-secondary)" }}> {detalle}</span> : null}
               </span>

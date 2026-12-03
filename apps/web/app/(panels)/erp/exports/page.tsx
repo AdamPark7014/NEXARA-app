@@ -330,7 +330,7 @@ export default function ExportsPage() {
                   minHeight: 32,
                   padding: "5px 12px",
                   borderRadius: 999,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 600,
                   cursor: "pointer",
                   border: active ? "1.5px solid var(--primary)" : "1.5px solid var(--border)",
@@ -370,7 +370,7 @@ export default function ExportsPage() {
           </label>
         </div>
         {rangoInvalido && (
-          <p id="export-rango-error" role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--state-danger-text)" }}>
+          <p id="export-rango-error" role="alert" style={{ margin: "8px 0 0", fontSize: 13, color: "var(--state-danger-text)" }}>
             {rangoInvalido}
           </p>
         )}
@@ -465,7 +465,7 @@ export default function ExportsPage() {
                   background: "var(--surface)",
                   border: "1px solid var(--border)",
                   borderRadius: 8,
-                  fontSize: 12.5,
+                  fontSize: 13,
                 }}
               >
                 <span aria-hidden="true" style={{ color: "var(--success)", fontWeight: 700 }}>✓</span>
@@ -534,12 +534,12 @@ function ReportCard({
         transition: "border-color 0.15s",
       }}
     >
-      <div style={{ fontWeight: 650, fontSize: 13.5, color: "var(--text-primary)" }}>{e.label}</div>
+      <div style={{ fontWeight: 650, fontSize: 14, color: "var(--text-primary)" }}>{e.label}</div>
       <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>{e.desc}</div>
       {notaRango && (
         <div
           style={{
-            fontSize: 11.5,
+            fontSize: 12,
             lineHeight: 1.4,
             color: excedeMax ? "var(--state-danger-text)" : "var(--text-tertiary)",
           }}

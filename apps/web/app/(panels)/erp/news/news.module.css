@@ -49,7 +49,7 @@
 }
 
 .iconBtn:hover { background: var(--surface-2); color: var(--text-primary); }
-.iconDanger:hover { color: var(--danger); }
+.iconDanger:hover { color: var(--ui-danger-text, var(--danger)); }
 .iconBtn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 .title {

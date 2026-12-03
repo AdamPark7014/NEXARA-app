@@ -256,7 +256,7 @@ export function RegistrarServicio({
       </div>
       {ficha.programa.length ? (
         <fieldset style={{ border: 0, margin: "12px 0 0", padding: 0 }}>
-          <legend style={{ padding: 0, fontSize: 12.5, color: "var(--ui-fg-2)" }}>Qué se le hizo</legend>
+          <legend style={{ padding: 0, fontSize: 13, color: "var(--ui-fg-2)" }}>Qué se le hizo</legend>
           {ficha.programa.map((p) => (
             <label className={v.casilla} key={p.id}>
               <input

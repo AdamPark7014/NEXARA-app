@@ -68,7 +68,7 @@ export function TabBar({ tabs, baseHref = '', ariaLabel = 'Secciones' }: TabBarP
               minHeight: 40,
               padding: '9px 14px',
               marginBottom: -1,
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: active ? 700 : 550,
               color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
               borderBottom: active
@@ -95,7 +95,7 @@ export function TabBar({ tabs, baseHref = '', ariaLabel = 'Secciones' }: TabBarP
                   border: '1px solid var(--nx-panel-hairline-soft)',
                   borderRadius: 999,
                   padding: '1px 6px',
-                  fontSize: 10.5,
+                  fontSize: 11,
                   fontWeight: 700,
                   fontVariantNumeric: 'tabular-nums',
                 }}

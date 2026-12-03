@@ -60,7 +60,7 @@ export default function GpsTrajectoryPreview({ trajectory, attendances, compact 
 
   if (trajectory.length === 0 && routePoints.length === 0) {
     return (
-      <div style={{ fontSize: 11.5, color: "var(--text-tertiary)", padding: "8px 0" }}>
+      <div style={{ fontSize: 12, color: "var(--text-tertiary)", padding: "8px 0" }}>
         Sin trayecto: la checada no guardó GPS (permiso denegado o ubicación apagada) y no hay puntos de recorrido del día.
       </div>
     );
@@ -119,8 +119,8 @@ export default function GpsTrajectoryPreview({ trajectory, attendances, compact 
                 <span style={{ fontFamily: "monospace", color: "var(--text-secondary)" }}>
                   {c.lat.toFixed(5)}, {c.lng.toFixed(5)}
                 </span>
-                {isFirst ? <span style={{ fontSize: 9, fontWeight: 700, color: "#15803d" }}>INICIO</span> : null}
-                {isLast && !isFirst ? <span style={{ fontSize: 9, fontWeight: 700, color: "#1d4ed8" }}>FIN</span> : null}
+                {isFirst ? <span style={{ fontSize: 11, fontWeight: 700, color: "#15803d" }}>INICIO</span> : null}
+                {isLast && !isFirst ? <span style={{ fontSize: 11, fontWeight: 700, color: "#1d4ed8" }}>FIN</span> : null}
               </div>
               {hueco ? <HuecoFila desde={hueco.desde} hasta={hueco.hasta} minutos={hueco.minutos} /> : null}
               </div>

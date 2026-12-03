@@ -303,9 +303,9 @@ export default function SettingsPage() {
                 }}
               >
                 <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>{s.label || s.key}</div>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{s.label || s.key}</div>
                   {s.label && (
-                    <div style={{ fontSize: 11.5, color: "var(--text-tertiary)", fontFamily: "var(--nx-font-mono, ui-monospace, monospace)" }}>{s.key}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-tertiary)", fontFamily: "var(--nx-font-mono, ui-monospace, monospace)" }}>{s.key}</div>
                   )}
                 </div>
                 <div
@@ -324,7 +324,7 @@ export default function SettingsPage() {
                 {cfg.canCreate && (
                   <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
                     <Button size="sm" variant="secondary" onClick={() => openEdit(s)} aria-label={`Editar ${s.label || s.key}`}>Editar</Button>
-                    <Button size="sm" variant="ghost" onClick={() => remove(s)} aria-label={`Eliminar ${s.label || s.key}`} style={{ color: "var(--danger)" }}>
+                    <Button size="sm" variant="ghost" onClick={() => remove(s)} aria-label={`Eliminar ${s.label || s.key}`} style={{ color: "var(--ui-danger-text, var(--danger))" }}>
                       Eliminar
                     </Button>
                   </div>

@@ -138,7 +138,7 @@ export default function ComparacionCotizaciones({
               >
                 <div className={s.proveedorCabeza}>
                   <div className={s.proveedorNombre}>
-                    <strong style={{ fontSize: 13.5 }}>{prov.supplierName}</strong>
+                    <strong style={{ fontSize: 14 }}>{prov.supplierName}</strong>
                     {mejorPrecio && <Tag variant="positive" size="sm">Mejor precio</Tag>}
                     {mejorEntrega && <Tag variant="accent" size="sm">Entrega más rápida</Tag>}
                     <span className={s.ayuda}>

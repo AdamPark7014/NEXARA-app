@@ -30,7 +30,7 @@ export default function FileDropzone({ file, onFile, accept = "image/*,.pdf", la
   return (
     <div>
       {label ? (
-        <div style={{ fontSize: 11.5, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 6 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 6 }}>
           {label}{required ? " *" : ""}
         </div>
       ) : null}
@@ -62,7 +62,7 @@ export default function FileDropzone({ file, onFile, accept = "image/*,.pdf", la
         }}
       >
         <div style={{ fontSize: 13, fontWeight: 600 }}>Arrastra y suelta tu ticket aquí</div>
-        <div style={{ fontSize: 11.5, color: "var(--text-tertiary)", marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 4 }}>
           {hint ?? "PDF o imagen · clic para buscar archivo"}
         </div>
         {file ? (

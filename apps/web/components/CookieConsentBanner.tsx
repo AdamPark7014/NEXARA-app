@@ -76,6 +76,26 @@ export default function CookieConsentBanner() {
     };
   }, [mounted, visible, configure, camino]);
 
+  // Mientras el aviso está abierto, la página reserva su alto al final: el pie (enlaces legales, teléfono) se puede
+  // subir por encima del aviso en vez de quedar tapado sin remedio.
+  useEffect(() => {
+    if (!mounted || !visible) return;
+    const t = tarjeta.current;
+    if (!t) return;
+    const cuerpo = document.body;
+    const previo = cuerpo.style.paddingBottom;
+    const reservar = () => {
+      cuerpo.style.paddingBottom = `${t.offsetHeight + 24}px`;
+    };
+    reservar();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reservar) : null;
+    ro?.observe(t);
+    return () => {
+      ro?.disconnect();
+      cuerpo.style.paddingBottom = previo;
+    };
+  }, [mounted, visible, configure]);
+
   if (!mounted || !visible) return null;
 
   const persist = (state: CookieConsentState) => {
@@ -100,9 +120,16 @@ export default function CookieConsentBanner() {
         Cookies y privacidad
       </h2>
       <p id="nexara-cookie-consent-desc" className={styles.text}>
-        Usamos cookies necesarias y, con tu permiso, de analítica: consulta el{" "}
-        <Link href="/legal/privacidad">Aviso de Privacidad</Link> y la{" "}
-        <Link href="/legal/cookies">Política de Cookies</Link>.
+        {/* En el teléfono va la versión corta (una línea) para que el aviso no tape un quinto de la pantalla;
+            el Aviso de Privacidad sigue a un toque en «Más info» y en el pie. Adam, 03-12-2026. */}
+        <span className={styles.textoLargo}>
+          Usamos cookies necesarias y, con tu permiso, de analítica: consulta el{" "}
+          <Link href="/legal/privacidad">Aviso de Privacidad</Link> y la{" "}
+          <Link href="/legal/cookies">Política de Cookies</Link>.
+        </span>
+        <span className={styles.textoCorto}>
+          Cookies necesarias y, si aceptas, de analítica. <Link href="/legal/cookies">Más info</Link>
+        </span>
       </p>
 
       {!configure ? (
