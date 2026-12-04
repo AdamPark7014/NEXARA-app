@@ -9,6 +9,7 @@ import p from "@/components/sitio/paginas.module.css";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import HeroPagina from "@/components/sitio/HeroPagina";
 import Flecha from "@/components/sitio/Flecha";
+import { PasosEscena } from "@/components/sitio/Escenas";
 import Cierre from "@/components/sitio/Cierre";
 import MapaMexico from "@/components/sitio/MapaMexico";
 import ListaCiudades from "@/components/sitio/ListaCiudades";
@@ -60,12 +61,6 @@ const GALERIA: (Foto & { w: number; h: number; alt: string; tema: string; pie: s
   { ...foto("control-acceso-terminal-facial", "(max-width: 734px) 100vw, (max-width: 1068px) 50vw, 400px"), w: 1066, h: 1600, alt: "Terminal de reconocimiento facial", tema: "Control de acceso", pie: "Terminal facial en acceso de oficinas." },
   { ...foto("campo-instalacion-rack", "(max-width: 734px) 100vw, (max-width: 1068px) 50vw, 400px"), w: 1280, h: 958, alt: "Técnicos instalando un rack", tema: "Instalación", pie: "Montaje de rack de telecomunicaciones." },
   { src: "/fotos/tecnico-nexara-entrega-equipo-sitio-1200.webp", w: 1200, h: 800, alt: "Técnico de NEXARA entregando equipo en sitio", tema: "Logística", pie: "Entrega de equipo en sitio." },
-];
-
-const DOCUMENTACION = [
-  { titulo: "Levantamiento en sitio", texto: "Recorrido, riesgos, planos y prioridades antes de cotizar. Sin propuestas a ciegas." },
-  { titulo: "Memoria técnica", texto: "Diagramas, direccionamiento, etiquetado y configuraciones entregadas al cliente." },
-  { titulo: "Entrega con evidencia", texto: "Pruebas, fotografías y capacitación. Después, soporte con SLA." },
 ];
 
 type CasoStudio = { id: number; titulo: string; sector: string; resumen: string; imagen: string | null };
@@ -246,25 +241,8 @@ export default async function PropuestaProyectos() {
         </div>
       </section>
 
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="doc-titulo">
-        <div className={s.contenedor}>
-          <header className={s.centro} data-aparecer>
-            <p className={s.antetitulo}>Documentación</p>
-            <h2 id="doc-titulo" className={s.titulo}>
-              Cada proyecto <span className={s.tenue}>queda por escrito.</span>
-            </h2>
-          </header>
-          <ol className={p.tres}>
-            {DOCUMENTACION.map((d, i) => (
-              <li key={d.titulo} className={p.tresItem} data-aparecer data-luz="" style={{ "--c": SENALES[i].color } as CSSProperties}>
-                <span className={p.tresNumero}>0{i + 1}</span>
-                <h3 className={p.tresTitulo}>{d.titulo}</h3>
-                <p className={p.tresTexto}>{d.texto}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      {/* Del diagnóstico al soporte, con foto de cada paso */}
+      <PasosEscena />
 
       <section id="cobertura" className={`${s.seccion} ${p.ancla}`} aria-labelledby="cobertura-proyectos">
         <Sincronia className={`${s.contenedor} ${s.cobertura}`}>

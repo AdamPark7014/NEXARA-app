@@ -9,6 +9,7 @@ import p from "@/components/sitio/paginas.module.css";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import HeroPagina from "@/components/sitio/HeroPagina";
 import Flecha from "@/components/sitio/Flecha";
+import { GenteEscena } from "@/components/sitio/Escenas";
 import Cierre from "@/components/sitio/Cierre";
 import Certificaciones from "@/components/sitio/Certificaciones";
 import { EQUIPO, retrato } from "@/components/sitio/equipo";
@@ -53,13 +54,6 @@ const PRINCIPIOS = [
     texto: "La entrega es el inicio de la relación: seguimiento, soporte y mejora para que cada instalación se mantenga estable.",
   },
 ];
-
-const EN_CAMPO = [
-  { ...foto("campo-levantamiento-patio", "(max-width: 734px) 160vw, 560px"), alt: "Integrante de NEXARA en el levantamiento de un patio de maniobras", tema: "Levantamiento", pie: "Recorrido del sitio antes de cotizar." },
-  { ...foto("tecnico-ensamble-chasis-pc-taller", "(max-width: 734px) 160vw, 560px"), alt: "Técnico de NEXARA ensamblando un equipo en el taller", tema: "Taller", pie: "Cada equipo se arma y se prueba aquí." },
-  { ...foto("tecnicos-mantenimiento-pc-colaboracion", "(max-width: 734px) 160vw, 560px"), alt: "Dos técnicos de NEXARA revisando un equipo", tema: "Revisión", pie: "Dos personas revisan cada entrega." },
-];
-
 
 export default function Nosotros() {
   return (
@@ -165,35 +159,8 @@ export default function Nosotros() {
         </div>
       </section>
 
-      {/* En campo */}
-      <section className={s.seccion} aria-labelledby="campo-titulo">
-        <div className={s.contenedor}>
-          <div className={s.cabeza} data-aparecer>
-            <div>
-              <p className={s.antetitulo}>En campo</p>
-              <h2 id="campo-titulo" className={s.titulo}>
-                El mismo equipo que diseña, <span className={s.tenue}>instala.</span>
-              </h2>
-            </div>
-            <p className={s.lead}>Fotografía de proyectos reales de NEXARA, no de banco de imágenes.</p>
-          </div>
-          <div className={p.fotos}>
-            {EN_CAMPO.map((f) => (
-              <figure key={f.src} className={p.foto} data-aparecer>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <Ampliar src={f.src} pie={f.pie}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={f.src} srcSet={f.srcSet} sizes={f.sizes} alt={f.alt} loading="lazy" decoding="async" />
-                </Ampliar>
-                <figcaption>
-                  <span className={p.fotoTema}>{f.tema}</span>
-                  {f.pie}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* En campo: fotos del equipo y escenas de campo sobre la noche */}
+      <GenteEscena />
 
       {/* Equipo */}
       <section id="equipo" className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="equipo-titulo">
