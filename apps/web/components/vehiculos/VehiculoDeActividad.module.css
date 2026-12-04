@@ -1,0 +1,90 @@
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.uso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px) 0;
+  border-top: 1px solid var(--border-subtle, var(--border));
+}
+
+.uso:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2, 8px);
+}
+
+.nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tenue {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.datos {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.datos dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.datos dd {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.avisos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  color: var(--warning-text, var(--text-primary));
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.enlace {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.recordatorio {
+  margin: 0;
+  font-size: 0.875rem;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--warning-bg, var(--surface-2));
+}

@@ -15,6 +15,7 @@ export const HERRAMIENTAS_PATH = '/erp/almacen/herramientas';
 export const VEHICULOS_PATH = '/erp/vehiculos';
 export const MIS_VEHICULOS_PATH = '/erp/vehiculos/mis-vehiculos';
 export const VEHICULOS_GPS_PATH = '/erp/vehiculos/gps';
+export const VEHICULOS_REVISION_PATH = '/erp/vehiculos/revision';
 export const ORGANIGRAMA_PATH = '/erp/organigrama';
 
 /**
@@ -56,4 +57,14 @@ export function puedeGestionarInventarioVehiculos(
     },
     PERMISSIONS.VEHICLES_INVENTORY,
   );
+}
+/**
+ * ¿Revisa vehículos (Liz y dirección)? Mismo permiso que `GET vehicles/danos` e `incidencias`
+ * (`VEHICLES_REVIEW`): sin él la pestaña «Revisión» ni se enseña.
+ */
+export function puedeRevisarVehiculos(
+  user?: { isSuperAdmin?: boolean; permissions?: string[] | null } | null,
+): boolean {
+  if (!user) return false;
+  return hasPermission({ isSuperAdmin: user.isSuperAdmin, permissions: user.permissions ?? undefined }, PERMISSIONS.VEHICLES_REVIEW);
 }

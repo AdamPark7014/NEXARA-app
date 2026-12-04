@@ -19,7 +19,9 @@ import {
   MIS_VEHICULOS_PATH,
   VEHICULOS_GPS_PATH,
   VEHICULOS_PATH,
+  VEHICULOS_REVISION_PATH,
   puedeGestionarInventarioVehiculos,
+  puedeRevisarVehiculos,
   puedeVerGpsDireccion,
 } from "@/lib/recursos-core";
 import {
@@ -342,6 +344,11 @@ export default function VehiculosPage() {
           <Link href={MIS_VEHICULOS_PATH} className={c.tab}>
             Mis vehículos
           </Link>
+          {puedeRevisarVehiculos(user) && (
+            <Link href={VEHICULOS_REVISION_PATH} className={c.tab}>
+              Revisión
+            </Link>
+          )}
           {verGps && (
             <Link href={VEHICULOS_GPS_PATH} className={c.tab}>
               Mapa

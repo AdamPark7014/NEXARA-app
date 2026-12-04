@@ -1,0 +1,154 @@
+/* Revisión de vehículos: daños que propone la IA e incidencias. Tokens del sistema; 12/14/16 px. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  min-width: 0;
+}
+
+.tenue {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.unidad {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.danos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-4, 16px);
+}
+
+.dano {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--border-subtle, var(--border));
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface-1, var(--bg-elevated));
+  min-width: 0;
+}
+
+.danoCabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2, 8px);
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2, 8px);
+}
+
+.foto {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.foto img,
+.sinFoto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-2, var(--bg-muted));
+}
+
+.sinFoto {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.foto figcaption {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.descripcion {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.accionesFila {
+  display: inline-flex;
+  gap: var(--space-2, 8px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.campo legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.campo input:not([type="radio"]),
+.campo textarea {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--campo-borde, var(--border));
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-1, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .acciones :global(button) {
+    flex: 1 1 0;
+  }
+}

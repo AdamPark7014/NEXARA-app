@@ -14,6 +14,7 @@ import EquipoEvidencias, { Visor, type Foto } from "@/components/ops/EquipoEvide
 import EvidenciaPorCampos from "@/components/ops/EvidenciaPorCampos";
 import { obtenerCamposEvidencia, puedeSubirFotoDePunto, type CampoEvidencia } from "@/lib/evidencia-campos";
 import HerramientasChecklist from "@/components/ops/HerramientasChecklist";
+import VehiculoDeActividad from "@/components/vehiculos/VehiculoDeActividad";
 import CotizacionDeActividad, { type CotizacionLigada } from "@/components/erp/CotizacionDeActividad";
 import ArchivosDeActividad from "@/components/erp/ArchivosDeActividad";
 import ResumenActividad from "@/components/erp/actividad/ResumenActividad";
@@ -646,6 +647,9 @@ export default function ActivityDetailPage() {
 
       {/* El checklist va antes de la evidencia: se revisa lo que se lleva y luego se trabaja. */}
       <HerramientasChecklist activityId={activity.id} />
+
+      {/* La unidad que se usó: salida, regreso, km, daños e incidencias (no se pinta si no hubo). */}
+      <VehiculoDeActividad activityId={activity.id} />
 
       <RecordSection title="Evidencias del equipo" subtitle="Lo que subió cada persona y su revisión.">
         <EquipoEvidencias activityId={activity.id} compact verMasHref={hrefs.evidences} />
