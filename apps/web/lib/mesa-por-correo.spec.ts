@@ -20,7 +20,7 @@ const contadora = {
 const otraPersona = { ...contadora, email: "oficina@nexara.com.mx" };
 
 const idsDelMenu = (user: typeof contadora) =>
-  presentSidebarGroups(buildUserSidebar("erp", user), "erp", "administrativo").flatMap((g) =>
+  presentSidebarGroups(buildUserSidebar("erp", user), "erp").flatMap((g) =>
     g.items.map((i) => i.id as string),
   );
 const riel = (user: typeof contadora) =>

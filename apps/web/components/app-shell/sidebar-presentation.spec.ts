@@ -7,23 +7,30 @@ import { CORE_GROUP_ORDER, DEFAULT_FOLDED_GROUP_IDS, formatNavCount, grupoCore, 
 
 const g = (title: string, ids: string[]) => ({ title, items: ids.map((id) => ({ id })) });
 
-describe("presentSidebarGroups", () => {
-  it("ordena Core por lo que hace la empresa y deja Empresa al final", () => {
+describe("presentSidebarGroups (menú por familias, 04-12)", () => {
+  it("ordena Core por familias: Hoy, Clientes y obra, Equipo, Recursos, Dinero y Plataforma al final", () => {
     const out = presentSidebarGroups(
-      [g("Mi cuenta", ["my-profile"]), g("Finanzas", ["erp-contabilidad"]), g("Equipo y recursos", ["erp-almacen"]), g("Hoy", ["pizarra"]), g("Clientes y obra", ["erp-clients"])],
+      [
+        g("Mi cuenta", ["my-profile"]),
+        g("Finanzas", ["erp-contabilidad"]),
+        g("Equipo y recursos", ["erp-almacen"]),
+        g("Hoy", ["pizarra"]),
+        g("Clientes y obra", ["erp-clients"]),
+        g("Gobierno", ["users"]),
+      ],
       "erp",
     );
-    expect(out.map((x) => x.title)).toEqual(["Hoy", "Vender", "Hacer", "Cobrar y pagar", "Empresa"]);
+    expect(out.map((x) => x.title)).toEqual(["Hoy", "Clientes y obra", "Equipo", "Recursos", "Dinero", "Plataforma"]);
   });
 
-  it("acomoda «Hoy»: actividades antes que chat", () => {
-    const [hoy] = presentSidebarGroups([g("Hoy", ["executive", "chat", "mis-actividades", "pizarra"])], "erp");
-    expect(hoy!.items.map((i) => i.id)).toEqual(["executive", "mis-actividades", "pizarra", "chat"]);
+  it("acomoda «Hoy»: Inicio, actividades, chat y aprobaciones", () => {
+    const [hoy] = presentSidebarGroups([g("Hoy", ["approvals", "chat", "mis-actividades", "pizarra", "executive"])], "erp");
+    expect(hoy!.items.map((i) => i.id)).toEqual(["executive", "mis-actividades", "pizarra", "chat", "approvals"]);
   });
 
-  it("un grupo desconocido queda antes de «Empresa» y no se pierde ningún módulo", () => {
+  it("un módulo que el mapa no conoce va a Plataforma y no se pierde ninguno", () => {
     const out = presentSidebarGroups([g("Mi cuenta", ["my-profile"]), g("Otro", ["x"]), g("Hoy", ["pizarra"])], "erp");
-    expect(out.map((x) => x.title)).toEqual(["Hoy", "Otro", "Empresa"]);
+    expect(out.map((x) => x.title)).toEqual(["Hoy", "Equipo", "Plataforma"]);
     expect(out.flatMap((x) => x.items.map((i) => i.id)).sort()).toEqual(["my-profile", "pizarra", "x"]);
   });
 
@@ -32,76 +39,92 @@ describe("presentSidebarGroups", () => {
     expect(presentSidebarGroups(input, "crm")).toBe(input);
   });
 
-  it("todo módulo de Core cae en un grupo del nuevo agrupado", () => {
+  it("todo módulo de Core cae en una familia del menú", () => {
     for (const id of CORE_OLA1_MODULE_IDS) {
       const m = MODULES[id as keyof typeof MODULES];
       expect(CORE_GROUP_ORDER, id).toContain(grupoCore(id, m.group));
     }
   });
 
-  it("el grupo plegado por omisión es el que existe", () => {
-    const empresa = presentSidebarGroups([g("Mi cuenta", ["my-profile"])], "erp")[0] as unknown as { id: string };
-    expect(DEFAULT_FOLDED_GROUP_IDS).toContain(empresa.id);
+  it("los grupos plegados por omisión son los que existen", () => {
+    const plataforma = presentSidebarGroups([g("Gobierno", ["users"])], "erp")[0] as unknown as { id: string };
+    expect(DEFAULT_FOLDED_GROUP_IDS).toContain(plataforma.id);
   });
 });
 
-/** Cada persona, con el permiso real de su rol: es lo que se aprobó en la muestra del Bloque B. */
+/**
+ * Cada persona, con el permiso real de su rol. Dos cosas se prueban: que el agrupado sea el aprobado y,
+ * sobre todo, que reagrupar NO quitó ningún módulo (la lista plana es la de antes de las familias).
+ */
 describe("el menú de cada persona", () => {
-  const menu = (roleKey: string, email = "persona@nexara.com.mx") =>
-    Object.fromEntries(
-      presentSidebarGroups(buildUserSidebar("erp", { id: 1, nombre: "x", email, roleKey, role: roleKey, orgRoleKey: roleKey } as never), "erp", roleKey).map(
-        (grupo) => [grupo.title, grupo.items.map((i) => i.label)],
-      ),
-    );
+  const grupos = (roleKey: string, email = "persona@nexara.com.mx") =>
+    presentSidebarGroups(buildUserSidebar("erp", { id: 1, nombre: "x", email, roleKey, role: roleKey, orgRoleKey: roleKey } as never), "erp");
+  const menu = (roleKey: string, email?: string) =>
+    Object.fromEntries(grupos(roleKey, email).map((grupo) => [grupo.title, grupo.items.map((i) => i.label)]));
+  const plano = (roleKey: string, email?: string) =>
+    grupos(roleKey, email)
+      .flatMap((grupo) => grupo.items.map((i) => i.label))
+      .sort();
 
-  it("técnicos: Reuniones y Organigrama pasan a Empresa, sin quitarles nada", () => {
+  it("técnicos: Equipo trae Asistencias, Reuniones y Organigrama; nada se les quita", () => {
     expect(menu("ing_campo")).toEqual({
-      Hoy: ["Actividades", "Asistencias", "Chat"],
-      Hacer: ["Herramientas", "Vehículos"],
-      Empresa: ["Reuniones", "Organigrama", "Mi perfil"],
+      Hoy: ["Actividades", "Chat"],
+      Equipo: ["Asistencias", "Reuniones", "Organigrama", "Mi perfil"],
+      Recursos: ["Herramientas", "Vehículos"],
     });
+    expect(plano("ing_campo")).toEqual(["Actividades", "Asistencias", "Chat", "Herramientas", "Mi perfil", "Organigrama", "Reuniones", "Vehículos"]);
   });
 
   it("soporte además ve Desempeño", () => {
-    expect(menu("ing_soporte").Saber).toEqual(["Desempeño"]);
+    expect(menu("ing_soporte").Equipo).toContain("Desempeño");
   });
 
   it("administración: Facturación sigue a la vista, porque no tiene Mesa contable", () => {
     expect(menu("administrativo", ORG_EMAILS.daniela)).toEqual({
-      Hoy: ["Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones"],
-      Vender: ["Clientes", "Cotizaciones", "Diseños de cámaras"],
-      Hacer: ["Proyectos", "Almacén"],
-      "Cobrar y pagar": ["Facturación", "Viáticos", "Mesa de viáticos", "Gastos"],
-      Saber: ["Costos"],
-      Empresa: ["Organigrama", "Mi perfil"],
+      Hoy: ["Actividades", "Supervisión", "Chat", "Aprobaciones"],
+      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseños de cámaras"],
+      Equipo: ["Asistencias", "Reuniones", "Organigrama", "Mi perfil"],
+      Recursos: ["Almacén"],
+      Dinero: ["Facturación", "Viáticos", "Mesa de viáticos", "Gastos", "Costos"],
     });
+    expect(plano("administrativo", ORG_EMAILS.daniela)).toEqual(
+      [
+        "Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones", "Clientes", "Cotizaciones", "Diseños de cámaras",
+        "Proyectos", "Almacén", "Facturación", "Viáticos", "Mesa de viáticos", "Gastos", "Costos", "Organigrama", "Mi perfil",
+      ].sort(),
+    );
   });
 
   it("encargados", () => {
     expect(menu("coord_operaciones", ORG_EMAILS.david)).toEqual({
-      Hoy: ["Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones"],
-      Vender: ["Clientes", "Cotizaciones", "Diseños de cámaras"],
-      Hacer: ["Proyectos", "Almacén", "Herramientas", "Vehículos"],
-      Saber: ["Costos", "Desempeño"],
-      Empresa: ["Organigrama", "Mi perfil"],
+      Hoy: ["Actividades", "Supervisión", "Chat", "Aprobaciones"],
+      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseños de cámaras"],
+      Equipo: ["Asistencias", "Desempeño", "Reuniones", "Organigrama", "Mi perfil"],
+      Recursos: ["Almacén", "Herramientas", "Vehículos"],
+      Dinero: ["Costos"],
     });
   });
 
   it("Clientes sigue siendo de quien lleva actividades comerciales, no de todo el rol", () => {
-    expect(menu("administrativo").Vender).toEqual(["Cotizaciones", "Diseños de cámaras"]);
+    expect(menu("administrativo")["Clientes y obra"]).toEqual(["Cotizaciones", "Proyectos", "Diseños de cámaras"]);
   });
 
   it("dirección: Facturación y Bancos se abren desde Mesa contable", () => {
     expect(menu("ceo")).toEqual({
-      Hoy: ["Hoy", "Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones"],
-      Vender: ["Clientes", "Cotizaciones", "Diseños de cámaras"],
-      Hacer: ["Proyectos", "Almacén", "Herramientas", "Vehículos"],
-      "Cobrar y pagar": ["Mesa contable", "Viáticos", "Mesa de viáticos", "Gastos", "Nómina"],
-      Personas: ["Plantilla RRHH", "Multas y sanciones"],
-      Saber: ["Costos", "Desempeño"],
-      Empresa: ["Organigrama", "Mi perfil"],
-      Gobierno: ["Usuarios y roles"],
+      Hoy: ["Inicio", "Actividades", "Supervisión", "Chat", "Aprobaciones"],
+      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseños de cámaras"],
+      Equipo: ["Asistencias", "Desempeño", "Reuniones", "Plantilla RRHH", "Multas y sanciones", "Organigrama", "Mi perfil"],
+      Recursos: ["Almacén", "Herramientas", "Vehículos"],
+      Dinero: ["Mesa contable", "Viáticos", "Mesa de viáticos", "Gastos", "Nómina", "Costos"],
+      Plataforma: ["Usuarios y roles"],
     });
+    expect(plano("ceo")).toEqual(
+      [
+        "Inicio", "Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones", "Clientes", "Cotizaciones",
+        "Diseños de cámaras", "Proyectos", "Almacén", "Herramientas", "Vehículos", "Mesa contable", "Viáticos", "Mesa de viáticos",
+        "Gastos", "Nómina", "Plantilla RRHH", "Multas y sanciones", "Costos", "Desempeño", "Organigrama", "Mi perfil", "Usuarios y roles",
+      ].sort(),
+    );
   });
 });
 

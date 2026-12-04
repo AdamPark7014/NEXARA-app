@@ -1,0 +1,193 @@
+/* ============================================================
+   NEXARA · Dirección visual v2 del panel web (04-12-2026)
+   ------------------------------------------------------------
+   Maqueta aprobada por Adam: datos/capataz/nexara-web/direccion-v2/muestra.html
+   Lo único NUEVO sobre `ui-tokens.scss` son las tintas de módulo (`--m-*`) y las piezas
+   que todos los módulos comparten (mosaico de módulo, avatar de iniciales, chip de
+   estado, fila de dato). Los tokens `--ui-*` son los de siempre y ya coinciden con la maqueta.
+
+   Tintas de módulo: OKLCH L ≈ 0.57, C ≈ 0.12, un tono por FAMILIA con variaciones; ícono
+   blanco encima. Nada de arcoíris ni ocres lodosos (crítica del 04-12).
+   Uso:  <span data-m="cotizaciones"> … </span>  →  `--t` = tinta de ese módulo.
+         <ModuloTile modulo="cotizaciones" />    →  mosaico con el glifo blanco.
+   ============================================================ */
+
+:root {
+  /* Hoy · verdes */
+  --m-inicio: #038c70;
+  --m-actividades: #008986;
+  --m-chat: #238b66;
+  --m-aprobaciones: #018b7c;
+  /* Clientes y obra · azules */
+  --m-clientes: #4d75c1;
+  --m-cotizaciones: #357bbe;
+  --m-proyectos: #0680b8;
+  --m-camaras: #6170c0;
+  /* Equipo · violetas */
+  --m-asistencia: #7a68ba;
+  --m-desempeno: #8863b3;
+  --m-reuniones: #6a6dbf;
+  --m-organigrama: #8165b7;
+  /* Recursos · tierras */
+  --m-almacen: #b05e2a;
+  --m-herramientas: #b45a3d;
+  --m-vehiculos: #ae611f;
+  --m-compras: #b25c34;
+  /* Dinero · magentas */
+  --m-contable: #ad557f;
+  --m-viaticos: #a8578c;
+  --m-gastos: #b3546c;
+  --m-nomina: #b15474;
+  /* Plataforma · pizarras */
+  --m-control: #434e5b;
+  --m-usuarios: #4e5966;
+  --m-config: #596571;
+}
+
+[data-m] {
+  --tt: var(--m-x, #596571);
+  --t: var(--tt);
+}
+[data-m="inicio"] { --m-x: var(--m-inicio); }
+[data-m="actividades"] { --m-x: var(--m-actividades); }
+[data-m="chat"] { --m-x: var(--m-chat); }
+[data-m="aprobaciones"] { --m-x: var(--m-aprobaciones); }
+[data-m="clientes"] { --m-x: var(--m-clientes); }
+[data-m="cotizaciones"] { --m-x: var(--m-cotizaciones); }
+[data-m="proyectos"] { --m-x: var(--m-proyectos); }
+[data-m="camaras"] { --m-x: var(--m-camaras); }
+[data-m="asistencia"] { --m-x: var(--m-asistencia); }
+[data-m="desempeno"] { --m-x: var(--m-desempeno); }
+[data-m="reuniones"] { --m-x: var(--m-reuniones); }
+[data-m="organigrama"] { --m-x: var(--m-organigrama); }
+[data-m="almacen"] { --m-x: var(--m-almacen); }
+[data-m="herramientas"] { --m-x: var(--m-herramientas); }
+[data-m="vehiculos"] { --m-x: var(--m-vehiculos); }
+[data-m="compras"] { --m-x: var(--m-compras); }
+[data-m="contable"] { --m-x: var(--m-contable); }
+[data-m="viaticos"] { --m-x: var(--m-viaticos); }
+[data-m="gastos"] { --m-x: var(--m-gastos); }
+[data-m="nomina"] { --m-x: var(--m-nomina); }
+[data-m="control"] { --m-x: var(--m-control); }
+[data-m="usuarios"] { --m-x: var(--m-usuarios); }
+[data-m="config"] { --m-x: var(--m-config); }
+
+/* En oscuro la tinta baja un poco para que el mosaico no encandile; el glifo sigue blanco. */
+body.dark [data-m] {
+  --t: color-mix(in oklab, var(--tt) 88%, #000);
+}
+
+/* Mosaico de módulo: glifo blanco sobre su tinta. Mismas medidas que la maqueta (22/24/28/32/40). */
+.nx-tile {
+  --sz: 32px;
+  width: var(--sz);
+  height: var(--sz);
+  border-radius: 8px;
+  background: var(--t, var(--ui-neutral));
+  color: #fff;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 1px 1px rgba(16, 24, 40, 0.14);
+}
+.nx-tile > svg {
+  width: 55%;
+  height: 55%;
+}
+.nx-tile[data-sz="22"] { --sz: 22px; border-radius: 6px; }
+.nx-tile[data-sz="24"] { --sz: 24px; border-radius: 6px; }
+.nx-tile[data-sz="28"] { --sz: 28px; border-radius: 6px; }
+.nx-tile[data-sz="40"] { --sz: 40px; }
+.nx-tile[data-sz="44"] { --sz: 44px; }
+
+/* Avatar de iniciales sobre tinta apagada estable por persona; el estado es un punto de 12. */
+.nx-av {
+  --s: 32px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ac, var(--ui-fg-2));
+  background: var(--ab, var(--ui-active));
+  position: relative;
+  overflow: visible;
+}
+.nx-av[data-s="24"] { --s: 24px; }
+.nx-av[data-s="28"] { --s: 28px; }
+.nx-av[data-s="36"] { --s: 36px; font-size: 13px; }
+.nx-av[data-s="40"] { --s: 40px; font-size: 14px; }
+.nx-av[data-s="44"] { --s: 44px; font-size: 14px; }
+.nx-av > img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+.nx-av[data-st]::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ui-surface);
+  background: var(--ui-success);
+}
+.nx-av[data-s="24"][data-st]::after,
+.nx-av[data-s="28"][data-st]::after {
+  width: 10px;
+  height: 10px;
+  right: -2px;
+  bottom: -2px;
+}
+.nx-av[data-st="warn"]::after { background: var(--ui-warning); }
+.nx-av[data-st="bad"]::after { background: var(--ui-danger); }
+.nx-av[data-st="off"]::after { background: var(--ui-fg-4); }
+
+/* Chip de estado: un punto y el nombre; 22 px de alto, píldora. */
+.nx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1;
+  background: var(--ui-neutral-bg);
+  color: var(--ui-neutral-text);
+}
+.nx-chip > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.nx-chip[data-tone="ok"] { background: var(--ui-success-bg); color: var(--ui-success-text); }
+.nx-chip[data-tone="warn"] { background: var(--ui-warning-bg); color: var(--ui-warning-text); }
+.nx-chip[data-tone="bad"] { background: var(--ui-danger-bg); color: var(--ui-danger-text); }
+.nx-chip[data-tone="info"] { background: var(--ui-info-bg); color: var(--ui-info-text); }
+.nx-chip[data-tone="brand"] { background: var(--ui-brand-soft); color: var(--ui-brand-text); }
+
+/* Cifras tabulares: todo importe y contador alinea en columna. */
+.nx-tnum {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Ancho máximo centrado en monitores grandes (2K y ultrawide): el contenido no se estira. */
+:root {
+  --nx-content-max: 1680px;
+}

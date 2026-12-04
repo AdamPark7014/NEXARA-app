@@ -1,88 +1,123 @@
 import type { PanelId } from "@/lib/access-matrix";
 
 /**
- * Orden de presentación del menú de Core (`/erp`), por lo que hace la empresa (Mapa de Core, Bloque B).
- * Solo acomoda lo que `buildUserSidebar` ya decidió mostrar: no da acceso a nadie.
- * Los grupos que no estén aquí conservan su orden y caen antes de «Empresa».
+ * Menú de Core (`/erp`) por FAMILIAS (dirección v2, aprobada por Adam el 04-12-2026):
+ * Hoy · Clientes y obra · Equipo · Recursos · Dinero · Plataforma.
+ * Solo reagrupa lo que `buildUserSidebar` ya decidió mostrar: no da acceso a nadie ni quita nada.
+ * Los grupos que no estén aquí caen en «Plataforma».
  */
 export const CORE_GROUP_ORDER: readonly string[] = [
   "Hoy",
-  "Vender",
-  "Hacer",
-  "Cobrar y pagar",
-  "Saber",
-  "Personas",
-  "Gobierno",
-  "Auditoría",
-  // Solo la ve el super administrador (Centro de control, 29-11).
+  "Clientes y obra",
+  "Equipo",
+  "Recursos",
+  "Dinero",
+  // Controles de la plataforma, usuarios, auditoría y documentos: plegada de fábrica.
   "Plataforma",
-  "Empresa",
   // Módulos que la empresa aún no estrena (sin un solo registro): al final y plegados (15-11).
   "Por estrenar",
 ];
 
 export const GRUPO_POR_ESTRENAR = "Por estrenar";
+const GRUPO_PLATAFORMA = "Plataforma";
 
-/** A qué grupo va cada módulo. El `group` de `MODULES` se queda como estaba para los demás paneles. */
+/** A qué familia va cada módulo. El `group` de `MODULES` se queda como estaba para los demás paneles. */
 const GRUPO_CORE: Readonly<Record<string, string>> = {
+  // Hoy
+  executive: "Hoy",
+  dashboard: "Hoy",
+  "mis-actividades": "Hoy",
+  pizarra: "Hoy",
   supervision: "Hoy",
-  "erp-clients": "Vender",
-  "erp-cotizaciones": "Vender",
-  "erp-videovigilancia": "Vender",
-  "erp-proyectos": "Hacer",
-  procurement: "Hacer",
-  "erp-almacen": "Hacer",
-  warehouse: "Hacer",
-  "erp-herramientas": "Hacer",
-  "erp-vehiculos": "Hacer",
-  "erp-contabilidad": "Cobrar y pagar",
-  accounting: "Cobrar y pagar",
-  invoicing: "Cobrar y pagar",
-  banking: "Cobrar y pagar",
-  "viatics-admin": "Cobrar y pagar",
-  "gestion-viaticos": "Cobrar y pagar",
-  "expenses-admin": "Cobrar y pagar",
-  "employee-payments": "Cobrar y pagar",
-  exports: "Cobrar y pagar",
-  "erp-costos": "Saber",
-  "kpis-equipo": "Saber",
-  "erp-organigrama": "Empresa",
-  calendar: "Empresa",
-  "my-profile": "Empresa",
+  chat: "Hoy",
+  approvals: "Hoy",
+  bi: "Hoy",
+  // Clientes y obra
+  "erp-clients": "Clientes y obra",
+  "erp-cotizaciones": "Clientes y obra",
+  "erp-proyectos": "Clientes y obra",
+  "erp-videovigilancia": "Clientes y obra",
+  // Equipo
+  asistencias: "Equipo",
+  "kpis-equipo": "Equipo",
+  reuniones: "Equipo",
+  hr: "Equipo",
+  fines: "Equipo",
+  "kpis-hr": "Equipo",
+  "erp-organigrama": "Equipo",
+  calendar: "Equipo",
+  "my-profile": "Equipo",
+  // Recursos
+  "erp-almacen": "Recursos",
+  warehouse: "Recursos",
+  "erp-herramientas": "Recursos",
+  "erp-vehiculos": "Recursos",
+  procurement: "Recursos",
+  // Dinero
+  "erp-contabilidad": "Dinero",
+  accounting: "Dinero",
+  invoicing: "Dinero",
+  banking: "Dinero",
+  "viatics-admin": "Dinero",
+  "gestion-viaticos": "Dinero",
+  "expenses-admin": "Dinero",
+  "employee-payments": "Dinero",
+  "erp-costos": "Dinero",
+  exports: "Dinero",
+  // Plataforma
+  "erp-control": GRUPO_PLATAFORMA,
+  users: GRUPO_PLATAFORMA,
+  companies: GRUPO_PLATAFORMA,
+  settings: GRUPO_PLATAFORMA,
+  audit: GRUPO_PLATAFORMA,
+  "notifications-center": GRUPO_PLATAFORMA,
+  news: GRUPO_PLATAFORMA,
+  kb: GRUPO_PLATAFORMA,
+  documents: GRUPO_PLATAFORMA,
+  architecture: GRUPO_PLATAFORMA,
 };
 
-/** El grupo de un módulo en Core; el de `MODULES` si este menú no lo acomoda. */
-export function grupoCore(id: string, grupoOriginal: string): string {
-  return GRUPO_CORE[id] ?? grupoOriginal;
+/** El grupo de un módulo en Core: su familia; lo que el mapa no conozca va a «Plataforma». */
+export function grupoCore(id: string, _grupoOriginal?: string): string {
+  return GRUPO_CORE[id] ?? GRUPO_PLATAFORMA;
 }
-
-/** En campo trabajan con actividades, evidencia, asistencia y chat: lo demás queda plegado, no se quita. */
-const ROLES_DE_CAMPO: ReadonlySet<string> = new Set(["ing_campo", "ing_soporte"]);
 
 /** Con Mesa contable, Facturación y Bancos se abren desde ahí; quien no la tiene los sigue viendo. */
 const DENTRO_DE_MESA: ReadonlySet<string> = new Set(["invoicing", "banking"]);
 
-/** Dentro de cada grupo: primero el trabajo del día, luego la conversación y las decisiones. */
+/** Dentro de cada familia: primero el trabajo del día, luego la conversación y las decisiones. */
 export const CORE_ITEM_ORDER: readonly string[] = [
+  // Hoy
   "executive",
   "dashboard",
   "mis-actividades",
   "pizarra",
   "supervision",
-  "asistencias",
   "chat",
-  "reuniones",
   "approvals",
   "bi",
+  // Clientes y obra
   "erp-clients",
   "erp-cotizaciones",
-  "erp-videovigilancia",
   "erp-proyectos",
-  "procurement",
+  "erp-videovigilancia",
+  // Equipo
+  "asistencias",
+  "kpis-equipo",
+  "reuniones",
+  "hr",
+  "fines",
+  "kpis-hr",
+  "erp-organigrama",
+  "calendar",
+  "my-profile",
+  // Recursos
   "erp-almacen",
   "warehouse",
   "erp-herramientas",
   "erp-vehiculos",
+  "procurement",
+  // Dinero
   "erp-contabilidad",
   "accounting",
   "invoicing",
@@ -91,19 +126,26 @@ export const CORE_ITEM_ORDER: readonly string[] = [
   "gestion-viaticos",
   "expenses-admin",
   "employee-payments",
-  "exports",
   "erp-costos",
-  "kpis-equipo",
-  "erp-organigrama",
-  "calendar",
-  "my-profile",
+  "exports",
+  // Plataforma
+  "erp-control",
+  "users",
+  "companies",
+  "settings",
+  "audit",
+  "notifications-center",
+  "news",
+  "kb",
+  "documents",
+  "architecture",
 ];
 
 /** Grupos que arrancan plegados (id = slug del título, como lo genera `buildUserSidebar`). */
-export const DEFAULT_FOLDED_GROUP_IDS: readonly string[] = ["empresa", "por-estrenar"];
+export const DEFAULT_FOLDED_GROUP_IDS: readonly string[] = ["plataforma", "por-estrenar"];
 
-// v3 (15-11): llegó «Por estrenar», que arranca plegado aunque ya hubiera preferencias guardadas.
-export const FOLDED_GROUPS_STORAGE_KEY = "nx-shell-folded-groups-v3";
+// v4 (04-12): menú por familias; las preferencias de los grupos viejos no valen para los nuevos.
+export const FOLDED_GROUPS_STORAGE_KEY = "nx-shell-folded-groups-v4";
 
 /** El chat es el mismo en todos los paneles: el mismo contador de no leídos. */
 export const CHAT_MODULE_IDS: ReadonlySet<string> = new Set([
@@ -131,33 +173,23 @@ function idDeGrupo(titulo: string): string {
 export function presentSidebarGroups<I extends { id: string }, G extends { title: string; items: I[] }>(
   groups: G[],
   panel: PanelId,
-  rol?: string | null,
   porEstrenar: ReadonlySet<string> = new Set(),
 ): G[] {
   if (panel !== "erp") return groups;
   const conMesa = groups.some((g) => g.items.some((it) => it.id === "erp-contabilidad"));
-  const deCampo = Boolean(rol && ROLES_DE_CAMPO.has(rol));
   const porTitulo = new Map<string, I[]>();
   for (const g of groups) {
     for (const it of g.items) {
       if (conMesa && DENTRO_DE_MESA.has(it.id)) continue;
-      const titulo = porEstrenar.has(it.id)
-        ? GRUPO_POR_ESTRENAR
-        : deCampo && it.id === "reuniones"
-          ? "Empresa"
-          : grupoCore(it.id, g.title);
+      const titulo = porEstrenar.has(it.id) ? GRUPO_POR_ESTRENAR : grupoCore(it.id, g.title);
       porTitulo.set(titulo, [...(porTitulo.get(titulo) ?? []), it]);
     }
   }
   const acomodados = [...porTitulo.entries()].map(
     ([title, items]) => ({ id: idDeGrupo(title), title, items }) as unknown as G,
   );
-  const empresaIdx = CORE_GROUP_ORDER.indexOf("Empresa");
-  const groupRank = (g: G) => {
-    const r = rank(CORE_GROUP_ORDER, g.title);
-    // Desconocidos: después de lo listado, pero antes de «Empresa» (y de «Por estrenar», que va al final).
-    return r === Number.MAX_SAFE_INTEGER ? empresaIdx - 0.5 : r;
-  };
+  // Todo grupo sale de `grupoCore` (o es «Por estrenar»), que solo devuelven títulos de la lista.
+  const groupRank = (g: G) => rank(CORE_GROUP_ORDER, g.title);
   return acomodados
     .map((g, i) => ({ g, i }))
     .sort((a, b) => groupRank(a.g) - groupRank(b.g) || a.i - b.i)

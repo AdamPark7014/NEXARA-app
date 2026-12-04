@@ -547,8 +547,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
   // Solo presentación: orden de grupos y renglones de la maqueta aprobada. Los módulos son los mismos.
   const porEstrenar = useMemo(() => new Set(serverNav?.porEstrenar ?? []), [serverNav]);
   const navGroups = useMemo(
-    () => presentSidebarGroups(sidebarGroups, panel, v2RoleKey, porEstrenar),
-    [sidebarGroups, panel, v2RoleKey, porEstrenar],
+    () => presentSidebarGroups(sidebarGroups, panel, porEstrenar),
+    [sidebarGroups, panel, porEstrenar],
   );
 
   const accessGuardWarning = useMemo(() => {

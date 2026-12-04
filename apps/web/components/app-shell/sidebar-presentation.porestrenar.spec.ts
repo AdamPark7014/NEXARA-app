@@ -9,10 +9,9 @@ describe("Por estrenar (15-11)", () => {
         { title: "Empresa", items: [{ id: "my-profile" }] },
       ],
       "erp",
-      "ceo",
       new Set(["erp-almacen", "documents"]),
     );
-    expect(grupos.map((g) => g.title).slice(-2)).toEqual(["Empresa", "Por estrenar"]);
+    expect(grupos.map((g) => g.title).slice(-2)).toEqual(["Equipo", "Por estrenar"]);
     expect(grupos.at(-1)!.items.map((i) => i.id)).toEqual(["erp-almacen", "documents"]);
   });
 });

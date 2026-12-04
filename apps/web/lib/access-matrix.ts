@@ -382,7 +382,7 @@ export const MODULES: Record<ModuleId, ModuleEntry> = {
   // ════════════════════════════════════════════════════════════════
   executive: {
     id: "executive", panel: PANELS.ERP, path: "/executive",
-    label: "Hoy", description: "KPIs cross-módulo del negocio",
+    label: "Inicio", description: "Lo que espera tu aprobación, tu equipo y el negocio, de un vistazo",
     icon: "📊", allowedRoles: [R.CEO, R.DIRECTOR_ADMIN, R.DIRECTOR_OPS, R.DIRECTOR_COMMERCIAL],
     group: "Hoy", visible: true,
   },
