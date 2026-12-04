@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
   CONTABILIDAD_FECHA_PRESETS,
   fechaMx,
@@ -38,6 +38,8 @@ export function RangoFechasContabilidad({ pantalla, value, preset: presetProp, o
     }
   }, [presetProp, value]);
 
+  const idPeriodo = useId();
+
   function aplicar(p: ContabilidadFechaPreset, personalizado?: RangoContabilidad) {
     const next = p === "personalizado" && personalizado ? personalizado : rangoDePresetContabilidad(p, fechaMx());
     setPreset(p);
@@ -48,8 +50,11 @@ export function RangoFechasContabilidad({ pantalla, value, preset: presetProp, o
 
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      <label style={{ fontSize: 13, color: "var(--text-secondary, #5b6272)" }}>Periodo</label>
+      <label htmlFor={idPeriodo} style={{ fontSize: 14, color: "var(--text-secondary, #5b6272)" }}>
+        Periodo
+      </label>
       <select
+        id={idPeriodo}
         value={preset}
         onChange={(e) => aplicar(e.target.value as ContabilidadFechaPreset)}
         style={{ minHeight: 36, padding: "4px 8px" }}
@@ -64,6 +69,7 @@ export function RangoFechasContabilidad({ pantalla, value, preset: presetProp, o
         <>
           <input
             type="date"
+            aria-label="Desde"
             value={rango.desde}
             onChange={(e) => aplicar("personalizado", { ...rango, desde: e.target.value })}
             style={{ minHeight: 36 }}
@@ -71,6 +77,7 @@ export function RangoFechasContabilidad({ pantalla, value, preset: presetProp, o
           <span>–</span>
           <input
             type="date"
+            aria-label="Hasta"
             value={rango.hasta}
             onChange={(e) => aplicar("personalizado", { ...rango, hasta: e.target.value })}
             style={{ minHeight: 36 }}

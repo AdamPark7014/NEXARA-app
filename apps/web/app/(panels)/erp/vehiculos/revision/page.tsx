@@ -346,7 +346,7 @@ export default function RevisionVehiculosPage() {
           title="Incidencias"
           subtitle="Daños confirmados, multas, fallas y retrasos de cada unidad."
           actions={
-            <Button size="sm" variant="ghost" onClick={() => setVerCerradas((v) => !v)}>
+            <Button variant="ghost" onClick={() => setVerCerradas((v) => !v)}>
               {verCerradas ? "Ocultar cerradas" : "Ver cerradas"}
             </Button>
           }

@@ -1508,6 +1508,7 @@ function mismoTexto(a: string, b: string): boolean {
 
 const SLUG_DICTIONARY: Record<string, string> = {
   area: "Área",
+  revision: "Revisión",
   "que-sigue": "¿Qué sigue?",
   catalogo: "Catálogo",
   my: "Mis",
