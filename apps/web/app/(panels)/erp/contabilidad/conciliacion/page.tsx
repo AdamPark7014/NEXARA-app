@@ -351,6 +351,46 @@ export default function ConciliacionPage() {
     [token, cargar],
   );
 
+  /** Las de alta confianza con un solo candidato claro: se aceptan todas de una vez (FIN-05). */
+  const seguras = useMemo(
+    () => (data?.movimientos ?? []).filter((m) => m.estado === "SUGERENCIA_ALTA" && m.candidatos.length > 0),
+    [data],
+  );
+
+  const aceptarSeguras = useCallback(async () => {
+    if (enVueloRef.current || !token || seguras.length === 0) return;
+    enVueloRef.current = true;
+    setAplicando(true);
+    setErrorAplicar(null);
+    let hechas = 0;
+    const fallas: string[] = [];
+    try {
+      for (const mov of seguras) {
+        const cand = mov.candidatos[0];
+        try {
+          await erpFetch("accounting/workspace/conciliacion/aplicar", token, {
+            method: "POST",
+            body: JSON.stringify({ transactionId: mov.id, candidateKind: cand.tipo, candidateId: cand.id, score: cand.score }),
+          });
+          hechas += 1;
+        } catch (e) {
+          fallas.push(`${cand.folio}: ${formatApiError(e)}`);
+        }
+      }
+      if (fallas.length) {
+        const msg = `Se conciliaron ${hechas}. No se pudieron ${fallas.length}: ${fallas.slice(0, 3).join("; ")}`;
+        setErrorAplicar(msg);
+        toast.warning(msg);
+      } else {
+        toast.success(`${hechas} movimiento${hechas === 1 ? "" : "s"} conciliado${hechas === 1 ? "" : "s"}`);
+      }
+      await cargar();
+    } finally {
+      enVueloRef.current = false;
+      setAplicando(false);
+    }
+  }, [token, seguras, cargar]);
+
   // Navegación de teclado: j/k o flechas para moverse, [ ] para cambiar de
   // candidato, Enter para conciliar el que está a la vista.
   useEffect(() => {
@@ -526,9 +566,16 @@ export default function ConciliacionPage() {
         <Card as="div">
           <ModuleToolbar
             end={
-              <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={loading}>
-                Actualizar
-              </Button>
+              <>
+                {seguras.length > 0 && (
+                  <Button variant="secondary" size="sm" onClick={() => void aceptarSeguras()} disabled={aplicando || loading}>
+                    {aplicando ? "Conciliando…" : `Aceptar las ${seguras.length} seguras`}
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={() => void cargar()} disabled={loading}>
+                  Actualizar
+                </Button>
+              </>
             }
           >
             <Select
