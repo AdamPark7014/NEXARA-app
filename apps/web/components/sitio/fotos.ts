@@ -50,6 +50,10 @@ const PARES = new Set([
   "campo-camara-domo-nexara",
   "campo-rack-patch-nexara",
   "campo-wifi-oficina-nexara",
+  // Escenas de campo hechas en la laptop (Z-Image) con el logo real puesto en la playera (pon_logo.py), 04-12-2026.
+  "campo-tecnico-site-nexara",
+  "campo-levantamiento-nexara",
+  "campo-monitoreo-nexara",
 ]);
 
 /** De estas también hay una de 640: son las que la portada carga en el teléfono. */
