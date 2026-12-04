@@ -208,6 +208,10 @@
   .textoBoton {
     min-height: 44px;
   }
+  /* Enlaces de una palabra («Blog», «Salud»): el área táctil también llega a 44 de ancho. */
+  .lista a {
+    min-width: 44px;
+  }
 }
 
 @media (max-width: 1068px) {

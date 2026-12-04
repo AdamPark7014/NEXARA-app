@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { buildStudioPageMetadata } from "@/lib/page-seo";
 import { JsonLd, siteBaseUrl } from "@/lib/seo/json-ld";
-import { foto } from "@/components/sitio/fotos";
 import s from "@/components/sitio/sitio.module.css";
 import { ruta } from "@/components/sitio/rutas";
 import Cierre from "@/components/sitio/Cierre";
@@ -13,17 +12,14 @@ import Tablero from "@/components/sitio/Tablero";
 import Marcas from "@/components/sitio/Marcas";
 import Cifra from "@/components/sitio/Cifra";
 import Industrias, { type Industria } from "@/components/sitio/Industrias";
-import Galeria, { type FotoGaleria } from "@/components/sitio/Galeria";
 import MapaInteractivo from "@/components/sitio/MapaInteractivo";
 import Preguntas, { type Pregunta } from "@/components/sitio/Preguntas";
-import { GraficaEntregas, TicketSoporte } from "@/components/sitio/MiniInterfaces";
 import pn from "@/components/sitio/portada.module.css";
-import Baldosa from "@/components/sitio/Baldosa";
-import { SENALES, senal } from "@/components/sitio/senales";
+import { SENALES } from "@/components/sitio/senales";
 import EquipoVivo from "@/components/sitio/EquipoVivo";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import Flecha from "@/components/sitio/Flecha";
-import Visor from "@/components/sitio/Visor";
+import { GenteEscena, PasosEscena, ServiciosEscena } from "@/components/sitio/Escenas";
 import v from "@/components/sitio/vivo.module.css";
 import { fetchPageSection, DEFAULT_CTA, type CtaContent } from "@/lib/page-content-api";
 import { buildWhatsAppLeadUrl } from "@/lib/seo/money-pages";
@@ -33,12 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const dynamic = "force-dynamic";
-
-/** Fotos en webp con dos anchos (1200 y 1920) de /public/fotos. */
-const w = (nombre: string) => ({
-  src: `/fotos/${nombre}-1200.webp`,
-  srcSet: `/fotos/${nombre}-1200.webp 1200w, /fotos/${nombre}-1920.webp 1920w`,
-});
 
 /** Servicios para los datos estructurados de la portada (anclas de /servicios). */
 const SERVICIOS_SEO: [string, string][] = [
@@ -135,97 +125,6 @@ const PREGUNTAS: Pregunta[] = [
   },
 ];
 
-/*
- * Galería: trabajo de campo primero. Fuera las tomas de reparación de PC (hacían ver a NEXARA como
- * taller de cómputo) y la foto posando junto al patio de tráileres.
- */
-const DETRAS: FotoGaleria[] = [
-  { ...foto("campo-instalacion-ap-altura", "(max-width: 734px) 100vw, 680px"), alt: "Técnico de NEXARA instalando un punto de acceso en altura", tema: "Instalación", pie: "Trabajo en altura con equipo de seguridad." },
-  { ...foto("monitoreo-videowall", "(max-width: 734px) 100vw, 680px"), alt: "Video wall de videovigilancia instalado por NEXARA", tema: "Video wall", pie: "Muros de video listos para operar el primer día." },
-  { ...foto("control-acceso-torniquetes", "(max-width: 734px) 100vw, 680px"), alt: "Torniquetes de control de acceso instalados por NEXARA", tema: "Control de acceso", pie: "Torniquetes con reconocimiento facial en operación." },
-  { ...w("tecnico-nexara-entrega-equipo-sitio"), alt: "Técnico de NEXARA entregando equipo en sitio", tema: "Entrega", pie: "El equipo llega a sitio listo para instalar." },
-  { ...w("descarga-equipo-camioneta-nexara"), alt: "Descarga de equipo de la camioneta de NEXARA", tema: "Logística", pie: "Flotilla propia, del almacén al sitio." },
-  { ...w("equipo-taller-ensamble-pc-nexara"), alt: "Ensamble de equipo en el taller de NEXARA", tema: "Taller", pie: "Cada equipo se arma y se prueba antes de salir." },
-  { ...foto("equipo-nexara-polos", "(max-width: 734px) 100vw, 680px"), alt: "Integrantes del equipo NEXARA", tema: "Equipo", pie: "Las mismas personas instalan y dan soporte." },
-];
-
-/** Servicios en baldosas grandes: foto a sangre o mini interfaz, dos acciones. */
-function Mosaico() {
-  const tam = "(max-width: 734px) 100vw, 50vw";
-  const ancho = "(max-width: 1720px) 100vw, 1720px";
-  return (
-    <section aria-label="Servicios" className={pn.mosaico}>
-      <Baldosa
-        ancha
-        oscura
-        lateral
-        senal={senal("cctv")}
-        nombre="Videovigilancia."
-        texto="Cobertura pensada por zona de riesgo y evidencia cuando se necesita."
-        foto={{ ...foto("muro-video-ancho", ancho), alt: "Centro de monitoreo con muro de video instalado por NEXARA", posicion: "center 45%" }}
-        capa={
-          <div className={pn.capaVisor}>
-            <Visor src={foto("muro-video-ancho", "").src} />
-          </div>
-        }
-        acciones={[
-          { href: ruta("/servicios#cctv"), label: "Ver más", principal: true },
-          { href: ruta("/contacto?servicio=cctv"), label: "Cotizar", medicion: "home_baldosa_cctv" },
-        ]}
-      />
-      <Baldosa
-        senal={senal("redes")}
-        nombre="Redes y Wi‑Fi."
-        texto="Cableado certificado y Wi‑Fi que aguanta la hora pico."
-        foto={{ ...foto("campo-enlace-antena-ciudad", tam), alt: "Radioenlace de NEXARA sobre la ciudad", posicion: "30% 78%" }}
-        capa={
-          <span className={v.ondas} aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        }
-        acciones={[
-          { href: ruta("/servicios#redes"), label: "Ver más", principal: true },
-          { href: ruta("/contacto?servicio=redes"), label: "Cotizar", medicion: "home_baldosa_redes" },
-        ]}
-      />
-      <Baldosa
-        oscura
-        senal={senal("computo")}
-        nombre="Infraestructura."
-        texto="Racks, servidores y respaldos listos para operar."
-        foto={{ ...foto("rack-nexara-led", tam), alt: "Rack de servidores y switching instalado por NEXARA", posicion: "center 62%" }}
-        capa={<span className={v.barrido} aria-hidden="true" />}
-        acciones={[
-          { href: ruta("/servicios#computo"), label: "Ver más", principal: true },
-          { href: ruta("/contacto?servicio=computo"), label: "Cotizar", medicion: "home_baldosa_computo" },
-        ]}
-      />
-      <Baldosa
-        senal={senal("soporte")}
-        nombre="Soporte TI."
-        texto="Mesa de ayuda con SLA, remota y en sitio."
-        arte={<TicketSoporte />}
-        acciones={[
-          { href: ruta("/servicios#soporte"), label: "Ver más", principal: true },
-          { href: ruta("/contacto?servicio=soporte"), label: "Cotizar", medicion: "home_baldosa_soporte" },
-        ]}
-      />
-      <Baldosa
-        senal={senal("software")}
-        nombre="Plataformas."
-        texto="Portales, automatización e indicadores, por fases."
-        arte={<GraficaEntregas />}
-        acciones={[
-          { href: ruta("/servicios#software"), label: "Ver más", principal: true },
-          { href: ruta("/contacto?servicio=software"), label: "Cotizar", medicion: "home_baldosa_software" },
-        ]}
-      />
-    </section>
-  );
-}
-
 /** Portada: el hero «Ensamble» sobre la noche, el tablero como puente, baldosas de servicio, cifras, cobertura y cierre. */
 export default async function Inicio() {
   const cta = (await fetchPageSection<CtaContent>("home_cta")) ?? DEFAULT_CTA;
@@ -271,7 +170,7 @@ export default async function Inicio() {
 
       <Marcas />
 
-      <Mosaico />
+      <ServiciosEscena />
 
       <section className={`${s.noche} ${v.equipo}`} aria-labelledby="equipo-inicio" data-noche-zona="">
         <FondoNoche hilo="arriba" />
@@ -331,18 +230,9 @@ export default async function Inicio() {
         </div>
       </section>
 
-      <section className={`${s.seccion} ${s.seccionAlt}`} aria-labelledby="detras-titulo">
-        <div className={s.contenedor}>
-          <header className={s.centro} data-aparecer>
-            <h2 id="detras-titulo" className={s.titulo}>
-              Trabajo real. <span className={s.tenue}>Ninguna foto es de banco.</span>
-            </h2>
-          </header>
-        </div>
-        <div data-aparecer>
-          <Galeria fotos={DETRAS} enlace={{ href: "/proyectos", label: "Ver proyectos" }} />
-        </div>
-      </section>
+      <GenteEscena />
+
+      <PasosEscena />
 
       <section className={s.seccion} aria-labelledby="faq-titulo">
         <div className={`${s.contenedor} ${s.faq}`}>

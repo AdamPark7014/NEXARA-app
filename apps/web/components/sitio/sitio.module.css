@@ -905,7 +905,7 @@
 /* Demo del tablero: pestañas con progreso, vistas que cambian sin mover el hero. */
 .demoTabs {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   padding: 8px 12px 0;
 }
 
@@ -926,6 +926,18 @@
 
 .demoTab:hover {
   color: var(--fg);
+}
+
+@media (pointer: coarse) {
+  .demoTab {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.demoTab:active {
+  color: var(--fg);
+  background: var(--control-hover, rgba(127, 127, 127, 0.14));
 }
 
 .demoTab[aria-selected="true"] {

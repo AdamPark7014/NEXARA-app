@@ -1,0 +1,462 @@
+/*
+ * Secciones «escena» (12-2026): continúan la noche del hero con renders y fotos de campo en vez de la plantilla de
+ * foto + tarjeta. Colores de `.noche` (sitio.module.css); cada pieza toma su señal en `--c`.
+ * Origen de las imágenes: C:\dev\datos\proyectos-claude\nexara\web-renders\LEEME.md
+ */
+
+.seccion {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(80px, 9vw, 136px);
+  background:
+    radial-gradient(60% 42% at 50% 0%, rgba(26, 62, 110, 0.36), transparent 72%),
+    var(--bg);
+}
+
+.cabeza {
+  max-width: 760px;
+  margin-bottom: clamp(36px, 5vw, 60px);
+}
+
+.cabezaCentro {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.cabeza .lead {
+  margin-top: 16px;
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.5;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.cabezaCentro .lead {
+  margin-inline: auto;
+  max-width: 52ch;
+}
+
+/* ── Servicios: rejilla de 3 + 2 con render por servicio ─────────────────── */
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rejilla > li {
+  grid-column: span 2;
+  display: flex;
+}
+
+.rejilla > li.grande {
+  grid-column: span 3;
+}
+
+.tarjeta {
+  --c: var(--senal-cian);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg);
+  text-decoration: none;
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.4s ease;
+}
+
+.foto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  margin: 8px 8px 0;
+  border-radius: 18px;
+  background: #0a111c;
+  /* La orilla se marca encima de la foto: los renders y las fotos de noche no se funden con la tarjeta. */
+  outline: 1px solid rgba(255, 255, 255, 0.16);
+  outline-offset: -1px;
+}
+
+.grande .foto {
+  aspect-ratio: 16 / 10;
+}
+
+.foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.texto {
+  position: relative;
+  padding: 24px 28px 30px;
+}
+
+.icono {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+.nombre {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.1vw, 30px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.descripcion {
+  margin-top: 8px;
+  max-width: 38ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+.mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c);
+}
+
+.dato {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+  background: rgba(7, 11, 18, 0.66);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+.dato::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+}
+
+/* El hilo de la señal: corto en reposo, completo al pasar o enfocar. */
+.tarjeta::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--c);
+  box-shadow: 0 0 18px var(--c);
+  transform: scaleX(0.16);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .tarjeta:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent),
+      0 30px 60px -30px color-mix(in srgb, var(--c) 45%, transparent);
+  }
+
+  .tarjeta:hover .foto img {
+    transform: scale(1.05);
+  }
+
+  .tarjeta:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.tarjeta:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.tarjeta:active {
+  transform: scale(0.99);
+}
+
+/* ── Gente y campo: mosaico de fotos ─────────────────────────────────────── */
+
+.mosaico {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: clamp(150px, 14vw, 220px);
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pieza {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 20px;
+  background: var(--tile);
+}
+
+/* Marco encima de la foto y del degradado del pie: la orilla se ve aunque la foto termine en oscuro. */
+.pieza::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.pieza img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pieza::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgba(7, 11, 18, 0.88) 0%, rgba(7, 11, 18, 0) 52%),
+    linear-gradient(135deg, rgba(26, 62, 110, 0.22), transparent 60%);
+  pointer-events: none;
+}
+
+.pieza figcaption {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 1;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+
+.pieza figcaption strong {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+
+.p1 { grid-column: span 7; grid-row: span 2; }
+.p2 { grid-column: span 5; grid-row: span 2; }
+.p3, .p4, .p5 { grid-column: span 4; grid-row: span 2; }
+
+.accionesCentro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(32px, 4vw, 48px);
+}
+
+/* ── Cómo trabajamos: cuatro pasos con foto ──────────────────────────────── */
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: paso;
+}
+
+.paso {
+  --c: var(--senal-cian);
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 1px var(--line);
+  counter-increment: paso;
+}
+
+.paso .foto {
+  aspect-ratio: 4 / 3;
+}
+
+.paso .texto {
+  padding: 20px 24px 28px;
+}
+
+.numero {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c);
+}
+
+.numero::before {
+  content: "0" counter(paso);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+
+.pasoTitulo {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.pasoTexto {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+/* ── Responsivo ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .rejilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rejilla > li,
+  .rejilla > li.grande {
+    grid-column: span 1;
+  }
+
+  .rejilla > li:last-child {
+    grid-column: span 2;
+  }
+
+  .rejilla > li:last-child .foto {
+    aspect-ratio: 21 / 9;
+  }
+
+  .pasos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mosaico {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .p1 { grid-column: span 6; }
+  .p2, .p3, .p4, .p5 { grid-column: span 3; }
+}
+
+/* Teléfono: una columna con aire; nada de carruseles que escondan servicios. */
+@media (max-width: 734px) {
+  .rejilla {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .rejilla > li,
+  .rejilla > li.grande,
+  .rejilla > li:last-child {
+    grid-column: auto;
+  }
+
+  .foto,
+  .grande .foto,
+  .rejilla > li:last-child .foto {
+    aspect-ratio: 16 / 10;
+  }
+
+  .texto {
+    padding: 0 20px 24px;
+  }
+
+  .mosaico {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 116px;
+    gap: 12px;
+  }
+
+  .p1, .p2, .p3, .p4, .p5 { grid-column: auto; grid-row: span 2; }
+
+  .pieza figcaption {
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    font-size: 13px;
+  }
+
+  .pieza figcaption strong {
+    font-size: 16px;
+  }
+
+  .pasos {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .paso {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .paso .foto {
+    aspect-ratio: auto;
+    min-height: 148px;
+    margin: 8px 0 8px 8px;
+  }
+
+  .paso .texto {
+    padding: 16px 18px 16px 16px;
+  }
+
+  .accionesCentro > * {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta,
+  .tarjeta::after,
+  .foto img {
+    transition: none;
+  }
+}

@@ -9,6 +9,9 @@ function partes(valor: string) {
   return { antes: m[1], numero: Number(m[2].replace(",", ".")), despues: m[3] };
 }
 
+/** Texto solo para lectores de pantalla (el número animado va oculto para ellos). */
+const SOLO_LECTOR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
+
 /** Número que sube desde cero la primera vez que entra en pantalla. */
 export default function Cifra({ valor, className }: { valor: string; className?: string }) {
   const p = partes(valor);
@@ -48,7 +51,8 @@ export default function Cifra({ valor, className }: { valor: string; className?:
   }, [valor]);
 
   return (
-    <span ref={ref} className={className} aria-label={valor}>
+    <span ref={ref} className={className}>
+      <span style={SOLO_LECTOR}>{valor}</span>
       <span aria-hidden="true">{p && actual !== null ? `${p.antes}${actual}${p.despues}` : valor}</span>
     </span>
   );

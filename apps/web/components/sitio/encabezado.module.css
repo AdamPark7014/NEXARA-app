@@ -59,6 +59,11 @@
   translate: 0 0;
 }
 
+.barra .saltar:active {
+  background: var(--btn-hover);
+  scale: 0.97;
+}
+
 .fila {
   display: flex;
   align-items: center;

@@ -3,6 +3,7 @@ import s from "./sitio.module.css";
 import p from "./paginas.module.css";
 import n from "./noche.module.css";
 import FondoNoche from "./FondoNoche";
+import { foto } from "./fotos";
 
 type Props = {
   /** `id` del `<h1>`: nombra la sección. */
@@ -15,6 +16,8 @@ type Props = {
   pieHero?: ReactNode;
   /** Sin el hilo de color al pie: lo pone la sección que sigue (por ejemplo, un `PuenteNoche`). */
   sinHilo?: boolean;
+  /** Escena a sangre detrás del texto (render o foto de public/fotos): el texto pasa a la izquierda, como el hero. */
+  fondo?: { nombre: string; posicion?: string };
   className?: string;
   style?: CSSProperties;
 };
@@ -24,13 +27,19 @@ type Props = {
  * texto centrado y, si la hay, la foto de la página a caballo entre la noche y el contenido. La barra de navegación
  * viste de noche mientras tiene detrás una sección con `data-hero-noche` (Encabezado.tsx).
  */
-export default function HeroPagina({ id, children, visual, pieHero, sinHilo, className, style }: Props) {
-  const clases = [s.noche, p.hero, n.escena, visual ? n.conVisual : "", className ?? ""];
+export default function HeroPagina({ id, children, visual, pieHero, sinHilo, fondo, className, style }: Props) {
+  const clases = [s.noche, p.hero, n.escena, visual ? n.conVisual : "", fondo ? n.conFondo : "", className ?? ""];
+  const img = fondo ? foto(fondo.nombre, "100vw") : null;
   return (
     <>
       <section className={clases.filter(Boolean).join(" ")} aria-labelledby={id} data-hero-noche="" style={style}>
         <FondoNoche hilo={visual || sinHilo ? "ninguno" : "abajo"} />
-        <div className={`${s.contenedor} ${s.centro}`}>{children}</div>
+        {img ? (
+          <div className={n.escenaFondo} aria-hidden="true">
+            <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: fondo?.posicion }} />
+          </div>
+        ) : null}
+        <div className={`${s.contenedor} ${fondo ? n.textoEscena : s.centro}`}>{children}</div>
         {pieHero}
       </section>
       {visual ? (

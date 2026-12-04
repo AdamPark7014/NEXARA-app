@@ -264,7 +264,7 @@ export default function PropuestaServicios() {
           },
         }}
       />
-      <HeroPagina id="servicios-hero">
+      <HeroPagina id="servicios-hero" fondo={{ nombre: "render-sala-monitoreo", posicion: "62% center" }}>
         <p className={s.antetitulo}>Servicios</p>
         <h1 id="servicios-hero" className={p.heroTitulo}>
           Tecnología que opera <span className={s.degradado}>desde el primer día.</span>

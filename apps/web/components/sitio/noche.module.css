@@ -166,3 +166,76 @@
     stroke-dashoffset: -164;
   }
 }
+
+/* ── Escenario con escena a sangre (render o foto detrás del texto) ─────── */
+
+.escena.conFondo {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: min(88svh, 820px);
+  text-align: left;
+}
+
+.escenaFondo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.escenaFondo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: respira 24s ease-in-out infinite alternate;
+}
+
+/* Sombra que deja leer el texto a la izquierda y funde la escena con la página. */
+.escenaFondo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(7, 11, 18, 0.95) 0%, rgba(7, 11, 18, 0.74) 36%, rgba(7, 11, 18, 0.12) 74%),
+    linear-gradient(0deg, var(--bg) 0%, transparent 40%),
+    linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 22%);
+}
+
+.textoEscena :is(h1, p) {
+  margin-inline: 0;
+}
+
+.textoEscena > * {
+  max-width: 640px;
+}
+
+@keyframes respira {
+  from { transform: scale(1.03); }
+  to { transform: scale(1.1) translate(-1.5%, -1%); }
+}
+
+@media (max-width: 734px) {
+  .escena.conFondo {
+    min-height: 0;
+    padding-top: calc(var(--bajo-barra, 0px) + min(62vw, 300px));
+  }
+
+  .escenaFondo {
+    bottom: auto;
+    height: calc(var(--bajo-barra, 0px) + min(86vw, 420px));
+  }
+
+  .escenaFondo::after {
+    background:
+      linear-gradient(0deg, var(--bg) 6%, rgba(7, 11, 18, 0.5) 46%, rgba(7, 11, 18, 0.15) 100%),
+      linear-gradient(180deg, rgba(7, 11, 18, 0.7) 0%, transparent 30%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .escenaFondo img {
+    animation: none;
+  }
+}

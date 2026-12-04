@@ -39,6 +39,17 @@ const PARES = new Set([
   "tecnico-ensamble-chasis-pc-taller",
   "tecnico-nexara-entrega-equipo-sitio",
   "tecnicos-mantenimiento-pc-colaboracion",
+  // Renders de servicio (modelo local, lenguaje del hero) y escenas de campo hechas en Higgsfield (12-2026).
+  // Origen y cómo rehacerlas: C:\dev\datos\proyectos-claude\nexara\web-renders\LEEME.md
+  "render-cctv",
+  "render-redes",
+  "render-computo",
+  "render-soporte",
+  "render-software",
+  "render-sala-monitoreo",
+  "campo-camara-domo-nexara",
+  "campo-rack-patch-nexara",
+  "campo-wifi-oficina-nexara",
 ]);
 
 /** De estas también hay una de 640: son las que la portada carga en el teléfono. */
