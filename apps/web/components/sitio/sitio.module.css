@@ -9,6 +9,8 @@
 .sitio {
   /* Deja animar alturas hacia `auto` (el acordeón de preguntas). */
   interpolate-size: allow-keywords;
+  /* Borde de campos de formulario: 3:1 contra el fondo (WCAG 1.4.11). */
+  --campo-borde: #7c8799;
   --bg: #ffffff;
   --bg-alt: #f6f8fb;
   --tile: #f6f8fb;
@@ -80,6 +82,7 @@
 }
 
 :global(html[data-public-theme="dark"]) .sitio {
+  --campo-borde: #5f6c80;
   --bg: #060b14;
   --bg-alt: #09111d;
   --tile: #0d1625;
@@ -928,10 +931,23 @@
   color: var(--fg);
 }
 
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 734px) {
   .demoTab {
     min-height: 44px;
     min-width: 44px;
+  }
+}
+
+/* En el teléfono el tablero se dibuja a escala (~0.73): las pestañas se agrandan para que en pantalla midan 44 px
+   y queden a 8 px una de otra. */
+@media (max-width: 734px) {
+  .demoTabs {
+    gap: 12px;
+  }
+
+  .demoTab {
+    min-height: 62px;
+    min-width: 62px;
   }
 }
 
@@ -1473,10 +1489,10 @@
   border-radius: var(--radius-xl);
   background: var(--tile-alt);
   box-shadow: var(--sombra-sm), inset 0 0 0 1px var(--line-soft);
-  opacity: 0.45;
   transform: scale(0.98);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease);
 }
+
 
 .metodoPaso[data-activo="true"] {
   opacity: 1;

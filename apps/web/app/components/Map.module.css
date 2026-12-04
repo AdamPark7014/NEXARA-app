@@ -89,6 +89,8 @@
   position: relative;
   width: 22px;
   height: 22px;
+  /* El pin solo marca el lugar: arrastrar o tocar sobre él mueve el mapa, como en Google Maps. */
+  pointer-events: none;
 }
 
 .pinRing {
@@ -210,6 +212,23 @@
   padding: 20px;
   color: var(--ds-muted, #9fb0c8);
   background: var(--ds-bg-alt, #0a1628);
+}
+
+/* Si el mapa no cargó, el lienzo muerto se quita: el respaldo queda solo y nada tapa un control. */
+.mapContainer[data-map-state="failed"] .brandMap {
+  display: none;
+}
+
+/* La atribución del mapa usa la letra del sitio (no la Helvetica de MapLibre). */
+.mapContainer :global(.maplibregl-ctrl-attrib) {
+  font-family: inherit;
+}
+
+/* Los créditos del mapa son enlaces: separados para no tocar el equivocado con el dedo. */
+.mapContainer :global(.maplibregl-ctrl-attrib a) {
+  display: inline-block;
+  margin-inline: 4px;
+  padding-block: 4px;
 }
 
 .mapFallback strong {

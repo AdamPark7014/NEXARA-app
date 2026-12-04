@@ -8,11 +8,11 @@ import s from "@/components/sitio/sitio.module.css";
 import p from "@/components/sitio/paginas.module.css";
 import ip from "@/components/sitio/interior.module.css";
 import Problemas from "@/components/sitio/Problemas";
-import Visor from "@/components/sitio/Visor";
 import { SENALES, senal, type Senal } from "@/components/sitio/senales";
 import TarjetasRuta from "@/components/sitio/TarjetasRuta";
 import SimuladorCobertura from "@/components/sitio/SimuladorCobertura";
 import { GUIAS } from "@/lib/guias";
+import es from "@/components/sitio/escena.module.css";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import HeroPagina from "@/components/sitio/HeroPagina";
 import Flecha from "@/components/sitio/Flecha";
@@ -63,6 +63,10 @@ type Servicio = {
   texto: string;
   puntos: string[];
   arte: React.ReactNode;
+  /** Render del servicio (public/fotos) que llena el marco. */
+  render: string;
+  /** La mini interfaz va flotando sobre el render en vez de llenar el marco. */
+  flota?: boolean;
   /** Servicio de las soluciones por industria (`/soluciones/<industria>/<servicio>`). */
   solucion: string;
 };
@@ -116,15 +120,11 @@ const SERVICIOS: Servicio[] = [
       "Mantenimiento preventivo y correctivo",
       "Evidencia técnica y documentación del servicio",
     ],
+    render: "render-cctv",
     arte: (
-      <>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img {...foto("muro-video-ancho", "(max-width: 1068px) 100vw, 620px")} alt="Muro de video de un centro de monitoreo instalado por NEXARA" loading="lazy" decoding="async" />
-        <Visor src={foto("muro-video-ancho", "").src} />
-        <span className={s.chip} style={{ top: 20, left: 20 }}>
-          <i /> CAM 12 · En vivo
-        </span>
-      </>
+      <span className={s.chip} style={{ top: 20, left: 20 }}>
+        <i /> CAM 12 · En vivo
+      </span>
     ),
     solucion: "camaras-cctv",
   },
@@ -142,6 +142,8 @@ const SERVICIOS: Servicio[] = [
       "Enlaces entre sedes y radioenlaces",
       "Documentación y optimización de la red",
     ],
+    render: "render-redes",
+    flota: true,
     arte: <TopologiaRed />,
     solucion: "redes-y-conectividad",
   },
@@ -159,14 +161,11 @@ const SERVICIOS: Servicio[] = [
       "Configuración estandarizada de equipos",
       "Administración y optimización de recursos",
     ],
+    render: "render-computo",
     arte: (
-      <>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img {...foto("rack-servidores-led", "(max-width: 1068px) 100vw, 620px")} alt="Rack de servidores y switching instalado por NEXARA" loading="lazy" decoding="async" style={{ objectPosition: "center 35%" }} />
-        <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
-          <i /> Respaldo nocturno completado
-        </span>
-      </>
+      <span className={`${s.chip} ${s.chipOk}`} style={{ left: 20, bottom: 20 }}>
+        <i /> Respaldo nocturno completado
+      </span>
     ),
     solucion: "infraestructura-ti",
   },
@@ -184,6 +183,8 @@ const SERVICIOS: Servicio[] = [
       "Atención bajo SLA",
       "Seguimiento y documentación de incidencias",
     ],
+    render: "render-soporte",
+    flota: true,
     arte: <TicketSoporte />,
     solucion: "soporte-ti-pyme",
   },
@@ -201,6 +202,8 @@ const SERVICIOS: Servicio[] = [
       "Tableros e indicadores",
       "Implementación por fases con objetivos definidos",
     ],
+    render: "render-software",
+    flota: true,
     arte: <GraficaEntregas />,
     solucion: "automatizacion-de-procesos",
   },
@@ -301,7 +304,8 @@ export default function PropuestaServicios() {
       </section>
 
       {/* Los cinco servicios */}
-      <section className={s.seccion} aria-label="Servicios en detalle">
+      <section className={`${s.noche} ${s.seccion} ${es.detalle}`} data-noche-zona="" aria-label="Servicios en detalle">
+        <FondoNoche hilo="ninguno" />
         <div className={s.contenedor}>
           {SERVICIOS.map((sv, i) => (
             <article key={sv.id} id={sv.id} className={`${p.servicio} ${p.ancla} ${i % 2 ? p.servicioInverso : ""}`} data-aparecer style={{ "--c": senal(sv.id).color } as CSSProperties}>
@@ -337,8 +341,24 @@ export default function PropuestaServicios() {
                   ))}
                 </p>
               </div>
-              <div className={p.servicioArte} data-luz="" data-inclina="5">
-                {sv.arte}
+              <div className={`${p.servicioArte} ${es.arteEscena}`} data-luz="" data-inclina="5">
+                {sv.flota ? (
+                  <>
+                    {/* Render decorativo de fondo, corrido a la derecha para que la mini interfaz no tape el objeto. */}
+                    <div
+                      className={es.fondoRender}
+                      aria-hidden="true"
+                      style={{ backgroundImage: `image-set(url(/fotos/${sv.render}-1200.webp) 1x, url(/fotos/${sv.render}-1920.webp) 2x)` }}
+                    />
+                    <div className={es.arteFlota}>{sv.arte}</div>
+                  </>
+                ) : (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img {...foto(sv.render, "(max-width: 1068px) 100vw, 640px")} alt="" loading="lazy" decoding="async" />
+                    {sv.arte}
+                  </>
+                )}
               </div>
             </article>
           ))}

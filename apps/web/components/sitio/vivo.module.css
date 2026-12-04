@@ -280,9 +280,16 @@
   color: var(--c);
 }
 
+/* El nombre cambia solo cada pocos segundos: entra deslizándose sin pasar por invisible (siempre se puede leer). */
 @media (prefers-reduced-motion: no-preference) {
   .quien {
-    animation: sube 0.4s var(--ease-out) both;
+    animation: quienSube 0.4s var(--ease-out) both;
+  }
+}
+
+@keyframes quienSube {
+  from {
+    transform: translateY(10px);
   }
 }
 

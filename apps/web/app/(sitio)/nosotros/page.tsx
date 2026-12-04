@@ -55,9 +55,9 @@ const PRINCIPIOS = [
 ];
 
 const EN_CAMPO = [
-  { ...foto("campo-levantamiento-patio", "(max-width: 734px) 100vw, 400px"), alt: "Integrante de NEXARA en el levantamiento de un patio de maniobras", tema: "Levantamiento", pie: "Recorrido del sitio antes de cotizar." },
-  { ...foto("tecnico-ensamble-chasis-pc-taller", "(max-width: 734px) 100vw, 400px"), alt: "Técnico de NEXARA ensamblando un equipo en el taller", tema: "Taller", pie: "Cada equipo se arma y se prueba aquí." },
-  { ...foto("tecnicos-mantenimiento-pc-colaboracion", "(max-width: 734px) 100vw, 400px"), alt: "Dos técnicos de NEXARA revisando un equipo", tema: "Revisión", pie: "Dos personas revisan cada entrega." },
+  { ...foto("campo-levantamiento-patio", "(max-width: 734px) 160vw, 560px"), alt: "Integrante de NEXARA en el levantamiento de un patio de maniobras", tema: "Levantamiento", pie: "Recorrido del sitio antes de cotizar." },
+  { ...foto("tecnico-ensamble-chasis-pc-taller", "(max-width: 734px) 160vw, 560px"), alt: "Técnico de NEXARA ensamblando un equipo en el taller", tema: "Taller", pie: "Cada equipo se arma y se prueba aquí." },
+  { ...foto("tecnicos-mantenimiento-pc-colaboracion", "(max-width: 734px) 160vw, 560px"), alt: "Dos técnicos de NEXARA revisando un equipo", tema: "Revisión", pie: "Dos personas revisan cada entrega." },
 ];
 
 
@@ -113,7 +113,7 @@ export default function Nosotros() {
           <figure className={p.dosFoto} data-aparecer data-luz="">
             <span className={v.esquinas} aria-hidden="true" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...foto("equipo-nexara-polos", "(max-width: 1068px) 100vw, 560px")} alt="Integrantes del equipo NEXARA" loading="lazy" decoding="async" />
+            <img {...foto("equipo-nexara-polos", "(max-width: 1068px) 100vw, 720px")} alt="Integrantes del equipo NEXARA" loading="lazy" decoding="async" />
           </figure>
           <div data-aparecer>
             <p className={s.antetitulo}>Quiénes somos</p>

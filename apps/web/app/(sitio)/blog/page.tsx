@@ -69,7 +69,7 @@ function Destacada({ e, antetitulo }: { e: Entrada; antetitulo: string }) {
   return (
     <article className={x.estelar} data-luz="">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img {...e.imagen("(max-width: 1260px) 100vw, 1200px")} alt="" fetchPriority="high" decoding="async" />
+      <img {...e.imagen("(max-width: 734px) 260vw, (max-width: 1260px) 100vw, 1200px")} alt="" fetchPriority="high" decoding="async" />
       <div className={x.estelarTexto} style={{ "--c": "var(--senal-cian)" } as CSSProperties}>
         <p className={x.notaEtiqueta}>
           {antetitulo} · {e.etiqueta}
@@ -89,7 +89,7 @@ function Rejilla({ entradas }: { entradas: Entrada[] }) {
       {entradas.map((e, n) => (
         <li key={e.clave} className={x.nota} data-aparecer data-luz="" data-inclina="4" style={{ "--c": SENALES[n % 5].color } as CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...e.imagen("(max-width: 900px) 100vw, 620px")} alt="" loading="lazy" decoding="async" />
+          <img {...e.imagen("(max-width: 734px) 140vw, (max-width: 900px) 100vw, 620px")} alt="" loading="lazy" decoding="async" />
           <div className={x.notaTexto}>
             <p className={x.notaEtiqueta}>{e.etiqueta}</p>
             <h3>

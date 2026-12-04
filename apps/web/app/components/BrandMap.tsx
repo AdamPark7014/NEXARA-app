@@ -175,6 +175,7 @@ export default function BrandMap({ compact = false, overlay = true, className }:
 
         const pin = document.createElement("div");
         pin.className = styles.pin;
+        pin.setAttribute("role", "img");
         pin.setAttribute("aria-label", `NEXARA · ${NEXARA_DOMICILIO.colonia}`);
         const ring = document.createElement("span");
         ring.className = styles.pinRing;
@@ -259,7 +260,7 @@ export default function BrandMap({ compact = false, overlay = true, className }:
 
   return (
     <div className={`${styles.mapContainer} ${compact ? styles.compact : ""} ${className || ""}`} data-map-state={state}>
-      <div ref={hostRef} className={styles.brandMap} role="img" aria-label={`Mapa de la base operativa de NEXARA en ${NEXARA_DOMICILIO.colonia}, ${NEXARA_DOMICILIO.municipio}`} />
+      <div ref={hostRef} className={styles.brandMap} role="region" aria-label={`Mapa de la base operativa de NEXARA en ${NEXARA_DOMICILIO.colonia}, ${NEXARA_DOMICILIO.municipio}`} />
 
       {state === "failed" ? (
         <div className={styles.mapFallback}>
