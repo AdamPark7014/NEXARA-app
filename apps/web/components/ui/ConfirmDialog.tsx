@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Button from "./Button";
 import styles from "./overlay.module.scss";
 import { useScrollLock } from "./useScrollLock";
@@ -9,6 +9,8 @@ export interface ConfirmState {
   message: string;
   title?: string;
   confirmLabel?: string;
+  /** Lo que se ve bajo el mensaje (por ejemplo, qué datos vuelven a como estaban). */
+  detalle?: ReactNode;
   /** When true, confirm uses danger (red) styling. Default true. */
   danger?: boolean;
   fn: () => void | Promise<void>;
@@ -126,6 +128,7 @@ export default function ConfirmDialog({ state, onClose, danger = true }: Props) 
         <p id={msgId} className={styles.confirmMessage}>
           {state.message}
         </p>
+        {state.detalle ?? null}
 
         <div className={styles.confirmActions}>
           <Button ref={cancelBtnRef} variant="ghost" onClick={onClose} disabled={busy}>

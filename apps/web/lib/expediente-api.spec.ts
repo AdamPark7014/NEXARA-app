@@ -7,9 +7,11 @@ import {
   agruparPorDia,
   categoriaDeEntrada,
   diaDeMexico,
+  errorDeDeshacer,
   errorDeRespuesta,
   esClaveDeNota,
   filtrarEntradas,
+  puedeOfrecerDeshacer,
   horaDeMexico,
   intentoDeNota,
   normalizarEntrada,
@@ -489,5 +491,44 @@ describe("intento de nota", () => {
     const nuevo = intentoDeNota(roto, "Activity:5", "Hola");
     expect(nuevo).not.toBe(roto);
     expect(esClaveDeNota(nuevo.clave)).toBe(true);
+  });
+});
+
+describe("deshacer un cambio", () => {
+  const base = {
+    id: 9,
+    at: "2026-12-03T18:00:00.000Z",
+    clase: "cambio",
+    origen: "web",
+    autor: { id: 2, nombre: "Ana" },
+    titulo: "cambió la prioridad",
+    campos: [{ campo: "prioridad", etiqueta: "Prioridad", antes: "Media", despues: "Alta" }],
+    nota: null,
+    motor: null,
+  };
+
+  it("lee deshaceId y deshechaPorId solo si son ids válidos", () => {
+    expect(normalizarEntrada({ ...base, deshaceId: 4, deshechaPorId: "x" })).toMatchObject({ deshaceId: 4 });
+    expect(normalizarEntrada({ ...base, deshechaPorId: "x" })).not.toHaveProperty("deshechaPorId");
+  });
+
+  it("solo ofrece el botón en cambios de personas de actividad, proyecto o vehículo, no deshechos", () => {
+    const e = normalizarEntrada(base)!;
+    expect(puedeOfrecerDeshacer("Activity", e)).toBe(true);
+    expect(puedeOfrecerDeshacer("Cotizacion", e)).toBe(false);
+    expect(puedeOfrecerDeshacer("Activity", { ...e, autor: null })).toBe(false);
+    expect(puedeOfrecerDeshacer("Activity", { ...e, origen: "regla" })).toBe(false);
+    expect(puedeOfrecerDeshacer("Activity", { ...e, campos: [] })).toBe(false);
+    expect(puedeOfrecerDeshacer("Activity", { ...e, deshechaPorId: 10 })).toBe(false);
+  });
+
+  it("traduce las respuestas: apagado esconde, en prueba es informativo, ya cambió es aviso", () => {
+    expect(errorDeDeshacer(404, JSON.stringify({ message: "Deshacer desde el historial todavía no está disponible." })).apagado).toBe(true);
+    expect(errorDeDeshacer(404, JSON.stringify({ message: "No encontramos esa entrada del historial." })).apagado).toBe(false);
+    const prueba = errorDeDeshacer(409, JSON.stringify({ message: "En prueba.", code: "DESHACER_EN_OBSERVAR" }));
+    expect([prueba.tono, prueba.message, prueba.codigo]).toEqual(["info", "En prueba.", "DESHACER_EN_OBSERVAR"]);
+    expect(errorDeDeshacer(410, JSON.stringify({ message: "Venció.", code: "PLAZO_VENCIDO" })).tono).toBe("aviso");
+    expect(errorDeDeshacer(422, JSON.stringify({ message: "No se puede." })).tono).toBe("error");
+    expect(errorDeDeshacer(500, "<html>").message).not.toMatch(/html/);
   });
 });

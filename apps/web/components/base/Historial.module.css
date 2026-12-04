@@ -256,3 +256,39 @@
     min-height: var(--ui-touch-min);
   }
 }
+
+/* ─── Deshacer un cambio ───────────────────────────────────────────────── */
+
+.acciones {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-2);
+}
+
+.avisoEntrada {
+  grid-column: 2 / -1;
+  margin-top: var(--ui-space-2);
+  min-width: 0;
+}
+
+/* En el diálogo: qué dato vuelve a cómo estaba (lo de hoy tachado → lo de antes). */
+.vuelve {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0 0 var(--ui-space-4);
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: var(--ui-radius);
+  text-align: left;
+}
+
+.vuelve .cambio {
+  margin-top: 0;
+}
+
+.vuelve .cambio + .cambio {
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-border-subtle);
+}

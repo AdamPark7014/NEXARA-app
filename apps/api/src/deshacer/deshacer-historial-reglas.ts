@@ -116,9 +116,18 @@ export function camposQueYaCambiaron(actual: Record<string, unknown>, campos: re
   return campos.filter((c) => valorSeguido(actual[c.campo]) !== c.despues).map((c) => c.campo);
 }
 
-/** Los campos que, tras la edición, NO quedaron en el valor «antes». Vacío = quedó todo como estaba. */
+/**
+ * Los campos que, tras la edición, NO quedaron en el valor «antes». Vacío = quedó todo como estaba. El servicio de
+ * edición puede guardar el mismo valor con otras mayúsculas (la prioridad «Media» se guarda «MEDIA»): eso cuenta como
+ * devuelto. Visto en local el 04-12-2026: sin esto, deshacer una prioridad respondía 409 aunque sí la devolvía.
+ */
 export function camposSinDevolver(actual: Record<string, unknown>, campos: readonly CampoADevolver[]): string[] {
-  return campos.filter((c) => valorSeguido(actual[c.campo]) !== c.antes).map((c) => c.campo);
+  return campos.filter((c) => !mismoValorDevuelto(valorSeguido(actual[c.campo]), c.antes)).map((c) => c.campo);
+}
+
+function mismoValorDevuelto(hoy: ValorSeguido, antes: ValorSeguido): boolean {
+  if (hoy === antes) return true;
+  return typeof hoy === 'string' && typeof antes === 'string' && hoy.trim().toLocaleLowerCase('es-MX') === antes.trim().toLocaleLowerCase('es-MX');
 }
 
 /**

@@ -253,11 +253,99 @@ describe("Historial · la lista", () => {
     expect(screen.getByText("Salió de «Programar actividades del proyecto», día 3 de 5.")).toBeInTheDocument();
   });
 
-  it("no pinta botón de deshacer", async () => {
+  it("en un tipo que no se puede deshacer (cotización) no pinta «Deshacer»", async () => {
+    instalarApi({ get: () => json(historial(ENTRADAS, true, "Cotizacion")) });
+    await pintar({ tipo: "Cotizacion" });
+    expect(screen.queryByRole("button", { name: /deshacer/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("Historial · deshacer un cambio", () => {
+  const botones = () => screen.queryAllByRole("button", { name: /^Deshacer el cambio de/ });
+
+  it("solo los cambios de datos hechos por una persona llevan «Deshacer» (no notas, altas ni lo que hizo Nexara)", async () => {
     instalarApi({});
     await pintar();
-    expect(screen.queryByRole("button", { name: /deshacer/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/deshacer/i)).not.toBeInTheDocument();
+    expect(botones().map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Deshacer el cambio de Luis García de las 4:12 p.m.",
+      "Deshacer el cambio de Marco Antonio Rosales de las 10:07 a.m.",
+      "Deshacer el cambio de Luis García de las 8:02 a.m.",
+    ]);
+  });
+
+  it("pregunta antes, enseña qué vuelve a como estaba y, al confirmar, pide la ruta y vuelve a leer la lista", async () => {
+    const llamadas = instalarApi({ post: () => json({ ok: true, entradaId: 106, yaDeshecha: false, deshechaPorId: 107, campos: ["fechaMaxima"], como: "superior" }) });
+    const usuario = userEvent.setup();
+    await pintar();
+    await usuario.click(botones()[0]!);
+    const dialogo = await screen.findByRole("alertdialog", { name: "¿Deshacer este cambio de Luis García?" });
+    expect(within(dialogo).getByText(/antes de las 4:12 p\.m\./)).toBeInTheDocument();
+    expect(within(dialogo).getByText("Entrega")).toBeInTheDocument();
+    // Lo de hoy sale tachado y lo de antes es lo que queda.
+    expect(within(dialogo).getByText("lun 30 nov, 6:00 p.m.").className).toMatch(/antes/);
+    expect(within(dialogo).getByText("sáb 28 nov, 6:00 p.m.").className).toMatch(/despues/);
+    expect(llamadas.filter((l) => l.metodo === "POST")).toHaveLength(0);
+    await usuario.click(within(dialogo).getByRole("button", { name: "Deshacer cambio" }));
+    await waitFor(() => expect(llamadas.filter((l) => l.metodo === "POST")).toHaveLength(1));
+    expect(llamadas.find((l) => l.metodo === "POST")!.url).toMatch(/expediente\/Activity\/5\/entradas\/106\/deshacer$/);
+    await waitFor(() => expect(llamadas.filter((l) => l.metodo === "GET")).toHaveLength(2));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("«Cancelar» no manda nada", async () => {
+    const llamadas = instalarApi({});
+    const usuario = userEvent.setup();
+    await pintar();
+    await usuario.click(botones()[1]!);
+    await usuario.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancelar" }));
+    expect(llamadas.filter((l) => l.metodo === "POST")).toHaveLength(0);
+  });
+
+  it("en prueba (observar) enseña el mensaje de la API junto a la entrada, sin cambiar nada", async () => {
+    instalarApi({ post: () => json({ message: "Deshacer desde el historial está en prueba: todavía no cambia nada.", code: "DESHACER_EN_OBSERVAR" }, 409) });
+    const usuario = userEvent.setup();
+    await pintar();
+    await usuario.click(botones()[0]!);
+    await usuario.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Deshacer cambio" }));
+    expect(await screen.findByText("Deshacer desde el historial está en prueba: todavía no cambia nada.")).toBeInTheDocument();
+  });
+
+  it("si alguien lo cambió después, lo dice con las palabras de la API", async () => {
+    instalarApi({ post: () => json({ message: "Luis García lo cambió después; para no pisar su cambio, ya no se puede deshacer desde aquí.", code: "YA_CAMBIO_DESPUES" }, 409) });
+    const usuario = userEvent.setup();
+    await pintar();
+    await usuario.click(botones()[2]!);
+    await usuario.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Deshacer cambio" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("ya no se puede deshacer desde aquí");
+  });
+
+  it("con el interruptor apagado (404) esconde todos los botones", async () => {
+    instalarApi({ post: () => json({ message: "Deshacer desde el historial todavía no está disponible." }, 404) });
+    const usuario = userEvent.setup();
+    await pintar();
+    await usuario.click(botones()[0]!);
+    await usuario.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Deshacer cambio" }));
+    await waitFor(() => expect(botones()).toHaveLength(0));
+  });
+
+  it("una entrada ya deshecha dice quién la deshizo y ya no ofrece el botón", async () => {
+    const deshizo = {
+      id: 107,
+      at: "2026-11-28T22:40:00.000Z",
+      clase: "cambio",
+      origen: "web",
+      autor: { id: 3, nombre: "Adam Pozo" },
+      titulo: "deshizo un cambio",
+      campos: [{ campo: "fechaMaxima", etiqueta: "Entrega", antes: "lun 30 nov, 6:00 p.m.", despues: "sáb 28 nov, 6:00 p.m." }],
+      nota: null,
+      motor: null,
+      deshaceId: 106,
+    };
+    const lista = [deshizo, { ...ENTRADAS[0]!, deshechaPorId: 107 }, ...ENTRADAS.slice(1)];
+    instalarApi({ get: () => json(historial(lista)) });
+    await pintar();
+    expect(screen.getByText("Deshecho por Adam Pozo a las 4:40 p.m.")).toBeInTheDocument();
+    expect(botones().map((b) => b.getAttribute("aria-label"))).not.toContain("Deshacer el cambio de Luis García de las 4:12 p.m.");
   });
 });
 

@@ -41,6 +41,10 @@ data class EntradaHistorial(
     val campos: List<CampoHistorial>,
     val nota: String?,
     val motor: String?,
+    /** En la entrada que deshace otra: el id de la que deshizo. */
+    val deshaceId: Long? = null,
+    /** En la entrada deshecha: el id de la que la deshizo. `null` = sigue en pie. */
+    val deshechaPorId: Long? = null,
 )
 
 data class Historial(
@@ -85,6 +89,8 @@ object HistorialContrato {
             campos = dto.campos.orEmpty().mapNotNull(::campo),
             nota = texto(dto.nota),
             motor = texto(dto.motor),
+            deshaceId = dto.deshaceId?.takeIf { it > 0 },
+            deshechaPorId = dto.deshechaPorId?.takeIf { it > 0 },
         )
     }
 

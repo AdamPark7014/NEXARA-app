@@ -8,7 +8,9 @@
  *                                            nota de la misma persona: contesta la ya guardada (ver «Clave de envío»)
  *
  * `:tipo` es la clave del registro: `Activity`, `Cotizacion`, `OperationalProject`, `VehicleAsset`…
- * En esta versión no hay «deshacer»: la web no lo pinta ni lo pide.
+ * - `POST expediente/:tipo/:id/entradas/:entradaId/deshacer`  devuelve los datos de un cambio a como estaban
+ *                                            (tras `piloto.historial_deshacer`; apagado responde 404 y la web
+ *                                            esconde el botón). Ver `deshacerEntrada`.
  *
  * Los textos de las entradas (fechas, nombres, dinero) ya llegan listos para mostrar: aquí no se
  * vuelven a formatear. Lo único que se calcula en el cliente es el día y la hora de las entradas,
@@ -58,6 +60,10 @@ export type EntradaHistorial = {
   nota: string | null;
   /** La regla o función automática que lo hizo («R7»). */
   motor: string | null;
+  /** En la entrada que deshace otra: el id de la que deshizo. */
+  deshaceId?: number;
+  /** En la entrada deshecha: el id de la entrada que la deshizo. */
+  deshechaPorId?: number;
 };
 
 export type Historial = {
@@ -202,7 +208,14 @@ export function normalizarEntrada(crudo: unknown): EntradaHistorial | null {
     campos,
     nota: nota && nota.trim() ? nota : null,
     motor: motor && motor.trim() ? motor.trim() : null,
+    ...(idDeEntrada(crudo.deshaceId) ? { deshaceId: Number(crudo.deshaceId) } : {}),
+    ...(idDeEntrada(crudo.deshechaPorId) ? { deshechaPorId: Number(crudo.deshechaPorId) } : {}),
   };
+}
+
+function idDeEntrada(v: unknown): boolean {
+  const n = Number(v);
+  return v !== null && v !== undefined && v !== "" && Number.isInteger(n) && n > 0;
 }
 
 /** El historial de la API → uno seguro para pintar. `null` si no tiene la forma del contrato. */
@@ -373,6 +386,98 @@ export async function agregarNota(
     return normalizarEntrada(texto ? JSON.parse(texto) : null);
   } catch {
     return null;
+  }
+}
+
+/* ─────────────────────────────── Deshacer un cambio ─────────────────────────────── */
+
+/** Los registros en los que la API sabe devolver un cambio (`deshacer-historial-tipos.ts`). */
+export const TIPOS_DESHACIBLES: readonly string[] = ["Activity", "OperationalProject", "VehicleAsset"];
+
+/** Lo que contesta la API cuando el interruptor `piloto.historial_deshacer` está apagado (404). */
+const MENSAJE_DESHACER_APAGADO = "todavía no está disponible";
+
+/**
+ * ¿Se ofrece «Deshacer» en esta entrada? Solo en cambios de datos hechos por una persona, en un tipo que la API
+ * sabe devolver, y que nadie haya deshecho ya. Quién puede y si el valor sigue igual lo decide la API.
+ */
+export function puedeOfrecerDeshacer(tipo: string, e: EntradaHistorial): boolean {
+  return (
+    TIPOS_DESHACIBLES.includes(tipo) &&
+    e.clase === "cambio" &&
+    e.autor !== null &&
+    (e.origen === "web" || e.origen === "app") &&
+    e.campos.length > 0 &&
+    e.deshechaPorId === undefined
+  );
+}
+
+/** «Deshacer» no se pudo: el texto de la API tal cual y cómo pintarlo. `apagado`: esconder el botón. */
+export class ErrorDeshacer extends Error {
+  readonly estado: number | null;
+  readonly codigo: string | null;
+  readonly apagado: boolean;
+  /** `info`: está en prueba; `aviso`: cambió después o venció el plazo; `error`: lo demás. */
+  readonly tono: "info" | "aviso" | "error";
+
+  constructor(mensaje: string, estado: number | null, codigo: string | null, apagado = false) {
+    super(mensaje);
+    this.name = "ErrorDeshacer";
+    this.estado = estado;
+    this.codigo = codigo;
+    this.apagado = apagado;
+    this.tono = codigo === "DESHACER_EN_OBSERVAR" ? "info" : estado === 409 || estado === 410 ? "aviso" : "error";
+  }
+}
+
+export type ResultadoDeshacer = { yaDeshecha: boolean; deshechaPorId: number | null };
+
+/** Código HTTP + cuerpo de la API → el error de «Deshacer» con su frase. */
+export function errorDeDeshacer(estado: number, texto: string): ErrorDeshacer {
+  let codigo: string | null = null;
+  try {
+    const cuerpo = JSON.parse(texto) as { code?: unknown };
+    if (typeof cuerpo?.code === "string" && /^[A-Z_]{3,40}$/.test(cuerpo.code)) codigo = cuerpo.code;
+  } catch {
+    /* sin cuerpo JSON */
+  }
+  const mensaje = mensajeDelCuerpo(texto);
+  if (estado === 401) return new ErrorDeshacer("Tu sesión venció. Vuelve a entrar.", estado, codigo);
+  if (estado === 404 && mensaje?.includes(MENSAJE_DESHACER_APAGADO)) return new ErrorDeshacer(mensaje, estado, codigo, true);
+  if (estado === 429) return new ErrorDeshacer("Hiciste muchos cambios seguidos. Espera un minuto y vuelve a intentarlo.", estado, codigo);
+  if (estado >= 500) return new ErrorDeshacer(MENSAJE_SERVIDOR, estado, codigo);
+  return new ErrorDeshacer(mensaje ?? "No se pudo deshacer este cambio.", estado, codigo);
+}
+
+/**
+ * Devuelve los datos de una entrada del Historial a como estaban (`POST …/entradas/:id/deshacer`). La API revisa
+ * todo y, si ya estaba deshecha, contesta lo mismo sin volver a escribir: un segundo toque no deshace dos veces.
+ */
+export async function deshacerEntrada(
+  token: string | null | undefined,
+  tipo: TipoExpediente,
+  registroId: number,
+  entradaId: number,
+): Promise<ResultadoDeshacer> {
+  if (!Number.isInteger(entradaId) || entradaId <= 0) throw new ErrorDeshacer("No encontramos esa entrada del historial.", null, null);
+  const ruta = `${rutaDe(tipo, registroId)}/entradas/${entradaId}/deshacer`;
+  let res: Response;
+  try {
+    res = await apiRequest(ruta, conSesion(token, { method: "POST", body: JSON.stringify({}) }));
+  } catch (e) {
+    if (esAborto(e)) throw e;
+    throw new ErrorDeshacer(MENSAJE_SIN_CONEXION, null, null);
+  }
+  const texto = await cuerpoDe(res);
+  if (!res.ok) throw errorDeDeshacer(res.status, texto);
+  try {
+    const cuerpo = JSON.parse(texto) as { yaDeshecha?: unknown; deshechaPorId?: unknown };
+    return {
+      yaDeshecha: cuerpo?.yaDeshecha === true,
+      deshechaPorId: idDeEntrada(cuerpo?.deshechaPorId) ? Number(cuerpo.deshechaPorId) : null,
+    };
+  } catch {
+    return { yaDeshecha: false, deshechaPorId: null };
   }
 }
 

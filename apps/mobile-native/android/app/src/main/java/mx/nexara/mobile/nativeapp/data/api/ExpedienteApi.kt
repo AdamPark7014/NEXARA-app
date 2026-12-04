@@ -18,6 +18,7 @@ import retrofit2.http.Query
  * |------------------|-------------------------------------------|
  * | Leer             | `GET  expediente/:tipo/:id?limite=100`    |
  * | Agregar una nota | `POST expediente/:tipo/:id/notas`         |
+ * | Deshacer cambio  | `POST expediente/:tipo/:id/entradas/:entradaId/deshacer` |
  *
  * `:tipo` es la clave canónica del registro: `Activity`, `Cotizacion`, `OperationalProject`…
  *
@@ -59,7 +60,29 @@ interface ExpedienteApi {
         @Header("Idempotency-Key") clave: String,
         @Body body: NotaExpedienteRequest,
     ): Response<ExpedienteEntradaDto>
+
+    /**
+     * Devuelve los datos de una entrada a como estaban (`piloto.historial_deshacer`). Nunca pasa por la
+     * cola sin conexión: deshacer sin señal se dice, no se guarda para después (el valor pudo cambiar).
+     * Apagado responde 404 «…todavía no está disponible.»; en prueba, 409 `DESHACER_EN_OBSERVAR`; los
+     * demás 409/410/422 traen el motivo en `message`. Un segundo toque contesta `yaDeshecha: true`.
+     */
+    @POST("expediente/{tipo}/{id}/entradas/{entradaId}/deshacer")
+    suspend fun deshacer(
+        @Path("tipo") tipo: String,
+        @Path("id") registroId: Long,
+        @Path("entradaId") entradaId: Long,
+        @Body body: Map<String, String> = emptyMap(),
+    ): DeshacerEntradaDto
 }
+
+data class DeshacerEntradaDto(
+    val ok: Boolean? = null,
+    val entradaId: Long? = null,
+    val yaDeshecha: Boolean? = null,
+    val deshechaPorId: Long? = null,
+    val campos: List<String>? = null,
+)
 
 /** Cuerpo de una nota: de 1 a 500 caracteres ya recortados. */
 data class NotaExpedienteRequest(val nota: String)
@@ -90,6 +113,10 @@ data class ExpedienteEntradaDto(
     val nota: String? = null,
     /** Regla o función automática que lo hizo («R7»), si aplica. */
     val motor: String? = null,
+    /** En la entrada que deshace otra: el id de la que deshizo. */
+    val deshaceId: Long? = null,
+    /** En la entrada deshecha: el id de la entrada que la deshizo. */
+    val deshechaPorId: Long? = null,
 )
 
 data class ExpedienteAutorDto(

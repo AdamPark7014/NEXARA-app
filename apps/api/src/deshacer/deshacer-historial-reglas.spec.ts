@@ -140,6 +140,12 @@ describe('(b) el valor de hoy contra el «después»', () => {
     expect(camposSinDevolver({ fechaMaxima: new Date('2026-11-30T17:00:00.000Z'), titulo: 'A' }, campos)).toEqual([]);
   });
 
+  it('el mismo valor guardado con otras mayúsculas cuenta como devuelto (la prioridad «Media» se guarda «MEDIA»)', () => {
+    const prioridad = [{ campo: 'prioridad', antes: 'Media', despues: 'Alta' }];
+    expect(camposSinDevolver({ prioridad: 'MEDIA' }, prioridad)).toEqual([]);
+    expect(camposSinDevolver({ prioridad: 'BAJA' }, prioridad)).toEqual(['prioridad']);
+  });
+
   it('el mensaje de «ya cambió» lleva el nombre', () => {
     expect(mensajeYaCambio('Luis García')).toBe('Ya cambió después: no se puede deshacer este cambio sin pisar el de Luis García.');
   });

@@ -4,18 +4,24 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, 
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import HistoryIcon from "@mui/icons-material/History";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import UndoIcon from "@mui/icons-material/Undo";
+import { toast } from "@/components/Toast";
+import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import { useUser } from "@/components/UserContext";
 import {
   LIMITE_HISTORIAL,
   NOTA_MAX,
+  ErrorDeshacer,
   ErrorExpediente,
   agregarNota,
   agruparPorDia,
   categoriaDeEntrada,
+  deshacerEntrada,
   filtrarEntradas,
   horaDeMexico,
   intentoDeNota,
   obtenerHistorial,
+  puedeOfrecerDeshacer,
   type EntradaHistorial,
   type FiltroHistorial,
   type Historial as HistorialDatos,
@@ -36,7 +42,9 @@ import h from "./Historial.module.css";
  * Una sola pieza para actividades, cotizaciones, proyectos, vehículos y lo que siga: pide la
  * lista a `GET expediente/:tipo/:id`, la agrupa por día de México («Hoy», «Ayer», fecha larga),
  * deja filtrar (Todo · Cambios · Comentarios · Sistema) y, si la API lo permite, agregar una nota
- * que aparece arriba sin recargar. No hay «deshacer» en esta versión.
+ * que aparece arriba sin recargar. En actividades, proyectos y vehículos, cada cambio de una persona lleva
+ * «Deshacer»: un diálogo enseña qué datos vuelven a como estaban y la API decide si se puede (el mensaje de la
+ * API sale tal cual junto a la entrada). Si el interruptor está apagado (404), el botón se esconde.
  *
  * Uso:
  *
@@ -131,7 +139,20 @@ function Valor({ texto, tipo }: { texto: string | null; tipo: "antes" | "despues
   );
 }
 
-function Entrada({ e }: { e: EntradaHistorial }) {
+type AvisoDeEntrada = { tono: "info" | "aviso" | "error"; texto: string };
+
+type DeshacerDeEntrada = {
+  /** Mostrar el botón en esta entrada. */
+  ofrecer: boolean;
+  /** Esta entrada se está deshaciendo ahora (botón ocupado). */
+  ocupado: boolean;
+  /** La entrada que deshizo a esta, si está en la lista. */
+  deshechaPor: EntradaHistorial | null;
+  aviso: AvisoDeEntrada | null;
+  pedir: (e: EntradaHistorial) => void;
+};
+
+function Entrada({ e, deshacer }: { e: EntradaHistorial; deshacer?: DeshacerDeEntrada }) {
   const nombre = e.autor?.nombre ?? "Nexara";
   const comentario = e.clase === "comentario" && e.nota ? e.nota : null;
   const etiqueta = etiquetaDeOrigen(e);
@@ -160,6 +181,34 @@ function Entrada({ e }: { e: EntradaHistorial }) {
       {comentario ? <p className={h.comentario}>{comentario}</p> : null}
       {explicacion ? <p className={h.que}>{explicacion}</p> : null}
       {origen ? <p className={h.origen}>{origen}</p> : null}
+      {e.deshechaPorId !== undefined ? (
+        <p className={h.origen}>
+          {deshacer?.deshechaPor
+            ? `Deshecho por ${deshacer.deshechaPor.autor?.nombre ?? "Nexara"} a las ${horaDeMexico(deshacer.deshechaPor.at)}`
+            : "Este cambio ya se deshizo."}
+        </p>
+      ) : null}
+      {deshacer?.ofrecer ? (
+        <div className={h.acciones}>
+          <Button
+            size="sm"
+            variant="secondary"
+            iconStart={<UndoIcon fontSize="inherit" />}
+            loading={deshacer.ocupado}
+            onClick={() => deshacer.pedir(e)}
+            aria-label={`Deshacer el cambio de ${nombre} de las ${horaDeMexico(e.at)}`}
+          >
+            Deshacer
+          </Button>
+        </div>
+      ) : null}
+      {deshacer?.aviso ? (
+        <div className={h.avisoEntrada}>
+          <Alert tone={deshacer.aviso.tono === "info" ? "info" : deshacer.aviso.tono === "aviso" ? "warning" : "danger"} role={deshacer.aviso.tono === "info" ? "status" : "alert"}>
+            {deshacer.aviso.texto}
+          </Alert>
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -207,6 +256,13 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
   const intentoRef = useRef<IntentoDeNota | null>(null);
   claveRef.current = clave;
 
+  // «Deshacer»: el diálogo abierto, la entrada en curso y el último mensaje de la API por entrada.
+  const [confirmar, setConfirmar] = useState<ConfirmState | null>(null);
+  const [deshaciendoId, setDeshaciendoId] = useState<number | null>(null);
+  const [avisos, setAvisos] = useState<{ clave: string; porEntrada: Record<number, AvisoDeEntrada> }>({ clave, porEntrada: {} });
+  const [deshacerApagado, setDeshacerApagado] = useState(false);
+  const deshaciendoRef = useRef(false);
+
   useEffect(() => {
     if (!token) return;
     const control = new AbortController();
@@ -237,6 +293,77 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
   }, [clave]);
 
   const reintentar = useCallback(() => setIntento((n) => n + 1), []);
+
+  const avisar = useCallback((claveDe: string, id: number, aviso: AvisoDeEntrada | null) => {
+    setAvisos((previo) => {
+      const base = previo.clave === claveDe ? previo.porEntrada : {};
+      const porEntrada = { ...base };
+      if (aviso) porEntrada[id] = aviso;
+      else delete porEntrada[id];
+      return { clave: claveDe, porEntrada };
+    });
+  }, []);
+
+  const ejecutarDeshacer = useCallback(
+    async (e: EntradaHistorial) => {
+      if (deshaciendoRef.current) return;
+      const claveAlEnviar = clave;
+      deshaciendoRef.current = true;
+      setDeshaciendoId(e.id);
+      avisar(claveAlEnviar, e.id, null);
+      try {
+        await deshacerEntrada(token, tipo, registroId, e.id);
+        if (claveRef.current !== claveAlEnviar) return;
+        toast.success({ message: "Cambio deshecho. Quedó en el historial quién lo deshizo." });
+        setFiltro("todo");
+        reintentar();
+      } catch (err) {
+        if (claveRef.current !== claveAlEnviar) return;
+        const fallo = err instanceof ErrorDeshacer ? err : new ErrorDeshacer("No se pudo deshacer este cambio. Vuelve a intentarlo.", null, null);
+        if (fallo.apagado) {
+          setDeshacerApagado(true);
+          toast.info({ message: fallo.message });
+          return;
+        }
+        avisar(claveAlEnviar, e.id, { tono: fallo.tono, texto: fallo.message });
+        // Ya cambió después o ya estaba deshecha por otra persona: la lista vieja engaña, se vuelve a pedir.
+        if (fallo.codigo === "YA_CAMBIO_DESPUES") reintentar();
+      } finally {
+        deshaciendoRef.current = false;
+        setDeshaciendoId(null);
+      }
+    },
+    [avisar, clave, registroId, reintentar, tipo, token],
+  );
+
+  const pedirDeshacer = useCallback(
+    (e: EntradaHistorial) => {
+      if (deshaciendoRef.current) return;
+      const quien = e.autor?.nombre ?? "Nexara";
+      setConfirmar({
+        title: `¿Deshacer este cambio de ${quien}?`,
+        message: `Estos datos vuelven a como estaban antes de las ${horaDeMexico(e.at)}. Queda en el historial que tú lo deshiciste.`,
+        confirmLabel: "Deshacer cambio",
+        danger: false,
+        detalle: (
+          <div className={h.vuelve}>
+            {e.campos.map((c, i) => (
+              <div key={`${c.campo}-${i}`} className={h.cambio}>
+                <span className={h.campoN}>{c.etiqueta}</span>
+                <Valor texto={c.despues} tipo="antes" />
+                <span className={h.flecha} aria-hidden="true">
+                  →
+                </span>
+                <Valor texto={c.antes} tipo="despues" />
+              </div>
+            ))}
+          </div>
+        ),
+        fn: () => ejecutarDeshacer(e),
+      });
+    },
+    [ejecutarDeshacer],
+  );
 
   const historial = datos && datos.clave === clave ? datos.historial : null;
   const fallo = error && error.clave === clave ? error.error : null;
@@ -409,7 +536,17 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
               </h3>
               <ul className={h.lista} aria-labelledby={`${uid}-${g.clave}`}>
                 {g.entradas.map((e) => (
-                  <Entrada key={e.id} e={e} />
+                  <Entrada
+                    key={e.id}
+                    e={e}
+                    deshacer={{
+                      ofrecer: !deshacerApagado && puedeOfrecerDeshacer(tipo, e),
+                      ocupado: deshaciendoId === e.id,
+                      deshechaPor: e.deshechaPorId !== undefined ? (entradas.find((x) => x.id === e.deshechaPorId) ?? null) : null,
+                      aviso: avisos.clave === clave ? (avisos.porEntrada[e.id] ?? null) : null,
+                      pedir: pedirDeshacer,
+                    }}
+                  />
                 ))}
               </ul>
             </div>
@@ -462,6 +599,7 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
         <CardHead title="Historial" actions={contador ? <span className={h.contador}>{contador}</span> : undefined} />
         {cuerpo}
       </Card>
+      <ConfirmDialog state={confirmar} onClose={() => setConfirmar(null)} danger={false} />
     </div>
   );
 }

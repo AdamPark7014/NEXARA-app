@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.DeshacerEntradaDto
 import mx.nexara.mobile.nativeapp.data.api.ExpedienteApi
 import mx.nexara.mobile.nativeapp.data.api.ExpedienteEntradaDto
 import mx.nexara.mobile.nativeapp.data.api.ExpedienteHistorialDto
@@ -65,6 +66,10 @@ class ExpedienteRepository(context: Context) {
         withContext(Dispatchers.IO) {
             interpretar(apiNotas.agregarNota(tipo, registroId, clave, NotaExpedienteRequest(nota)))
         }
+
+    /** Deshace una entrada del Historial. Sin cola: un error sube como [HttpException] o [java.io.IOException]. */
+    suspend fun deshacer(tipo: String, registroId: Long, entradaId: Long): DeshacerEntradaDto =
+        withContext(Dispatchers.IO) { api.deshacer(tipo, registroId, entradaId) }
 
     companion object {
         /** Cuántas entradas se piden: las 100 más recientes. */
