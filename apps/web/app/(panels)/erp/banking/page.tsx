@@ -44,6 +44,7 @@ import { toast } from "@/components/Toast";
 import { exportToExcel } from "@/lib/export-excel";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import Modal from "@/components/ui/Modal";
+import SubirEstadoCuenta from "@/components/finance/SubirEstadoCuenta";
 import FinanceModuleRail from "@/components/erp/FinanceModuleRail";
 import s from "./banking.module.css";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
@@ -617,9 +618,20 @@ export default function BankingPage() {
                   title={loadingTx ? "Cargando movimientos…" : `Movimientos · ${selected.name}`}
                   actions={
                     cfg.canCreate ? (
-                      <Button size="sm" iconStart={<AddRoundedIcon />} onClick={() => setShowTxForm(true)}>
-                        Registrar movimiento
-                      </Button>
+                      <>
+                        <SubirEstadoCuenta
+                          token={token}
+                          cuentaId={selected.id}
+                          cuentaNombre={selected.name}
+                          onImportado={() => {
+                            setTxReload((n) => n + 1);
+                            void load();
+                          }}
+                        />
+                        <Button size="sm" iconStart={<AddRoundedIcon />} onClick={() => setShowTxForm(true)}>
+                          Registrar movimiento
+                        </Button>
+                      </>
                     ) : undefined
                   }
                 />

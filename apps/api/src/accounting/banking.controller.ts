@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Post, Patch, Param, Body, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { AccountingService } from './accounting.service.js';
 import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -85,6 +87,29 @@ export class BankingController {
     @CurrentCompanyId() companyId: number | null,
   ) {
     return this.importService.importarArchivo(+id, companyId, body.texto, body.filename, body.layout ?? 'auto');
+  }
+
+  /**
+   * «Subir estado de cuenta» (FIN-04): CSV, OFX o Excel. Con `soloVer=1` regresa la vista previa sin
+   * guardar; sin él guarda lo nuevo y salta lo que ya estaba.
+   */
+  @Post('accounts/:id/estado-cuenta')
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.BANKING_MANAGE] })
+  @UseInterceptors(FileInterceptor('archivo', { storage: memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } }))
+  subirEstadoCuenta(
+    @Param('id') id: string,
+    @UploadedFile() archivo: { originalname?: string; buffer?: Buffer } | undefined,
+    @Query('soloVer') soloVer: string | undefined,
+    @Query('layout') layout: string | undefined,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    if (!archivo?.buffer?.length) throw new BadRequestException('Sube el estado de cuenta (CSV, OFX o Excel).');
+    const formato = (['bbva', 'banorte', 'santander'] as const).find((b) => b === layout) ?? 'auto';
+    const nombre = archivo.originalname ?? 'estado.csv';
+    return soloVer === '1'
+      ? this.importService.vistaPrevia(+id, companyId, archivo.buffer, nombre, formato)
+      : this.importService.importarSubido(+id, companyId, archivo.buffer, nombre, formato);
   }
 
   @Get('accounts/:id/match-proposals')

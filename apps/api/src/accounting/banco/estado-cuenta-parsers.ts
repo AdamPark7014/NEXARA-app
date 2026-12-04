@@ -210,3 +210,40 @@ export function parseOfxEstadoCuenta(texto: string): MovimientoImportado[] {
   }
   return out;
 }
+
+/**
+ * Huella de un movimiento para no meterlo dos veces (FIN-04): día, importe en centavos, cargo/abono y
+ * la referencia; sin referencia, la descripción normalizada. Así, subir dos veces el mismo estado de
+ * cuenta (o dos estados que se enciman) no duplica nada.
+ */
+export function huellaMovimiento(m: {
+  date: string | Date;
+  amount: number | string;
+  isDebit: boolean;
+  reference?: string | null;
+  description?: string | null;
+}): string {
+  const dia = (m.date instanceof Date ? m.date.toISOString() : String(m.date)).slice(0, 10);
+  const centavos = Math.round(Math.abs(Number(m.amount)) * 100);
+  const ref = String(m.reference ?? '').trim().toUpperCase();
+  const desc = String(m.description ?? '').trim().toUpperCase().replace(/\s+/g, ' ').slice(0, 80);
+  return `${dia}|${centavos}|${m.isDebit ? 'C' : 'A'}|${ref || desc}`;
+}
+
+/** Separa lo nuevo de lo que ya estaba (en la cuenta o repetido dentro del mismo archivo). */
+export function separarDuplicados<T extends Parameters<typeof huellaMovimiento>[0]>(
+  nuevos: T[],
+  existentes: Array<Parameters<typeof huellaMovimiento>[0]>,
+): { nuevos: T[]; duplicados: T[] } {
+  const vistas = new Set(existentes.map(huellaMovimiento));
+  const out = { nuevos: [] as T[], duplicados: [] as T[] };
+  for (const m of nuevos) {
+    const h = huellaMovimiento(m);
+    if (vistas.has(h)) out.duplicados.push(m);
+    else {
+      vistas.add(h);
+      out.nuevos.push(m);
+    }
+  }
+  return out;
+}

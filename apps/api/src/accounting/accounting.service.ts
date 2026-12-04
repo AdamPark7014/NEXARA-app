@@ -1,4 +1,5 @@
 import { contarEs } from '../common/contar-es.js';
+import { separarDuplicados } from './banco/estado-cuenta-parsers.js';
 import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '@prisma/client';
@@ -2778,8 +2779,23 @@ export class AccountingService {
     for (const t of transactions) {
       await this.assertDateNotInClosedPeriod(new Date(t.transactionDate), tenantId);
     }
-    return this.prisma.bankTransaction.createMany({
-      data: transactions.map((t) => ({
+    // FIN-04: lo que ya está en la cuenta (mismo día, importe, sentido y referencia) no se vuelve a meter.
+    const fechas = transactions.map((t) => new Date(t.transactionDate).getTime()).filter(Number.isFinite);
+    const existentes = fechas.length
+      ? await this.prisma.bankTransaction.findMany({
+          where: {
+            bankAccountId,
+            transactionDate: { gte: new Date(Math.min(...fechas) - 86_400_000), lte: new Date(Math.max(...fechas) + 86_400_000) },
+          },
+          select: { transactionDate: true, amount: true, isDebit: true, externalRef: true, description: true },
+        })
+      : [];
+    const { nuevos, duplicados } = separarDuplicados(
+      transactions.map((t) => ({ ...t, date: t.transactionDate, reference: t.externalRef })),
+      existentes.map((e) => ({ date: e.transactionDate, amount: Number(e.amount), isDebit: e.isDebit, reference: e.externalRef, description: e.description })),
+    );
+    const creados = await this.prisma.bankTransaction.createMany({
+      data: nuevos.map((t) => ({
         bankAccountId,
         transactionDate: new Date(t.transactionDate),
         description: t.description.trim(),
@@ -2796,6 +2812,7 @@ export class AccountingService {
         companyId: accountCompanyId,
       })),
     });
+    return { count: creados.count, duplicados: duplicados.length };
   }
 
   async listBankTransactions(
