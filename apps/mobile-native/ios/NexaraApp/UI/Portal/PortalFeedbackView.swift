@@ -224,7 +224,7 @@ private struct PortalStarRating: View {
     let rating: Int
     let onRate: (Int) -> Void
 
-    private static let ambar = NxColors.rgb(0xF59E0B)
+    private static let ambar = NxColors.warning
 
     var body: some View {
         HStack(spacing: 0) {
@@ -232,7 +232,7 @@ private struct PortalStarRating: View {
                 let on = score <= rating
                 Button { onRate(score) } label: {
                     Image(systemName: on ? "star.fill" : "star")
-                        .font(.system(size: 26, weight: .regular))
+                        .font(.system(size: 28, weight: .regular))
                         .foregroundStyle(on ? Self.ambar : NxColors.muted)
                         .frame(width: 48, height: 48)
                         .contentShape(Rectangle())

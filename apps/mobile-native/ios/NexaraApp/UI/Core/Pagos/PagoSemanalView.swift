@@ -1,14 +1,17 @@
 import SwiftUI
 
 /// «Pagos a empleados»: la semana por pagar y la lista de siempre — espejo de `PagosEmpleadosConSemana`.
+///
+/// Un solo segmentado de segmentos iguales que ocupa todo el ancho (SISTEMA-APPS): nada de 20/80.
 struct PagosEmpleadosConSemana: View {
     @State private var vista = 0
 
     var body: some View {
         VStack(spacing: 0) {
             NxSegmented(options: ["Semana", "Lista de pagos"], selection: $vista)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, NxSpacing.listGap)
+                .padding(.bottom, NxSpacing.xs)
             if vista == 0 {
                 PagoSemanalView()
             } else {
@@ -28,19 +31,13 @@ struct PagoSemanalView: View {
     @State private var error: String?
     @State private var abierta: PagoFila?
 
-    private var haySiguiente: Bool { HorariosReglas.sumar(lunes, 7) <= AttendanceClock.today() }
+    private var hoy: String { AttendanceClock.today() }
+    private var haySiguiente: Bool { HorariosReglas.sumar(lunes, 7) <= hoy }
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    flecha("chevron.left", "Semana anterior", activa: true) { mover(-7) }
-                    Text(HorariosReglas.tituloSemana(lunes))
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    flecha("chevron.right", "Semana siguiente", activa: haySiguiente) { mover(7) }
-                }
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                selectorDeSemana
                 if let error {
                     NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
                 } else if let datos {
@@ -49,7 +46,7 @@ struct PagoSemanalView: View {
                     NxSkeletonList(itemCount: 5, itemHeight: 64)
                 }
             }
-            .padding(16)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -59,11 +56,37 @@ struct PagoSemanalView: View {
         }
     }
 
+    /// «lun 30 nov – dom 6 dic» y, debajo, qué semana es («Semana pasada»): así la semana anterior
+    /// nunca dice «esta semana».
+    private var selectorDeSemana: some View {
+        HStack(spacing: 0) {
+            flecha("chevron.left", "Semana anterior", activa: true) { mover(-7) }
+            VStack(spacing: 2) {
+                Text(PagosRules.tituloSemana(lunes: lunes, hoy: hoy))
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Text(PagosRules.etiquetaSemana(lunes: lunes, hoy: hoy))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            flecha("chevron.right", "Semana siguiente", activa: haySiguiente) { mover(7) }
+        }
+    }
+
     private func flecha(_ icono: String, _ etiqueta: String, activa: Bool, _ accion: @escaping () -> Void) -> some View {
         Button(action: accion) {
-            Image(systemName: icono).frame(width: 44, height: 44)
+            Image(systemName: icono)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(activa ? NxColors.brandText : NxColors.muted)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
         }
-        .tint(NxColors.brand)
+        .buttonStyle(.plain)
         .disabled(!activa)
         .accessibilityLabel(etiqueta)
     }
@@ -72,47 +95,94 @@ struct PagoSemanalView: View {
     private func contenido(_ d: PagoSemana) -> some View {
         let filas = d.filas ?? []
         if d.montosOcultos == true {
-            NxEmptyState(title: "Montos ocultos", subtitle: "Los montos los ven dirección y contabilidad.")
+            NxEmptyState(
+                title: "Montos ocultos",
+                subtitle: "Los montos los ven dirección y contabilidad.",
+                systemImage: "lock"
+            )
         } else if filas.isEmpty {
-            NxEmptyState(title: "Nadie en esta semana", subtitle: "Aparecen las personas con nómina en la semana elegida.")
+            NxEmptyState(
+                title: "Nadie en esta semana",
+                subtitle: "Aparecen las personas con nómina en la semana elegida.",
+                systemImage: PagosRules.iconoVacio
+            )
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Por pagar").font(NxType.bodySmall).foregroundStyle(NxColors.muted)
-                Text(HorariosReglas.pesos(d.totales?.saldo))
-                    .font(.system(size: 30, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                Text("Pagado \(HorariosReglas.pesos(d.totales?.pagado)) de \(HorariosReglas.pesos(d.totales?.final))")
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.fg2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCard()
-            grupo(filas.filter { HorariosReglas.centavos($0.saldo?.saldo) > 0 })
-            grupo(filas.filter { HorariosReglas.centavos($0.saldo?.saldo) <= 0 })
+            resumen(d)
+            grupo(titulo: "Faltan por pagar", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) > 0 })
+            grupo(titulo: "Ya pagados", filas: filas.filter { HorariosReglas.centavos($0.saldo?.saldo) <= 0 })
         }
     }
 
+    /// Cuánto falta por pagar y cuánto va, con su barra de avance.
+    private func resumen(_ d: PagoSemana) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Por pagar")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+            Text(HorariosReglas.pesos(d.totales?.saldo))
+                .font(.system(size: 28, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(NxColors.fg)
+            MoreBarra(
+                progreso: PagosRules.avanceDePago(pagado: d.totales?.pagado, total: d.totales?.final),
+                etiqueta: "Pagado \(HorariosReglas.pesos(d.totales?.pagado)) de \(HorariosReglas.pesos(d.totales?.final))"
+            )
+        }
+        .accessibilityElement(children: .combine)
+        .nxCard(padding: NxSpacing.screenH)
+    }
+
     @ViewBuilder
-    private func grupo(_ filas: [PagoFila]) -> some View {
+    private func grupo(titulo: String, filas: [PagoFila]) -> some View {
         if !filas.isEmpty {
+            // La cuenta va dentro del título («Faltan por pagar · 3»), sin número suelto.
+            NxSectionHeader(title: "\(titulo) · \(NxFormat.integer(filas.count))")
+                .padding(.top, NxSpacing.xs)
+            // UNA tarjeta con las filas separadas por una línea; cada fila se abre (chevron).
             VStack(spacing: 0) {
-                ForEach(Array(filas.enumerated()), id: \.element.id) { i, f in
-                    if i > 0 { Divider() }
-                    let debe = HorariosReglas.centavos(f.saldo?.saldo) > 0
-                    Button { abierta = f } label: {
-                        HorarioRenglon(
-                            titulo: f.nombre ?? "",
-                            detalle: HorariosReglas.estado(f.estado),
-                            valor: HorariosReglas.pesos(debe ? f.saldo?.saldo : f.saldo?.final)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Ver cómo se calculó")
+                ForEach(Array(filas.enumerated()), id: \.element.id) { indice, fila in
+                    if indice > 0 { NxRowDivider() }
+                    filaDe(fila)
                 }
             }
-            .nxCard(padding: 0)
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            .nxCardSurface()
         }
+    }
+
+    private func filaDe(_ fila: PagoFila) -> some View {
+        let debe = HorariosReglas.centavos(fila.saldo?.saldo) > 0
+        let estado = PagosRules.estadoSemana(fila.estado)
+        let importe = HorariosReglas.pesos(debe ? fila.saldo?.saldo : fila.saldo?.final)
+        return Button { abierta = fila } label: {
+            HStack(spacing: NxSpacing.s) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(fila.nombre ?? "")
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                    NxStatusChip(text: estado.texto, tone: estado.tono)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(importe)
+                    .font(.system(size: 15, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, NxSpacing.s)
+            .frame(minHeight: NxMetrics.minTap)
+            .background(NxColors.card)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityLabel("\(fila.nombre ?? ""), \(estado.texto), \(importe)")
+        .accessibilityHint("Ver cómo se calculó")
     }
 
     private func mover(_ dias: Int) {
@@ -136,6 +206,38 @@ struct PagoSemanalView: View {
             datos = nil
             self.error = error.toUserMessage(fallback: "No se pudieron cargar los pagos")
         }
+    }
+}
+
+/// Un renglón de la hoja de «cómo se calculó»: título y detalle a la izquierda, valor a la derecha.
+private struct RenglonDePago: View {
+    let titulo: String
+    let detalle: String?
+    let valor: String
+    var enNegritas: Bool = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: NxSpacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                if let detalle, !detalle.isEmpty {
+                    Text(detalle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(valor)
+                .font(.system(size: 15, weight: enNegritas ? .bold : .semibold))
+                .monospacedDigit()
+                .foregroundStyle(NxColors.fg)
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s)
+        .frame(minHeight: 52)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -165,7 +267,7 @@ struct DetallePagoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 Text(fila.nombre ?? "")
                     .font(NxType.headlineSmall)
                     .foregroundStyle(NxColors.fg)
@@ -182,7 +284,7 @@ struct DetallePagoView: View {
                     if let aviso {
                         Text(aviso)
                             .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.warning)
+                            .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if puede && vista == 1 { formulario } else { calculo(datos) }
@@ -191,15 +293,17 @@ struct DetallePagoView: View {
                 } else {
                     NxSkeletonList(itemCount: 3, itemHeight: 48)
                 }
-                Button("Cerrar") { dismiss() }
-                    .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
-                    .disabled(enviando)
+                // La acción secundaria con forma de botón (contorno), no texto suelto.
+                NxSecondaryButton("Cerrar", enabled: !enviando, fullWidth: true) { dismiss() }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)
-        .hojaMaterial()
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(NxRadius.l)
+        .presentationBackground(NxColors.surface)
         .task { await cargar() }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
@@ -221,22 +325,22 @@ struct DetallePagoView: View {
         let movs = d.movimientos ?? []
         VStack(spacing: 0) {
             ForEach(Array((d.comoSeCalculo ?? []).enumerated()), id: \.offset) { _, r in
-                HorarioRenglon(titulo: r.titulo ?? "", detalle: r.detalle, valor: HorariosReglas.pesos(r.monto))
+                RenglonDePago(titulo: r.titulo ?? "", detalle: r.detalle, valor: HorariosReglas.pesos(r.monto))
             }
             ForEach(Array(movs.filter { $0.tipo == "ajuste" }.enumerated()), id: \.offset) { _, m in
-                HorarioRenglon(
+                RenglonDePago(
                     titulo: "Ajuste manual",
                     detalle: [m.motivo, m.autorNombre.map { "Lo puso \($0)" }].compactMap { $0 }.joined(separator: ". "),
                     valor: HorariosReglas.ajuste(m.monto)
                 )
             }
-            Divider()
-            HorarioRenglon(titulo: "A pagar", detalle: nil, valor: HorariosReglas.pesos(d.saldo?.final))
+            NxRowDivider()
+            RenglonDePago(titulo: "A pagar", detalle: nil, valor: HorariosReglas.pesos(d.saldo?.final), enNegritas: true)
             ForEach(Array(movs.filter { $0.tipo == "pago" }.enumerated()), id: \.offset) { _, m in
-                HorarioRenglon(
+                RenglonDePago(
                     titulo: HorariosReglas.forma(m.forma),
-                    detalle: [HorariosReglas.dia(m.fecha), m.autorNombre.map { "la registró \($0)" } ?? ""]
-                        .filter { !$0.isEmpty }
+                    detalle: [NxFormat.fechaLegible(m.fecha), m.autorNombre.map { "la registró \($0)" } ?? ""]
+                        .filter { !$0.isEmpty && $0 != "—" }
                         .joined(separator: ", "),
                     valor: HorariosReglas.pesos(-(m.monto ?? 0))
                 )
@@ -244,7 +348,7 @@ struct DetallePagoView: View {
         }
         .nxCard(padding: 0)
         if let m = d.extraPendienteMin, m > 0 {
-            Text("Quedan \(HorariosReglas.horas(m)) extra sin autorizar; no se pagan hasta que su jefe decida.")
+            Text("Hay \(NxFormat.duracion(minutos: m)) extra por aprobar; no se pagan hasta que su jefe decida.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -269,7 +373,7 @@ struct DetallePagoView: View {
         if let error {
             Text(error)
                 .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.danger)
+                .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         NxPrimaryButton(

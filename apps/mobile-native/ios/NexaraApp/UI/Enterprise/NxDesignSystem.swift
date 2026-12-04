@@ -45,23 +45,29 @@ enum NxSpacing {
     static let xxl: CGFloat = 32
     /// Margen lateral de todas las pantallas (Android `NxSpacing.ScreenH`).
     static let screenH: CGFloat = 16
-    /// Separación entre tarjetas de una lista (Android `NxSpacing.ListGap`).
-    static let listGap: CGFloat = 10
+    /// Separación entre tarjetas de una lista (SISTEMA-APPS: 12).
+    static let listGap: CGFloat = 12
+    /// Separación entre secciones de una pantalla (SISTEMA-APPS: 24).
+    static let sectionGap: CGFloat = 24
 }
 
-/// Radios de Core (28-10): 10 controles chicos · 14 controles · 20 tarjetas · 24 hojas y tarjetas hero.
+/// Radios del SISTEMA de las apps (03-12-2026): 8 campos y chips cuadrados · 12 botones ·
+/// 16 tarjetas, hojas y tarjetas hero · píldora (`Capsule`) para chips de filtro e insignias.
+/// Nada más: `xl` es 16 a propósito (antes 24) para que no haya un quinto radio.
 enum NxRadius {
-    static let s: CGFloat = 10
-    static let m: CGFloat = 14
-    static let l: CGFloat = 20
-    static let xl: CGFloat = 24
+    static let s: CGFloat = 8
+    static let m: CGFloat = 12
+    static let l: CGFloat = 16
+    static let xl: CGFloat = 16
 }
 
 /// Medidas mínimas de toque (HIG: 44 pt).
 enum NxMetrics {
     static let minTap: CGFloat = 44
-    /// Botón principal (v2): 52 pt, se toca con guantes y sin mirar.
-    static let primaryButtonHeight: CGFloat = 52
+    /// Botón principal (SISTEMA-APPS: 48/50): 50 pt, se toca con guantes y sin mirar.
+    static let primaryButtonHeight: CGFloat = 50
+    /// Alto visible de un chip de filtro; el área táctil sigue siendo `minTap`.
+    static let chipHeight: CGFloat = 36
     /// Acción principal del dock del detalle, al alcance del pulgar.
     static let dockButtonHeight: CGFloat = 56
 }
@@ -72,6 +78,31 @@ enum NxMetrics {
 /// o en cada fila de una lista se nota al hacer scroll. Aquí viven una sola vez.
 enum NxFormat {
     static let locale = Locale(identifier: "es_MX")
+
+    /// Zona de México (SISTEMA-APPS: «Zona de México»). Todas las horas y fechas que se pintan en
+    /// pantalla salen en esta zona, no en la del teléfono ni en UTC; así Inicio, Asistencia y
+    /// Actividades no se contradicen.
+    static let zone = TimeZone(identifier: "America/Mexico_City") ?? .current
+
+    /// Calendario gregoriano en la zona de México para «hoy», «ayer» y «mismo año».
+    static let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.locale = Locale(identifier: "es_MX")
+        c.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        return c
+    }()
+
+    /// Espacio duro antes del «%»: «75 %» no se parte en dos renglones.
+    static let espacioDuro = "\u{00A0}"
+
+    private static func display(_ pattern: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        f.dateFormat = pattern
+        return f
+    }
 
     private static let moneyFormatter: NumberFormatter = {
         let f = NumberFormatter()
@@ -99,37 +130,18 @@ enum NxFormat {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "es_MX")
         f.numberStyle = .decimal
+        f.usesGroupingSeparator = true
         f.maximumFractionDigits = 0
         return f
     }()
 
-    private static let dayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.dateFormat = "d MMM yyyy"
-        return f
-    }()
-
-    private static let dayTimeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.dateFormat = "d MMM yyyy, HH:mm"
-        return f
-    }()
-
-    private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.dateFormat = "HH:mm"
-        return f
-    }()
-
-    private static let shortDayFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es_MX")
-        f.dateFormat = "EEE d MMM"
-        return f
-    }()
+    private static let dayFormatter = display("d MMM yyyy")
+    private static let dayNoYearFormatter = display("d MMM")
+    private static let dayTimeFormatter = display("d MMM yyyy, HH:mm")
+    private static let dayTimeNoYearFormatter = display("d MMM, HH:mm")
+    private static let timeFormatter = display("HH:mm")
+    private static let shortDayFormatter = display("EEE d MMM")
+    private static let shortDayYearFormatter = display("EEE d MMM yyyy")
 
     private static let apiDayFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -168,22 +180,51 @@ enum NxFormat {
         moneyWholeFormatter.string(from: NSNumber(value: value)) ?? "$\(Int(value))"
     }
 
-    /// «1,234».
+    /// «1,234» y «48,210»: miles con coma, siempre. Se agrupa a mano: el formateador de `es_MX` puede
+    /// dejar sin separador los números de 4 cifras («1200»), y la regla es la misma para todos.
     static func integer(_ value: Int) -> String {
-        integerFormatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        let signo = value < 0 ? "-" : ""
+        let digitos = String(value.magnitude)
+        var salida = ""
+        for (indice, caracter) in digitos.reversed().enumerated() {
+            if indice > 0 && indice % 3 == 0 { salida.append(",") }
+            salida.append(caracter)
+        }
+        return signo + String(salida.reversed())
     }
 
-    /// «26 sep 2026».
-    static func day(_ date: Date) -> String { dayFormatter.string(from: date) }
+    /// «48,210 km».
+    static func km(_ value: Double) -> String {
+        "\(integer(Int(value.rounded()))) km"
+    }
 
-    /// «26 sep 2026, 18:30».
-    static func dayTime(_ date: Date) -> String { dayTimeFormatter.string(from: date) }
+    /// «75 %» (con espacio duro, no «75%»).
+    static func percent(_ value: Int) -> String {
+        "\(value)\(espacioDuro)%"
+    }
 
-    /// «18:30».
+    /// ¿Las dos fechas caen en el mismo año de México?
+    private static func mismoAnio(_ a: Date, _ b: Date) -> Bool {
+        calendar.component(.year, from: a) == calendar.component(.year, from: b)
+    }
+
+    /// «2 dic» y, solo si no es el año en curso, «12 abr 1988». Nunca ISO.
+    static func day(_ date: Date, now: Date = Date()) -> String {
+        mismoAnio(date, now) ? dayNoYearFormatter.string(from: date) : dayFormatter.string(from: date)
+    }
+
+    /// «2 dic, 18:30» y, con otro año, «12 abr 1988, 09:00».
+    static func dayTime(_ date: Date, now: Date = Date()) -> String {
+        mismoAnio(date, now) ? dayTimeNoYearFormatter.string(from: date) : dayTimeFormatter.string(from: date)
+    }
+
+    /// «18:30» (24 h, zona de México).
     static func time(_ date: Date) -> String { timeFormatter.string(from: date) }
 
-    /// «sáb 26 sep».
-    static func shortDay(_ date: Date) -> String { shortDayFormatter.string(from: date) }
+    /// «sáb 26 sep» y, con otro año, «sáb 26 sep 2025».
+    static func shortDay(_ date: Date, now: Date = Date()) -> String {
+        mismoAnio(date, now) ? shortDayFormatter.string(from: date) : shortDayYearFormatter.string(from: date)
+    }
 
     /// «2026-09-26» para parámetros del API (siempre gregoriano, sin locale).
     static func apiDay(_ date: Date) -> String { apiDayFormatter.string(from: date) }
@@ -194,20 +235,58 @@ enum NxFormat {
         return isoFractional.date(from: raw) ?? isoPlain.date(from: raw) ?? apiDayFormatter.date(from: raw)
     }
 
+    /// «1988-04-12» (fecha sin hora) → «12 abr 1988». Se arma con el calendario de México a
+    /// mediodía, para que ninguna zona corra el día. Si el texto trae hora (ISO completo) se
+    /// formatea como instante. Texto que no es fecha: se devuelve tal cual.
+    static func fechaLegible(_ raw: String?, now: Date = Date()) -> String {
+        let texto = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !texto.isEmpty else { return "—" }
+        let partes = texto.prefix(10).split(separator: "-")
+        if texto.count == 10, partes.count == 3,
+           let y = Int(partes[0]), let m = Int(partes[1]), let d = Int(partes[2]) {
+            var c = DateComponents()
+            c.year = y; c.month = m; c.day = d; c.hour = 12
+            if let fecha = calendar.date(from: c) { return day(fecha, now: now) }
+        }
+        if let fecha = parseISO(texto) { return day(fecha, now: now) }
+        return texto
+    }
+
     /// «2026-09-26T18:30:00.000Z».
     static func isoString(_ date: Date) -> String { isoFractional.string(from: date) }
 
+    /// «45 min», «1 h», «1 h 30 min», «13 h». Nunca «1h» ni «1 h 00 min».
+    static func duracion(minutos: Int) -> String {
+        let total = max(0, minutos)
+        let horas = total / 60
+        let resto = total % 60
+        if horas == 0 { return "\(resto) min" }
+        return resto == 0 ? "\(horas) h" : "\(horas) h \(resto) min"
+    }
+
+    /// Lo mismo desde segundos, sin segundos sueltos (los cronómetros de las listas no los llevan).
+    static func duracion(segundos: TimeInterval) -> String {
+        duracion(minutos: Int(max(0, segundos) / 60))
+    }
+
+    /// Tiempo de una jornada abierta en una lista: «2 h 30 min»; si pasó de 24 h no es un
+    /// cronómetro sino un olvido: «Sin salida desde el 3 dic».
+    static func jornadaAbierta(desde entrada: Date, ahora: Date = Date()) -> String {
+        let segundos = ahora.timeIntervalSince(entrada)
+        if segundos >= 24 * 3600 { return "Sin salida desde el \(day(entrada, now: ahora))" }
+        return duracion(segundos: segundos)
+    }
+
     /// «Hoy, 18:30» · «Ayer, 09:10» · «sáb 26 sep, 18:30».
     static func friendly(_ date: Date, now: Date = Date()) -> String {
-        let cal = Calendar.current
-        if cal.isDate(date, inSameDayAs: now) { return "Hoy, \(time(date))" }
-        if let ayer = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(date, inSameDayAs: ayer) {
+        if calendar.isDate(date, inSameDayAs: now) { return "Hoy, \(time(date))" }
+        if let ayer = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: ayer) {
             return "Ayer, \(time(date))"
         }
-        if cal.isDate(date, equalTo: now, toGranularity: .year) {
-            return "\(shortDay(date)), \(time(date))"
+        if mismoAnio(date, now) {
+            return "\(shortDay(date, now: now)), \(time(date))"
         }
-        return dayTime(date)
+        return dayTime(date, now: now)
     }
 
     /// Versión para cadenas ISO del API; «—» si no hay fecha.
@@ -303,8 +382,9 @@ enum NxStatusText {
 
 // MARK: - Tarjeta
 
-/// Tarjeta de Android (`Card` con `NxDimens.PanelElevation`): blanco, radio 16 y
-/// sombra de elevación 2, sin filo. `highlight` añade un borde de 1,5 de ese color.
+/// Tarjeta única (SISTEMA-APPS): superficie blanca, radio 16, borde de 1 px `border` y, como mucho,
+/// una sombra de 1 px (sin halo difuso). `highlight` cambia el color del borde a 1,5 pt: úsalo solo
+/// cuando la tarjeta ES la señal (una sola señal de estado, no franja + borde + punto).
 private struct NxCardModifier: ViewModifier {
     var padding: CGFloat
     var highlight: Color?
@@ -324,7 +404,7 @@ private struct NxCardModifier: ViewModifier {
 }
 
 extension View {
-    /// Tarjeta estándar (Android `Card`): blanco, radio 16, elevación 2.
+    /// Tarjeta estándar: blanco, radio 16, borde 1 px, sin sombra difusa.
     func nxCard(padding: CGFloat = NxSpacing.l, highlight: Color? = nil) -> some View {
         modifier(NxCardModifier(padding: padding, highlight: highlight))
     }
@@ -338,9 +418,9 @@ extension View {
 
 // MARK: - Botones
 
-/// Botón principal (Android `NxPrimaryButton`): 52 de alto, radio 12, teal de
-/// marca, letra 14 SemiBold blanca. Ancho completo salvo `fullWidth: false`.
-/// Deshabilitado: gris del texto al 12 % con letra al 38 %, como Material 3.
+/// Botón principal (SISTEMA-APPS): 50 de alto, radio 12, relleno `brand`, letra 15 SemiBold blanca.
+/// Ancho completo salvo `fullWidth: false`. Deshabilitado LEGIBLE: relleno `border` y letra `fg3`
+/// (≈5:1, AA), no gris sobre gris. Una sola acción primaria visible por pantalla.
 struct NxPrimaryButtonStyle: ButtonStyle {
     var tint: Color = NxBrand.primary
     var fullWidth: Bool = true
@@ -360,12 +440,12 @@ private struct NxPrimaryButtonBody: View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? Color.white : NxColors.fg.opacity(0.38))
+            .foregroundStyle(isEnabled ? Color.white : NxColors.muted)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.primaryButtonHeight)
             .background(
-                isEnabled ? tint : NxColors.fg.opacity(0.12),
+                isEnabled ? tint : NxColors.border,
                 in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
             .opacity(configuration.isPressed ? 0.85 : 1)
@@ -374,10 +454,10 @@ private struct NxPrimaryButtonBody: View {
     }
 }
 
-/// Botón secundario (Android `NxSecondaryButton` = `OutlinedButton`): misma
-/// altura y radio que el principal, contorno #CBD5E1 y letra de marca.
+/// Botón secundario (SISTEMA-APPS): misma altura y radio que el principal, contorno `border-strong`
+/// y letra verde de texto (`brand-text`, AA). Destructivo: `tint: NxColors.dangerText`.
 struct NxSecondaryButtonStyle: ButtonStyle {
-    var tint: Color = NxBrand.primary
+    var tint: Color = NxColors.brandText
     var fullWidth: Bool = true
 
     func makeBody(configuration: Configuration) -> some View {
@@ -395,7 +475,7 @@ private struct NxSecondaryButtonBody: View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? tint : NxColors.fg.opacity(0.38))
+            .foregroundStyle(isEnabled ? tint : NxColors.muted)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.primaryButtonHeight)
@@ -405,7 +485,7 @@ private struct NxSecondaryButtonBody: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.fg.opacity(0.12), lineWidth: 1)
+                    .strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
             )
             .contentShape(Rectangle())
     }
@@ -432,23 +512,18 @@ struct NxIconButton: View {
 
 // MARK: - Estados de pantalla
 
-/// Primera carga en curso (Android `NxLoadingBlock`): indicador de marca y una
-/// frase 12,5 gris, centrados.
+/// Primera carga en curso. SISTEMA-APPS: «Cargando: esqueleto con la forma real de la lista»; ya no
+/// es un indicador girando con una frase. `text` se queda como lo que lee VoiceOver.
 struct NxLoadingState: View {
     var text: String = "Cargando…"
 
     var body: some View {
-        VStack(spacing: NxSpacing.m) {
-            ProgressView()
-                .controlSize(.large)
-                .tint(NxColors.brand)
-            Text(text)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(NxSpacing.xl)
-        .accessibilityElement(children: .combine)
+        NxSkeletonList(itemCount: 3)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, NxSpacing.m)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
     }
 }
 

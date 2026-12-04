@@ -86,20 +86,11 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se llegó a «Más» en el demo")
             return
         }
-        var fila = buscar(renglon("more-erp-vehiculos", "Vehículos"), timeout: 2)
-        var intentos = 0
-        while fila == nil || !(fila?.isHittable ?? false), intentos < 5 {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-            fila = buscar(renglon("more-erp-vehiculos", "Vehículos"), timeout: 1)
-            intentos += 1
-        }
-        guard let fila else {
+        guard tocarRenglonDelHub("more-erp-vehiculos", "Vehículos") else {
             adjuntarJerarquia("dbg-vehiculos-sin-fila")
-            XCTFail("No está «Vehículos» en «Más»")
+            XCTFail("No se abrió «Vehículos» desde «Más»")
             return
         }
-        tocar(fila)
         numero = 94
 
         guard tocarSiExiste(textoTocable("Cargar gasolina"), timeout: 10) else {
@@ -157,6 +148,11 @@ final class ParityScreenshotsUITests: XCTestCase {
     /// Ola 3: «Mi día» con la jornada abierta, la hoja «¿Terminar tu jornada?» y «¿Fue un error?». Las
     /// fotos las pone el modo demo. Capturas 84 a 86: el flujo de CI solo acepta nombres con dos cifras.
     func testTerminarJornada() throws {
+        // El demo ya arranca con la jornada abierta (la persona entró hace unas horas): para ver y tocar
+        // «Registrar entrada» se relanza SIN entrada (`NEXARA_DEMO_SIN_ENTRADA=1`).
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_SIN_ENTRADA"] = "1"
+        app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
         guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
@@ -166,10 +162,11 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
         numero = 83
+        capturar("mi-dia-sin-entrada")
 
-        guard tocarSiExiste(textoTocable("Entrada"), timeout: 8) else {
+        guard tocarSiExiste(textoTocable("Registrar entrada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-entrada")
-            XCTFail("No está el botón «Entrada» en «Mi día»")
+            XCTFail("No está el botón «Registrar entrada» en «Mi día»")
             return
         }
         registrarConFotoDemo("entrada")
@@ -237,16 +234,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se llegó a «Más»")
             return
         }
-        var fila = buscar(renglon("more-erp-proyectos", "Proyectos"), timeout: 2)
-        vueltas = 0
-        while fila == nil || !(fila?.isHittable ?? false), vueltas < 5 {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-            fila = buscar(renglon("more-erp-proyectos", "Proyectos"), timeout: 1)
-            vueltas += 1
-        }
-        if let fila {
-            tocar(fila)
+        if tocarRenglonDelHub("more-erp-proyectos", "Proyectos") {
             Thread.sleep(forTimeInterval: 1.5)
             let tarjeta = app.descendants(matching: .any).matching(identifier: "proyecto-tarjeta").firstMatch
             if tarjeta.waitForExistence(timeout: 8) {
@@ -295,20 +283,11 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se llegó a «Más» en el demo de dirección")
             return
         }
-        var fila = buscar(renglon("more-erp-vehiculos", "Vehículos"), timeout: 2)
-        var intentos = 0
-        while fila == nil || !(fila?.isHittable ?? false), intentos < 5 {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-            fila = buscar(renglon("more-erp-vehiculos", "Vehículos"), timeout: 1)
-            intentos += 1
-        }
-        guard let fila else {
+        guard tocarRenglonDelHub("more-erp-vehiculos", "Vehículos") else {
             adjuntarJerarquia("dbg-flotilla-sin-fila")
-            XCTFail("No está «Vehículos» en «Más»")
+            XCTFail("No se abrió «Vehículos» desde «Más»")
             return
         }
-        tocar(fila)
         Thread.sleep(forTimeInterval: 1.5)
         numero = 87
         capturar("flotilla-direccion")
@@ -411,7 +390,11 @@ final class ParityScreenshotsUITests: XCTestCase {
                 omitir("actividades-equipo: no hay «Mi equipo»")
             }
             let raiz = tituloActual()
-            if abrirPrimeraFila() {
+            if abrirPrimeraFila([app.buttons["actividad-detalle"].firstMatch] + primeraFila()) {
+                // El detalle abre en Evidencias si la actividad está en curso: se toca «Detalle» para que
+                // la captura 05 sea de verdad la pestaña Detalle (antes salía igual a la 06).
+                Thread.sleep(forTimeInterval: 0.8)
+                _ = tocarSiExiste(textoTocable("Detalle"), timeout: 4)
                 capturar("detalle-actividad")
                 if tocarSiExiste(textoTocable("Evidencias"), timeout: 3) { capturar("detalle-evidencias") }
                 if tocarSiExiste(textoTocable("Historial"), timeout: 3) { capturar("detalle-historial") }
@@ -556,6 +539,8 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testPagosRegistrarYConfirmar() throws {
         guard abrirModulo("erp-pagos-empleados", "Nómina", rol: nil) else { return }
         numero = 71
+        // «Registrar pago» (el «+» de la barra) y «Marcar pagado» solo existen en «Lista de pagos».
+        _ = tocarSiExiste(textoTocable("Lista de pagos"), timeout: 6)
         capturar("pagos")
         if tocarSiExiste(textoTocable("Registrar pago"), timeout: 6) {
             capturar("pagos-registrar")
@@ -610,20 +595,11 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se llegó a «Más» en el demo")
             return false
         }
-        var fila = buscar(renglon("more-\(clave)", etiqueta), timeout: 2)
-        var intentos = 0
-        while fila == nil || !(fila?.isHittable ?? false), intentos < 5 {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-            fila = buscar(renglon("more-\(clave)", etiqueta), timeout: 1)
-            intentos += 1
-        }
-        guard let fila else {
+        guard tocarRenglonDelHub("more-\(clave)", etiqueta) else {
             adjuntarJerarquia("dbg-\(clave)-sin-fila")
-            XCTFail("No está «\(etiqueta)» en «Más»")
+            XCTFail("No se abrió «\(etiqueta)» desde «Más»")
             return false
         }
-        tocar(fila)
         Thread.sleep(forTimeInterval: 1.5)
         return true
     }
@@ -650,23 +626,38 @@ final class ParityScreenshotsUITests: XCTestCase {
     /// Abre un renglón del hub (desplazándose si hace falta), captura arriba y abajo y vuelve.
     private func abrirDelHub(_ id: String, _ etiqueta: String, nombre: String, raiz: String, conScroll: Bool) {
         subirAlPrincipio()
-        var elemento = buscar(renglon(id, etiqueta), timeout: 2)
-        var intentos = 0
-        while (elemento == nil || !(elemento?.isHittable ?? false)), intentos < 4 {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.5)
-            elemento = buscar(renglon(id, etiqueta), timeout: 1)
-            intentos += 1
-        }
-        guard let elemento else {
-            omitir("\(nombre): no está en «Más»")
+        guard tocarRenglonDelHub(id, etiqueta) else {
+            omitir("\(nombre): no se abrió desde «Más»")
             return
         }
-        tocar(elemento)
-        Thread.sleep(forTimeInterval: 1.2)
         capturar(nombre)
         if conScroll { deslizarYCapturar("\(nombre)-abajo") }
         volver(a: raiz)
+    }
+
+    /// Toca el renglón del hub y COMPRUEBA que se abrió esa pantalla (el título de la barra es el nombre del
+    /// módulo). Antes, un renglón tapado por la barra inferior se tocaba por coordenada y caía en el de al
+    /// lado: «Herramientas» salía igual a «Almacén». Si se abre otra cosa, vuelve y sigue buscando.
+    private func tocarRenglonDelHub(_ id: String, _ etiqueta: String) -> Bool {
+        let raiz = tituloActual()
+        for _ in 0..<8 {
+            guard let fila = buscar(renglon(id, etiqueta), timeout: 1) else {
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.5)
+                continue
+            }
+            guard fila.isHittable else {
+                // Fuera de la pantalla o tapada: arriba de la barra se baja, abajo se sube.
+                if fila.frame.minY < 160 { app.swipeDown() } else { app.swipeUp() }
+                Thread.sleep(forTimeInterval: 0.5)
+                continue
+            }
+            tocar(fila)
+            Thread.sleep(forTimeInterval: 1.2)
+            if tituloActual() == etiqueta { return true }
+            volver(a: raiz)
+        }
+        return false
     }
 
     private func subirAlPrincipio() {
@@ -676,14 +667,32 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
     }
 
-    /// Desliza una pantalla hacia arriba y captura solo si el contenido cambió.
+    /// Y del primer texto que está dentro del scroll: baja o sube cuando la pantalla se desplaza.
+    private func posicionDeReferencia() -> CGFloat? {
+        let texto = app.scrollViews.firstMatch.descendants(matching: .staticText).firstMatch
+        guard texto.exists else { return nil }
+        return texto.frame.minY
+    }
+
+    /// Desliza una pantalla hacia arriba y captura solo si el contenido SE DESPLAZÓ de verdad (más de
+    /// 120 pt). Comparar las imágenes no servía: el cronómetro de Inicio cambia cada segundo y salía una
+    /// segunda captura casi idéntica a la primera (02 ≈ 01, 34 ≈ 33).
     private func deslizarYCapturar(_ nombre: String) {
+        let antesY = posicionDeReferencia()
         let antes = XCUIScreen.main.screenshot().pngRepresentation
         app.swipeUp()
         Thread.sleep(forTimeInterval: 0.8)
-        let despues = XCUIScreen.main.screenshot().pngRepresentation
-        if antes != despues {
+        let despuesY = posicionDeReferencia()
+        let seDesplazo: Bool
+        if let antesY, let despuesY {
+            seDesplazo = abs(despuesY - antesY) > 120
+        } else {
+            seDesplazo = antes != XCUIScreen.main.screenshot().pngRepresentation
+        }
+        if seDesplazo {
             capturar(nombre)
+        } else {
+            omitir("\(nombre): no hay más contenido debajo")
         }
         app.swipeDown()
         app.swipeDown()
@@ -773,9 +782,9 @@ final class ParityScreenshotsUITests: XCTestCase {
         return barra.exists ? barra.identifier : ""
     }
 
-    private func abrirPrimeraFila() -> Bool {
+    private func abrirPrimeraFila(_ candidatos: [XCUIElement]? = nil) -> Bool {
         let antes = tituloActual()
-        guard tocarSiExiste(primeraFila(), timeout: 6) else { return false }
+        guard tocarSiExiste(candidatos ?? primeraFila(), timeout: 6) else { return false }
         let limite = Date().addingTimeInterval(4)
         while Date() < limite {
             if tituloActual() != antes { return true }

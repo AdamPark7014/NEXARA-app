@@ -8,10 +8,9 @@ private struct AttendanceJustifyTarget: Identifiable {
     var id: Int { userId }
 }
 
-/// Pestaña «Equipo del día» / «Mi jornada» (Android `EquipoTab`): mi jornada si
-/// checo, y si administro gente la tira de cifras, una sola barra de filtros y la
-/// lista densa del equipo —una fila por persona, separadas por una línea— cuyo
-/// detalle se abre al tocarla.
+/// Pestaña «Equipo» / «Mi jornada» (Android `EquipoTab`): mi jornada si checo, y si administro gente la tira
+/// de cifras, una sola barra de filtros y la lista densa del equipo —una fila por persona, separadas por una
+/// línea— cuyo detalle se abre al tocarla. Un solo encabezado por nivel: pestañas, día, cifras, filtros y lista.
 struct AsistenciasEquipoTab: View {
     @ObservedObject var vm: AttendanceVM
     @ObservedObject private var tracker = ShiftGpsTracker.shared
@@ -23,7 +22,7 @@ struct AsistenciasEquipoTab: View {
     @State private var justificando: AttendanceJustifyTarget?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             if vm.canRegisterSelf {
                 LocationPermissionBanner(
                     message: "La asistencia registra tu GPS al marcar entrada o salida.",
@@ -40,11 +39,12 @@ struct AsistenciasEquipoTab: View {
             } else if !vm.canRegisterSelf {
                 NxEmptyState(
                     title: "Vista de equipo",
-                    subtitle: "Disponible para dirección, RRHH y coordinadores."
+                    subtitle: "Disponible para dirección, RRHH y coordinadores.",
+                    systemImage: "person.2"
                 )
             }
 
-            Spacer(minLength: 24)
+            Spacer(minLength: NxSpacing.xl)
         }
         .sheet(item: $justificando) { target in
             JustificarFaltaSheet(
@@ -70,8 +70,9 @@ struct AsistenciasEquipoTab: View {
             NxErrorBlock(message: error) { Task { await vm.loadTeam(initial: true) } }
         } else {
             NxEmptyState(
-                title: "Sin registros",
-                subtitle: "Nadie en tu alcance para \(Self.minuscula(AttendanceClock.etiquetaDia(vm.dateString, esHoy: vm.isToday))).",
+                title: "Nadie en tu equipo",
+                subtitle: "No hay personas a tu cargo para \(Self.minuscula(AttendanceClock.etiquetaDia(vm.dateString, esHoy: vm.isToday))).",
+                systemImage: "person.2",
                 actionLabel: "Actualizar",
                 onAction: { Task { await vm.loadTeam(initial: true) } }
             )
@@ -90,8 +91,8 @@ struct AsistenciasEquipoTab: View {
                 vm.filter = (estado == nil || vm.filter == estado) ? nil : estado
             }
         )
-        // Una sola fila de filtros, sin caja y sin fondo.
-        NxFilterBar(horizontalPadding: 0) {
+        // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde.
+        NxFilterBar {
             ForEach(AttendanceUx.filtros(rows)) { f in
                 NxFilterPill(
                     label: f.etiqueta,
@@ -102,14 +103,14 @@ struct AsistenciasEquipoTab: View {
                 )
             }
         }
-        NxDenseSectionHeader(
-            title: AttendanceUx.tituloLista(vm.filter, visibles: visibles.count),
-            hint: "Toca una fila para ver fotos, mapa y avisos."
-        )
+        .nxSangradoHorizontal()
+        NxSectionHeader(title: AttendanceUx.tituloLista(vm.filter, visibles: visibles.count))
+            .padding(.top, NxSpacing.listGap)
         if visibles.isEmpty {
             NxEmptyState(
                 title: "Nadie en este filtro",
                 subtitle: "Nadie de tu equipo está en «\(vm.filter?.label ?? "")».",
+                systemImage: "line.3.horizontal.decrease.circle",
                 actionLabel: "Ver a todos",
                 onAction: { vm.filter = nil }
             )
@@ -131,12 +132,7 @@ struct AsistenciasEquipoTab: View {
                     )
                 }
             }
-            .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
+            .nxCard(padding: 0)
         }
     }
 
@@ -161,9 +157,9 @@ struct AsistenciasEquipoTab: View {
 
 // MARK: - Fila de una persona
 
-/// Nombre, estado, horas y cronómetro en una fila que se lee de un vistazo. Lo demás
-/// —horas exactas, avisos, correcciones, fotos, mapas y «Justificar falta»— se
-/// despliega al tocarla (Android `PersonaRow`).
+/// Nombre, puesto, estado en palabras (chip) y horas en texto claro, en una fila que se lee de un vistazo.
+/// Lo demás —departamento, avisos, correcciones, fotos, mapas y «Justificar falta»— se despliega al tocarla
+/// (Android `PersonaRow`). Una sola señal de estado: el chip; el avatar ya no lleva semáforo.
 private struct PersonaRow: View {
     let row: AttendanceDayRow
     let expandida: Bool
@@ -173,105 +169,99 @@ private struct PersonaRow: View {
 
     @Environment(\.openURL) private var openURL
 
-    private var subtitulo: String {
-        row.member.roleLine.isEmpty ? "—" : row.member.roleLine
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
-                HStack(alignment: .center, spacing: 10) {
-                    avatar
-                    VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .top, spacing: 12) {
+                    NxAvatar(nombre: row.member.displayName, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(row.member.displayName)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(NxType.titleSmall)
                             .foregroundStyle(NxColors.fg)
-                            .lineLimit(1)
-                        Text("\(row.trabajandoSinEntrada ? TrabajandoSinEntrada.etiqueta : row.estado.label) · \(subtitulo)")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(row.trabajandoSinEntrada ? NxColors.danger : NxColors.muted)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
+                        // Solo el puesto, completo (2 líneas si hace falta, nunca «Directora de Operaci…»).
+                        // El departamento va en el detalle.
+                        if !row.member.roleName.isEmpty {
+                            Text(row.member.roleName)
+                                .font(NxType.bodySmall)
+                                .foregroundStyle(NxColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        estadoYHoras
+                            .padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text("\(AttendanceClock.shortTime(row.checkIn)) → \(AttendanceClock.shortTime(row.checkOut))")
-                            .font(.system(size: 11.5, design: .monospaced))
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
-                        cronometro
-                    }
                     Image(systemName: expandida ? "chevron.up" : "chevron.down")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(NxColors.muted)
-                        .frame(width: 20, height: 20)
-                        .accessibilityLabel(expandida ? "Ocultar detalle" : "Ver detalle")
+                        .frame(width: 20, height: 40)
+                        .accessibilityHidden(true)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(expandida ? "Oculta el detalle" : "Muestra fotos, mapa y avisos")
 
             if expandida {
                 detalle
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, NxSpacing.screenH)
                     .padding(.bottom, 12)
             }
         }
     }
 
-    /// Iniciales sobre marca suave con el estado pegado como punto.
-    private var avatar: some View {
-        ZStack {
-            Circle().fill(NxColors.brandSoft)
-            Text(NxAvatar.iniciales(row.member.displayName))
-                .font(.system(size: 12.5, weight: .bold))
-                .foregroundStyle(NxColors.brand)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .frame(width: 38, height: 38)
-        .overlay(alignment: .bottomTrailing) {
-            Circle()
-                .fill(row.estado.color)
-                .frame(width: 9, height: 9)
-                .padding(2)
-                .background(Circle().fill(NxColors.card))
-        }
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private var cronometro: some View {
-        if row.estado == .ausente || row.estado == .justificada {
-            textoCronometro("—")
-        } else if row.estado == .presente {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                textoCronometro(AttendanceClock.hms(row.elapsed(now: context.date)))
+    /// Chip de estado y, junto a él, las horas («Entrada 14:05 · 4 h 5 min»). Se acomodan en dos renglones
+    /// si no caben, en vez de cortarse. El tiempo corrido se refresca cada 30 s.
+    private var estadoYHoras: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let ahora = context.date
+            let chip = AttendanceUx.chip(estado: row.estado, entrada: row.checkIn, ahora: ahora)
+            let horas = textoHoras(ahora: ahora)
+            AsisFlowLayout(horizontal: 8, vertical: 4) {
+                if let tono = chip.tono {
+                    NxStatusChip(text: chip.texto, tone: tono)
+                } else {
+                    NxChip(text: chip.texto, color: row.estado.textColor)
+                }
+                if let horas {
+                    Text(horas)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } else {
-            textoCronometro(AttendanceClock.hms(row.elapsed(now: Date())))
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private func textoCronometro(_ texto: String) -> some View {
-        Text(texto)
-            .font(.system(size: 14, weight: .bold, design: .monospaced))
-            .foregroundStyle(row.estado.color)
-            .lineLimit(1)
+    private func textoHoras(ahora: Date) -> String? {
+        if row.estado == .ausente {
+            return AttendanceUx.notaSinEntrada(trabajando: row.trabajandoSinEntrada)
+        }
+        return AttendanceUx.horas(estado: row.estado, entrada: row.checkIn, salida: row.checkOut, ahora: ahora)
     }
 
     // MARK: Detalle
 
     private var detalle: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
+            if !row.member.department.isEmpty {
+                Text("Departamento: \(row.member.department)")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if row.estado == .justificada, let falta = row.justification {
-                // Ni «sin checada» ni horas en cero: el día está justificado.
+                // Ni «sin entrada» ni horas en cero: el día está justificado.
                 FaltaJustificadaNota(justificacion: falta)
-            } else {
+            } else if row.estado != .ausente {
                 HStack(alignment: .top, spacing: 24) {
-                    horaDetalle("Entrada", row.checkIn)
-                    horaDetalle("Salida", row.checkOut)
+                    horaDetalle("Entrada", row.checkIn, vacio: "Sin entrada")
+                    horaDetalle("Salida", row.checkOut, vacio: "Sin salida")
                 }
             }
 
@@ -280,7 +270,7 @@ private struct PersonaRow: View {
             }
             ForEach(Array(row.correcciones.enumerated()), id: \.offset) { _, correccion in
                 Text(AttendanceBadges.correccionTexto(correccion))
-                    .font(.system(size: 12))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(AttendanceBadges.morado)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -300,15 +290,17 @@ private struct PersonaRow: View {
         }
     }
 
-    /// «ENTRADA · 08:15:03».
-    private func horaDetalle(_ etiqueta: String, _ iso: String?) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(etiqueta.uppercased())
-                .font(.system(size: 10, weight: .medium))
+    /// «Entrada» y debajo la hora («08:15») o, si no hay, «Sin entrada» / «Sin salida» en palabras.
+    private func horaDetalle(_ etiqueta: String, _ iso: String?, vacio: String) -> some View {
+        let hay = AttendanceClock.parse(iso) != nil
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(etiqueta)
+                .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
-            Text(AttendanceClock.time(iso))
-                .font(.system(size: 15, weight: .bold, design: .monospaced))
-                .foregroundStyle(NxColors.fg)
+            Text(hay ? AttendanceClock.shortTime(iso) : vacio)
+                .font(NxType.titleSmall)
+                .monospacedDigit()
+                .foregroundStyle(hay ? NxColors.fg : NxColors.muted)
         }
     }
 
@@ -326,60 +318,60 @@ private struct PersonaRow: View {
             } label: {
                 AuthenticatedImage(url: url, background: NxColors.sunken)
                     .frame(width: 62, height: 62)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Foto de \(etiqueta.lowercased())")
-            AsisIconText(text: etiqueta, systemImage: systemImage, fontSize: 10, color: NxColors.muted, iconSize: 13)
+            AsisIconText(text: etiqueta, systemImage: systemImage, fontSize: 12, color: NxColors.muted, iconSize: 13)
         }
     }
 
-    /// «Mapa entrada», «Mapa salida», «Justificar falta» y, como en la web, «Ver qué
-    /// está haciendo» (la pizarra de la persona).
+    /// «Mapa de entrada», «Mapa de salida», «Justificar falta» y, como en la web, «Ver qué está haciendo»
+    /// (la pizarra de la persona). Todas son botones de contorno de 44 pt.
     private var acciones: some View {
         let entrada = AttendanceClock.mapUrl(lat: row.entryPunch?.coords?.lat, lng: row.entryPunch?.coords?.lng)
         let salida = AttendanceClock.mapUrl(lat: row.exitPunch?.coords?.lat, lng: row.exitPunch?.coords?.lng)
-        return AsisFlowLayout(horizontal: 4, vertical: 0) {
+        return AsisFlowLayout(horizontal: 8, vertical: 8) {
             if let entrada {
-                textoBoton("Mapa entrada") { openURL(entrada) }
+                botonContorno("Mapa de entrada") { openURL(entrada) }
             }
             if let salida {
-                textoBoton("Mapa salida") { openURL(salida) }
+                botonContorno("Mapa de salida") { openURL(salida) }
             }
             if let onJustificar {
-                textoBoton("Justificar falta", color: AttendanceEstado.justificada.color, weight: .semibold, action: onJustificar)
+                botonContorno("Justificar falta", action: onJustificar)
             }
             NavigationLink {
                 TeamMemberDetailView(userId: row.member.userId, nombre: row.member.displayName)
                     .nxBrandNavBar()
             } label: {
-                etiquetaBoton("Ver qué está haciendo", color: NxColors.brand, weight: .regular)
+                etiquetaContorno("Ver qué está haciendo")
             }
             .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// `TextButton` de Material: letra 12,5 y 40 de alto.
-    private func textoBoton(
-        _ titulo: String,
-        color: Color = NxColors.brand,
-        weight: Font.Weight = .regular,
-        action: @escaping () -> Void
-    ) -> some View {
+    private func botonContorno(_ titulo: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            etiquetaBoton(titulo, color: color, weight: weight)
+            etiquetaContorno(titulo)
         }
         .buttonStyle(.plain)
     }
 
-    private func etiquetaBoton(_ titulo: String, color: Color, weight: Font.Weight) -> some View {
+    /// Botón de contorno compacto (radio 12, 44 de alto, letra 15 SemiBold `brand-text`).
+    private func etiquetaContorno(_ titulo: String) -> some View {
         Text(titulo)
-            .font(.system(size: 12.5, weight: weight))
-            .foregroundStyle(color)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 40)
-            .contentShape(Rectangle())
+            .font(NxType.labelLarge)
+            .foregroundStyle(NxColors.brandText)
+            .lineLimit(1)
+            .padding(.horizontal, 16)
+            .frame(minHeight: NxMetrics.minTap)
+            .overlay(
+                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
@@ -404,7 +396,7 @@ private struct JustificarFaltaSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Justificar falta")
-                .font(.system(size: 20, weight: .bold))
+                .font(NxType.headlineSmall)
                 .foregroundStyle(NxColors.fg)
             Text("\(nombre) · \(AsistenciasEquipoTab.minuscula(dia)). El día quedará como «Falta justificada» con tu motivo; no se crea ninguna checada.")
                 .font(.system(size: 13))
@@ -414,33 +406,33 @@ private struct JustificarFaltaSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Motivo")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(error != nil ? NxColors.danger : NxColors.fg2)
+                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.fg2)
                 TextField("Ej. Incapacidad del IMSS por tres días.", text: $motivo, axis: .vertical)
                     .font(.system(size: 15))
                     .lineLimit(3...6)
                     .disabled(saving)
                     .padding(12)
-                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                             .strokeBorder(error != nil ? NxColors.danger : NxColors.borderStrong, lineWidth: 1)
                     )
                 // La ayuda vive bajo el campo y el error la reemplaza mientras dure.
                 Text(error ?? "Mínimo \(FaltasJustificadas.motivoMinimo) caracteres: queda en el expediente del día.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(error != nil ? NxColors.danger : NxColors.muted)
+                    .font(.system(size: 12))
+                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: NxSpacing.s) {
                 Spacer()
                 Button("Cancelar") { dismiss() }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.fg2))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                     .disabled(saving)
                 Button(saving ? "Guardando…" : "Justificar falta") {
                     Task { await save() }
                 }
-                .buttonStyle(NxPillButtonStyle(fill: AttendanceEstado.justificada.color, foreground: .white))
+                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
                 .disabled(!ok || saving)
             }
             Spacer(minLength: 0)

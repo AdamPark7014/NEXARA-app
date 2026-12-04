@@ -191,7 +191,7 @@ struct PortalOutlinedField: View {
             if let error, !error.isEmpty {
                 Text(error)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)
             }
         }
@@ -277,7 +277,7 @@ struct PortalDropdownField: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 9, weight: .regular))
+                        .font(.system(size: 12, weight: .regular))
                         .foregroundStyle(NxColors.muted)
                         .accessibilityHidden(true)
                 }
@@ -357,7 +357,7 @@ struct PortalScreenTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitle)
@@ -377,7 +377,7 @@ struct PortalPanelTitle: View {
     var body: some View {
         Text(text)
             .font(NxType.titleMedium)
-            .foregroundStyle(NxColors.brand)
+            .foregroundStyle(NxColors.brandText)
             .padding(.bottom, NxSpacing.s)
             .accessibilityAddTraits(.isHeader)
     }
@@ -394,7 +394,7 @@ struct PortalNoticePanel: View {
         NxPanelShell(padding: 12) {
             Text(message)
                 .font(NxType.bodyLarge)
-                .foregroundStyle(NxColors.brand)
+                .foregroundStyle(NxColors.brandText)
                 .fixedSize(horizontal: false, vertical: true)
             Button(closeLabel, action: onClose)
                 .buttonStyle(PortalButtons.outlined)
@@ -455,7 +455,7 @@ struct PortalOutlinedPillLabel: View {
         Text(text)
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(enabled ? NxColors.brand : NxColors.fg.opacity(0.38))
+            .foregroundStyle(enabled ? NxColors.brandText : NxColors.fg.opacity(0.38))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 40)
@@ -554,7 +554,7 @@ struct PortalChevronCard<Content: View>: View {
                 content
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.muted)
                     .frame(width: 24, height: 24)
                     .accessibilityLabel("Ver detalle")
@@ -585,7 +585,7 @@ struct PortalDetailRow: View {
                     .foregroundStyle(NxColors.muted)
                 Spacer(minLength: NxSpacing.s)
                 Text(value)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(NxColors.fg)
                     .multilineTextAlignment(.trailing)
             }
@@ -759,7 +759,7 @@ enum PortalFormat {
     static let zona = TimeZone(identifier: "America/Mexico_City") ?? .current
 
     /// Abreviaturas fijas de Android (`MESES_CORTOS`): «sept», sin punto.
-    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     private static var calendario: Calendar {
         var c = Calendar(identifier: .gregorian)

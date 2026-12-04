@@ -5,6 +5,9 @@ import Foundation
 /// Se decide igual que en el servidor: dirección por rol o correo; quien opera, porque trae
 /// `stock.manage` sin ser dirección; los demás solo consultan. Es pista para no enseñar
 /// botones de más: quien decide es el API.
+///
+/// Los textos de cada existencia salen de aquí para que la fila diga una sola vez lo que
+/// importa («Quedan 2 · mínimo 5 · Bodega central») y no repita «Bajo mínimo» en cada renglón.
 enum AlmacenReglas {
 
     enum Perfil: Hashable {
@@ -23,7 +26,7 @@ enum AlmacenReglas {
         var etiqueta: String {
             switch self {
             case .bajoMinimo: return "Bajo mínimo"
-            case .todo: return "Todo el inventario"
+            case .todo: return "Inventario"
             case .movimientos: return "Movimientos"
             }
         }
@@ -55,7 +58,7 @@ enum AlmacenReglas {
     static func limite(_ perfil: Perfil) -> String {
         switch perfil {
         case .direccion:
-            return "Consulta de toda la empresa. Registrar entradas, salidas y altas lo hace quien opera el almacén."
+            return "Aquí solo consultas: toda la empresa. Registrar entradas, salidas y altas lo hace quien opera el almacén."
         case .opera:
             return "Con el escáner se consultan productos, se dan de alta y se registran entradas y salidas. "
                 + "Traspasos, ajustes y costos se hacen desde la computadora."
@@ -82,6 +85,63 @@ enum AlmacenReglas {
             : "Cada entrada y salida que registre almacén queda aquí, con quién la hizo."
     }
 
+    // MARK: - Existencias
+
+    /// Coma de miles y punto decimal SIEMPRE (el estándar de las apps): con `es_MX` el sistema puede
+    /// dejar sin coma los números de cuatro cifras.
+    private static let formatoCantidad: NumberFormatter = {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.numberStyle = .decimal
+        f.usesGroupingSeparator = true
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 2
+        return f
+    }()
+
+    /// «1,200» · «12.5» · «—»: miles con coma y decimales solo si los tiene. Sin dato es «—», no cero.
+    static func cantidad(_ valor: Double?) -> String {
+        guard let valor, valor.isFinite, abs(valor) < 1e15 else { return "—" }
+        return formatoCantidad.string(from: NSNumber(value: valor)) ?? CoreExtrasFormato.numero(valor)
+    }
+
+    /// El renglón de datos de una existencia, en una sola línea:
+    /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 10 apartado · Bodega central».
+    /// El estado no se repite con palabras en cada fila: lo dice el filtro de arriba y la barra.
+    static func detalleExistencia(_ nivel: StockNivel) -> String {
+        var partes: [String] = []
+        let existencia = cantidad(nivel.cantidad)
+        if nivel.agotado {
+            partes.append("Sin existencia")
+        } else if nivel.bajoMinimo {
+            partes.append("Quedan \(existencia)")
+        } else {
+            partes.append("Hay \(existencia)")
+        }
+        if let punto = nivel.puntoDeReorden, punto > 0 {
+            partes.append("mínimo \(cantidad(punto))")
+        }
+        if let apartado = nivel.reservado, apartado > 0 {
+            partes.append("\(cantidad(apartado)) apartado")
+        }
+        partes.append(nivel.warehouse?.name.nilSiVacio ?? nivel.warehouse?.code.nilSiVacio ?? "Sin almacén asignado")
+        return partes.joined(separator: " · ")
+    }
+
+    /// La línea que va bajo los filtros: el orden de la lista y, si hay, lo que ya se acabó.
+    static func subtituloLista(_ vista: Vista, agotados: Int) -> String {
+        switch vista {
+        case .bajoMinimo:
+            return agotados > 0
+                ? "\(agotados) sin existencia. Primero lo que ya se acabó."
+                : "Primero lo que está más cerca de acabarse."
+        case .todo:
+            return "En orden alfabético"
+        case .movimientos:
+            return "Del más reciente al más viejo"
+        }
+    }
+
     // MARK: - Movimientos
 
     /// Los mismos nombres que el Kardex de la web (`stock-movement-pdf.ts`).
@@ -97,6 +157,27 @@ enum AlmacenReglas {
         case "PRODUCTION_OUT": return "Salida a producción"
         default: return "Movimiento"
         }
+    }
+
+    /// Qué tan «serio» es el tipo de movimiento para el chip: entradas en verde, salidas y
+    /// traspasos en azul, ajustes y mermas en ámbar, el resto neutro.
+    enum Tono { case exito, info, aviso, neutro }
+
+    static func tonoMovimiento(_ tipo: String?) -> Tono {
+        switch (tipo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+        case "RECEIPT", "PRODUCTION_IN", "RETURN": return .exito
+        case "DISPATCH", "TRANSFER", "PRODUCTION_OUT": return .info
+        case "ADJUSTMENT", "SCRAP": return .aviso
+        default: return .neutro
+        }
+    }
+
+    /// «2 dic, 16:42» (24 h, hora de México; con año solo si no es el actual). `nil` si no hay fecha.
+    static func cuando(iso: String?) -> String? {
+        let texto = (iso ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !texto.isEmpty, texto != "null" else { return nil }
+        guard let leida = FechaMexico.leer(texto) else { return texto }
+        return leida.soloDia ? NxFormat.day(leida.fecha) : NxFormat.dayTime(leida.fecha)
     }
 
     /// De dónde sale y a dónde entra; `nil` si el movimiento no dice ninguno de los dos.

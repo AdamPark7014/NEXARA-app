@@ -8,10 +8,10 @@ import UIKit
 /// Textos y colores de la geocerca, iguales en la captura del ejecutor y en las
 /// evidencias del equipo.
 enum ActivityGeofenceUI {
-    /// #B91C1C: texto de una salida de zona y de los errores (Android `Color(0xFFB91C1C)`).
-    static let rojoTexto = NxColors.rgb(0xB91C1C)
-    /// #FEF2F2: fondo de la tarjeta mientras hay una salida abierta sin justificar.
-    static let fondoFuera = NxColors.rgb(0xFEF2F2)
+    /// Texto de una salida de zona y de los errores: `danger-text` (AA).
+    static let rojoTexto = NxColors.dangerText
+    /// Fondo suave de alarma (`danger-soft`).
+    static let fondoFuera = NxColors.dangerSoft
 
     /// Chip de la salida: «Justificada» (azul) o «Sin justificar» (ámbar).
     static func alertStatus(_ alert: ActivityGeofenceAlert) -> (label: String, icon: String, color: Color) {
@@ -79,46 +79,7 @@ private struct GeoIconText: View {
     }
 }
 
-/// `Button` / `OutlinedButton` de Material 3: píldora de 40 de alto con relleno
-/// 24 × 8. `fill == nil` = contorno #CBD5E1. La fuente la pone cada etiqueta.
-private struct GeoPillButtonStyle: ButtonStyle {
-    var fill: Color?
-    var foreground: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        GeoPillButtonBody(configuration: configuration, fill: fill, foreground: foreground)
-    }
-}
-
-private struct GeoPillButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let fill: Color?
-    let foreground: Color
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        configuration.label
-            .lineLimit(1)
-            .foregroundStyle(isEnabled ? foreground : NxColors.fg.opacity(0.38))
-            .padding(.horizontal, 24)
-            .padding(.vertical, 8)
-            .frame(minHeight: 40)
-            .background {
-                if let fill {
-                    Capsule().fill(isEnabled ? fill : NxColors.fg.opacity(0.12))
-                }
-            }
-            .overlay {
-                if fill == nil {
-                    Capsule().strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.fg.opacity(0.12), lineWidth: 1)
-                }
-            }
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
-    }
-}
-
-/// `TextButton` de Material 3: letra 14 SemiBold de marca, sin fondo.
+/// Botón de texto: letra 15 SemiBold `brand-text`, sin fondo, 44 de toque, radio 12.
 private struct GeoTextButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         GeoTextButtonBody(configuration: configuration)
@@ -133,15 +94,15 @@ private struct GeoTextButtonBody: View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? NxColors.brand : NxColors.fg.opacity(0.38))
+            .foregroundStyle(isEnabled ? NxColors.brandText : NxColors.muted)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .frame(minHeight: 40)
+            .frame(minHeight: NxMetrics.minTap)
             .background(
                 configuration.isPressed ? NxColors.brand.opacity(0.08) : Color.clear,
-                in: Capsule()
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
@@ -170,7 +131,7 @@ struct ActivityGeofenceAlertRow: View {
                     GeoIconText(
                         systemName: "location.slash",
                         text: "Salió de zona",
-                        size: 12.5,
+                        size: 13,
                         weight: .semibold,
                         color: ActivityGeofenceUI.rojoTexto
                     )
@@ -192,7 +153,7 @@ struct ActivityGeofenceAlertRow: View {
                     ? "Regresó a las \(ActivityGeofence.horaDe(alert.returnedAt))"
                     : "Sigue fuera de la zona"
             )
-            .font(.system(size: 11.5))
+            .font(.system(size: 12))
             .foregroundStyle(NxColors.muted)
             if alert.hasJustificationText {
                 Text("Motivo: \(alert.justificacion ?? "")")
@@ -207,21 +168,20 @@ struct ActivityGeofenceAlertRow: View {
             if let onJustify, !alert.isJustified {
                 Button(action: onJustify) {
                     Text("Justificar con motivo y foto")
-                        .font(.system(size: 13, weight: .semibold))
                 }
-                .buttonStyle(GeoPillButtonStyle(fill: NxColors.brand, foreground: .white))
+                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white, fullWidth: true))
             }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 
     @ViewBuilder
     private func foto(_ url: String) -> some View {
         let imagen = AuthenticatedImage(url: url, contentMode: .fill, background: NxColors.sunken)
             .frame(width: 96, height: 96)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
             .accessibilityLabel("Foto de la justificación")
         if let onPhoto {
             Button {
@@ -320,8 +280,8 @@ struct ActivityGeofenceCard: View {
                 GeoIconText(
                     systemName: "scope",
                     text: "Ubicación de la actividad",
-                    size: 14,
-                    weight: .bold,
+                    size: 15,
+                    weight: .semibold,
                     color: NxColors.fg
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -334,7 +294,7 @@ struct ActivityGeofenceCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Inicio")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(NxColors.muted)
                 Text(ActivityGeofence.horaDe(e.origen?.at))
                     .font(.system(size: 12, weight: .semibold))
@@ -345,7 +305,7 @@ struct ActivityGeofenceCard: View {
                     GeoIconText(
                         systemName: "location",
                         text: "Última ubicación",
-                        size: 12.5,
+                        size: 13,
                         weight: .semibold,
                         color: NxColors.fg
                     )
@@ -359,7 +319,7 @@ struct ActivityGeofenceCard: View {
             }
             if !e.puntos.isEmpty {
                 Text(e.seguimientoActivo ? "Seguimiento cada ~10 min" : "Recorrido registrado")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(NxColors.muted)
                 ForEach(Array(e.puntos.prefix(ActivityGeofenceCard.puntosVisibles).enumerated()), id: \.offset) { _, punto in
                     filaPunto(punto, radio: radio)
@@ -380,12 +340,8 @@ struct ActivityGeofenceCard: View {
                 )
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            e.alertaAbiertaSinJustificar != nil ? ActivityGeofenceUI.fondoFuera : NxColors.brandTint,
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
+        // Tarjeta única; el borde de alarma solo aparece con una salida abierta sin justificar.
+        .nxCard(padding: 12, highlight: e.alertaAbiertaSinJustificar != nil ? NxColors.danger : nil)
     }
 
     private func filaPunto(_ punto: ActivityGeofencePoint, radio: Int) -> some View {
@@ -454,8 +410,8 @@ struct ActivityGeofenceJustifySheet: View {
     @FocusState private var motivoFocused: Bool
 
     private static let minMotivo = 5
-    /// `surfaceContainerHigh` del tema claro de Android.
-    private static let fondo = NxColors.rgb(0xEEF2F7)
+    /// Superficie del diálogo: la de las tarjetas.
+    private static let fondo = NxColors.card
 
     private var trimmed: String { motivo.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -476,7 +432,7 @@ struct ActivityGeofenceJustifySheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(Color.black.opacity(visible ? 0.32 : 0).ignoresSafeArea())
+        .background(NxColors.fg.opacity(visible ? 0.32 : 0).ignoresSafeArea())
         .onAppear {
             withAnimation(.easeOut(duration: 0.18)) { visible = true }
         }
@@ -517,7 +473,7 @@ struct ActivityGeofenceJustifySheet: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: 120, height: 120)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                         .accessibilityLabel("Foto para comprobar")
                 }
                 Button {
@@ -528,11 +484,11 @@ struct ActivityGeofenceJustifySheet: View {
                     GeoIconText(
                         systemName: "camera",
                         text: photo == nil ? "Tomar foto para comprobarlo" : "Tomar otra foto",
-                        size: 13,
+                        size: 15,
                         weight: .semibold
                     )
                 }
-                .buttonStyle(GeoPillButtonStyle(fill: nil, foreground: NxColors.brand))
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
                 .disabled(saving)
                 if let error {
                     Text(error)
@@ -551,22 +507,25 @@ struct ActivityGeofenceJustifySheet: View {
                     Task { await submit() }
                 } label: {
                     Text(saving ? "Enviando…" : "Enviar")
-                        .font(NxType.labelLarge)
                 }
-                .buttonStyle(GeoPillButtonStyle(fill: NxColors.brand, foreground: .white))
+                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
                 .disabled(saving || trimmed.count < ActivityGeofenceJustifySheet.minMotivo)
             }
             .padding(.top, 24)
         }
         .padding(24)
         .frame(maxWidth: 560, alignment: .leading)
-        .background(ActivityGeofenceJustifySheet.fondo, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(ActivityGeofenceJustifySheet.fondo, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                .strokeBorder(NxColors.border, lineWidth: 1)
+        )
     }
 
     private func datoDialogo(_ etiqueta: String, _ valor: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(etiqueta)
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(NxColors.muted)
             Text(valor)
                 .font(.system(size: 12, weight: .semibold))
@@ -601,14 +560,14 @@ struct ActivityGeofenceJustifySheet: View {
             }
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                 .strokeBorder(motivoFocused ? NxColors.brand : NxColors.borderStrong, lineWidth: motivoFocused ? 2 : 1)
         )
         .overlay(alignment: .topLeading) {
             if activa {
                 Text("Motivo")
                     .font(.system(size: 12))
-                    .foregroundStyle(motivoFocused ? NxColors.brand : NxColors.muted)
+                    .foregroundStyle(motivoFocused ? NxColors.brandText : NxColors.muted)
                     .padding(.horizontal, 4)
                     .background(ActivityGeofenceJustifySheet.fondo)
                     .offset(x: 12, y: -8)

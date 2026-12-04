@@ -34,11 +34,11 @@ struct HerramientaEscaneadaVista: View {
         let detalle = EscaneoReglas.codigoYSerie(r)
         VStack(alignment: .leading, spacing: 8) {
             Text(EscaneoReglas.nombreHerramientaRenglones(r))
-                .font(.system(size: 16, weight: .bold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if !detalle.isEmpty {
                 Text(detalle)
-                    .font(NxType.labelMedium)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
             NxStatusChip(text: EscaneoReglas.estadoHerramienta(r.item?.status), tone: tono)
@@ -47,7 +47,7 @@ struct HerramientaEscaneadaVista: View {
                 .foregroundStyle(NxColors.fg)
             if let quien = EscaneoReglas.quienLaTiene(r) {
                 Text(quien)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
             }
             // La devolución es un día, no un instante: `T00:00:00Z` leído en la hora de
@@ -96,14 +96,14 @@ struct AccionDeHerramienta: View {
                 // código es de quien aprueba, y eso no se hace desde el teléfono.
                 Text("El código de recolección ya venció: hay que generar otro en la web.")
                     .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(accion.etiqueta) {
                 error = nil
                 abierta = true
             }
-            .buttonStyle(HerrBotonLlenoStyle(alto: 52, anchoCompleto: true))
+            .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
             .disabled(guardando)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

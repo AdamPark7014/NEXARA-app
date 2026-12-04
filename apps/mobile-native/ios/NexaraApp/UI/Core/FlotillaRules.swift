@@ -100,6 +100,102 @@ enum FlotillaRules {
         return v.estatus.isEmpty ? "Sin asignar" : v.estatus
     }
 
+    // MARK: Lo que se pinta en las tarjetas de «Vehículos»
+
+    /// Fecha y hora para una tarjeta: «2 dic, 18:41» (24 h, hora de México; con año solo si no es el
+    /// actual). `nil` si no hay fecha.
+    static func fechaHora(iso: String?, ahora: Date = Date()) -> String? {
+        let texto = (iso ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !texto.isEmpty, texto != "null" else { return nil }
+        guard let leida = FechaMexico.leer(texto) else { return texto }
+        return leida.soloDia ? NxFormat.day(leida.fecha, now: ahora) : NxFormat.dayTime(leida.fecha, now: ahora)
+    }
+
+    /// «2 dic, 18:41 → 3 dic, 02:41»; con una sola punta, solo esa; `nil` si no hay ninguna.
+    static func rango(inicio: String?, fin: String?, ahora: Date = Date()) -> String? {
+        let texto = [fechaHora(iso: inicio, ahora: ahora), fechaHora(iso: fin, ahora: ahora)]
+            .compactMap { $0 }
+            .joined(separator: " → ")
+        return texto.isEmpty ? nil : texto
+    }
+
+    /// «48,210 km»: miles con coma.
+    static func kmEnteros(_ valor: Int) -> String { NxFormat.km(Double(valor)) }
+
+    /// «Salió con 48,210 km · Combustible 75 %»; `nil` si no hay ninguno de los dos datos.
+    static func resumenDeSalida(km: Int?, combustiblePct: Int?) -> String? {
+        let texto = [
+            km.map { "Salió con \(kmEnteros($0))" },
+            combustiblePct.map { "Combustible \(NxFormat.percent($0))" },
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
+        return texto.isEmpty ? nil : texto
+    }
+
+    /// «63,120 km · Combustible 50 %» de una unidad libre; `nil` si no hay ninguno de los dos datos.
+    static func resumenDeUnidad(km: Int?, combustiblePct: Int?) -> String? {
+        let texto = [
+            km.map { kmEnteros($0) },
+            combustiblePct.map { "Combustible \(NxFormat.percent($0))" },
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
+        return texto.isEmpty ? nil : texto
+    }
+
+    /// Color de un estado, en vocabulario propio (la pantalla lo traduce a `NxTone`).
+    enum Tono: Equatable {
+        case exito, aviso, info, marca, neutro
+    }
+
+    /// Lo que dice el chip de un vehículo: su estado REAL, no de dónde vino. «Solicitud» ya no
+    /// sale sobre un vehículo en uso.
+    struct EstadoMostrado: Equatable {
+        let texto: String
+        let tono: Tono
+    }
+
+    /// El vehículo que traigo: «En uso» si ya salió y falta regresarlo; «Lista para salir» si
+    /// todavía falta la salida.
+    static func estadoDeAsignacion(requiereSalida: Bool, requiereDevolucion: Bool) -> EstadoMostrado {
+        if requiereDevolucion { return EstadoMostrado(texto: "En uso", tono: .info) }
+        if requiereSalida { return EstadoMostrado(texto: "Lista para salir", tono: .marca) }
+        return EstadoMostrado(texto: "Asignado", tono: .neutro)
+    }
+
+    /// ¿Hay una solicitud MÍA todavía sin decidir para esta unidad? Se cruza por placas (o por
+    /// nombre si no hay placas), porque `mis-vehiculos` no manda el id del vehículo en la solicitud.
+    static func tieneSolicitudPendiente(_ vehiculo: VehiculoFlota, solicitudes: [SolicitudResumen]) -> Bool {
+        func limpio(_ texto: String?) -> String {
+            (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        let placas = limpio(vehiculo.placas)
+        let nombre = limpio(vehiculo.nombre)
+        return solicitudes.contains { solicitud in
+            guard !solicitud.aprobada && !solicitud.rechazada else { return false }
+            let suyas = limpio(solicitud.placasVehiculo)
+            if !placas.isEmpty && !suyas.isEmpty { return placas == suyas }
+            return !nombre.isEmpty && nombre == limpio(solicitud.nombreVehiculo)
+        }
+    }
+
+    /// El estado de una unidad de la lista de libres: «Disponible», «En uso», «En mantenimiento»…
+    /// y «Solicitud pendiente» solo cuando de verdad hay una solicitud pendiente de esa unidad.
+    static func estadoDeUnidad(_ vehiculo: VehiculoFlota, solicitudes: [SolicitudResumen]) -> EstadoMostrado {
+        if vehiculo.disponible && tieneSolicitudPendiente(vehiculo, solicitudes: solicitudes) {
+            return EstadoMostrado(texto: "Solicitud pendiente", tono: .aviso)
+        }
+        let crudo = vehiculo.estatus.trimmingCharacters(in: .whitespacesAndNewlines)
+        let texto = crudo.isEmpty ? (vehiculo.disponible ? "Disponible" : "Sin estado") : NxStatusText.label(crudo)
+        switch texto {
+        case "Disponible": return EstadoMostrado(texto: texto, tono: .exito)
+        case "En uso": return EstadoMostrado(texto: texto, tono: .info)
+        case "En mantenimiento": return EstadoMostrado(texto: texto, tono: .aviso)
+        default: return EstadoMostrado(texto: texto, tono: .neutro)
+        }
+    }
+
     // MARK: Solicitudes y altas
 
     /// Lo que todavía se puede decidir: el servidor rechaza lo que ya está `Aprobado` o `Rechazado`.
@@ -122,8 +218,8 @@ enum FlotillaRules {
         solicitud.solicitante?.nombre.nilSiVacio ?? "Sin persona registrada"
     }
 
-    /// «Da de alta unidades»: Iván. `vehicles.inventory` no basta: también lo traen operaciones y
-    /// arquitectura, y a arquitectura el servidor se lo niega. Dirección ve su flotilla.
+    /// «Da de alta unidades»: quien lleva el inventario. `vehicles.inventory` no basta: también lo
+    /// traen operaciones y arquitectura, y a arquitectura el servidor se lo niega. Dirección ve su flotilla.
     static func daDeAltaUnidades(esDireccion: Bool, permisos: [String]) -> Bool {
         !esDireccion && permisos.contains("vehicles.inventory") && permisos.contains("stock.manage")
     }

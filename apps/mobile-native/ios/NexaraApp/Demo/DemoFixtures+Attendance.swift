@@ -5,6 +5,29 @@ import Foundation
 extension DemoStore {
     static let deviceInfo = "Móvil · iPhone · NEXARA App"
 
+    /// Hace cuántos minutos (respecto a la entrada al demo) entró hoy la persona de la demo: su jornada ya está
+    /// abierta (entró hace ~4 h), así Inicio y Asistencia no dicen «Sin entrada registrada» teniendo una actividad
+    /// en curso. Los compañeros entraron antes y después (ver `clockInAgo`).
+    static let miEntradaHaceMin = 245
+
+    /// Demo sin entrada registrada (`NEXARA_DEMO_SIN_ENTRADA=1`): para capturar o probar el flujo «Registrar
+    /// entrada» desde cero. El festivo que sí se labora (`NEXARA_DEMO_FESTIVO=labora`) también arranca así: su
+    /// tarjeta ofrece «Checar entrada».
+    static var demoSinEntrada: Bool {
+        ProcessInfo.processInfo.environment["NEXARA_DEMO_SIN_ENTRADA"] == "1" || DemoMode.festivoHoy == "labora"
+    }
+
+    /// Su entrada de hoy al abrir (o reiniciar) la demo; `nil` si la demo pide arrancar sin entrada. Como la de sus
+    /// compañeros, nunca antes de las 00:02.
+    func entradaInicial() -> Date? {
+        DemoStore.demoSinEntrada ? nil : todayTime(minutesAgo: DemoStore.miEntradaHaceMin)
+    }
+
+    /// La foto de su entrada: la que sacó al checar o, si la jornada ya venía abierta, la de muestra.
+    var fotoEntradaPropia: String {
+        myEntryPhoto.isEmpty ? DemoImages.dataURL(.entry) : myEntryPhoto
+    }
+
     // MARK: Checadas
 
     /// Una checada tal como la manda `GET attendance/history` / `attendance/hierarchy/range`.
@@ -98,7 +121,7 @@ extension DemoStore {
         if date == DemoClock.day(now) {
             var punches: [DemoJSON] = []
             if let entry = myEntry {
-                punches.append(punchJSON(type: "entrada", time: entry, photo: myEntryPhoto, index: 1))
+                punches.append(punchJSON(type: "entrada", time: entry, photo: fotoEntradaPropia, index: 1))
             }
             if let exit = myExit {
                 punches.append(punchJSON(type: "salida", time: exit, photo: myExitPhoto, index: 2))
@@ -125,7 +148,7 @@ extension DemoStore {
             var minutes = 0
             if from == today {
                 if let entry = clockIn(for: p.id) {
-                    let entryPhoto = p.id == DemoMode.meId ? myEntryPhoto : DemoImages.dataURL(.selfie)
+                    let entryPhoto = p.id == DemoMode.meId ? fotoEntradaPropia : DemoImages.dataURL(.selfie)
                     punches.append(punchJSON(type: "entrada", time: entry, photo: entryPhoto, index: p.id))
                     let exit = clockOut(for: p.id)
                     if let exit {
@@ -232,7 +255,7 @@ extension DemoStore {
                 "inicio": "15:00",
                 "fin": "16:00",
                 "regresoLimite": "16:05",
-                "texto": "3:00 a 4:00 p.m.",
+                "texto": "15:00 a 16:00",
             ]),
             "salidaADestiempo": false,
             "regresoADestiempo": false,

@@ -16,12 +16,13 @@ enum LunchUI {
     static func estado(_ record: LunchRecord?) -> (label: String, icon: String, color: Color) {
         guard let record else { return ("Sin registrar", "minus.circle", CorePalette.slate) }
         if record.isOut { return ("En comida", "fork.knife", CorePalette.blue) }
-        if let minutos = record.minutos { return ("Comió \(minutos) min", "checkmark", CorePalette.green) }
+        if let minutos = record.minutos { return ("Comió \(NxFormat.duracion(minutos: minutos))", "checkmark", CorePalette.green) }
         return ("Ya regresó", "checkmark", CorePalette.green)
     }
 
+    /// «15:05» (24 h, hora de México); «—» si no hay hora.
     static func hour(_ iso: String?) -> String {
-        CoreFormat.time(iso) ?? "—"
+        CoreFormat.date(iso).map { NxFormat.time($0) } ?? "—"
     }
 
     /// «Tu jefe la aprobó: «…»» o «Ana aprobó.».
@@ -138,21 +139,22 @@ struct ComidasView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if let notice {
                     Text(notice)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(CorePalette.green)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.successText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if isCeo {
                     Text("Dirección supervisa las comidas: no registra la suya.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                 } else if !isToday {
                     Text("Tu comida de ese día no se puede cambiar.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                 } else if let myDay, myDay.debeRegistrar {
                     myDayCard(myDay)
                 } else if let myDayError {
@@ -167,7 +169,7 @@ struct ComidasView: View {
                     NxErrorState(message: teamError) { Task { await loadTeam() } }
                 }
             }
-            .padding()
+            .padding(NxSpacing.screenH)
         }
         .background(NxColors.surface)
         .navigationTitle("Comidas")
@@ -221,7 +223,7 @@ struct ComidasView: View {
         .sheet(item: $reasonRequest) { pending in
             LunchReasonSheet(
                 pending: pending,
-                windowText: myDay?.windowText ?? "3:00 a 4:00 p.m.",
+                windowText: myDay?.windowText ?? "15:00 a 16:00",
                 lateReturnText: myDay?.lateReturnText ?? "Ya pasó la hora de regreso"
             ) { reason in
                 await register(checkIn: pending.checkIn, enOficina: pending.enOficina, motivoFuera: pending.motivoFuera, photo: pending.photo, reason: reason)
@@ -271,14 +273,15 @@ struct ComidasView: View {
 
     private func checkInCard(_ day: LunchMyDay) -> some View {
         let late = outsideWindow(day)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
-                    NxIconText(systemName: "fork.knife", text: "Tu hora de comida", tint: NxBrand.primary)
-                        .font(.headline)
-                    Text("Horario: \(day.windowText) · registra tu salida y tu regreso con foto.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    NxIconText(systemName: "fork.knife", text: "Tu hora de comida", tint: NxColors.brandText)
+                        .font(NxType.titleMedium)
+                    Text("Horario: \(day.windowText). Registra tu salida y tu regreso con foto.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 CoreChip(
@@ -289,16 +292,13 @@ struct ComidasView: View {
             }
             if late {
                 Text("Si sales a comer ahora tendrás que escribir por qué; tu jefe lo aprobará o rechazará.")
-                    .font(.footnote)
-                    .foregroundStyle(CorePalette.orange)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.warningText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Button {
+            NxPrimaryButton("Salir a comer", systemImage: "fork.knife") {
                 startRegister(checkIn: true, late: late)
-            } label: {
-                Label("Salir a comer", systemImage: "fork.knife").bold().frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
         .coreCard()
     }
@@ -307,15 +307,16 @@ struct ComidasView: View {
         let late = lateReturn(day)
         let since = CoreFormat.date(record.checkinTime) ?? now
         let minutes = max(0, Int(now.timeIntervalSince(since) / 60))
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 LunchPhotoThumb(url: record.checkinPhotoUrl, title: "Tu foto de salida a comer", time: record.checkinTime) { photo = $0 }
                 VStack(alignment: .leading, spacing: 4) {
-                    NxIconText(systemName: "fork.knife", text: "Estás en tu hora de comida", tint: NxBrand.primary)
-                        .font(.headline)
-                    Text("Saliste a las \(LunchUI.hour(record.checkinTime)) · llevas \(minutes) min")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    NxIconText(systemName: "fork.knife", text: "Estás en tu hora de comida", tint: NxColors.brandText)
+                        .font(NxType.titleMedium)
+                    Text("Saliste a las \(LunchUI.hour(record.checkinTime)) · llevas \(NxFormat.duracion(minutos: minutes))")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let revision = LunchUI.revision(record) {
                         CoreChip(icon: revision.icon, text: revision.label, color: revision.color)
                     }
@@ -323,33 +324,30 @@ struct ComidasView: View {
             }
             if late {
                 NxIconText(systemName: "clock.badge.exclamationmark", text: "\(day.lateReturnText): al registrar tendrás que escribir por qué.")
-                    .font(.footnote)
-                    .foregroundStyle(CorePalette.orange)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.warningText)
             }
-            Button {
+            NxPrimaryButton("Ya regresé", systemImage: "arrow.uturn.backward") {
                 startRegister(checkIn: false, late: late)
-            } label: {
-                Label("Ya regresé", systemImage: "arrow.uturn.backward").bold().frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
         .coreCard()
     }
 
     private func doneCard(_ record: LunchRecord) -> some View {
         let revision = LunchUI.revision(record)
-        let minutes = record.minutos.map { " · \($0) min" } ?? ""
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
+        let minutes = record.minutos.map { " · \(NxFormat.duracion(minutos: $0))" } ?? ""
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 LunchPhotoThumb(url: record.checkinPhotoUrl, title: "Tu foto de salida a comer", time: record.checkinTime) { photo = $0 }
                 LunchPhotoThumb(url: record.checkoutPhotoUrl, title: "Tu foto de regreso", time: record.checkoutTime) { photo = $0 }
                 VStack(alignment: .leading, spacing: 4) {
-                    NxIconText(systemName: "fork.knife", text: "Comida registrada", tint: NxBrand.primary)
-                        .font(.headline)
-                    Text("\(LunchUI.hour(record.checkinTime)) → \(LunchUI.hour(record.checkoutTime))\(minutes)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    NxIconText(systemName: "fork.knife", text: "Comida registrada", tint: NxColors.brandText)
+                        .font(NxType.titleMedium)
+                    Text("Salida \(LunchUI.hour(record.checkinTime)) · Regreso \(LunchUI.hour(record.checkoutTime))\(minutes)")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                     CoreChip(
                         icon: revision?.icon ?? "checkmark.circle",
                         text: revision?.label ?? "A tiempo",
@@ -359,11 +357,13 @@ struct ComidasView: View {
             }
             if let estado = record.revisionEstado, !estado.isEmpty, estado != "PENDIENTE" {
                 Text(LunchUI.reviewedLine(record, mine: true))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .coreCard(highlight: record.revisionEstado == "RECHAZADA" ? CorePalette.red : nil)
+        // Una sola señal de estado: el chip. Sin borde de color.
+        .coreCard()
     }
 
     /// La foto va primero: pedir el motivo antes obligaba a escribirlo, salir a
@@ -453,40 +453,40 @@ struct ComidasView: View {
 
     private func teamSection(_ team: LunchTeamResponse) -> some View {
         let rows = filteredRows(team)
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Comidas de tu equipo").font(.headline)
-            Text("\(LunchVentanas.delEquipo) Aprueba o rechaza las que fueron fuera de su ventana.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        return VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            NxSectionHeader(
+                title: "Comidas de tu equipo",
+                subtitle: "\(LunchVentanas.delEquipo) Aprueba o rechaza las que fueron fuera de su ventana."
+            )
+            .padding(.top, NxSpacing.listGap)
             if let pendientes = team.resumen?.pendientes, pendientes > 0 {
-                NxIconText(systemName: "hourglass", text: "Tienes \(pendientes) comida\(pendientes == 1 ? "" : "s") a destiempo por aprobar.")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CorePalette.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .background(CorePalette.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                NxAlertBanner(alert: NxAlert(
+                    id: "comidas-por-aprobar",
+                    title: "Tienes \(pendientes) comida\(pendientes == 1 ? "" : "s") a destiempo por aprobar.",
+                    tone: .warning
+                ))
             }
             // Dentro de Asistencias manda el día de esa pantalla; suelta, el suyo.
             if externalFecha == nil {
                 DatePicker("Día", selection: $fecha, in: ...Date(), displayedComponents: .date)
-                    .font(.subheadline)
+                    .font(NxType.bodyMedium)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(filterOptions(team)) { option in
-                        NxFilterPill(label: option.label, count: option.count, selected: filter == option.key) {
-                            filter = option.key
-                        }
+            // Carrusel único de filtros, de borde a borde: primer chip a 16 y último desvanecido.
+            NxFilterBar {
+                ForEach(filterOptions(team)) { option in
+                    NxFilterPill(label: option.label, count: option.count, selected: filter == option.key) {
+                        filter = option.key
                     }
                 }
             }
+            .nxSangradoHorizontal()
             if let teamError {
                 NxStaleBanner(message: teamError) { Task { await loadTeam() } }
             }
             if rows.isEmpty {
                 Text("Nadie en este filtro.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, NxSpacing.l)
             }
@@ -563,7 +563,7 @@ private struct LunchPhotoThumb: View {
             } label: {
                 AuthenticatedImage(url: url)
                     .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.m))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Ver \(title)")
@@ -585,17 +585,24 @@ private struct LunchTeamRowCard: View {
                 recordDetail(record)
             }
         }
-        .coreCard(highlight: row.registro?.revisionEstado == "PENDIENTE" ? CorePalette.orange : nil)
+        // Una sola señal de estado por tarjeta: los chips de arriba. Sin borde de color.
+        .coreCard()
     }
 
     private var header: some View {
         let estado = LunchUI.estado(row.registro)
-        return HStack(alignment: .top, spacing: 10) {
+        return HStack(alignment: .top, spacing: 12) {
             CoreAvatar(name: row.nombre, url: row.avatarUrl, size: 40)
             VStack(alignment: .leading, spacing: 4) {
-                Text(row.nombre).font(.subheadline.weight(.bold))
+                Text(row.nombre)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let puesto = row.puesto, !puesto.isEmpty {
-                    Text(puesto).font(.caption).foregroundStyle(.secondary)
+                    Text(puesto)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 CoreFlowLayout {
                     CoreChip(icon: estado.icon, text: estado.label, color: estado.color)
@@ -608,35 +615,50 @@ private struct LunchTeamRowCard: View {
     }
 
     private func recordDetail(_ record: LunchRecord) -> some View {
-        let back = record.isOut ? "en comida" : LunchUI.hour(record.checkoutTime)
-        return VStack(alignment: .leading, spacing: 6) {
+        let salida = "Salida \(LunchUI.hour(record.checkinTime))"
+        let regreso = record.isOut ? "sigue en comida" : "Regreso \(LunchUI.hour(record.checkoutTime))"
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 LunchPhotoThumb(url: record.checkinPhotoUrl, title: "\(short) · salida", time: record.checkinTime, onPhoto: onPhoto)
                 LunchPhotoThumb(url: record.checkoutPhotoUrl, title: "\(short) · regreso", time: record.checkoutTime, onPhoto: onPhoto)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(LunchUI.hour(record.checkinTime)) → \(back)")
-                        .font(.caption.weight(.semibold))
+                    Text("\(salida) · \(regreso)")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
                     if let minutos = record.minutos {
-                        Text("\(minutos) min").font(.caption2).foregroundStyle(.secondary)
+                        Text(NxFormat.duracion(minutos: minutos))
+                            .font(NxType.labelMedium)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
             }
             if let text = record.checkinMotivoFuera, !text.isEmpty {
                 NxIconText(systemName: "text.bubble", text: "Salió fuera de oficina: «\(text)»")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
             }
             if let text = record.checkoutMotivoFuera, !text.isEmpty {
                 NxIconText(systemName: "text.bubble", text: "Regresó fuera de oficina: «\(text)»")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
             }
             if let text = record.checkinJustificacion, !text.isEmpty {
-                NxIconText(systemName: "text.bubble", text: "Salida a las \(LunchUI.hour(record.checkinTime)): «\(text)»").font(.caption)
+                NxIconText(systemName: "text.bubble", text: "Salida a las \(LunchUI.hour(record.checkinTime)): «\(text)»")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
             }
             if let text = record.checkoutJustificacion, !text.isEmpty {
-                NxIconText(systemName: "text.bubble", text: "Regreso a las \(LunchUI.hour(record.checkoutTime)): «\(text)»").font(.caption)
+                NxIconText(systemName: "text.bubble", text: "Regreso a las \(LunchUI.hour(record.checkoutTime)): «\(text)»")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
             }
             if let estado = record.revisionEstado, !estado.isEmpty, estado != "PENDIENTE" {
                 Text(LunchUI.reviewedLine(record, mine: false))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if row.canReview {
                 reviewActions(record)
@@ -647,23 +669,16 @@ private struct LunchTeamRowCard: View {
     @ViewBuilder
     private func reviewActions(_ record: LunchRecord) -> some View {
         if record.revisionEstado == "PENDIENTE" {
-            HStack(spacing: 8) {
-                Button { onReview(record, "aprobar") } label: { Label("Aprobar", systemImage: "checkmark") }
-                    .buttonStyle(.borderedProminent)
-                    .tint(CorePalette.green)
-                Button { onReview(record, "rechazar") } label: { Label("Rechazar", systemImage: "xmark") }
-                    .buttonStyle(.borderedProminent)
-                    .tint(CorePalette.red)
-            }
-            .font(.subheadline)
-            .controlSize(.large)
+            NxDecisionButtons(
+                approveLabel: "Aprobar",
+                rejectLabel: "Rechazar",
+                onApprove: { onReview(record, "aprobar") },
+                onReject: { onReview(record, "rechazar") }
+            )
         } else {
-            Button("Cambiar decisión") {
+            NxSecondaryButton("Cambiar decisión", fullWidth: true) {
                 onReview(record, record.revisionEstado == "APROBADA" ? "rechazar" : "aprobar")
             }
-            .buttonStyle(.bordered)
-            .font(.subheadline)
-            .controlSize(.large)
         }
     }
 }
@@ -714,7 +729,7 @@ private struct LunchLugarSheet: View {
 private struct LunchReasonSheet: View {
     let pending: LunchPendingPhoto
     let windowText: String
-    /// «Ya pasó la hora de regreso (4:05 p.m.)», con el límite de la API.
+    /// «Ya pasó la hora de regreso (16:05)», con el límite de la API.
     var lateReturnText: String = "Ya pasó la hora de regreso"
     let onSubmit: (String) async -> LunchRegisterOutcome
 
@@ -732,7 +747,7 @@ private struct LunchReasonSheet: View {
                             .resizable()
                             .scaledToFill()
                             .frame(width: 72, height: 72)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m))
                         Text(pending.serverMessage ?? (pending.checkIn
                             ? "Estás fuera de tu horario de comida (\(windowText)). Escribe por qué; tu jefe lo aprobará o rechazará."
                             : "\(lateReturnText). Escribe por qué; tu jefe lo aprobará o rechazará."))
@@ -747,7 +762,7 @@ private struct LunchReasonSheet: View {
                 }
                 if let error {
                     Section {
-                        Text(error).foregroundStyle(CorePalette.red)
+                        Text(error).foregroundStyle(NxColors.dangerText)
                     }
                 }
             }
@@ -836,7 +851,7 @@ private struct LunchReviewSheet: View {
                 }
                 if let error {
                     Section {
-                        Text(error).foregroundStyle(CorePalette.red)
+                        Text(error).foregroundStyle(NxColors.dangerText)
                     }
                 }
             }

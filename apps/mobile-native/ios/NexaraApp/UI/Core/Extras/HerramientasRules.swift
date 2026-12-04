@@ -213,6 +213,12 @@ enum HerramientasReglas {
         }
     }
 
+    /// En «Mi kit» todo está asignado: «Asignada» en cada tarjeta sería repetir lo obvio. Solo se
+    /// dice el estado cuando es otro (en reparación, dada de baja…).
+    static func estadoPiezaMerecePalabra(_ status: String?) -> Bool {
+        clave(status) != "ASSIGNED"
+    }
+
     /// Todavía cuenta: o la esperas, o la tienes. Lo devuelto y lo rechazado es historia.
     static func estaAbierto(_ prestamo: PrestamoHerramienta) -> Bool {
         ["PENDING", "APPROVED", "IN_USE"].contains(clave(prestamo.status))
@@ -229,7 +235,7 @@ enum HerramientasReglas {
 
     /// Abreviaturas fijas de Android (`NxFormat.MESES_CORTOS`): la misma fecha se
     /// ve igual en los dos teléfonos.
-    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     /// Texto ISO del API → el día que le toca. Prisma serializa `2026-09-30T00:00:00.000Z`;
     /// ese instante en México es el 29 a las 18:00, así que se lee el día que trae el
@@ -259,15 +265,17 @@ enum HerramientasReglas {
         return isoConFraccion.date(from: texto) ?? isoSinFraccion.date(from: texto)
     }
 
-    /// «30 sept 2026», o vacío si no hay fecha: nunca un «nil» en pantalla.
-    static func fechaCorta(_ iso: String?) -> String {
+    /// «30 sept» (o «30 sept 2025» si no es el año en curso), o vacío si no hay fecha: nunca
+    /// un «nil» en pantalla.
+    static func fechaCorta(_ iso: String?, hoy: Dia = Dia.hoy()) -> String {
         guard let dia = fecha(iso) else { return "" }
-        return fechaCorta(dia)
+        return fechaCorta(dia, hoy: hoy)
     }
 
-    static func fechaCorta(_ dia: Dia) -> String {
+    /// El año solo sale cuando no es el año en curso (SISTEMA-APPS): «2 dic», «12 abr 1988».
+    static func fechaCorta(_ dia: Dia, hoy: Dia = Dia.hoy()) -> String {
         let mes = (1...12).contains(dia.mes) ? mesesCortos[dia.mes - 1] : ""
-        return "\(dia.dia) \(mes) \(dia.anio)"
+        return dia.anio == hoy.anio ? "\(dia.dia) \(mes)" : "\(dia.dia) \(mes) \(dia.anio)"
     }
 
     /// Días que faltan para `iso`. Negativo = ya venció. `nil` = no hay fecha.
@@ -499,7 +507,7 @@ enum HerramientasReglas {
     static func limite(_ perfil: Perfil) -> String {
         switch perfil {
         case .direccion:
-            return "Consulta de toda la empresa. Aprobar, entregar y dar de alta lo hace quien lleva el inventario."
+            return "Aquí solo consultas: toda la empresa. Aprobar, entregar y dar de alta lo hace quien lleva el inventario."
         case .administra:
             return "Asignar kits, dictaminar daños y dar de baja piezas se hacen desde la computadora."
         case .personal:
@@ -663,8 +671,8 @@ enum HerramientasReglas {
 
     static func vacioBusquedaTexto(consulta: String) -> String {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
-        return "Con «\(q)» no encontramos ninguna disponible. Prueba con otra palabra o pregúntale a Iván: "
-            + "él las da de alta, y la que buscas puede estar prestada."
+        return "Con «\(q)» no encontramos ninguna disponible. Prueba con otra palabra o pregunta a quien "
+            + "lleva el inventario: ahí se dan de alta, y la que buscas puede estar prestada."
     }
 
     static func etiquetaActividad(_ actividad: ActividadDeSolicitud) -> String {

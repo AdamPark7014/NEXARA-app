@@ -133,12 +133,15 @@ private struct NxBrandNavBarModifier: ViewModifier {
                 }
             }
         }
-        // Firma v3 (21-11-2026): hilo del espectro de la marca bajo la barra clara de Core
-        // (Android `NxSpectrumLine` bajo la `TopAppBar`). Si otra pantalla de adentro aplica
-        // la barra, la pinta ella y aquí no se duplica.
+        // SISTEMA-APPS (03-12-2026): fuera la franja degradada bajo la barra. Un divisor neutro de
+        // 1 px (`border`). Si otra pantalla de adentro aplica la barra, la pinta ella y aquí no se
+        // duplica.
         .safeAreaInset(edge: .top, spacing: 0) {
             if estilo == .core && !hayOtraDentro {
-                NxSpectrumLine()
+                Rectangle()
+                    .fill(NxColors.border)
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
             }
         }
         .preference(key: NxBrandNavBarInteriorKey.self, value: true)
@@ -180,13 +183,15 @@ extension View {
     ///
     /// - `title`: si se da, se pinta con la letra exacta de Android y se usa como
     ///   `navigationTitle`. Con `nil` se respeta el título que ponga la pantalla.
-    /// - `showsBell`: `false` dentro de Notificaciones (abrirla ya da todo por visto).
+    /// - `showsBell`: SISTEMA-APPS: una sola campana, solo en las pantallas RAÍZ (Inicio, Actividades,
+    ///   Chat, Asistencia, Más), que la piden con `showsBell: true`. Las pantallas de detalle, las
+    ///   cubiertas y Notificaciones no llevan campana (por omisión `false`).
     /// - `estilo`: `.portal` para la verde con letras blancas del portal de clientes.
     ///
     /// Regla: lo aplica QUIEN ABRE la pantalla (el shell a sus pestañas y
     /// cubiertas, el hub a sus módulos, cada pantalla a lo que empuja). Si dos lo
     /// aplican a la misma vista no pasa nada: se ve una sola campana.
-    func nxBrandNavBar(title: String? = nil, showsBell: Bool = true, estilo: NxNavBarEstilo = .core) -> some View {
+    func nxBrandNavBar(title: String? = nil, showsBell: Bool = false, estilo: NxNavBarEstilo = .core) -> some View {
         modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo))
     }
 
@@ -208,9 +213,9 @@ private struct NxOcultaBarraInferiorModifier: ViewModifier {
     }
 }
 
-/// Campana de la barra con su insignia roja (Android: `Icons.Default.Notifications`
-/// en la `TopAppBar`): #14171F en la barra clara de Core. Identificador `bell-button`
-/// para las pruebas de UI.
+/// Campana ÚNICA de la app (SISTEMA-APPS): icono de contorno, 44 pt de toque y la misma insignia
+/// numérica en todas las pantallas raíz. La usan la barra superior de Actividades, Chat, Asistencia
+/// y Más, y la cabecera de Inicio. Identificador `bell-button` para las pruebas de UI.
 struct NxBellButton: View {
     var tinta: Color = NxColors.fg
     let action: () -> Void
@@ -219,14 +224,17 @@ struct NxBellButton: View {
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
-                Image(systemName: "bell.fill")
+                Image(systemName: "bell")
+                    .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(tinta)
+                    .frame(width: 44, height: 44)
                 if badge.unreadCount > 0 {
                     NxCountBadge(count: badge.unreadCount)
                         .fixedSize()
-                        .offset(x: 10, y: -8)
+                        .offset(x: -2, y: 4)
                 }
             }
+            .contentShape(Rectangle())
         }
         .tint(tinta)
         .accessibilityLabel(badge.unreadCount > 0 ? "Notificaciones, \(badge.unreadCount) sin leer" : "Notificaciones")
@@ -234,17 +242,18 @@ struct NxBellButton: View {
     }
 }
 
-/// Insignia roja de conteo (Material 3 `Badge`): 16 de alto, «99+» desde 100.
+/// Insignia roja de conteo (Material 3 `Badge`): 18 de alto, «99+» desde 100, letra de 12.
 struct NxCountBadge: View {
     let count: Int
 
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 12, weight: .semibold))
+            .monospacedDigit()
             .foregroundStyle(Color.white)
             .lineLimit(1)
-            .padding(.horizontal, 4)
-            .frame(minWidth: 16, minHeight: 16)
+            .padding(.horizontal, 5)
+            .frame(minWidth: 18, minHeight: 18)
             .background(NxColors.danger, in: Capsule())
             .accessibilityHidden(true)
     }
@@ -293,10 +302,11 @@ struct NxBottomBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
         .background {
-            // Blanca hasta el borde de abajo; la sombra sube sobre el contenido (canvas:
-            // `0 -12px 30px -22px rgba(16,24,40,.35)`).
+            // Blanca hasta el borde de abajo, con un filo de 1 px arriba (SISTEMA-APPS: sin halo).
             NxColors.card
-                .shadow(color: NxColors.rgb(0x101828, alpha: 0.08), radius: 12, x: 0, y: -4)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(NxColors.border).frame(height: 1)
+                }
                 .ignoresSafeArea(edges: .bottom)
         }
         .accessibilityElement(children: .contain)
@@ -316,7 +326,7 @@ private struct NxBottomBarButton: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: selected ? item.selectedSystemImage : item.systemImage)
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: 22, weight: .medium))
                     .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
                     .frame(width: 24, height: 24)
                     .overlay(alignment: .topLeading) {
@@ -329,7 +339,7 @@ private struct NxBottomBarButton: View {
                     .frame(width: 64, height: 32)
                 Text(item.title)
                     .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                    .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
+                    .foregroundStyle(selected ? NxColors.brandText : NxColors.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }

@@ -90,23 +90,23 @@ struct CoreAssignActivityView: View {
     private var teamHelp: String {
         if effectiveCharge == .despacho {
             if kind == .proyecto {
-                return "Despacho: puedes sumar instaladores y soporte. Si mezclas ambos, se asigna también al otro coordinador además de \(shortName) y a quienes elijas."
+                return "Reparto: puedes sumar instaladores y soporte. Si mezclas ambos, también se suma al coordinador del otro equipo, además de \(shortName) y de quienes elijas."
             }
-            return "Como despacho, suma a quien debe ejecutarla bajo \(shortName). Si no eliges a nadie, queda pendiente de que \(shortName) la asigne."
+            return "Como la repartes, suma a quien debe ejecutarla con \(shortName). Si no eliges a nadie, \(shortName) decidirá quién la hace."
         }
         switch kind {
         case .servicio?:
             return targetIsAntonio
-                ? "Como puente, suma a Carolina o Alejandro (día y hora ya van en el formulario)."
-                : "Solo soporte (Antonio, Carolina, Alejandro)."
+                ? "Suma a quien dará el servicio; el día y la hora ya van en el formulario."
+                : "Solo personal de soporte."
         case .obra?:
-            return "Solo instaladores de campo (Joan, Israel, Juan José)."
+            return "Solo instaladores de campo."
         case .proyecto?:
             return "Soporte e instaladores pueden colaborar en el proyecto. Si hay ambos lados, se suman ambos coordinadores."
         default:
             return effectiveCharge == .ejecucion
-                ? "Ejecución directa de \(shortName). Puedes sumar apoyo opcional."
-                : "El responsable es \(displayName). Puedes sumar apoyo."
+                ? "La hace \(shortName) directamente. Puedes sumar apoyo si lo necesita."
+                : "La lleva \(displayName). Puedes sumar apoyo."
         }
     }
 
@@ -122,13 +122,15 @@ struct CoreAssignActivityView: View {
                 HStack(spacing: 12) {
                     CoreAvatar(name: displayName, url: person?.avatarUrl, size: 56)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("RESPONSABLE")
-                            .font(.caption2.weight(.heavy))
-                            .foregroundStyle(.secondary)
-                        Text(displayName).font(.headline)
+                        Text("Responsable")
+                            .font(NxType.labelMedium)
+                            .foregroundStyle(NxColors.muted)
+                        Text(displayName)
+                            .font(NxType.titleMedium)
+                            .foregroundStyle(NxColors.fg)
                         Text(person?.puesto ?? person?.email ?? "Elige el tipo y completa los datos")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
                 .padding(.vertical, 4)
@@ -136,7 +138,7 @@ struct CoreAssignActivityView: View {
 
             if let loadError {
                 Section {
-                    Text(loadError).foregroundStyle(CorePalette.red)
+                    Text(loadError).foregroundStyle(NxColors.dangerText)
                     Button("Reintentar") { Task { await load() } }
                 }
             }
@@ -148,16 +150,16 @@ struct CoreAssignActivityView: View {
             } header: {
                 Text("1 · Tipo de actividad")
             } footer: {
-                Text("Solo se muestran tipos válidos para \(displayName). Campo David: tarea/proyecto/obra · Soporte Antonio: tarea/proyecto/servicio · Josué (obra): todo menos servicio · Daniela/Mónica: tarea/comercial · Encargados: + comercial.")
+                Text("Solo se muestran los tipos de actividad que puedes asignar a \(displayName).")
             }
 
             if kind != nil && despachoOnly && !bridgeNeeded {
                 Section {
                     Text(CoreOrg.normalized(personEmail) == CoreOrg.antonioEmail
-                         ? "Se la dejas a \(shortName). Él elige al ingeniero de su equipo. Tú no eliges quién la ejecuta."
-                         : "Solo en servicios: le dejas la actividad y cuántas personas ocupas; él manda a Antonio y Antonio elige al soporte.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                         ? "Se la dejas a \(shortName), quien elige a la persona de su equipo que la atiende. Tú no eliges quién la ejecuta."
+                         : "Solo en servicios: dejas la actividad y cuántas personas se ocupan; \(shortName) decide quién la atiende.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                     Stepper("Personas que se ocupan: \(headcount)", value: $headcount, in: 1...50)
                     TextField("Indicaciones para \(shortName) (opcional)", text: $leadNotes, axis: .vertical)
                         .lineLimit(2...5)
@@ -168,9 +170,9 @@ struct CoreAssignActivityView: View {
 
             if kind != nil && ejecucionOnly && !bridgeNeeded {
                 Section {
-                    Text("Actividad personal suya: la hace él, sin despacho a equipo.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Text("Es una actividad personal de \(shortName): la hace directamente, sin repartirla al equipo.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                     TextField("Indicaciones (opcional)", text: $leadNotes, axis: .vertical)
                         .lineLimit(2...5)
                 } header: {
@@ -186,12 +188,12 @@ struct CoreAssignActivityView: View {
                         } label: {
                             HStack(alignment: .top) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(option.title).font(.body.weight(.bold)).foregroundStyle(Color.primary)
-                                    Text(option.help).font(.caption).foregroundStyle(.secondary)
+                                    Text(option.title).font(NxType.titleSmall).foregroundStyle(NxColors.fg)
+                                    Text(option.help).font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                                 }
                                 Spacer()
                                 Image(systemName: charge == option ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(charge == option ? Color.accentColor : Color.secondary)
+                                    .foregroundStyle(charge == option ? NxColors.brand : NxColors.muted)
                             }
                         }
                     }
@@ -200,20 +202,20 @@ struct CoreAssignActivityView: View {
 
             if bridgeNeeded {
                 Section {
-                    (Text("Servicios van primero a Antonio ").bold()
-                        + Text("(puente de sistemas). Él agenda día y hora a Carolina o Alejandro."))
-                        .font(.footnote)
+                    (Text("Los servicios pasan primero por el coordinador de soporte. ").bold()
+                        + Text("Él agenda día y hora a su equipo."))
+                        .font(NxType.bodySmall)
                     if let antonio = antonioOnBoard {
                         Button("Ir a asignar a \(CoreFormat.shortName(antonio.nombre)) →") {
                             retarget(antonio.id)
                         }
                     } else {
-                        Text("No aparece Antonio en el tablero; revisa la jerarquía.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text("No encontramos al coordinador de soporte en tu equipo. Avisa a un administrador.")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
-                .listRowBackground(CorePalette.orange.opacity(0.1))
+                .listRowBackground(NxColors.warningSoft)
             }
 
             if let kind, !bridgeNeeded, chargeReady {
@@ -231,12 +233,12 @@ struct CoreAssignActivityView: View {
                 .id(formKey)
             } else if kind != nil && !bridgeNeeded && offerCharge && charge == nil {
                 Section {
-                    Text("Elige el encargo (ejecución directa o despacho a equipo) para continuar.")
-                        .foregroundStyle(.secondary)
+                    Text("Elige el encargo (ejecución directa o reparto al equipo) para continuar.")
+                        .foregroundStyle(NxColors.muted)
                 }
             } else if kind == nil {
                 Section {
-                    Text("Elige un tipo para continuar.").foregroundStyle(.secondary)
+                    Text("Elige un tipo para continuar.").foregroundStyle(NxColors.muted)
                 }
             }
         }
@@ -255,19 +257,19 @@ struct CoreAssignActivityView: View {
     private var teamSection: some View {
         Section {
             Text(teamHelp)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             let peers = autoPeerCoordinators
             if !peers.isEmpty {
-                (Text("Coordinadores automáticos: ").bold()
-                    + Text("además del responsable, se asignará como LEAD a \(peers.map { CoreFormat.shortName($0.nombre) }.joined(separator: ", ")) (equipo cruzado instaladores / soporte)."))
-                    .font(.footnote)
-                    .foregroundStyle(CorePalette.green)
+                (Text("Coordinación automática: ").bold()
+                    + Text("además del responsable, se suma como coordinador a \(peers.map { CoreFormat.shortName($0.nombre) }.joined(separator: ", ")) (equipo cruzado de instalación y soporte)."))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.successText)
             }
             if teamForExtras.isEmpty {
-                Text("No hay más personas en el tablero para sumar ahora.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("No hay más personas para sumar ahora.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
             }
             ForEach(teamForExtras) { member in
                 Button {
@@ -275,10 +277,10 @@ struct CoreAssignActivityView: View {
                 } label: {
                     HStack(spacing: 10) {
                         CoreAvatar(name: member.nombre, url: member.avatarUrl, size: 32)
-                        Text(CoreFormat.shortName(member.nombre)).foregroundStyle(Color.primary)
+                        Text(CoreFormat.shortName(member.nombre)).foregroundStyle(NxColors.fg)
                         Spacer()
                         Image(systemName: extraIds.contains(member.id) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(extraIds.contains(member.id) ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(extraIds.contains(member.id) ? NxColors.brand : NxColors.muted)
                     }
                 }
             }
@@ -300,7 +302,7 @@ struct CoreAssignActivityView: View {
                 }
             }
         } header: {
-            Text("\(offerCharge ? "3" : "2") · Equipo \(effectiveCharge == .despacho ? "(ejecutor / apoyo)" : "extra (opcional)")")
+            Text("\(offerCharge ? "3" : "2") · Equipo \(effectiveCharge == .despacho ? "(quien la ejecuta y apoyo)" : "extra (opcional)")")
         }
     }
 
@@ -330,7 +332,7 @@ struct CoreAssignActivityView: View {
         }
     }
 
-    /// Servicio de Luis: se asigna a Antonio en su lugar.
+    /// Un servicio pasa primero por el coordinador de soporte: se asigna a él en su lugar.
     private func retarget(_ id: Int) {
         person = nil
         kind = nil

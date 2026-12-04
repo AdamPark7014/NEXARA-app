@@ -31,15 +31,20 @@ struct FlotillaDireccionView<Encabezado: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxSectionHeader(title: FlotillaRules.nombreMes(mes), subtitle: "Lo que cuesta la flotilla y a dónde se fue") {
-                    HStack(spacing: 4) {
+                    // Flechas de mes: 44 × 44 de toque y 8 pt entre ellas.
+                    HStack(spacing: 8) {
                         Button { cambiar(a: FlotillaRules.mesAnterior(mes)) } label: {
-                            Image(systemName: "chevron.left").frame(width: 40, height: 40)
+                            Image(systemName: "chevron.left")
+                                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Mes anterior")
                         Button { cambiar(a: FlotillaRules.mesSiguiente(mes)) } label: {
-                            Image(systemName: "chevron.right").frame(width: 40, height: 40)
+                            Image(systemName: "chevron.right")
+                                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                                .contentShape(Rectangle())
                         }
                         .disabled(!puedeAvanzar)
                         .opacity(puedeAvanzar ? 1 : 0.3)
@@ -84,16 +89,19 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                     title: "Flotilla",
                     subtitle: vehiculos.isEmpty ? nil : "\(vehiculos.count) en total, \(ocupados) afuera"
                 )
+                .padding(.top, NxSpacing.listGap)
                 ForEach(vehiculos) { fila($0) }
                 if !cargando && error == nil && vehiculos.isEmpty {
                     NxEmptyState(
                         title: "Sin vehículos",
-                        subtitle: "Todavía no hay vehículos dados de alta. Cuando estén, aquí ves quién trae cada uno y lo que cuesta."
+                        subtitle: "Todavía no hay vehículos dados de alta. Cuando estén, aquí ves quién trae cada uno y lo que cuesta.",
+                        systemImage: "car"
                     )
                 }
-                Spacer(minLength: NxSpacing.l)
             }
-            .padding(NxSpacing.l)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.listGap)
+            .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -128,16 +136,14 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             NxRefreshErrorBanner(message: errorSolicitudes, onRetry: { Task { await cargarSolicitudes() } })
         }
         if !pendientes.isEmpty {
-            NxSectionHeader(title: "Solicitudes por aprobar", subtitle: "Quién pide qué y para cuándo") {
-                Text("\(pendientes.count)")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-            }
+            // La cuenta va dentro del título, no suelta a la derecha.
+            NxSectionHeader(title: "Solicitudes por aprobar · \(pendientes.count)", subtitle: "Quién pide qué y para cuándo")
+                .padding(.top, NxSpacing.listGap)
             // Un error sin hoja abierta se cuenta aquí, junto a lo que se intentó decidir.
             if rechazando == nil, let errorDecision {
                 Text(errorDecision)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(pendientes) { solicitud in
@@ -186,12 +192,12 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     }
 
     private func cifras(_ r: ResumenMes) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
+        VStack(spacing: NxSpacing.listGap) {
+            HStack(spacing: NxSpacing.listGap) {
                 NxKpiCard(kpi: NxKpi(label: "Costo del mes", value: FlotillaRules.pesos(r.costoMes)))
                 NxKpiCard(kpi: NxKpi(label: "Recorridos", value: FlotillaRules.km(r.km)))
             }
-            HStack(spacing: 10) {
+            HStack(spacing: NxSpacing.listGap) {
                 NxKpiCard(kpi: NxKpi(label: "Por kilómetro", value: FlotillaRules.pesos2(r.porKm)))
                 NxKpiCard(kpi: NxKpi(label: "A indirectos", value: FlotillaRules.pesos(r.aIndirectos), tone: .warning))
             }
@@ -262,33 +268,27 @@ private struct TarjetaSolicitudVehiculo: View {
     let onRechazar: () -> Void
 
     private var fechas: String? {
-        let texto = [
-            FechaMexico.diaHora(iso: solicitud.fechaInicioSolicitada),
-            FechaMexico.diaHora(iso: solicitud.fechaFinSolicitada),
-        ]
-        .compactMap { $0 }
-        .joined(separator: " → ")
-        return texto.isEmpty ? nil : texto
+        FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada)
     }
 
     var body: some View {
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(FlotillaRules.vehiculoDe(solicitud))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 Text(FlotillaRules.quienPide(solicitud))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 if let fechas {
                     Text(fechas)
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
                 if let actividad = solicitud.actividad?.titulo?.nilSiVacio {
                     Text(actividad)
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
@@ -317,7 +317,7 @@ struct FichaDireccionView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxSectionHeader(title: vehiculo.titulo, subtitle: FlotillaRules.quienLoTrae(vehiculo))
                 if cargando && ficha == nil {
                     NxSkeletonList(itemCount: 3, itemHeight: 96)
@@ -326,9 +326,10 @@ struct FichaDireccionView: View {
                     NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
                 }
                 if let ficha { contenido(ficha) }
-                Spacer(minLength: NxSpacing.l)
             }
-            .padding(NxSpacing.l)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.listGap)
+            .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
         .navigationTitle("Ficha")
@@ -339,12 +340,12 @@ struct FichaDireccionView: View {
 
     @ViewBuilder
     private func contenido(_ f: FichaDireccion) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
+        VStack(spacing: NxSpacing.listGap) {
+            HStack(spacing: NxSpacing.listGap) {
                 NxKpiCard(kpi: NxKpi(label: "Cada kilómetro", value: FlotillaRules.pesos2(f.costos?.porKm)))
                 NxKpiCard(kpi: NxKpi(label: "Rendimiento", value: FlotillaRules.kmPorLitro(f.rendimiento?.usado)))
             }
-            HStack(spacing: 10) {
+            HStack(spacing: NxSpacing.listGap) {
                 NxKpiCard(kpi: NxKpi(label: "Odómetro", value: FlotillaRules.km(f.odometro?.km)))
                 NxKpiCard(kpi: NxKpi(label: "Próximo servicio", value: FlotillaRules.textoServicio(f.proximoServicio)))
             }
@@ -449,7 +450,7 @@ private struct TituloPanel: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 16, weight: .bold))
+            .font(NxType.titleMedium)
             .foregroundStyle(NxColors.fg)
             .padding(.bottom, 2)
     }
@@ -476,7 +477,7 @@ private struct FilaImporte: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 if let detalle, !detalle.isEmpty {
                     Text(detalle)
@@ -488,7 +489,7 @@ private struct FilaImporte: View {
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(importe)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 if let extra, !extra.isEmpty {
                     Text(extra)

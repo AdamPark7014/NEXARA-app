@@ -46,7 +46,7 @@ struct LocationPermissionBanner: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
         }
         .onAppear {

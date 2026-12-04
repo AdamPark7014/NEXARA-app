@@ -8,8 +8,8 @@ import SwiftUI
 // MARK: - Formato en hora de México
 
 /// Fechas y horas del detalle SIEMPRE en America/Mexico_City (no en la zona del
-/// teléfono) y con las abreviaturas fijas de Android (`NxFormat.patron`: «sept»,
-/// «mié», «sáb»…).
+/// teléfono), en 24 h y con el formato único de las apps (`NxFormat`): «2 dic», con año solo
+/// si no es el actual, y «mié 2 dic, 16:42».
 enum ActivityDetailFormat {
     static let mexico = TimeZone(identifier: "America/Mexico_City") ?? .current
 
@@ -18,10 +18,6 @@ enum ActivityDetailFormat {
         c.timeZone = mexico
         return c
     }()
-
-    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
-    /// `Calendar.weekday`: 1 = domingo.
-    private static let dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
 
     private static let isoFractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -74,43 +70,38 @@ enum ActivityDetailFormat {
         return clock(date)
     }
 
-    /// «26 sept 2026».
-    static func day(_ date: Date) -> String {
-        let p = calendar.dateComponents([.year, .month, .day], from: date)
-        let mes = meses[max(0, min(11, (p.month ?? 1) - 1))]
-        return "\(p.day ?? 1) \(mes) \(p.year ?? 2026)"
+    /// «2 dic» y, solo si no es el año en curso, «12 abr 1988» (`NxFormat.day`).
+    static func day(_ date: Date, now: Date = Date()) -> String {
+        NxFormat.day(date, now: now)
     }
 
-    /// «lun 14 sept · 09:30» (Android `formatWhen`); `nil` sin fecha.
-    static func when(_ raw: String?) -> String? {
+    /// «lun 14 sep, 09:30» (con año solo si no es el actual); `nil` sin fecha.
+    static func when(_ raw: String?, now: Date = Date()) -> String? {
         guard let date = parse(raw) else { return nil }
-        let p = calendar.dateComponents([.weekday, .month, .day], from: date)
-        let dia = dias[max(0, min(6, (p.weekday ?? 1) - 1))]
-        let mes = meses[max(0, min(11, (p.month ?? 1) - 1))]
-        return "\(dia) \(p.day ?? 1) \(mes) · \(clock(date))"
+        return "\(NxFormat.shortDay(date, now: now)), \(NxFormat.time(date))"
     }
 
-    /// «14 sept 2026 · 09:30» (Android `formatFull`); `nil` sin fecha.
-    static func full(_ raw: String?) -> String? {
+    /// «14 sep, 09:30» (con año solo si no es el actual); `nil` sin fecha.
+    static func full(_ raw: String?, now: Date = Date()) -> String? {
         guard let date = parse(raw) else { return nil }
-        return "\(day(date)) · \(clock(date))"
+        return NxFormat.dayTime(date, now: now)
     }
 
-    /// «26 sept 2026» (Android `NxFormat.date`): «—» sin fecha; lo que no se entiende, tal cual.
-    static func date(_ raw: String?) -> String {
+    /// «26 sep»: «—» sin fecha; lo que no se entiende, tal cual.
+    static func date(_ raw: String?, now: Date = Date()) -> String {
         let text = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text != "null" else { return "—" }
-        guard let date = parse(text) else { return text }
-        return day(date)
+        guard let fecha = parse(text) else { return text }
+        return day(fecha, now: now)
     }
 
-    /// «26 sept 2026, 14:30» (Android `NxFormat.dateTime`).
-    static func dateTime(_ raw: String?) -> String {
+    /// «26 sep, 14:30» (`NxFormat.dayTime`).
+    static func dateTime(_ raw: String?, now: Date = Date()) -> String {
         let text = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text != "null" else { return "—" }
-        if text.count <= 10 { return date(text) }
-        guard let date = parse(text) else { return text }
-        return "\(day(date)), \(clock(date))"
+        if text.count <= 10 { return date(text, now: now) }
+        guard let fecha = parse(text) else { return text }
+        return NxFormat.dayTime(fecha, now: now)
     }
 
     /// «45 min», «2 h», «2 h 30 min»; «—» sin dato (Android `formatMinutes`).
@@ -124,17 +115,18 @@ enum ActivityDetailFormat {
         return "\(h) h \(m) min"
     }
 
-    /// «Justo ahora», «Hace 12 min», «En 3h», «Hace 2d» (Android `relativeTime`).
+    /// «ahora», «hace 12 min», «en 3 h», «hace 2 d» (con espacio antes de la unidad). Solo para
+    /// donde aporte; los eventos del historial llevan la hora exacta.
     static func relative(_ raw: String?, now: Date = Date()) -> String {
-        guard let date = parse(raw) else { return "" }
-        let diff = now.timeIntervalSince(date)
+        guard let fecha = parse(raw) else { return "" }
+        let diff = now.timeIntervalSince(fecha)
         let mins = Int((abs(diff) / 60).rounded())
-        if mins < 2 { return "Justo ahora" }
-        func fmt(_ v: String) -> String { diff < 0 ? "En \(v)" : "Hace \(v)" }
+        if mins < 2 { return "ahora" }
+        func fmt(_ v: String) -> String { diff < 0 ? "en \(v)" : "hace \(v)" }
         if mins < 60 { return fmt("\(mins) min") }
         let hrs = Int((Double(mins) / 60).rounded())
-        if hrs < 24 { return fmt("\(hrs)h") }
-        return fmt("\(Int((Double(hrs) / 24).rounded()))d")
+        if hrs < 24 { return fmt("\(hrs) h") }
+        return fmt("\(Int((Double(hrs) / 24).rounded())) d")
     }
 
     /// Fecha y hora de México → ISO-8601 UTC para el API.
@@ -156,27 +148,37 @@ enum ActivityDetailRules {
     }
 
     /// Estado de la cabecera: la sesión manda («En pausa», «En curso»); si no, el
-    /// estatus en palabras de campo con el color de Android (`ActivityHeaderV2`).
+    /// estatus en palabras de campo (vocabulario único: «En curso», «Terminada», «Por empezar»).
+    /// El color es de TEXTO (`*Text`, AA): el chip lo usa de letra y de fondo suave.
     static func estado(estatus: String?, sesion: SesionActividad?) -> (label: String, color: Color) {
-        if sesion?.enPausa == true { return ("En pausa", NxColors.warning) }
-        if sesion?.enCurso == true { return ("En curso", NxColors.info) }
+        if sesion?.enPausa == true { return ("En pausa", NxColors.warningText) }
+        if sesion?.enCurso == true { return ("En curso", NxColors.infoText) }
         // Antes que todo: «No cumplida» es un cierre con falla (rojo), no el gris de «Cancelada».
-        if CoreStatusUI.esNoCumplida(estatus) { return ("No cumplida", NxColors.danger) }
-        if contains(estatus, "proceso") { return ("En curso", NxColors.info) }
-        if contains(estatus, "validar") { return ("En revisión", NxColors.info) }
-        if contains(estatus, "rechazada") { return ("Te la regresaron", NxColors.danger) }
-        if contains(estatus, "finalizada|completada|aprobada") { return ("Terminada", NxColors.success) }
-        if contains(estatus, "cancelada") { return ("Cancelada", NxColors.fg2) }
-        return ("Por empezar", NxColors.fg2)
+        if CoreStatusUI.esNoCumplida(estatus) { return ("No cumplida", NxColors.dangerText) }
+        if contains(estatus, "proceso") { return ("En curso", NxColors.infoText) }
+        if contains(estatus, "validar") { return ("En revisión", NxColors.infoText) }
+        if contains(estatus, "rechazada") { return ("Te la regresaron", NxColors.dangerText) }
+        if contains(estatus, "finalizada|completada|aprobada") { return ("Terminada", NxColors.successText) }
+        if contains(estatus, "cancelada") { return ("Cancelada", NxColors.neutralText) }
+        return ("Por empezar", NxColors.neutralText)
     }
 
     /// Semáforo que calcula el servidor (`ActivitySemaforo.luz`); `nil` si no llega.
     static func luz(_ semaforo: String?) -> (etiqueta: String, color: Color)? {
         switch (semaforo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "rojo": return ("Atrasada", NxColors.rojo)
-        case "amarillo": return ("Por vencer", NxColors.naranja)
-        case "verde": return ("En tiempo", NxColors.verde)
+        case "rojo": return ("Atrasada", NxColors.dangerText)
+        case "amarillo": return ("Por vencer", NxColors.warningText)
+        case "verde": return ("En tiempo", NxColors.successText)
         default: return nil
+        }
+    }
+
+    /// ¿Vale la pena un chip con el semáforo? «En tiempo» es lo normal y no suma: solo se enseñan
+    /// las luces que piden atención (cabecera compacta, solo chips relevantes).
+    static func luzRelevante(_ semaforo: String?) -> Bool {
+        switch (semaforo ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "rojo", "amarillo": return true
+        default: return false
         }
     }
 
@@ -317,27 +319,81 @@ enum ActivityDetailRules {
         case "": return "Evento"
         default:
             let raw = (kind ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "_", with: " ")
             return raw.prefix(1).uppercased() + raw.dropFirst()
         }
     }
 
-    /// Color de la raya y del chip de cada evento; `nil` = marca (raya) / gris (chip).
-    static func timelineColor(_ kind: String?) -> Color? {
-        switch (kind ?? "").lowercased() {
-        case "enviada", "despacho": return NxColors.azul
-        case "reprogramada": return NxColors.naranja
-        case "no_cumplida": return NxColors.rojo
-        case "cumplida": return NxColors.verde
-        case "revision", "revisión": return NxColors.morado
-        default: return nil
+    /// Tono del icono de cada evento del historial (una sola señal: la baldosa del icono).
+    /// Éxito = cumplida/aprobada/terminada; alarma = no cumplida/cancelada; aviso = reprogramada,
+    /// incidencia o devuelta; informativo = envíos, despachos e inicios; el resto, marca.
+    static func timelineTone(kind: String?, icon: String? = nil) -> NxTone {
+        switch (kind ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "cumplida", "aprobada", "finalizada": return .success
+        case "no_cumplida", "no cumplida", "cancelada": return .danger
+        case "reprogramada", "incidencia", "devuelta", "reasignación", "reasignacion": return .warning
+        case "enviada", "despacho", "inicio", "por_revisar": return .info
+        default:
+            // «revisión» y «evidencia» dependen de lo que pasó: ✅ aprobó, ↩️ devolvió.
+            return tonoDeEmoji[emojiClave(icon)] ?? .brand
         }
     }
+
+    /// SF Symbol de cada evento del historial. El API manda un emoji en `icon` (🆕 👤 ▶️ 📸…) y
+    /// la app NUNCA lo pinta: se traduce a un símbolo de línea; si el emoji no se conoce, manda el
+    /// tipo del evento; si tampoco, un reloj.
+    static func timelineSymbol(kind: String?, icon: String?) -> String {
+        if let simbolo = simboloDeEmoji[emojiClave(icon)] { return simbolo }
+        let clave = (kind ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return simboloDeTipo[clave] ?? "clock"
+    }
+
+    /// El emoji sin espacios ni selector de variación (U+FE0F): «▶️» y «▶» son el mismo.
+    static func emojiClave(_ emoji: String?) -> String {
+        let limpio = (emoji ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(String.UnicodeScalarView(limpio.unicodeScalars.filter { $0.value != 0xFE0F }))
+    }
+
+    private static func tablaDeEmoji<T>(_ pares: [(String, T)]) -> [String: T] {
+        Dictionary(pares.map { (emojiClave($0.0), $0.1) }, uniquingKeysWith: { primero, _ in primero })
+    }
+
+    private static let tonoDeEmoji: [String: NxTone] = tablaDeEmoji([
+        ("\u{2705}", NxTone.success),
+        ("\u{26D4}", NxTone.danger), ("\u{1F6AB}", NxTone.danger),
+        ("\u{21A9}", NxTone.warning), ("\u{26A0}", NxTone.warning), ("\u{1F551}", NxTone.warning),
+    ])
+
+    private static let simboloDeEmoji: [String: String] = tablaDeEmoji([
+        ("\u{1F195}", "plus.circle"), ("\u{1F464}", "person.crop.circle"), ("\u{25B6}", "play.circle"),
+        ("\u{1F4E4}", "paperplane"), ("\u{1F4F7}", "camera"), ("\u{1F4F8}", "camera"),
+        ("\u{1F4DD}", "doc.text"), ("\u{1F50D}", "magnifyingglass"), ("\u{2705}", "checkmark.circle"),
+        ("\u{21A9}", "arrow.uturn.backward"), ("\u{1F4CB}", "list.bullet.rectangle"),
+        ("\u{1F680}", "play.circle"), ("\u{1F4C5}", "calendar"), ("\u{1F6AA}", "door.left.hand.open"),
+        ("\u{1F6B6}", "figure.walk"), ("\u{1F6AB}", "nosign"), ("\u{26D4}", "calendar.badge.exclamationmark"),
+        ("\u{1F4E8}", "paperplane"), ("\u{1F477}", "person.crop.circle"), ("\u{1F551}", "calendar.badge.clock"),
+        ("\u{26A0}", "exclamationmark.triangle"), ("\u{1F4A1}", "lightbulb"), ("\u{1F4E6}", "shippingbox"),
+        ("\u{1F4CD}", "mappin.and.ellipse"),
+    ])
+
+    private static let simboloDeTipo: [String: String] = [
+        "creada": "plus.circle", "asignada": "person.crop.circle", "inicio": "play.circle",
+        "fotos": "camera", "formulario": "doc.text", "por_revisar": "magnifyingglass",
+        "aprobada": "checkmark.circle", "devuelta": "arrow.uturn.backward", "finalizada": "checkmark.circle",
+        "cumplida": "checkmark.circle", "no_cumplida": "calendar.badge.exclamationmark",
+        "cancelada": "nosign", "reprogramada": "calendar.badge.clock", "enviada": "paperplane",
+        "despacho": "paperplane", "reasignación": "arrow.left.arrow.right", "reasignacion": "arrow.left.arrow.right",
+        "incidencia": "exclamationmark.triangle", "recomendación": "lightbulb", "recomendacion": "lightbulb",
+        "material": "shippingbox", "evidencia": "camera", "revision": "magnifyingglass", "revisión": "magnifyingglass",
+        "agenda": "calendar", "acs": "door.left.hand.open", "estado": "list.bullet.rectangle",
+    ]
 }
 
 // MARK: - Cabecera
 
-/// Cabecera (`ActivityHeaderV2`): tipo · estado · semáforo · urgente · despacho,
-/// título a 22 Bold y «Folio X · Asignada por Y · Plan/Real».
+/// Cabecera compacta (`ActivityHeaderV2`): una fila de chips pequeños (tipo · estado, y solo si
+/// importan semáforo en alerta, urgente y despacho) con el folio 13 `muted` en la misma fila, el
+/// título a 22 y, solo si hay, «Asignada por Y · Plan/Real». Antes ocupaba ~21 % de la pantalla.
 struct ActivityHeaderV2: View {
     let activityId: Int
     let titulo: String
@@ -361,10 +417,13 @@ struct ActivityHeaderV2: View {
         return "Actividad #\(activityId)"
     }
 
+    private var folioTexto: String {
+        folio.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Lo que no cabe en la fila de chips: quién la asignó y el plan contra lo real.
     private var meta: String {
-        let f = folio.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [
-            f.isEmpty ? nil : "Folio \(f)",
+        [
             ActivityDetailRules.asignadaPorTexto(asignadoPor),
             ActivityDetailRules.planRealTexto(plan: minutosPlan, real: minutosReales),
         ]
@@ -374,34 +433,47 @@ struct ActivityHeaderV2: View {
 
     var body: some View {
         let estado = ActivityDetailRules.estado(estatus: estatus, sesion: sesion)
-        VStack(alignment: .leading, spacing: 8) {
-            CoreFlowLayout(spacing: 6) {
-                NxChip(
-                    text: CoreStatusUI.kind(coreKind, ticketTypeCustom: ticketTypeCustom),
-                    color: NxBrand.category(coreKind),
-                    systemImage: ActivityDetailRules.kindSymbol(coreKind)
-                )
-                NxChip(text: estado.label, color: estado.color, dot: true)
-                if let luz = ActivityDetailRules.luz(semaforo) {
-                    NxChip(text: luz.etiqueta, color: luz.color)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                CoreFlowLayout(spacing: 6) {
+                    // El tipo va neutro: la señal de la fila es el estado.
+                    NxChip(
+                        text: CoreStatusUI.kind(coreKind, ticketTypeCustom: ticketTypeCustom),
+                        color: NxColors.neutralText,
+                        systemImage: ActivityDetailRules.kindSymbol(coreKind)
+                    )
+                    NxChip(text: estado.label, color: estado.color, dot: true)
+                    if ActivityDetailRules.luzRelevante(semaforo), let luz = ActivityDetailRules.luz(semaforo) {
+                        NxChip(text: luz.etiqueta, color: luz.color)
+                    }
+                    if ActivityDetailRules.isUrgent(prioridad) {
+                        NxChip(text: "Urgente", color: NxColors.dangerText)
+                    }
+                    if isDespacho {
+                        NxChip(text: "Despacho", color: NxColors.infoText, systemImage: "paperplane")
+                    }
                 }
-                if ActivityDetailRules.isUrgent(prioridad) {
-                    NxChip(text: "Urgente", color: NxColors.danger)
-                }
-                if isDespacho {
-                    NxChip(text: "Despacho", color: NxColors.categoryMagenta, systemImage: "paperplane")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !folioTexto.isEmpty {
+                    Text(folioTexto)
+                        .font(NxType.bodySmall)
+                        .monospacedDigit()
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.top, 3)
+                        .accessibilityLabel("Folio \(folioTexto)")
                 }
             }
             Text(tituloMostrado)
-                .font(.system(size: 22, weight: .bold))
-                .lineSpacing(0.6)
+                .font(NxType.titleLarge)
                 .foregroundStyle(NxColors.fg)
-                .lineLimit(3)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if !meta.isEmpty {
                 Text(meta)
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -423,19 +495,19 @@ struct ActivityPlaceCard: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: "mappin.and.ellipse")
-                .font(.system(size: 19, weight: .regular))
-                .foregroundStyle(NxColors.info)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(NxColors.infoText)
                 .frame(width: 44, height: 44)
                 .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(titulo)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 if !detalle.isEmpty {
                     Text(detalle)
-                        .font(.system(size: 13))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
@@ -449,7 +521,7 @@ struct ActivityPlaceCard: View {
                         Image(systemName: "map")
                             .font(.system(size: 15, weight: .semibold))
                             .frame(width: 18, height: 18)
-                        Text("Mapa").font(.system(size: 14, weight: .bold))
+                        Text("Mapa").font(NxType.labelLarge)
                     }
                     .foregroundStyle(NxColors.brandText)
                     .padding(.horizontal, 14)
@@ -491,12 +563,13 @@ struct ActivityFactsStrip: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(celda.etiqueta)
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
                         Text(celda.valor)
-                            .font(.system(size: 14.5, weight: .bold))
-                            .foregroundStyle(celda.valor == "—" ? NxColors.fg4 : NxColors.fg)
+                            .font(NxType.titleSmall)
+                            .monospacedDigit()
+                            .foregroundStyle(celda.valor == "—" ? NxColors.muted : NxColors.fg)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
@@ -536,11 +609,11 @@ struct ActivitySoftNote: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let title, !title.isEmpty {
                     Text(title)
-                        .font(.system(size: 13, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                 }
                 Text(text)
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .lineSpacing(2.4)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
@@ -579,7 +652,7 @@ struct ActivityDetailRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if !n.isEmpty {
                         Text(n)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(NxColors.muted)
                             .multilineTextAlignment(.trailing)
                             .fixedSize(horizontal: false, vertical: true)
@@ -593,8 +666,62 @@ struct ActivityDetailRow: View {
 
 // MARK: - Pasos de evidencia
 
+/// Indicador de ESTADO de un paso de evidencia (no un radio): hecho = palomita en círculo
+/// `success`, actual = número en círculo de `brand`, pendiente = número en círculo gris y
+/// por corregir = flecha de regreso en `warning`. Lo usan la lista del Detalle y la captura.
+struct ActivityStepIndicator: View {
+    enum Estado { case hecho, actual, pendiente, corregir }
+
+    let numero: Int
+    let estado: Estado
+    var lado: CGFloat = 28
+
+    var body: some View {
+        ZStack {
+            switch estado {
+            case .hecho:
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: lado, weight: .regular))
+                    .foregroundStyle(NxColors.success)
+            case .corregir:
+                Image(systemName: "arrow.uturn.backward.circle.fill")
+                    .font(.system(size: lado, weight: .regular))
+                    .foregroundStyle(NxColors.warning)
+            case .actual:
+                Circle().fill(NxColors.brand)
+                Text("\(numero)")
+                    .font(.system(size: 13, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white)
+            case .pendiente:
+                Circle().fill(NxColors.sunken)
+                Circle().strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                Text("\(numero)")
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.muted)
+            }
+        }
+        .frame(width: lado, height: lado)
+        .accessibilityHidden(true)
+    }
+}
+
+extension ActivityDockRules.Paso {
+    /// El indicador que le toca a este paso.
+    var indicador: ActivityStepIndicator.Estado {
+        if porCorregir { return .corregir }
+        switch estado {
+        case .hecho: return .hecho
+        case .actual: return .actual
+        case .pendiente: return .pendiente
+        }
+    }
+}
+
 /// Lista de pasos de evidencia (`ActivityStepsCard`): hecho · actual · pendiente,
-/// con «N de M» y barra de avance arriba. Tocar cualquier paso abre Evidencias.
+/// con «Pasos de evidencia · N de M» y barra de avance arriba. Tocar cualquier paso abre Evidencias.
+/// Una sola señal por paso: el indicador de estado a la izquierda (sin franja, fondo ni chip).
 struct ActivityStepsCard: View {
     let pasos: [ActivityDockRules.Paso]
     let onOpen: () -> Void
@@ -604,15 +731,11 @@ struct ActivityStepsCard: View {
             let hechos = ActivityDockRules.hechos(pasos)
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .center) {
-                        Text("Pasos de evidencia")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(NxColors.fg)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("\(hechos) de \(pasos.count)")
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                    }
+                    Text("Pasos de evidencia · \(hechos) de \(pasos.count)")
+                        .font(NxType.titleMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule().fill(NxColors.sunken)
@@ -629,7 +752,7 @@ struct ActivityStepsCard: View {
                 .padding(.bottom, 8)
                 ForEach(Array(pasos.enumerated()), id: \.element.id) { index, paso in
                     if index > 0 { NxRowDivider() }
-                    fila(paso)
+                    fila(paso, numero: index + 1)
                 }
             }
             .background(NxColors.card)
@@ -641,61 +764,45 @@ struct ActivityStepsCard: View {
         }
     }
 
-    private func fila(_ paso: ActivityDockRules.Paso) -> some View {
+    private func fila(_ paso: ActivityDockRules.Paso, numero: Int) -> some View {
         let actual = paso.estado == .actual
         let hecho = paso.estado == .hecho
         return Button(action: onOpen) {
             HStack(alignment: .center, spacing: 12) {
-                if actual {
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(NxColors.brand)
-                        .frame(width: 3, height: 40)
-                }
-                ZStack {
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .fill(hecho ? NxColors.successSoft : (actual ? NxColors.brand : NxColors.sunken))
-                    if !hecho && !actual {
-                        RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                            .strokeBorder(NxColors.borderStrong, lineWidth: 1.5)
-                    }
-                    Image(systemName: hecho ? "checkmark" : paso.systemImage)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(hecho ? NxColors.success : (actual ? Color.white : NxColors.muted))
-                }
-                .frame(width: 40, height: 40)
+                ActivityStepIndicator(numero: numero, estado: paso.indicador)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(paso.label)
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(hecho || actual ? NxColors.fg : NxColors.fg2)
                         .lineLimit(1)
                     Text(paso.detalle)
-                        .font(.system(size: 12.5))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if actual {
-                    NxChip(text: "Sigue", color: NxColors.brandText)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(NxColors.fg4)
-                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(actual ? NxColors.brandSoft.opacity(0.6) : Color.clear)
+            .padding(.vertical, 10)
+            .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityValue(hecho ? "Hecho" : (actual ? "Paso actual" : "Pendiente"))
+        .accessibilityValue(
+            paso.porCorregir ? "Por corregir" : (hecho ? "Hecho" : (actual ? "Paso actual" : "Pendiente"))
+        )
     }
 }
 
 // MARK: - Dock inferior
 
-/// Acción secundaria del dock (`DockSecondary`: Pausar, Adjuntar, Tomar otra…).
+/// Acción secundaria del dock (`DockSecondary`: Pausar, Adjuntar, Tomar otra…): compacta, de contorno,
+/// junto al botón primario.
 struct ActivityDockSecondary: Identifiable {
     let label: String
     let systemImage: String?
@@ -733,9 +840,11 @@ struct EvidenceDockAction {
     }
 }
 
-/// Dock inferior fijo (`ActivityDock`): superficie blanca con sombra 8, botón
-/// principal de 56 con radio 18 y texto 16 Bold, secundarias de contorno de 52 en
-/// una fila y una línea de ayuda. Va en `safeAreaInset(edge: .bottom)`.
+/// Dock inferior fijo (`ActivityDock`): superficie de tarjeta con un hilo arriba, UN botón primario
+/// (50, radio 12, 15 SemiBold) y, a su lado y en la misma fila, las acciones secundarias compactas
+/// de contorno (Pausar, Adjuntar, Tomar otra…). Si no caben juntas pasan a una segunda fila. La
+/// ayuda es una sola línea de 13 `muted` y solo la lleva quien la necesita; en la captura la ayuda
+/// vive como subtítulo de cada paso, no aquí. Va en `safeAreaInset(edge: .bottom)`.
 struct ActivityDockBar: View {
     let label: String
     var systemImage: String? = nil
@@ -749,105 +858,132 @@ struct ActivityDockBar: View {
     private var on: Bool { enabled && !loading }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Rectangle()
-                .fill(NxColors.borderSubtle)
-                .frame(height: 1)
-                .padding(.bottom, 2)
-            Button(action: onPrimary) {
-                HStack(spacing: 0) {
-                    if loading {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(Color.white)
-                            .frame(width: 20, height: 20)
-                            .padding(.trailing, 10)
-                    } else if let systemImage {
-                        Image(systemName: systemImage)
-                            .font(.system(size: 19, weight: .semibold))
-                            .frame(width: 22, height: 22)
-                            .padding(.trailing, 8)
-                            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 6) {
+            if secondary.isEmpty {
+                primario
+            } else {
+                // 1) todo en una fila; 2) las secundarias solo con icono; 3) en dos filas.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        primario
+                        secundarias(soloIcono: false)
                     }
-                    Text(label)
-                        .font(.system(size: 16, weight: .bold))
-                        .lineLimit(2)
-                        .truncationMode(.tail)
-                }
-                .foregroundStyle(on ? Color.white : NxColors.fg4)
-                .padding(.horizontal, 24)
-                .frame(maxWidth: .infinity, minHeight: NxMetrics.dockButtonHeight)
-                .background(
-                    on ? NxColors.brand : NxColors.sunken,
-                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .buttonStyle(NxPressableStyle())
-            .disabled(!on)
-
-            if !secondary.isEmpty {
-                HStack(spacing: 8) {
-                    ForEach(secondary) { item in
-                        let activo = item.enabled && !loading
-                        Button(action: item.action) {
-                            HStack(spacing: 0) {
-                                if let icon = item.systemImage {
-                                    Image(systemName: icon)
-                                        .font(.system(size: 15, weight: .semibold))
-                                        .frame(width: 18, height: 18)
-                                        .padding(.trailing, 6)
-                                        .accessibilityHidden(true)
-                                }
-                                Text(item.label)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                            }
-                            .foregroundStyle(activo ? NxColors.fg : NxColors.fg.opacity(0.38))
-                            .padding(.horizontal, 12)
-                            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                                    .strokeBorder(activo ? NxColors.borderStrong : NxColors.fg.opacity(0.12), lineWidth: 1)
-                            )
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(NxPressableStyle())
-                        .disabled(!activo)
+                    HStack(spacing: 8) {
+                        primario
+                        secundarias(soloIcono: true)
+                    }
+                    VStack(spacing: 8) {
+                        primario
+                        HStack(spacing: 8) { secundarias(soloIcono: false) }
                     }
                 }
             }
-
             if let nota = error ?? hint, !nota.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(nota)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(error != nil ? NxColors.danger : NxColors.muted)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.muted)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.top, 10)
+        .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
         .background {
             NxColors.card
-                .nxElevation(8)
+                .overlay(alignment: .top) { NxRowDivider() }
                 .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private var primario: some View {
+        Button(action: onPrimary) {
+            HStack(spacing: 0) {
+                if loading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(Color.white)
+                        .frame(width: 20, height: 20)
+                        .padding(.trailing, 10)
+                } else if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 22, height: 22)
+                        .padding(.trailing, 8)
+                        .accessibilityHidden(true)
+                }
+                Text(label)
+                    .font(NxType.labelLarge)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .truncationMode(.tail)
+            }
+            .foregroundStyle(on ? Color.white : NxColors.muted)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
+            .background(
+                on ? NxColors.brand : NxColors.border,
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        }
+        .buttonStyle(NxPressableStyle())
+        .disabled(!on)
+    }
+
+    /// Acciones secundarias de contorno, compactas. `soloIcono` las reduce a un cuadro de 50 con
+    /// el nombre para VoiceOver (solo las que traen icono; las demás siguen con texto).
+    @ViewBuilder
+    private func secundarias(soloIcono: Bool) -> some View {
+        ForEach(secondary) { item in
+            let activo = item.enabled && !loading
+            let compacto = soloIcono && item.systemImage != nil
+            Button(action: item.action) {
+                HStack(spacing: 6) {
+                    if let icon = item.systemImage {
+                        Image(systemName: icon)
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: 22, height: 22)
+                            .accessibilityHidden(true)
+                    }
+                    if !compacto {
+                        Text(item.label)
+                            .font(NxType.labelLarge)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .foregroundStyle(activo ? NxColors.fg : NxColors.muted)
+                .padding(.horizontal, compacto ? 0 : 14)
+                .frame(
+                    minWidth: compacto ? NxMetrics.primaryButtonHeight : nil,
+                    minHeight: NxMetrics.primaryButtonHeight
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .strokeBorder(activo ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            }
+            .buttonStyle(NxPressableStyle())
+            .disabled(!activo)
+            .accessibilityLabel(item.label)
         }
     }
 }
 
 // MARK: - Aviso tipo snackbar
 
-/// Aviso corto abajo (Android `NxSnackbarHost`): fondo pizarra, letra blanca, radio 16.
+/// Aviso corto abajo (Android `NxSnackbarHost`): fondo `fg` (pizarra), letra de tarjeta (blanca en
+/// claro, invertida en oscuro) y radio 16.
 struct ActivitySnackbar: View {
     let text: String
 
     var body: some View {
         Text(text)
-            .font(.system(size: 14))
-            .foregroundStyle(Color.white)
+            .font(NxType.bodyMedium)
+            .foregroundStyle(NxColors.card)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)

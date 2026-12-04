@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Mi jornada, en una tarjeta que cabe en un pulgar (Android `MiJornadaCard`): el
-/// estado con su punto y el cronómetro comparten renglón, el botón de checar es lo
-/// único grande, y debajo van las checadas del día con sus avisos.
+/// Mi jornada, en la MISMA tarjeta que Inicio (SISTEMA-APPS: una sola jerarquía): el icono del estado,
+/// el título, UNA línea de ayuda y un solo botón (Android `MiJornadaCard`). «Registrar entrada» es el
+/// único primario de la pantalla; «Terminar mi jornada» y «Deshacer» son de contorno. Sin cronómetro con
+/// segundos: el tiempo corrido va en la línea de ayuda («Desde las 14:05 · 4 h 5 min»).
 struct MiJornadaCard: View {
     @ObservedObject var vm: AttendanceVM
     /// `entrada` / `salida`: abre la cámara.
@@ -13,24 +14,21 @@ struct MiJornadaCard: View {
     private var haySalida: Bool { vm.hasExitToday }
     private var esHoy: Bool { vm.isToday }
 
+    private enum Fase {
+        case sinEntrada, enJornada, completada, justificada
+    }
+
+    private var fase: Fase {
+        if abierta { return .enJornada }
+        if haySalida && hayEntrada { return .completada }
+        if vm.miFalta != nil { return .justificada }
+        return .sinEntrada
+    }
+
     /// El API contesta 400 a la segunda entrada del día: aquí se apaga antes.
     private var siguiente: String? {
         if vm.canMarkEntry { return "entrada" }
         if vm.canMarkExit { return "salida" }
-        return nil
-    }
-
-    private var estadoTexto: String {
-        if abierta { return "Jornada en curso" }
-        if haySalida && hayEntrada { return "Jornada completada" }
-        if vm.miFalta != nil { return FaltasJustificadas.etiqueta }
-        return "Sin entrada registrada"
-    }
-
-    private var estadoColor: Color? {
-        if abierta { return NxColors.verde }
-        if haySalida && hayEntrada { return NxColors.azul }
-        if vm.miFalta != nil { return NxColors.morado }
         return nil
     }
 
@@ -42,32 +40,80 @@ struct MiJornadaCard: View {
             .timestamp
     }
 
-    private var subtitulo: String {
-        if abierta, let inicio = vm.inicioIso { return "Desde las \(AttendanceClock.time(inicio))" }
-        if !esHoy { return "Solo se puede checar en el día de hoy." }
-        return "Se toma una foto y tu ubicación."
+    private var titulo: String {
+        switch fase {
+        case .enJornada: return "Jornada en curso"
+        case .completada: return "Jornada completada"
+        case .justificada: return FaltasJustificadas.etiqueta
+        case .sinEntrada: return "Sin entrada registrada"
+        }
+    }
+
+    /// Una línea de ayuda: lo que la persona necesita saber ahora.
+    private func ayuda(ahora: Date) -> String {
+        switch fase {
+        case .enJornada:
+            guard let inicio = AttendanceClock.parse(vm.inicioIso) else { return "Tu jornada está abierta." }
+            let corrido = ahora.timeIntervalSince(inicio)
+            // Más de 24 h no es un cronómetro: es una salida que se quedó sin registrar.
+            if corrido >= 24 * 3600 { return NxFormat.jornadaAbierta(desde: inicio, ahora: ahora) }
+            let desde = "Desde las \(AttendanceClock.shortTime(inicio))"
+            return corrido < 60 ? desde : "\(desde) · \(NxFormat.jornadaAbierta(desde: inicio, ahora: ahora))"
+        case .completada:
+            let entrada = AttendanceClock.parse(vm.inicioIso)
+            let salida = AttendanceClock.parse(salidaIso)
+            guard let entrada, let salida else { return "Entrada y salida registradas." }
+            let dura = NxFormat.duracion(segundos: salida.timeIntervalSince(entrada))
+            return "\(AttendanceClock.shortTime(entrada)) a \(AttendanceClock.shortTime(salida)) · \(dura)"
+        case .justificada:
+            return "Este día quedó justificado."
+        case .sinEntrada:
+            return esHoy ? "Se toma una foto y tu ubicación." : "Solo se puede checar en el día de hoy."
+        }
+    }
+
+    private var icono: String { fase == .sinEntrada ? "clock" : "checkmark" }
+
+    private var iconoTinta: Color {
+        switch fase {
+        case .sinEntrada: return NxColors.fg2
+        case .justificada: return AttendanceEstado.justificada.textColor
+        case .enJornada, .completada: return NxColors.successText
+        }
+    }
+
+    private var iconoFondo: Color {
+        switch fase {
+        case .sinEntrada: return NxColors.sunken
+        case .justificada: return AttendanceEstado.justificada.textColor.opacity(0.12)
+        case .enJornada, .completada: return NxColors.successSoft
+        }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    NxStatusDot(text: estadoTexto, color: estadoColor, fontSize: 15, fontWeight: .bold)
-                    Text(subtitulo)
-                        .font(.system(size: 12))
-                        .foregroundStyle(NxColors.muted)
+                Image(systemName: icono)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(iconoTinta)
+                    .frame(width: 36, height: 36)
+                    .background(iconoFondo, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(titulo)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if abierta, let inicio = vm.inicioIso {
-                    // Cifras de ancho fijo: el reloj no baila mientras corre.
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text(AttendanceClock.hms(AttendanceClock.elapsed(from: inicio, to: nil, now: context.date)))
-                            .font(.system(size: 22, weight: .bold, design: .monospaced))
-                            .foregroundStyle(AttendanceEstado.presente.color)
-                            .lineLimit(1)
+                    // El tiempo corrido se refresca cada 30 s mientras la jornada está abierta.
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        Text(ayuda(ahora: context.date))
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .monospacedDigit()
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             if let falta = vm.miFalta {
@@ -95,83 +141,70 @@ struct MiJornadaCard: View {
                 AsisIconText(
                     text: notice,
                     systemImage: vm.checkInNoticeIsError ? AsisIcono.error : AsisIcono.aprobado,
-                    fontSize: 12,
-                    color: vm.checkInNoticeIsError ? NxColors.danger : AttendanceEstado.presente.color,
-                    iconSize: 15
+                    fontSize: 13,
+                    color: vm.checkInNoticeIsError ? NxColors.dangerText : NxColors.successText,
+                    iconSize: 16
                 )
             }
 
-            if !vm.myPunches.isEmpty {
+            // Solo las checadas que traen un aviso o una corrección: las horas ya van en la línea de ayuda.
+            let conAviso = vm.myPunches
+                .sorted { $0.timestamp < $1.timestamp }
+                .filter { !AttendanceBadges.de($0).isEmpty || !$0.correcciones.isEmpty }
+            if !conAviso.isEmpty {
                 NxRowDivider()
-                ForEach(vm.myPunches.sorted { $0.timestamp < $1.timestamp }) { punch in
+                ForEach(conAviso) { punch in
                     checada(punch)
                 }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(abierta ? AttendanceEstado.presente.color.opacity(0.45) : NxColors.border, lineWidth: 1)
-        )
+        .nxCard(padding: NxSpacing.screenH)
     }
 
-    /// El único botón primario de la pantalla: lo que la persona vino a hacer.
+    /// El único botón de la tarjeta: lo que la persona vino a hacer.
     @ViewBuilder
     private var boton: some View {
         if siguiente != nil || vm.checkInLoading {
-            Button {
-                if let siguiente { onMark(siguiente) }
-            } label: {
-                HStack(spacing: 8) {
-                    if vm.checkInLoading {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(.white)
-                            .frame(width: 18, height: 18)
-                        Text("Registrando…")
-                            .font(.system(size: 14, weight: .bold))
-                    } else {
-                        Image(systemName: siguiente == "salida" ? AsisIcono.salida : AsisIcono.entrada)
-                            .font(.system(size: 16, weight: .regular))
-                            .frame(width: 20, height: 20)
-                            .accessibilityHidden(true)
-                        Text(siguiente == "salida" ? "Terminar mi jornada" : "Registrar entrada")
-                            .font(.system(size: 15, weight: .bold))
-                    }
+            if siguiente == "salida" {
+                NxSecondaryButton(
+                    vm.checkInLoading ? "Registrando…" : "Terminar mi jornada",
+                    loading: vm.checkInLoading,
+                    fullWidth: true
+                ) {
+                    onMark("salida")
                 }
-                .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(siguiente != nil && !vm.checkInLoading ? NxColors.brand : NxColors.brand.opacity(0.55))
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            } else {
+                NxPrimaryButton(
+                    vm.checkInLoading ? "Registrando…" : "Registrar entrada",
+                    systemImage: AsisIcono.entrada,
+                    loading: vm.checkInLoading,
+                    enabled: siguiente != nil
+                ) {
+                    onMark("entrada")
+                }
             }
-            .buttonStyle(NxPressableStyle())
-            .disabled(siguiente == nil || vm.checkInLoading)
         } else if esHoy && hayEntrada && !haySalida {
             Text("Ya registraste tu entrada de hoy.")
-                .font(.system(size: 12))
+                .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
         }
     }
 
-    /// Una checada del día: tipo con icono, hora, avisos y correcciones.
+    /// Una checada del día con aviso: tipo con icono, hora y lo que el servidor dijo de ella.
     private func checada(_ punch: AttendancePunch) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 AsisIconText(
                     text: punch.isEntry ? "Entrada" : "Salida",
                     systemImage: punch.isEntry ? AsisIcono.entrada : AsisIcono.salida,
-                    fontSize: 12.5,
+                    fontSize: 13,
                     color: NxColors.fg2,
-                    iconSize: 15
+                    iconSize: 16
                 )
                 Spacer(minLength: 8)
-                Text(AttendanceClock.time(punch.timestamp))
-                    .font(.system(size: 12.5, design: .monospaced))
+                Text(AttendanceClock.shortTime(punch.timestamp))
+                    .font(NxType.bodySmall)
+                    .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
             }
             let avisos = AttendanceBadges.de(punch)
@@ -180,7 +213,7 @@ struct MiJornadaCard: View {
             }
             ForEach(Array(punch.correcciones.enumerated()), id: \.offset) { _, correccion in
                 Text(AttendanceBadges.correccionTexto(correccion))
-                    .font(.system(size: 11.5))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(AttendanceBadges.morado)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -189,13 +222,13 @@ struct MiJornadaCard: View {
 }
 
 /// Rastreo activo: se dice en pantalla, no solo en el indicador del sistema
-/// (Android `GpsJornadaAviso`).
+/// (Android `GpsJornadaAviso`). «Dejar de compartir» es un botón de contorno, no texto suelto.
 struct GpsJornadaAviso: View {
     let onDetener: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
                 AsisIconText(
                     text: "Compartiendo ubicación de jornada",
                     systemImage: AsisIcono.gps,
@@ -205,23 +238,15 @@ struct GpsJornadaAviso: View {
                     iconSize: 16
                 )
                 Text("Se apaga sola al registrar tu salida.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(NxColors.muted)
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(NxColors.fg2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onDetener) {
-                Text("Dejar de compartir")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(NxColors.brand)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 40)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            Button("Dejar de compartir", action: onDetener)
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 }

@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Bienvenida de tres pantallas — igual que `OnboardingScreen` de Android: los
-/// mismos tres textos palabra por palabra, los mismos colores (marca, azul y
-/// morado), el icono de 64 en una baldosa de 140 con degradado, los puntos que
-/// se alargan, «Siguiente» / «Comenzar» y «Omitir» arriba a la derecha.
+/// Bienvenida de tres pantallas — igual que `OnboardingScreen` de Android: los mismos tres
+/// mensajes, los mismos colores (marca, azul y morado de categoría), el icono de 64 en una baldosa de
+/// 140, los puntos que se alargan, UN solo botón primario («Siguiente» / «Comenzar», `NxPrimaryButton`)
+/// y «Omitir» arriba a la derecha.
+///
+/// «Omitir» va DENTRO del área segura (debajo de la hora y la batería) y con 44 pt de toque. Esta
+/// pantalla no lleva logo: los iconos son SF Symbols vectoriales, así que no hay nada que se pixele.
 ///
 /// Se enseña una sola vez, después del primer inicio de sesión, y no vuelve a
 /// salir aunque se cierre sesión (ver `OnboardingStore`).
@@ -14,15 +17,12 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            LinearGradient(
-                colors: [NxColors.brandSoft, NxColors.surface, Color.white],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            // Solo el fondo llega hasta los bordes; el contenido respeta el área segura.
+            NxColors.surface.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Spacer().frame(height: 72)
+                // Deja libre la fila de «Omitir» (44 pt + su margen).
+                Spacer().frame(height: 56)
 
                 TabView(selection: $pagina) {
                     ForEach(Self.laminas.indices, id: \.self) { indice in
@@ -35,40 +35,31 @@ struct OnboardingView: View {
                 .tabViewStyle(.page(indexDisplayMode: .never))
 
                 puntos
-                    .padding(.bottom, 24)
+                    .padding(.bottom, NxSpacing.xl)
 
-                Button {
+                NxPrimaryButton(esUltima ? "Comenzar" : "Siguiente") {
                     if esUltima {
                         onFinish()
                     } else {
                         withAnimation { pagina += 1 }
                     }
-                } label: {
-                    Text(esUltima ? "Comenzar" : "Siguiente")
-                        .font(NxType.labelLarge)
-                        .foregroundStyle(Color.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(NxColors.brand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(NxPressableStyle())
 
-                Spacer().frame(height: 32)
+                Spacer().frame(height: NxSpacing.xxl)
             }
-            .padding(.horizontal, 28)
+            .padding(.horizontal, NxSpacing.screenH)
 
             Button { onFinish() } label: {
                 Text("Omitir")
                     .font(NxType.labelLarge)
-                    .foregroundStyle(NxColors.muted)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 40)
+                    .foregroundStyle(NxColors.fg2)
+                    .padding(.horizontal, NxSpacing.m)
+                    .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.top, 8)
-            .padding(.trailing, 4)
+            .padding(.top, NxSpacing.xs)
+            .padding(.trailing, NxSpacing.xs)
         }
     }
 
@@ -79,7 +70,7 @@ struct OnboardingView: View {
             ForEach(Self.laminas.indices, id: \.self) { indice in
                 let activo = indice == pagina
                 Capsule()
-                    .fill(activo ? Self.laminas[indice].acento : NxColors.muted.opacity(0.3))
+                    .fill(activo ? Self.laminas[indice].acento : NxColors.borderStrong)
                     .frame(width: activo ? 24 : 8, height: activo ? 8 : 6)
                     .padding(.horizontal, 4)
                     .animation(.easeInOut(duration: 0.2), value: pagina)
@@ -91,7 +82,8 @@ struct OnboardingView: View {
 
     // MARK: Contenido
 
-    /// Los tres textos y colores son los de Android, sin tocar una coma.
+    /// Los tres mensajes y colores son los de Android. La hora de comida va en 24 h, como toda la
+    /// app («de 15:00 a 16:00», no «3 a 4 pm»).
     private static let laminas: [OnboardingLamina] = [
         OnboardingLamina(
             simbolo: "wrench.and.screwdriver",
@@ -103,7 +95,7 @@ struct OnboardingView: View {
         OnboardingLamina(
             simbolo: "calendar.badge.checkmark",
             titulo: "Asistencia y comida",
-            texto: "Checa tu jornada con GPS y registra tu hora de comida; fuera de 3 a 4 pm, tu jefe revisa la justificación.",
+            texto: "Checa tu jornada con GPS y registra tu hora de comida; fuera del horario de 15:00 a 16:00, tu jefe revisa la justificación.",
             acento: NxColors.info,
             acentoSuave: NxColors.infoSoft
         ),
@@ -111,8 +103,8 @@ struct OnboardingView: View {
             simbolo: "text.bubble",
             titulo: "Equipo conectado",
             texto: "Chat en tiempo real, avisos al instante y la revisión de tus evidencias por tus superiores.",
-            acento: NxColors.morado,
-            acentoSuave: NxColors.rgb(0xEDE9FE)
+            acento: NxColors.categoryMagenta,
+            acentoSuave: NxColors.categoryMagenta.opacity(0.14)
         ),
     ]
 }
@@ -138,17 +130,13 @@ private struct OnboardingSlideView: View {
                 .frame(width: 64, height: 64)
                 .frame(width: 140, height: 140)
                 .background(
-                    LinearGradient(
-                        colors: [lamina.acentoSuave, Color.white],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 32, style: .continuous)
+                    lamina.acentoSuave,
+                    in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                 )
                 .accessibilityHidden(true)
 
             Text(lamina.titulo)
-                .font(.system(size: 22, weight: .bold))
+                .font(NxType.titleLarge)
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.center)
                 .padding(.top, 40)
@@ -158,8 +146,8 @@ private struct OnboardingSlideView: View {
                 .foregroundStyle(NxColors.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-                .padding(.horizontal, 8)
+                .padding(.top, NxSpacing.s)
+                .padding(.horizontal, NxSpacing.s)
 
             Spacer(minLength: 0)
         }

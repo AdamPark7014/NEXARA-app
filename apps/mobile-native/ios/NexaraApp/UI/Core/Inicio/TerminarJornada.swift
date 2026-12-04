@@ -79,11 +79,11 @@ struct TerminarJornadaContenido: View {
         let nota = TerminarJornadaRules.textoSiSigues(riesgo)
         VStack(alignment: .leading, spacing: 12) {
             Text("¿Terminar tu jornada?")
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
             Text(nota != nil ? "Es tu salida del día. Tu actividad sigue abierta." : "Es tu salida del día.")
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)
             if cargando {
@@ -100,7 +100,7 @@ struct TerminarJornadaContenido: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
             if nota != nil, let onTerminarActividad {
                 NxPrimaryButton("Mejor terminar la actividad", action: onTerminarActividad)

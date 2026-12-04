@@ -15,7 +15,7 @@ import Combine
 
 // MARK: Letra que sigue el tamaño del sistema
 
-/// Mismos cuerpos de letra que `NxType` (14, 12,5, 12…), pero que crecen con el tamaño de texto que la
+/// Mismos cuerpos de letra que `NxType` (15, 13, 12), pero que crecen con el tamaño de texto que la
 /// persona eligió en Ajustes. `NxType` es de tamaño fijo a propósito; el Historial es lectura larga y
 /// tiene que poder agrandarse sin cortar nada, así que todo su texto envuelve en vez de truncar.
 private struct HistorialLetra: ViewModifier {
@@ -128,7 +128,7 @@ struct ExpedienteHistorialView: View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             if let encabezado, !encabezado.isEmpty {
                 Text(encabezado)
-                    .historialLetra(14, peso: .semibold)
+                    .historialLetra(15, peso: .semibold)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -146,18 +146,15 @@ struct ExpedienteHistorialView: View {
         .background(NxColors.card)
     }
 
+    /// Todo · Cambios · Notas con el chip único de filtro (`NxFilterPill`: 36 visibles, 44 de toque).
     private var filtros: some View {
-        HStack(spacing: NxSpacing.s) {
+        NxFilterBar(horizontalPadding: 0) {
             ForEach(HistorialFiltro.allCases, id: \.self) { filtro in
-                ChipDeFiltroMaterial(
-                    texto: filtro.titulo,
-                    seleccionado: store.filtro == filtro,
-                    alto: NxMetrics.minTap,
-                    onClick: { store.filtro = filtro }
-                )
+                NxFilterPill(label: filtro.titulo, selected: store.filtro == filtro) {
+                    store.filtro = filtro
+                }
                 .accessibilityLabel(filtro.etiquetaHablada)
             }
-            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Qué mostrar")
@@ -372,7 +369,7 @@ struct HistorialEntradaView: View {
                 }
                 if let comentario = fila.comentario {
                     Text(comentario)
-                        .historialLetra(14)
+                        .historialLetra(15)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,7 +390,7 @@ struct HistorialEntradaView: View {
                         .padding(.top, NxSpacing.xs)
                 }
                 if let origen = fila.origen {
-                    lineaDeAviso(origen, icono: "gearshape", color: NxColors.azul)
+                    lineaDeAviso(origen, icono: "gearshape", color: NxColors.infoText)
                 }
                 if fila.enCola {
                     lineaDeAviso(HistorialReglas.textoEnCola, icono: "clock", color: NxColors.warningText)
@@ -420,7 +417,7 @@ struct HistorialEntradaView: View {
             }
             Text(fila.iniciales)
                 .historialLetra(12, peso: .semibold, relativoA: .caption)
-                .foregroundStyle(fila.delSistema ? NxColors.azul : NxColors.fg2)
+                .foregroundStyle(fila.delSistema ? NxColors.infoText : NxColors.fg2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
@@ -448,7 +445,7 @@ struct HistorialEntradaView: View {
     private var frase: some View {
         (Text(fila.quien).fontWeight(.semibold).foregroundColor(NxColors.fg)
             + Text(fila.titulo.isEmpty ? "" : " " + fila.titulo).foregroundColor(NxColors.fg2))
-            .historialLetra(14)
+            .historialLetra(15)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -463,7 +460,7 @@ struct HistorialEntradaView: View {
         }
     }
 
-    /// «sáb 28 nov, 6:00 p.m.» tachado, una flecha y «lun 30 nov, 6:00 p.m.» en negritas. Sin color
+    /// «sáb 28 nov, 18:00» tachado, una flecha y «lun 30 nov, 18:00» en negritas. Sin color
     /// de por medio: el antes se distingue por el tachado y el después por la negrita.
     private func textoDelCambio(_ campo: HistorialFilaCampo) -> Text {
         let antes: Text
@@ -503,7 +500,7 @@ struct HistorialEnlaceTarjeta: View {
     var body: some View {
         NxPanelShell {
             HStack(alignment: .center, spacing: NxSpacing.m) {
-                NxIconBadge(systemName: "clock.arrow.circlepath", size: 40)
+                NxIconBadge(systemName: "clock.arrow.circlepath", size: 36)
                 VStack(alignment: .leading, spacing: NxSpacing.xxs) {
                     Text("Quién cambió qué")
                         .font(NxType.titleSmall)
@@ -515,7 +512,7 @@ struct HistorialEnlaceTarjeta: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.muted)
                     .accessibilityHidden(true)
             }

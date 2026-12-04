@@ -1,0 +1,198 @@
+import XCTest
+@testable import NexaraApp
+
+// MARK: - Pruebas de Almacén, Herramientas y Vehículos (ronda 1 del capataz, 03-12-2026)
+//
+// Cubren las reglas puras que cambiaron al corregir las pantallas: lo que dice cada fila de Almacén,
+// las fechas sin año cuando es el actual, el estado real de un vehículo (nunca «Solicitud» sobre uno
+// en uso ni «pendiente» y «disponible» a la vez) y los formatos de kilometraje y gasolina.
+// Escritas sin Mac; las corre el trabajo «iOS · pruebas unitarias» del CI.
+
+final class AlmacenVehiculosReglasTests: XCTestCase {
+
+    // MARK: Almacén
+
+    private func nivel(_ json: String) throws -> StockNivel {
+        try JSONDecoder().decode(StockNivel.self, from: Data(json.utf8))
+    }
+
+    func testCantidad_milesConComaYSinDecimalesDeMas() {
+        XCTAssertEqual(AlmacenReglas.cantidad(1200), "1,200")
+        XCTAssertEqual(AlmacenReglas.cantidad(48210), "48,210")
+        XCTAssertEqual(AlmacenReglas.cantidad(12.5), "12.5")
+        XCTAssertEqual(AlmacenReglas.cantidad(12), "12")
+        XCTAssertEqual(AlmacenReglas.cantidad(nil), "—")
+        XCTAssertEqual(AlmacenReglas.cantidad(Double.infinity), "—")
+    }
+
+    func testDetalleExistencia_bajoMinimoDiceQuedanYElMinimoYLaBodega() throws {
+        let n = try nivel("""
+        {"id":1,"quantity":"2","reservedQty":0,"reorderPoint":"5",
+         "product":{"id":1,"name":"Tablero","sku":"TAB-12"},
+         "warehouse":{"id":1,"code":"ALM-01","name":"Bodega Norte"}}
+        """)
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Quedan 2 · mínimo 5 · Bodega Norte")
+    }
+
+    func testDetalleExistencia_conExistenciaSuficienteYApartado() throws {
+        let n = try nivel("""
+        {"id":2,"quantity":1200,"reservedQty":40,"reorderPoint":100,
+         "product":{"id":2,"name":"Caja","sku":"CAJ"},
+         "warehouse":{"id":1,"code":"ALM-01","name":"Bodega central"}}
+        """)
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 1,200 · mínimo 100 · 40 apartado · Bodega central")
+    }
+
+    func testDetalleExistencia_agotadoYSinMinimoNiAlmacen() throws {
+        let agotado = try nivel("""
+        {"id":3,"quantity":0,"reorderPoint":10,"product":{"id":3,"name":"Cinta","sku":"CIN"},
+         "warehouse":{"id":1,"code":"ALM-01","name":"Bodega central"}}
+        """)
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(agotado), "Sin existencia · mínimo 10 · Bodega central")
+        let suelto = try nivel(#"{"id":4,"quantity":36,"product":{"id":4,"name":"Luminaria","sku":"LUM"}}"#)
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(suelto), "Hay 36 · Sin almacén asignado")
+    }
+
+    func testDetalleExistencia_noRepiteBajoMinimoEnLaFila() throws {
+        let n = try nivel("""
+        {"id":5,"quantity":3,"reorderPoint":4,"product":{"id":5,"name":"Tablero","sku":"TAB"},
+         "warehouse":{"id":1,"code":"A","name":"Bodega central"}}
+        """)
+        XCTAssertFalse(AlmacenReglas.detalleExistencia(n).localizedCaseInsensitiveContains("bajo mínimo"))
+    }
+
+    func testSubtituloDeLaLista() {
+        XCTAssertEqual(AlmacenReglas.subtituloLista(.bajoMinimo, agotados: 0), "Primero lo que está más cerca de acabarse.")
+        XCTAssertEqual(AlmacenReglas.subtituloLista(.bajoMinimo, agotados: 2), "2 sin existencia. Primero lo que ya se acabó.")
+        XCTAssertEqual(AlmacenReglas.subtituloLista(.todo, agotados: 3), "En orden alfabético")
+    }
+
+    func testFiltrosDeAlmacenTienenNombresCortos() {
+        XCTAssertEqual(AlmacenReglas.Vista.allCases.map(\.etiqueta), ["Bajo mínimo", "Inventario", "Movimientos"])
+    }
+
+    func testTonoDeMovimiento() {
+        XCTAssertEqual(AlmacenReglas.tonoMovimiento("RECEIPT"), .exito)
+        XCTAssertEqual(AlmacenReglas.tonoMovimiento("dispatch"), .info)
+        XCTAssertEqual(AlmacenReglas.tonoMovimiento("SCRAP"), .aviso)
+        XCTAssertEqual(AlmacenReglas.tonoMovimiento(nil), .neutro)
+    }
+
+    func testLimiteDeDireccionDiceQueSoloConsulta() {
+        XCTAssertTrue(AlmacenReglas.limite(.direccion).hasPrefix("Aquí solo consultas"))
+    }
+
+    // MARK: Herramientas
+
+    func testFechaCorta_sinAnioCuandoEsElActual() {
+        let hoy = HerramientasReglas.Dia(anio: 2026, mes: 12, dia: 3)
+        XCTAssertEqual(HerramientasReglas.fechaCorta(HerramientasReglas.Dia(anio: 2026, mes: 12, dia: 2), hoy: hoy), "2 dic")
+        XCTAssertEqual(HerramientasReglas.fechaCorta(HerramientasReglas.Dia(anio: 2025, mes: 10, dia: 28), hoy: hoy), "28 oct 2025")
+        XCTAssertEqual(HerramientasReglas.fechaCorta("2026-07-05T12:00:00.000Z", hoy: hoy), "5 jul")
+        XCTAssertEqual(HerramientasReglas.fechaCorta(nil, hoy: hoy), "")
+    }
+
+    func testHerramientas_sinNombresPropiosEnLosTextosDeInterfaz() {
+        XCTAssertFalse(HerramientasReglas.vacioBusquedaTexto(consulta: "taladro").contains("Iván"))
+        for perfil in [HerramientasReglas.Perfil.direccion, .administra, .personal] {
+            XCTAssertFalse(HerramientasReglas.limite(perfil).contains("Iván"))
+        }
+        XCTAssertTrue(HerramientasReglas.limite(.direccion).hasPrefix("Aquí solo consultas"))
+    }
+
+    func testHerramientas_nombresDeLasVistas() {
+        XCTAssertEqual(HerramientasReglas.Vista.kit.etiqueta, "Mi kit")
+        XCTAssertEqual(HerramientasReglas.Vista.prestamos.etiqueta, "Mis préstamos")
+        XCTAssertEqual(HerramientasReglas.Vista.inventario.etiqueta, "Inventario")
+    }
+
+    func testEnMiKitNoSeRepiteAsignada() {
+        XCTAssertFalse(HerramientasReglas.estadoPiezaMerecePalabra("ASSIGNED"))
+        XCTAssertTrue(HerramientasReglas.estadoPiezaMerecePalabra("IN_REPAIR"))
+        XCTAssertTrue(HerramientasReglas.estadoPiezaMerecePalabra(nil))
+    }
+
+    // MARK: Vehículos
+
+    private func vehiculo(_ json: String) throws -> VehiculoFlota {
+        try JSONDecoder().decode(VehiculoFlota.self, from: Data(json.utf8))
+    }
+
+    private func solicitud(_ json: String) throws -> SolicitudResumen {
+        try JSONDecoder().decode(SolicitudResumen.self, from: Data(json.utf8))
+    }
+
+    func testEstadoDeAsignacion_dicEnUsoNoSolicitud() {
+        XCTAssertEqual(
+            FlotillaRules.estadoDeAsignacion(requiereSalida: false, requiereDevolucion: true),
+            FlotillaRules.EstadoMostrado(texto: "En uso", tono: .info)
+        )
+        XCTAssertEqual(
+            FlotillaRules.estadoDeAsignacion(requiereSalida: true, requiereDevolucion: false).texto,
+            "Lista para salir"
+        )
+    }
+
+    func testEstadoDeUnidad_unaLibreDiceDisponible() throws {
+        let libre = try vehiculo(#"{"id":12,"nombre":"Nissan NP300","placas":"DEM-456-B","estatus":"Disponible","disponible":true}"#)
+        let estado = FlotillaRules.estadoDeUnidad(libre, solicitudes: [])
+        XCTAssertEqual(estado.texto, "Disponible")
+        XCTAssertEqual(estado.tono, .exito)
+    }
+
+    func testEstadoDeUnidad_conSolicitudPendienteNoDiceDisponible() throws {
+        let libre = try vehiculo(#"{"id":12,"nombre":"Nissan NP300","placas":"DEM-456-B","estatus":"Disponible","disponible":true}"#)
+        let pendiente = try solicitud(#"{"id":1,"nombreVehiculo":"Nissan NP300","placasVehiculo":"dem-456-b","estatusAprobacion":"Pendiente"}"#)
+        XCTAssertTrue(FlotillaRules.tieneSolicitudPendiente(libre, solicitudes: [pendiente]))
+        XCTAssertEqual(FlotillaRules.estadoDeUnidad(libre, solicitudes: [pendiente]).texto, "Solicitud pendiente")
+    }
+
+    func testEstadoDeUnidad_unaSolicitudYaDecididaNoCuenta() throws {
+        let libre = try vehiculo(#"{"id":12,"nombre":"Nissan NP300","placas":"DEM-456-B","estatus":"Disponible","disponible":true}"#)
+        let aprobada = try solicitud(#"{"id":1,"nombreVehiculo":"Nissan NP300","placasVehiculo":"DEM-456-B","estatusAprobacion":"Aprobada"}"#)
+        let rechazada = try solicitud(#"{"id":2,"nombreVehiculo":"Nissan NP300","placasVehiculo":"DEM-456-B","estatusAprobacion":"Rechazado"}"#)
+        XCTAssertEqual(FlotillaRules.estadoDeUnidad(libre, solicitudes: [aprobada, rechazada]).texto, "Disponible")
+    }
+
+    func testEstadoDeUnidad_otraUnidadNoSeConfunde() throws {
+        let aveo = try vehiculo(#"{"id":13,"nombre":"Chevrolet Aveo","placas":"DEM-789-C","estatus":"Disponible","disponible":true}"#)
+        let pendiente = try solicitud(#"{"id":1,"nombreVehiculo":"Nissan NP300","placasVehiculo":"DEM-456-B","estatusAprobacion":"Pendiente"}"#)
+        XCTAssertEqual(FlotillaRules.estadoDeUnidad(aveo, solicitudes: [pendiente]).texto, "Disponible")
+    }
+
+    func testEstadoDeUnidad_enUsoYMantenimientoConSusPalabras() throws {
+        let enUso = try vehiculo(#"{"id":14,"nombre":"Toyota Hilux","placas":"DEM-321-D","estatus":"En uso","disponible":false}"#)
+        XCTAssertEqual(FlotillaRules.estadoDeUnidad(enUso, solicitudes: []).texto, "En uso")
+        let taller = try vehiculo(#"{"id":15,"nombre":"Ford Ranger","placas":"DEM-1","estatus":"Mantenimiento","disponible":false}"#)
+        let estado = FlotillaRules.estadoDeUnidad(taller, solicitudes: [])
+        XCTAssertEqual(estado.texto, "En mantenimiento")
+        XCTAssertEqual(estado.tono, .aviso)
+    }
+
+    func testKilometrajeYGasolinaConMilesYEspacioAntesDelPorcentaje() {
+        XCTAssertEqual(FlotillaRules.kmEnteros(48210), "48,210 km")
+        XCTAssertEqual(
+            FlotillaRules.resumenDeSalida(km: 48210, combustiblePct: 75),
+            "Salió con 48,210 km · Combustible 75\u{00A0}%"
+        )
+        XCTAssertEqual(
+            FlotillaRules.resumenDeUnidad(km: 63120, combustiblePct: 50),
+            "63,120 km · Combustible 50\u{00A0}%"
+        )
+        XCTAssertNil(FlotillaRules.resumenDeSalida(km: nil, combustiblePct: nil))
+        XCTAssertNil(FlotillaRules.resumenDeUnidad(km: nil, combustiblePct: nil))
+    }
+
+    func testRangoDeFechas_sinAnioActualYEn24Horas() {
+        // 2 dic 2026, 18:41 en México (UTC-6) = 3 dic 00:41 UTC; el 3 dic, 02:41 en México = 08:41 UTC.
+        let ahora = ISO8601DateFormatter().date(from: "2026-12-03T15:00:00Z")!
+        let texto = FlotillaRules.rango(inicio: "2026-12-03T00:41:00.000Z", fin: "2026-12-03T08:41:00.000Z", ahora: ahora)
+        XCTAssertEqual(texto, "2 dic, 18:41 → 3 dic, 02:41")
+        XCTAssertNil(FlotillaRules.rango(inicio: nil, fin: "", ahora: ahora))
+    }
+
+    func testFechaHora_conAnioSoloSiNoEsElActual() {
+        let ahora = ISO8601DateFormatter().date(from: "2026-12-03T15:00:00Z")!
+        XCTAssertEqual(FlotillaRules.fechaHora(iso: "2025-10-28T18:30:00.000Z", ahora: ahora), "28 oct 2025, 12:30")
+    }
+}

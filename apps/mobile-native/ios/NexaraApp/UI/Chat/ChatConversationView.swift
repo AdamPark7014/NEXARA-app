@@ -161,8 +161,56 @@ struct ChatAttachmentPickers: ViewModifier {
 
 // MARK: - Barra para escribir
 
-/// Android `ChatComposeBar`: pastilla de radio 28 con clip (Imagen / PDF),
-/// mencionar actividad y evidencia, el texto y el botón redondo de enviar.
+/// Un solo botón «+» (44 pt) que abre la hoja con todo lo que se puede adjuntar o ligar en el mensaje
+/// (imagen, PDF, actividad, evidencia). La opción elegida se ejecuta cuando la hoja ya terminó de
+/// cerrarse: una foto o un archivo no se pueden presentar mientras otra hoja se está yendo.
+struct ChatAttachButton: View {
+    let enabled: Bool
+    let onPickImage: () -> Void
+    let onPickPdf: () -> Void
+    let onPickActivity: () -> Void
+    let onPickEvidence: () -> Void
+
+    @State private var showSheet = false
+    @State private var pending: (() -> Void)?
+
+    var body: some View {
+        Button {
+            showSheet = true
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(enabled ? NxColors.fg2 : NxColors.muted)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel("Adjuntar o ligar")
+        .sheet(isPresented: $showSheet, onDismiss: runPending) {
+            ChatAttachSheet(
+                onImage: { choose(onPickImage) },
+                onPdf: { choose(onPickPdf) },
+                onActivity: { choose(onPickActivity) },
+                onEvidence: { choose(onPickEvidence) }
+            )
+        }
+    }
+
+    private func choose(_ action: @escaping () -> Void) {
+        pending = action
+        showSheet = false
+    }
+
+    private func runPending() {
+        guard let action = pending else { return }
+        pending = nil
+        action()
+    }
+}
+
+/// Android `ChatComposeBar`: tarjeta con el «+» de adjuntar, el texto y el botón redondo de enviar
+/// (los tres de 44 pt de toque).
 struct ChatComposeBar: View {
     @Binding var draft: String
     let placeholder: String
@@ -182,63 +230,39 @@ struct ChatComposeBar: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
-            Menu {
-                Button("Imagen", action: onPickImage)
-                Button("PDF", action: onPickPdf)
-            } label: {
-                icon("paperclip")
-            }
-            .disabled(!canAttach)
-            .accessibilityLabel("Adjuntar")
-            Button(action: onPickActivity) { icon("doc.text") }
-                .buttonStyle(.plain)
-                .disabled(!canAttach)
-                .accessibilityLabel("Mencionar actividad")
-            Button(action: onPickEvidence) { icon("photo") }
-                .buttonStyle(.plain)
-                .disabled(!canAttach)
-                .accessibilityLabel("Mencionar evidencia")
+            ChatAttachButton(
+                enabled: canAttach,
+                onPickImage: onPickImage,
+                onPickPdf: onPickPdf,
+                onPickActivity: onPickActivity,
+                onPickEvidence: onPickEvidence
+            )
             TextField("", text: $draft, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
                 .lineLimit(1...4)
                 .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
                 .tint(NxColors.brand)
-                .padding(.vertical, 8)
-                .frame(minHeight: 40)
+                .padding(.vertical, 10)
+                .frame(minHeight: NxMetrics.minTap)
                 .accessibilityLabel(placeholder)
             Button(action: onSend) {
                 Image(systemName: "paperplane.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(canSend ? Color.white : NxColors.muted)
                     .frame(width: 40, height: 40)
                     .background(canSend ? NxColors.brand : NxColors.sunken, in: Circle())
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!canSend)
             .accessibilityLabel("Enviar")
         }
-        .padding(.leading, 4)
-        .padding(.trailing, 6)
-        .padding(.vertical, 4)
-        .background {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(NxColors.card)
-                .nxElevation(2)
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .strokeBorder(NxColors.borderStrong.opacity(0.5), lineWidth: 1)
-        )
-        .padding(.horizontal, 12)
+        .padding(.leading, 2)
+        .padding(.trailing, 2)
+        .nxCardSurface(radius: NxRadius.l, elevation: 1)
+        .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 8)
-    }
-
-    private func icon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 18))
-            .foregroundStyle(NxColors.muted)
-            .frame(width: 40, height: 40)
-            .contentShape(Rectangle())
     }
 }
 
@@ -251,7 +275,7 @@ struct ChatReplyPreviewBar: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "arrowshape.turn.up.left.fill")
-                .foregroundStyle(NxColors.brand)
+                .foregroundStyle(NxColors.brandText)
                 .accessibilityLabel("Respondiendo")
             VStack(alignment: .leading, spacing: 1) {
                 Text("Respondiendo a \(author)")
@@ -267,14 +291,15 @@ struct ChatReplyPreviewBar: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(NxColors.fg2)
-                    .frame(width: 40, height: 40)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cancelar respuesta")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.leading, NxSpacing.screenH)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
         .background(NxColors.sunken)
     }
 }
@@ -298,11 +323,14 @@ struct ChatConversationView: View {
     private var title: String { channel.map(ChatChannelKind.title) ?? "" }
     private var isDirect: Bool { channel?.isDirect == true }
 
+    /// Una sola vez el tema (en un mensaje directo, el puesto de la persona; sin él, «Mensaje directo»),
+    /// más los miembros en un canal y los avisos de silencio y solo lectura.
     private var subtitle: String {
         guard let channel else { return "" }
-        var parts = [ChatChannelKind.label(channel.kind)]
-        if !channel.topic.isEmpty { parts.append(channel.topic) }
-        if channel.memberCount > 0 { parts.append("\(channel.memberCount) miembros") }
+        var parts = [ChatChannelKind.subtitle(channel)]
+        if !channel.isDirect && channel.memberCount > 0 {
+            parts.append(channel.memberCount == 1 ? "1 miembro" : "\(channel.memberCount) miembros")
+        }
         if store.isMuted { parts.append("silenciado") }
         if store.channelDetail?.readOnly == true { parts.append("solo lectura") }
         return parts.joined(separator: " · ")
@@ -341,6 +369,8 @@ struct ChatConversationView: View {
             ToolbarItem(placement: .principal) { header }
             ToolbarItemGroup(placement: .topBarTrailing) { trailingButtons }
         }
+        // La conversación es una pantalla de detalle: la barra de pestañas se va mientras está a la vista.
+        .nxOcultaBarraInferior()
         .modifier(ChatAttachmentPresenter(viewer: viewer, uploading: store.uploading))
         .modifier(ChatAttachmentPickers(
             showPhotos: $showPhotos,
@@ -425,14 +455,15 @@ struct ChatConversationView: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             if !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(.system(size: 11, weight: .medium))
-                    .opacity(0.85)
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -450,10 +481,20 @@ struct ChatConversationView: View {
             } label: {
                 Image(systemName: "pin.fill")
                     .foregroundStyle(NxColors.fg)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
                     .overlay(alignment: .topTrailing) {
-                        NxCountBadge(count: store.pinnedMessages.count)
+                        // Conteo neutro de marca: el rojo es solo para alarmas.
+                        Text("\(store.pinnedMessages.count)")
+                            .font(.system(size: 12, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 18, minHeight: 18)
+                            .background(NxColors.brand, in: Capsule())
                             .fixedSize()
-                            .offset(x: 10, y: -8)
+                            .offset(x: -2, y: 4)
+                            .accessibilityHidden(true)
                     }
             }
             .accessibilityLabel("Fijados, \(store.pinnedMessages.count)")
@@ -463,27 +504,29 @@ struct ChatConversationView: View {
         } label: {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(NxColors.fg)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Buscar mensajes")
-        Button {
-            Task { await store.refreshMessages() }
-        } label: {
-            Image(systemName: "arrow.clockwise")
-                .foregroundStyle(NxColors.fg)
-        }
-        .accessibilityLabel("Actualizar")
         Menu {
             channelMenu
         } label: {
             Image(systemName: "ellipsis")
                 .rotationEffect(.degrees(90))
                 .foregroundStyle(NxColors.fg)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
         }
-        .accessibilityLabel("Opciones del canal")
+        .accessibilityLabel("Opciones")
     }
 
     @ViewBuilder
     private var channelMenu: some View {
+        Button {
+            Task { await store.refreshMessages() }
+        } label: {
+            Label("Actualizar", systemImage: "arrow.clockwise")
+        }
         if !isDirect {
             Button {
                 store.setShowInviteMember(true)
@@ -656,9 +699,9 @@ private struct ChatMessageList: View {
                                 }
                                 Text("Cargar anteriores")
                                     .font(NxType.labelLarge)
-                                    .foregroundStyle(NxColors.brand)
+                                    .foregroundStyle(NxColors.brandText)
                             }
-                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
                         }
                         .buttonStyle(.plain)
                         .disabled(store.loadingOlder)
@@ -683,7 +726,8 @@ private struct ChatMessageList: View {
                             .id(item.id)
                     }
                 }
-                .padding(12)
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
@@ -749,7 +793,7 @@ struct ChatThreadSheet: View {
                 replyField
                 replyActions
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 24)
             .padding(.bottom, 24)
         }
@@ -837,51 +881,19 @@ struct ChatThreadSheet: View {
     }
 
     private var replyActions: some View {
-        HStack(spacing: 0) {
-            Button {
-                showPhotos = true
-            } label: {
-                toolIcon("paperclip")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Adjuntar imagen")
-            Button("PDF") { showPdf = true }
-                .buttonStyle(ChatTextButtonStyle())
-            Button {
-                store.openEntityPicker(kind: "ACTIVITY")
-            } label: {
-                toolIcon("doc.text")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Mencionar actividad")
-            Button {
-                store.openEntityPicker(kind: "EVIDENCE")
-            } label: {
-                toolIcon("photo")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Mencionar evidencia")
+        let vacio = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return HStack(spacing: 8) {
+            ChatAttachButton(
+                enabled: !busy,
+                onPickImage: { showPhotos = true },
+                onPickPdf: { showPdf = true },
+                onPickActivity: { store.openEntityPicker(kind: "ACTIVITY") },
+                onPickEvidence: { store.openEntityPicker(kind: "EVIDENCE") }
+            )
             Spacer(minLength: 0)
-            Button(action: send) {
-                HStack(spacing: 4) {
-                    Image(systemName: "paperplane.fill")
-                    Text("Responder")
-                }
-            }
-            .buttonStyle(ChatTextButtonStyle())
-            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
-            .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy ? 0.4 : 1)
-            .accessibilityLabel("Enviar respuesta")
+            NxPrimaryButton("Responder", systemImage: "paperplane.fill", enabled: !(vacio || busy), fullWidth: false, action: send)
+                .accessibilityLabel("Enviar respuesta")
         }
-        .disabled(busy)
-    }
-
-    private func toolIcon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 18))
-            .foregroundStyle(NxColors.fg2)
-            .frame(width: 40, height: 40)
-            .contentShape(Rectangle())
     }
 
     private var actions: ChatMessageActions {

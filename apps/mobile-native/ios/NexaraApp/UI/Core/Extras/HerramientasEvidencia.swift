@@ -24,12 +24,12 @@ struct FotosDeEvidencia: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if let pista {
                     Text(pista)
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -46,7 +46,7 @@ struct FotosDeEvidencia: View {
                                     .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                                     .accessibilityLabel("Foto \(indice + 1)")
                                 Button("Quitar") { onQuitar(foto) }
-                                    .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque))
+                                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
                                     .disabled(!habilitado)
                                     .accessibilityLabel("Quitar la foto \(indice + 1)")
                             }
@@ -64,12 +64,12 @@ struct FotosDeEvidencia: View {
                         Text(fotos.isEmpty ? "Tomar foto" : "Tomar otra (\(fotos.count) de \(maximo))")
                     }
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(!habilitado)
                 .accessibilityLabel(fotos.isEmpty ? "Tomar foto: \(titulo)" : "Tomar otra foto: \(titulo)")
             } else {
                 Text("Ya son \(maximo) fotos, el máximo.")
-                    .font(NxType.labelMedium)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -114,9 +114,10 @@ struct MiniaturasDeEvidencia: View {
                     Color.black.ignoresSafeArea()
                     AuthenticatedImage(url: foto.url, contentMode: .fit, background: .black)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Sobre la foto (fondo negro): letra blanca en un botón translúcido.
                     Button("Cerrar") { abierta = nil }
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(.white), alto: viaticoAlturaToque))
-                        .padding(NxSpacing.xl)
+                        .buttonStyle(NxPillButtonStyle(fill: Color.white.opacity(0.18), foreground: .white))
+                        .padding(NxSpacing.screenH)
                 }
             }
         }
@@ -141,13 +142,13 @@ struct EvidenciaDelPrestamo: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !salida.isEmpty {
                     Text("Cómo salió")
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                     MiniaturasDeEvidencia(urls: salida, descripcion: "Cómo salió")
                 }
                 if !entrada.isEmpty || condicion != nil {
                     Text(["Cómo volvió", condicion].compactMap { $0 }.joined(separator: ": "))
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                     MiniaturasDeEvidencia(urls: entrada, descripcion: "Cómo volvió")
                 }
@@ -204,10 +205,10 @@ struct HojaDeEntrega: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("ENTREGAR")
-                        .font(.system(size: 11, weight: .heavy))
+                        .font(NxType.labelSmall)
                         .foregroundStyle(NxColors.muted)
                     Text(titulo)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("A \(persona)")
@@ -220,7 +221,7 @@ struct HojaDeEntrega: View {
                 if codigoVencido {
                     Text("El código de recolección ya venció: hay que generar otro en la web.")
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -248,30 +249,30 @@ struct HojaDeEntrega: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    Button("Cancelar", action: onCerrar)
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
-                        .disabled(enviando)
+                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
+                VStack(spacing: 8) {
                     Button(enviando ? "Registrando…" : "Registrar salida") {
                         onEntregar(pideCodigo ? codigo : "", fotos)
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 48))
+                    .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
                     .disabled(enviando || falta != nil)
+                    Button("Cancelar", action: onCerrar)
+                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                        .disabled(enviando)
                 }
 
                 if let falta {
                     Text(falta)
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)
@@ -320,10 +321,10 @@ struct HojaDeEntrada: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("RECIBIR")
-                        .font(.system(size: 11, weight: .heavy))
+                        .font(NxType.labelSmall)
                         .foregroundStyle(NxColors.muted)
                     Text(titulo)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("La trae \(persona)")
@@ -335,7 +336,7 @@ struct HojaDeEntrada: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Cómo salió")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     Text(fotosDeSalida.isEmpty ? "Salió sin foto: no hay con qué comparar." : "Compárala con estas fotos.")
@@ -346,7 +347,7 @@ struct HojaDeEntrada: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text("¿Cómo volvió?")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(CondicionDeDevolucion.allCases) { opcion in
@@ -355,12 +356,12 @@ struct HojaDeEntrada: View {
                         } label: {
                             HStack(alignment: .center, spacing: 10) {
                                 Image(systemName: condicion == opcion ? "largecircle.fill.circle" : "circle")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(condicion == opcion ? NxColors.brand : NxColors.muted)
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(condicion == opcion ? NxColors.brandText : NxColors.muted)
                                     .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(opcion.etiqueta)
-                                        .font(.system(size: 14, weight: .semibold))
+                                        .font(.system(size: 15, weight: .semibold))
                                         .foregroundStyle(NxColors.fg)
                                     Text(opcion.ayuda)
                                         .font(NxType.labelMedium)
@@ -403,31 +404,31 @@ struct HojaDeEntrada: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    Button("Cancelar", action: onCerrar)
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
-                        .disabled(enviando)
+                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
+                VStack(spacing: 8) {
                     Button(enviando ? "Registrando…" : "Registrar entrada") {
                         guard let elegida = condicion else { return }
                         onRecibir(elegida, descripcion, elegida.pideFoto ? fotos : [])
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 48))
+                    .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
                     .disabled(enviando || falta != nil)
+                    Button("Cancelar", action: onCerrar)
+                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                        .disabled(enviando)
                 }
 
                 if let falta {
                     Text(falta)
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)

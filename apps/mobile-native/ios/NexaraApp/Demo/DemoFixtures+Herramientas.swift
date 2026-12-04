@@ -76,7 +76,7 @@ extension DemoStore {
             asignacionDemo(
                 id: 7102,
                 pieza: piezaDemo(id: 5502, nombre: "Pinza amperimétrica", modelo: "Fluke 323",
-                                 codigo: "PIN-00233", serie: "FK323-55810"),
+                                 codigo: "PIN-00233", serie: "FK323-61204"),
                 asignadaHaceDias: 150, revisionCada: nil, proximaRevision: nil,
                 partes: [
                     dj([
@@ -92,7 +92,7 @@ extension DemoStore {
             asignacionDemo(
                 id: 7105,
                 pieza: piezaDemo(id: 5505, nombre: "Arnés de seguridad de cuerpo completo",
-                                 modelo: "3M DBI-SALA Delta", codigo: "ARN-00051", serie: "DS-1109872"),
+                                 modelo: "3M DBI-SALA Delta", codigo: "ARN-00051", serie: "DS-1204455"),
                 asignadaHaceDias: 120, revisionCada: 30, proximaRevision: 2,
                 notas: "Con línea de vida de 1.8 m y amortiguador."
             ),
@@ -158,7 +158,7 @@ extension DemoStore {
             estado: "PENDING", devolver: 8, pedidoHaceDias: 0
         ),
         PrestamoDemo(
-            id: 6202, nombre: "Fusionadora de fibra óptica", modelo: "Fujikura 41S", serie: "FJ41S-0093",
+            id: 6202, nombre: "Fusionadora de fibra óptica", modelo: "Fujikura 41S", serie: "FJ41S-0118",
             motivo: "Empalmes del enlace de fibra entre edificios de Corporativo Atlixco.",
             estado: "APPROVED", devolver: 10, pedidoHaceDias: 2, aprobadoHaceHoras: 20, codigo: "KQ7M3H"
         ),
@@ -175,7 +175,7 @@ extension DemoStore {
             entregadoHaceDias: 10, codigo: "DMR4TQ"
         ),
         PrestamoDemo(
-            id: 6204, nombre: "Rotomartillo SDS Plus", modelo: "Bosch GBH 2-28 L", serie: "BH-55120",
+            id: 6204, nombre: "Rotomartillo SDS Plus", modelo: "Bosch GBH 2-28 L", serie: "BH-55207",
             motivo: "Anclajes para racks en el site de Corporativo Atlixco.",
             estado: "IN_USE", devolver: 2, pedidoHaceDias: 20, aprobadoHaceHoras: 19 * 24 + 4,
             entregadoHaceDias: 19, prorrogas: 1, codigo: "HX3PWA"

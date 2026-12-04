@@ -84,7 +84,8 @@ private struct ChatLigaCard: View {
 
     private var tipo: ChatTipoLiga { tarjeta.flatMap { ChatTipoLiga(rawValue: $0.tipo) } ?? ref.tipo }
     private var folio: String? { tarjeta?.folio ?? ref.folio }
-    private var franja: Color { tipo.esDeMarca ? NxColors.brand : NxColors.info }
+    /// Color del icono del tipo (texto/ícono AA): comercial y dinero en marca, operación en azul.
+    private var tintaTipo: Color { tipo.esDeMarca ? NxColors.brandText : NxColors.infoText }
 
     private var href: String {
         if let h = tarjeta?.href, !h.isEmpty { return h }
@@ -104,24 +105,21 @@ private struct ChatLigaCard: View {
             ChatLinks.open(href)
         } label: {
             HStack(spacing: 0) {
-                Rectangle()
-                    .fill(franja)
-                    .frame(width: 3)
                 VStack(alignment: .leading, spacing: 3) {
                     encabezado
                     contenido
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                     .strokeBorder(NxColors.border, lineWidth: 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -133,7 +131,7 @@ private struct ChatLigaCard: View {
         HStack(spacing: 4) {
             Image(systemName: tipo.systemImage)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(franja)
+                .foregroundStyle(tintaTipo)
             Text(tipo.etiqueta)
                 .font(NxType.labelSmall.weight(.semibold))
                 .foregroundStyle(NxColors.muted)
@@ -200,9 +198,9 @@ private struct ChatLigaCard: View {
             Text("Abrir")
                 .font(NxType.labelMedium.weight(.semibold))
             Image(systemName: "arrow.up.right.square")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
         }
-        .foregroundStyle(NxColors.brand)
+        .foregroundStyle(NxColors.brandText)
     }
 }
 
@@ -235,7 +233,7 @@ struct ChatAsistentePanel: View {
                                     .id(turno.id)
                             }
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, NxSpacing.screenH)
                         .padding(.bottom, 12)
                         .background(
                             GeometryReader { geo in
@@ -251,13 +249,13 @@ struct ChatAsistentePanel: View {
                     }
                 }
             }
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                     .strokeBorder(NxColors.brand.opacity(0.25), lineWidth: 1)
             )
-            .nxElevation(2)
-            .padding(.horizontal, 12)
+            .nxElevation(1)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 4)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Asistente NEXARA")
@@ -268,7 +266,7 @@ struct ChatAsistentePanel: View {
         HStack(spacing: 8) {
             Image(systemName: "sparkles")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NxColors.brand)
+                .foregroundStyle(NxColors.brandText)
                 .frame(width: 26, height: 26)
                 .background(NxColors.brandSoft, in: Circle())
                 .accessibilityHidden(true)
@@ -280,21 +278,21 @@ struct ChatAsistentePanel: View {
                 .foregroundStyle(NxColors.brandText)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 2)
-                .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
             Spacer(minLength: 0)
             Button {
                 store.cerrarAsistente()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(NxColors.muted)
-                    .frame(width: 40, height: 40)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cerrar el asistente")
         }
-        .padding(.leading, 12)
+        .padding(.leading, NxSpacing.screenH)
         .padding(.trailing, 4)
         .padding(.top, 4)
     }
@@ -309,7 +307,7 @@ struct ChatAsistentePanel: View {
                     .foregroundStyle(NxColors.fg)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(NxColors.brandTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(NxColors.brandTint, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
             switch turno.estado {
             case .esperando:
@@ -326,7 +324,7 @@ struct ChatAsistentePanel: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                     .accessibilityAddTraits(.isStaticText)
             case .listo:
                 if let respuesta = turno.respuesta {
@@ -358,8 +356,10 @@ struct ChatAsistentePanel: View {
                                 .font(NxType.labelMedium)
                                 .foregroundStyle(NxColors.brandText)
                                 .padding(.horizontal, 12)
-                                .frame(minHeight: 34)
+                                .frame(minHeight: 36)
                                 .background(NxColors.brandSoft, in: Capsule())
+                                .frame(minHeight: NxMetrics.minTap)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -385,7 +385,7 @@ struct ChatAsistentePanel: View {
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                 if !propuesta.faltantes.isEmpty {
-                    Text("Falta: \(propuesta.faltantes.joined(separator: ", ")). Complétala en Mi equipo › Asignar.")
+                    Text("Falta: \(propuesta.faltantes.joined(separator: ", ")). Complétala en Mi equipo › Asignar actividad.")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.dangerText)
                 }
@@ -403,9 +403,9 @@ struct ChatAsistentePanel: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.brandTint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(NxColors.brandTint, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                     .strokeBorder(NxColors.brand.opacity(0.2), lineWidth: 1)
             )
         }
@@ -420,7 +420,7 @@ struct ChatAsistentePanel: View {
     ) -> some View {
         switch estado {
         case .creada(let id, let anNumber):
-            Button("Creada \(anNumber ?? "") · Abrir") {
+            Button(anNumber.map { "Creada \($0) · Abrir" } ?? "Creada · Abrir") {
                 ChatLinks.open("/erp/actividades/\(id)")
             }
             .buttonStyle(ChatTextButtonStyle())

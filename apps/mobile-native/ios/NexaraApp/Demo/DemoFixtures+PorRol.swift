@@ -487,10 +487,15 @@ extension DemoStore {
 
     // MARK: Pagos a empleados
 
-    /// `employee-payments`: la lista, `POST` (nace en borrador, como pide la app) y `:id/pagado`.
-    func routePagosPorRol(method: String, parts: [String], body: Data?) -> DemoRespuesta {
+    /// `employee-payments`: la lista, `POST` (nace en borrador, como pide la app), `:id/pagado` y el
+    /// control semanal (`control-semanal/pago`, `…/como-se-calculo`, `…/registrar-pago`). `query` trae la
+    /// `semana` que se pide; sin ella se contesta la semana pasada, que es con la que abre la pantalla.
+    func routePagosPorRol(method: String, parts: [String], query: [String: String] = [:], body: Data?) -> DemoRespuesta {
         porRolAsegurar()
         let estado = PorRolDemoEstado.shared
+        if parts.count >= 3, parts[1] == "control-semanal" {
+            return porRolPagoSemanal(method: method, subruta: parts[2], query: query, body: body)
+        }
         if method == "GET", parts.count == 1 { return (200, estado.pagos) }
         if method == "POST", parts.count == 1 { return porRolRegistrarPago(porRolCampos(body)) }
         if method == "PATCH", parts.count >= 3, parts[2] == "pagado", let id = Int(parts[1]) {
@@ -502,7 +507,9 @@ extension DemoStore {
             }
             estado.pagos[indice]["status"] = "Pagado"
             estado.pagos[indice]["paidAt"] = DemoClock.iso(Date())
-            estado.pagos[indice]["contabilidadRef"] = "PAG-2026-\(id % 1000)"
+            // El siguiente folio de la serie: el mayor que ya hay, más uno.
+            let folios = estado.pagos.compactMap { ($0["contabilidadRef"] as? String).flatMap { Int($0.suffix(4)) } }
+            estado.pagos[indice]["contabilidadRef"] = String(format: "PAG-2026-%04d", (folios.max() ?? 193) + 1)
             estado.pagos[indice]["journalEntryId"] = 4000 + id % 1000
             return (200, estado.pagos[indice])
         }
@@ -537,6 +544,212 @@ extension DemoStore {
         ])
         PorRolDemoEstado.shared.pagos.insert(pago, at: 0)
         return (201, pago)
+    }
+
+    // MARK: Pagos a empleados · control semanal
+
+    /// Una persona con nómina en la semana. Todo en centavos enteros: filas y totales cuadran al centavo.
+    private struct PagoSemanaDemo {
+        let userId: Int
+        /// Lo que sugiere el sistema por sus horas.
+        let sugerido: Int
+        /// Ajuste manual (horas extra autorizadas, por ejemplo).
+        let ajuste: Int
+        /// 0 = nada pagado, 1 = una parte, 2 = todo.
+        let avance: Int
+        /// Horas extra todavía sin aprobar (no se pagan hasta que su jefe decida).
+        let extraPendienteMin: Int
+        let motivoAjuste: String
+
+        var final: Int { sugerido + ajuste }
+    }
+
+    /// Lo que se registró en esta sesión: «lunes#userId» → centavos pagados de más.
+    private final class PagoSemanaEstado {
+        static let shared = PagoSemanaEstado()
+        var epoch: Date?
+        var pagadoEnSesion: [String: Int] = [:]
+    }
+
+    private func porRolLunesTexto(_ dia: PagosRules.Dia) -> String {
+        String(format: "%04d-%02d-%02d", dia.anio, dia.mes, dia.dia)
+    }
+
+    /// El lunes de la semana pasada, que es la semana con la que abre la pantalla.
+    private func porRolSemanaBase() -> PagosRules.Dia {
+        let hoy = PagosRules.dia(porRolDia(0)) ?? PagosRules.Dia(anio: 2026, mes: 12, dia: 2)
+        return PagosRules.sumar(PagosRules.lunes(de: hoy), dias: -7)
+    }
+
+    /// Las seis personas de la semana. En la semana base (la pasada) hay de todo: pagados, una parte y por
+    /// pagar. Las más viejas ya están pagadas y la que corre no se ha pagado: lo que se ve cambia con la
+    /// semana, y ninguna cifra se repite entre personas.
+    private func porRolFilasSemana(lunes: String) -> [PagoSemanaDemo] {
+        let base = porRolSemanaBase()
+        let semanas = PagosRules.dia(lunes).map { PagosRules.diasEntre(base, $0) / 7 } ?? 0
+        let plantilla: [(id: Int, sugerido: Int, ajuste: Int, avance: Int, extra: Int, motivo: String)] = [
+            (102, 385_000, 30_000, 2, 0, "Horas extra autorizadas: cierre del tablero del hotel"),
+            (104, 321_000, 0, 1, 0, ""),
+            (106, 345_000, 0, 0, 90, ""),
+            (109, 307_550, 18_000, 0, 0, "Horas extra autorizadas: visita de obra en Atlixco"),
+            (108, 298_000, 0, 2, 0, ""),
+            (101, 312_000, 24_000, 0, 0, "Horas extra autorizadas: junta de seguimiento"),
+        ]
+        return plantilla.map { fila -> PagoSemanaDemo in
+            // Otra semana, otras horas: un vaivén de hasta 100 pesos, distinto por persona.
+            let vaiven = semanas == 0 ? 0 : (((semanas * 7 + fila.id) % 9 + 9) % 9 - 4) * 2_500
+            let avance = semanas < 0 ? 2 : (semanas > 0 ? 0 : fila.avance)
+            return PagoSemanaDemo(
+                userId: fila.id,
+                sugerido: fila.sugerido + vaiven,
+                ajuste: fila.ajuste,
+                avance: avance,
+                extraPendienteMin: semanas > 0 ? 0 : fila.extra,
+                motivoAjuste: fila.motivo
+            )
+        }
+    }
+
+    /// Cuánto lleva pagado una persona esa semana: lo de la plantilla y lo que se registró en la sesión.
+    private func porRolPagadoSemana(_ fila: PagoSemanaDemo, lunes: String) -> Int {
+        let previo: Int
+        switch fila.avance {
+        case 2: previo = fila.final
+        case 1: previo = (fila.final * 45) / 100 / 100 * 100
+        default: previo = 0
+        }
+        let sesion = PagoSemanaEstado.shared.pagadoEnSesion["\(lunes)#\(fila.userId)"] ?? 0
+        return min(fila.final, previo + sesion)
+    }
+
+    private func porRolPesos(_ centavos: Int) -> Double { Double(centavos) / 100 }
+
+    private func porRolSaldoJSON(sugerido: Int, ajuste: Int, final: Int, pagado: Int) -> DemoJSON {
+        dj([
+            "sugerido": porRolPesos(sugerido),
+            "ajustes": porRolPesos(ajuste),
+            "final": porRolPesos(final),
+            "pagado": porRolPesos(pagado),
+            "saldo": porRolPesos(final - pagado),
+        ])
+    }
+
+    private func porRolPagoSemanal(method: String, subruta: String, query: [String: String], body: Data?) -> DemoRespuesta {
+        // Lo registrado en la sesión se borra al entrar de nuevo al demo.
+        let sesionDelDemo = PagoSemanaEstado.shared
+        if sesionDelDemo.epoch != epoch {
+            sesionDelDemo.epoch = epoch
+            sesionDelDemo.pagadoEnSesion = [:]
+        }
+        let semanaPedida = (query["semana"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let lunes = PagosRules.dia(semanaPedida).map { porRolLunesTexto(PagosRules.lunes(de: $0)) }
+            ?? porRolLunesTexto(porRolSemanaBase())
+        let filas = porRolFilasSemana(lunes: lunes)
+
+        // GET control-semanal/pago?semana=… — quién falta por pagar y cuánto.
+        if method == "GET", subruta == "pago" {
+            var totalSugerido = 0, totalAjuste = 0, totalFinal = 0, totalPagado = 0
+            var jsonFilas: [DemoJSON] = []
+            for fila in filas {
+                let pagado = porRolPagadoSemana(fila, lunes: lunes)
+                totalSugerido += fila.sugerido
+                totalAjuste += fila.ajuste
+                totalFinal += fila.final
+                totalPagado += pagado
+                let estado = pagado >= fila.final ? "pagado" : (pagado > 0 ? "parcial" : "por_pagar")
+                jsonFilas.append(dj([
+                    "userId": fila.userId,
+                    "nombre": DemoData.person(fila.userId).nombre,
+                    "saldo": porRolSaldoJSON(sugerido: fila.sugerido, ajuste: fila.ajuste, final: fila.final, pagado: pagado),
+                    "estado": estado,
+                ]))
+            }
+            return (200, dj([
+                "montosOcultos": false,
+                "puedeRegistrar": true,
+                "filas": jsonFilas,
+                "totales": porRolSaldoJSON(sugerido: totalSugerido, ajuste: totalAjuste, final: totalFinal, pagado: totalPagado),
+            ]))
+        }
+
+        // GET control-semanal/como-se-calculo?semana=…&userId=… — el desglose de una persona.
+        if method == "GET", subruta == "como-se-calculo" {
+            guard let userId = Int(query["userId"] ?? ""), let fila = filas.first(where: { $0.userId == userId }) else {
+                return porRolError(404, "Esa persona no tiene nómina en la semana")
+            }
+            let pagado = porRolPagadoSemana(fila, lunes: lunes)
+            let sesion = PagoSemanaEstado.shared.pagadoEnSesion["\(lunes)#\(userId)"] ?? 0
+            let previo = min(fila.final, pagado) - min(pagado, sesion)
+            let viernes = PagosRules.dia(lunes).map { porRolLunesTexto(PagosRules.sumar($0, dias: 4)) } ?? lunes
+            var movimientos: [DemoJSON] = []
+            if fila.ajuste != 0 {
+                movimientos.append(dj([
+                    "id": "ajuste-\(userId)",
+                    "tipo": "ajuste",
+                    "monto": porRolPesos(fila.ajuste),
+                    "motivo": fila.motivoAjuste.isEmpty ? "Ajuste de la semana" : fila.motivoAjuste,
+                    // Quien captura el ajuste no es quien cobra.
+                    "autorNombre": DemoData.person(107).nombre,
+                ]))
+            }
+            if previo > 0 {
+                movimientos.append(dj([
+                    "id": "pago-\(userId)-1",
+                    "tipo": "pago",
+                    "monto": porRolPesos(previo),
+                    "forma": "transferencia",
+                    "fecha": viernes,
+                    "autorNombre": DemoData.me.nombre,
+                ]))
+            }
+            if sesion > 0 {
+                movimientos.append(dj([
+                    "id": "pago-\(userId)-2",
+                    "tipo": "pago",
+                    "monto": porRolPesos(min(sesion, fila.final)),
+                    "forma": "transferencia",
+                    "fecha": String(porRolDia(0).prefix(10)),
+                    "autorNombre": DemoData.me.nombre,
+                ]))
+            }
+            // Las horas de la semana no son las mismas para todos (ninguna fila repite a otra).
+            let minutos = 2_400 - (userId % 5) * 45
+            return (200, dj([
+                "puedeRegistrar": true,
+                "saldo": porRolSaldoJSON(sugerido: fila.sugerido, ajuste: fila.ajuste, final: fila.final, pagado: pagado),
+                "extraPendienteMin": fila.extraPendienteMin,
+                "comoSeCalculo": [
+                    dj([
+                        "titulo": "Sueldo de la semana",
+                        "monto": porRolPesos(fila.sugerido),
+                        "detalle": "5 días trabajados · \(NxFormat.duracion(minutos: minutos))",
+                    ]),
+                ],
+                "movimientos": movimientos,
+            ]))
+        }
+
+        // POST control-semanal/registrar-pago — suma a lo pagado de esa persona (multipart).
+        if method == "POST", subruta == "registrar-pago" {
+            let campos = porRolCampos(body)
+            let lunesPago = PagosRules.dia(campos["semana"]).map { porRolLunesTexto(PagosRules.lunes(de: $0)) } ?? lunes
+            guard let userId = Int(campos["userId"] ?? ""),
+                  let fila = porRolFilasSemana(lunes: lunesPago).first(where: { $0.userId == userId }) else {
+                return porRolError(400, "Persona no válida")
+            }
+            guard let monto = Dinero.parsearCentavos(campos["monto"] ?? ""), monto > 0 else {
+                return porRolError(400, "Monto no válido")
+            }
+            let pagado = porRolPagadoSemana(fila, lunes: lunesPago)
+            let falta = fila.final - pagado
+            guard falta > 0 else { return porRolError(400, "Esa semana ya está pagada") }
+            guard monto <= falta else { return porRolError(400, "Solo faltan \(Dinero.pesos(falta)) por pagar") }
+            let llave = "\(lunesPago)#\(userId)"
+            PagoSemanaEstado.shared.pagadoEnSesion[llave, default: 0] += monto
+            return (200, dj(["ok": true]))
+        }
+
+        return (200, DemoJSON())
     }
 
     // MARK: Vehículos

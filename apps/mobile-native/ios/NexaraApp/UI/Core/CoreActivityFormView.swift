@@ -1216,7 +1216,7 @@ struct CoreTiempoCalculadoSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Solo tu jefe puede ajustarlo al asignarte una actividad.")
-                        .font(.caption2)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.top, 2)
                 } else {

@@ -28,12 +28,9 @@ enum FormatosRules {
         max(1, Int((Double(totalMin) / 420).rounded(.up)))
     }
 
+    /// «45 min», «1 h», «1 h 30 min»: la duración única de la app (`NxFormat`).
     static func duracion(_ min: Int) -> String {
-        let h = min / 60
-        let m = min % 60
-        if h == 0 { return "\(m) min" }
-        if m == 0 { return "\(h) h" }
-        return "\(h) h \(m) min"
+        NxFormat.duracion(minutos: min)
     }
 
     static func total(_ totalMin: Int) -> String {
@@ -97,8 +94,8 @@ struct RenglonEditable: Identifiable {
     var minutosEditado: Bool = false
 }
 
-/// Asignar con un formato: se elige el formato, cliente, quién y cuándo, y salen todas sus actividades
-/// de un toque, con cronómetro (`POST proceso-tiempos`). Espejo de `FormatosScreen.kt`.
+/// «Asignar actividad» a partir de un formato: se elige el formato, cliente, quién y cuándo, y salen todas
+/// sus actividades de un toque, con cronómetro (`POST proceso-tiempos`). Espejo de `FormatosScreen.kt`.
 struct FormatosView: View {
     @State private var formatos: [FormatoActividad]?
     @State private var fallo: String?
@@ -134,10 +131,10 @@ struct FormatosView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 contenido
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -164,18 +161,16 @@ struct FormatosView: View {
         if let fallo {
             Text(fallo)
                 .font(.system(size: 13))
-                .foregroundStyle(NxColors.danger)
+                .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
         if formatos == nil && fallo == nil {
-            Text("Cargando formatos…")
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
+            NxSkeletonList(itemCount: 2, itemHeight: 72)
         }
         if let lista = formatos {
             CoreFlowLayout(spacing: 8) {
                 ForEach(lista) { formato in
-                    NxFiltroChipM3(label: formato.nombre, selected: formato.id == elegido?.id) {
+                    NxFilterPill(label: formato.nombre, selected: formato.id == elegido?.id) {
                         elegir(formato)
                     }
                     .disabled(resultado != nil)
@@ -228,7 +223,7 @@ struct FormatosView: View {
         if let elegidoCliente = cliente {
             HStack(alignment: .center, spacing: 8) {
                 Text(elegidoCliente.name)
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NxIconButton(systemName: "xmark", label: "Quitar cliente", tint: NxColors.muted) {
@@ -245,7 +240,7 @@ struct FormatosView: View {
                         elegirCliente(opcion)
                     } label: {
                         Text(opcion.name)
-                            .font(.system(size: 14))
+                            .font(.system(size: 15))
                             .foregroundStyle(NxColors.fg)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 8)
@@ -278,21 +273,21 @@ struct FormatosView: View {
             }
         } label: {
             Text(responsable?.nombre ?? "Elige a la persona")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                         .strokeBorder(NxColors.borderStrong, lineWidth: 1)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         if intento && responsable == nil {
             Text("Elige quién la lleva")
                 .font(.system(size: 12))
-                .foregroundStyle(NxColors.danger)
+                .foregroundStyle(NxColors.dangerText)
         }
     }
 
@@ -302,9 +297,9 @@ struct FormatosView: View {
         let manana = FormatosRules.siguienteDiaLaboral(hoy)
         let otro = FormatosRules.siguienteDiaLaboral(manana)
         HStack(alignment: .center, spacing: 8) {
-            NxFiltroChipM3(label: FormatosRules.etiquetaDia(manana, hoy: hoy), selected: fecha == manana) { fecha = manana }
-            NxFiltroChipM3(label: "Hoy", selected: fecha == hoy) { fecha = hoy }
-            NxFiltroChipM3(label: FormatosRules.etiquetaDia(otro, hoy: hoy), selected: fecha == otro) { fecha = otro }
+            NxFilterPill(label: FormatosRules.etiquetaDia(manana, hoy: hoy), selected: fecha == manana) { fecha = manana }
+            NxFilterPill(label: "Hoy", selected: fecha == hoy) { fecha = hoy }
+            NxFilterPill(label: FormatosRules.etiquetaDia(otro, hoy: hoy), selected: fecha == otro) { fecha = otro }
         }
     }
 
@@ -313,7 +308,7 @@ struct FormatosView: View {
             NxIconButton(systemName: "minus", label: "Menos") { cambiarCantidad(cantidad - 1) }
                 .disabled(cantidad <= 1)
             Text("\(cantidad)")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
             NxIconButton(systemName: "plus", label: "Más") { cambiarCantidad(cantidad + 1) }
@@ -333,7 +328,7 @@ struct FormatosView: View {
                 )
                 .overlay {
                     if sinTitulo {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                             .strokeBorder(NxColors.danger, lineWidth: 1)
                     }
                 }
@@ -386,7 +381,7 @@ struct FormatosView: View {
         VStack(alignment: .leading, spacing: 6) {
             if !res.actividades.isEmpty {
                 Text(textoListo(res))
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -406,14 +401,14 @@ struct FormatosView: View {
             ForEach(res.fallidas, id: \.self) { fallida in
                 Text("No se pudo crear: \(fallida.titulo) (\(fallida.motivo))")
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             NxSecondaryButton("Asignar otro", tint: NxColors.fg) { asignarOtro() }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.successSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(NxColors.successSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 
     // MARK: Barra inferior
@@ -426,7 +421,7 @@ struct FormatosView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(linea)
                     .font(.system(size: 13))
-                    .foregroundStyle(aviso != nil ? NxColors.danger : NxColors.fg2)
+                    .foregroundStyle(aviso != nil ? NxColors.dangerText : NxColors.fg2)
                     .fixedSize(horizontal: false, vertical: true)
                 NxPrimaryButton(
                     enviando ? "Asignando…" : FormatosRules.etiqueta(renglones.count),
@@ -435,7 +430,7 @@ struct FormatosView: View {
                     asignar()
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(NxColors.card.ignoresSafeArea(edges: .bottom))

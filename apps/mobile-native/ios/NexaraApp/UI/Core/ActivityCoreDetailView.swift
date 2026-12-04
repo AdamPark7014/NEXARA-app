@@ -215,7 +215,7 @@ struct ActivityCoreDetailView: View {
 
     /// Hueco entre la tira de datos y la tarjeta de trayecto; sin tira (las tres celdas vacías), ninguno.
     private var separacionTrayecto: CGFloat {
-        facts.allSatisfy({ $0.valor == "—" }) ? 0 : 10
+        facts.allSatisfy({ $0.valor == "—" }) ? 0 : NxSpacing.listGap
     }
 
     // Permisos de «Editar» (Android: `activities.manage`/`console.admin` o la tengo asignada).
@@ -441,15 +441,16 @@ struct ActivityCoreDetailView: View {
                 sesion: sesion,
                 isDespacho: isDespacho
             )
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
 
             // Cancelada por un superior: quién y por qué, visible en las tres pestañas.
             if let aviso = cancelAviso {
                 HStack(alignment: .center, spacing: 8) {
                     Image(systemName: "nosign")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
@@ -459,7 +460,7 @@ struct ActivityCoreDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         if let cuando = ActivityDetailFormat.when(text("cancelledAt")) {
                             Text(cuando)
-                                .font(.system(size: 11.5))
+                                .font(.system(size: 12))
                                 .foregroundStyle(NxColors.muted)
                         }
                     }
@@ -477,7 +478,7 @@ struct ActivityCoreDetailView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "calendar.badge.exclamationmark")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
@@ -486,12 +487,12 @@ struct ActivityCoreDetailView: View {
                             .foregroundStyle(NxColors.dangerText)
                             .fixedSize(horizontal: false, vertical: true)
                         Text([aviso.origen, ActivityDetailFormat.when(aviso.registradoAt)].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                         if let observaciones = aviso.observaciones {
                             Text(observaciones)
-                                .font(.system(size: 12.5))
+                                .font(.system(size: 13))
                                 .foregroundStyle(NxColors.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -521,12 +522,12 @@ struct ActivityCoreDetailView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(nota)
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(NxColors.fg2)
                             .fixedSize(horizontal: false, vertical: true)
                         if let motivo = incumplimiento?.motivoReprogramacion {
                             Text("Motivo: \(motivo)")
-                                .font(.system(size: 11.5))
+                                .font(.system(size: 12))
                                 .foregroundStyle(NxColors.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -578,8 +579,8 @@ struct ActivityCoreDetailView: View {
 
     private var detalleTab: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     if !lugarTitulo.isEmpty {
                         ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa)
                     }
@@ -623,7 +624,7 @@ struct ActivityCoreDetailView: View {
                             text: "Iníciala cuando empieces: queda registrada tu hora real de inicio. "
                                 + "Si no puedes hacerla, habla con tu jefe para que la reasigne.",
                             title: "Te asignaron esta actividad",
-                            color: NxColors.azul
+                            color: NxColors.infoText
                         )
                     }
                     // El checklist va antes del trabajo: sin palomearlo, `iniciar` da 400.
@@ -637,15 +638,15 @@ struct ActivityCoreDetailView: View {
                     }
                 }
 
-                if canEdit && !editing {
-                    HStack(alignment: .center) {
-                        Text("Datos de la actividad")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(NxColors.fg)
-                        Spacer(minLength: 8)
-                        Button("Editar") { empezarEdicion() }
-                            .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+                if !editing {
+                    NxSectionHeader(title: "Datos de la actividad") {
+                        if canEdit {
+                            Button("Editar") { empezarEdicion() }
+                                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+                        }
                     }
+                    // 12 del hueco entre tarjetas + 12 = 24 entre secciones.
+                    .padding(.top, NxSpacing.listGap)
                 }
 
                 if editing {
@@ -678,10 +679,11 @@ struct ActivityCoreDetailView: View {
                     if puedeVerCosto, let costo, ActividadCostoRules.visible(costo) {
                         ActivityCostoCard(costo: costo)
                     }
-                    NxPanelShell {
+                    NxPanelShell(spacing: 8) {
                         Text("Evidencias del equipo")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(NxType.titleSmall)
                             .foregroundStyle(NxColors.fg)
+                            .accessibilityAddTraits(.isHeader)
                         TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
                             tab = .evidencias
                         }
@@ -699,7 +701,7 @@ struct ActivityCoreDetailView: View {
                     )
                 }
             }
-            .padding(16)
+            .padding(NxSpacing.screenH)
         }
         .refreshable {
             recarga += 1
@@ -707,7 +709,7 @@ struct ActivityCoreDetailView: View {
         }
     }
 
-    /// Tarjeta de datos (Android `Card` de Material con `ADetailRow`): #E8EDF4, radio 12.
+    /// Tarjeta de datos (Android `Card` con `ADetailRow`): tarjeta única, radio 16, borde 1 px.
     private var datosCard: some View {
         let sucursal = [text("branchName"), text("branchCity"), text("branchState")]
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -749,27 +751,21 @@ struct ActivityCoreDetailView: View {
             ActivityDetailRow(label: "Entrega esperada", value: entregaEsperadaTexto)
             ActivityDetailRow(label: "Finalización", value: ActivityDetailFormat.dateTime(text("fechaFinalizacion")))
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.cardFill, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        .nxCard(padding: NxSpacing.screenH)
     }
-
-    /// `surfaceContainerHighest` del tema de Android: el fondo de las `Card` sin color propio.
-    private static let cardFill = NxColors.rgb(0xE8EDF4)
 
     private func textoCard(_ titulo: String, _ cuerpo: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(titulo)
-                .font(.system(size: 13, weight: .semibold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
             Text(cuerpo)
-                .font(.system(size: 13))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.cardFill, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        .nxCard(padding: NxSpacing.screenH)
     }
 
     private func empezarEdicion() {
@@ -817,7 +813,7 @@ struct ActivityCoreDetailView: View {
         // Columna con scroll (no perezosa) a propósito: el borrador de fotos del flujo
         // vive en el estado de la vista y una lista perezosa lo tiraría al salir de pantalla.
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if reparte {
                     NxPanelShell(spacing: 4) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -825,11 +821,11 @@ struct ActivityCoreDetailView: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             Text("Tú repartes esta actividad")
-                                .font(.system(size: 16, weight: .bold))
+                                .font(NxType.titleMedium)
                                 .foregroundStyle(NxColors.fg)
                         }
                         Text("En despacho tu parte es pasarla a quien la ejecuta; no subes evidencias.")
-                            .font(.system(size: 13.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -856,9 +852,9 @@ struct ActivityCoreDetailView: View {
                 NxPanelShell {
                     TeamEvidenceView(activityId: activityId, refreshToken: teamRefresh)
                 }
-                Spacer().frame(height: 24)
+                Spacer().frame(height: NxSpacing.xl)
             }
-            .padding(16)
+            .padding(NxSpacing.screenH)
         }
         .refreshable {
             teamRefresh += 1
@@ -869,22 +865,8 @@ struct ActivityCoreDetailView: View {
     // MARK: Historial
 
     private var historialTab: some View {
-        let fallo = CoreStatusUI.esNoCumplida(estatus)
-        let cerrada = !fallo && !text("fechaFinalizacion").trimmingCharacters(in: .whitespaces).isEmpty
-        let chipTexto: String
-        let chipColor: Color
-        if fallo {
-            chipTexto = "No cumplida"
-            chipColor = NxColors.rojo
-        } else if cerrada {
-            chipTexto = "Finalizada"
-            chipColor = NxColors.verde
-        } else {
-            chipTexto = estatus.isEmpty ? "Sin estado" : estatus
-            chipColor = NxColors.azul
-        }
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 10) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 // «Quién cambió qué»: el historial con antes y después, notas y lo que Nexara hace sola.
                 NavigationLink {
                     ExpedienteHistorialView(
@@ -897,14 +879,30 @@ struct ActivityCoreDetailView: View {
                     HistorialEnlaceTarjeta()
                 }
                 .buttonStyle(.plain)
+                // El estado ya está en la cabecera: aquí solo la cuenta (texto 13) y actualizar.
                 HStack(alignment: .center, spacing: 8) {
-                    CoreChip(icon: "calendar", text: "\(events.count) evento\(events.count == 1 ? "" : "s")")
-                    CoreChip(text: chipTexto, color: chipColor)
-                    Spacer(minLength: 8)
-                    Button("↻") { Task { await loadTimeline() } }
-                        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
-                        .disabled(eventsLoading)
-                        .accessibilityLabel("Actualizar historial")
+                    Text("\(events.count) evento\(events.count == 1 ? "" : "s")")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        Task { await loadTimeline() }
+                    } label: {
+                        Group {
+                            if eventsLoading {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(NxColors.brandText)
+                            }
+                        }
+                        .nxTapTarget()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(eventsLoading)
+                    .accessibilityLabel("Actualizar historial")
                 }
                 if eventsLoading && events.isEmpty {
                     NxLoadingState(text: "Cargando historial…")
@@ -913,15 +911,16 @@ struct ActivityCoreDetailView: View {
                 } else if events.isEmpty {
                     NxEmptyState(
                         title: "Sin eventos",
-                        subtitle: "Aún no hay movimientos registrados en esta actividad."
+                        subtitle: "Aún no hay movimientos registrados en esta actividad.",
+                        systemImage: "clock.arrow.circlepath"
                     )
                 }
-                ForEach(Array(events.enumerated()), id: \.offset) { index, event in
-                    ActivityTimelineEventCard(event: event, highlighted: index == 0)
+                ForEach(Array(events.enumerated()), id: \.offset) { _, event in
+                    ActivityTimelineEventCard(event: event)
                 }
-                Spacer().frame(height: 24)
+                Spacer().frame(height: NxSpacing.xl)
             }
-            .padding(16)
+            .padding(NxSpacing.screenH)
         }
         .refreshable { await loadTimeline() }
     }
@@ -937,11 +936,13 @@ struct ActivityCoreDetailView: View {
             let dockSesion: ActivityDockRules.Dock? = (detalle?.kind == .iniciar || detalle?.kind == .reanudar) ? detalle : nil
             if tab == .evidencias && dockSesion == nil {
                 if let accion = dockEvidencias {
+                    // La ayuda del paso ya está como subtítulo del paso (en la lista de Evidencias):
+                    // el dock queda en una fila, sin texto flotante al pie.
                     ActivityDockBar(
                         label: accion.label,
                         systemImage: accion.systemImage,
                         enabled: accion.enabled,
-                        hint: accion.hint,
+                        hint: nil,
                         secondary: secundariasEvidencias(accion),
                         onPrimary: accion.onPrimary
                     )
@@ -1102,53 +1103,43 @@ struct ActivityCoreDetailView: View {
 
 // MARK: - Historial: tarjeta de evento
 
-/// Tarjeta de la línea de tiempo (Android `TimelineEventCard`): raya de color de 3
-/// a la izquierda, «icono título», hace cuánto, chip del tipo, detalle y fecha completa.
+/// Tarjeta de la línea de tiempo (Android `TimelineEventCard`): baldosa con el icono de línea del
+/// tipo de evento (nunca el emoji del API), el título, el detalle y UNA sola hora, la exacta
+/// («2 dic, 09:11»; con año solo si no es el actual). La única señal es la baldosa: sin franja
+/// de color, sin borde de color y sin chip que repita el título.
 private struct ActivityTimelineEventCard: View {
     let event: ActivityTimelineEvent
-    let highlighted: Bool
 
     var body: some View {
-        let icono = (event.icon ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let color = ActivityDetailRules.timelineColor(event.kind)
+        let tono = ActivityDetailRules.timelineTone(kind: event.kind, icon: event.icon)
+        let simbolo = ActivityDetailRules.timelineSymbol(kind: event.kind, icon: event.icon)
+        let titulo = (event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let subtitle = (event.subtitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                Text("\(icono.isEmpty ? "•" : icono) \(event.title ?? "")")
-                    .font(.system(size: 13.5, weight: .semibold))
+        let hora = ActivityDetailFormat.full(event.at)
+        HStack(alignment: .top, spacing: 12) {
+            NxIconBadge(systemName: simbolo, tint: tono.fg, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo.isEmpty ? ActivityDetailRules.timelineKindLabel(event.kind) : titulo)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(ActivityDetailFormat.relative(event.at))
-                    .font(.system(size: 11))
-                    .foregroundStyle(NxColors.muted)
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let hora {
+                    Text(hora)
+                        .font(NxType.labelMedium)
+                        .monospacedDigit()
+                        .foregroundStyle(NxColors.muted)
+                        .padding(.top, 2)
+                }
             }
-            CoreChip(text: ActivityDetailRules.timelineKindLabel(event.kind), color: color)
-            if !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let completa = ActivityDetailFormat.full(event.at) {
-                Text(completa)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(NxColors.muted)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .leading) {
-            Rectangle().fill(color ?? NxColors.brand).frame(width: 3)
-        }
-        .background(highlighted ? NxColors.brandSoft.opacity(0.35) : NxColors.card)
-        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
+        .nxCard(padding: 12)
         .accessibilityElement(children: .combine)
     }
 }
@@ -1176,14 +1167,14 @@ private struct ActivityEditPanels: View {
         VStack(alignment: .leading, spacing: 8) {
             NxPanelShell {
                 NxSectionHeader(title: "Estado y prioridad")
-                chips(ActivityDetailRules.estatuses, seleccion: $estatus) { $0.replacingOccurrences(of: "_", with: " ") }
+                chips(ActivityDetailRules.estatuses, seleccion: $estatus) { NxStatusText.label($0) }
                     .padding(.top, 8)
                 if showManagerFields {
                     Text("Prioridad")
                         .font(NxType.labelMedium)
                         .foregroundStyle(NxColors.fg)
                         .padding(.top, 8)
-                    chips(ActivityDetailRules.prioridades, seleccion: $prioridad) { $0 }
+                    chips(ActivityDetailRules.prioridades, seleccion: $prioridad) { ActivityDetailRules.priorityLabel($0) ?? $0 }
                         .padding(.top, 4)
                 }
             }
@@ -1202,7 +1193,7 @@ private struct ActivityEditPanels: View {
                 if let saveError, !saveError.isEmpty {
                     Text(saveError)
                         .font(.system(size: 13))
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                 }
                 HStack(spacing: 8) {
                     NxSecondaryButton("Cancelar", fullWidth: true, action: onCancel)
@@ -1217,40 +1208,16 @@ private struct ActivityEditPanels: View {
         }
     }
 
-    /// `FilterChip` de Material: radio 8, 32 de alto, palomita y fondo suave al elegir.
+    /// Chips de elección con el chip único de filtro (`NxFilterPill`): 36 visibles, 44 de toque,
+    /// elegido = `brandSoft` + `brandText` + borde `brand`.
     private func chips(_ opciones: [String], seleccion: Binding<String>, etiqueta: @escaping (String) -> String) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(opciones, id: \.self) { opcion in
-                    let on = seleccion.wrappedValue.caseInsensitiveCompare(opcion) == .orderedSame
-                    Button {
-                        seleccion.wrappedValue = opcion
-                    } label: {
-                        HStack(spacing: 4) {
-                            if on {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 11, weight: .bold))
-                            }
-                            Text(etiqueta(opcion))
-                                .font(NxType.labelSmall)
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(on ? NxColors.brandDeep : NxColors.fg2)
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(on ? NxColors.brandSoft2 : Color.clear, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                                .strokeBorder(on ? Color.clear : NxColors.borderStrong, lineWidth: 1)
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(saving)
-                    .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
+        NxFilterBar(horizontalPadding: 0) {
+            ForEach(opciones, id: \.self) { opcion in
+                let on = seleccion.wrappedValue.caseInsensitiveCompare(opcion) == .orderedSame
+                NxFilterPill(label: etiqueta(opcion), selected: on) {
+                    if !saving { seleccion.wrappedValue = opcion }
                 }
             }
-            .padding(.vertical, 1)
         }
     }
 
@@ -1313,7 +1280,7 @@ private struct ActivityDateField: View {
                         value = nil
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.muted)
                             .nxTapTarget()
                     }

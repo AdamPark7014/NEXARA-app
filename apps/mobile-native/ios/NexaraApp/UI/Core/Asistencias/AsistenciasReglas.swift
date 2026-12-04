@@ -44,7 +44,7 @@ enum AsisIcono {
 struct AsisIconText: View {
     let text: String
     var systemImage: String?
-    var fontSize: CGFloat = 14
+    var fontSize: CGFloat = 13
     var weight: Font.Weight = .regular
     var color: Color = NxColors.fg
     var iconSize: CGFloat?
@@ -114,8 +114,8 @@ struct AsisFlowLayout: Layout {
     }
 }
 
-/// Nota suave con icono (Android `SoftNote`): fondo del color al 9 % (gris
-/// #F1F5F9 sin color), radio 12, icono de 18 y texto 13,5.
+/// Nota suave con icono (Android `SoftNote`): fondo del color al 9 % (superficie
+/// hundida sin color), radio 12, icono de 18 y texto 13.
 struct AsisSoftNote: View {
     let text: String
     var color: Color?
@@ -132,7 +132,7 @@ struct AsisSoftNote: View {
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: 13.5))
+                .font(.system(size: 13))
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,7 +140,7 @@ struct AsisSoftNote: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.map { $0.opacity(0.09) } ?? NxColors.sunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(color.map { $0.opacity(0.09) } ?? NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
@@ -151,7 +151,7 @@ struct AvisosChecada: View {
     var body: some View {
         AsisFlowLayout(horizontal: 14, vertical: 4) {
             ForEach(avisos) { aviso in
-                NxStatusDot(text: aviso.texto, color: aviso.color, fontSize: 11.5, fontWeight: .semibold)
+                NxStatusDot(text: aviso.texto, color: aviso.color, fontSize: 12, fontWeight: .semibold)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,11 +167,11 @@ struct FaltaJustificadaNota: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(FaltasJustificadas.texto(justificacion))
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AttendanceEstado.justificada.color)
+                .foregroundStyle(AttendanceEstado.justificada.textColor)
                 .fixedSize(horizontal: false, vertical: true)
             if let quien = FaltasJustificadas.quien(justificacion) {
                 Text(quien)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -196,10 +196,11 @@ struct AttendanceBadge: Identifiable {
 }
 
 enum AttendanceBadges {
-    static let ambar = NxColors.naranja        // #D97706
-    static let rojo = NxColors.rojo            // #DC2626
-    static let morado = NxColors.morado        // #7C3AED
-    static let gris = NxColors.rgb(0x64748B)
+    // Tokens de TEXTO (AA): sirven de letra y de punto.
+    static let ambar = NxColors.warningText
+    static let rojo = NxColors.dangerText
+    static let morado = NxColors.morado
+    static let gris = NxColors.neutralText
 
     static let sinConexion = "Sin conexión"
     static let cierreAutomatico = "Cierre automático"
@@ -296,16 +297,16 @@ enum AttendanceCheckInNota {
     /// Baja precisión: se avisa en pantalla antes de que el servidor lo marque.
     static let precisionBaja: Double = 100
 
-    /// Sufijo de la confirmación: « · GPS ±12m» o, sin coordenadas, el porqué
+    /// Sufijo de la confirmación: « · GPS ±12 m» o, sin coordenadas, el porqué
     /// (« · sin ubicación: la ubicación del teléfono está apagada», `UbicacionFalla.nota`).
     static func notaGps(hayCoords: Bool, accuracyM: Double?, mock: Bool, falla: String? = nil) -> String {
         if !hayCoords { return UbicacionFalla.nota(falla) }
         if mock { return " · ubicación simulada detectada" }
         guard let acc = accuracyM, acc.isFinite else { return " · GPS ok" }
         let metros = Int(acc)
-        if acc > precisionARevisar { return " · GPS ±\(metros)m (quedará para revisar)" }
-        if acc > precisionBaja { return " · GPS ±\(metros)m (baja precisión)" }
-        return " · GPS ±\(metros)m"
+        if acc > precisionARevisar { return " · GPS ±\(metros) m (quedará para revisar)" }
+        if acc > precisionBaja { return " · GPS ±\(metros) m (baja precisión)" }
+        return " · GPS ±\(metros) m"
     }
 }
 
@@ -358,18 +359,19 @@ enum AttendanceUx {
     static let metricaCompletaron = "completaron"
     static let metricaSinChecada = "sin_checada"
 
-    /// La tira de cifras del día: tres celdas y nada si no hay nadie que contar.
+    /// La tira de cifras del día: tres celdas y nada si no hay nadie que contar. Las cifras salen de las
+    /// MISMAS filas que la lista, así que siempre cuadran con ella.
     static func metricas(_ rows: [AttendanceDayRow]) -> [NxMetric] {
         guard !rows.isEmpty else { return [] }
         let enJornada = rows.filter { $0.estado == .presente }.count
         let completaron = rows.filter { $0.estado == .completo }.count
-        let sinChecada = rows.filter { $0.estado == .ausente }.count
+        let sinEntrada = rows.filter { $0.estado == .ausente }.count
         return [
             NxMetric(
                 clave: metricaEnJornada,
                 etiqueta: "En jornada",
                 valor: "\(enJornada)",
-                pista: enJornada == 0 ? "nadie dentro" : "checaron entrada"
+                pista: enJornada == 0 ? "nadie dentro" : "ya entraron"
             ),
             NxMetric(
                 clave: metricaCompletaron,
@@ -379,11 +381,12 @@ enum AttendanceUx {
             ),
             NxMetric(
                 clave: metricaSinChecada,
-                etiqueta: "Sin checada",
-                valor: "\(sinChecada)",
-                // Solo se tiñe si alguien falta.
-                pista: sinChecada == 0 ? "todos registrados" : "hay que preguntar",
-                color: sinChecada > 0 ? NxColors.rojo : nil
+                etiqueta: "Sin entrada",
+                valor: "\(sinEntrada)",
+                // Solo se tiñe si alguien falta, y en ámbar: es un aviso, no una alarma.
+                pista: sinEntrada == 0 ? "todos registrados" : "falta preguntar por qué",
+                color: sinEntrada > 0 ? NxColors.warningText : nil,
+                pistaLineas: 2
             ),
         ]
     }
@@ -432,9 +435,55 @@ enum AttendanceUx {
         miJornadaAbierta || rows.contains { $0.estado == .presente }
     }
 
-    /// «Equipo del día (8)» o «Sin checada (2)» cuando hay filtro.
+    /// «Equipo · 8» o «Sin entrada · 2» cuando hay filtro: la cuenta va dentro del título.
     static func tituloLista(_ filtro: AttendanceEstado?, visibles: Int) -> String {
-        "\(filtro?.label ?? "Equipo del día") (\(visibles))"
+        "\(filtro?.label ?? "Equipo") · \(NxFormat.integer(visibles))"
+    }
+
+    /// Veinticuatro horas: pasado eso una jornada «abierta» no es un cronómetro, es un olvido de salida.
+    private static let jornadaOlvidada: TimeInterval = 24 * 3600
+
+    /// Chip de estado de una fila: la palabra y su tono (`nil` = falta justificada, que lleva el magenta de
+    /// categoría). Una jornada abierta de más de 24 h no es «En jornada»: es «Sin salida».
+    static func chip(estado: AttendanceEstado, entrada: String?, ahora: Date) -> (texto: String, tono: NxTone?) {
+        if estado == .presente, let inicio = AttendanceClock.parse(entrada),
+           ahora.timeIntervalSince(inicio) >= jornadaOlvidada {
+            return ("Sin salida", .warning)
+        }
+        return (estado.label, estado.tone)
+    }
+
+    /// Horas de una fila en texto claro y 24 h, sin flechas ni guiones sueltos:
+    /// «Entrada 14:05 · 4 h 5 min» (abierta), «Entrada 14:05 · Salida 18:30 · 4 h 25 min» (completa) o
+    /// «Sin salida desde el 3 dic» (abierta hace más de 24 h). `nil` si no hay horas que decir.
+    static func horas(estado: AttendanceEstado, entrada: String?, salida: String?, ahora: Date) -> String? {
+        let inicio = AttendanceClock.parse(entrada)
+        switch estado {
+        case .presente:
+            guard let inicio else { return nil }
+            let corrido = ahora.timeIntervalSince(inicio)
+            if corrido >= jornadaOlvidada { return NxFormat.jornadaAbierta(desde: inicio, ahora: ahora) }
+            let hora = "Entrada \(AttendanceClock.shortTime(inicio))"
+            if corrido < 60 { return hora }
+            return "\(hora) · \(NxFormat.jornadaAbierta(desde: inicio, ahora: ahora))"
+        case .completo:
+            var partes: [String] = []
+            if let inicio { partes.append("Entrada \(AttendanceClock.shortTime(inicio))") }
+            if let fin = AttendanceClock.parse(salida) {
+                partes.append("Salida \(AttendanceClock.shortTime(fin))")
+                if let inicio, fin.timeIntervalSince(inicio) >= 60 {
+                    partes.append(NxFormat.duracion(segundos: fin.timeIntervalSince(inicio)))
+                }
+            }
+            return partes.isEmpty ? nil : partes.joined(separator: " · ")
+        case .justificada, .ausente:
+            return nil
+        }
+    }
+
+    /// Lo que se lee bajo el chip de quien no checó: qué falta hacer (el jefe pregunta por qué).
+    static func notaSinEntrada(trabajando: Bool) -> String {
+        trabajando ? "Con actividad en curso · falta preguntar por qué" : "Falta preguntar por qué"
     }
 }
 

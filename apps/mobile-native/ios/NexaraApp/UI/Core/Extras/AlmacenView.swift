@@ -4,18 +4,19 @@ import SwiftUI
 ///
 /// Cada quien ve lo suyo (`AlmacenReglas.Perfil`):
 /// - **Dirección**: sin escáner. Existencias, bajo mínimo y movimientos con quién los hizo.
-/// - **Quien opera (Iván, `stock.manage`)**: arriba el escáner (`EscanerDeAlmacen`) para
+/// - **Quien opera (`stock.manage`)**: arriba el escáner (`EscanerDeAlmacen`) para
 ///   buscar un producto, darlo de alta y registrar entradas o salidas; debajo, lo mismo
 ///   que dirección.
 /// - **Los demás**: consulta de existencias, sin escáner.
 ///
 /// La pregunta en campo es «¿alcanza o hay que pedir?», así que la pantalla
 /// **abre en lo que está bajo mínimo** —la lista de compras— y el inventario
-/// completo queda en la otra pastilla. El costo no sale: en el bolsillo no se
+/// completo queda en el otro filtro. El costo no sale: en el bolsillo no se
 /// decide un precio, y sí se enseña delante de un cliente.
 ///
-/// Es una `List` de filas transparentes: cada fila es una tarjeta de «Más»,
-/// el escáner incluido (una `MoreTarjeta` con sus campos).
+/// Es un `ScrollView` de tarjetas (nada de `List`: sus filas recortan la sombra de la tarjeta y
+/// dejaban franjas rectas detrás de las esquinas redondeadas). Un solo resumen arriba —el filtro
+/// «Bajo mínimo 3»— y en cada fila solo el dato: «Quedan 2 · mínimo 5 · Bodega central».
 struct AlmacenView: View {
     @ObservedObject private var session = SessionStore.shared
 
@@ -56,27 +57,22 @@ struct AlmacenView: View {
         }
     }
 
-    /// «sin existencia» y «bajo mínimo», uno por renglón; `nil` si no hay nada que pedir.
-    private var resumenAlertas: String? {
-        guard let bajos = estado.datos?.bajoMinimo, !bajos.isEmpty else { return nil }
-        let agotados = bajos.filter(\.agotado).count
-        var partes: [String] = []
-        if agotados > 0 { partes.append("\(agotados) sin existencia") }
-        let resto = bajos.count - agotados
-        if resto > 0 { partes.append("\(resto) bajo mínimo") }
-        return partes.joined(separator: "\n")
+    /// Cuántos de lo que está bajo mínimo ya se acabaron.
+    private var agotados: Int {
+        estado.datos?.bajoMinimo.filter(\.agotado).count ?? 0
     }
 
     var body: some View {
-        List {
-            Group {
+        ScrollView {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
                 if AlmacenReglas.muestraEscaner(perfil) {
                     EscanerDeAlmacen(onMovimiento: { Task { await cargar() } })
                 }
 
-                FilaDePastillasDeConsulta(pastillas: AlmacenReglas.vistas(perfil).map { opcion in
-                    PastillaDeConsulta(
+                HerrFilaDePastillas(pastillas: AlmacenReglas.vistas(perfil).map { opcion in
+                    HerrPastilla(
+                        id: opcion.etiqueta,
                         etiqueta: opcion.etiqueta,
                         conteo: conteo(de: opcion),
                         seleccionada: opcion == vista,
@@ -92,7 +88,7 @@ struct AlmacenView: View {
                     }
 
                     if estado.mostrandoEsqueleto {
-                        NxSkeletonList(itemCount: 6, itemHeight: 88)
+                        NxSkeletonList(itemCount: 6, itemHeight: 72)
                     }
 
                     if let error = estado.error, !estado.hayDatos {
@@ -106,16 +102,14 @@ struct AlmacenView: View {
 
                 MoreNotaDeAlcance(texto: AlmacenReglas.limite(perfil))
             }
-            // El margen lateral lo pone la lista agrupada.
-            .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.listGap)
+            .padding(.bottom, NxSpacing.screenH)
         }
-        .listStyle(.insetGrouped)
         // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
         .scrollDismissesKeyboard(.interactively)
-        .nxListBackground()
         .refreshable { await cargar() }
+        .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }
     }
 
@@ -135,20 +129,6 @@ struct AlmacenView: View {
 
     @ViewBuilder
     private func contenido(_ datos: AlmacenConsulta) -> some View {
-        if let resumen = resumenAlertas {
-            MoreTarjeta {
-                Text("Hay que pedir")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                Text(resumen)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(NxColors.danger)
-                Text("De \(datos.niveles.count) existencias en total")
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-            }
-        }
-
         if vista == .todo || datos.bajoMinimo.count > 6 {
             NxSearchField(text: $consulta, placeholder: "Buscar por producto, SKU o almacén")
         }
@@ -157,12 +137,13 @@ struct AlmacenView: View {
         if filas.isEmpty {
             vacio(total: datos.niveles.count)
         } else {
-            MoreCabecera(
-                titulo: vista.etiqueta,
-                subtitulo: vista == .bajoMinimo ? "Primero lo que ya se acabó" : "En orden alfabético",
-                trailing: "\(filas.count)"
-            )
-            ForEach(filas) { FilaDeExistencia(nivel: $0) }
+            // El filtro de arriba ya dice cuántos son: aquí solo, el orden.
+            Text(AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0))
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+            LazyVStack(spacing: NxSpacing.listGap) {
+                ForEach(filas) { FilaDeExistencia(nivel: $0) }
+            }
         }
     }
 
@@ -172,6 +153,7 @@ struct AlmacenView: View {
             NxEmptyState(
                 title: "Sin coincidencias",
                 subtitle: "Ningún producto coincide con «\(consulta)».",
+                systemImage: "magnifyingglass",
                 actionLabel: "Limpiar búsqueda",
                 onAction: { consulta = "" }
             )
@@ -179,11 +161,16 @@ struct AlmacenView: View {
             NxEmptyState(
                 title: "Nada bajo mínimo",
                 subtitle: "Ningún producto con punto de reorden está por acabarse.",
-                actionLabel: "Ver todo el inventario",
+                systemImage: "shippingbox",
+                actionLabel: "Ver el inventario",
                 onAction: { vista = .todo }
             )
         } else {
-            NxEmptyState(title: "Sin existencias", subtitle: AlmacenReglas.vacioExistencias(perfil))
+            NxEmptyState(
+                title: "Sin existencias",
+                subtitle: AlmacenReglas.vacioExistencias(perfil),
+                systemImage: "shippingbox"
+            )
         }
     }
 
@@ -196,7 +183,7 @@ struct AlmacenView: View {
             MoreAvisoDesactualizado(mensaje: aviso) { movimientos.avisoDesactualizado = nil }
         }
         if movimientos.mostrandoEsqueleto {
-            NxSkeletonList(itemCount: 6, itemHeight: 88)
+            NxSkeletonList(itemCount: 6, itemHeight: 72)
         }
         if let error = movimientos.error, !movimientos.hayDatos {
             NxErrorBlock(message: error, onRetry: { Task { await cargarMovimientos() } })
@@ -207,17 +194,26 @@ struct AlmacenView: View {
             }
             let filas = AlmacenReglas.buscarMovimientos(lista, consulta: consulta)
             if lista.isEmpty {
-                NxEmptyState(title: "Sin movimientos", subtitle: AlmacenReglas.vacioMovimientos(perfil))
+                NxEmptyState(
+                    title: "Sin movimientos",
+                    subtitle: AlmacenReglas.vacioMovimientos(perfil),
+                    systemImage: "arrow.left.arrow.right"
+                )
             } else if filas.isEmpty {
                 NxEmptyState(
                     title: "Sin coincidencias",
                     subtitle: "Ningún movimiento coincide con «\(consulta)».",
+                    systemImage: "magnifyingglass",
                     actionLabel: "Limpiar búsqueda",
                     onAction: { consulta = "" }
                 )
             } else {
-                MoreCabecera(titulo: "Movimientos", subtitulo: "Del más reciente al más viejo", trailing: "\(filas.count)")
-                ForEach(filas) { FilaDeMovimiento(movimiento: $0) }
+                Text(AlmacenReglas.subtituloLista(.movimientos, agotados: 0))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                LazyVStack(spacing: NxSpacing.listGap) {
+                    ForEach(filas) { FilaDeMovimiento(movimiento: $0) }
+                }
             }
         }
     }
@@ -246,89 +242,101 @@ struct AlmacenView: View {
     }
 }
 
-/// Una existencia: la cantidad grande a la derecha, la barra contra el punto de
-/// reorden y el estado con palabras para quien no ve el color.
+/// Barra de nivel: cuánto hay contra el punto de reorden. Mismo trazo que `MoreBarra`, sin su
+/// texto (la fila ya dice los números una vez).
+private struct BarraDeNivel: View {
+    let progreso: Double
+    let tono: NxTone
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(tono.bg)
+                Capsule()
+                    .fill(tono.solid)
+                    .frame(width: geo.size.width * CGFloat(min(max(progreso, 0), 1)))
+            }
+        }
+        .frame(height: 8)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Una existencia en dos renglones —el nombre y «Quedan 2 · mínimo 5 · Bodega central»— y, si
+/// hay punto de reorden, la barra de nivel. El estado no se repite con un chip en cada fila:
+/// lo dice el filtro de arriba; solo «Agotado» se marca, porque es lo que hay que pedir ya.
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
-        let estadoTexto = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "Con existencia")
         MoreTarjeta {
-            HStack(alignment: .top, spacing: NxSpacing.m) {
-                VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(nivel.titulo)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                    Text(nivel.ubicacionTexto)
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if nivel.agotado {
+                        NxStatusChip(text: "Agotado", tone: .danger)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(CoreExtrasFormato.numero(nivel.cantidad))
-                        .font(NxType.headlineSmall.bold())
-                        .foregroundStyle(tono.fg)
-                        .lineLimit(1)
-                    Text("en existencia")
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
+                Text(AlmacenReglas.detalleExistencia(nivel))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(2)
+                if let progreso = nivel.progreso {
+                    BarraDeNivel(progreso: progreso, tono: tono)
+                        .padding(.top, NxSpacing.xxs)
                 }
             }
-            MoreBarra(progreso: nivel.progreso, etiqueta: nivel.detalleTexto, tono: tono)
-            NxStatusChip(text: estadoTexto, tone: tono)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Un movimiento: qué producto, cuánto, de dónde a dónde, quién lo hizo y cuándo.
+/// Un movimiento: qué producto, qué tipo, cuánto y de dónde a dónde, quién lo hizo y cuándo.
 private struct FilaDeMovimiento: View {
     let movimiento: MovimientoDeAlmacen
 
+    private var tono: NxTone {
+        switch AlmacenReglas.tonoMovimiento(movimiento.type) {
+        case .exito: return .success
+        case .info: return .info
+        case .aviso: return .warning
+        case .neutro: return .neutral
+        }
+    }
+
     var body: some View {
         let ruta = AlmacenReglas.rutaMovimiento(movimiento)
-        let cuando = FechaMexico.diaHora(iso: movimiento.createdAt)
+        let cuando = AlmacenReglas.cuando(iso: movimiento.createdAt)
+        let cantidad = AlmacenReglas.cantidad(movimiento.cantidad)
+        let quien = [AlmacenReglas.quienLoHizo(movimiento), cuando].compactMap { $0 }.joined(separator: " · ")
         MoreTarjeta {
-            HStack(alignment: .top, spacing: NxSpacing.m) {
-                VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                     Text(AlmacenReglas.tituloMovimiento(movimiento))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                    if let ruta {
-                        Text(ruta)
-                            .font(NxType.labelMedium)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(2)
-                    }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NxStatusChip(text: AlmacenReglas.etiquetaMovimiento(movimiento.type), tone: tono)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text(CoreExtrasFormato.numero(movimiento.cantidad))
-                        .font(NxType.headlineSmall.bold())
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                    Text(AlmacenReglas.etiquetaMovimiento(movimiento.type))
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-            }
-            Text(AlmacenReglas.quienLoHizo(movimiento))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
-            if let cuando {
-                Text(cuando)
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-            }
-            if let nota = movimiento.notes?.nilSiVacio {
-                Text(nota)
+                Text([cantidad, ruta].compactMap { $0 }.joined(separator: " · "))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
+                    .lineLimit(2)
+                Text(quien)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(3)
+                if let nota = movimiento.notes?.nilSiVacio {
+                    Text(nota)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(3)
+                }
             }
         }
         .accessibilityElement(children: .combine)

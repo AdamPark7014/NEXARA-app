@@ -10,7 +10,8 @@ enum BandejaRules {
     static let topeLote = 50
     static let notaLote = "Revisado en lote: todo correcto."
     static let minNota = 5
-    static let filasALaVista = 5
+    /// Cuántas evidencias se enseñan en la tarjeta de arriba: con más, la lista de firmas se iba bajo el pliegue.
+    static let filasALaVista = 3
 
     struct Evidencias: Equatable {
         var teTocan: [RevisionPendiente] = []

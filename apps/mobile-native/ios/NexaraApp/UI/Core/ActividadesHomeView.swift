@@ -21,7 +21,7 @@ enum ActividadesRuta: Hashable {
                 .nxBrandNavBar()
         case .formatos:
             FormatosView()
-                .nxBrandNavBar(title: "Asignar con un formato")
+                .nxBrandNavBar(title: "Asignar actividad")
         }
     }
 }
@@ -85,24 +85,14 @@ struct ActividadesHomeView: View {
                     selection: vistaSeleccion
                 )
             }
-            if FormatosRules.visible(session.currentUser) {
-                Button {
-                    ruta = .formatos
-                } label: {
-                    Text("Asignar con formato")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.brandText)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: NxMetrics.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
             contenido
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(NxColors.surface)
+        // Crear = «+» en la barra (SISTEMA-APPS): sin texto suelto ni botón flotante.
+        .nxAddButton("Asignar actividad", visible: FormatosRules.visible(session.currentUser)) {
+            ruta = .formatos
+        }
         .task(id: rango) { await cargarPizarra() }
         // Se deshizo una asignación desde el aviso de abajo: la pizarra se vuelve a leer.
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in
@@ -186,8 +176,8 @@ struct ActividadesHomeView: View {
 
 // MARK: - Pizarra del equipo
 
-/// Android `TeamBoardContent`: rango y filtros en la MISMA fila, tira de cifras
-/// que también filtra, «Para atender hoy» (solo con «Hoy»), rejilla de personas y
+/// Android `TeamBoardContent`: rango (segmentado a todo el ancho) y, en otra fila, los filtros;
+/// tira de cifras que también filtra, «Para atender hoy» (solo con «Hoy»), rejilla de personas y
 /// «Asignadas por mí».
 struct TeamBoardView: View {
     let users: [TeamBoardUser]
@@ -215,12 +205,17 @@ struct TeamBoardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Cada control en su fila: el segmentado a todo el ancho y debajo los chips, que se
+            // deslizan con el primero alineado al margen de 16 y un fade en el borde derecho.
+            NxSegmented(
+                options: ActividadesRango.allCases.map(\.etiqueta),
+                selectedIndex: rangoIndice,
+                onSelect: { i in rango = ActividadesRango.allCases[i] }
+            )
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, 12)
+
             NxFilterBar {
-                NxSegmented(
-                    options: ActividadesRango.allCases.map(\.etiqueta),
-                    selectedIndex: rangoIndice,
-                    onSelect: { i in rango = ActividadesRango.allCases[i] }
-                )
                 ForEach(ActividadesEquipo.filtros(users), id: \.etiqueta) { f in
                     NxFilterPill(label: f.etiqueta, count: f.conteo, selected: filtro == f.aro, color: f.color) {
                         // Tocar el filtro activo vuelve a «Todos».
@@ -228,17 +223,17 @@ struct TeamBoardView: View {
                     }
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.top, 4)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                     contenido
                     enEsperaDeRevision
                     asignadas
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 4)
-                .padding(.bottom, 16)
+                .padding(.bottom, NxSpacing.sectionGap)
             }
             .refreshable { await onRefresh() }
         }
@@ -255,6 +250,7 @@ struct TeamBoardView: View {
             NxEmptyState(
                 title: "Nadie en tu equipo por ahora",
                 subtitle: "Cuando alguien quede a tu cargo aparecerá aquí.",
+                systemImage: "person.2",
                 actionLabel: "Actualizar",
                 onAction: { Task { await onRefresh() } }
             )
@@ -271,17 +267,30 @@ struct TeamBoardView: View {
             if rango == .hoy {
                 AtencionEquipoPanel(users: users, onOpenPerson: onOpenPerson)
             }
-            if visibles.isEmpty {
-                NxEmptyState(
-                    title: "Nadie en «\(filtro?.etiqueta ?? "")»",
-                    subtitle: "Nadie de tu equipo está en ese estado ahora.",
-                    actionLabel: "Ver a todos",
-                    onAction: { filtro = nil }
-                )
-            } else {
+            personas
+        }
+    }
+
+    /// Las personas, una tarjeta por cada una (el aro de la foto dice su estado).
+    @ViewBuilder
+    private var personas: some View {
+        if visibles.isEmpty {
+            NxEmptyState(
+                title: "Nadie en «\(filtro?.etiqueta ?? "")»",
+                subtitle: "Nadie de tu equipo está en ese estado ahora.",
+                systemImage: "person.2",
+                actionLabel: "Ver a todos",
+                onAction: { filtro = nil }
+            )
+        } else {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxDenseSectionHeader(title: "Personas · \(visibles.count)")
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)],
-                    spacing: 10
+                    columns: [
+                        GridItem(.flexible(), spacing: NxSpacing.listGap, alignment: .top),
+                        GridItem(.flexible(), spacing: NxSpacing.listGap, alignment: .top),
+                    ],
+                    spacing: NxSpacing.listGap
                 ) {
                     ForEach(visibles) { user in
                         Button { onOpenPerson(user) } label: {
@@ -298,37 +307,36 @@ struct TeamBoardView: View {
     @ViewBuilder
     private var enEsperaDeRevision: some View {
         if !porRevisar.isEmpty {
-            NxDenseSectionHeader(
-                title: "En espera de revisión (\(porRevisar.count))",
-                hint: "Lo enviado ya cuenta como cumplido: revisarlo no tiene plazo."
-            )
-            .padding(.top, 6)
-            VStack(spacing: 0) {
-                ForEach(Array(porRevisar.prefix(EnEsperaRevision.maximo).enumerated()), id: \.element.id) { i, r in
-                    if i > 0 {
-                        Rectangle().fill(NxColors.borderSubtle).frame(height: 1)
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxDenseSectionHeader(
+                    title: "En espera de revisión · \(porRevisar.count)",
+                    hint: "Lo enviado ya cuenta como cumplido: revisarlo no tiene plazo."
+                )
+                VStack(spacing: 0) {
+                    ForEach(Array(porRevisar.prefix(EnEsperaRevision.maximo).enumerated()), id: \.element.id) { i, r in
+                        if i > 0 { NxRowDivider() }
+                        Button { onReview(r.activityId) } label: {
+                            PorRevisarRow(r: r)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    Button { onReview(r.activityId) } label: {
-                        PorRevisarRow(r: r)
+                    if porRevisar.count > EnEsperaRevision.maximo {
+                        NxRowDivider()
+                        Text("Y \(porRevisar.count - EnEsperaRevision.maximo) más: revísalas en la web.")
+                            .font(.system(size: 13))
+                            .foregroundStyle(NxColors.muted)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.plain)
                 }
-                if porRevisar.count > EnEsperaRevision.maximo {
-                    Rectangle().fill(NxColors.borderSubtle).frame(height: 1)
-                    Text("Y \(porRevisar.count - EnEsperaRevision.maximo) más en la web (Actividades › En espera de revisión).")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(NxColors.muted)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                .background(NxColors.card)
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                        .strokeBorder(NxColors.border, lineWidth: 1)
+                )
             }
-            .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
         }
     }
 
@@ -336,29 +344,28 @@ struct TeamBoardView: View {
     @ViewBuilder
     private var asignadas: some View {
         if !asignadasPorMi.isEmpty {
-            NxDenseSectionHeader(
-                title: "Asignadas por mí (\(asignadasPorMi.count))",
-                hint: "Lo que repartiste \(Self.primeraMinuscula(ActividadesRango.descripcion(rango)))."
-            )
-            .padding(.top, 6)
-            // Una sola superficie con filas separadas por una línea: no doce tarjetas.
-            VStack(spacing: 0) {
-                ForEach(Array(asignadasPorMi.enumerated()), id: \.element.id) { i, a in
-                    if i > 0 {
-                        Rectangle().fill(NxColors.borderSubtle).frame(height: 1)
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxDenseSectionHeader(
+                    title: "Asignadas por mí · \(asignadasPorMi.count)",
+                    hint: "Lo que repartiste \(Self.primeraMinuscula(ActividadesRango.descripcion(rango)))."
+                )
+                // Una sola superficie con filas separadas por una línea: no doce tarjetas.
+                VStack(spacing: 0) {
+                    ForEach(Array(asignadasPorMi.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { NxRowDivider() }
+                        Button { onOpenActivity(a.id) } label: {
+                            AsignadaPorMiRow(a: a)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    Button { onOpenActivity(a.id) } label: {
-                        AsignadaPorMiRow(a: a)
-                    }
-                    .buttonStyle(.plain)
                 }
+                .background(NxColors.card)
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                        .strokeBorder(NxColors.border, lineWidth: 1)
+                )
             }
-            .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
         }
     }
 
@@ -375,22 +382,27 @@ private struct PorRevisarRow: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(EnEsperaRevision.titulo(r))
-                    .font(.system(size: 14, weight: .bold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Text(EnEsperaRevision.detalle(r))
-                    .font(.system(size: 12.5))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text("Revisar")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(NxColors.brand)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.brandText)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        .frame(minHeight: NxMetrics.minTap)
         .contentShape(Rectangle())
     }
 }
@@ -413,35 +425,43 @@ private struct AsignadaPorMiRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(titulo)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            if let quien = ActividadesTexto.limpio(a.quien?.nombre) {
-                ActLineaIcono(systemName: "person", text: CoreFormat.shortName(quien))
-            }
-            ActividadesFlow {
-                if let luz = ActividadesSemaforo.luz(a.semaforo) {
-                    NxStatusDot(text: luz.etiqueta, color: ActividadesUx.colorSemaforo(a.semaforo))
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                if let quien = ActividadesTexto.limpio(a.quien?.nombre) {
+                    ActLineaIcono(systemName: "person", text: CoreFormat.shortName(quien))
                 }
-                NxStatusDot(text: CoreStatusUI.estatus(a.estatus).label, color: ActividadesUx.colorEstatus(a.estatus))
-                if sinIniciar {
-                    NxStatusDot(text: ActividadesSemaforo.chipSinIniciar, color: NxColors.naranja)
+                ActividadesFlow(horizontal: 6, vertical: 6) {
+                    if let luz = ActividadesSemaforo.luz(a.semaforo) {
+                        NxStatusChip(text: luz.etiqueta, tone: luz.tono)
+                    }
+                    NxStatusChip(text: CoreStatusUI.estatus(a.estatus).label, tone: ActividadesUx.tonoEstatus(a.estatus))
+                    if sinIniciar {
+                        NxStatusChip(text: ActividadesSemaforo.chipSinIniciar, tone: .warning)
+                    }
                 }
                 if let planReal {
                     Text(planReal)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(a.excedida == true ? NxColors.rojo : NxColors.muted)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(a.excedida == true ? NxColors.dangerText : NxColors.muted)
                         .lineLimit(1)
                 }
+                if ActividadesSemaforo.fueRechazada(a.aceptacion) {
+                    Text(ActividadesSemaforo.rechazadaTexto(a.motivoRechazo))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .lineLimit(2)
+                }
             }
-            if ActividadesSemaforo.fueRechazada(a.aceptacion) {
-                Text(ActividadesSemaforo.rechazadaTexto(a.motivoRechazo))
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(NxColors.rojo)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -457,7 +477,7 @@ private struct AsignadaPorMiRow: View {
 /// sin nada asignado (desde cuándo y qué fue lo último que terminó) y quién no ha
 /// checado entrada—, cada uno en la misma superficie con filas que «Asignadas por mí»
 /// y con cinco renglones antes de «Ver N más». Un grupo vacío no se pinta; si nadie
-/// pide atención, la sección tampoco. Tocar un renglón abre a la persona.
+/// pide atención, la sección tampoco. Tocar un renglón abre a la persona (de ahí el chevron).
 private struct AtencionEquipoPanel: View {
     let users: [TeamBoardUser]
     let onOpenPerson: (TeamBoardUser) -> Void
@@ -465,37 +485,37 @@ private struct AtencionEquipoPanel: View {
     var body: some View {
         let grupos = AtencionGrupoDatos.de(ActividadesEquipo.atencion(users))
         if !grupos.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxDenseSectionHeader(title: "Para atender hoy")
                 ForEach(grupos) { grupo in
                     AtencionGrupo(grupo: grupo, onOpenPerson: onOpenPerson)
                 }
             }
-            .padding(.top, 6)
         }
     }
 }
 
-/// Un renglón del panel, ya dicho en palabras.
+/// Un renglón del panel, ya dicho en palabras y en una línea por dato (máximo dos renglones
+/// de pantalla cada uno).
 private struct AtencionRenglon: Identifiable {
     let persona: TeamBoardUser
     let principal: String
     /// nil = tinta normal.
-    var principalColor: Color? = nil
+    var principalTono: NxTone? = nil
     var secundaria: String? = nil
     /// nil = el gris de siempre.
-    var secundariaColor: Color? = nil
+    var secundariaTono: NxTone? = nil
     /// Dato corto a la derecha del nombre («hace 2 días»).
     var meta: String? = nil
 
     var id: Int { persona.id }
 }
 
-/// Un grupo del panel: título, el color de su punto (nil = gris) y sus renglones.
+/// Un grupo del panel: título, su tono (nil = gris) y sus renglones.
 private struct AtencionGrupoDatos: Identifiable {
     let clave: String
     let titulo: String
-    let color: Color?
+    let tono: NxTone?
     let renglones: [AtencionRenglon]
 
     var id: String { clave }
@@ -507,36 +527,41 @@ private struct AtencionGrupoDatos: Identifiable {
         let atrasados = a.atrasados.map { x -> AtencionRenglon in
             AtencionRenglon(
                 persona: x.persona,
-                principal: x.actividad.isEmpty ? "Actividad sin datos" : x.actividad,
+                principal: x.actividad.isEmpty ? "Actividad sin datos" : ActividadesEquipo.enUnaLinea(x.actividad),
                 secundaria: x.detalle,
-                secundariaColor: NxColors.rojo
+                secundariaTono: .danger
             )
         }
         let sinNada = a.sinNada.map { x -> AtencionRenglon in
-            if let jornada = x.jornada {
+            if let jornada = ActividadesEquipo.lineaSinNada(x) {
                 return AtencionRenglon(
                     persona: x.persona,
                     principal: jornada,
-                    principalColor: NxColors.naranja,
-                    secundaria: x.ultima
+                    principalTono: .warning,
+                    secundaria: ActividadesEquipo.enUnaLinea(x.ultima)
                 )
             }
             // API vieja: no se sabe desde cuándo; queda lo último que terminó.
-            return AtencionRenglon(persona: x.persona, principal: x.ultima)
+            return AtencionRenglon(persona: x.persona, principal: ActividadesEquipo.enUnaLinea(x.ultima))
         }
         let sinEntrada = a.sinEntrada.map { x -> AtencionRenglon in
-            AtencionRenglon(persona: x.persona, principal: x.ultima, meta: x.haceCuanto)
+            AtencionRenglon(
+                persona: x.persona,
+                principal: ActividadesEquipo.enUnaLinea(x.ultima),
+                // «hoy» ya lo dice el renglón («hoy 21:01»): no se repite a la derecha.
+                meta: x.haceCuanto == "hoy" ? nil : x.haceCuanto
+            )
         }
         return [
-            AtencionGrupoDatos(clave: "atrasados", titulo: "Atrasados", color: NxColors.rojo, renglones: atrasados),
-            AtencionGrupoDatos(clave: "sin-nada", titulo: "Sin nada asignado", color: NxColors.naranja, renglones: sinNada),
-            AtencionGrupoDatos(clave: "sin-entrada", titulo: "Sin entrada hoy", color: nil, renglones: sinEntrada),
+            AtencionGrupoDatos(clave: "atrasados", titulo: "Atrasados", tono: .danger, renglones: atrasados),
+            AtencionGrupoDatos(clave: "sin-nada", titulo: "Sin nada asignado", tono: .warning, renglones: sinNada),
+            AtencionGrupoDatos(clave: "sin-entrada", titulo: "Sin entrada hoy", tono: nil, renglones: sinEntrada),
         ].filter { !$0.renglones.isEmpty }
     }
 }
 
-/// Un grupo: punto y palabra con cuántos son, sus renglones separados por una línea y
-/// «Ver N más» / «Ver menos».
+/// Un grupo: punto y palabra con cuántos son («Atrasados · 1»), sus renglones separados por una
+/// línea y «Ver N más» / «Ver menos».
 private struct AtencionGrupo: View {
     let grupo: AtencionGrupoDatos
     let onOpenPerson: (TeamBoardUser) -> Void
@@ -544,22 +569,26 @@ private struct AtencionGrupo: View {
     @State private var todos = false
     private static let visibles = 5
 
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous) }
+    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
 
     var body: some View {
         let vista = todos ? grupo.renglones : Array(grupo.renglones.prefix(Self.visibles))
         let resto = grupo.renglones.count - Self.visibles
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 8) {
-                NxStatusDot(text: grupo.titulo, color: grupo.color, fontSize: 13, fontWeight: .bold)
+                Circle()
+                    .fill((grupo.tono ?? NxTone.neutral).solid)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                // El número va dentro del título, no suelto a la derecha.
+                Text("\(grupo.titulo) · \(grupo.renglones.count)")
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(grupo.tono?.fg ?? NxColors.fg)
+                    .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(grupo.renglones.count)")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(NxColors.muted)
             }
             .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
+            .padding(.vertical, 12)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             ForEach(vista) { renglon in
@@ -575,9 +604,9 @@ private struct AtencionGrupo: View {
                     withAnimation(.easeInOut(duration: 0.2)) { todos.toggle() }
                 } label: {
                     Text(todos ? "Ver menos" : "Ver \(resto) más")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(NxColors.brand)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -589,44 +618,50 @@ private struct AtencionGrupo: View {
     }
 }
 
+/// Un renglón del grupo: foto, nombre, lo que pasa en una o dos líneas y chevron (toda la fila se toca).
 private struct AtencionFila: View {
     let renglon: AtencionRenglon
 
     var body: some View {
         let p = renglon.persona
-        HStack(alignment: .top, spacing: 10) {
-            NxAvatar(nombre: p.nombre, url: p.avatarUrl, size: 32)
+        HStack(alignment: .center, spacing: 10) {
+            NxAvatar(nombre: p.nombre, url: p.avatarUrl, size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .center, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(p.nombre.isEmpty ? "—" : p.nombre)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let meta = renglon.meta {
                         Text(meta)
-                            .font(.system(size: 12))
+                            .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
                     }
                 }
                 Text(renglon.principal)
-                    .font(.system(size: 12.5, weight: renglon.principalColor != nil ? .semibold : .regular))
-                    .foregroundStyle(renglon.principalColor ?? NxColors.fg)
-                    .lineLimit(3)
+                    .font(.system(size: 13, weight: renglon.principalTono != nil ? .semibold : .regular))
+                    .foregroundStyle(renglon.principalTono?.fg ?? NxColors.fg2)
+                    .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if let secundaria = renglon.secundaria {
                     Text(secundaria)
-                        .font(.system(size: 12, weight: renglon.secundariaColor != nil ? .semibold : .regular))
-                        .foregroundStyle(renglon.secundariaColor ?? NxColors.muted)
-                        .lineLimit(3)
+                        .font(.system(size: 13, weight: renglon.secundariaTono != nil ? .semibold : .regular))
+                        .foregroundStyle(renglon.secundariaTono?.fg ?? NxColors.muted)
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre el día de \(CoreFormat.shortName(p.nombre))")
@@ -634,7 +669,8 @@ private struct AtencionFila: View {
 }
 
 /// Una persona en la pizarra: el aro de color dice el estado, y debajo se lee en
-/// dos renglones qué está haciendo y en qué situación está.
+/// pocos renglones qué está haciendo y en qué situación está. El borde de la tarjeta es
+/// siempre el neutro: el aro y la marca «Tú» ya dicen todo.
 private struct PersonBoardCard: View {
     let user: TeamBoardUser
     let meId: Int?
@@ -642,7 +678,14 @@ private struct PersonBoardCard: View {
     private var aro: ActividadesAro { ActividadesEquipo.aro(user.status) }
     private var esYo: Bool { meId != nil && user.id == meId }
     private var marcas: [ActividadesEquipo.Marca] { ActividadesEquipo.marcas(user, meId: meId) }
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous) }
+    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
+
+    /// Un dato por renglón; solo el último (el estado) se tiñe de rojo si va atrasado.
+    private var lineasContexto: [String] {
+        ActividadesEquipo.contexto(user)
+            .split(separator: "\n")
+            .map { String($0) }
+    }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -651,12 +694,12 @@ private struct PersonBoardCard: View {
                 .padding(4)
                 .overlay(Circle().strokeBorder(aro.color, lineWidth: 3))
             Text(user.nombre.isEmpty ? "—" : user.nombre)
-                .font(.system(size: 14, weight: .bold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
             if let puesto = ActividadesTexto.limpio(user.puesto) {
                 Text(puesto)
-                    .font(.system(size: 11))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
             }
@@ -664,17 +707,22 @@ private struct PersonBoardCard: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(2)
-            Text(ActividadesEquipo.contexto(user))
-                .font(.system(size: 11))
-                .foregroundStyle(aro == .retraso ? aro.color : NxColors.muted)
-                // Folio, encargo y atraso, o la entrada y el «sin nada hace»: uno por renglón.
-                .lineLimit(4)
+            // Folio, encargo y atraso, o la entrada y el «sin nada hace»: uno por renglón.
+            VStack(spacing: 1) {
+                ForEach(Array(lineasContexto.enumerated()), id: \.offset) { indice, linea in
+                    let tarde = aro == .atrasado && indice == lineasContexto.count - 1
+                    Text(linea)
+                        .font(.system(size: 12, weight: tarde ? .semibold : .regular))
+                        .foregroundStyle(tarde ? NxColors.dangerText : NxColors.muted)
+                        .lineLimit(2)
+                }
+            }
             // Sin nada abierto: folio y hora de lo último, cada uno en su renglón.
             if let ultima = ActividadesEquipo.ultimaEnTarjeta(user) {
                 Text(ultima)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(3)
+                    .lineLimit(2)
             }
             // El avance de lo que trae entre manos: es dato, no adorno.
             if let pct = user.openActivities?.first?.progressPct {
@@ -683,7 +731,7 @@ private struct PersonBoardCard: View {
             if !marcas.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(marcas, id: \.texto) { marca in
-                        NxStatusDot(text: marca.texto, color: marca.color, fontSize: 11)
+                        NxStatusDot(text: marca.texto, color: marca.color, fontSize: 12)
                     }
                 }
             }
@@ -693,7 +741,7 @@ private struct PersonBoardCard: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 14)
         .background(NxColors.card, in: forma)
-        .overlay(forma.strokeBorder(esYo ? NxColors.brand.opacity(0.55) : NxColors.border, lineWidth: 1))
+        .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
         .contentShape(forma)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre el día de \(esYo ? "ti" : CoreFormat.shortName(user.nombre))")
@@ -731,7 +779,7 @@ struct TeamMemberDetailView: View {
             } else if loading {
                 ScrollView {
                     NxSkeletonList(itemCount: 4, itemHeight: 96)
-                        .padding(16)
+                        .padding(NxSpacing.screenH)
                 }
             } else {
                 NxErrorState(message: error ?? "No se encontró a esta persona.") {
@@ -766,7 +814,7 @@ struct TeamMemberDetailView: View {
 
     private func contenido(_ p: TeamBoardUser) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if let error {
                     NxRefreshErrorBanner(
                         message: error,
@@ -775,9 +823,9 @@ struct TeamMemberDetailView: View {
                     )
                 }
                 if let notice {
-                    NxIconText(systemName: "checkmark.circle.fill", text: notice, tint: NxColors.verde)
+                    NxIconText(systemName: "checkmark.circle.fill", text: notice, tint: NxColors.successText)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.verde)
+                        .foregroundStyle(NxColors.successText)
                 }
                 cabecera(p)
                 ActRangoSelector(rango: $rango)
@@ -797,9 +845,9 @@ struct TeamMemberDetailView: View {
                 if !isSelf {
                     NxPrimaryButton("Asignar actividad") { asignando = true }
                 }
-                Color.clear.frame(height: 24)
+                Color.clear.frame(height: NxSpacing.sectionGap)
             }
-            .padding(16)
+            .padding(NxSpacing.screenH)
         }
         .refreshable { await load() }
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in
@@ -808,27 +856,18 @@ struct TeamMemberDetailView: View {
     }
 
     private func cabecera(_ p: TeamBoardUser) -> some View {
-        let color = ActividadesTexto.colorPizarra(p.status)
-        return NxPanelShell {
+        NxPanelShell {
             HStack(alignment: .center, spacing: 16) {
                 NxAvatar(nombre: p.nombre, url: p.avatarUrl, size: 80)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(p.nombre.isEmpty ? "—" : p.nombre)
-                        .font(.system(size: 22, weight: .heavy))
+                        .font(NxType.titleLarge)
                         .foregroundStyle(NxColors.fg)
                     Text(ActividadesTexto.limpio(p.puesto) ?? (p.email ?? ""))
-                        .font(.system(size: 13.5))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                    HStack(spacing: 8) {
-                        Circle().fill(color).frame(width: 10, height: 10)
-                        Text(ActividadesTexto.estadoTexto(p))
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(color)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(color.opacity(0.14), in: Capsule())
-                    .padding(.top, 8)
+                    NxChip(text: ActividadesTexto.estadoTexto(p), color: ActividadesTexto.colorPizarra(p.status), dot: true)
+                        .padding(.top, 8)
                     ActEstadoExtras(user: p)
                         .padding(.top, 6)
                 }
@@ -843,8 +882,8 @@ struct TeamMemberDetailView: View {
         let tiles = ActividadesKpis.tiles(p.kpis)
         if !tiles.isEmpty {
             LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
-                spacing: 8
+                columns: [GridItem(.flexible(), spacing: NxSpacing.listGap), GridItem(.flexible(), spacing: NxSpacing.listGap)],
+                spacing: NxSpacing.listGap
             ) {
                 ForEach(tiles, id: \.etiqueta) { tile in
                     ActKpiTile(tile: tile)
@@ -858,7 +897,7 @@ struct TeamMemberDetailView: View {
             ActPersonStat(
                 label: "Entrada hoy",
                 value: p.clockInAt != nil ? ActividadesTexto.hora(p.clockInAt) : "Sin entrada",
-                hint: p.clockInAt != nil ? "Check-in" : "Sin registro"
+                hint: p.clockInAt != nil ? "Entrada registrada" : "Sin registro"
             )
             ActPersonStat(
                 label: "Tiempo en sitio",
@@ -874,35 +913,25 @@ struct TeamMemberDetailView: View {
     }
 
     private func enCurso(_ p: TeamBoardUser) -> some View {
-        NxPanelShell {
-            Text("ACTIVIDAD EN CURSO")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(NxColors.muted)
-                .padding(.bottom, 6)
+        NxPanelShell(spacing: 6) {
+            NxSectionHeader(title: "Actividad en curso")
             if let act = p.currentActivity {
                 if let folio = ActividadesTexto.limpio(act.anNumber) {
                     Text(folio)
-                        .font(.system(size: 15, weight: .heavy))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                 }
                 Text(act.titulo ?? "")
-                    .font(.system(size: 16))
+                    .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
                 if ActividadesTexto.limpio(act.estatus) != nil {
-                    NxStatusDot(text: CoreStatusUI.estatus(act.estatus).label, color: ActividadesUx.colorEstatus(act.estatus))
-                        .padding(.top, 6)
+                    NxStatusChip(text: CoreStatusUI.estatus(act.estatus).label, tone: ActividadesUx.tonoEstatus(act.estatus))
                 }
-                Button { ruta = .actividad(id: act.id, tab: nil) } label: {
-                    Text("Abrir actividad →")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(NxColors.brand)
-                        .frame(minHeight: 48)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                NxSecondaryButton("Abrir actividad", fullWidth: true) { ruta = .actividad(id: act.id, tab: nil) }
+                    .padding(.top, 4)
             } else {
                 Text("Sin actividad abierta en este momento.")
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -917,7 +946,7 @@ struct TeamMemberDetailView: View {
                 if let avisoPausa {
                     Text(avisoPausa)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.verde)
+                        .foregroundStyle(NxColors.successText)
                 }
                 PausarDeEquipoSection(userId: p.id, nombre: p.nombre, actividades: conReloj) { mensaje in
                     avisoPausa = mensaje
@@ -929,17 +958,11 @@ struct TeamMemberDetailView: View {
 
     @ViewBuilder
     private func historial(_ p: TeamBoardUser) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("HISTORIAL DE ACTIVIDADES")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(NxColors.muted)
-            Text(ActividadesRango.descripcion(rango))
-                .font(.system(size: 12))
-                .foregroundStyle(NxColors.muted)
-        }
+        NxSectionHeader(title: "Historial de actividades", subtitle: ActividadesRango.descripcion(rango))
+            .padding(.top, 12)
         if history.isEmpty {
             Text("Sin historial todavía.")
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.muted)
         }
         ForEach(history) { h in
@@ -987,16 +1010,17 @@ private struct ActEstadoExtras: View {
             VStack(alignment: .leading, spacing: 6) {
                 if let fin {
                     Text(ActividadesTexto.terminoTexto(finishedAt: fin.finishedAt, lateMinutes: fin.lateMinutes))
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle((fin.lateMinutes ?? 0) > 0 ? NxColors.rojo : NxColors.verde)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle((fin.lateMinutes ?? 0) > 0 ? NxColors.dangerText : NxColors.successText)
+                        .lineLimit(2)
                 }
                 if enCorreccion > 0 || enEspera > 0 {
                     ActividadesFlow(horizontal: 4, vertical: 4) {
                         if enCorreccion > 0 {
-                            NxChip(text: "Corrigiendo evidencia", color: NxColors.naranja, systemImage: "arrow.uturn.backward")
+                            NxChip(text: "Corrigiendo evidencia", color: NxColors.warningText, systemImage: "arrow.uturn.backward")
                         }
                         if enEspera > 0 {
-                            NxChip(text: ActividadesTexto.enEsperaTexto(enEspera), color: NxColors.morado)
+                            NxChip(text: ActividadesTexto.enEsperaTexto(enEspera), color: NxColors.infoText)
                         }
                     }
                 }
@@ -1006,69 +1030,50 @@ private struct ActEstadoExtras: View {
 }
 
 /// Hoy · Semana · Mes de la pizarra de una persona; lo elegido va como `desde`/`hasta`.
+/// Es el segmentado único de la app (`NxSegmented`) con la descripción del rango debajo.
 private struct ActRangoSelector: View {
     @Binding var rango: ActividadesRango
 
+    private var indice: Int { ActividadesRango.allCases.firstIndex(of: rango) ?? 0 }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                ForEach(ActividadesRango.allCases) { opcion in
-                    boton(opcion)
-                }
-            }
-            .padding(4)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
+            NxSegmented(
+                options: ActividadesRango.allCases.map(\.etiqueta),
+                selectedIndex: indice,
+                onSelect: { i in rango = ActividadesRango.allCases[i] }
             )
             Text(ActividadesRango.descripcion(rango))
-                .font(.system(size: 11.5))
+                .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
         }
     }
-
-    private func boton(_ opcion: ActividadesRango) -> some View {
-        let on = opcion == rango
-        return Button { rango = opcion } label: {
-            Text(opcion.etiqueta)
-                .font(.system(size: 13.5, weight: on ? .heavy : .semibold))
-                .foregroundStyle(on ? Color.white : NxColors.fg)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(on ? NxColors.brand : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
-    }
 }
 
-/// Un número de la tira de KPI (a tiempo, eficiencia, productividad, cerradas).
+/// Un número de la tira de KPI (a tiempo, eficiencia, productividad, cerradas). Solo la cifra
+/// lleva color (de texto) y solo si dice algo; el borde de la tarjeta es el neutro.
 private struct ActKpiTile: View {
     let tile: ActividadesKpis.Tile
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(tile.etiqueta)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
             Text(tile.valor)
-                .font(.system(size: 20, weight: .heavy))
+                .font(.system(size: 22, weight: .bold))
+                .monospacedDigit()
                 .foregroundStyle(tile.color)
                 .lineLimit(1)
             Text(tile.pie)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(tile.color.opacity(0.3), lineWidth: 1)
-        )
+        .nxCardSurface()
     }
 }
 
@@ -1080,27 +1085,24 @@ private struct ActPersonStat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
             Text(value)
-                .font(.system(size: 18, weight: .heavy))
+                .font(NxType.titleMedium)
+                .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(hint)
-                .font(.system(size: 11))
+                .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(2)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
+        .nxCardSurface()
     }
 }
 
@@ -1115,10 +1117,11 @@ private struct ActHistorialCard: View {
         [h.anNumber, h.titulo].compactMap { ActividadesTexto.limpio($0) }.joined(separator: " · ")
     }
 
+    /// Estado con el vocabulario único («En curso», no «En Proceso»), avance, tipo y encargo.
     private var subtitulo: String {
         let partes: [String?] = [
-            ActividadesTexto.limpio(h.estatus),
-            h.evidence?.progressPct.map { "avance \(Int($0.rounded()))%" },
+            ActividadesTexto.limpio(h.estatus).map { CoreStatusUI.estatus($0).label },
+            h.evidence?.progressPct.map { "avance \(NxFormat.percent(Int($0.rounded())))" },
             ActividadesTexto.limpio(h.coreKind).map { CoreStatusUI.kind($0, ticketTypeCustom: h.ticketTypeCustom) },
             ActividadesEquipo.cargaTexto(h.assignmentCharge),
         ]
@@ -1138,19 +1141,26 @@ private struct ActHistorialCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: onToggle) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(titulo.isEmpty ? "Actividad #\(h.id)" : titulo)
-                        .font(.system(size: 14, weight: .heavy))
-                        .foregroundStyle(NxColors.fg)
-                        .multilineTextAlignment(.leading)
-                    if !subtitulo.isEmpty {
-                        Text(subtitulo)
-                            .font(.system(size: 12))
-                            .foregroundStyle(NxColors.muted)
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo.isEmpty ? "Actividad #\(h.id)" : titulo)
+                            .font(NxType.titleSmall)
+                            .foregroundStyle(NxColors.fg)
                             .multilineTextAlignment(.leading)
+                        if !subtitulo.isEmpty {
+                            Text(subtitulo)
+                                .font(NxType.labelMedium)
+                                .foregroundStyle(NxColors.muted)
+                                .multilineTextAlignment(.leading)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: abierta ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: NxMetrics.minTap)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1158,7 +1168,7 @@ private struct ActHistorialCard: View {
                 ActividadesFlow(horizontal: 6, vertical: 6) {
                     // Contrato C: sigue en su historial aunque la hayan sacado de la actividad.
                     if h.retirado == true {
-                        NxChip(text: "Retirado", color: NxColors.morado)
+                        NxChip(text: "Retirado", color: NxColors.neutralText)
                     }
                     if let luz {
                         NxChip(text: luz.etiqueta, color: luz.color, dot: true)
@@ -1180,34 +1190,24 @@ private struct ActHistorialCard: View {
                         .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                 }
-                Button(action: onOpen) {
-                    Text("Abrir actividad →")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(NxColors.brand)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                Button("Abrir actividad", action: onOpen)
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
+        .nxCardSurface()
     }
 }
 
 // MARK: - Piezas compartidas de Actividades
 
-/// Ícono de 15 y texto de 12,5 gris en una línea (Android `NxIconText` de las tarjetas).
+/// Ícono y texto gris de 13 en una línea (Android `NxIconText` de las tarjetas).
 struct ActLineaIcono: View {
     let systemName: String
     let text: String
     var color: Color = NxColors.muted
-    var fontSize: CGFloat = 12.5
+    var fontSize: CGFloat = 13
     var lineLimit: Int? = nil
     /// Tinte propio del ícono (la palomita verde de «Hechas hoy»); nil = el del texto.
     var iconColor: Color? = nil
@@ -1255,7 +1255,7 @@ struct ActBarraAvance: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(NxColors.borderSubtle)
                 Capsule()
-                    .fill(valor >= 100 ? NxColors.verde : NxColors.brand)
+                    .fill(valor >= 100 ? NxColors.success : NxColors.brand)
                     .frame(width: geo.size.width * valor / 100)
             }
         }

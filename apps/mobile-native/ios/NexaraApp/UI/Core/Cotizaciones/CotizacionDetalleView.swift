@@ -42,7 +42,7 @@ struct CotizacionDetalleView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if let aviso = avisoRefresco {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
                 }
@@ -134,7 +134,7 @@ struct CotizacionDetalleView: View {
             MoreTarjeta {
                 if CotizacionesRules.puedeMarcarEnviada(cotizacion) {
                     Text("¿Ya la enviaste?")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     if let faltas = CotizacionesRules.textoFaltas(cotizacion) {
@@ -159,7 +159,7 @@ struct CotizacionDetalleView: View {
                     }
                 } else {
                     Text("Ya salió: ¿la apruebas?")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     Button {
@@ -175,7 +175,7 @@ struct CotizacionDetalleView: View {
                 if let errorAccion {
                     Text(errorAccion)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -270,7 +270,7 @@ struct CotizacionDetalleView: View {
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(Self.limpio(cotizacion.terminos?.titulo) ?? "Términos y condiciones")
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(NxColors.fg)
                             Text("Lo que se le prometió al cliente · \(partes.count)")
                                 .font(NxType.labelSmall)
@@ -278,7 +278,7 @@ struct CotizacionDetalleView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: terminosAbiertos ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.muted)
                             .frame(width: 20, height: 20)
                     }
@@ -400,7 +400,7 @@ private struct CabezaDeCotizacion: View {
         MoreTarjeta {
             HStack(alignment: .top, spacing: 10) {
                 Text(CotizacionDetalleView.limpio(cotizacion.folio) ?? "Sin folio")
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NxStatusChip(text: CotizacionesRules.etiquetaEstado(cotizacion), tone: estado.tono)
@@ -408,7 +408,7 @@ private struct CabezaDeCotizacion: View {
 
             if let empresa = CotizacionDetalleView.limpio(cotizacion.clientCompany) {
                 Text(empresa)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(NxColors.fg)
             }
             LineaDeDato(etiqueta: "Contacto", valor: cotizacion.clientName)
@@ -423,7 +423,7 @@ private struct CabezaDeCotizacion: View {
             if let asignacion = CotizacionesRules.asignacionTexto(cotizacion) {
                 Text(asignacion)
                     .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.brand)
+                    .foregroundStyle(NxColors.brandText)
             }
             if let nota = CotizacionDetalleView.limpio(cotizacion.asignadoNota) {
                 Text("«\(nota)»")
@@ -433,8 +433,8 @@ private struct CabezaDeCotizacion: View {
             }
             if let rechazo = CotizacionesRules.rechazoTexto(cotizacion) {
                 Text(rechazo)
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(NxColors.danger)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -519,7 +519,7 @@ private struct BotonesDePdf: View {
     private var estilo: NxPillButtonStyle {
         pdfEsPrincipal
             ? NxPillButtonStyle(fill: NxColors.brand, foreground: .white)
-            : NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong)
+            : NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong)
     }
 
     var body: some View {
@@ -535,7 +535,7 @@ private struct BotonesDePdf: View {
                         Text("Bajando el PDF…")
                     } else {
                         Image(systemName: "doc.richtext.fill")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 17, weight: .semibold))
                             .frame(width: 18, height: 18)
                             .accessibilityHidden(true)
                         Spacer().frame(width: 8)
@@ -551,7 +551,7 @@ private struct BotonesDePdf: View {
                 Text("PDF interno (costo y margen)")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+            .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             .disabled(descargando)
 
             if let error {
@@ -568,8 +568,8 @@ private struct ImportesDeCotizacion: View {
     let cotizacion: CotizacionDetalle
 
     var body: some View {
-        let moneda = CotizacionDetalleView.limpio(cotizacion.currency)?.uppercased()
-        let sufijo = (moneda != nil && moneda != "MXN") ? " \(moneda ?? "")" : ""
+        // La moneda siempre al lado del total («$51,063.20 MXN»); sin dato, peso mexicano.
+        let sufijo = " \(CotizacionDetalleView.limpio(cotizacion.currency)?.uppercased() ?? "MXN")"
 
         MoreTarjeta {
             FilaImporte(etiqueta: "Subtotal", valor: CotizacionesRules.pesos(cotizacion.subtotal))
@@ -577,7 +577,7 @@ private struct ImportesDeCotizacion: View {
                 etiqueta: "Impuestos",
                 valor: cotizacion.conIva == false ? "Sin IVA (sin factura)" : CotizacionesRules.pesos(cotizacion.taxTotal)
             )
-            Rectangle().fill(NxColors.surface).frame(height: 1)
+            NxRowDivider()
             FilaImporte(etiqueta: "Total", valor: CotizacionesRules.pesos(cotizacion.total) + sufijo, destacado: true)
             if let porGrupo = textoPorGrupo {
                 Text(porGrupo)
@@ -612,11 +612,11 @@ private struct FilaImporte: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             Text(etiqueta)
-                .font(destacado ? Font.system(size: 14, weight: .bold) : NxType.bodySmall)
+                .font(destacado ? Font.system(size: 15, weight: .bold) : NxType.bodySmall)
                 .foregroundStyle(destacado ? NxColors.fg : NxColors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(valor)
-                .font(destacado ? Font.system(size: 16, weight: .bold) : NxType.bodySmall)
+                .font(destacado ? Font.system(size: 17, weight: .bold) : NxType.bodySmall)
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(1)
@@ -642,7 +642,7 @@ private struct GrupoDePartidas: View {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(CotizacionesRules.etiquetaGrupo(grupo))
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(NxColors.fg)
                         Text(partidas.count == 1 ? "1 concepto" : "\(partidas.count) conceptos")
                             .font(NxType.labelSmall)
@@ -650,10 +650,10 @@ private struct GrupoDePartidas: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(CotizacionesRules.pesos(grupo.subtotal))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                     Image(systemName: abierto ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.muted)
                         .frame(width: 20, height: 20)
                 }
@@ -665,7 +665,7 @@ private struct GrupoDePartidas: View {
             if abierto {
                 ForEach(Array(partidas.enumerated()), id: \.offset) { indice, partida in
                     if indice > 0 {
-                        Rectangle().fill(NxColors.surface).frame(height: 1)
+                        NxRowDivider()
                     }
                     FilaDePartida(partida: partida)
                 }
@@ -681,7 +681,7 @@ private struct FilaDePartida: View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(CotizacionesRules.partidaTitulo(partida))
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if let descripcion = CotizacionDetalleView.limpio(partida.description) {
@@ -698,7 +698,7 @@ private struct FilaDePartida: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(CotizacionesRules.partidaImporteTexto(partida))
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.trailing)
         }
@@ -721,19 +721,19 @@ private struct ParticipantesDeCotizacion: View {
         if !participantes.isEmpty {
             MoreTarjeta {
                 Text("Quién intervino")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if let cadena = CotizacionDetalleView.limpio(cotizacion.cadenaParticipantes) {
                     Text(cadena)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
                         .foregroundStyle(NxColors.muted)
                 }
                 ForEach(Array(participantes.enumerated()), id: \.offset) { _, persona in
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(persona.nombre ?? "")
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             if let pie = pie(persona) {
                                 Text(pie)

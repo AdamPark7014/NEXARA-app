@@ -36,8 +36,8 @@ struct FinanzasCampoContorno: View {
     }
 
     private var colorEtiqueta: Color {
-        if error != nil { return NxColors.danger }
-        return foco ? NxColors.brand : NxColors.fg2
+        if error != nil { return NxColors.dangerText }
+        return foco ? NxColors.brandText : NxColors.fg2
     }
 
     var body: some View {
@@ -53,7 +53,7 @@ struct FinanzasCampoContorno: View {
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
                     .background(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                             .strokeBorder(colorBorde, lineWidth: foco || error != nil ? 2 : 1)
                     )
                 etiquetaFlotante
@@ -66,7 +66,7 @@ struct FinanzasCampoContorno: View {
             if let error {
                 Text(error)
                     .font(.system(size: 12))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let ayuda, !ayuda.isEmpty {
@@ -151,7 +151,7 @@ struct FinanzasCampoImporte: View {
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 8) {
                     Text("$")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(NxColors.muted)
                         .accessibilityHidden(true)
                     TextField("", text: texto, prompt: Text("0.00").foregroundColor(NxColors.fg4))
@@ -168,13 +168,13 @@ struct FinanzasCampoImporte: View {
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, minHeight: 64)
                 .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                         .strokeBorder(colorBorde, lineWidth: foco || error != nil ? 2 : 1)
                 )
 
                 Text(etiqueta)
                     .font(.system(size: 12))
-                    .foregroundStyle(error != nil ? NxColors.danger : (foco ? NxColors.brand : NxColors.fg2))
+                    .foregroundStyle(error != nil ? NxColors.dangerText : (foco ? NxColors.brandText : NxColors.fg2))
                     .padding(.horizontal, 4)
                     .background(fondo)
                     .offset(x: 12, y: -7)
@@ -188,7 +188,7 @@ struct FinanzasCampoImporte: View {
             if let error {
                 Text(error)
                     .font(.system(size: 12))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)
             } else if let ayuda, !ayuda.isEmpty {
                 Text(ayuda)
@@ -239,7 +239,7 @@ struct FinanzasChip: View {
 
 /// Botones de Material 3 con el alto que pide cada pantalla: lleno de marca
 /// (`Button`), con contorno (`OutlinedButton`) o solo texto (`TextButton`).
-/// `radio == nil` es la píldora por omisión de Material 3.
+/// `radio == nil` es el radio 12 de todos los botones (SISTEMA-APPS: la píldora es solo de chips e insignias).
 struct FinanzasBotonEstilo: ButtonStyle {
     enum Tipo { case lleno, contorno, texto }
 
@@ -261,10 +261,7 @@ private struct FinanzasBotonCuerpo: View {
     @Environment(\.isEnabled) private var habilitado
 
     private var forma: AnyShape {
-        if let radio = estilo.radio {
-            return AnyShape(RoundedRectangle(cornerRadius: radio, style: .continuous))
-        }
-        return AnyShape(Capsule())
+        AnyShape(RoundedRectangle(cornerRadius: estilo.radio ?? NxRadius.m, style: .continuous))
     }
 
     private var colorLetra: Color {
@@ -314,8 +311,8 @@ struct FinanzasSnackbar: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .background(NxColors.fg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-            .nxElevation(6)
-            .padding(.horizontal, 12)
+            .nxFlotante(2)
+            .padding(.horizontal, NxSpacing.screenH)
             .accessibilityAddTraits(.updatesFrequently)
     }
 }

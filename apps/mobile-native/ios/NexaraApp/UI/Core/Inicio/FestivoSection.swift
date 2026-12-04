@@ -7,12 +7,12 @@ import SwiftUI
 /// Colores del mockup de festivos.
 private enum FestivoColor {
     /// Naranja de «festivo trabajado» (tablero «App · a quien le toca laborar»).
-    static let trabajadoFondo = NxColors.rgb(0xFDF0E1)
-    static let trabajadoTexto = NxColors.rgb(0x8A4A00)
+    static let trabajadoFondo = NxColors.warningSoft
+    static let trabajadoTexto = NxColors.warningText
     /// Fondo casi negro de la banda y del círculo de la nota.
-    static let banda = NxColors.rgb(0x0D0F12)
+    static let banda = NxTokens.Dark.bg
     /// Texto secundario sobre la banda.
-    static let tenue = NxColors.rgb(0xD7DBE3)
+    static let tenue = NxTokens.Dark.fg2
 }
 
 /// «Hoy descansas»: la banda oscura con el festivo, el siguiente día de trabajo y los próximos
@@ -61,7 +61,7 @@ struct FestivoLaboraTarjeta: View {
                             .accessibilityAddTraits(.isHeader)
                         if let texto = FestivoRules.textoLabora(festivo) {
                             Text(texto)
-                                .font(.system(size: 14))
+                                .font(.system(size: 15))
                                 .lineSpacing(4)
                                 .foregroundStyle(NxColors.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -94,7 +94,7 @@ struct FestivoLaboraTarjeta: View {
                                 .font(.system(size: 13))
                                 .foregroundStyle(NxColors.muted)
                             Text(nota)
-                                .font(.system(size: 14))
+                                .font(.system(size: 15))
                                 .lineSpacing(4)
                                 .foregroundStyle(NxColors.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -115,7 +115,7 @@ struct FestivoLaboraTarjeta: View {
 private struct FestivoDescansaBanda: View {
     let festivo: Festivo
 
-    private static let radio: CGFloat = 24
+    private static let radio: CGFloat = NxRadius.l
 
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: Self.radio, style: .continuous)
@@ -132,7 +132,7 @@ private struct FestivoDescansaBanda: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(FestivoRules.textoDescansa)
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .lineSpacing(4)
                 .foregroundStyle(FestivoColor.tenue)
                 .fixedSize(horizontal: false, vertical: true)
@@ -146,7 +146,7 @@ private struct FestivoDescansaBanda: View {
         .background {
             forma
                 .fill(FestivoColor.banda)
-                .shadow(color: NxColors.rgb(0x0D0F12, alpha: 0.35), radius: 18, x: 0, y: 12)
+                .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
         }
     }
 }
@@ -160,13 +160,13 @@ private struct FestivoResplandor: View {
             ZStack {
                 FestivoColor.banda
                 RadialGradient(
-                    colors: [NxColors.rgb(0x168570, alpha: 0.6), NxColors.rgb(0x168570, alpha: 0)],
+                    colors: [NxTokens.Light.brand.opacity(0.6), NxTokens.Light.brand.opacity(0)],
                     center: .topTrailing,
                     startRadius: 0,
                     endRadius: ancho * 0.85
                 )
                 RadialGradient(
-                    colors: [NxColors.rgb(0x0060F0, alpha: 0.45), NxColors.rgb(0x0060F0, alpha: 0)],
+                    colors: [NxTokens.Light.info.opacity(0.45), NxTokens.Light.info.opacity(0)],
                     center: UnitPoint(x: 0, y: 1.2),
                     startRadius: 0,
                     endRadius: ancho * 0.75
@@ -189,17 +189,17 @@ private struct FestivoSiguienteDiaTarjeta: View {
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .center, spacing: 0) {
                     Text(FestivoRules.mesCorto(siguiente))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 12, weight: .bold))
                     Text(verbatim: String(FestivoRules.diaDelMes(siguiente)))
                         .font(NxFont.display(size: 19))
                         .monospacedDigit()
                     Text(FestivoRules.diaSemanaCorto(siguiente))
-                        .font(.system(size: 11))
+                        .font(.system(size: 12))
                 }
                 .foregroundStyle(NxColors.brandText)
                 .lineLimit(1)
                 .frame(width: 48, height: 52)
-                .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Siguiente día de trabajo")
@@ -231,13 +231,13 @@ private struct FestivoProximosTarjeta: View {
                     ForEach(Array(proximos.enumerated()), id: \.offset) { _, p in
                         HStack(alignment: .center, spacing: 10) {
                             Text(p.dia)
-                                .font(.system(size: 14))
+                                .font(.system(size: 15))
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                                 .frame(width: 76, alignment: .leading)
                             Text(p.nombre)
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.system(size: 15, weight: .medium))
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(2)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -278,7 +278,7 @@ private struct FestivoCifraBaldosa: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -288,7 +288,7 @@ private struct FestivoBotonEntrada: View {
     let loading: Bool
     let action: () -> Void
 
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
+    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
 
     var body: some View {
         Button(action: action) {
@@ -304,7 +304,7 @@ private struct FestivoBotonEntrada: View {
                         .frame(width: 20, height: 20)
                         .accessibilityHidden(true)
                     Text("Checar entrada")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .lineLimit(1)
                 }
             }

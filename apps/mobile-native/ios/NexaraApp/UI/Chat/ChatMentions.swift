@@ -61,10 +61,7 @@ enum ChatTime {
     }
 
     private static let hourFormatter = formatter("HH:mm")
-    private static let channelFormatter = formatter("dd/MM HH:mm")
     private static let dayKeyFormatter = formatter("yyyy-MM-dd")
-    /// «lunes 5 de octubre» (Android `EEEE d 'de' MMMM`, es-MX).
-    private static let dayFormatter = formatter("EEEE d 'de' MMMM", locale: "es_MX")
     /// Fecha local sin huso que mandan algunos registros viejos.
     private static let localFormatter = formatter("yyyy-MM-dd'T'HH:mm:ss")
 
@@ -75,20 +72,21 @@ enum ChatTime {
         return localFormatter.date(from: String(raw.prefix(19)))
     }
 
-    /// «14:05».
+    /// «14:05» (24 h). Si la hora no se puede leer no se enseña el texto crudo del API.
     static func messageTime(_ iso: String) -> String {
-        guard let date = parse(iso) else { return String(iso.prefix(16)) }
+        guard let date = parse(iso) else { return "" }
         return hourFormatter.string(from: date)
     }
 
-    /// Lista de conversaciones: hoy «14:05», ayer «Ayer», antes «03/10 14:05».
+    /// Lista de conversaciones (SISTEMA-APPS): hoy «16:42», ayer «ayer», antes «2 dic»
+    /// (con año solo si no es el actual: «12 abr 2025»).
     static func channelTime(_ iso: String, now: Date = Date()) -> String {
-        guard let date = parse(iso) else { return String(iso.prefix(16)) }
+        guard let date = parse(iso) else { return "" }
         if calendar.isDate(date, inSameDayAs: now) { return hourFormatter.string(from: date) }
         if let ayer = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: ayer) {
-            return "Ayer"
+            return "ayer"
         }
-        return channelFormatter.string(from: date)
+        return NxFormat.day(date, now: now)
     }
 
     static func dayKey(_ iso: String) -> String {
@@ -96,17 +94,17 @@ enum ChatTime {
         return dayKeyFormatter.string(from: date)
     }
 
-    /// Divisor de fecha: «Hoy», «Ayer» o «lunes 5 de octubre».
+    /// Divisor de fecha: «Hoy», «Ayer» o «mié 2 dic» (con año solo si no es el actual).
     static func dayLabel(_ iso: String, now: Date = Date()) -> String {
-        guard let date = parse(iso) else { return String(iso.prefix(10)) }
+        guard let date = parse(iso) else { return "Sin fecha" }
         if calendar.isDate(date, inSameDayAs: now) { return "Hoy" }
         if let ayer = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: ayer) {
             return "Ayer"
         }
-        return dayFormatter.string(from: date)
+        return NxFormat.shortDay(date, now: now)
     }
 
-    /// Hoja de reacciones: «ahora», «hace 5 min», «hace 2 h», «hace 3 d» o la fecha.
+    /// Hoja de reacciones: «ahora», «hace 5 min», «hace 2 h», «hace 3 días» o la fecha («2 dic»).
     static func relativeReaction(_ iso: String, now: Date = Date()) -> String {
         guard let date = parse(iso) else { return "" }
         let seconds = max(0, now.timeIntervalSince(date))
@@ -116,8 +114,8 @@ enum ChatTime {
         let hours = minutes / 60
         if hours < 24 { return "hace \(hours) h" }
         let days = hours / 24
-        if days < 7 { return "hace \(days) d" }
-        return dayFormatter.string(from: date)
+        if days < 7 { return days == 1 ? "hace 1 día" : "hace \(days) días" }
+        return NxFormat.day(date, now: now)
     }
 }
 
@@ -174,9 +172,9 @@ enum ChatMarkup {
                 var run = AttributedString(label)
                 if href.hasPrefix("user:") {
                     run[UI.ForegroundColorAttribute.self] = mention
-                    run[UI.FontAttribute.self] = Font.system(size: 14, weight: .semibold)
+                    run[UI.FontAttribute.self] = Font.system(size: 15, weight: .semibold)
                 } else {
-                    run[UI.FontAttribute.self] = Font.system(size: 14, weight: .medium)
+                    run[UI.FontAttribute.self] = Font.system(size: 15, weight: .medium)
                     run[UI.UnderlineStyleAttribute.self] = Text.LineStyle.single
                     run[AttributeScopes.FoundationAttributes.LinkAttribute.self] = linkURL(href)
                 }
@@ -338,6 +336,16 @@ enum ChatChannelKind {
 
     static func title(_ channel: ChatChannelRow) -> String {
         prefix(channel.kind) + channel.name
+    }
+
+    /// Una sola línea que describe el canal sin repetirse: su tema (en un mensaje directo, el puesto
+    /// de la persona) o, si no tiene tema o el tema es el mismo tipo, «Mensaje directo» / «Canal público»
+    /// (nunca «Mensaje directo · Mensaje directo»).
+    static func subtitle(_ channel: ChatChannelRow) -> String {
+        let generico = label(channel.kind)
+        let tema = channel.topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        if tema.isEmpty || tema.caseInsensitiveCompare(generico) == .orderedSame { return generico }
+        return tema
     }
 
     /// «X está escribiendo…» (Android `ChatTypingIndicator`).

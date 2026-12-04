@@ -155,7 +155,7 @@ struct AuthenticatedImage: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.title3)
                     Text("Archivo no disponible")
-                        .font(.caption2.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .multilineTextAlignment(.center)
                 }
                 .foregroundStyle(.secondary)

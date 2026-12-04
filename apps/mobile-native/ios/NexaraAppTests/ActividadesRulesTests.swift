@@ -1,0 +1,177 @@
+import XCTest
+@testable import NexaraApp
+
+// MARK: - Pruebas de las reglas de texto de Actividades (ronda 1 del capataz, 03-12-2026)
+//
+// Cubren lo que cambió en «Mis actividades» y «Mi equipo»: las cuatro cifras del equipo (cada una con
+// su concepto y su concordancia), las duraciones con el formato único, el aviso de celebraciones sin
+// emojis y los tonos de los chips. Escritas sin Mac; las corre el trabajo «iOS · pruebas unitarias» del CI.
+
+final class ActividadesRulesTests: XCTestCase {
+
+    /// Una persona de la pizarra tal como la manda la API. Con `conJornada` la clave `entradaHoyAt`
+    /// viene (aunque sea nula), que es lo que separa «sin entrada» de «sin nada asignado».
+    private func usuario(
+        _ id: Int,
+        _ status: String,
+        entrada: String? = nil,
+        salida: String? = nil,
+        idle: String? = nil,
+        conJornada: Bool = true
+    ) throws -> TeamBoardUser {
+        var d: [String: Any] = ["id": id, "nombre": "Persona \(id)", "status": status]
+        if conJornada {
+            d["entradaHoyAt"] = entrada ?? NSNull()
+            d["salidaHoyAt"] = salida ?? NSNull()
+        }
+        if let idle { d["idleSinceAt"] = idle }
+        let data = try JSONSerialization.data(withJSONObject: d)
+        return try JSONDecoder().decode(TeamBoardUser.self, from: data)
+    }
+
+    private let entrada = "2026-12-02T00:51:00.000Z" // 18:51 en México
+    private let salida = "2026-12-02T02:00:00.000Z"
+
+    // MARK: Aros y cifras del equipo
+
+    func testCuatroArosUnoPorConcepto() {
+        XCTAssertEqual(ActividadesEquipo.aro("activo"), .trabajando)
+        XCTAssertEqual(ActividadesEquipo.aro("atrasado"), .atrasado)
+        XCTAssertEqual(ActividadesEquipo.aro("sin_actividad"), .sinActividad)
+        XCTAssertEqual(ActividadesEquipo.aro("libre"), .libre)
+        // Lo que la app no conoce cae en «Sin actividad»: es lo que hay que ir a mirar.
+        XCTAssertEqual(ActividadesEquipo.aro("raro"), .sinActividad)
+        XCTAssertEqual(ActividadesEquipo.aro(nil), .sinActividad)
+        XCTAssertEqual(ActividadesAro.allCases.map(\.etiqueta), ["Trabajando", "Atrasados", "Sin actividad", "Libres"])
+    }
+
+    func testLasCifrasDelEquipoSumanElTotalYCadaUnaDiceSuConcepto() throws {
+        let equipo = [
+            try usuario(1, "activo", entrada: entrada),
+            try usuario(2, "activo", entrada: entrada),
+            try usuario(3, "atrasado", entrada: entrada),
+            try usuario(4, "sin_actividad", entrada: entrada, idle: entrada), // en jornada, sin nada
+            try usuario(5, "sin_actividad"),                                  // sin entrada
+            try usuario(6, "sin_actividad", entrada: entrada, salida: salida), // ya salió
+        ]
+        let r = ActividadesEquipo.resumen(equipo)
+        XCTAssertEqual(r.total, 6)
+        XCTAssertEqual(r.trabajando + r.atrasados + r.sinActividad + r.libres, r.total)
+        XCTAssertEqual(r.atrasados, 1)
+        XCTAssertEqual(r.sinActividad, 3)
+        XCTAssertEqual(r.sinNada, 1)
+        XCTAssertEqual(r.sinEntrada, 1)
+        XCTAssertEqual(r.yaSalieron, 1)
+
+        let m = ActividadesEquipo.metricas(equipo)
+        XCTAssertEqual(m.map(\.clave), ["trabajando", "atrasado", "sinActividad", "libre"])
+        XCTAssertEqual(m.map(\.valor), ["2", "1", "3", "0"])
+        XCTAssertEqual(m[0].pista, "de 6 en el equipo")
+        XCTAssertEqual(m[1].pista, "con actividad vencida")
+        XCTAssertEqual(m[2].pista, "sin nada abierto hoy")
+        XCTAssertEqual(m[3].pista, "nadie por ahora")
+        // Color solo cuando pide acción: trabajando y libres, neutros.
+        XCTAssertNil(m[0].color)
+        XCTAssertNotNil(m[1].color)
+        XCTAssertNotNil(m[2].color)
+        XCTAssertNil(m[3].color)
+        // Ninguna pista es un párrafo: una frase corta (dos renglones como máximo en la celda).
+        XCTAssertTrue(m.allSatisfy { ($0.pista ?? "").count <= 30 && $0.pistaLineas <= 2 })
+    }
+
+    func testPizarraVaciaNoPintaCifras() {
+        XCTAssertTrue(ActividadesEquipo.metricas([]).isEmpty)
+    }
+
+    func testPistaDeLibresConConcordancia() {
+        XCTAssertEqual(ActividadesEquipo.pistaLibres(0), "nadie por ahora")
+        XCTAssertEqual(ActividadesEquipo.pistaLibres(1), "terminó hace poco")
+        XCTAssertEqual(ActividadesEquipo.pistaLibres(3), "terminaron hace poco")
+        XCTAssertEqual(ActividadesEquipo.pistaAtrasados(0), "nadie va tarde")
+        XCTAssertEqual(ActividadesEquipo.pistaAtrasados(2), "con actividad vencida")
+    }
+
+    // MARK: «Para atender hoy»
+
+    func testSinNadaSeDiceEnUnaSolaLineaConDuracionUnica() throws {
+        let ahora = ISO8601DateFormatter().date(from: "2026-12-02T03:41:00Z")! // 21:41 en México
+        let ricardo = try usuario(7, "sin_actividad", entrada: entrada, idle: entrada)
+        let a = ActividadesEquipo.atencion([ricardo], ahora: ahora)
+        XCTAssertEqual(a.sinNada.count, 1)
+        XCTAssertEqual(ActividadesEquipo.lineaSinNada(a.sinNada[0]), "Entró 18:51 · lleva 2 h 50 min sin nada")
+    }
+
+    func testUnRenglonPorDatoSeVuelveUnaLinea() {
+        XCTAssertEqual(
+            ActividadesEquipo.enUnaLinea("Última: AN-0101\nayer 17:06, con 40 min de atraso"),
+            "Última: AN-0101 · ayer 17:06, con 40 min de atraso"
+        )
+        XCTAssertEqual(ActividadesEquipo.enUnaLinea("AN-0145\n\nCableado estructurado"), "AN-0145 · Cableado estructurado")
+        XCTAssertEqual(ActividadesEquipo.enUnaLinea(""), "")
+    }
+
+    // MARK: Duraciones (formato único de NxFormat)
+
+    func testDuracionesSinCerosDeRelleno() {
+        XCTAssertEqual(ActividadesTexto.minutos(170), "2 h 50 min")
+        XCTAssertEqual(ActividadesTexto.minutos(125), "2 h 5 min")
+        XCTAssertEqual(ActividadesTexto.minutos(120), "2 h")
+        XCTAssertEqual(ActividadesTexto.minutos(45), "45 min")
+        XCTAssertEqual(ActividadesTexto.minutos(nil), "—")
+        XCTAssertEqual(ActividadesTexto.minutosPizarra(Int(125)), "2 h 5 min")
+        XCTAssertEqual(ActividadesTexto.minutosPizarra(Int(5)), "5 min")
+        XCTAssertEqual(ActividadesTexto.hace(170), "hace 2 h 50 min")
+        XCTAssertEqual(ActividadesTexto.hace(0), "hace un momento")
+        XCTAssertEqual(ActividadesKpis.pct(75), NxFormat.percent(75))
+    }
+
+    // MARK: Cifras de «Mis actividades»
+
+    func testPorHacerVaNeutroYLasUrgentesSeDicenEnLaPista() {
+        let m = ActividadesUx.metricas(porHacer: 4, urgentes: 2, hechasHoy: 1, seguimiento: 1)
+        XCTAssertEqual(m.map(\.etiqueta), ["Por hacer", "Hechas hoy", "En seguimiento"])
+        XCTAssertEqual(m.map(\.valor), ["4", "1", "1"])
+        XCTAssertEqual(m[0].pista, "2 urgentes")
+        XCTAssertNil(m[0].color, "el conteo no va en rojo: el rojo es la alarma de cada tarjeta")
+        XCTAssertEqual(m[2].pista, "la repartiste")
+        XCTAssertEqual(ActividadesUx.metricas(porHacer: 1, urgentes: 1, hechasHoy: 0, seguimiento: 2)[0].pista, "1 urgente")
+        XCTAssertEqual(ActividadesUx.metricas(porHacer: 1, urgentes: 0, hechasHoy: 0, seguimiento: 2)[2].pista, "las repartiste")
+        XCTAssertTrue(ActividadesUx.metricas(porHacer: 0, urgentes: 0, hechasHoy: 0, seguimiento: 0).isEmpty)
+    }
+
+    func testTonosDeChipConVocabularioUnico() {
+        XCTAssertEqual(ActividadesUx.tonoEstatus("En Proceso"), .info)
+        XCTAssertEqual(ActividadesUx.tonoEstatus("Finalizada"), .success)
+        XCTAssertEqual(ActividadesUx.tonoEstatus("Por Validar"), .warning)
+        XCTAssertEqual(ActividadesUx.tonoEstatus("Asignada"), .neutral)
+        XCTAssertEqual(ActividadesUx.tonoPrioridad("alta"), .danger)
+        XCTAssertEqual(ActividadesUx.tonoPrioridad("media"), .neutral)
+        XCTAssertEqual(CoreStatusUI.estatus("En Proceso").label, "En curso")
+        // El verde «En tiempo» es lo normal: no pide acción.
+        XCTAssertEqual(ActividadesSemaforo.luz("verde")?.pideAccion, false)
+        XCTAssertEqual(ActividadesSemaforo.luz("rojo")?.pideAccion, true)
+        XCTAssertEqual(ActividadesSemaforo.luz("amarillo")?.tono, .warning)
+    }
+
+    // MARK: Aviso de celebraciones
+
+    func testElAvisoDeCelebracionesNoLlevaEmojis() {
+        XCTAssertEqual(CelebracionesTexto.sinEmoji("Hoy es cumpleaños de Ana 🎂"), "Hoy es cumpleaños de Ana")
+        XCTAssertEqual(CelebracionesTexto.sinEmoji("Sofía cumple 3 años en NEXARA 🎉"), "Sofía cumple 3 años en NEXARA")
+        XCTAssertEqual(
+            CelebracionesTexto.sinEmoji("¡Feliz cumpleaños, Valeria: todo el equipo te desea un gran día! 🎂"),
+            "¡Feliz cumpleaños, Valeria: todo el equipo te desea un gran día!"
+        )
+        XCTAssertEqual(CelebracionesTexto.sinEmoji("Sin adornos"), "Sin adornos")
+    }
+
+    func testElAvisoEsUnaSolaFraseConElResto() {
+        let uno = ["Hoy es cumpleaños de Ana 🎂"]
+        let dos = uno + ["Luis cumple 3 años en NEXARA 🎉"]
+        let tres = dos + ["Hoy es cumpleaños de Eva 🎂"]
+        XCTAssertEqual(CelebracionesTexto.resumen(titulos: uno), "Hoy es cumpleaños de Ana")
+        XCTAssertEqual(CelebracionesTexto.resumen(titulos: dos), "Hoy es cumpleaños de Ana · y 1 más")
+        XCTAssertEqual(CelebracionesTexto.resumen(titulos: tres), "Hoy es cumpleaños de Ana · y 2 más")
+        XCTAssertEqual(CelebracionesTexto.resumen(titulos: []), "")
+    }
+}

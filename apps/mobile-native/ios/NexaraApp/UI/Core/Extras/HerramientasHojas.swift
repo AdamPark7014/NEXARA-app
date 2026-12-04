@@ -52,10 +52,10 @@ struct HojaConMotivo: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(sobretitulo)
-                        .font(.system(size: 11, weight: .heavy))
+                        .font(NxType.labelSmall)
                         .foregroundStyle(NxColors.muted)
                     Text(titulo)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -81,21 +81,21 @@ struct HojaConMotivo: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    Button("Cancelar", action: onCerrar)
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
-                        .disabled(enviando)
+                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
+                VStack(spacing: 8) {
                     Button(enviando ? "Enviando…" : confirmar) { onConfirmar(texto) }
-                        .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 48))
+                        .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
                         .disabled(enviando || !listo)
+                    Button("Cancelar", action: onCerrar)
+                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                        .disabled(enviando)
                 }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)
@@ -211,7 +211,7 @@ struct PedirPrestamoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 Text("Pedir préstamo")
                     .font(NxType.headlineSmall)
                     .foregroundStyle(NxColors.fg)
@@ -224,7 +224,7 @@ struct PedirPrestamoView: View {
                     busqueda
                 }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)
@@ -257,13 +257,13 @@ struct PedirPrestamoView: View {
             ForEach(resultados) { opcion in
                 MoreTarjeta(onClick: { pieza = opcion }) {
                     Text(HerramientasReglas.tituloPieza(opcion))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     let renglones = HerramientasReglas.renglonesPieza(opcion)
                     if !renglones.isEmpty {
                         Text(renglones.joined(separator: " · "))
-                            .font(NxType.labelMedium)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                     }
@@ -272,7 +272,7 @@ struct PedirPrestamoView: View {
         }
 
         Button("Cancelar") { dismiss() }
-            .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
+            .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
     }
 
     // MARK: Formulario
@@ -280,18 +280,18 @@ struct PedirPrestamoView: View {
     private func elegida(_ opcion: PiezaDeInventario) -> some View {
         MoreTarjeta {
             Text(HerramientasReglas.tituloPieza(opcion))
-                .font(.system(size: 16, weight: .semibold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             let renglones = HerramientasReglas.renglonesPieza(opcion)
             if !renglones.isEmpty {
-                Text(renglones.joined(separator: "\n"))
-                    .font(NxType.labelMedium)
+                Text(renglones.joined(separator: " · "))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button("Cambiar de herramienta") { pieza = nil }
-                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(enviando)
         }
     }
@@ -300,7 +300,7 @@ struct PedirPrestamoView: View {
     private var formulario: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("¿Cuándo la regresas?")
-                .font(.system(size: 14, weight: .bold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
             HerrFilaDePastillas(pastillas: plazos.enumerated().map { indice, opcion in
@@ -313,7 +313,7 @@ struct PedirPrestamoView: View {
             })
             if let fecha {
                 Text("La regresarías el \(HerramientasReglas.fechaCorta(fecha))")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
             }
         }
@@ -332,11 +332,11 @@ struct PedirPrestamoView: View {
         if let error {
             Text(error)
                 .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.danger)
+                .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
         }
 
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             Button {
                 pedir()
             } label: {
@@ -349,15 +349,15 @@ struct PedirPrestamoView: View {
                     }
                 }
             }
-            .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56, llenaAncho: true))
+            .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
             .disabled(enviando || HerramientasReglas.faltaParaPedir(tienePieza: pieza != nil, motivo: motivo) != nil)
 
             Button("Cancelar") { dismiss() }
-                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(enviando)
 
             Text("Queda por aprobar. Cuando te la aprueben, tu código para recogerla sale en «Mis préstamos».")
-                .font(NxType.labelMedium)
+                .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -376,11 +376,10 @@ struct PedirPrestamoView: View {
                 }
             } label: {
                 Text(elegida.map { HerramientasReglas.etiquetaActividad($0) } ?? "Para una actividad (opcional)")
-                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(2)
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), llenaAncho: true))
+            .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
             .disabled(enviando)
         }
     }
@@ -494,7 +493,7 @@ struct NuevaHerramientaView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 Text("Nueva herramienta")
                     .font(NxType.headlineSmall)
                     .foregroundStyle(NxColors.fg)
@@ -522,11 +521,11 @@ struct NuevaHerramientaView: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     Button {
                         darDeAlta()
                     } label: {
@@ -539,22 +538,22 @@ struct NuevaHerramientaView: View {
                             }
                         }
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56, llenaAncho: true))
+                    .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
                     .disabled(enviando || falta != nil)
 
                     Button("Cancelar") { dismiss() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
+                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                         .disabled(enviando)
 
                     if let falta {
                         Text(falta)
-                            .font(NxType.labelMedium)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)
@@ -649,7 +648,7 @@ struct FotoDeFormulario: View {
                         Text(foto == nil ? "Tomar foto" : "Tomar otra")
                     }
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(!habilitado)
                 .accessibilityLabel(etiquetaDelBoton)
             }

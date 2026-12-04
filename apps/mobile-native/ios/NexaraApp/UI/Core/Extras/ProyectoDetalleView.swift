@@ -51,7 +51,7 @@ enum ProyectoDetalleRules {
     static func etiquetaRequerimiento(_ status: String?) -> String {
         switch status {
         case "PENDIENTE": return "Pendiente"
-        case "EN_PROCESO": return "En proceso"
+        case "EN_PROCESO": return "En curso"
         case "CUMPLIDO": return "Listo"
         case "NO_APLICA": return "No aplica"
         default: return "Sin estado"
@@ -129,7 +129,7 @@ struct ProyectoDetalleView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if let p = proyecto {
                     contenido(p)
                 } else if cargando {
@@ -138,7 +138,7 @@ struct ProyectoDetalleView: View {
                     NxErrorBlock(message: error ?? "No se pudo abrir el proyecto", onRetry: { Task { await cargar() } })
                 }
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -157,7 +157,7 @@ struct ProyectoDetalleView: View {
         let actual = secciones.contains(seccion) ? seccion : .resumen
         VStack(alignment: .leading, spacing: 4) {
             Text((p.title ?? "").isEmpty ? "Proyecto sin título" : (p.title ?? ""))
-                .font(.system(size: 17, weight: .bold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if let cliente = p.client?.name, !cliente.isEmpty {
                 Text(cliente)
@@ -166,11 +166,13 @@ struct ProyectoDetalleView: View {
             }
         }
         if secciones.count > 1 {
-            NxFilterBar(horizontalPadding: 0) {
+            // De borde a borde: el primer chip queda al margen de 16 y el último se desvanece, no se corta.
+            NxFilterBar {
                 ForEach(secciones) { s in
                     NxFilterPill(label: s.rawValue, selected: s == actual, onClick: { seccion = s })
                 }
             }
+            .nxSangradoHorizontal()
         }
         switch actual {
         case .resumen:
@@ -252,7 +254,12 @@ struct ProyectoDetalleView: View {
         MoreTarjeta {
             Dato(etiqueta: "Estado", valor: ProyectoDetalleRules.etiquetaEstado(p.status))
             if let avance = p.resumen?.avance?.porcentaje {
-                Dato(etiqueta: "Avance", valor: "\(avance) %")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Avance")
+                        .font(.system(size: 13))
+                        .foregroundStyle(NxColors.muted)
+                    CoreProgressBar(percent: Double(avance))
+                }
             }
             Dato(etiqueta: "Etapas", valor: "\(p.milestones?.count ?? 0)")
             if let inicio = ProyectosRules.fechaCorta(p.startDate) {
@@ -276,13 +283,10 @@ struct ProyectoDetalleView: View {
             if let errorCambio {
                 Text(errorCambio)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
             }
             if puedeCambiarEstado {
-                Button("Cambiar estado") { cambiando = true }
-                    .buttonStyle(.bordered)
-                    .tint(NxColors.brand)
-                    .disabled(ocupado)
+                NxSecondaryButton("Cambiar estado", enabled: !ocupado) { cambiando = true }
             }
         }
     }
@@ -327,10 +331,10 @@ private struct Dato: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(etiqueta)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
             Text(valor)
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.fg)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -347,18 +351,18 @@ private struct Renglon: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                     if !detalle.isEmpty {
                         Text(detalle)
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(NxColors.muted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let estado, !estado.isEmpty {
                     Text(estado)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                 }
             }
@@ -392,7 +396,7 @@ private struct HojaCambiarEstado: View {
                                     .foregroundStyle(NxColors.fg)
                                 Spacer()
                                 if e == elegido {
-                                    Image(systemName: "checkmark").foregroundStyle(NxColors.brand)
+                                    Image(systemName: "checkmark").foregroundStyle(NxColors.brandText)
                                 }
                             }
                         }

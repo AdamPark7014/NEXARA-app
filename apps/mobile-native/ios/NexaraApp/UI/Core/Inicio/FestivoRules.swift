@@ -171,7 +171,7 @@ enum FestivoRules {
     }()
 
     /// Abreviaturas fijas, sin punto (las de `es-MX` de Android): no dependen de la versión de iOS.
-    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
     /// Por `weekday` de `Calendar`: 1 = domingo.
     private static let diasCortos = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
     private static let diasLargos = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]

@@ -43,11 +43,11 @@ struct EscanerDeCodigos: View {
     var body: some View {
         MoreTarjeta {
             Text(titulo)
-                .font(.system(size: 16, weight: .bold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
             Text(EscaneoReglas.subtituloEscaner(enAlmacen: enAlmacen, puedeAbrirAlmacen: puedeAbrirAlmacen))
-                .font(NxType.labelMedium)
+                .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -64,13 +64,13 @@ struct EscanerDeCodigos: View {
             if let error {
                 Text(error)
                     .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let aviso {
                 Text(aviso)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(NxColors.success)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.successText)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -92,7 +92,7 @@ struct EscanerDeCodigos: View {
                 .id(prestamoId)
             }
             Button("Escanear otra") { reiniciar() }
-                .buttonStyle(HerrBotonTextoStyle())
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
         case .articulo(let r):
             HerrDivisor()
             ProductoEscaneadoVista(r: r)
@@ -103,7 +103,7 @@ struct EscanerDeCodigos: View {
             // Android `remember(r.codigoBarras)`: otro código empieza el formulario de cero.
             .id(r.codigoBarras ?? r.product?.sku ?? "")
             Button("Escanear otro") { reiniciar() }
-                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
         case .noEncontrado(let codigo, let puedeDarDeAlta):
             HerrDivisor()
             if puedeDarDeAlta {
@@ -115,14 +115,14 @@ struct EscanerDeCodigos: View {
                 .id(codigo)
             } else {
                 Text(EscaneoReglas.noEsHerramienta)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Código «\(codigo)»")
-                    .font(NxType.labelMedium)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                 Button("Escanear otra") { reiniciar() }
-                    .buttonStyle(HerrBotonTextoStyle())
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
             }
         case nil:
             EmptyView()

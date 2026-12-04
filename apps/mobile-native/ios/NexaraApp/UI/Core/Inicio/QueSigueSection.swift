@@ -61,15 +61,20 @@ struct QueSigueSection: View {
         }
     }
 
+    /// Botón compacto de las filas: contorno, radio 12 y 44 pt (el mismo del sistema).
+    private static var estiloCompacto: NxPillButtonStyle {
+        NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong)
+    }
+
     private func tarjetaSugerencias(_ d: QueSigueRespuesta) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("¿Qué sigue?")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if let error {
                 Text(error)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
             }
             ForEach(d.sugerencias) { s in
                 filaSugerencia(s)
@@ -82,19 +87,19 @@ struct QueSigueSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .nxCardSurface(radius: 22)
+        .nxCardSurface()
     }
 
     private func filaSugerencia(_ s: SugerenciaQueSigue) -> some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.titulo)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detalle = s.detalle {
                     Text(detalle)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -108,26 +113,20 @@ struct QueSigueSection: View {
     private func botonSugerencia(_ s: SugerenciaQueSigue) -> some View {
         switch QueSigueRules.boton(de: s) {
         case .empezar:
-            if s.tipo == "fija" {
-                Button("Empezar") { arrancar { try await QueSigueRepository.shared.empezar(clave: s.clave) } }
-                    .buttonStyle(.bordered)
-                    .tint(NxColors.brand)
-                    .disabled(ocupado)
-            } else {
-                Button("Empezar") { arrancar { try await QueSigueRepository.shared.empezar(clave: s.clave) } }
-                    .buttonStyle(.borderedProminent)
-                    .tint(NxColors.brand)
-                    .disabled(ocupado)
-            }
+            // Los dos «Empezar» (fija o sugerida) se ven igual: botón compacto de contorno. Una sola
+            // acción primaria por pantalla, y aquí no es ninguna de estas.
+            Button("Empezar") { arrancar { try await QueSigueRepository.shared.empezar(clave: s.clave) } }
+                .buttonStyle(Self.estiloCompacto)
+                .disabled(ocupado)
         case .abrirActividad:
             Button("Abrir") {
                 if let id = QueSigueRules.actividadDe(s.href) { onOpenActivity(id) }
             }
-            .tint(NxColors.brandText)
+            .buttonStyle(Self.estiloCompacto)
             .disabled(ocupado)
         case .abrirActividades:
             Button("Abrir") { onOpenActividades() }
-                .tint(NxColors.brandText)
+                .buttonStyle(Self.estiloCompacto)
                 .disabled(ocupado)
         case .ninguno:
             EmptyView()
@@ -137,7 +136,7 @@ struct QueSigueSection: View {
     private var tarjetaPendientes: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Mis pendientes")
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             HStack(spacing: 8) {
                 TextField("Anota un pendiente…", text: $texto)
@@ -158,7 +157,7 @@ struct QueSigueSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .nxCardSurface(radius: 22)
+        .nxCardSurface()
     }
 
     private func agregar() {
@@ -176,24 +175,29 @@ struct QueSigueSection: View {
             } label: {
                 Image(systemName: "square")
                     .foregroundStyle(NxColors.muted)
+                    .nxTapTarget()
             }
             .buttonStyle(.plain)
             .disabled(ocupado)
             .accessibilityLabel("Palomear \(p.texto)")
             Text(p.texto)
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Empezar") { arrancar { try await QueSigueRepository.shared.empezarPendiente(id: p.id) } }
-                .font(.system(size: 13, weight: .semibold))
-                .tint(NxColors.brandText)
+                .buttonStyle(Self.estiloCompacto)
                 .disabled(ocupado)
-            Button("Borrar") {
+            Button {
                 correr(porDefecto: "No se pudo borrar") { try await QueSigueRepository.shared.borrar(id: p.id) }
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(NxColors.muted)
+                    .nxTapTarget()
             }
-            .font(.system(size: 13))
-            .tint(NxColors.muted)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Borrar \(p.texto)")
             .disabled(ocupado)
         }
     }

@@ -199,7 +199,7 @@ struct PortalHomeView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(message)
                     .font(NxType.bodyLarge)
-                    .foregroundStyle(NxColors.brand)
+                    .foregroundStyle(NxColors.brandText)
                 Button("Cerrar aviso") { self.message = nil }
                     .buttonStyle(PortalButtons.outlined)
             }
@@ -223,7 +223,7 @@ struct PortalHomeView: View {
         } else {
             Text("No se encontró perfil del portal.")
                 .font(NxType.bodyLarge)
-                .foregroundStyle(NxColors.danger)
+                .foregroundStyle(NxColors.dangerText)
             Button("Cerrar sesión") { onExit() }
                 .buttonStyle(PortalButtons.outlined)
         }
@@ -239,7 +239,7 @@ struct PortalHomeView: View {
                 Spacer().frame(height: 8)
             }
             Text(p.name)
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(NxColors.fg)
             if p.isBranch && !p.branchNumber.isEmpty {
                 Text("Sucursal: \(p.branchNumber)")

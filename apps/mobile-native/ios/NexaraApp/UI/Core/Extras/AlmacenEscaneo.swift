@@ -37,7 +37,7 @@ private struct TextoDeError: View {
     var body: some View {
         Text(texto)
             .font(NxType.bodyMedium)
-            .foregroundStyle(NxColors.danger)
+            .foregroundStyle(NxColors.dangerText)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -63,15 +63,9 @@ private struct RadioMaterial: View {
     }
 }
 
-/// `Button` lleno de marca con letra Bold (los botones de acción de Android).
-@MainActor
-private func botonLleno(alto: CGFloat, llenaAncho: Bool = false) -> BotonMaterialStyle {
-    BotonMaterialStyle(
-        tipo: .lleno(NxColors.brand),
-        alto: alto,
-        llenaAncho: llenaAncho,
-        fuente: .system(size: 14, weight: .bold)
-    )
+/// Botón lleno de marca (radio 12, el único verde de la app).
+private func botonLleno(alto: CGFloat, llenaAncho: Bool = false) -> HerrBotonLlenoStyle {
+    HerrBotonLlenoStyle(alto: alto, anchoCompleto: llenaAncho)
 }
 
 // MARK: - Textos
@@ -110,7 +104,7 @@ struct ProductoEscaneadoVista: View {
         let existencias = r.existencias ?? []
         VStack(alignment: .leading, spacing: 8) {
             Text(r.product?.name?.nilSiVacio ?? "Producto")
-                .font(.system(size: 16, weight: .bold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             if !detalle.isEmpty {
@@ -125,8 +119,8 @@ struct ProductoEscaneadoVista: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Existencia total: \(CoreExtrasFormato.numero(EscaneoReglas.totalExistencia(existencias)))")
-                .font(.system(size: 16, weight: .semibold))
+            Text("Existencia total: \(AlmacenReglas.cantidad(EscaneoReglas.totalExistencia(existencias)))")
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
             if existencias.isEmpty {
                 Text("Sin existencia en ningún almacén.")
@@ -140,7 +134,7 @@ struct ProductoEscaneadoVista: View {
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(cantidadTexto(e))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -151,9 +145,9 @@ struct ProductoEscaneadoVista: View {
 
     /// «14 (4 apartado)» o solo «14».
     private func cantidadTexto(_ e: ExistenciaCodigo) -> String {
-        let cantidad = CoreExtrasFormato.numero(e.cantidad)
+        let cantidad = AlmacenReglas.cantidad(e.cantidad)
         guard let reservado = e.reservado, reservado > 0 else { return cantidad }
-        return "\(cantidad) (\(CoreExtrasFormato.numero(reservado)) apartado)"
+        return "\(cantidad) (\(AlmacenReglas.cantidad(reservado)) apartado)"
     }
 }
 
@@ -205,25 +199,21 @@ struct MovimientoPorCodigoVista: View {
         VStack(alignment: .leading, spacing: 8) {
             DivisorDeEscaner()
             Text("Registrar movimiento")
-                .font(.system(size: 14, weight: .bold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
 
-            HStack(alignment: .center, spacing: 8) {
-                ForEach(EscaneoReglas.Movimiento.allCases) { opcion in
-                    if opcion == movimiento {
-                        Button(opcion.etiqueta) {}
-                            .buttonStyle(botonLleno(alto: 48, llenaAncho: true))
-                            .accessibilityAddTraits(AccessibilityTraits.isSelected)
-                    } else {
-                        Button(opcion.etiqueta) {
-                            movimiento = opcion
-                            error = nil
-                        }
-                        .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: 48, llenaAncho: true))
-                    }
+            // Entrada o salida: el segmentado único de la app (igual ancho, uno elegido).
+            let tipos = Array(EscaneoReglas.Movimiento.allCases)
+            NxSegmented(
+                options: tipos.map { $0.etiqueta },
+                selectedIndex: tipos.firstIndex(of: movimiento) ?? 0,
+                onSelect: { indice in
+                    guard tipos.indices.contains(indice) else { return }
+                    movimiento = tipos[indice]
+                    error = nil
                 }
-            }
+            )
 
             Text(movimiento == .salida ? "¿De qué almacén sale?" : "¿A qué almacén entra?")
                 .font(NxType.labelMedium)
@@ -276,7 +266,7 @@ struct MovimientoPorCodigoVista: View {
             Button(guardando ? "Registrando…" : "Registrar \(movimiento.etiqueta.lowercased())") {
                 Task { await registrar() }
             }
-            .buttonStyle(botonLleno(alto: 52, llenaAncho: true))
+            .buttonStyle(botonLleno(alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
             .disabled(guardando)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -348,11 +338,10 @@ struct MovimientoPorCodigoVista: View {
         } label: {
             Text(recibe?.nombre?.nilSiVacio
                  ?? (receptores.isEmpty && errorReceptores == nil ? "Cargando personal…" : "Elige a la persona"))
-                .font(.system(size: 13, weight: .semibold))
                 .lineLimit(2)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: 48, llenaAncho: true))
+        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
         .disabled(guardando || receptores.isEmpty)
         if recibe != nil {
             if actividades.isEmpty {
@@ -371,11 +360,10 @@ struct MovimientoPorCodigoVista: View {
                     }
                 } label: {
                     Text(actividad.map { EvidenciaSalidaReglas.textoActividad($0) } ?? "¿Para qué actividad?")
-                        .font(.system(size: 13, weight: .semibold))
                         .lineLimit(2)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: 48, llenaAncho: true))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(guardando)
             }
         }
@@ -507,18 +495,19 @@ struct AltaPorCodigoVista: View {
         VStack(alignment: .leading, spacing: 8) {
             if !abierto {
                 Text(AlmacenEscaneoTexto.vacio(codigo))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(alignment: .top, spacing: 8) {
+                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
+                VStack(spacing: 8) {
                     Button("Dar de alta") { abrir() }
-                        .buttonStyle(botonLleno(alto: 48))
+                        .buttonStyle(botonLleno(alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                     Button("Cancelar", action: onCancelar)
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
+                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 }
             } else {
                 Text("No hay producto con el código «\(codigo)».")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 formulario
@@ -562,14 +551,14 @@ struct AltaPorCodigoVista: View {
         if let error {
             TextoDeError(texto: error)
         }
-        HStack(alignment: .top, spacing: 8) {
+        VStack(spacing: 8) {
             Button(guardando ? "Guardando…" : "Crear producto") {
                 Task { await crear() }
             }
-            .buttonStyle(botonLleno(alto: 52, llenaAncho: true))
+            .buttonStyle(botonLleno(alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
             .disabled(guardando)
             Button("Cancelar", action: onCancelar)
-                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(guardando)
         }
     }

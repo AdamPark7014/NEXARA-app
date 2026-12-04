@@ -52,40 +52,57 @@ struct PagosEmpleadosView: View {
         // primero, no una barra de filtros en ceros.
         let estado = Self.estadoPantalla(cargando: cargando, error: error, hayDatos: !todos.isEmpty)
 
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                // La cinta de «esto es de hace un momento» convive con el contenido.
-                if let aviso = avisoRefresco {
-                    MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
+        VStack(spacing: 0) {
+            // Una sola fila de filtros, sin caja y sin fondo, arriba y fija (igual que en Gastos).
+            if estado == .contenido {
+                let conteos = PagosRules.conteos(todos)
+                NxFilterBar {
+                    ForEach(PagosRules.Filtro.allCases, id: \.self) { opcion in
+                        NxFilterPill(
+                            label: opcion.etiqueta,
+                            count: conteos[opcion],
+                            selected: opcion == filtro,
+                            color: PagosRules.colorDeFiltro(opcion),
+                            onClick: { alternarFiltro(opcion) }
+                        )
+                    }
                 }
-
-                switch estado {
-                case .cargando:
-                    NxSkeletonList(itemCount: 5, itemHeight: 72)
-                case .error:
-                    NxErrorBlock(message: error ?? "", onRetry: { Task { await cargar(refresco: datos != nil) } })
-                case .vacio:
-                    NxEmptyState(
-                        title: "Sin pagos registrados",
-                        subtitle: PagosRules.vacioSinPagos,
-                        actionLabel: "Registrar pago",
-                        onAction: { registrando = true }
-                    )
-                case .contenido:
-                    contenido(todos: todos, visibles: visibles)
-                }
-
-                MoreNotaDeAlcance(texto: PagosRules.limite)
-                // Con botón flotante, lo último de la lista no se queda debajo de él.
-                Spacer().frame(height: estado == .contenido ? 72 : 8)
+                .padding(.vertical, 4)
             }
-            .padding(16)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    // La cinta de «esto es de hace un momento» convive con el contenido.
+                    if let aviso = avisoRefresco {
+                        MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
+                    }
+
+                    switch estado {
+                    case .cargando:
+                        NxSkeletonList(itemCount: 5, itemHeight: 72)
+                    case .error:
+                        NxErrorBlock(message: error ?? "", onRetry: { Task { await cargar(refresco: datos != nil) } })
+                    case .vacio:
+                        NxEmptyState(
+                            title: "Sin pagos registrados",
+                            subtitle: PagosRules.vacioSinPagos,
+                            systemImage: PagosRules.iconoVacio,
+                            actionLabel: "Registrar pago",
+                            onAction: { registrando = true }
+                        )
+                    case .contenido:
+                        contenido(todos: todos, visibles: visibles)
+                    }
+                }
+                .padding(NxSpacing.screenH)
+            }
+            .refreshable { await cargar(refresco: true) }
         }
         .nxScreenBackground()
-        .refreshable { await cargar(refresco: true) }
-        // En el vacío el botón ya está en el mensaje: uno solo por pantalla.
-        .nxFab("Registrar pago", systemImage: "plus", visible: estado == .contenido) { registrando = true }
-        .avisoSnackbar($aviso, abajo: estado == .contenido ? 80 : 12)
+        // Registrar es la acción de la pantalla: un «+» en la barra, sin botón flotante que tape la última
+        // fila. En el vacío el botón ya está en el mensaje: uno solo por pantalla.
+        .nxAddButton("Registrar pago", visible: estado == .contenido) { registrando = true }
+        .avisoSnackbar($aviso, abajo: NxSpacing.screenH)
         .sheet(isPresented: $registrando) {
             RegistrarPagoView(onRegistrado: {
                 aviso = "Pago registrado en borrador."
@@ -107,8 +124,6 @@ struct PagosEmpleadosView: View {
 
     @ViewBuilder
     private func contenido(todos: [PagoEmpleado], visibles: [PagoEmpleado]) -> some View {
-        let conteos = PagosRules.conteos(todos)
-
         // La tira solo aparece cuando hay filas que contar; tocar una celda filtra.
         NxMetricStrip(
             items: PagosRules.metricas(todos),
@@ -123,19 +138,6 @@ struct PagosEmpleadosView: View {
             AvisoDeImportes(texto: texto)
         }
 
-        // Una sola fila de filtros, sin caja y sin fondo.
-        NxFilterBar(horizontalPadding: 0) {
-            ForEach(PagosRules.Filtro.allCases, id: \.self) { opcion in
-                NxFilterPill(
-                    label: opcion.etiqueta,
-                    count: conteos[opcion],
-                    selected: opcion == filtro,
-                    color: PagosRules.colorDeFiltro(opcion),
-                    onClick: { alternarFiltro(opcion) }
-                )
-            }
-        }
-
         if todos.count > Self.umbralBusqueda {
             NxSearchField(text: $consulta, placeholder: "Buscar por empleado, concepto o folio")
         }
@@ -143,12 +145,12 @@ struct PagosEmpleadosView: View {
         if visibles.isEmpty {
             sinCoincidencias
         } else {
-            NxDenseSectionHeader(title: PagosRules.tituloLista(filtro), hint: "Del más reciente al más viejo.") {
-                Text("\(visibles.count)")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(NxColors.fg2)
-            }
-            // UNA superficie con filas separadas por una línea de 1 px, no una
+            // La cuenta va dentro del título («Borradores · 2»): sin número suelto a la derecha.
+            NxSectionHeader(
+                title: PagosRules.tituloLista(filtro, cuantos: visibles.count),
+                subtitle: "Del más reciente al más viejo"
+            )
+            // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea, no una
             // tarjeta por pago dentro de otra caja.
             VStack(spacing: 0) {
                 ForEach(Array(visibles.enumerated()), id: \.element.claveLista) { indice, pago in
@@ -161,12 +163,13 @@ struct PagosEmpleadosView: View {
                     )
                 }
             }
-            .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            .nxCardSurface()
+
+            // Una línea y listo: lo que no se hace aquí.
+            Text(PagosRules.limite)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
         }
     }
 
@@ -178,6 +181,7 @@ struct PagosEmpleadosView: View {
             NxEmptyState(
                 title: "Sin coincidencias",
                 subtitle: "Ningún pago coincide con «\(consulta)».",
+                systemImage: "magnifyingglass",
                 actionLabel: "Limpiar búsqueda",
                 onAction: { consulta = "" }
             )
@@ -185,6 +189,7 @@ struct PagosEmpleadosView: View {
             NxEmptyState(
                 title: "Nada en «\(filtro.etiqueta.lowercased())»",
                 subtitle: Self.subtituloVacio(filtro),
+                systemImage: PagosRules.iconoVacio,
                 actionLabel: "Ver todos",
                 onAction: { filtro = .todos }
             )
@@ -285,11 +290,11 @@ private struct FilaDePago: View {
         let estado = PagosRules.estadoDe(pago)
         let pagadoEl = PagosRules.pagadoElTexto(pago)
 
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            HStack(alignment: .top, spacing: NxSpacing.m) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(empleado)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                     Text(concepto)
@@ -298,27 +303,28 @@ private struct FilaDePago: View {
                         .lineLimit(2)
                     if let contexto {
                         Text(contexto)
-                            .font(NxType.labelSmall)
+                            .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                     }
                     if let pagadoEl {
                         Text(pagadoEl)
-                            .font(NxType.labelSmall)
+                            .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: 6) {
                     Text(monto)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 17, weight: .bold).monospacedDigit())
                         // Un importe ilegible no grita en rojo, pero tampoco se disfraza
                         // de cifra: va en gris y dice «—».
                         .foregroundStyle(monto == PagosRules.sinDato ? NxColors.muted : NxColors.fg)
                         .lineLimit(1)
                         .multilineTextAlignment(.trailing)
-                    NxStatusDot(text: estado.etiqueta, color: PagosRules.colorDe(estado))
+                    // La única señal de estado de la fila: un chip, no punto más palabra.
+                    NxStatusChip(text: estado.etiqueta, tone: PagosRules.tonoDe(estado))
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -326,15 +332,17 @@ private struct FilaDePago: View {
                                             estado: estado, contexto: contexto, pagadoEl: pagadoEl))
 
             if PagosRules.puedeMarcarPagado(pago) {
+                // Acción de fila con forma de botón (contorno, radio 12, 44 de alto), nunca texto suelto.
                 Button(marcando ? "Marcando…" : "Marcar pagado", action: onMarcarPagado)
-                    .buttonStyle(HerrBotonContornoStyle(alto: 44))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
                     .disabled(marcando || bloqueado)
                     .accessibilityLabel("Marcar pagado: \(empleado), \(monto)")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(minHeight: 44)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s)
+        .frame(minHeight: NxMetrics.minTap)
+        .background(NxColors.card)
     }
 
     /// «—» se lee fatal en voz alta: se dice con palabras qué pasa.
@@ -363,8 +371,8 @@ private struct AvisoDeImportes: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 16, weight: .regular))
-                .foregroundStyle(NxColors.warning)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(NxColors.warningText)
                 .frame(width: 18, height: 18)
                 .accessibilityHidden(true)
             Text(texto)

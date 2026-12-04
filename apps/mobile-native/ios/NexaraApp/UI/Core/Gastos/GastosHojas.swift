@@ -31,9 +31,9 @@ struct HojaDeGasto: View {
             if let gasto = modelo.gasto(clave: clave) {
                 ScrollView {
                     ficha(gasto)
-                        .padding(.horizontal, 20)
-                        .padding(.top, 24)
-                        .padding(.bottom, 28)
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .padding(.top, NxSpacing.xl)
+                        .padding(.bottom, NxSpacing.xl)
                 }
                 .scrollDismissesKeyboard(.interactively)
             } else {
@@ -44,7 +44,7 @@ struct HojaDeGasto: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(NxColors.surface)
-        .presentationCornerRadius(28)
+        .presentationCornerRadius(NxRadius.l)
         .interactiveDismissDisabled(modelo.enviando)
     }
 
@@ -56,23 +56,18 @@ struct HojaDeGasto: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(GastosRules.conceptoTexto(gasto))
-                    .font(.system(size: 17, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .center, spacing: 10) {
                     Text(GastosRules.montoTexto(gasto))
-                        .font(.system(size: 26, weight: .bold).monospacedDigit())
+                        .font(.system(size: 28, weight: .bold).monospacedDigit())
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    NxStatusDot(
-                        text: GastosRules.etiquetaEstado(gasto),
-                        color: GastosRules.colorEstado(estado),
-                        fontSize: 13,
-                        fontWeight: .semibold
-                    )
+                    NxStatusChip(text: GastosRules.etiquetaEstado(gasto), tone: GastosRules.tonoEstado(estado))
                 }
             }
 
@@ -93,7 +88,7 @@ struct HojaDeGasto: View {
                 if faltaTicket {
                     NxStatusDot(
                         text: "Este gasto no tiene comprobante",
-                        color: GastosRules.colorEstado(.rechazado),
+                        color: NxColors.dangerText,
                         fontSize: 13,
                         fontWeight: .semibold,
                         maxLines: 2
@@ -116,7 +111,7 @@ struct HojaDeGasto: View {
                     acciones(id: id, gasto: gasto)
                 } else {
                     Text("Autorizar y pagar los hace contabilidad.")
-                        .font(.system(size: 12))
+                        .font(NxType.labelMedium)
                         .foregroundStyle(NxColors.muted)
                 }
             }
@@ -175,11 +170,11 @@ struct HojaDeGasto: View {
                     accion: { modelo.marcarPagado(id) }
                 )
                 Text("Al marcarlo, el sistema levanta la póliza contable con su folio.")
-                    .font(.system(size: 12))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
             } else {
                 Text("Este gasto ya está cerrado; no queda nada por decidir.")
-                    .font(.system(size: 12))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -190,7 +185,7 @@ struct HojaDeGasto: View {
     @ViewBuilder
     private var errorDeAccion: some View {
         if let error = modelo.errorAccion {
-            NxStatusDot(text: error, color: NxColors.danger, fontSize: 12.5, fontWeight: .semibold, maxLines: 4)
+            NxStatusDot(text: error, color: NxColors.dangerText, fontSize: 13, fontWeight: .semibold, maxLines: 4)
         }
     }
 }
@@ -207,11 +202,11 @@ private struct DatoDeGasto: View {
             VStack(spacing: 0) {
                 FinanzasFilaPonderada(pesos: [1, 1.4], espacio: 12) {
                     Text(etiqueta)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.fg2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(texto)
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -243,10 +238,10 @@ private struct BotonDeAccionGasto: View {
                     Text("Enviando…").font(NxType.labelLarge)
                 }
             } else {
-                Text(texto).font(.system(size: 14, weight: .bold))
+                Text(texto).font(.system(size: 15, weight: .bold))
             }
         }
-        .buttonStyle(FinanzasBotonEstilo(tipo: .lleno, alto: 56))
+        .buttonStyle(FinanzasBotonEstilo(tipo: .lleno, alto: NxMetrics.primaryButtonHeight))
         .disabled(!habilitado || enviando)
     }
 }
@@ -291,8 +286,9 @@ struct HojaDeAltaDeGasto: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Registrar un gasto")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
 
                 FinanzasCampoImporte(
                     etiqueta: "¿Cuánto?",
@@ -359,7 +355,7 @@ struct HojaDeAltaDeGasto: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "camera.fill")
-                                .font(.system(size: 16))
+                                .font(.system(size: 15))
                                 .frame(width: 18, height: 18)
                                 .accessibilityHidden(true)
                             Text(ticket == nil ? "Tomar foto del ticket" : "Tomar otra")
@@ -371,7 +367,7 @@ struct HojaDeAltaDeGasto: View {
                 }
 
                 if let error = modelo.errorAccion {
-                    NxStatusDot(text: error, color: NxColors.danger, fontSize: 12.5, fontWeight: .semibold, maxLines: 4)
+                    NxStatusDot(text: error, color: NxColors.dangerText, fontSize: 13, fontWeight: .semibold, maxLines: 4)
                 }
 
                 BotonDeAccionGasto(
@@ -382,8 +378,8 @@ struct HojaDeAltaDeGasto: View {
                 )
                 // Lo que falta, o lo que pasa si no hay señal. Nunca los dos.
                 Text(falta ?? "Sin señal se guarda en la cola con su foto y sale solo al volver la red.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(falta != nil ? NxColors.warning : NxColors.muted)
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(falta != nil ? NxColors.warningText : NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Button("Cancelar", action: onCerrar)
@@ -391,15 +387,15 @@ struct HojaDeAltaDeGasto: View {
                     .buttonStyle(FinanzasBotonEstilo(tipo: .texto))
                     .disabled(enviando)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 24)
-            .padding(.bottom, 28)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.xl)
+            .padding(.bottom, NxSpacing.xl)
         }
         .scrollDismissesKeyboard(.interactively)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(NxColors.surface)
-        .presentationCornerRadius(28)
+        .presentationCornerRadius(NxRadius.l)
         .interactiveDismissDisabled(enviando)
         .fullScreenCover(isPresented: $camaraAbierta) {
             GeoPhotoCaptureView(

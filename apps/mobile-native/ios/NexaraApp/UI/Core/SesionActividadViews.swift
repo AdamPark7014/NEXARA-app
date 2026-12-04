@@ -24,29 +24,29 @@ struct SesionPropiaSection: View {
             Section {
                 if reanudable {
                     VStack(alignment: .leading, spacing: 4) {
-                        NxIconText(systemName: "pause.circle.fill", text: "En pausa", tint: CorePalette.orange)
-                            .font(.subheadline.weight(.bold))
+                        NxIconText(systemName: "pause.circle.fill", text: "En pausa", tint: NxColors.warningText)
+                            .font(NxType.titleSmall)
                         if let texto = sesion.textoPausa(miId: miId, propia: true) {
-                            Text(texto).font(.footnote).foregroundStyle(.secondary)
+                            Text(texto).font(NxType.bodySmall).foregroundStyle(NxColors.muted)
                         }
                     }
                     .padding(.vertical, 2)
                     if let error {
-                        Text(error).font(.footnote).foregroundStyle(CorePalette.red)
+                        Text(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                     }
                     Button {
                         Task { await reanudar() }
                     } label: {
                         Text(guardando ? "Reanudando…" : "Reanudar actividad")
                     }
-                    .buttonStyle(NxPrimaryButtonStyle(tint: CorePalette.green))
+                    .buttonStyle(NxPrimaryButtonStyle())
                     .disabled(guardando)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 } else {
-                    NxIconText(systemName: "timer", text: sesion.textoCorriendo, tint: CorePalette.green)
-                        .font(.subheadline.weight(.semibold))
+                    NxIconText(systemName: "timer", text: sesion.textoCorriendo, tint: NxColors.successText)
+                        .font(NxType.titleSmall)
                     if let error {
-                        Text(error).font(.footnote).foregroundStyle(CorePalette.red)
+                        Text(error).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
                     }
                     Button {
                         error = nil
@@ -156,27 +156,25 @@ struct PausarDeEquipoSection: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 Text(encabezado.isEmpty ? "Actividad #\(actividad.id)" : encabezado)
-                    .font(.subheadline.weight(.semibold))
+                    .font(NxType.titleSmall)
                     .lineLimit(partes.count > 1 ? 3 : 2)
                 Spacer(minLength: 8)
                 if sesion.enPausa {
-                    CoreChip(icon: "pause.circle.fill", text: "En pausa", color: CorePalette.orange)
+                    CoreChip(icon: "pause.circle.fill", text: "En pausa", color: NxColors.warningText)
                 } else {
-                    CoreChip(icon: "timer", text: "Reloj corriendo", color: CorePalette.green)
+                    CoreChip(icon: "timer", text: "Reloj corriendo", color: NxColors.successText)
                 }
             }
             if let texto = sesion.textoPausa(propia: false) {
-                Text(texto).font(.footnote).foregroundStyle(.secondary)
+                Text(texto).font(NxType.bodySmall).foregroundStyle(NxColors.muted)
             }
             if sesion.puedePausar(estatus: actividad.estatus) {
                 Button {
                     objetivo = PausaDeEquipoTarget(userId: userId, nombre: nombre, actividad: actividad)
                 } label: {
                     Label("Pausar", systemImage: "pause.circle")
-                        .font(.subheadline.weight(.bold))
                 }
-                .buttonStyle(.bordered)
-                .tint(CorePalette.orange)
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.warningText, border: NxColors.borderStrong))
             }
         }
         .padding(.vertical, 4)
@@ -207,7 +205,7 @@ private struct PausarDeEquipoSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(descripcion).font(.subheadline)
+                    Text(descripcion).font(NxType.bodyMedium)
                 }
                 Section {
                     TextField(SesionActividad.placeholderMotivoJefe, text: $motivo, axis: .vertical)
@@ -216,14 +214,14 @@ private struct PausarDeEquipoSheet: View {
                     Text("¿Por qué la pausas? *")
                 } footer: {
                     if intento, let errorMotivo {
-                        Text(errorMotivo).foregroundStyle(CorePalette.red)
+                        Text(errorMotivo).foregroundStyle(NxColors.dangerText)
                     } else {
                         Text("Mínimo \(SesionActividad.motivoMinimo) caracteres.")
                     }
                 }
                 if let error {
                     Section {
-                        Text(error).foregroundStyle(CorePalette.red)
+                        Text(error).foregroundStyle(NxColors.dangerText)
                     }
                 }
             }
@@ -268,7 +266,7 @@ private struct PausarDeEquipoSheet: View {
 // MARK: - Diálogos con la forma de Android
 
 /// Diálogo de Android (`AlertDialog`): título 22, contenido y botones a la derecha,
-/// en una hoja que se ajusta al contenido (fondo `surfaceContainerHigh`, radio 28).
+/// en una hoja que se ajusta al contenido (fondo de pantalla `surface`, radio 16 de hoja).
 /// Lo usan «Pausar actividad», «Cancelar actividad» y «Pasar a otro compañero».
 struct ActivityDialogSheet<Content: View, Actions: View>: View {
     let title: String
@@ -276,8 +274,8 @@ struct ActivityDialogSheet<Content: View, Actions: View>: View {
     let content: Content
     let actions: Actions
 
-    /// `surfaceContainerHigh` del tema de Android (#EEF2F7).
-    static var fondo: Color { NxColors.rgb(0xEEF2F7) }
+    /// Fondo de la hoja: el de las pantallas; los campos van en `card` encima.
+    static var fondo: Color { NxColors.surface }
 
     init(
         title: String,
@@ -312,14 +310,14 @@ struct ActivityDialogSheet<Content: View, Actions: View>: View {
         .background(Self.fondo.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .presentationCornerRadius(28)
+        .presentationCornerRadius(NxRadius.l)
         .presentationBackground(Self.fondo)
     }
 }
 
-/// `TextButton` de Material: letra 14 Medium de marca, sin fondo.
+/// Botón de texto del diálogo: letra 15 SemiBold `brand-text`, sin fondo, 44 de toque, radio 12.
 struct ActivityDialogTextButtonStyle: ButtonStyle {
-    var color: Color = NxColors.brand
+    var color: Color = NxColors.brandText
 
     func makeBody(configuration: Configuration) -> some View {
         ActivityDialogTextButtonBody(configuration: configuration, color: color)
@@ -333,18 +331,20 @@ private struct ActivityDialogTextButtonBody: View {
 
     var body: some View {
         configuration.label
-            .font(.system(size: 14, weight: .medium))
+            .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? color : NxColors.fg.opacity(0.38))
+            .foregroundStyle(isEnabled ? color : NxColors.muted)
             .padding(.horizontal, 12)
-            .frame(minHeight: 40)
-            .background(configuration.isPressed ? color.opacity(0.1) : Color.clear, in: Capsule())
-            .contentShape(Capsule())
+            .frame(minHeight: NxMetrics.minTap)
+            .background(
+                configuration.isPressed ? color.opacity(0.1) : Color.clear,
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
-/// Campo de contorno de Material (`OutlinedTextField`): etiqueta, borde #CBD5E1
-/// (rojo con error) y texto de apoyo debajo.
+/// Campo de contorno: etiqueta, borde `border-strong` (rojo con error), radio 8 y texto de apoyo debajo.
 struct ActivityOutlinedField: View {
     let label: String
     @Binding var text: String
@@ -358,9 +358,9 @@ struct ActivityOutlinedField: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(isError ? NxColors.danger : NxColors.muted)
+                .foregroundStyle(isError ? NxColors.dangerText : NxColors.muted)
             TextField(placeholder.isEmpty ? label : placeholder, text: $text, axis: .vertical)
-                .font(.system(size: 16))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(max(1, minLines)...max(6, minLines))
                 .padding(.horizontal, 14)
@@ -374,7 +374,7 @@ struct ActivityOutlinedField: View {
             if let supporting, !supporting.isEmpty {
                 Text(supporting)
                     .font(.system(size: 12))
-                    .foregroundStyle(isError ? NxColors.danger : NxColors.muted)
+                    .foregroundStyle(isError ? NxColors.dangerText : NxColors.muted)
             }
         }
     }
@@ -411,8 +411,8 @@ struct PausarPropiaSheet: View {
             )
             if let error {
                 Text(error)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(NxColors.rojo)
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } actions: {

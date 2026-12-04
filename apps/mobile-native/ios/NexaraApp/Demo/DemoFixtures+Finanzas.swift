@@ -539,7 +539,7 @@ extension DemoStore {
 
     // MARK: Pagos a empleados
 
-    /// `GET employee-payments`: dos quincenas pagadas, la actual en borrador y un anulado.
+    /// `GET employee-payments`: quincenas pagadas, la última en borrador, horas extra y un bono anulado.
     func fxPagosEmpleados() -> [DemoJSON] {
         let paola = finPersona(107)
         func pago(
@@ -565,29 +565,33 @@ extension DemoStore {
                 "createdBy": paola,
             ])
         }
+        // Los periodos son relativos a hoy (el demo no tiene fecha fija): dos quincenas ya pagadas, la última
+        // cerrada en borrador esperando firma, un pago de horas extra y un bono capturado dos veces (el
+        // duplicado va anulado). Cada quien trae sus propias horas e importe; quien registra (Paola) no es
+        // quien cobra ni quien marca pagado (dirección).
         return [
-            pago(6214, 102, desde: -4, hasta: 10, minutos: 2_880, monto: "7850.00",
-                 concepto: "Quincena", nota: "Se paga al cierre de la quincena.", estatus: "Borrador"),
-            pago(6213, 104, desde: -4, hasta: 10, minutos: 2_640, monto: "6420.00",
+            pago(6214, 102, desde: -16, hasta: -2, minutos: 5_160, monto: "8125.00",
+                 concepto: "Quincena", nota: "Incluye 2 h extra autorizadas.", estatus: "Borrador"),
+            pago(6213, 104, desde: -16, hasta: -2, minutos: 4_980, monto: "6388.50",
                  concepto: "Quincena", estatus: "Borrador"),
             pago(6212, 106, desde: -10, hasta: -5, minutos: 540, monto: "1350.00",
                  concepto: "Horas extra · Hotel Casa Azul", nota: "Arranque de climas fuera de horario.",
                  estatus: "Pagado", pagadoHaceDias: 4, folio: "PAG-2026-0193"),
-            pago(6211, 102, desde: -19, hasta: -5, minutos: 4_800, monto: "7850.00",
-                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 5, folio: "PAG-2026-0192"),
-            pago(6210, 104, desde: -19, hasta: -5, minutos: 4_560, monto: "6420.00",
-                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 5, folio: "PAG-2026-0191"),
-            pago(6209, 106, desde: -19, hasta: -5, minutos: 4_800, monto: "6900.00",
-                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 5, folio: "PAG-2026-0190"),
-            pago(6208, 109, desde: -19, hasta: -5, minutos: 4_680, monto: "6150.00",
-                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 5, folio: "PAG-2026-0189"),
-            pago(6207, 108, desde: -19, hasta: -5, minutos: 0, monto: "2500.00",
+            pago(6211, 102, desde: -31, hasta: -17, minutos: 5_040, monto: "7850.00",
+                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 16, folio: "PAG-2026-0172"),
+            pago(6210, 104, desde: -31, hasta: -17, minutos: 4_860, monto: "6215.00",
+                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 16, folio: "PAG-2026-0171"),
+            pago(6209, 106, desde: -31, hasta: -17, minutos: 5_280, monto: "6900.00",
+                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 16, folio: "PAG-2026-0170"),
+            pago(6208, 109, desde: -31, hasta: -17, minutos: 5_100, monto: "6187.50",
+                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 16, folio: "PAG-2026-0169"),
+            pago(6207, 108, desde: -31, hasta: -17, minutos: 0, monto: "2500.00",
                  concepto: "Bono por certificación de red", nota: "Se capturó dos veces; queda el pago 6206.",
                  estatus: "Anulado"),
-            pago(6206, 108, desde: -19, hasta: -5, minutos: 0, monto: "2500.00",
-                 concepto: "Bono por certificación de red", estatus: "Pagado", pagadoHaceDias: 6, folio: "PAG-2026-0187"),
-            pago(6205, 102, desde: -34, hasta: -20, minutos: 4_800, monto: "7850.00",
-                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 20, folio: "PAG-2026-0176"),
+            pago(6206, 108, desde: -31, hasta: -17, minutos: 0, monto: "2500.00",
+                 concepto: "Bono por certificación de red", estatus: "Pagado", pagadoHaceDias: 15, folio: "PAG-2026-0167"),
+            pago(6205, 102, desde: -47, hasta: -32, minutos: 5_220, monto: "7960.00",
+                 concepto: "Quincena", estatus: "Pagado", pagadoHaceDias: 31, folio: "PAG-2026-0151"),
         ]
     }
 
@@ -622,7 +626,7 @@ extension DemoStore {
     private func finSembrarGastos() -> [DemoJSON] {
         [
             finGasto(6410, concepto: "Cable THW y conectores para tablero", categoria: "Material", monto: "1284.50",
-                     estatus: "Pendiente", dias: 0, de: 102, actividadId: 5143),
+                     estatus: "Pendiente", dias: 0, de: 102, actividadId: 5142),
             finGasto(6409, concepto: "Estacionamiento y casetas · visita a Corporativo Atlixco", categoria: "Servicios",
                      monto: "386.00", estatus: "Pendiente", dias: 1, de: 104, ticket: false),
             finGasto(6408, concepto: "Licencia mensual de AutoCAD LT", categoria: "Suscripciones", monto: "1105.00",
@@ -630,7 +634,7 @@ extension DemoStore {
             finGasto(6407, concepto: "Escalera de tijera de 8 escalones", categoria: "Equipo", monto: "3490.00",
                      estatus: "Aprobado", dias: 4, de: 106, folio: "POL-2026-0447"),
             finGasto(6406, concepto: "Internet de la oficina", categoria: "Servicios", monto: "899.00",
-                     estatus: "Aprobado", dias: 5, de: 107, recurrente: true),
+                     estatus: "Aprobado", dias: 5, de: 107, recurrente: true, folio: "POL-2026-0446"),
             finGasto(6405, concepto: "Renta mensual de la bodega de obra", categoria: "Renta", monto: "12500.00",
                      estatus: "Pagado", dias: 9, de: 107, recurrente: true, folio: "POL-2026-0431"),
             finGasto(6404, concepto: "Tornillería y taquetes para soportería", categoria: "Material", monto: "642.80",
@@ -727,8 +731,8 @@ extension DemoStore {
             ),
             FinAprobacionSemilla(
                 id: 8804, entidad: "VIATIC", entidadId: 9004, flujo: "Autorización de viáticos",
-                pasos: [("Jefe directo", 1, nil), ("Contabilidad", nil, "Contabilidad")],
-                miPaso: 1, solicitanteId: 102, haceMinutos: 26 * 60 + 15,
+                pasos: [("Jefe directo", 101, nil), ("Dirección de Operaciones", 1, nil), ("Contabilidad", nil, "Contabilidad")],
+                miPaso: 2, solicitanteId: 102, haceMinutos: 26 * 60 + 15,
                 titulo: "Viático · Diego Ramírez Soto", detalle: "Visita técnica a Atlixco",
                 monto: 1_850, moneda: "MXN"
             ),
@@ -800,7 +804,9 @@ extension DemoStore {
         for numero in 1...s.miPaso {
             let paso = s.pasos[numero - 1]
             let esMio = numero == s.miPaso
-            let firmante = paso.1 ?? (paso.2 == "Compras" ? 109 : 107)
+            // Quien ya firmó nunca es quien pidió (antes Andrea pedía la orden y ella misma firmaba «Compras»).
+            let candidato = paso.1 ?? 107
+            let firmante = [candidato, 107, 101, 103].first { $0 != s.solicitanteId } ?? 107
             aprobaciones.append(dj([
                 "id": esMio ? s.id : s.id * 100 + numero,
                 "stepId": s.id * 10 + numero,

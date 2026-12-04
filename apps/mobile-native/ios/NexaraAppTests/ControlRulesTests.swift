@@ -10,7 +10,7 @@ import XCTest
 final class ControlRulesTests: XCTestCase {
 
     private let zona = TimeZone(secondsFromGMT: -6 * 3600)!
-    private let ahora = ISO8601DateFormatter().date(from: "2026-11-30T15:00:00Z")! // 30 nov, 9:00 a. m. en México
+    private let ahora = ISO8601DateFormatter().date(from: "2026-11-30T15:00:00Z")! // 30 nov, 09:00 en México
 
     private let json = """
     {
@@ -113,8 +113,8 @@ final class ControlRulesTests: XCTestCase {
 
     func testFechasYPalabras() throws {
         let f = ISO8601DateFormatter()
-        XCTAssertEqual(ControlRules.horaCorta(ahora, zona: zona), "9:00 a. m.")
-        XCTAssertEqual(ControlRules.horaCorta(f.date(from: "2026-11-30T18:05:00Z"), zona: zona), "12:05 p. m.")
+        XCTAssertEqual(ControlRules.horaCorta(ahora, zona: zona), "09:00")
+        XCTAssertEqual(ControlRules.horaCorta(f.date(from: "2026-11-30T18:05:00Z"), zona: zona), "12:05")
         XCTAssertEqual(ControlRules.diaCorto(ahora, ahora: ahora, zona: zona), "30 nov")
         XCTAssertEqual(ControlRules.diaCorto(f.date(from: "2027-01-03T18:00:00Z"), ahora: ahora, zona: zona), "3 ene 2027")
         XCTAssertEqual(ControlRules.palabraPosicion("observar"), "Observar")

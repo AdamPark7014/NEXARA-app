@@ -142,11 +142,11 @@ struct AsignarViaticoView: View {
                             }
                         }
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56))
+                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                     .disabled(enviando || !completo)
                 }
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .nxScreenBackground()

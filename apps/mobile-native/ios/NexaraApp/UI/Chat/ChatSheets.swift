@@ -45,13 +45,13 @@ struct ChatDialog<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(title)
-                .font(.system(size: 22, weight: .regular))
+                .font(NxType.titleLarge)
                 .foregroundStyle(NxColors.fg)
             content
             if let error, !error.isEmpty {
                 Text(error)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if loading {
@@ -80,16 +80,16 @@ struct ChatDialog<Content: View>: View {
     }
 }
 
-/// `TextButton` de Material: letra de marca sin fondo.
+/// `TextButton` de Material: letra de marca (`brand-text`, AA) sin fondo y 44 pt de toque.
 struct ChatTextButtonStyle: ButtonStyle {
-    var color: Color = NxColors.brand
+    var color: Color = NxColors.brandText
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(NxType.labelLarge)
             .foregroundStyle(color)
             .padding(.horizontal, 12)
-            .frame(minHeight: 40)
+            .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
@@ -108,7 +108,7 @@ struct ChatOutlinedField: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(NxType.labelMedium)
-                .foregroundStyle(focused ? NxColors.brand : NxColors.muted)
+                .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
             Group {
                 if multiline {
                     TextField("", text: $text, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
@@ -173,8 +173,8 @@ struct ChatNewConversationSheet: View {
         Button(action: action) {
             HStack(spacing: 16) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 20))
-                    .foregroundStyle(NxColors.brand)
+                    .font(.system(size: 22))
+                    .foregroundStyle(NxColors.brandText)
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -189,6 +189,85 @@ struct ChatNewConversationSheet: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+    }
+}
+
+// MARK: - Adjuntar o ligar
+
+/// Hoja de UN solo botón «+» del redactor: lo que se puede adjuntar (imagen, PDF) y lo que se puede
+/// ligar en el mensaje (actividad, evidencia). Cada opción cierra la hoja y la pantalla ejecuta la acción.
+struct ChatAttachSheet: View {
+    let onImage: () -> Void
+    let onPdf: () -> Void
+    let onActivity: () -> Void
+    let onEvidence: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Adjuntar o ligar")
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 8)
+                section("Adjuntar")
+                option(title: "Foto o imagen", subtitle: "Elige una imagen de tu galería.", systemImage: "photo.on.rectangle", action: onImage)
+                option(title: "Archivo PDF", subtitle: "Adjunta un documento PDF.", systemImage: "doc", action: onPdf)
+                section("Ligar en el mensaje")
+                option(
+                    title: "Actividad",
+                    subtitle: "Pon el folio de una actividad en el texto.",
+                    systemImage: ChatTipoLiga.actividad.systemImage,
+                    action: onActivity
+                )
+                option(
+                    title: "Evidencia",
+                    subtitle: "Pon una evidencia de una actividad en el texto.",
+                    systemImage: ChatTipoLiga.evidencia.systemImage,
+                    action: onEvidence
+                )
+            }
+            .padding(.top, 24)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(NxColors.card)
+        .presentationDetents([.height(440), .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func section(_ text: String) -> some View {
+        Text(text)
+            .font(NxType.labelMedium)
+            .foregroundStyle(NxColors.muted)
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+    }
+
+    private func option(title: String, subtitle: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 22))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(NxType.bodyLarge.weight(.semibold))
+                        .foregroundStyle(NxColors.fg)
+                    Text(subtitle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24)
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
@@ -225,12 +304,13 @@ struct ChatCreateChannelSheet: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: isPrivate ? "checkmark.square.fill" : "square")
-                        .font(.system(size: 20))
-                        .foregroundStyle(isPrivate ? NxColors.brand : NxColors.muted)
+                        .font(.system(size: 22))
+                        .foregroundStyle(isPrivate ? NxColors.brandText : NxColors.muted)
                     Text("Canal privado")
                         .font(NxType.bodyMedium)
                         .foregroundStyle(NxColors.fg)
                 }
+                .frame(minHeight: NxMetrics.minTap)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -318,7 +398,7 @@ struct ChatColleaguesSheet: View {
 
     var body: some View {
         ChatDialog(title: title, error: error, dismissLabel: "Cerrar", onDismiss: onDismiss) {
-            ChatOutlinedField(label: "Buscar compañero", text: $query, placeholder: "Nombre o email", submitLabel: .search)
+            ChatOutlinedField(label: "Buscar compañero", text: $query, placeholder: "Nombre o correo", submitLabel: .search)
                 .onChange(of: query) { _, value in onSearch(value) }
             if loading && colleagues.isEmpty {
                 ProgressView()
@@ -389,30 +469,12 @@ struct ChatEntityPickerSheet: View {
     var body: some View {
         ChatDialog(title: "Ligar en el mensaje", dismissLabel: "Cerrar", onDismiss: onDismiss) {
             // Cada búsqueda la filtra el API con los permisos de quien busca (sin permiso, vacía).
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(ChatLigas.pestanas, id: \.kind) { item in
-                        let selected = kind == item.kind
-                        Button {
-                            guard !selected else { return }
-                            query = ""
-                            onKindChange(item.kind)
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: item.systemImage)
-                                    .font(.system(size: 13))
-                                Text(item.etiqueta)
-                                    .font(NxType.labelLarge.weight(selected ? .bold : .regular))
-                            }
-                            .foregroundStyle(selected ? NxColors.brandText : NxColors.fg2)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 36)
-                            .background(selected ? NxColors.brandSoft : NxColors.sunken, in: Capsule())
-                            .overlay(Capsule().strokeBorder(selected ? NxColors.brand.opacity(0.5) : NxColors.border, lineWidth: 1))
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
+            NxFilterBar(horizontalPadding: 0) {
+                ForEach(ChatLigas.pestanas, id: \.kind) { item in
+                    NxFilterPill(label: item.etiqueta, selected: kind == item.kind) {
+                        guard kind != item.kind else { return }
+                        query = ""
+                        onKindChange(item.kind)
                     }
                 }
             }
@@ -516,16 +578,16 @@ struct ChatMentionsPanel: View {
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
-                        Text(mention.kind)
+                        Text(ChatLigas.etiquetaDeKind(mention.kind))
                             .font(NxType.labelSmall)
-                            .foregroundStyle(NxColors.brand)
+                            .foregroundStyle(NxColors.brandText)
                     }
                 }
             }
         }
-        .padding(12)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(radius: NxRadius.m, elevation: 1)
+        .nxCardSurface(radius: NxRadius.l, elevation: 1)
     }
 }
 
@@ -543,7 +605,7 @@ struct ChatSearchHitsBody: View {
             if let error = store.searchError, !error.isEmpty {
                 Text(error)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
             }
             content
         }
@@ -612,14 +674,14 @@ struct ChatSearchHitsBody: View {
                 HStack(spacing: 3) {
                     if let icon = ChatChannelKind.systemImage(hit.channelKind) {
                         Image(systemName: icon)
-                            .font(.system(size: 10))
+                            .font(.system(size: 12))
                             .accessibilityHidden(true)
                     }
                     Text(ChatChannelKind.prefix(hit.channelKind) + hit.channelName)
                         .lineLimit(1)
                 }
                 .font(NxType.labelSmall)
-                .foregroundStyle(NxColors.brand)
+                .foregroundStyle(NxColors.brandText)
             }
             Text(hitBody(hit))
                 .font(NxType.bodySmall)
@@ -657,7 +719,7 @@ struct ChatSearchPanel: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(NxColors.fg2)
-                        .frame(width: 40, height: 40)
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -703,8 +765,8 @@ struct ChatSearchPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(radius: NxRadius.m, elevation: 1)
-        .padding(.horizontal, 12)
+        .nxCardSurface(radius: NxRadius.l, elevation: 1)
+        .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 4)
     }
 }
@@ -725,7 +787,7 @@ struct ChatSearchResultsCard: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(NxColors.fg2)
-                        .frame(width: 40, height: 40)
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -733,8 +795,8 @@ struct ChatSearchResultsCard: View {
             }
             ChatSearchHitsBody(store: store)
         }
-        .padding(12)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(radius: NxRadius.m, elevation: 1)
+        .nxCardSurface(radius: NxRadius.l, elevation: 1)
     }
 }

@@ -51,9 +51,9 @@ private enum ClienteAccion: Identifiable, Equatable {
         case .desactivar:
             return "«\(nombre)» quedará inactivo: sus datos y su historial se conservan y podrás reactivarlo después."
         case .reactivar:
-            return "«\(nombre)» volverá a estar activo en el padrón."
+            return "«\(nombre)» volverá a estar activo en Clientes."
         case .eliminar:
-            return "«\(nombre)» se eliminará del padrón para siempre; si solo ya no trabajan con él, mejor desactívalo."
+            return "«\(nombre)» se eliminará de Clientes para siempre; si solo ya no trabajan con él, mejor desactívalo."
         case .desactivarProyecto(_, let titulo):
             return "«\(titulo)» quedará inactivo: sus actividades y su historial se conservan y podrás reactivarlo después."
         case .reactivarProyecto(_, let titulo):
@@ -99,7 +99,7 @@ struct ClienteDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: NxSpacing.m) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if loading && client == nil {
                     NxLoadingState(text: "Cargando cliente…")
                 }
@@ -128,7 +128,7 @@ struct ClienteDetailView: View {
                 }
                 Spacer().frame(height: NxSpacing.l)
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .scrollDismissesKeyboard(.interactively)
@@ -225,10 +225,10 @@ struct ClienteDetailView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(etiqueta)
                 .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.fg)
+                .foregroundStyle(NxColors.muted)
             Spacer(minLength: 0)
             Text(Self.texto(valor) ?? "—")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.trailing)
                 .textSelection(.enabled)
@@ -331,7 +331,7 @@ struct ClienteDetailView: View {
 
     private func tituloPanel(_ texto: String) -> some View {
         Text(texto)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(NxColors.fg)
             .accessibilityAddTraits(.isHeader)
     }

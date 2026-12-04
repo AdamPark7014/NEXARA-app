@@ -14,11 +14,14 @@ extension DemoStore {
     /// Despachos que se reparten a otra persona: no cuentan como «abiertas» de nadie en la pizarra.
     static let dispatchedIds: Set<Int> = [5154]
 
-    /// Minutos atrás (respecto a la entrada al demo) a los que entró cada compañero hoy.
+    /// Minutos atrás (respecto a la entrada al demo) a los que entró cada compañero hoy. Las entradas se
+    /// reparten (de 1 h 38 a 5 h 22 de jornada) para que los tiempos corridos de Asistencia no salgan casi
+    /// iguales; quien ya tuvo su comida (Mariana, Diego, Javier) entró antes de salir a comer.
+    /// La persona de la demo (id 1) también entró hoy: `DemoStore.miEntradaHaceMin` (Asistencia).
     /// Fernanda (103) no ha checado: hizo el soporte remoto sin entrada y sale en
     /// «Sin entrada hoy» de la pizarra (07-10).
     static let clockInAgo: [Int: Int] = [
-        101: 190, 102: 175, 104: 240, 105: 150, 106: 170, 107: 200, 108: 160, 109: 185,
+        101: 188, 102: 216, 104: 267, 105: 98, 106: 171, 107: 238, 108: 134, 109: 322,
     ]
 
     /// Quién ya salió hoy y hace cuánto.
@@ -30,6 +33,12 @@ extension DemoStore {
 
     /// Con cuánto atraso entregó cada quien lo último de días anteriores (lo demás, a tiempo).
     static let atrasoUltimaPrevia: [Int: Int] = [106: 40]
+
+    /// Folio de las actividades viejas del historial: van ANTES que las de hoy (AN-0142…): una
+    /// actividad de hace dos días no puede traer un folio mayor que las de ahora.
+    static func folioViejo(_ work: DemoOlderWork) -> String {
+        "AN-0\(work.id - 5000)"
+    }
 
     // MARK: Actividades: estado efectivo
 
@@ -283,14 +292,15 @@ extension DemoStore {
             ]), at(fin))
         }
         guard let work = DemoData.olderWork.first else { return nil }
+        // En jornada (10:00–18:00): según a qué hora se abra el demo, «hace 2 días» caía a las 01:01.
         let done = -(work.daysAgo * 1440) + 200
         return (dj([
             "id": work.id,
-            "anNumber": "AN-0\(work.id - 5000 + 90)",
+            "anNumber": DemoStore.folioViejo(work),
             "titulo": work.titulo,
-            "finishedAt": iso(done),
+            "finishedAt": isoEnJornada(done),
             "lateMinutes": DemoStore.atrasoUltimaPrevia[personId] ?? 0,
-        ]), at(done))
+        ]), atEnJornada(done))
     }
 
     func boardUserJSON(_ p: DemoPerson, now: Date) -> DemoJSON {
@@ -423,13 +433,13 @@ extension DemoStore {
             let done = -(work.daysAgo * 1440) + 200 - offset * 30
             items.append(dj([
                 "id": work.id,
-                "anNumber": "AN-0\(work.id - 5000 + 90)",
+                "anNumber": DemoStore.folioViejo(work),
                 "titulo": work.titulo,
                 "estatus": "Finalizada",
                 "coreKind": "servicio",
                 "assignmentCharge": "ejecucion",
-                "fechaAsignacion": iso(done - 300),
-                "fechaFinalizacion": iso(done),
+                "fechaAsignacion": isoEnJornada(done - 300),
+                "fechaFinalizacion": isoEnJornada(done),
                 "evidence": dj(["status": "COMPLETED", "progressPct": 100.0, "evidencePhotos": [String]()]),
             ]))
         }
@@ -779,7 +789,7 @@ extension DemoStore {
         let finished = -(work.daysAgo * 1440) + 200
         return dj([
             "id": work.id,
-            "anNumber": "AN-0\(work.id - 5000 + 90)",
+            "anNumber": DemoStore.folioViejo(work),
             "titulo": work.titulo,
             "descripcion": "Trabajo concluido y aprobado por la coordinación.",
             "estatus": "Finalizada",

@@ -61,7 +61,7 @@ struct ActivityTrayectoCard: View {
             if let titulo = estado.titulo {
                 HStack(alignment: .center, spacing: 12) {
                     Image(systemName: deRegreso ? "house" : "car")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(NxColors.brandText)
                         .frame(width: 36, height: 36)
                         .background(NxColors.brandSoft, in: Circle())
@@ -167,8 +167,8 @@ struct ActivityTrayectoCard: View {
 
 // MARK: - Botón
 
-/// `Button` de Android con `heightIn(min = 48.dp)` y radio 14: verde lleno para iniciar o
-/// regresar, contorno #D5DAE2 para «Llegué». Mientras se envía, un indicador en lugar del ícono.
+/// Botón del trayecto: el primario único (relleno `brand`) para iniciar o regresar y el de contorno para
+/// «Llegué». Mientras se envía, un indicador en lugar del ícono.
 private struct TrayectoBoton: View {
     let texto: String
     let icono: String
@@ -176,40 +176,12 @@ private struct TrayectoBoton: View {
     let enviando: Bool
     let accion: () -> Void
 
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
-
     var body: some View {
-        Button(action: accion) {
-            HStack(spacing: 8) {
-                if enviando {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(primario ? Color.white : NxColors.brand)
-                        .frame(width: 19, height: 19)
-                } else {
-                    Image(systemName: icono)
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 19, height: 19)
-                }
-                Text(texto)
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(primario ? Color.white : NxColors.fg)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(primario ? NxColors.brand : NxColors.card, in: forma)
-            .overlay {
-                if !primario {
-                    forma.strokeBorder(NxColors.rgb(0xD5DAE2), lineWidth: 1)
-                }
-            }
-            .contentShape(forma)
+        if primario {
+            NxPrimaryButton(texto, systemImage: icono, loading: enviando, action: accion)
+        } else {
+            NxSecondaryButton(texto, systemImage: icono, loading: enviando, fullWidth: true, action: accion)
         }
-        .buttonStyle(.plain)
-        .disabled(enviando)
-        .opacity(enviando ? 0.85 : 1)
-        .accessibilityLabel(texto)
     }
 }
 

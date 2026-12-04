@@ -128,12 +128,14 @@ enum NotificationIcon {
         return Self.symbol(forType: notification["type"] as? String, category: notification["category"] as? String)
     }
 
-    /// Colores de fiesta para cumpleaños y aniversarios.
+    /// Colores de fiesta para cumpleaños y aniversarios. El rosa es un adorno festivo a propósito
+    /// (no hay token equivalente y `CelebracionesBanner` lo usa); no significa ningún estado.
     static let birthdayPink = Color(red: 0.925, green: 0.282, blue: 0.600)  // #ec4899
     static let anniversaryViolet = CorePalette.purple
 
-    /// Color del icono: semántico para aprobado / avisos / errores, festivo para
-    /// celebraciones, marca para lo demás.
+    /// Color del icono dentro de su baldosa (`NxIconBadge`, fondo al 14 % del mismo color):
+    /// semántico para aprobado / avisos / errores, festivo para celebraciones, verde de texto
+    /// de marca (`brandText`) para lo demás. Todos son tokens de TEXTO (AA), no rellenos.
     static func tint(forSymbol symbol: String) -> Color {
         switch symbol {
         case "checkmark.seal", "checkmark.circle", "flag.checkered", "checkmark.seal.fill":
@@ -151,7 +153,7 @@ enum NotificationIcon {
         case "building.2.fill":
             return CorePalette.blue
         default:
-            return NxBrand.primary
+            return NxColors.brandText
         }
     }
 }

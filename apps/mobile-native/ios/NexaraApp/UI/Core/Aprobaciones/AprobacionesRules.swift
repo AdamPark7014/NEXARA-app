@@ -126,19 +126,18 @@ enum AprobacionesRules {
         return c
     }
 
-    /// Cuándo llegó: «Hoy 18:30», «Ayer 09:05», «14 sept 09:15». Siempre en la
-    /// hora de México: medianoche en Greenwich es el día anterior aquí.
+    /// Cuándo llegó: «Hoy, 18:30», «Ayer, 09:05», «29 nov, 19:21» (con año solo si no es el actual). Hora de
+    /// 24 h y siempre en la zona de México: medianoche en Greenwich es el día anterior aquí.
     static func recibidaTexto(_ iso: String?, ahora: Date = Date()) -> String {
         guard let momento = instante(iso) else { return sinDato }
         let cal = calendario
-        let c = cal.dateComponents([.year, .month, .day, .hour, .minute], from: momento)
-        let hora = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
         let hoy = cal.startOfDay(for: ahora)
         let dia = cal.startOfDay(for: momento)
-        if dia == hoy { return "Hoy \(hora)" }
-        if let ayer = cal.date(byAdding: .day, value: -1, to: hoy), dia == ayer { return "Ayer \(hora)" }
-        let mes = GastosRules.mesesCortos[max(0, min(11, (c.month ?? 1) - 1))]
-        return "\(c.day ?? 0) \(mes) \(hora)"
+        if dia == hoy { return "Hoy, \(NxFormat.time(momento))" }
+        if let ayer = cal.date(byAdding: .day, value: -1, to: hoy), dia == ayer {
+            return "Ayer, \(NxFormat.time(momento))"
+        }
+        return NxFormat.dayTime(momento, now: ahora)
     }
 
     /// Horas completas que lleva parada la solicitud. `nil` si no trae fecha.
@@ -153,14 +152,14 @@ enum AprobacionesRules {
 
     static func estaAtrasada(_ horas: Int?) -> Bool { (horas ?? -1) >= horasAtrasada }
 
-    /// «Llegó hace un momento» · «Lleva 5 h parada» · «Lleva 3 días parada».
+    /// «Llegó hace un momento» · «Lleva 5 h sin resolver» · «Lleva 3 días sin resolver».
     static func esperaTexto(_ horas: Int?) -> String {
         guard let horas else { return "Sin fecha de solicitud" }
         if horas < 1 { return "Llegó hace un momento" }
-        if horas == 1 { return "Lleva 1 h parada" }
-        if horas < 24 { return "Lleva \(horas) h parada" }
-        if horas < 48 { return "Lleva 1 día parada" }
-        return "Lleva \(horas / 24) días parada"
+        if horas == 1 { return "Lleva 1 h sin resolver" }
+        if horas < 24 { return "Lleva \(horas) h sin resolver" }
+        if horas < 48 { return "Lleva 1 día sin resolver" }
+        return "Lleva \(horas / 24) días sin resolver"
     }
 
     // MARK: Cadena de pasos
@@ -216,12 +215,18 @@ enum AprobacionesRules {
         let instanciaId: Int
         /// QUÉ: «Gasto», «Viático», «Orden de compra».
         let tipo: String
-        /// Titular: «Gasto #482».
+        /// Titular: «Gasto», «Orden de compra». El número va aparte, con su etiqueta (`folio`).
         let titulo: String
+        /// «Folio 482»; `nil` si la solicitud no trae número.
+        let folio: String?
         /// El flujo configurado: «Autorización de gastos».
         let flujo: String
         /// «Paso 2 de 3 · Autorización Dirección».
         let paso: String
+        /// «2 de 3» (o «2» si no se sabe cuántos pasos hay); `nil` sin paso.
+        let pasoNumeros: String?
+        /// Cómo se llama el paso que te toca: «Dirección de Operaciones».
+        let pasoNombre: String
         /// Al firmar tú se cierra el flujo: no queda nadie después.
         let cierraElFlujo: Bool
         /// DE QUIÉN.
@@ -238,6 +243,14 @@ enum AprobacionesRules {
 
         /// Clave estable de lista: la aprobación es única por paso e instancia.
         var id: String { "aprobacion-\(aprobacionId)" }
+
+        /// «Orden de compra · Folio 1187»: lo que se lee en el diálogo de rechazo y en VoiceOver.
+        var tituloCompleto: String { folio.map { "\(titulo) · \($0)" } ?? titulo }
+
+        /// Bajo el título: «Folio 1187 · Autorización de órdenes de compra».
+        var subtitulo: String {
+            [folio, flujo == titulo ? nil : flujo].compactMap { $0 }.joined(separator: " · ")
+        }
     }
 
     static func aPendiente(_ dto: AprobacionPendiente, ahora: Date = Date()) -> Pendiente {
@@ -251,21 +264,28 @@ enum AprobacionesRules {
         let horas = horasEsperando(dto.createdAt, ahora: ahora)
 
         let paso: String
+        let pasoNumeros: String?
         if let miPaso, total > 0 {
             paso = "Paso \(miPaso) de \(total) · \(nombrePaso)"
+            pasoNumeros = "\(miPaso) de \(total)"
         } else if let miPaso {
             paso = "Paso \(miPaso) · \(nombrePaso)"
+            pasoNumeros = "\(miPaso)"
         } else {
             paso = nombrePaso
+            pasoNumeros = nil
         }
 
         return Pendiente(
             aprobacionId: dto.id,
             instanciaId: instancia?.id ?? 0,
             tipo: tipo,
-            titulo: instancia?.entityId.map { "\(tipo) #\($0)" } ?? tipo,
+            titulo: tipo,
+            folio: instancia?.entityId.map { "Folio \($0)" },
             flujo: noVacio(instancia?.workflow?.name) ?? tipo,
             paso: paso,
+            pasoNumeros: pasoNumeros,
+            pasoNombre: nombrePaso,
             // Sin saber cuántos pasos hay no se puede afirmar que cierras el flujo.
             cierraElFlujo: total > 0 && miPaso != nil && (miPaso ?? 0) >= total,
             solicita: noVacio(instancia?.startedBy?.nombre) ?? "Sin solicitante",
@@ -293,7 +313,7 @@ enum AprobacionesRules {
 
     // MARK: Filtros
 
-    /// **Atrasadas**: más de dos días paradas. **Cierran contigo**: tu firma
+    /// **Atrasadas**: más de dos días sin resolver. **Tu firma es la última**: tu firma
     /// acaba el flujo, y después de ti no queda nadie que lo revise.
     enum Filtro: CaseIterable, Identifiable {
         case todas, atrasadas, cierran
@@ -304,7 +324,7 @@ enum AprobacionesRules {
             switch self {
             case .todas: return "Todas"
             case .atrasadas: return "Atrasadas"
-            case .cierran: return "Cierran contigo"
+            case .cierran: return "Tu firma es la última"
             }
         }
     }
@@ -327,10 +347,11 @@ enum AprobacionesRules {
         return resultado
     }
 
+    /// El punto del chip es un RELLENO (no letra): el color fuerte del tono.
     static func colorDeFiltro(_ filtro: Filtro) -> Color? {
         switch filtro {
-        case .atrasadas: return rojo
-        case .cierran: return ambar
+        case .atrasadas: return NxTone.danger.solid
+        case .cierran: return NxTone.warning.solid
         case .todas: return nil
         }
     }
@@ -357,8 +378,10 @@ enum AprobacionesRules {
         )
     }
 
-    /// Las celdas de arriba. Vacía = no se pinta la tira (por el conteo de filas,
-    /// no porque las cifras den cero). La de importe solo si alguna fila trae cifra.
+    /// La tira de arriba, en UNA fila baja (dos celdas): cuántas esperan tu aprobación y de cuánto es todo.
+    /// Atrasadas y las que cierran contigo ya son los filtros de abajo, con su conteo: no se repiten aquí.
+    /// Vacía = no se pinta la tira (por el conteo de filas, no porque las cifras den cero). La de importe
+    /// solo si alguna fila trae cifra.
     static func metricas(_ filas: [Pendiente]) -> [NxMetric] {
         if filas.isEmpty { return [] }
         let c = cifras(filas)
@@ -367,21 +390,7 @@ enum AprobacionesRules {
                 clave: metricaPendientes,
                 etiqueta: "Pendientes",
                 valor: String(c.pendientes),
-                pista: c.pendientes == 1 ? "espera tu firma" : "esperan tu firma"
-            ),
-            NxMetric(
-                clave: metricaCierran,
-                etiqueta: "Cierran contigo",
-                valor: String(c.cierranContigo),
-                pista: c.cierranContigo == 0 ? "ninguna es la última" : "último paso del flujo",
-                color: c.cierranContigo > 0 ? ambar : nil
-            ),
-            NxMetric(
-                clave: metricaAtrasadas,
-                etiqueta: "Atrasadas",
-                valor: String(c.atrasadas),
-                pista: c.atrasadas == 0 ? "nada parado" : "más de 2 días",
-                color: c.atrasadas > 0 ? rojo : nil
+                pista: c.pendientes == 1 ? "espera tu aprobación" : "esperan tu aprobación"
             ),
         ]
         if c.conImporte > 0 {
@@ -390,7 +399,7 @@ enum AprobacionesRules {
                     clave: metricaImporte,
                     etiqueta: "Importe",
                     valor: Dinero.pesos(c.importeCentavos),
-                    pista: c.conImporte == c.pendientes ? "suma de todas" : "solo \(c.conImporte) traen cifra"
+                    pista: c.conImporte == c.pendientes ? "suma de todas" : "\(c.conImporte) de \(c.pendientes) con importe"
                 )
             )
         }

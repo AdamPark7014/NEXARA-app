@@ -44,7 +44,7 @@ struct ActivityAdjuntosSection: View {
             if let errorAccion {
                 Text(errorAccion)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if puedeAdjuntar {
@@ -94,23 +94,13 @@ struct ActivityAdjuntosSection: View {
 
     private var encabezado: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(ActivityAdjuntosRules.titulo)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                if !adjuntos.isEmpty {
-                    Text("\(adjuntos.count)")
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(NxColors.fg2)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 1)
-                        .background(NxColors.sunken, in: Capsule())
-                        .accessibilityLabel("\(adjuntos.count) archivos")
-                }
-            }
+            // La cuenta va dentro del título («Documentos · 3»), no como contador suelto.
+            Text(adjuntos.isEmpty ? ActivityAdjuntosRules.titulo : "\(ActivityAdjuntosRules.titulo) · \(adjuntos.count)")
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
             Text(ActivityAdjuntosRules.subtitulo)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -120,8 +110,8 @@ struct ActivityAdjuntosSection: View {
     private var contenido: some View {
         if cargando && !cargado {
             VStack(spacing: 8) {
-                NxSkeletonBlock(height: 48, cornerRadius: 10)
-                NxSkeletonBlock(height: 48, cornerRadius: 10)
+                NxSkeletonBlock(height: 48, cornerRadius: NxRadius.s)
+                NxSkeletonBlock(height: 48, cornerRadius: NxRadius.s)
             }
         } else if let errorCarga, !cargado {
             NxErrorBlock(message: errorCarga) { recarga += 1 }
@@ -162,7 +152,7 @@ struct ActivityAdjuntosSection: View {
                         .frame(width: 18, height: 18)
                 } else {
                     Image(systemName: "paperclip")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                 }
@@ -170,13 +160,13 @@ struct ActivityAdjuntosSection: View {
                     .font(NxType.labelLarge)
                     .lineLimit(1)
             }
-            .foregroundStyle(subiendo ? NxColors.fg.opacity(0.38) : NxColors.brand)
+            .foregroundStyle(subiendo ? NxColors.muted : NxColors.brandText)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(subiendo ? NxColors.fg.opacity(0.12) : NxColors.borderStrong, lineWidth: 1)
+                    .strokeBorder(subiendo ? NxColors.border : NxColors.borderStrong, lineWidth: 1)
             )
             .contentShape(Rectangle())
         }
@@ -357,11 +347,11 @@ private struct AdjuntoFila: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(tipo.color)
                         .frame(width: 40, height: 40)
-                        .background(tipo.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(tipo.color.opacity(0.12), in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(adjunto.nombre)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)

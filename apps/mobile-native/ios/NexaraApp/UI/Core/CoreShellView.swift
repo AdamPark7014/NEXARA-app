@@ -56,7 +56,7 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
         case .inicio: return "Inicio"
         case .actividades: return "Actividades"
         case .chat: return "Chat"
-        case .asistencias: return "Asistencias"
+        case .asistencias: return "Asistencia"
         case .mas: return "Más"
         }
     }
@@ -267,7 +267,7 @@ struct CoreShellView: View {
         case .actividades:
             NavigationStack {
                 ActividadesHomeView()
-                    .nxBrandNavBar(title: CoreShellTab.actividades.barTitle)
+                    .nxBrandNavBar(title: CoreShellTab.actividades.barTitle, showsBell: true)
             }
         case .asistencias:
             NavigationStack {
@@ -275,7 +275,7 @@ struct CoreShellView: View {
                     EvidenciaApertura.pedirCamara(id)
                     present(.activity(id: id, tab: InicioRules.tabEvidencias))
                 })
-                .nxBrandNavBar(title: CoreShellTab.asistencias.barTitle)
+                .nxBrandNavBar(title: CoreShellTab.asistencias.barTitle, showsBell: true)
             }
         case .mas:
             NavigationStack {
@@ -283,7 +283,7 @@ struct CoreShellView: View {
                     modules: extraModules,
                     showClientes: modules.contains(.clientes)
                 )
-                .nxBrandNavBar(title: CoreShellTab.mas.barTitle)
+                .nxBrandNavBar(title: CoreShellTab.mas.barTitle, showsBell: true)
             }
         }
     }

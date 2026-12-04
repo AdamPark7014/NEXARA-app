@@ -24,17 +24,16 @@ struct KpisEquipoView: View {
         let totalPersonas = datos?.personas.count ?? 0
         let porCumplimiento = KpisEquipoRules.ordenaPorCumplimiento(datos?.personas ?? [])
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                // Hoy · Semana · Mes: el segmentado ÚNICO, de igual ancho (no tres chips amontonados).
                 VStack(alignment: .leading, spacing: 6) {
-                    FilaDePastillasDeConsulta(pastillas: ActividadesRango.allCases.map { opcion in
-                        PastillaDeConsulta(
-                            etiqueta: opcion.etiqueta,
-                            seleccionada: opcion == rango,
-                            onClick: { rango = opcion }
-                        )
-                    })
+                    NxSegmented(
+                        options: ActividadesRango.allCases.map { $0.etiqueta },
+                        selectedIndex: ActividadesRango.allCases.firstIndex(of: rango) ?? 0,
+                        onSelect: { rango = ActividadesRango.allCases[$0] }
+                    )
                     Text(ActividadesRango.descripcion(rango))
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .padding(.horizontal, 2)
                 }
@@ -70,12 +69,14 @@ struct KpisEquipoView: View {
                         if consulta.trimmingCharacters(in: .whitespaces).isEmpty {
                             NxEmptyState(
                                 title: "Nadie en tu alcance",
-                                subtitle: "En este periodo no hay personas de las que puedas ver indicadores."
+                                subtitle: "En este periodo no hay personas de las que puedas ver indicadores.",
+                                systemImage: "person.2"
                             )
                         } else {
                             NxEmptyState(
                                 title: "Sin coincidencias",
                                 subtitle: "Nadie del equipo coincide con «\(consulta)».",
+                                systemImage: "magnifyingglass",
                                 actionLabel: "Limpiar búsqueda",
                                 onAction: { consulta = "" }
                             )
@@ -95,7 +96,7 @@ struct KpisEquipoView: View {
 
                 MoreNotaDeAlcance(texto: KpisEquipoRules.limite)
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -128,15 +129,15 @@ private struct ResumenDelEquipo: View {
     var body: some View {
         let semaforo = CoreExtrasSemaforo(datos.equipo?.semaforo)
         let motivos = datos.equipo?.motivos ?? []
-        VStack(spacing: 10) {
+        VStack(spacing: NxSpacing.listGap) {
             MoreTarjeta {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(datos.alcanceTexto)
-                            .font(.system(size: 16, weight: .bold))
+                            .font(NxType.titleMedium)
                             .foregroundStyle(NxColors.fg)
-                        Text("\(datos.personas.count) personas en el periodo")
-                            .font(NxType.labelMedium)
+                        Text(KpisEquipoRules.personasEnElPeriodo(datos.personas.count))
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -145,9 +146,9 @@ private struct ResumenDelEquipo: View {
                 if !motivos.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(motivos, id: \.self) { motivo in
-                            Text("· \(motivo)")
+                            Text(motivo)
                                 .font(NxType.bodySmall)
-                                .foregroundStyle(NxColors.fg)
+                                .foregroundStyle(NxColors.fg2)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -177,26 +178,30 @@ private struct TarjetaDePersonaKpi: View {
                 NxAvatar(nombre: nombre, url: fila.persona?.avatarUrl, size: 40)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(nombre)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
+                    // El puesto completo: hasta dos renglones, nunca «Coordinadora de Pro…».
                     if let subtitulo = KpisEquipoRules.subtituloPersona(fila) {
                         Text(subtitulo)
-                            .font(NxType.labelMedium)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 MoreChipSemaforo(semaforo: semaforo)
                 Image(systemName: abierta ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.muted)
                     .frame(width: 20, height: 20)
                     .accessibilityLabel(abierta ? "Ocultar el detalle de \(nombre)" : "Ver el detalle de \(nombre)")
             }
 
-            MoreRejillaDeDatos(datos: KpisEquipoRules.datosPersona(fila), columnas: 3)
+            // Una sola tarjeta: los tres números van planos, divididos por hilos; no tarjetas dentro de la tarjeta.
+            NxRowDivider()
+            FilaDeDatosPlanosKpi(datos: KpisEquipoRules.datosPersona(fila))
 
             if abierta {
                 VStack(alignment: .leading, spacing: NxSpacing.s) {
@@ -233,11 +238,11 @@ private struct TarjetaDePersonaKpi: View {
                     }
                     if !fila.motivos.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Por qué está en \(semaforo.etiqueta.lowercased())")
+                            Text("Por qué el semáforo marca «\(semaforo.etiqueta)»")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             ForEach(fila.motivos, id: \.self) { motivo in
-                                Text("· \(motivo)")
+                                Text(motivo)
                                     .font(NxType.bodySmall)
                                     .foregroundStyle(NxColors.muted)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -248,6 +253,58 @@ private struct TarjetaDePersonaKpi: View {
                 .transition(.opacity)
             }
         }
+    }
+}
+
+/// Los números de una persona en una fila plana (índice, entregas, disciplina): etiqueta, punto de
+/// semáforo con la cifra y pie, separados por hilos de 1 px. Sin caja propia: la caja es la tarjeta de
+/// la persona (MoreDatoCard dibuja su propia tarjeta y dentro de otra quedaba «tarjeta dentro de tarjeta»).
+private struct FilaDeDatosPlanosKpi: View {
+    let datos: [MoreDato]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(datos.enumerated()), id: \.offset) { indice, dato in
+                if indice > 0 {
+                    Rectangle().fill(NxColors.borderSubtle).frame(width: 1)
+                }
+                DatoPlanoKpi(dato: dato)
+                    .padding(.leading, indice == 0 ? 0 : 10)
+                    .padding(.trailing, indice == datos.count - 1 ? 0 : 6)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct DatoPlanoKpi: View {
+    let dato: MoreDato
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(dato.etiqueta)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(1)
+            HStack(alignment: .center, spacing: 6) {
+                Circle()
+                    .fill(dato.tono.solid)
+                    .frame(width: 8, height: 8)
+                Text(dato.valor)
+                    .font(.system(size: 22, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            Text(dato.pie)
+                .font(NxType.labelSmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(dato.etiqueta): \(dato.valor). \(dato.pie)")
     }
 }
 
@@ -296,7 +353,7 @@ private struct DiagnosticoKpi: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 ForEach(Array(lineas.enumerated()), id: \.offset) { _, linea in
-                    Text("· \(linea.etiqueta): \(linea.valor)")
+                    Text("\(linea.etiqueta): \(linea.valor)")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -334,11 +391,11 @@ private struct SupuestosKpi: View {
         MoreTarjeta(onClick: { withAnimation(.easeInOut(duration: 0.2)) { abierto.toggle() } }) {
             HStack(alignment: .center, spacing: NxSpacing.s) {
                 Text("Cómo se calculan estos números")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: abierto ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.muted)
                     .frame(width: 20, height: 20)
                     .accessibilityLabel(abierto ? "Ocultar los supuestos" : "Ver los supuestos")
@@ -346,7 +403,7 @@ private struct SupuestosKpi: View {
             if abierto {
                 VStack(alignment: .leading, spacing: NxSpacing.xs) {
                     ForEach(supuestos, id: \.self) { texto in
-                        Text("· \(texto)")
+                        Text("• \(texto)")
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -368,7 +425,7 @@ private struct SupuestosKpi: View {
 /// cual. Sin ellos (un API anterior), se calculan aquí con los mismos cortes y la confianza
 /// de la web (provisional con menos de 10 entregas).
 enum KpisEquipoRules {
-    static let limite = "Consulta del periodo. Aprobar tiempo extra y descargar el Excel se hacen desde la computadora."
+    static let limite = "Aquí solo consultas el periodo. Aprobar horas extra y descargar el Excel se hacen desde la computadora."
     /// La nota de la web bajo la lectura: el índice ayuda, no decide.
     static let notaIndice = "El número lo calcula el sistema con reglas fijas. Es una ayuda para el jefe: ninguna decisión de pago o sanción sale sola de aquí."
 
@@ -426,6 +483,11 @@ enum KpisEquipoRules {
         case (_, nil): return true
         case let (x?, y?): return x == y ? nil : x > y
         }
+    }
+
+    /// «9 personas en el periodo» · «1 persona en el periodo».
+    static func personasEnElPeriodo(_ n: Int) -> String {
+        "\(plural(n, "persona", "personas")) en el periodo"
     }
 
     /// Lo que se lee bajo «Persona por persona».
@@ -531,7 +593,14 @@ enum KpisEquipoRules {
     enum Confianza: String {
         case alta, media, baja
 
-        var etiqueta: String { "confianza \(rawValue)" }
+        /// «pocos datos» en vez de «confianza baja» (SISTEMA-APPS §Copy): dice por qué el número es frágil.
+        var etiqueta: String {
+            switch self {
+            case .alta: return "confianza alta"
+            case .media: return "confianza media"
+            case .baja: return "pocos datos"
+            }
+        }
     }
 
     /// §7.2: con 20 entregas medidas o más es alta; de 10 a 19, media; con menos, baja.
@@ -1022,8 +1091,9 @@ enum KpisEquipoRules {
                      tono: tonoCumplimiento(pctATiempo(e)).tono),
             MoreDato(etiqueta: "Tiempo en actividades", valor: horas(t.minutosProductivos),
                      pie: "de \(horas(t.minutosLaborados)) en jornada · \(pct(t.productividadPct))", tono: .neutral),
-            MoreDato(etiqueta: "Extra por decidir", valor: "\(t.diasExtraPendientes)",
-                     pie: porDecidir ? "\(horas(t.minutosExtraPendientes)) sin aprobar" : "Todo decidido",
+            MoreDato(etiqueta: "Horas extra por aprobar",
+                     valor: porDecidir ? horas(t.minutosExtraPendientes) : "0 h",
+                     pie: porDecidir ? "en \(plural(t.diasExtraPendientes, "día", "días"))" : "Todo decidido",
                      tono: porDecidir ? CoreExtrasSemaforo.amarillo.tono : CoreExtrasSemaforo.verde.tono),
         ]
     }

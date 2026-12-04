@@ -3,12 +3,12 @@ import SwiftUI
 /// Herramientas (`/erp/almacen/herramientas`) en iPhone — paridad con
 /// `HerramientasScreen.kt` de Android.
 ///
-/// Cada quien ve lo suyo (Adam, 04-11-2026: «el que debe dar de alta es Iván todo en el
-/// sistema, y la gente debe poder solamente solicitar préstamos»). `HerramientasReglas`
+/// Cada quien ve lo suyo (Adam, 04-11-2026: quien lleva el inventario da de alta todo en el
+/// sistema, y la gente solo solicita préstamos). `HerramientasReglas`
 /// lo decide igual que el servidor:
 /// - **Dirección**: sin escáner ni kit. Préstamos de toda la empresa e inventario con
 ///   quién trae cada pieza. Solo lectura.
-/// - **Quien administra (Iván)**: escáner arriba, «Por aprobar», «Préstamos» (entregar y
+/// - **Quien administra (almacén)**: escáner arriba, «Por aprobar», «Préstamos» (entregar y
 ///   recibir), «Inventario» con «Nueva herramienta», y su propio kit y préstamos.
 /// - **Personal**: sin escáner. «Mi kit» con «Reportar daño», «Mis préstamos» y el botón
 ///   principal «Pedir préstamo».
@@ -79,15 +79,14 @@ struct HerramientasView: View {
                 MoreNotaDeAlcance(texto: HerramientasReglas.limite(vm.perfil))
             }
             .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, NxSpacing.screenH)
-            // Con botón flotante, lo último de la lista no se queda debajo de él.
-            .padding(.bottom, vm.botonPrincipal == nil ? NxSpacing.screenH : 88)
+            .padding(.top, NxSpacing.listGap)
+            .padding(.bottom, NxSpacing.screenH)
         }
         .refreshable { await vm.refrescar() }
         .nxScreenBackground()
-        .nxFab(
+        // Crear: botón «+» en la barra superior, nunca uno flotante que tape la última fila.
+        .nxAddButton(
             vm.botonPrincipal?.etiqueta ?? "",
-            systemImage: "plus",
             visible: vm.botonPrincipal != nil && vm.estado.cargado,
             action: { abrirBotonPrincipal() }
         )
@@ -97,7 +96,7 @@ struct HerramientasView: View {
                 if let mensaje = vm.mensaje {
                     HerrSnackbar(texto: mensaje, onCerrar: { vm.cerrarMensaje() })
                         .padding(.horizontal, NxSpacing.screenH)
-                        .padding(.bottom, vm.botonPrincipal == nil ? NxSpacing.l : 80)
+                        .padding(.bottom, NxSpacing.screenH)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -167,7 +166,8 @@ struct HerramientasView: View {
         if pendientes.isEmpty && renovaciones.isEmpty {
             NxEmptyState(
                 title: "Nada por aprobar",
-                subtitle: "Cuando alguien pida una herramienta o más plazo, aparece aquí para que lo decidas."
+                subtitle: "Cuando alguien pida una herramienta o más plazo, aparece aquí para que lo decidas.",
+                systemImage: "checkmark.seal"
             )
         }
         if !pendientes.isEmpty {
@@ -207,13 +207,15 @@ struct HerramientasView: View {
         let consulta = vm.consulta
 
         if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.empresa, hoy: vm.hoy) {
+            let hayVencidos = vm.estado.empresa.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
             MoreTarjeta {
                 Text("En toda la empresa")
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
+                // Rojo solo si hay algo vencido: lo demás es una cuenta neutra.
                 Text(resumen)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(NxColors.fg)
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.fg)
             }
         }
 
@@ -235,27 +237,32 @@ struct HerramientasView: View {
                 NxEmptyState(
                     title: "Sin coincidencias",
                     subtitle: "Ningún préstamo coincide con «\(consulta)».",
+                    systemImage: "magnifyingglass",
                     actionLabel: "Limpiar búsqueda",
                     onAction: { vm.consulta = "" }
                 )
             } else if total == 0 {
-                NxEmptyState(title: "Todavía no hay préstamos", subtitle: vacioEmpresa)
+                NxEmptyState(
+                    title: "Todavía no hay préstamos",
+                    subtitle: vacioEmpresa,
+                    systemImage: "wrench.and.screwdriver"
+                )
             } else {
                 NxEmptyState(
                     title: "Nada en «\(vm.filtroEmpresa.etiqueta.lowercased())»",
                     subtitle: vm.filtroEmpresa == .vencidos
                         ? "Ningún préstamo está pasado de fecha. Al día."
                         : "Ahora mismo nadie trae una herramienta prestada.",
+                    systemImage: "wrench.and.screwdriver",
                     actionLabel: "Ver el historial",
                     onAction: { vm.cambiarFiltroEmpresa(.historial) }
                 )
             }
         } else {
-            MoreCabecera(
-                titulo: vm.filtroEmpresa.etiqueta,
-                subtitulo: "Primero lo vencido y lo que vence antes",
-                trailing: "\(prestamos.count)"
-            )
+            // El filtro de arriba ya dice cuántos son: aquí solo, el orden.
+            Text("Primero lo vencido y lo que vence antes")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             ForEach(prestamos) { prestamo in
                 TarjetaPrestamoEmpresa(
                     prestamo: prestamo,
@@ -294,19 +301,23 @@ struct HerramientasView: View {
                 NxEmptyState(
                     title: "Sin coincidencias",
                     subtitle: "Ninguna herramienta coincide con «\(consulta)».",
+                    systemImage: "magnifyingglass",
                     actionLabel: "Limpiar búsqueda",
                     onAction: { vm.consulta = "" }
                 )
             } else {
                 NxEmptyState(
-                    title: HerramientasReglas.vacioBusquedaTitulo,
+                    title: "Todavía no hay herramientas",
                     subtitle: vm.perfil == .administra
-                        ? "Da de alta la primera con «Nueva herramienta»: nombre, modelo, serie y dos fotos."
-                        : "Almacén las da de alta. En cuanto estén, aquí ves cada pieza y quién la trae."
+                        ? "Da de alta la primera con el botón «+»: nombre, modelo, serie y dos fotos."
+                        : "Almacén las da de alta. En cuanto estén, aquí ves cada pieza y quién la trae.",
+                    systemImage: "wrench.and.screwdriver"
                 )
             }
         } else {
-            MoreCabecera(titulo: "Inventario", subtitulo: "Cada pieza y quién la trae", trailing: "\(piezas.count)")
+            Text("Cada pieza y quién la trae")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             ForEach(piezas) { pieza in
                 TarjetaInventario(
                     pieza: pieza,
@@ -328,19 +339,13 @@ struct HerramientasView: View {
     private var seccionKit: some View {
         let kit = vm.kitVisible
         if let resumen = HerramientasReglas.resumenKit(vm.estado.kit, hoy: vm.hoy) {
-            MoreTarjeta {
-                Text("Tu kit necesita atención")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                Text(resumen)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(NxColors.danger)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Almacén revisa cada daño reportado y decide qué sigue.")
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            // Un solo aviso arriba (ámbar: pide atención, no es una alarma); cada tarjeta dice cuál es.
+            NxAlertBanner(alert: NxAlert(
+                id: "kit-atencion",
+                title: "Tu kit necesita atención",
+                subtitle: "\(resumen). Almacén revisa cada daño reportado y decide qué sigue.",
+                tone: .warning
+            ))
         }
 
         if kit.isEmpty {
@@ -348,17 +353,20 @@ struct HerramientasView: View {
             let texto = "Tu kit está vacío: nadie te ha asignado una herramienta de forma "
                 + "permanente. Si necesitas una para un trabajo, pídela prestada."
             if vm.estado.prestamos.isEmpty {
-                NxEmptyState(title: titulo, subtitle: texto)
+                NxEmptyState(title: titulo, subtitle: texto, systemImage: "wrench.and.screwdriver")
             } else {
                 NxEmptyState(
                     title: titulo,
                     subtitle: texto,
+                    systemImage: "wrench.and.screwdriver",
                     actionLabel: "Ver mis préstamos",
                     onAction: { vm.cambiarVista(.prestamos) }
                 )
             }
         } else {
-            MoreCabecera(titulo: "Mi kit", subtitulo: "Primero lo que reclama atención", trailing: "\(kit.count)")
+            Text("Primero lo que reclama atención")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             ForEach(kit) { asignacion in
                 TarjetaKit(
                     asignacion: asignacion,
@@ -380,13 +388,15 @@ struct HerramientasView: View {
         let consulta = vm.consulta
 
         if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.prestamos, hoy: vm.hoy) {
+            let hayVencidos = vm.estado.prestamos.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
             MoreTarjeta {
                 Text("Tienes prestado")
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
+                // Rojo solo si hay algo vencido: lo demás es una cuenta neutra.
                 Text(resumen)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(NxColors.fg)
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.fg)
             }
         }
 
@@ -410,6 +420,7 @@ struct HerramientasView: View {
                 NxEmptyState(
                     title: "Sin coincidencias",
                     subtitle: "Ninguna herramienta tuya coincide con «\(consulta)».",
+                    systemImage: "magnifyingglass",
                     actionLabel: "Limpiar búsqueda",
                     onAction: { vm.consulta = "" }
                 )
@@ -417,22 +428,30 @@ struct HerramientasView: View {
                 NxEmptyState(
                     title: "No debes ninguna",
                     subtitle: "No tienes préstamos abiertos: todo lo que pediste ya se cerró.",
+                    systemImage: "wrench.and.screwdriver",
                     actionLabel: "Ver el historial",
                     onAction: { vm.cambiarFiltro(.todos) }
                 )
             } else {
+                // Sin préstamos, pedir uno ES la acción de la pantalla: botón primario único
+                // (y solo para quien puede pedir; dirección no pide).
+                let puedePedir = vm.botonPrincipal == .pedirPrestamo
+                let accionPedir: (() -> Void)? = puedePedir ? { abrirBotonPrincipal() } : nil
                 NxEmptyState(
                     title: "Todavía no pides herramienta prestada",
-                    subtitle: "Toca «Pedir préstamo», busca la herramienta y di hasta cuándo la ocupas. "
-                        + "Aquí verás si te la aprueban, su fecha de devolución y su código para recogerla."
+                    subtitle: "Pide una, busca la herramienta y di hasta cuándo la ocupas. "
+                        + "Aquí verás si te la aprueban, su fecha de devolución y su código para recogerla.",
+                    systemImage: "wrench.and.screwdriver",
+                    actionLabel: puedePedir ? HerramientasReglas.BotonPrincipal.pedirPrestamo.etiqueta : nil,
+                    accionPrimaria: true,
+                    onAction: accionPedir
                 )
             }
         } else {
-            MoreCabecera(
-                titulo: vm.filtro.etiqueta,
-                subtitulo: "Primero lo vencido y lo que vence antes",
-                trailing: "\(prestamos.count)"
-            )
+            // El filtro de arriba ya dice cuántos son: aquí solo, el orden.
+            Text("Primero lo vencido y lo que vence antes")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             ForEach(prestamos) { prestamo in
                 TarjetaPrestamo(
                     prestamo: prestamo,

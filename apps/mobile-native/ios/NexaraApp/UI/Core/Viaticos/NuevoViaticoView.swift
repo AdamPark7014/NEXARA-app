@@ -108,7 +108,7 @@ struct NuevoViaticoView: View {
                             }
                         }
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56, llenaAncho: true))
+                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                     .disabled(enviando)
 
                     Button("Cancelar") { dismiss() }
@@ -121,7 +121,7 @@ struct NuevoViaticoView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .nxScreenBackground()

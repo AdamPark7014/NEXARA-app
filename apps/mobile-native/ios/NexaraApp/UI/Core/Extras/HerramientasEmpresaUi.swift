@@ -18,23 +18,23 @@ struct TarjetaPorAprobar: View {
         let devolver = HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(titulo)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 if !renglones.isEmpty {
-                    Text(renglones.joined(separator: "\n"))
-                        .font(NxType.labelMedium)
+                    Text(renglones.joined(separator: " · "))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
                 if !devolver.isEmpty {
                     Text("La regresa el \(devolver)")
-                        .font(NxType.labelSmall)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
                 if let motivo = prestamo.reason?.nilSiVacio {
@@ -64,17 +64,17 @@ struct TarjetaRenovacion: View {
         let despues = HerramientasReglas.fechaCorta(renovacion.newReturnDate)
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(HerramientasReglas.tituloRenovacion(renovacion))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 Text(HerramientasReglas.nombreDe(renovacion))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 if !despues.isEmpty {
                     Text(antes.isEmpty ? "Hasta el \(despues)" : "Del \(antes) al \(despues)")
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
                 if let motivo = renovacion.renewalReason?.nilSiVacio {
@@ -110,21 +110,21 @@ struct TarjetaPrestamoEmpresa: View {
         let notas = [prestamo.damageDescription?.nilSiVacio, prestamo.adminNotes?.nilSiVacio].compactMap { $0 }
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(HerramientasReglas.tituloPrestamo(prestamo))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 if !renglones.isEmpty {
-                    Text(renglones.joined(separator: "\n"))
-                        .font(NxType.labelMedium)
+                    Text(renglones.joined(separator: " · "))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
-                HStack(alignment: .center, spacing: 6) {
+                HerrChips {
                     NxStatusChip(
                         text: HerramientasReglas.etiquetaEstadoEmpresa(prestamo.status),
                         tone: HerramientasReglas.tonoEstado(prestamo.status).nx
@@ -136,6 +136,7 @@ struct TarjetaPrestamoEmpresa: View {
                         )
                     }
                 }
+                .padding(.top, NxSpacing.xs)
                 ForEach(Array(notas.enumerated()), id: \.offset) { _, nota in
                     Text(nota)
                         .font(NxType.bodySmall)
@@ -144,7 +145,7 @@ struct TarjetaPrestamoEmpresa: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
-                        .background(NxTone.neutral.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(NxTone.neutral.bg, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -154,7 +155,7 @@ struct TarjetaPrestamoEmpresa: View {
 
             if let accion {
                 Button(accion.etiqueta) { onAccion(accion) }
-                    .buttonStyle(HerrBotonContornoStyle(alto: 48))
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                     .disabled(enviando)
             }
         }
@@ -173,14 +174,14 @@ struct TarjetaInventario: View {
 
         MoreTarjeta {
             Text(HerramientasReglas.tituloPieza(pieza))
-                .font(.system(size: 16, weight: .semibold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(2)
             if !renglones.isEmpty {
-                Text(renglones.joined(separator: "\n"))
-                    .font(NxType.labelMedium)
+                Text(renglones.joined(separator: " · "))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(3)
+                    .lineLimit(2)
             }
             NxStatusChip(
                 text: HerramientasReglas.etiquetaEstadoPieza(pieza.status),
@@ -188,7 +189,7 @@ struct TarjetaInventario: View {
             )
             if let quien {
                 Text(quien)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
             }
         }

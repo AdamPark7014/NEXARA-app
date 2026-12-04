@@ -21,69 +21,36 @@ struct HerrDivisor: View {
     }
 }
 
-/// `FilterChip` de Android con los colores de `MoreFilaDePastillas`: 32 de alto,
-/// radio 8, letra 14 SemiBold; activa en `brandSoft` con letra `BrandDark`, inactiva
-/// con filo `#E2E8F0` y letra gris.
-struct HerrChipFiltro: View {
-    let texto: String
-    let seleccionada: Bool
-    var habilitado: Bool = true
-    let accion: () -> Void
-
-    var body: some View {
-        Button(action: accion) {
-            Text(texto)
-                .font(NxType.labelLarge)
-                .lineLimit(1)
-                .foregroundStyle(seleccionada ? NxColors.brandText : NxColors.muted)
-                .padding(.horizontal, 16)
-                .frame(height: 32)
-                .background(
-                    seleccionada ? NxColors.brandSoft : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                )
-                .overlay {
-                    if !seleccionada {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(NxColors.border, lineWidth: 1)
-                    }
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!habilitado)
-        .opacity(habilitado ? 1 : 0.38)
-        .accessibilityAddTraits(seleccionada ? AccessibilityTraits.isSelected : [])
-    }
-}
-
-/// Una pastilla de filtro con su cuenta: «Mi kit · 4» (Android `MorePastilla`).
+/// Una pastilla de filtro con su cuenta: «Mi kit 4» (la cuenta va sin paréntesis ni punto).
 struct HerrPastilla: Identifiable {
     let id: String
     let etiqueta: String
     var conteo: Int? = nil
     var seleccionada: Bool = false
     let onClick: () -> Void
-
-    var texto: String {
-        if let conteo { return "\(etiqueta) · \(conteo)" }
-        return etiqueta
-    }
 }
 
-/// Fila de pastillas que se desplaza en horizontal (Android `MoreFilaDePastillas`).
+/// Fila de filtros ÚNICA de la app (`NxFilterBar` + `NxFilterPill`): píldoras de 36 pt con 44 de
+/// toque, la elegida en `brandSoft`, y un degradado de 24 pt en el borde derecho.
+///
+/// Va a todo el ancho de la pantalla aunque quien la contiene tenga margen de 16: `NxFilterBar`
+/// ya pone su propio margen a la izquierda, así que aquí se le resta al contenedor y el primer
+/// chip queda alineado con lo demás.
 struct HerrFilaDePastillas: View {
     let pastillas: [HerrPastilla]
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(pastillas) { pastilla in
-                    HerrChipFiltro(texto: pastilla.texto, seleccionada: pastilla.seleccionada, accion: pastilla.onClick)
-                }
+        NxFilterBar {
+            ForEach(pastillas) { pastilla in
+                NxFilterPill(
+                    label: pastilla.etiqueta,
+                    count: pastilla.conteo,
+                    selected: pastilla.seleccionada,
+                    onClick: pastilla.onClick
+                )
             }
-            .padding(.horizontal, 2)
         }
+        .padding(.horizontal, -NxSpacing.screenH)
     }
 }
 
@@ -151,12 +118,12 @@ struct HerrCampoContorno: View {
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                             .strokeBorder(borde, lineWidth: enfocado ? 2 : 1)
                     )
                 Text(etiqueta)
                     .font(flotando ? NxType.bodySmall : NxType.bodyLarge)
-                    .foregroundStyle(enfocado ? NxColors.brand : NxColors.muted)
+                    .foregroundStyle(enfocado ? NxColors.brandText : NxColors.muted)
                     .lineLimit(1)
                     .padding(.horizontal, 4)
                     .background(flotando ? fondo : Color.clear)
@@ -214,10 +181,10 @@ struct HerrCampoContorno: View {
     }
 }
 
-/// `Button` de Material 3: píldora llena de marca, letra 14 Bold blanca.
-/// Deshabilitado: gris al 12 % con letra al 38 %.
+/// Botón lleno de marca (el único verde de la app): radio 12, letra 15 SemiBold blanca sobre `brand`.
+/// Deshabilitado: relleno `border` y letra `muted`, legible.
 struct HerrBotonLlenoStyle: ButtonStyle {
-    var alto: CGFloat = 48
+    var alto: CGFloat = NxMetrics.primaryButtonHeight
     var anchoCompleto: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -233,70 +200,57 @@ private struct HerrBotonLlenoCuerpo: View {
 
     var body: some View {
         configuration.label
-            .font(.system(size: 14, weight: .bold))
+            .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? Color.white : NxColors.fg.opacity(0.38))
-            .padding(.horizontal, 24)
-            .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: alto)
-            .background(isEnabled ? NxColors.brand : NxColors.fg.opacity(0.12), in: Capsule())
+            .foregroundStyle(isEnabled ? Color.white : NxColors.muted)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: max(alto, NxMetrics.minTap))
+            .background(
+                isEnabled ? NxColors.brand : NxColors.border,
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+            )
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
-/// `OutlinedButton` de Material 3: píldora con filo `#CBD5E1` y letra de marca.
+/// Botón de contorno (acción secundaria): radio 12, filo `border-strong` y letra `brand-text`.
+/// La acción secundaria siempre tiene forma de botón, nunca de texto suelto.
 struct HerrBotonContornoStyle: ButtonStyle {
-    var alto: CGFloat = 48
-    var negritas: Bool = false
+    var alto: CGFloat = NxMetrics.minTap
+    var anchoCompleto: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
-        HerrBotonContornoCuerpo(configuration: configuration, alto: alto, negritas: negritas)
+        HerrBotonContornoCuerpo(configuration: configuration, alto: alto, anchoCompleto: anchoCompleto)
     }
 }
 
 private struct HerrBotonContornoCuerpo: View {
     let configuration: ButtonStyleConfiguration
     let alto: CGFloat
-    let negritas: Bool
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        configuration.label
-            .font(.system(size: 14, weight: negritas ? .bold : .semibold))
-            .lineLimit(1)
-            .foregroundStyle(isEnabled ? NxColors.brand : NxColors.fg.opacity(0.38))
-            .padding(.horizontal, 24)
-            .frame(minHeight: alto)
-            .background(configuration.isPressed ? NxColors.brand.opacity(0.08) : Color.clear, in: Capsule())
-            .overlay(Capsule().strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.fg.opacity(0.12), lineWidth: 1))
-            .contentShape(Capsule())
-    }
-}
-
-/// `TextButton` de Material 3: solo la letra de marca, 40 de alto.
-struct HerrBotonTextoStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HerrBotonTextoCuerpo(configuration: configuration)
-    }
-}
-
-private struct HerrBotonTextoCuerpo: View {
-    let configuration: ButtonStyleConfiguration
+    let anchoCompleto: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? NxColors.brand : NxColors.fg.opacity(0.38))
-            .padding(.horizontal, 12)
-            .frame(minHeight: 40)
-            .background(configuration.isPressed ? NxColors.brand.opacity(0.08) : Color.clear, in: Capsule())
-            .contentShape(Capsule())
+            .foregroundStyle(isEnabled ? NxColors.brandText : NxColors.muted)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: max(alto, NxMetrics.minTap))
+            .background(
+                configuration.isPressed ? NxColors.brandSoft : Color.clear,
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                    .strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
-/// `Snackbar` de `NxSnackbarHost`: pizarra, letra blanca 14, radio 16.
+/// Aviso pasajero al pie: pizarra (`fg`) con letra de tarjeta, radio 16.
 struct HerrSnackbar: View {
     let texto: String
     var onCerrar: (() -> Void)? = nil
@@ -304,7 +258,7 @@ struct HerrSnackbar: View {
     var body: some View {
         Text(texto)
             .font(NxType.bodyMedium)
-            .foregroundStyle(Color.white)
+            .foregroundStyle(NxColors.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)
@@ -313,11 +267,28 @@ struct HerrSnackbar: View {
             .background {
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                     .fill(NxColors.fg)
-                    .nxElevation(6)
             }
             .contentShape(Rectangle())
             .onTapGesture { onCerrar?() }
             .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+// MARK: - Chips en fila
+
+/// Chips en una fila; si no caben, uno debajo del otro: nunca se cortan.
+struct HerrChips<Contenido: View>: View {
+    let contenido: () -> Contenido
+
+    init(@ViewBuilder contenido: @escaping () -> Contenido) {
+        self.contenido = contenido
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { contenido() }
+            VStack(alignment: .leading, spacing: 8) { contenido() }
+        }
     }
 }
 
@@ -326,6 +297,9 @@ struct HerrSnackbar: View {
 /// Una herramienta del kit. Lo que manda es la identificación de la pieza —el código
 /// interno es el que lleva pegado en la etiqueta— y lo que reclama atención: un daño
 /// que nadie ha dictaminado o una revisión pasada de fecha.
+///
+/// Una sola señal por tarjeta: el estado «Asignada» no se repite (todo lo de «Mi kit» está
+/// asignado); solo salen los chips de lo que pide atención.
 struct TarjetaKit: View {
     let asignacion: KitAsignacion
     let hoy: HerramientasReglas.Dia
@@ -335,51 +309,53 @@ struct TarjetaKit: View {
     var body: some View {
         let titulo = HerramientasReglas.tituloPieza(asignacion)
         let identificacion = HerramientasReglas.identificacionPieza(asignacion)
-        let renglones = HerramientasReglas.renglonesPieza(asignacion)
-        let identificacionVisible = renglones.isEmpty ? identificacion : renglones.joined(separator: "\n")
+        let estatus = asignacion.inventoryItem?.status
         let abiertos = HerramientasReglas.eventosAbiertos(asignacion)
         let revisionVencida = HerramientasReglas.revisionVencida(asignacion, hoy: hoy)
-        let estadoPieza = HerramientasReglas.etiquetaEstadoPieza(asignacion.inventoryItem?.status)
+        let estadoPieza = HerramientasReglas.etiquetaEstadoPieza(estatus)
+        let mostrarEstado = HerramientasReglas.estadoPiezaMerecePalabra(estatus)
         let desdeCuando = HerramientasReglas.fechaCorta(asignacion.assignedAt)
         let plazoRevision = HerramientasReglas.textoPlazo(asignacion.proximaInspeccion, hoy: hoy)
         let parteAbierto = asignacion.events.first { $0.resolvedAt == nil }?.description?.nilSiVacio
         let nota = asignacion.notes?.nilSiVacio
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.s) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(titulo)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
-                // Código, modelo y serie, uno por renglón. Con dos se cortaba la serie.
-                Text(identificacionVisible)
-                    .font(NxType.labelMedium)
+                // Código, modelo y serie en una línea (si no cabe, baja a la segunda).
+                Text(identificacion)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(3)
+                    .lineLimit(2)
                 if !desdeCuando.isEmpty {
                     Text("Asignada desde el \(desdeCuando)")
-                        .font(NxType.labelSmall)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
 
-                HStack(alignment: .center, spacing: 6) {
-                    NxStatusChip(
-                        text: estadoPieza,
-                        tone: HerramientasReglas.tonoEstadoPieza(asignacion.inventoryItem?.status).nx
-                    )
-                    if abiertos > 0 {
-                        NxStatusChip(text: abiertos == 1 ? "1 daño sin cerrar" : "\(abiertos) daños sin cerrar", tone: .danger)
+                if mostrarEstado || abiertos > 0 || revisionVencida {
+                    HerrChips {
+                        if mostrarEstado {
+                            NxStatusChip(text: estadoPieza, tone: HerramientasReglas.tonoEstadoPieza(estatus).nx)
+                        }
+                        if abiertos > 0 {
+                            NxStatusChip(text: abiertos == 1 ? "1 daño sin cerrar" : "\(abiertos) daños sin cerrar", tone: .warning)
+                        }
+                        if revisionVencida {
+                            NxStatusChip(text: "Revisión vencida", tone: .danger)
+                        }
                     }
-                    if revisionVencida {
-                        NxStatusChip(text: "Revisión vencida", tone: .warning)
-                    }
+                    .padding(.top, NxSpacing.xs)
                 }
 
                 // El plazo de revisión solo se enseña cuando hay revisión programada:
                 // recordar una fecha que nadie fijó sería inventarse una obligación.
                 if !revisionVencida, let plazoRevision {
                     Text("Próxima revisión: \(HerramientasReglas.fechaCorta(asignacion.proximaInspeccion)) · \(plazoRevision)")
-                        .font(NxType.labelSmall)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
 
@@ -393,7 +369,8 @@ struct TarjetaKit: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
-                        .background(NxTone.danger.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(NxTone.warning.bg, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+                        .padding(.top, NxSpacing.xs)
                 }
 
                 if let nota {
@@ -414,7 +391,7 @@ struct TarjetaKit: View {
 
             if let onReportar {
                 Button("Reportar daño", action: onReportar)
-                    .buttonStyle(HerrBotonContornoStyle(alto: 48))
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
             }
         }
     }
@@ -444,8 +421,6 @@ struct TarjetaPrestamo: View {
     var body: some View {
         let titulo = HerramientasReglas.tituloPrestamo(prestamo)
         let identificacion = HerramientasReglas.identificacionPrestamo(prestamo)
-        let renglones = HerramientasReglas.renglonesPrestamo(prestamo)
-        let identificacionVisible = renglones.isEmpty ? identificacion : renglones.joined(separator: "\n")
         let estado = HerramientasReglas.etiquetaEstado(prestamo.status)
         let abierto = HerramientasReglas.estaAbierto(prestamo)
         let plazo = abierto ? HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) : nil
@@ -456,18 +431,18 @@ struct TarjetaPrestamo: View {
         let notas = [prestamo.damageDescription?.nilSiVacio, prestamo.adminNotes?.nilSiVacio].compactMap { $0 }
 
         MoreTarjeta {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(titulo)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
-                // Modelo y serie, cada uno en su renglón. Dos líneas alcanzan: la serie es la segunda.
-                Text(identificacionVisible)
-                    .font(NxType.labelMedium)
+                // Modelo y serie en una línea (si no cabe, baja a la segunda).
+                Text(identificacion)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
 
-                HStack(alignment: .center, spacing: 6) {
+                HerrChips {
                     NxStatusChip(text: estado, tone: HerramientasReglas.tonoEstado(prestamo.status).nx)
                     if let plazo {
                         NxStatusChip(
@@ -479,15 +454,17 @@ struct TarjetaPrestamo: View {
                         NxStatusChip(text: renovaciones == 1 ? "1 prórroga" : "\(renovaciones) prórrogas", tone: .info)
                     }
                 }
+                .padding(.top, NxSpacing.xs)
 
                 if !devolver.isEmpty && abierto {
                     Text("Devolver el \(devolver)")
-                        .font(NxType.labelSmall)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
 
                 if codigoVigente {
                     CodigoDeRecoleccion(codigo: codigo, caduca: HerramientasReglas.fechaCorta(prestamo.pickupExpiresAt))
+                        .padding(.top, NxSpacing.xs)
                 }
 
                 if let motivo = prestamo.reason?.nilSiVacio {
@@ -507,7 +484,7 @@ struct TarjetaPrestamo: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
-                        .background(NxTone.neutral.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(NxTone.neutral.bg, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -522,7 +499,7 @@ struct TarjetaPrestamo: View {
 
             if HerramientasReglas.sePuedeRenovar(prestamo) {
                 Button("Pedir más plazo", action: onRenovar)
-                    .buttonStyle(HerrBotonContornoStyle(alto: 48))
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
             }
         }
     }
@@ -575,11 +552,11 @@ struct CodigoDeRecoleccion: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxTone.info.bg, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(NxTone.info.bg, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
     }
 }
 
-// MARK: - Diálogo «MÁS PLAZO»
+// MARK: - Diálogo «Pedir más plazo»
 
 /// Pedir más plazo (Android `DialogoRenovar`, un `AlertDialog`).
 ///
@@ -597,9 +574,6 @@ struct DialogoRenovar: View {
     @State private var elegida = 0
     @State private var motivo = ""
 
-    /// `surfaceContainerHigh` del tema de Android: el fondo de sus diálogos.
-    private static let fondo = NxColors.rgb(0xEEF2F7)
-
     private var opciones: [HerramientasReglas.OpcionPlazo] {
         HerramientasReglas.fechasSugeridas(prestamo, hoy: hoy)
     }
@@ -610,8 +584,8 @@ struct DialogoRenovar: View {
 
     var body: some View {
         ZStack {
-            // `scrim` del tema de Android (#020617) al 32 %, como el fondo de `AlertDialog`.
-            NxColors.rgb(0x020617).opacity(0.32)
+            // Velo detrás del diálogo, con el color de texto de la app (no un negro suelto).
+            NxColors.fg.opacity(0.4)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
 
@@ -619,7 +593,7 @@ struct DialogoRenovar: View {
             GeometryReader { geo in
                 ScrollView {
                     tarjeta
-                        .padding(24)
+                        .padding(NxSpacing.screenH)
                         .frame(maxWidth: 560)
                         .frame(maxWidth: .infinity, minHeight: geo.size.height)
                         // Tocar fuera de la tarjeta la cierra (Android `onDismissRequest`).
@@ -636,20 +610,20 @@ struct DialogoRenovar: View {
 
     private var tarjeta: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("MÁS PLAZO")
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundStyle(NxColors.muted)
-                Text(HerramientasReglas.tituloPrestamo(prestamo))
-                    .font(.system(size: 16, weight: .bold))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Pedir más plazo")
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
+                Text(HerramientasReglas.tituloPrestamo(prestamo))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .padding(.bottom, 16)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 if let plazo = HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) {
                     Text("Ahora la devuelves el \(HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)) · \(plazo)")
                         .font(NxType.bodySmall)
@@ -658,17 +632,17 @@ struct DialogoRenovar: View {
                 }
                 HStack(spacing: 8) {
                     ForEach(Array(opciones.enumerated()), id: \.offset) { indice, opcion in
-                        HerrChipFiltro(
-                            texto: opcion.etiqueta,
-                            seleccionada: indice == elegida,
-                            habilitado: !enviando,
-                            accion: { elegida = indice }
+                        NxFilterPill(
+                            label: opcion.etiqueta,
+                            selected: indice == elegida,
+                            onClick: { elegida = indice }
                         )
+                        .disabled(enviando)
                     }
                 }
                 if let fecha {
                     Text("La pedirías hasta el \(HerramientasReglas.fechaCorta(fecha))")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                 }
                 HerrCampoContorno(
@@ -679,7 +653,7 @@ struct DialogoRenovar: View {
                     lineasMinimas: 2,
                     limite: 500,
                     habilitado: !enviando,
-                    fondo: Self.fondo
+                    fondo: NxColors.card
                 )
                 Text("Queda pendiente: alguien de almacén tiene que autorizarla.")
                     .font(NxType.labelSmall)
@@ -688,30 +662,34 @@ struct DialogoRenovar: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.bottom, 24)
+            .padding(.bottom, 20)
 
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                Button("Mejor no", action: onCerrar)
-                    .buttonStyle(HerrBotonTextoStyle())
-                    .disabled(enviando)
+            // Una sola primaria; la secundaria con forma de botón, a 8 pt.
+            VStack(spacing: 8) {
                 Button(enviando ? "Enviando…" : "Pedir prórroga") {
                     guard let fecha else { return }
                     onConfirmar(fecha, motivo.nilSiVacio)
                 }
-                .buttonStyle(HerrBotonLlenoStyle(alto: 48))
+                .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
                 .disabled(enviando || fecha == nil)
+                Button("Mejor no", action: onCerrar)
+                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
+                    .disabled(enviando)
             }
         }
-        .padding(24)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: NxRadius.xl, style: .continuous)
-                .fill(Self.fondo)
+                .fill(NxColors.card)
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.xl, style: .continuous)
+                        .strokeBorder(NxColors.border, lineWidth: 1)
+                )
                 .nxElevation(6)
         }
         .accessibilityAddTraits(.isModal)

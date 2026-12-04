@@ -8,6 +8,11 @@ import UIKit
 // La comercial del demo es AN-0155 (Presentación de propuesta · Hotel Casa Azul): trae una
 // propuesta en Excel, la minuta en Word y el PDF que mandó el cliente. Lo que se adjunte
 // durante el demo se guarda en memoria y se puede abrir y quitar.
+//
+// Las horas de cada archivo salen de la misma línea de tiempo que el historial de la actividad
+// (`fxTimeline`: se crea en `startMin - 600`, se asigna en `startMin - 590`): todos se suben DESPUÉS
+// de asignada, en orden (el PDF del cliente primero, el Excel de la propuesta al final) y nunca en
+// el futuro; así no aparece un archivo de hace tres días en una actividad creada esta mañana.
 
 /// Lo que el usuario adjunta o quita durante el demo. Vive fuera de `DemoStore` para no
 /// tocar su `seed()`: se vuelve a sembrar cuando cambia el epoch (cada entrada al demo) y
@@ -68,10 +73,13 @@ extension DemoStore {
         estado.siguiente = 9600
 
         let actividad = DemoStore.actividadComercialConAdjuntos
-        let semillas: [(id: Int, nombre: String, datos: Data, autor: Int, minutos: Int)] = [
-            (9501, "Propuesta póliza anual Hotel Casa Azul.xlsx", adjExcelDePropuesta(), 101, -45),
-            (9502, "Minuta de la junta con gerencia.docx", adjWordDeMinuta(), DemoMode.meId, -(24 * 60) - 150),
-            (9503, "Requerimientos del cliente.pdf", adjPdfDeRequerimientos(), 101, -(3 * 24 * 60) - 200),
+        // Minutos (respecto a la entrada al demo) en que se asignó la actividad, como en `fxTimeline`.
+        let asignada = (DemoData.activity(actividad)?.startMin ?? 90) - 590
+        let semillas: [(id: Int, nombre: String, datos: Data, autor: Int, momento: Date)] = [
+            // Lo más reciente primero, como el API: Excel (hace un rato), Word y PDF del cliente.
+            (9501, "Propuesta póliza anual Hotel Casa Azul.xlsx", adjExcelDePropuesta(), 101, at(-45)),
+            (9502, "Minuta de la junta con gerencia.docx", adjWordDeMinuta(), DemoMode.meId, adjMomento(asignada + 120)),
+            (9503, "Requerimientos del cliente.pdf", adjPdfDeRequerimientos(), 101, adjMomento(asignada + 20)),
         ]
         var lista: [DemoJSON] = []
         for semilla in semillas {
@@ -82,10 +90,16 @@ extension DemoStore {
                 nombre: semilla.nombre,
                 tamano: semilla.datos.count,
                 autor: semilla.autor,
-                creado: at(semilla.minutos)
+                creado: semilla.momento
             ))
         }
         estado.listas[actividad] = lista
+    }
+
+    /// Instante de un archivo ya subido: dentro de la jornada (como la asignación) y nunca después de
+    /// «hace 50 minutos», para que el Excel (hace 45) siga siendo el más reciente.
+    private func adjMomento(_ minutos: Int) -> Date {
+        min(atEnJornada(minutos), at(-50))
     }
 
     private func adjDto(id: Int, activityId: Int, nombre: String, tamano: Int, autor: Int, creado: Date) -> DemoJSON {
@@ -281,7 +295,7 @@ extension DemoStore {
             ("Acuerdos", true),
             ("1. NEXARA envía la propuesta de póliza anual de climas con 12 visitas preventivas.", false),
             ("2. El hotel comparte el inventario de equipos por piso antes de la presentación.", false),
-            ("3. La presentación de la propuesta queda para esta semana con la gerencia.", false),
+            ("3. La presentación de la propuesta queda para hoy con la gerencia.", false),
             ("Pendientes", true),
             ("Confirmar horario de acceso a azoteas y cuartos de máquinas.", false),
         ]

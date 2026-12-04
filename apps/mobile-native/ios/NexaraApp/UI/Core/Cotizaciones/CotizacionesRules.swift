@@ -184,12 +184,22 @@ enum CotizacionesRules {
         return Dinero.pesos(centavos)
     }
 
-    /// Monto de la cotización, con la moneda cuando no es el peso mexicano.
-    static func montoTexto(_ row: CotizacionResumen) -> String {
+    /// Monto de la cotización y su moneda, por separado para poder dibujar la moneda más chica:
+    /// («$51,063.20», «MXN»). La moneda es la del dato (`currency`); si no viene, es peso mexicano. Sin
+    /// cifra legible: «—» y sin moneda (nunca un «$0.00 MXN» inventado).
+    ///
+    /// El resumen de la lista no trae si el importe lleva IVA (`conIva` solo viene en el detalle), así que
+    /// aquí se dice la moneda y no «+ IVA».
+    static func montoPartes(_ row: CotizacionResumen) -> (monto: String, moneda: String?) {
         let monto = pesos(row.total)
-        let moneda = limpio(row.currency)?.uppercased(with: espanol)
-        if monto != "—", let moneda, moneda != "MXN" { return "\(monto) \(moneda)" }
-        return monto
+        guard monto != "—" else { return (monto, nil) }
+        return (monto, limpio(row.currency)?.uppercased(with: espanol) ?? "MXN")
+    }
+
+    /// «$51,063.20 MXN».
+    static func montoTexto(_ row: CotizacionResumen) -> String {
+        let partes = montoPartes(row)
+        return partes.moneda.map { "\(partes.monto) \($0)" } ?? partes.monto
     }
 
     /// Las dos cifras de arriba: lo que está en la mesa y lo que ya se ganó.
@@ -213,6 +223,17 @@ enum CotizacionesRules {
     }
 
     // MARK: - Textos de la tarjeta
+
+    /// A quién se le cotizó, para la tarjeta de la lista: la empresa; si no hay, el contacto.
+    static func clientePrincipal(_ row: CotizacionResumen) -> String {
+        limpio(row.clienteEmpresa) ?? limpio(row.clienteNombre) ?? "Sin cliente"
+    }
+
+    /// El concepto: proyecto y segmento en una línea («Alumbrado perimetral LED · Licitación»); `nil` si no hay.
+    static func conceptoTexto(_ row: CotizacionResumen) -> String? {
+        let partes = [limpio(row.projectName), etiquetaSegmento(row)].compactMap { $0 }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
 
     /// A quién se le cotizó. La empresa manda sobre el contacto. Cada uno va en su renglón.
     static func clienteTexto(_ row: CotizacionResumen) -> String {
@@ -241,14 +262,14 @@ enum CotizacionesRules {
         return [limpio(row.elaboro?.siglas)].compactMap { $0 }
     }
 
-    /// «Elaboró Ana López» y, debajo, «revisión 2» si no es la primera.
+    /// «Elaboró Ana López» y, si no es la primera, «Elaboró Ana López · revisión 2» (una línea).
     static func autoriaTexto(_ row: CotizacionResumen) -> String? {
         let revision = row.revision ?? 1
         let partes = [
             limpio(row.elaboro?.nombre).map { "Elaboró \($0)" },
             revision > 1 ? "revisión \(revision)" : nil,
         ].compactMap { $0 }
-        return partes.isEmpty ? nil : partes.joined(separator: "\n")
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
     // MARK: - Vigencia
@@ -325,9 +346,10 @@ enum CotizacionesRules {
         return base
     }
 
-    /// «25 sept» · `nil` si no se puede leer: antes ninguna fecha que una inventada.
-    static func fechaCorta(_ iso: String?) -> String? {
-        dia(iso).map(corto)
+    /// «25 sept» y, solo si no es el año en curso, «25 sept 2025» · `nil` si no se puede leer: antes
+    /// ninguna fecha que una inventada.
+    static func fechaCorta(_ iso: String?, hoy: Dia = CotizacionesRules.hoyEnMexico()) -> String? {
+        dia(iso).map { $0.anio == hoy.anio ? corto($0) : largo($0) }
     }
 
     /// «25 sept 2026» — para el detalle, donde el año sí importa.
@@ -503,7 +525,7 @@ enum CotizacionesRules {
 
     /// Abreviaturas fijas (las mismas que `NxFormat.patron` de Android): la misma
     /// fecha no puede verse «sep», «sept» o «sep.» según la versión del sistema.
-    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     private static func limpio(_ valor: String?) -> String? {
         guard let texto = valor?.trimmingCharacters(in: .whitespacesAndNewlines), !texto.isEmpty else { return nil }

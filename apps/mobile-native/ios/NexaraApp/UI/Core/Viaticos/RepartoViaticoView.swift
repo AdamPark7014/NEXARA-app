@@ -115,7 +115,7 @@ struct RepartoViaticoView: View {
 
                         if let viatico, !viatico.repartos.isEmpty {
                             Button("Quitar el reparto") { guardar(partes: []) }
-                                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.danger), alto: viaticoAlturaToque, llenaAncho: true))
+                                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.dangerText), alto: viaticoAlturaToque, llenaAncho: true))
                                 .disabled(enviando)
                         }
 
@@ -126,7 +126,7 @@ struct RepartoViaticoView: View {
                         Color.clear.frame(height: 8)
                     }
                 }
-                .padding(NxSpacing.l)
+                .padding(NxSpacing.screenH)
             }
             .scrollDismissesKeyboard(.interactively)
 
@@ -171,8 +171,8 @@ struct RepartoViaticoView: View {
             VStack(alignment: .leading, spacing: 10) {
                 if let aviso = RepartoViatico.mensaje(cuadre) {
                     Text(aviso)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(faltaNada ? NxColors.danger : NxColors.warning)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(faltaNada ? NxColors.dangerText : NxColors.warningText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.updatesFrequently)
@@ -186,10 +186,10 @@ struct RepartoViaticoView: View {
                         Text("Guardar reparto").fontWeight(.bold)
                     }
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56, llenaAncho: true))
+                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                 .disabled(enviando || !cuadre.puedeGuardarse || filas.isEmpty)
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
             .background(NxColors.card)
         }
     }
@@ -328,8 +328,8 @@ private struct MarcadorReparto: View {
     }
 
     private var color: Color {
-        if cuadra { return NxColors.success }
-        return diferencia > 0 ? NxColors.warning : NxColors.danger
+        if cuadra { return NxColors.successText }
+        return diferencia > 0 ? NxColors.warningText : NxColors.dangerText
     }
 
     private var estado: String {
@@ -349,12 +349,12 @@ private struct MarcadorReparto: View {
                 ImporteLabel(titulo: "Total", centavos: totalCentavos)
                 ImporteLabel(titulo: "Repartido", centavos: sumaCentavos)
                 Text(estado)
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(color)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
-                    .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(color.opacity(0.10), in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                     .animation(.easeOut(duration: 0.2), value: estado)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(
@@ -379,13 +379,13 @@ private struct FilaDeReparto: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 8) {
                     Text(etiqueta)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: onQuitar) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.system(size: 15, weight: .medium))
                             .foregroundStyle(NxColors.muted)
                             .frame(width: viaticoAlturaToque, height: viaticoAlturaToque)
                             .contentShape(Rectangle())

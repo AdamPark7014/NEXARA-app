@@ -91,13 +91,9 @@ enum CoreStatusUI {
 
 /// Textos del tablero con detalle (espejo de `estadoTexto`/`terminoTexto` de la pizarra web).
 enum CoreBoardText {
-    /// «45 min», «1 h 05 min» (`formatMinutes` web).
+    /// «45 min», «1 h», «1 h 5 min»: la duración única de la app (`NxFormat`), sin cero de relleno.
     static func minutes(_ value: Int) -> String {
-        let total = max(0, value)
-        let hours = total / 60
-        let mins = total % 60
-        if hours <= 0 { return "\(mins) min" }
-        return "\(hours) h \(String(format: "%02d", mins)) min"
+        NxFormat.duracion(minutos: value)
     }
 
     /// «Atrasado 1 h 20 min», «Sin actividad desde hace 2 h 05 min» o la etiqueta del estado.
@@ -125,9 +121,9 @@ enum CoreBoardText {
     }
 }
 
-/// Chip de estado (Android `ToneChip`): píldora con fondo al 10 % y filo al
-/// 35 % del color, texto 12 SemiBold e icono opcional de 14. Sin color: fondo
-/// #F8FAFC, filo #E2E8F0 y texto gris.
+/// Chip de estado (mismo aspecto que `NxStatusChip`): píldora con fondo al 12 % del color, texto 12
+/// SemiBold e icono opcional de 14. Sin color: fondo `sunken` y texto `neutral-text`. Pásale un color
+/// de TEXTO (`CorePalette` ya lo es).
 struct CoreChip: View {
     /// SF Symbol opcional al frente del texto.
     var icon: String? = nil
@@ -138,7 +134,7 @@ struct CoreChip: View {
         HStack(spacing: 4) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .frame(width: 14, height: 14)
                     .accessibilityHidden(true)
             }
@@ -148,9 +144,8 @@ struct CoreChip: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .foregroundStyle(color ?? NxColors.muted)
-        .background(color.map { $0.opacity(0.10) } ?? NxColors.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(color.map { $0.opacity(0.35) } ?? NxColors.border, lineWidth: 1))
+        .foregroundStyle(color ?? NxColors.neutralText)
+        .background(color.map { $0.opacity(0.12) } ?? NxColors.sunken, in: Capsule())
     }
 }
 
@@ -216,8 +211,8 @@ struct CoreStars: View {
     }
 }
 
-/// Barra de avance con su porcentaje (Android `ProgressWithPct`): 8 de alto,
-/// pista #E2E8F0, verde al 100 % y de marca antes; «NN%» 12 Bold.
+/// Barra de avance con su porcentaje: 8 de alto, pista `border`, verde al 100 % y de marca antes;
+/// «75 %» 12 Bold (con espacio).
 struct CoreProgressBar: View {
     let percent: Double
     var showsLabel = true
@@ -229,16 +224,17 @@ struct CoreProgressBar: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(NxColors.border)
                     Capsule()
-                        .fill(v >= 100 ? CorePalette.green : NxColors.brand)
+                        .fill(v >= 100 ? NxColors.success : NxColors.brand)
                         .frame(width: geo.size.width * v / 100)
                 }
             }
             .frame(height: 8)
             if showsLabel {
-                Text("\(Int(v.rounded()))%")
+                Text(NxFormat.percent(Int(v.rounded())))
                     .font(.system(size: 12, weight: .bold))
+                    .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
-                    .frame(minWidth: 36, alignment: .trailing)
+                    .frame(minWidth: 44, alignment: .trailing)
             }
         }
     }
@@ -262,7 +258,7 @@ struct CoreStatCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(value)")
+            Text(NxFormat.integer(value))
                 .font(.system(size: 22, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(color ?? NxColors.fg)
@@ -272,14 +268,14 @@ struct CoreStatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(NxSpacing.m)
-        .nxCardSurface(radius: NxRadius.m + 2)
+        .nxCardSurface()
         .accessibilityElement(children: .combine)
     }
 }
 
 extension View {
-    /// Tarjeta estándar de Core (Android `NxPanelShell`: relleno 14, radio 16, elevación 2).
+    /// Tarjeta estándar de Core: relleno 16, radio 16, borde 1 px.
     func coreCard(highlight: Color? = nil) -> some View {
-        nxCard(padding: NxSpacing.m + 2, highlight: highlight)
+        nxCard(padding: NxSpacing.screenH, highlight: highlight)
     }
 }

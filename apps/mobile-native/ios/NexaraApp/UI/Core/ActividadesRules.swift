@@ -72,7 +72,7 @@ enum ActividadesTexto {
 
     /// «hace 2 h 15 min»; con menos de un minuto, «hace un momento».
     static func hace(_ minutos: Int) -> String {
-        minutos < 1 ? "hace un momento" : "hace \(minutosPizarra(minutos))"
+        minutos < 1 ? "hace un momento" : "hace \(NxFormat.duracion(minutos: minutos))"
     }
 
     /// Minutos enteros de `iso` a `ahora` (nunca negativos); nil sin fecha válida.
@@ -112,25 +112,18 @@ enum ActividadesTexto {
         return horaFormatter.string(from: date)
     }
 
-    /// «45 min» · «2 h» · «2 h 5 min»; «—» sin dato (Android `formatMinutes`).
+    /// «45 min» · «2 h» · «2 h 5 min»; «—» sin dato (Android `formatMinutes`). Mismo formato
+    /// que el resto de la app: `NxFormat.duracion(minutos:)`.
     static func minutos(_ value: Double?) -> String {
         guard let value, value.isFinite, value > 0 else { return "—" }
-        let total = Int(value.rounded())
-        let h = total / 60
-        let m = total % 60
-        if h <= 0 { return "\(m) min" }
-        if m == 0 { return "\(h) h" }
-        return "\(h) h \(m) min"
+        return NxFormat.duracion(minutos: Int(value.rounded()))
     }
 
-    /// «5 min» · «2 h 05 min»; «—» sin dato (Android `formatBoardMinutes`).
+    /// «5 min» · «2 h 5 min»; «—» sin dato (Android `formatBoardMinutes`). Ya no rellena el
+    /// minuto con cero («2 h 05 min»): SISTEMA-APPS pide la duración única de `NxFormat`.
     static func minutosPizarra(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
-        let total = max(0, Int(value))
-        let h = total / 60
-        let m = total % 60
-        if h <= 0 { return "\(m) min" }
-        return "\(h) h \(String(format: "%02d", m)) min"
+        return NxFormat.duracion(minutos: max(0, Int(value)))
     }
 
     static func minutosPizarra(_ value: Int?) -> String {
@@ -173,13 +166,22 @@ enum ActividadesTexto {
         }
     }
 
-    /// `boardStatusColor`.
+    /// `boardStatusColor`, en color de TEXTO (AA). Para un punto o un relleno, `puntoPizarra`.
     static func colorPizarra(_ status: String?) -> Color {
+        tonoPizarra(status).fg
+    }
+
+    /// El mismo estado en relleno fuerte: puntos y aros, nunca letra.
+    static func puntoPizarra(_ status: String?) -> Color {
+        tonoPizarra(status).solid
+    }
+
+    private static func tonoPizarra(_ status: String?) -> NxTone {
         switch status ?? "" {
-        case "activo": return NxColors.verde
-        case "atrasado": return NxColors.rojo
-        case "libre": return NxColors.cian
-        default: return NxColors.gris
+        case "activo": return .success
+        case "atrasado": return .danger
+        case "libre": return .info
+        default: return .neutral
         }
     }
 
@@ -278,15 +280,28 @@ enum ActividadesSemaforo {
     struct Luz: Hashable {
         let clave: String
         let etiqueta: String
+        /// Color de TEXTO del semáforo (AA).
         let color: Color
+
+        /// Tono del chip: rojo = alarma, ámbar = por vencer, verde = va bien.
+        var tono: NxTone {
+            switch clave {
+            case ActividadesSemaforo.rojo: return .danger
+            case ActividadesSemaforo.amarillo: return .warning
+            default: return .success
+            }
+        }
+
+        /// ¿Pide que alguien haga algo? El verde («En tiempo») es el estado normal.
+        var pideAccion: Bool { clave != ActividadesSemaforo.verde }
     }
 
     /// nil cuando el API no manda semáforo.
     static func luz(_ semaforo: String?) -> Luz? {
         switch (semaforo ?? "").trimmingCharacters(in: .whitespaces).lowercased() {
-        case rojo: return Luz(clave: rojo, etiqueta: "Atrasada", color: NxColors.rojo)
-        case amarillo: return Luz(clave: amarillo, etiqueta: "Por vencer", color: NxColors.naranja)
-        case verde: return Luz(clave: verde, etiqueta: "En tiempo", color: NxColors.verde)
+        case rojo: return Luz(clave: rojo, etiqueta: "Atrasada", color: NxColors.dangerText)
+        case amarillo: return Luz(clave: amarillo, etiqueta: "Por vencer", color: NxColors.warningText)
+        case verde: return Luz(clave: verde, etiqueta: "En tiempo", color: NxColors.successText)
         default: return nil
         }
     }
@@ -305,7 +320,7 @@ enum ActividadesSemaforo {
 
     /// Rojo cuando ya pasó del plan; si no, el gris de siempre.
     static func planRealColor(excedida: Bool?) -> Color {
-        excedida == true ? NxColors.rojo : NxColors.gris
+        excedida == true ? NxColors.dangerText : NxColors.neutralText
     }
 
     /// ¿Se ofrece «Iniciar actividad»? Mientras no tenga hora real de inicio. No a
@@ -406,8 +421,8 @@ enum ActividadesUx {
     /// Rojo si urge, ámbar si va justa; en verde no se tiñe nada.
     static func colorSemaforo(_ semaforo: String?) -> Color? {
         switch (semaforo ?? "").trimmingCharacters(in: .whitespaces).lowercased() {
-        case ActividadesSemaforo.rojo: return NxColors.rojo
-        case ActividadesSemaforo.amarillo: return NxColors.naranja
+        case ActividadesSemaforo.rojo: return NxColors.dangerText
+        case ActividadesSemaforo.amarillo: return NxColors.warningText
         default: return nil
         }
     }
@@ -415,14 +430,31 @@ enum ActividadesUx {
     /// «Te la regresaron» y «No cumplida» en rojo, «Terminada» en verde; el flujo normal va en gris.
     static func colorEstatus(_ estatus: String?) -> Color? {
         let label = CoreStatusUI.estatus(estatus).label
-        if label == "Te la regresaron" || label == "No cumplida" { return NxColors.rojo }
-        if label == "Terminada" { return NxColors.verde }
+        if label == "Te la regresaron" || label == "No cumplida" { return NxColors.dangerText }
+        if label == "Terminada" { return NxColors.successText }
         return nil
     }
 
     /// Solo lo urgente se pinta.
     static func colorPrioridad(_ prioridad: String?) -> Color? {
-        esUrgente(prioridad) ? NxColors.rojo : nil
+        esUrgente(prioridad) ? NxColors.dangerText : nil
+    }
+
+    /// Tono del chip de estado, con el vocabulario único: «En curso» (info), «En revisión»
+    /// (ámbar), «Terminada» (verde), «Te la regresaron» y «No cumplida» (rojo), lo demás neutro.
+    static func tonoEstatus(_ estatus: String?) -> NxTone {
+        switch CoreStatusUI.estatus(estatus).label {
+        case "Te la regresaron", "No cumplida": return .danger
+        case "Terminada": return .success
+        case "En revisión": return .warning
+        case "En curso": return .info
+        default: return .neutral
+        }
+    }
+
+    /// Tono del chip de prioridad: solo lo urgente pide acción; lo demás va neutro.
+    static func tonoPrioridad(_ prioridad: String?) -> NxTone {
+        esUrgente(prioridad) ? .danger : .neutral
     }
 
     static func esUrgente(_ prioridad: String?) -> Bool {
@@ -462,19 +494,19 @@ enum ActividadesUx {
             pista = "en tu cola"
         }
         var out: [NxMetric] = [
+            // Los conteos van neutros en `fg`: el rojo es solo la alarma, y la alarma de cada
+            // actividad urgente ya vive en su propia tarjeta (chip «Urgente»).
             NxMetric(
                 clave: metricaPorHacer,
                 etiqueta: "Por hacer",
                 valor: "\(porHacer)",
-                pista: pista,
-                // El rojo es la alarma de que algo no aguanta hasta mañana.
-                color: urgentes > 0 ? NxColors.rojo : nil
+                pista: pista
             ),
             NxMetric(
                 clave: metricaHechas,
                 etiqueta: "Hechas hoy",
                 valor: "\(hechasHoy)",
-                pista: hechasHoy == 0 ? "aún ninguna" : "van del día"
+                pista: hechasHoy == 0 ? "aún ninguna" : "hasta ahora"
             ),
         ]
         if seguimiento > 0 {
@@ -482,7 +514,7 @@ enum ActividadesUx {
                 clave: metricaSeguimiento,
                 etiqueta: "En seguimiento",
                 valor: "\(seguimiento)",
-                pista: "las repartiste"
+                pista: seguimiento == 1 ? "la repartiste" : "las repartiste"
             ))
         }
         return out
@@ -580,33 +612,44 @@ enum ActividadesRango: String, CaseIterable, Identifiable, Hashable {
 
 // MARK: - Cómo se lee la pizarra (Android `EquipoEstado`)
 
-/// Los cinco estados del API en tres aros: ¿trabaja, hay que ir a ver, o ya terminó?
+/// Los cinco estados del API en cuatro aros, uno por concepto (antes «Con retraso» mezclaba
+/// atrasados, sin nada asignado, sin entrada y ya salieron): trabaja, va tarde, no tiene nada
+/// abierto, o terminó hace poco.
 enum ActividadesAro: String, CaseIterable, Hashable {
-    case trabajando, retraso, libre
+    case trabajando, atrasado, sinActividad, libre
 
     var clave: String { rawValue }
 
     var etiqueta: String {
         switch self {
         case .trabajando: return "Trabajando"
-        case .retraso: return "Con retraso"
+        case .atrasado: return "Atrasados"
+        case .sinActividad: return "Sin actividad"
         case .libre: return "Libres"
         }
     }
 
-    var color: Color {
+    var tono: NxTone {
         switch self {
-        case .trabajando: return NxColors.verde
-        case .retraso: return NxColors.naranja
-        case .libre: return NxColors.cian
+        case .trabajando: return .success
+        case .atrasado: return .danger
+        case .sinActividad: return .warning
+        case .libre: return .info
         }
     }
+
+    /// Relleno fuerte: punto del filtro y aro de la foto. Nunca letra.
+    var color: Color { tono.solid }
+
+    /// Color de TEXTO (AA) para cuando el aro tiñe una letra.
+    var colorTexto: Color { tono.fg }
 }
 
 enum ActividadesEquipo {
     /// Marca corta bajo el nombre: por qué esa persona necesita atención ahora.
     struct Marca: Hashable {
         let texto: String
+        /// Color de TEXTO (AA).
         let color: Color
     }
 
@@ -618,13 +661,23 @@ enum ActividadesEquipo {
         let color: Color?
     }
 
-    /// Lo desconocido cae en «Con retraso» a propósito: es lo que hay que ir a mirar.
+    /// Lo desconocido cae en «Sin actividad» a propósito: es lo que hay que ir a mirar.
     static func aro(_ status: String?) -> ActividadesAro {
         switch (status ?? "").trimmingCharacters(in: .whitespaces).lowercased() {
         case "activo": return .trabajando
+        case "atrasado": return .atrasado
         case "libre": return .libre
-        default: return .retraso
+        default: return .sinActividad
         }
+    }
+
+    /// Un renglón por dato → una sola línea con « · » (para filas compactas).
+    static func enUnaLinea(_ texto: String) -> String {
+        texto
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
     /// Primer renglón de la tarjeta: qué está haciendo esa persona.
@@ -699,11 +752,11 @@ enum ActividadesEquipo {
     /// «Tú», quién corrige evidencia devuelta y cuántas entregas esperan aprobación.
     static func marcas(_ user: TeamBoardUser, meId: Int?) -> [Marca] {
         var out: [Marca] = []
-        if let meId, user.id == meId { out.append(Marca(texto: "Tú", color: NxColors.azul)) }
-        if (user.enCorreccion ?? 0) > 0 { out.append(Marca(texto: "Corrigiendo", color: NxColors.naranja)) }
+        if let meId, user.id == meId { out.append(Marca(texto: "Tú", color: NxColors.infoText)) }
+        if (user.enCorreccion ?? 0) > 0 { out.append(Marca(texto: "Corrigiendo", color: NxColors.warningText)) }
         let enEspera = user.enEsperaAprobacion ?? 0
         if enEspera > 0 {
-            out.append(Marca(texto: enEspera == 1 ? "1 en espera" : "\(enEspera) en espera", color: NxColors.morado))
+            out.append(Marca(texto: enEspera == 1 ? "1 en espera" : "\(enEspera) en espera", color: NxColors.infoText))
         }
         return out
     }
@@ -738,19 +791,24 @@ enum ActividadesEquipo {
         return .sinNada
     }
 
-    /// El equipo en los tres aros y el desglose del ámbar.
+    /// El equipo en los cuatro aros y, dentro de «sin actividad», por qué no tiene nada abierto.
     struct Resumen: Equatable {
         var trabajando = 0
-        var retraso = 0
+        /// Va tarde en lo que está haciendo.
+        var atrasados = 0
+        /// Sin nada abierto, por el motivo que sea (`sinNada` + `sinEntrada` + `yaSalieron`).
+        var sinActividad = 0
         var libres = 0
         var total = 0
-        var atrasados = 0
         /// Checó hoy, sigue en jornada y no tiene nada abierto.
         var sinNada = 0
         /// Hoy no ha checado entrada.
         var sinEntrada = 0
         /// Ya checó su salida y no tiene nada abierto.
         var yaSalieron = 0
+
+        /// Todo lo que no es «trabajando» ni «libre» (el aro ámbar de antes).
+        var retraso: Int { atrasados + sinActividad }
     }
 
     static func resumen(_ users: [TeamBoardUser]) -> Resumen {
@@ -760,9 +818,9 @@ enum ActividadesEquipo {
             switch aro(user.status) {
             case .trabajando: r.trabajando += 1
             case .libre: r.libres += 1
-            case .retraso: r.retraso += 1
+            case .atrasado: r.atrasados += 1
+            case .sinActividad: r.sinActividad += 1
             }
-            if estado(user) == "atrasado" { r.atrasados += 1 }
             switch motivoSinActividad(user) {
             case .sinNada?: r.sinNada += 1
             case .sinEntrada?: r.sinEntrada += 1
@@ -773,49 +831,58 @@ enum ActividadesEquipo {
         return r
     }
 
-    private static func partesDelRetraso(_ r: Resumen) -> [String] {
-        var partes: [String] = []
-        if r.atrasados > 0 { partes.append("\(r.atrasados) \(r.atrasados == 1 ? "atrasado" : "atrasados")") }
-        if r.sinNada > 0 { partes.append("\(r.sinNada) sin nada asignado") }
-        if r.sinEntrada > 0 { partes.append("\(r.sinEntrada) sin entrada") }
-        if r.yaSalieron > 0 { partes.append("\(r.yaSalieron) \(r.yaSalieron == 1 ? "ya salió" : "ya salieron")") }
-        return partes
+    /// Qué dice la cifra de «Atrasados»: nadie, o que su actividad ya venció.
+    static func pistaAtrasados(_ n: Int) -> String {
+        n == 0 ? "nadie va tarde" : "con actividad vencida"
     }
 
-    /// El ámbar en una línea: «2 atrasados · 4 sin nada asignado · 4 sin entrada · 1 ya
-    /// salió». Los ceros no se dicen; si no hay nadie, «nadie pendiente».
-    static func desgloseRetraso(_ r: Resumen) -> String {
-        let partes = partesDelRetraso(r)
-        if !partes.isEmpty { return partes.joined(separator: " · ") }
-        // Un estado que la app no conoce también es ámbar: hay que ir a ver.
-        return r.retraso == 0 ? "nadie pendiente" : "hay que ir a ver"
+    /// Qué dice la cifra de «Libres»: quien acaba de terminar y no tiene nada abierto. Con
+    /// concordancia («terminó» / «terminaron»).
+    static func pistaLibres(_ n: Int) -> String {
+        switch n {
+        case 0: return "nadie por ahora"
+        case 1: return "terminó hace poco"
+        default: return "terminaron hace poco"
+        }
     }
 
-    /// Tira de cifras del equipo; con la pizarra vacía no se pinta nada.
+    /// Tira de cifras del equipo en cuatro celdas, una por aro y con el mismo nombre que su
+    /// filtro; con la pizarra vacía no se pinta nada. Las cifras van en color de TEXTO y solo
+    /// cuando piden acción (atrasados en rojo; sin actividad en ámbar si alguien está en
+    /// jornada sin nada que hacer o no ha checado).
     static func metricas(_ users: [TeamBoardUser]) -> [NxMetric] {
         if users.isEmpty { return [] }
         let r = resumen(users)
         return [
             NxMetric(
                 clave: ActividadesAro.trabajando.clave,
-                etiqueta: "Trabajando",
+                etiqueta: ActividadesAro.trabajando.etiqueta,
                 valor: "\(r.trabajando)",
-                pista: "de \(r.total) en el equipo"
+                pista: "de \(r.total) en el equipo",
+                pistaLineas: 2
             ),
             NxMetric(
-                clave: ActividadesAro.retraso.clave,
-                etiqueta: "Con retraso",
-                valor: "\(r.retraso)",
-                pista: desgloseRetraso(r),
-                color: r.retraso > 0 ? NxColors.naranja : nil,
-                // El desglose no se corta: «2 atrasados · 4 sin…» ya no dice cuántos faltan por llegar.
-                pistaLineas: 6
+                clave: ActividadesAro.atrasado.clave,
+                etiqueta: ActividadesAro.atrasado.etiqueta,
+                valor: "\(r.atrasados)",
+                pista: pistaAtrasados(r.atrasados),
+                color: r.atrasados > 0 ? NxColors.dangerText : nil,
+                pistaLineas: 2
+            ),
+            NxMetric(
+                clave: ActividadesAro.sinActividad.clave,
+                etiqueta: ActividadesAro.sinActividad.etiqueta,
+                valor: "\(r.sinActividad)",
+                pista: "sin nada abierto hoy",
+                color: (r.sinNada + r.sinEntrada) > 0 ? NxColors.warningText : nil,
+                pistaLineas: 2
             ),
             NxMetric(
                 clave: ActividadesAro.libre.clave,
-                etiqueta: "Libres",
+                etiqueta: ActividadesAro.libre.etiqueta,
                 valor: "\(r.libres)",
-                pista: "terminaron lo suyo"
+                pista: pistaLibres(r.libres),
+                pistaLineas: 2
             ),
         ]
     }
@@ -864,7 +931,7 @@ enum ActividadesEquipo {
         let minutosAtraso: Int?
         /// «no la ha iniciado», «pasó su hora límite»… nil si el API no dice por qué.
         let motivo: String?
-        /// «Atrasada · 34 h 00 min · pasó su hora límite».
+        /// «Atrasada · 45 min · pasó su hora límite».
         let detalle: String
 
         var id: Int { persona.id }
@@ -892,6 +959,17 @@ enum ActividadesEquipo {
         }
 
         var id: Int { persona.id }
+    }
+
+    /// El renglón ámbar de «Sin nada asignado» en una sola línea: «Entró 18:51 · lleva 2 h 50 min
+    /// sin nada». Sin saber desde cuándo (API vieja) queda solo la entrada; nil si no hay ni eso.
+    static func lineaSinNada(_ x: SinNada) -> String? {
+        var partes: [String] = []
+        if let entrada = x.entrada { partes.append(entrada) }
+        if let minutos = x.minutosSinNada {
+            partes.append(minutos < 1 ? "acaba de quedar sin nada" : "lleva \(NxFormat.duracion(minutos: minutos)) sin nada")
+        }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
     /// Alguien que hoy no ha checado entrada.
@@ -1054,14 +1132,14 @@ enum ActividadesKpis {
 
     static func pct(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
-        return "\(Int(value.rounded())) %"
+        return NxFormat.percent(Int(value.rounded()))
     }
 
     static func colorPct(_ value: Double?) -> Color {
-        guard let value, value.isFinite else { return NxColors.gris }
-        if value >= pctBueno { return NxColors.verde }
-        if value >= pctMalo { return NxColors.naranja }
-        return NxColors.rojo
+        guard let value, value.isFinite else { return NxColors.neutralText }
+        if value >= pctBueno { return NxColors.successText }
+        if value >= pctMalo { return NxColors.warningText }
+        return NxColors.dangerText
     }
 
     /// «4/6» · «—» cuando no hay nada que contar.
@@ -1104,7 +1182,7 @@ enum ActividadesKpis {
                 etiqueta: "Cerradas",
                 valor: razon(k.cerradas, k.asignadas),
                 pie: rechazadasTexto(k.rechazadas),
-                color: NxColors.azul
+                color: NxColors.infoText
             ),
         ]
     }

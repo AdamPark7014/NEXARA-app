@@ -273,15 +273,39 @@ enum HistorialReglas {
         FechaMexico.calendario.startOfDay(for: fecha)
     }
 
-    /// «4:12 p.m.», «12:05 a.m.».
+    /// «16:12», «00:05»: 24 h en hora de México (SISTEMA-APPS: nada de «p. m.»).
     static func hora(_ fecha: Date) -> String {
         let c = FechaMexico.calendario.dateComponents([.hour, .minute], from: fecha)
-        let h24 = c.hour ?? 0
-        let minutos = c.minute ?? 0
-        let h12 = h24 % 12 == 0 ? 12 : h24 % 12
-        let ceros = minutos < 10 ? "0" : ""
-        return "\(h12):\(ceros)\(minutos) \(h24 < 12 ? "a.m." : "p.m.")"
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
+
+    /// «6:00 p.m.», «6:00 p. m.», «12:05 a.m.» → «18:00», «00:05». Pasa a 24 h las horas de 12 h que el
+    /// servidor deja escritas dentro de un valor («sáb 28 nov, 6:00 p.m.» → «sáb 28 nov, 18:00»);
+    /// lo que ya viene en 24 h o no es una hora se queda tal cual.
+    static func a24Horas(_ texto: String) -> String {
+        let nsTexto = texto as NSString
+        let coincidencias = patronHora12.matches(in: texto, range: NSRange(location: 0, length: nsTexto.length))
+        guard !coincidencias.isEmpty else { return texto }
+        var resultado = texto
+        for coincidencia in coincidencias.reversed() {
+            guard let hora12 = Int(nsTexto.substring(with: coincidencia.range(at: 1))),
+                  (1...12).contains(hora12),
+                  let minutos = Int(nsTexto.substring(with: coincidencia.range(at: 2))),
+                  (0...59).contains(minutos),
+                  let rango = Range(coincidencia.range, in: resultado) else { continue }
+            let tarde = nsTexto.substring(with: coincidencia.range(at: 3)).lowercased() == "p"
+            let hora24 = hora12 % 12 + (tarde ? 12 : 0)
+            resultado.replaceSubrange(rango, with: String(format: "%02d:%02d", hora24, minutos))
+        }
+        return resultado
+    }
+
+    /// «6:00 p.m.», «6:00 p. m.», «6:00 PM»: hora, minutos y a.m./p.m. (con o sin puntos y espacios,
+    /// también los no separables). El lookahead evita tocar palabras como «5:30 amarillo».
+    private static let patronHora12 = try! NSRegularExpression(
+        pattern: #"(\d{1,2}):(\d{2})\s*([ap])\.?\s?m\.?(?![\p{L}\d])"#,
+        options: [.caseInsensitive]
+    )
 
     /// «Hoy, sábado 28 de noviembre», «Viernes 27 de noviembre» (con el año si no es el de hoy).
     static func etiquetaDelDia(_ inicio: Date, ahora: Date) -> String {
@@ -335,8 +359,13 @@ enum HistorialReglas {
     static func fila(de entrada: ExpedienteEntrada, posicion: Int) -> HistorialFila {
         let quien = nombreDe(entrada.autor)
         let delSistema = entrada.autor == nil
+        // Lo que el servidor deja escrito en 12 h («6:00 p.m.») se enseña en 24 h («18:00»).
         let campos = entrada.campos.map {
-            HistorialFilaCampo(etiqueta: $0.etiqueta, antes: $0.antes, despues: $0.despues)
+            HistorialFilaCampo(
+                etiqueta: $0.etiqueta,
+                antes: $0.antes.map(a24Horas),
+                despues: $0.despues.map(a24Horas)
+            )
         }
         let esComentario = entrada.clase == .comentario
         let rotulo = rotuloDeOrigen(origen: entrada.origen, motor: entrada.motor)
@@ -393,7 +422,7 @@ enum HistorialReglas {
     }
 
     /// La entrada completa para VoiceOver:
-    /// «Luis García cambió la entrega, de sábado 28 de noviembre, 6:00 p.m. a lunes 30 de noviembre, 6:00 p.m., 4:12 p.m.»
+    /// «Luis García cambió la entrega, de sábado 28 de noviembre, 18:00 a lunes 30 de noviembre, 18:00, 16:12»
     static func hablado(
         quien: String,
         titulo: String,
@@ -443,9 +472,10 @@ enum HistorialReglas {
         "nov": "noviembre", "dic": "diciembre",
     ]
 
-    /// Para VoiceOver: «sáb 28 nov, 6:00 p.m.» → «sábado 28 de noviembre, 6:00 p.m.». Solo toca lo que
-    /// tiene forma de fecha; un nombre o una cifra se leen tal cual.
+    /// Para VoiceOver: «sáb 28 nov, 18:00» → «sábado 28 de noviembre, 18:00». Solo toca lo que
+    /// tiene forma de fecha; un nombre o una cifra se leen tal cual. Una hora de 12 h se lee en 24 h.
     static func habladoDeValor(_ valor: String) -> String {
+        let valor = a24Horas(valor)
         var partes = valor.split(separator: " ", omittingEmptySubsequences: true).map { String($0) }
         guard partes.count >= 2 else { return valor }
         if let largo = diasAbreviados[partes[0].lowercased()], empiezaConDigito(partes[1]) {

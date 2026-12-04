@@ -49,23 +49,26 @@ enum PagosRules {
 
     static func estadoDe(_ row: PagoEmpleado) -> Estado { estado(row.status) }
 
-    /// Los colores de `.ai/DISENO-TOKENS.md` que usa Android: `--ui-success`,
-    /// `--ui-warning` y `--ui-fg-3`.
-    static let verde = NxColors.verde      // #16A34A
-    static let ambar = NxColors.naranja    // #D97706
-    static let gris = NxColors.fg4         // #94A3B8
+    /// Colores de TEXTO semántico (AA) de los tokens: verde = `success-text`, ámbar = `warning-text`,
+    /// gris = `fg-3`. Los rellenos fuertes (puntos de los filtros) salen de `NxTone.solid`.
+    static let verde = NxColors.successText
+    static let ambar = NxColors.warningText
+    static let gris = NxColors.muted
 
-    /// Gris para el flujo normal, color **solo** cuando el renglón pide acción o
-    /// algo salió mal: un borrador pide autorización y un estado ilegible, que
-    /// alguien lo mire.
-    static func colorDe(_ estado: Estado) -> Color {
+    /// Tono del chip de estado, la única señal de estado de la fila: gris para lo anulado, color
+    /// **solo** cuando el renglón pide acción o algo salió mal: un borrador pide autorización y un
+    /// estado ilegible, que alguien lo mire.
+    static func tonoDe(_ estado: Estado) -> NxTone {
         switch estado {
-        case .pagado: return verde
-        case .borrador: return ambar
-        case .anulado: return gris
-        case .desconocido: return ambar
+        case .pagado: return .success
+        case .borrador: return .warning
+        case .anulado: return .neutral
+        case .desconocido: return .warning
         }
     }
+
+    /// Color de texto del estado (lo mismo que el chip, para quien lo pinta suelto).
+    static func colorDe(_ estado: Estado) -> Color { tonoDe(estado).fg }
 
     // MARK: - Dinero
 
@@ -150,25 +153,122 @@ enum PagosRules {
         return Dia(anio: anio, mes: mes, dia: dia)
     }
 
-    /// El periodo que cubre el pago, en una línea: `"1 – 15 sept 2026"`.
+    /// El periodo que cubre el pago, en una línea: «1 – 15 dic», «30 nov – 14 dic». El año solo
+    /// aparece cuando no es el año en curso («1 – 15 sep 2025»).
     ///
-    /// Dentro del mismo mes solo se escribe una vez el mes, y dentro del mismo año
-    /// una vez el año. Si falta cualquiera de las dos fechas devuelve `nil`: media
-    /// línea de periodo se lee como el periodo entero y sería mentira.
-    static func periodoTexto(_ row: PagoEmpleado) -> String? {
+    /// Dentro del mismo mes solo se escribe una vez el mes. Si falta cualquiera de las dos fechas
+    /// devuelve `nil`: media línea de periodo se lee como el periodo entero y sería mentira.
+    static func periodoTexto(_ row: PagoEmpleado, ahora: Date = Date()) -> String? {
         guard let desde = dia(row.periodFrom), let hasta = dia(row.periodTo) else { return nil }
-        if desde == hasta { return largo(desde) }
-        if desde.anio == hasta.anio && desde.mes == hasta.mes { return "\(desde.dia) – \(largo(hasta))" }
-        if desde.anio == hasta.anio { return "\(corto(desde)) – \(largo(hasta))" }
+        let actual = anioActual(ahora)
+        if desde == hasta { return diaConAnio(desde, actual: actual) }
+        if desde.anio == hasta.anio && desde.mes == hasta.mes {
+            return "\(desde.dia) – \(diaConAnio(hasta, actual: actual))"
+        }
+        if desde.anio == hasta.anio {
+            return "\(corto(desde)) – \(diaConAnio(hasta, actual: actual))"
+        }
         return "\(largo(desde)) – \(largo(hasta))"
     }
 
-    /// Cuándo salió el dinero: `"Pagado el 20 sept 2026"`. Solo para los
-    /// pagados que traen el instante: un `Pagado` sin `paidAt` no se inventa la
-    /// fecha de captura.
-    static func pagadoElTexto(_ row: PagoEmpleado) -> String? {
+    /// Cuándo salió el dinero: «Pagado el 20 sep». Solo para los pagados que traen el instante: un
+    /// `Pagado` sin `paidAt` no se inventa la fecha de captura.
+    static func pagadoElTexto(_ row: PagoEmpleado, ahora: Date = Date()) -> String? {
         guard estadoDe(row) == .pagado, let dia = diaDeInstante(row.paidAt) else { return nil }
-        return "Pagado el \(largo(dia))"
+        return "Pagado el \(diaConAnio(dia, actual: anioActual(ahora)))"
+    }
+
+    /// El año en curso, en la hora de México.
+    static func anioActual(_ ahora: Date = Date()) -> Int {
+        calendario.component(.year, from: ahora)
+    }
+
+    // MARK: - La semana (control semanal)
+
+    private static let calendarioUtc: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        return c
+    }()
+
+    /// Abreviaturas de día fijas (es-MX), de domingo (1) a sábado (7): «lun», «mié», «sáb».
+    private static let diasSemana = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
+
+    private static func fecha(_ dia: Dia) -> Date? {
+        calendarioUtc.date(from: DateComponents(year: dia.anio, month: dia.mes, day: dia.dia, hour: 12))
+    }
+
+    private static func diaDe(_ fecha: Date) -> Dia {
+        let c = calendarioUtc.dateComponents([.year, .month, .day], from: fecha)
+        return Dia(anio: c.year ?? 1970, mes: c.month ?? 1, dia: c.day ?? 1)
+    }
+
+    /// Suma (o resta) días de calendario, sin pasar por la zona del teléfono.
+    static func sumar(_ dia: Dia, dias: Int) -> Dia {
+        guard let inicio = fecha(dia), let nuevo = calendarioUtc.date(byAdding: .day, value: dias, to: inicio) else { return dia }
+        return diaDe(nuevo)
+    }
+
+    /// 1 = domingo … 7 = sábado.
+    private static func numeroDeSemana(_ dia: Dia) -> Int {
+        fecha(dia).map { calendarioUtc.component(.weekday, from: $0) } ?? 1
+    }
+
+    /// El lunes de la semana de `dia`.
+    static func lunes(de dia: Dia) -> Dia {
+        sumar(dia, dias: -((numeroDeSemana(dia) + 5) % 7))
+    }
+
+    /// Días de calendario de `a` a `b` (positivo si `b` es después).
+    static func diasEntre(_ a: Dia, _ b: Dia) -> Int {
+        guard let inicio = fecha(a), let fin = fecha(b) else { return 0 }
+        return calendarioUtc.dateComponents([.day], from: inicio, to: fin).day ?? 0
+    }
+
+    private static func conDiaDeSemana(_ dia: Dia) -> String {
+        "\(diasSemana[numeroDeSemana(dia) - 1]) \(corto(dia))"
+    }
+
+    /// La semana como se lee en el teléfono: «lun 30 nov – dom 6 dic». El año solo si la semana no
+    /// cae entera en el año en curso («lun 28 dic – dom 3 ene 2027»). `lunes` y `hoy` son `AAAA-MM-DD`.
+    static func tituloSemana(lunes: String, hoy: String) -> String {
+        guard let inicio = dia(lunes) else { return lunes }
+        let fin = sumar(inicio, dias: 6)
+        let texto = "\(conDiaDeSemana(inicio)) – \(conDiaDeSemana(fin))"
+        let actual = dia(hoy)?.anio ?? inicio.anio
+        return inicio.anio == actual && fin.anio == actual ? texto : "\(texto) \(fin.anio)"
+    }
+
+    /// Qué semana es, en palabras: «Esta semana», «Semana pasada», «Hace 3 semanas», «Próxima semana».
+    /// Es lo que evita que la semana anterior diga «esta semana».
+    static func etiquetaSemana(lunes: String, hoy: String) -> String {
+        guard let elegido = dia(lunes), let actual = dia(hoy) else { return "" }
+        let semanas = diasEntre(self.lunes(de: actual), self.lunes(de: elegido)) / 7
+        switch semanas {
+        case 0: return "Esta semana"
+        case -1: return "Semana pasada"
+        case 1: return "Próxima semana"
+        case ..<0: return "Hace \(-semanas) semanas"
+        default: return "Dentro de \(semanas) semanas"
+        }
+    }
+
+    /// El estado de una persona en la semana (`sin_monto` · `por_pagar` · `parcial` · `pagado`) como
+    /// chip: palabra y tono. Color solo donde falta pagar.
+    static func estadoSemana(_ clave: String?) -> (texto: String, tono: NxTone) {
+        switch clave {
+        case "por_pagar": return ("Por pagar", .warning)
+        case "parcial": return ("Pago parcial", .info)
+        case "pagado": return ("Pagado", .success)
+        default: return ("Sin monto", .neutral)
+        }
+    }
+
+    /// Cuánto de lo que toca pagar ya se pagó, de 0 a 1. `nil` si no hay total (no es «0 %»).
+    static func avanceDePago(pagado: Double?, total: Double?) -> Double? {
+        let tope = (total ?? 0)
+        guard tope > 0 else { return nil }
+        return min(max((pagado ?? 0) / tope, 0), 1)
     }
 
     // MARK: - Textos de la fila
@@ -186,15 +286,11 @@ enum PagosRules {
         limpio(row.concepto) ?? limpio(row.note) ?? "Pago sin concepto"
     }
 
-    /// Las horas que respaldan el pago: `"12 h 30 min"`. Un `0` (bono,
+    /// Las horas que respaldan el pago: «12 h 30 min». Un `0` (bono,
     /// anticipo) no se dice: se leería como «trabajó cero horas».
     static func horasTexto(_ row: PagoEmpleado) -> String? {
         guard let minutos = row.totalMinutes, minutos > 0 else { return nil }
-        let horas = minutos / 60
-        let resto = minutos % 60
-        if horas == 0 { return "\(resto) min" }
-        if resto == 0 { return "\(horas) h" }
-        return "\(horas) h \(resto) min"
+        return NxFormat.duracion(minutos: minutos)
     }
 
     /// Cuántos comprobantes trae; `nil` si ninguno, para no escribir «0 comprobantes».
@@ -207,8 +303,8 @@ enum PagosRules {
     }
 
     /// La línea secundaria de la fila: periodo, horas y comprobantes.
-    static func contextoTexto(_ row: PagoEmpleado) -> String? {
-        let partes = [periodoTexto(row), horasTexto(row), comprobantesTexto(row)].compactMap { $0 }
+    static func contextoTexto(_ row: PagoEmpleado, ahora: Date = Date()) -> String? {
+        let partes = [periodoTexto(row, ahora: ahora), horasTexto(row), comprobantesTexto(row)].compactMap { $0 }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
@@ -238,12 +334,13 @@ enum PagosRules {
         }
     }
 
+    /// El punto de color del chip de filtro: relleno fuerte (`NxTone.solid`), nunca letra.
     static func colorDeFiltro(_ filtro: Filtro) -> Color? {
         switch filtro {
         case .todos: return nil
-        case .pagados: return verde
-        case .borradores: return ambar
-        case .anulados: return gris
+        case .pagados: return NxTone.success.solid
+        case .borradores: return NxTone.warning.solid
+        case .anulados: return NxTone.neutral.solid
         }
     }
 
@@ -340,8 +437,7 @@ enum PagosRules {
                 clave: metricaPagado,
                 etiqueta: "Pagado",
                 valor: Dinero.pesos(c.pagadoCentavos),
-                pista: pistaPagado,
-                color: c.pagados > 0 ? verde : nil
+                pista: pistaPagado
             ),
             NxMetric(
                 clave: metricaBorrador,
@@ -354,13 +450,13 @@ enum PagosRules {
             NxMetric(
                 clave: metricaEmpleados,
                 etiqueta: "Empleados",
-                valor: "\(c.empleados)",
+                valor: NxFormat.integer(c.empleados),
                 pista: "con registro"
             ),
             NxMetric(
                 clave: metricaAnulados,
                 etiqueta: "Anulados",
-                valor: "\(c.anulados)",
+                valor: NxFormat.integer(c.anulados),
                 pista: c.anulados == 0 ? "ninguno" : "no suman"
             ),
         ]
@@ -397,9 +493,11 @@ enum PagosRules {
         return "\(sinImporte) pagos no traen un importe que se pueda leer: se enseñan como «—» y no suman en las cifras de arriba."
     }
 
-    /// El título de la lista: qué se está viendo ahora mismo.
-    static func tituloLista(_ filtro: Filtro) -> String {
-        filtro == .todos ? "Todos los pagos" : filtro.etiqueta
+    /// El título de la lista con la cuenta dentro («Borradores · 2»): qué se está viendo ahora mismo,
+    /// sin número suelto a la derecha.
+    static func tituloLista(_ filtro: Filtro, cuantos: Int) -> String {
+        let nombre = filtro == .todos ? "Todos los pagos" : filtro.etiqueta
+        return "\(nombre) · \(NxFormat.integer(cuantos))"
     }
 
     // MARK: - Registrar y marcar pagado
@@ -441,20 +539,20 @@ enum PagosRules {
     static let sinDato = "—"
 
     /// Qué NO hace esta pantalla. Se dice al pie, sin botón que eche al navegador.
-    static let limite =
-        "Corregir o anular un pago, y calcularlo con las horas de la pre-nómina, se hacen desde la computadora."
+    static let limite = "Corregir o anular un pago: en la computadora."
 
     /// El vacío de una empresa sin pagos: dice qué sigue.
-    static let vacioSinPagos =
-        "Todavía no hay ningún pago al personal en esta empresa. Registra el primero: "
-        + "queda en borrador y el dinero no se mueve hasta que lo marques pagado."
+    static let vacioSinPagos = "El primero queda en borrador; el dinero no se mueve hasta que lo marques pagado."
+
+    /// El icono propio del módulo en sus estados vacíos (no la bandeja de siempre).
+    static let iconoVacio = "wallet.pass"
 
     // MARK: - Utilidades
 
     private static let espanol = Locale(identifier: "es_MX")
 
-    /// Abreviaturas fijas, las mismas que `NxFormat.patron` de Android.
-    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    /// Abreviaturas fijas, las mismas que da `NxFormat` (es-MX): «sep», sin punto.
+    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     private static func limpio(_ valor: String?) -> String? {
         guard let texto = valor?.trimmingCharacters(in: .whitespacesAndNewlines), !texto.isEmpty else { return nil }
@@ -468,6 +566,11 @@ enum PagosRules {
 
     private static func largo(_ dia: Dia) -> String {
         "\(corto(dia)) \(dia.anio)"
+    }
+
+    /// «15 dic», y con año («15 sep 2025») solo si no es el año en curso.
+    private static func diaConAnio(_ dia: Dia, actual: Int) -> String {
+        dia.anio == actual ? corto(dia) : largo(dia)
     }
 
     /// `AAAA-MM-DD` → día, validando que exista (`2026-13-45` no es una fecha).

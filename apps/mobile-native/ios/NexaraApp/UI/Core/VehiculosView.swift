@@ -105,7 +105,8 @@ struct VehiculosView: View {
 
     private var paraQuienUsaVehiculos: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
+            // Entre secciones 24; entre tarjetas de una sección 12.
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 if cargando && !cargado {
                     NxSkeletonList(itemCount: 3, itemHeight: 96)
                 }
@@ -124,39 +125,50 @@ struct VehiculosView: View {
                     )
                 }
                 if !datos.solicitudes.isEmpty {
-                    NxSectionHeader(title: "Mis solicitudes")
-                    ForEach(datos.solicitudes) { SolicitudVehiculoRow(solicitud: $0) }
+                    VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                        NxSectionHeader(title: "Mis solicitudes")
+                        ForEach(datos.solicitudes) { SolicitudVehiculoRow(solicitud: $0) }
+                    }
                 }
                 if !disponibles.isEmpty {
-                    NxSectionHeader(title: "Disponibles")
-                    ForEach(disponibles) { vehiculo in
-                        DisponibleVehiculoRow(
-                            vehiculo: vehiculo,
-                            onSolicitar: { solicitar = vehiculo },
-                            onSalida: {
-                                abrirChecklist(ChecklistRequest(
-                                    accion: .salida(asignacion: vehiculo.id, inventario: true),
-                                    vehiculo: vehiculo.titulo,
-                                    odometroInicio: nil
-                                ))
-                            }
-                        )
+                    VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                        NxSectionHeader(title: "Disponibles")
+                        ForEach(disponibles) { vehiculo in
+                            DisponibleVehiculoRow(
+                                vehiculo: vehiculo,
+                                estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
+                                onSolicitar: { solicitar = vehiculo },
+                                onSalida: {
+                                    abrirChecklist(ChecklistRequest(
+                                        accion: .salida(asignacion: vehiculo.id, inventario: true),
+                                        vehiculo: vehiculo.titulo,
+                                        odometroInicio: nil
+                                    ))
+                                }
+                            )
+                        }
                     }
                 }
                 if !cargando && error == nil && vacio {
+                    // Sin unidades, dar de alta la primera ES la acción de la pantalla (solo para quien puede).
+                    let altaDeUnidad: (() -> Void)? = daDeAltaUnidades ? { dandoDeAlta = true } : nil
                     NxEmptyState(
                         title: "Sin vehículos",
-                        subtitle: FlotillaRules.vacioSinVehiculos(daDeAlta: daDeAltaUnidades)
+                        subtitle: FlotillaRules.vacioSinVehiculos(daDeAlta: daDeAltaUnidades),
+                        systemImage: "car",
+                        actionLabel: daDeAltaUnidades ? "Dar de alta unidad" : nil,
+                        accionPrimaria: true,
+                        onAction: altaDeUnidad
                     )
                 }
                 // De contorno: el principal de esta pantalla es sacar o regresar la unidad.
-                if daDeAltaUnidades {
-                    Button("Dar de alta unidad") { dandoDeAlta = true }
-                        .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: 46, llenaAncho: true))
+                if daDeAltaUnidades && !vacio {
+                    NxSecondaryButton("Dar de alta unidad", fullWidth: true) { dandoDeAlta = true }
                 }
-                Spacer(minLength: NxSpacing.l)
             }
-            .padding(NxSpacing.l)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.listGap)
+            .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -219,79 +231,99 @@ private struct AsignacionActivaCard: View {
         return partes.isEmpty ? "Vehículo asignado" : partes.joined(separator: " · ")
     }
 
-    private var fechas: String {
-        [FechaMexico.diaHora(iso: activa.inicio), FechaMexico.diaHora(iso: activa.fin)]
-            .compactMap { $0 }
-            .joined(separator: " → ")
+    private var fechas: String? {
+        FlotillaRules.rango(inicio: activa.inicio, fin: activa.fin)
     }
 
-    private var salida: String {
-        [
-            activa.odometroInicio.map { "Km salida \($0)" },
-            activa.combustibleInicioPct.map { "Combustible \($0)%" },
-        ]
-        .compactMap { $0 }
-        .joined(separator: " · ")
+    private var salida: String? {
+        FlotillaRules.resumenDeSalida(km: activa.odometroInicio, combustiblePct: activa.combustibleInicioPct)
+    }
+
+    /// El chip dice el estado real del vehículo («En uso»), no de dónde vino («Solicitud»).
+    private var estado: FlotillaRules.EstadoMostrado {
+        FlotillaRules.estadoDeAsignacion(requiereSalida: activa.requiereSalida, requiereDevolucion: activa.requiereDevolucion)
+    }
+
+    private var salidaRequest: ChecklistRequest {
+        ChecklistRequest(
+            accion: .salida(asignacion: activa.id, inventario: activa.esInventario),
+            vehiculo: nombre,
+            odometroInicio: nil
+        )
+    }
+
+    private var regresoRequest: ChecklistRequest {
+        ChecklistRequest(
+            accion: .devolucion(asignacion: activa.id, inventario: activa.esInventario),
+            vehiculo: nombre,
+            odometroInicio: activa.odometroInicio,
+            encabezadoRegreso: GasolinaRules.encabezadoRegreso(
+                nombre: activa.vehiculo?.nombre,
+                placas: activa.vehiculo?.placas,
+                actividad: activa.actividad?.titulo,
+                proyecto: activa.actividad?.proyecto
+            )
+        )
     }
 
     var body: some View {
-        NxPanelShell {
-            HStack(alignment: .center) {
+        // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
+        let vehicleId = activa.vehiculo?.id ?? 0
+        let puedeCargarGasolina = activa.requiereDevolucion && vehicleId > 0
+
+        NxPanelShell(spacing: NxSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                 Text(nombre)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
-                Spacer(minLength: NxSpacing.s)
-                NxStatusChip(text: activa.esInventario ? "Inventario" : "Solicitud", tone: .brand)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                NxStatusChip(text: estado.texto, tone: nxTone(estado.tono))
             }
-            if !fechas.isEmpty {
+            if let fechas {
                 Text(fechas)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
-            if !salida.isEmpty {
+            if let salida {
                 Text(salida)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
             if activa.requiereSalida || activa.requiereDevolucion {
-                HStack(spacing: NxSpacing.s) {
+                // UNA primaria (el único verde, `brand`) y las demás de contorno, a 8 pt una de otra
+                // y de 44 pt o más de alto.
+                VStack(spacing: 8) {
                     if activa.requiereSalida {
-                        Button("Salida") {
-                            onAccion(ChecklistRequest(
-                                accion: .salida(asignacion: activa.id, inventario: activa.esInventario),
-                                vehiculo: nombre,
-                                odometroInicio: nil
-                            ))
-                        }
-                        .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 46, llenaAncho: true))
+                        NxPrimaryButton("Salida", fullWidth: true) { onAccion(salidaRequest) }
                     }
                     if activa.requiereDevolucion {
-                        Button("Regreso") {
-                            onAccion(ChecklistRequest(
-                                accion: .devolucion(asignacion: activa.id, inventario: activa.esInventario),
-                                vehiculo: nombre,
-                                odometroInicio: activa.odometroInicio,
-                                encabezadoRegreso: GasolinaRules.encabezadoRegreso(
-                                    nombre: activa.vehiculo?.nombre,
-                                    placas: activa.vehiculo?.placas,
-                                    actividad: activa.actividad?.titulo,
-                                    proyecto: activa.actividad?.proyecto
-                                )
-                            ))
+                        if activa.requiereSalida {
+                            NxSecondaryButton("Regreso", fullWidth: true) { onAccion(regresoRequest) }
+                        } else {
+                            NxPrimaryButton("Regreso", fullWidth: true) { onAccion(regresoRequest) }
                         }
-                        .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.success), alto: 46, llenaAncho: true))
+                    }
+                    if puedeCargarGasolina {
+                        NxSecondaryButton("Cargar gasolina", fullWidth: true) {
+                            onGasolina(GasolinaRequest(vehicleId: vehicleId, vehiculo: nombre))
+                        }
                     }
                 }
-                .padding(.top, 10)
-            }
-            // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
-            if activa.requiereDevolucion, let vehicleId = activa.vehiculo?.id, vehicleId > 0 {
-                Button("Cargar gasolina") {
-                    onGasolina(GasolinaRequest(vehicleId: vehicleId, vehiculo: nombre))
-                }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: 46, llenaAncho: true))
+                .padding(.top, NxSpacing.s)
             }
         }
+    }
+}
+
+/// Del vocabulario de las reglas al tono de color de la pantalla.
+private func nxTone(_ tono: FlotillaRules.Tono) -> NxTone {
+    switch tono {
+    case .exito: return .success
+    case .aviso: return .warning
+    case .info: return .info
+    case .marca: return .brand
+    case .neutro: return .neutral
     }
 }
 
@@ -316,13 +348,7 @@ private struct SolicitudVehiculoRow: View {
     }
 
     private var fechas: String? {
-        let texto = [
-            FechaMexico.diaHora(iso: solicitud.fechaInicioSolicitada),
-            FechaMexico.diaHora(iso: solicitud.fechaFinSolicitada),
-        ]
-        .compactMap { $0 }
-        .joined(separator: " → ")
-        return texto.isEmpty ? nil : texto
+        FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada)
     }
 
     private var entrega: String? {
@@ -343,43 +369,45 @@ private struct SolicitudVehiculoRow: View {
     }
 }
 
+/// Una unidad libre: su nombre y placas, kilometraje y gasolina, su estado y, debajo, las dos
+/// acciones a 8 pt una de otra (44 pt o más de alto): «Solicitar» de contorno y «Salida» primaria.
 private struct DisponibleVehiculoRow: View {
     let vehiculo: VehiculoFlota
+    let estado: FlotillaRules.EstadoMostrado
     let onSolicitar: () -> Void
     let onSalida: () -> Void
 
     private var detalle: String? {
-        let texto = [
-            vehiculo.odometroUltimo.map { "Km \($0)" },
-            vehiculo.combustibleUltimoPct.map { "\($0)%" },
-        ]
-        .compactMap { $0 }
-        .joined(separator: " · ")
-        return texto.isEmpty ? nil : texto
+        FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: vehiculo.combustibleUltimoPct)
     }
 
+    /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
+    private var yaSolicitada: Bool { estado.texto == "Solicitud pendiente" }
+
     var body: some View {
-        let estatus = vehiculo.estatus.trimmingCharacters(in: .whitespaces)
-        NxListRow(
-            title: vehiculo.tituloRenglones,
-            subtitle: detalle,
-            meta: estatus.isEmpty ? nil : estatus
-        ) {
-            HStack(spacing: 6) {
-                // `fixedSize`: en la fila el título se lleva el ancho y el botón salía «Solic…».
-                Button("Solicitar", action: onSolicitar)
-                    .buttonStyle(BotonMaterialStyle(
-                        tipo: .contorno(NxColors.brand), alto: 36, fuente: .system(size: 13, weight: .semibold)
-                    ))
-                    .fixedSize()
-                    .accessibilityLabel("Solicitar \(vehiculo.titulo)")
-                Button("Salida", action: onSalida)
-                    .buttonStyle(BotonMaterialStyle(
-                        tipo: .lleno(NxColors.brand), alto: 36, fuente: .system(size: 13, weight: .semibold)
-                    ))
-                    .fixedSize()
+        NxPanelShell(spacing: NxSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+                Text(vehiculo.titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                NxStatusChip(text: estado.texto, tone: nxTone(estado.tono))
+            }
+            if let detalle {
+                Text(detalle)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+            }
+            HStack(spacing: 8) {
+                if !yaSolicitada {
+                    NxSecondaryButton("Solicitar", fullWidth: true, action: onSolicitar)
+                        .accessibilityLabel("Solicitar \(vehiculo.titulo)")
+                }
+                NxPrimaryButton("Salida", fullWidth: true, action: onSalida)
                     .accessibilityLabel("Salida de \(vehiculo.titulo)")
             }
+            .padding(.top, NxSpacing.s)
         }
     }
 }
@@ -424,22 +452,18 @@ private struct AltaDeUnidadSheet: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: NxSpacing.s) {
-                    Spacer()
-                    Button("Cancelar") { dismiss() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
-                        .disabled(enviando)
-                    Button(enviando ? "Guardando…" : "Dar de alta") { enviar() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand)))
-                        .disabled(!listo || enviando)
+                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
+                VStack(spacing: 8) {
+                    NxPrimaryButton(enviando ? "Guardando…" : "Dar de alta", enabled: listo && !enviando) { enviar() }
+                    NxSecondaryButton("Cancelar", enabled: !enviando, fullWidth: true) { dismiss() }
                 }
                 .padding(.top, NxSpacing.s)
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .background(NxColors.card.ignoresSafeArea())
         .interactiveDismissDisabled(enviando)
@@ -522,42 +546,41 @@ private struct SolicitarVehiculoSheet: View {
                     }
                 } label: {
                     Text(textoActividad)
-                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(2)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), llenaAncho: true))
+                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
                 .disabled(enviando || actividades.isEmpty)
 
                 CampoDelineado(etiqueta: "Motivo", texto: $motivo, habilitado: !enviando, fondo: NxColors.card, maxLargo: 300)
 
+                // Hora de 24 h (el locale `es_ES` la da así) en los dos selectores.
                 DatePicker("Desde", selection: $inicio)
                     .font(NxType.bodyMedium)
                     .tint(NxColors.brand)
+                    .environment(\.locale, Locale(identifier: "es_ES"))
                     .disabled(enviando)
                 DatePicker("Hasta", selection: $fin, in: inicio...)
                     .font(NxType.bodyMedium)
                     .tint(NxColors.brand)
+                    .environment(\.locale, Locale(identifier: "es_ES"))
                     .disabled(enviando)
 
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: NxSpacing.s) {
-                    Spacer()
-                    Button("Cancelar") { dismiss() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
-                        .disabled(enviando)
-                    Button(enviando ? "Enviando…" : "Solicitar") { enviar() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand)))
-                        .disabled(!listo || enviando)
+                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
+                VStack(spacing: 8) {
+                    NxPrimaryButton(enviando ? "Enviando…" : "Solicitar", enabled: listo && !enviando) { enviar() }
+                    NxSecondaryButton("Cancelar", enabled: !enviando, fullWidth: true) { dismiss() }
                 }
                 .padding(.top, NxSpacing.s)
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .background(NxColors.card.ignoresSafeArea())
         .interactiveDismissDisabled(enviando)

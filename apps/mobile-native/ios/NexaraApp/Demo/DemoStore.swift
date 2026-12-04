@@ -130,7 +130,8 @@ final class DemoStore: @unchecked Sendable {
     /// Solo se llama con el candado tomado (o desde `init`).
     private func seed() {
         epoch = Date()
-        myEntry = nil
+        // La persona de la demo ya entró hoy (jornada abierta): ver `entradaInicial()` en DemoFixtures+Attendance.
+        myEntry = entradaInicial()
         myExit = nil
         myEntryPhoto = ""
         myExitPhoto = ""

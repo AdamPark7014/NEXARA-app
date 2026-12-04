@@ -20,10 +20,10 @@ extension ClientSector {
     }
 }
 
-/// Clientes de Core (`/erp/clientes`) — igual que `ClientsListScreen` de Android:
-/// buscador arriba, chips de sector con icono (si ves más de uno), la ayuda del
-/// sector con su conteo, filas-tarjeta con el encargado (o «Inactivo» / «Ver»)
-/// y el botón flotante «Nuevo cliente» solo con `puedeAgregar`.
+/// Clientes de Core (`/erp/clientes`) — como `ClientsListScreen` de Android, con el sistema de las apps
+/// (ronda 1 del capataz): buscador arriba, chips de sector (si ves más de uno), «Clientes · N» con la
+/// ayuda del sector, filas-tarjeta con su RFC rotulado y el encargado (o «Inactivo») y el «+» de la barra
+/// («Nuevo cliente») solo con `puedeAgregar`.
 ///
 /// La barra teal con «Clientes» la pone quien abre la pantalla; la ficha
 /// («Cliente») y el alta («Nuevo cliente») llevan la suya desde aquí.
@@ -70,19 +70,20 @@ struct ClientesHomeView: View {
             if allowed.isEmpty {
                 ScrollView {
                     NxEmptyState(
-                        title: "Sin acceso al padrón",
-                        subtitle: "Tu correo no tiene sectores de clientes asignados."
+                        title: "Sin acceso a Clientes",
+                        subtitle: "Tu cuenta no tiene sectores de clientes asignados.",
+                        systemImage: "lock"
                     )
-                    .padding(.horizontal, NxSpacing.l)
                 }
             } else {
                 lista
-                    .nxFab("Nuevo cliente", systemImage: "plus", visible: permisos.puedeAgregar) {
-                        showNuevo = true
-                    }
             }
         }
         .nxScreenBackground()
+        // Crear: el «+» de la barra superior (en iOS ya no hay botón flotante que tape la última fila).
+        .nxAddButton("Nuevo cliente", visible: !allowed.isEmpty && permisos.puedeAgregar) {
+            showNuevo = true
+        }
         .navigationDestination(item: $openClientId) { id in
             ClienteDetailView(clientId: id) {
                 Task { await load(refresh: true) }
@@ -131,37 +132,24 @@ struct ClientesHomeView: View {
 
     private var lista: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxSearchField(text: $query, placeholder: "Buscar nombre, RFC o razón social")
 
                 if allowed.count > 1 {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: NxSpacing.s) {
-                            ForEach(allowed) { s in
-                                NxFiltroChipM3(
-                                    label: s.padronEtiqueta,
-                                    systemImage: s.padronSimbolo,
-                                    selected: sector == s
-                                ) {
-                                    if sector != s { sector = s }
-                                }
+                    // Carrusel único del sistema, de borde a borde: primer chip a 16 y el último se desvanece.
+                    NxFilterBar {
+                        ForEach(allowed) { s in
+                            NxFilterPill(label: s.padronEtiqueta, selected: sector == s) {
+                                if sector != s { sector = s }
                             }
                         }
                     }
+                    .nxSangradoHorizontal()
                 }
 
                 if let sector {
-                    HStack(alignment: .center, spacing: 0) {
-                        Text(sector.help)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.trailing, NxSpacing.s)
-                        Text(loading ? "…" : "\(visible.count)")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(NxColors.fg)
-                    }
+                    // La cuenta va dentro del título («Clientes · 4»), no suelta a la derecha.
+                    NxSectionHeader(title: loading ? "Clientes" : "Clientes · \(visible.count)", subtitle: sector.help)
                 }
 
                 if let error {
@@ -174,10 +162,9 @@ struct ClientesHomeView: View {
 
                 contenido
             }
-            .padding(.horizontal, NxSpacing.l)
-            .padding(.top, NxSpacing.l)
-            // Espacio para que el botón «Nuevo cliente» no tape la última fila.
-            .padding(.bottom, 96)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.screenH)
+            .padding(.bottom, NxSpacing.sectionGap)
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable {
@@ -196,21 +183,26 @@ struct ClientesHomeView: View {
             NxEmptyState(
                 title: "Sin coincidencias",
                 subtitle: "Ningún cliente de este sector coincide con «\(query.trimmingCharacters(in: .whitespacesAndNewlines))».",
+                systemImage: "magnifyingglass",
                 actionLabel: "Limpiar búsqueda",
                 onAction: { query = "" }
             )
         } else if visible.isEmpty {
             if permisos.puedeAgregar {
+                // Aquí «Crear el primero» ES la acción de la pantalla: va primaria.
                 NxEmptyState(
                     title: "Nadie en este sector todavía",
                     subtitle: "Da de alta el primer cliente del sector.",
+                    systemImage: "building.2",
                     actionLabel: "Crear el primero",
+                    accionPrimaria: true,
                     onAction: { showNuevo = true }
                 )
             } else {
                 NxEmptyState(
                     title: "Nadie en este sector todavía",
-                    subtitle: "Aún no hay clientes dados de alta en este sector."
+                    subtitle: "Aún no hay clientes dados de alta en este sector.",
+                    systemImage: "building.2"
                 )
             }
         } else {
@@ -219,10 +211,14 @@ struct ClientesHomeView: View {
     }
 
     private func fila(_ c: CoreSalesClient) -> some View {
-        let fiscal = [c.taxId, c.legalName]
-            .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n")
+        let nombre = c.name.trimmingCharacters(in: .whitespaces)
+        let rfc = (c.taxId ?? "").trimmingCharacters(in: .whitespaces)
+        let razon = (c.legalName ?? "").trimmingCharacters(in: .whitespaces)
+        // «RFC DEM010101AB1» con su etiqueta (un código suelto no dice qué es) y la razón social debajo
+        // solo si dice algo distinto al nombre.
+        var fiscal: [String] = []
+        if !rfc.isEmpty { fiscal.append("RFC \(rfc)") }
+        if !razon.isEmpty, razon.caseInsensitiveCompare(nombre) != .orderedSame { fiscal.append(razon) }
         let ownerName = (c.owner?.nombre ?? "")
             .split(whereSeparator: { $0.isWhitespace })
             .prefix(2)
@@ -233,16 +229,21 @@ struct ClientesHomeView: View {
         let meta = [sectores, (c.isInactive && showOwner) ? encargado : ""]
             .filter { !$0.isEmpty }
             .joined(separator: "\n")
-        let chip: String = c.isInactive ? "Inactivo" : (showOwner ? encargado : "Ver")
-        let nombre = c.name.trimmingCharacters(in: .whitespaces)
+        // Sin chip para quien no ve de quién es: la fila entera se toca y el chevron lo dice.
+        let chip: String? = c.isInactive ? "Inactivo" : (showOwner ? encargado : nil)
         return NxListRow(
             title: nombre.isEmpty ? "Sin nombre" : nombre,
-            subtitle: fiscal.isEmpty ? "Sin datos fiscales" : fiscal,
+            subtitle: fiscal.isEmpty ? "Sin datos fiscales" : fiscal.joined(separator: "\n"),
             meta: meta.isEmpty ? nil : meta,
             chipText: chip,
             chipTone: c.isInactive ? .warning : .neutral,
             onClick: { openClientId = c.id }
-        )
+        ) {
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
+        }
         .accessibilityHint("Abre la ficha del cliente")
     }
 

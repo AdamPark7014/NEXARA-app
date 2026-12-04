@@ -103,8 +103,8 @@ struct DespachoPendingPanel: View {
     /// «Tiempo estimado» del contrato B: viaja como `horasPlan`.
     @State private var horasPlan = ""
 
-    private static let rojoTexto = NxColors.rgb(0xB91C1C)
-    private static let verdeTexto = NxColors.rgb(0x15803D)
+    private static let rojoTexto = NxColors.dangerText
+    private static let verdeTexto = NxColors.successText
 
     private var despachos: [TeamBoardOpenActivity] {
         CoreDispatch.pendientes(managerEmail: managerEmail, pending: pending)
@@ -149,9 +149,9 @@ struct DespachoPendingPanel: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.naranja.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(NxColors.naranja.opacity(0.08), in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                 .strokeBorder(NxColors.naranja.opacity(0.35), lineWidth: 1)
         )
     }
@@ -161,7 +161,7 @@ struct DespachoPendingPanel: View {
             let titulo = ActividadesTexto.limpio(a.titulo)
             let folio = ActividadesTexto.limpio(a.anNumber)
             Text(titulo ?? folio ?? "Despacho")
-                .font(.system(size: 14, weight: .heavy))
+                .font(.system(size: 15, weight: .heavy))
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             if titulo != nil, let folio {
@@ -195,9 +195,9 @@ struct DespachoPendingPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .strokeBorder(NxColors.border, lineWidth: 1)
         )
     }
@@ -219,8 +219,8 @@ struct DespachoPendingPanel: View {
                 } label: {
                     HStack(alignment: .center, spacing: 10) {
                         Image(systemName: marcado ? "checkmark.square.fill" : "square")
-                            .font(.system(size: 20, weight: .regular))
-                            .foregroundStyle(marcado ? NxColors.brand : NxColors.muted)
+                            .font(.system(size: 22, weight: .regular))
+                            .foregroundStyle(marcado ? NxColors.brandText : NxColors.muted)
                             .frame(width: 24, height: 24)
                         Text(persona.nombre.isEmpty ? "—" : persona.nombre)
                             .font(.system(size: 13, weight: .semibold))
@@ -231,10 +231,10 @@ struct DespachoPendingPanel: View {
                     .frame(minHeight: 48)
                     .background(
                         marcado ? NxColors.brandSoft.opacity(0.5) : NxColors.card,
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                             .strokeBorder(marcado ? NxColors.brand : NxColors.border, lineWidth: 1)
                     )
                     .contentShape(Rectangle())
@@ -256,7 +256,7 @@ struct DespachoPendingPanel: View {
             )
             .disabled(saving)
             Text("Con esto la actividad avisa cuando se pasa del tiempo.")
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .padding(.horizontal, 4)
         }
@@ -336,7 +336,7 @@ struct ReprogramarDespachoInline: View {
             HStack(alignment: .center, spacing: 8) {
                 HStack(alignment: .center, spacing: 4) {
                     Image(systemName: "calendar")
-                        .font(.system(size: 14))
+                        .font(.system(size: 15))
                         .foregroundStyle(NxColors.muted)
                         .frame(width: 16, height: 16)
                         .accessibilityHidden(true)
@@ -360,13 +360,13 @@ struct ReprogramarDespachoInline: View {
             }
             if !abierto, let ok {
                 NxIconText(systemName: "checkmark", text: ok, tint: NxColors.verde)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.verde)
             }
             if abierto {
                 VStack(alignment: .leading, spacing: 10) {
                     DatePicker("Día y hora", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
-                        .font(.system(size: 14))
+                        .font(.system(size: 15))
                         .tint(NxColors.brand)
                         .environment(\.timeZone, CoreSchedule.mexico)
                         .environment(\.locale, Locale(identifier: "es_MX"))
@@ -379,8 +379,8 @@ struct ReprogramarDespachoInline: View {
                     .disabled(saving)
                     if let error {
                         Text(error)
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(NxColors.rgb(0xB91C1C))
+                            .font(.system(size: 13))
+                            .foregroundStyle(NxColors.dangerText)
                     }
                     HStack(spacing: 8) {
                         NxPrimaryButton(saving ? "Guardando…" : "Guardar nueva fecha", loading: saving, fullWidth: false) {
@@ -458,7 +458,7 @@ struct ActividadesCampoTexto: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(etiqueta)
                 .font(.system(size: 12))
-                .foregroundStyle(error ? NxColors.danger : (foco ? NxColors.brand : NxColors.muted))
+                .foregroundStyle(error ? NxColors.dangerText : (foco ? NxColors.brandText : NxColors.muted))
             Group {
                 if lineas > 1 {
                     TextField("", text: $texto, prompt: Text(placeholder).foregroundColor(NxColors.fg4), axis: .vertical)
@@ -467,7 +467,7 @@ struct ActividadesCampoTexto: View {
                     TextField("", text: $texto, prompt: Text(placeholder).foregroundColor(NxColors.fg4))
                 }
             }
-            .font(.system(size: 16))
+            .font(.system(size: 15))
             .foregroundStyle(NxColors.fg)
             .tint(NxColors.brand)
             .keyboardType(teclado)

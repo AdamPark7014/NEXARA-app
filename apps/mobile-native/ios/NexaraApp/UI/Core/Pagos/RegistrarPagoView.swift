@@ -90,29 +90,17 @@ struct RegistrarPagoView: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 VStack(spacing: 10) {
-                    Button {
+                    // Un solo botón primario; la salida es un secundario con forma de botón.
+                    NxPrimaryButton(enviando ? "Enviando…" : "Registrar pago", loading: enviando, enabled: falta == nil) {
                         registrar()
-                    } label: {
-                        HStack(spacing: 10) {
-                            if enviando {
-                                SpinnerDeBoton()
-                                Text("Enviando…")
-                            } else {
-                                Text("Registrar pago").fontWeight(.bold)
-                            }
-                        }
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56, llenaAncho: true))
-                    .disabled(enviando || falta != nil)
 
-                    Button("Cancelar") { dismiss() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
-                        .disabled(enviando)
+                    NxSecondaryButton("Cancelar", enabled: !enviando, fullWidth: true) { dismiss() }
 
                     Text(falta ?? "Queda en borrador: el dinero no se mueve hasta que lo marques pagado.")
                         .font(NxType.labelMedium)
@@ -121,11 +109,14 @@ struct RegistrarPagoView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(NxSpacing.xl)
+            .padding(NxSpacing.screenH)
         }
         .scrollDismissesKeyboard(.interactively)
         .interactiveDismissDisabled(enviando)
-        .hojaMaterial()
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(NxRadius.l)
+        .presentationBackground(NxColors.surface)
         .task {
             if personas.isEmpty {
                 personas = await CoreRepository.shared.personasAsignables()

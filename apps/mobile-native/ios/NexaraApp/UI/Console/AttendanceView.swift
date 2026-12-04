@@ -1,9 +1,9 @@
 import SwiftUI
 
 // Asistencias de Core — espejo de `ConsoleAttendanceScreen.kt` de Android (que a su vez
-// copia `apps/web/app/(panels)/erp/asistencias/page.tsx`): pestañas subrayadas arriba
-// («Mi jornada» o «Equipo del día», «Comidas» y, solo dirección, «Trayectoria»), un
-// único selector de día debajo y el contenido de la pestaña.
+// copia `apps/web/app/(panels)/erp/asistencias/page.tsx`): pestañas subrayadas arriba con
+// nombres cortos («Mi jornada» o «Equipo», «Comidas», «Horarios» y, solo dirección,
+// «Trayectoria»), un único selector de día compacto debajo y el contenido de la pestaña.
 
 enum AsistenciasTab: String, CaseIterable, Identifiable {
     case equipo
@@ -117,10 +117,11 @@ final class AttendanceVM: ObservableObject {
         canSeeTrajectory ? AsistenciasTab.allCases : [.equipo, .comidas, .horarios]
     }
 
-    /// Quien no ve equipo solo tiene su jornada en esta pestaña: se llama como lo que muestra.
+    /// Quien no ve equipo solo tiene su jornada en esta pestaña: se llama como lo que muestra. Nombres cortos
+    /// (una palabra): con cuatro pestañas se reparten el ancho por igual y ninguna se corta.
     func title(for tab: AsistenciasTab) -> String {
         switch tab {
-        case .equipo: return canManageTeam ? "Equipo del día" : "Mi jornada"
+        case .equipo: return canManageTeam ? "Equipo" : "Mi jornada"
         case .comidas: return "Comidas"
         case .horarios: return canManageTeam ? "Horarios" : "Mi horario"
         case .trayectoria: return "Trayectoria"
@@ -544,12 +545,11 @@ struct AttendanceView: View {
             )
             .background(NxColors.surface)
 
-            // El día vale para las tres pestañas: vive una sola vez, fuera de la lista.
+            // El día vale para las pestañas de equipo, comidas y trayectoria: vive una sola vez, fuera de la lista.
             // Horarios enseña hoy y lo que sigue: no depende del día elegido.
             if vm.tab != .horarios {
                 AsistenciasSelectorFecha(fecha: vm.dateString, onFecha: { vm.setFecha($0) })
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, NxSpacing.screenH)
             }
 
             content
@@ -669,7 +669,9 @@ struct AttendanceView: View {
                     },
                     onPhoto: { photo = $0 }
                 )
-                .padding(16)
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, NxSpacing.xs)
+                .padding(.bottom, NxSpacing.screenH)
             }
             .refreshable { await vm.refresh(initial: false) }
         case .comidas:
@@ -679,7 +681,9 @@ struct AttendanceView: View {
         case .trayectoria:
             ScrollView {
                 AsistenciasTrayectoriaSection(vm: vm)
-                    .padding(16)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.top, NxSpacing.xs)
+                    .padding(.bottom, NxSpacing.screenH)
             }
         }
     }
@@ -687,9 +691,9 @@ struct AttendanceView: View {
 
 // MARK: – Selector de día
 
-/// El día que se está viendo (Android `SelectorFecha`): botón de contorno con
-/// calendario («Hoy, jueves 17 de septiembre»), «Ir a hoy» si es otro día y un
-/// calendario sin días futuros (no hay asistencia del futuro, como en la web).
+/// El día que se está viendo (Android `SelectorFecha`), compacto: una píldora de 36 pt (44 de toque) con
+/// calendario y «Hoy · mié 2 dic», «Ir a hoy» (botón de contorno) si es otro día y un calendario sin días
+/// futuros (no hay asistencia del futuro, como en la web).
 struct AsistenciasSelectorFecha: View {
     let fecha: String
     let onFecha: (String) -> Void
@@ -701,43 +705,36 @@ struct AsistenciasSelectorFecha: View {
     private var esHoy: Bool { fecha == hoy }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: NxSpacing.s) {
             Button {
                 elegido = AttendanceClock.date(fromDay: fecha) ?? Date()
                 abierto = true
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: AsisIcono.calendario)
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(NxColors.brandText)
                         .frame(width: 17, height: 17)
                         .accessibilityHidden(true)
-                    Text(AttendanceClock.etiquetaDia(fecha, esHoy: esHoy))
+                    Text(AttendanceClock.etiquetaCorta(fecha, esHoy: esHoy))
                         .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
-                        .truncationMode(.tail)
                 }
-                .foregroundStyle(NxColors.brand)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .frame(minHeight: 40)
-                .overlay(Capsule().strokeBorder(NxColors.borderStrong, lineWidth: 1))
-                .contentShape(Capsule())
+                .padding(.horizontal, 14)
+                .frame(height: NxMetrics.chipHeight)
+                .background(NxColors.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(NxColors.border, lineWidth: 1))
+                // Área táctil de 44 pt aunque la píldora se vea de 36.
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Día: \(AttendanceClock.etiquetaDia(fecha, esHoy: esHoy))")
 
             if !esHoy {
-                Button {
-                    onFecha(hoy)
-                } label: {
-                    Text("Ir a hoy")
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.brand)
-                        .padding(.horizontal, 8)
-                        .frame(minHeight: 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                Button("Ir a hoy") { onFecha(hoy) }
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
             Spacer(minLength: 0)
         }
@@ -765,19 +762,19 @@ struct AsistenciasSelectorFecha: View {
             .environment(\.calendar, AttendanceClock.calendar)
             .environment(\.locale, Locale(identifier: "es_MX"))
 
-            HStack(spacing: 8) {
+            HStack(spacing: NxSpacing.s) {
                 Spacer()
                 Button("Cancelar") { abierto = false }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                 Button("Aceptar") {
                     onFecha(AttendanceClock.dayString(elegido))
                     abierto = false
                 }
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand))
+                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 20)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.top, NxSpacing.l)
         .padding(.bottom, 12)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(NxColors.card)

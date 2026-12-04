@@ -44,8 +44,8 @@ enum TeamEvidenceUI {
         var salida: Int? = nil
     }
 
-    /// Rojo de los errores y de «Salidas de zona» en Android (#B91C1C).
-    static let errorRed = NxColors.rgb(0xB91C1C)
+    /// Rojo de los errores y de «Salidas de zona»: el token de texto de alarma (AA).
+    static let errorRed = NxColors.dangerText
     /// Fondo de la miniatura mientras carga (#0F172A).
     static let photoBackdrop = NxColors.rgb(0x0F172A)
 
@@ -57,10 +57,10 @@ enum TeamEvidenceUI {
     /// Estado de la actividad según quienes la ejecutan (`teamActivityState`).
     static func teamState(ejecutores: Int, terminaron: Int, aprobadas: Int) -> Tone {
         if ejecutores > 0 && aprobadas >= ejecutores {
-            return Tone(label: "Finalizada: todo aprobado", color: CorePalette.green, icon: TeGlyph.approved)
+            return Tone(label: "Terminada: todo aprobado", color: CorePalette.green, icon: TeGlyph.approved)
         }
         if ejecutores > 0 && terminaron >= ejecutores {
-            return Tone(label: "Por validar", color: CorePalette.orange, icon: TeGlyph.toReview)
+            return Tone(label: "En revisión", color: CorePalette.orange, icon: TeGlyph.toReview)
         }
         return Tone(label: "En curso", color: CorePalette.blue, icon: TeGlyph.inProgress)
     }
@@ -392,7 +392,7 @@ private enum TeamEvidenceTime {
         }
     }()
 
-    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
     /// `weekday` de `Calendar`: 1 = domingo.
     private static let dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
 
@@ -432,7 +432,7 @@ private enum TeamEvidenceTime {
 private struct TeIconText: View {
     let text: String
     let icon: String?
-    var size: CGFloat = 14
+    var size: CGFloat = 13
     var weight: Font.Weight = .regular
     var color: Color = NxColors.fg
     var iconTint: Color? = nil
@@ -493,20 +493,20 @@ private struct TeSoftNote: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             color.map { $0.opacity(0.09) } ?? NxColors.sunken,
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
         )
     }
 }
 
-/// Botón de píldora de Material 3 (`Button` / `OutlinedButton`): 40 de alto,
-/// relleno 24 × 8, letra 14 SemiBold. Sin `fill` y con `border` es el de contorno.
+/// Botón de radio 12 (`Button` / `OutlinedButton`): 44 de alto, relleno 16 × 8, letra 15
+/// SemiBold. Sin `fill` y con `border` es el de contorno. Deshabilitado, legible (gris `fg-3`).
 private struct TePillStyle: ButtonStyle {
     var fill: Color = .clear
-    var foreground: Color = NxColors.brand
+    var foreground: Color = NxColors.brandText
     var border: Color? = NxColors.borderStrong
-    var minHeight: CGFloat = 40
+    var minHeight: CGFloat = NxMetrics.minTap
     var fullWidth: Bool = false
-    var horizontalPadding: CGFloat = 24
+    var horizontalPadding: CGFloat = 16
 
     func makeBody(configuration: Configuration) -> some View {
         TePillBody(configuration: configuration, style: self)
@@ -518,27 +518,29 @@ private struct TePillBody: View {
     let style: TePillStyle
     @Environment(\.isEnabled) private var isEnabled
 
+    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous) }
+
     private var fondo: Color {
         if isEnabled { return style.fill }
-        return style.border == nil ? NxColors.fg.opacity(0.12) : Color.clear
+        return style.border == nil ? NxColors.border : Color.clear
     }
 
     var body: some View {
         configuration.label
-            .font(.system(size: 14, weight: .semibold))
+            .font(.system(size: 15, weight: .semibold))
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? style.foreground : NxColors.fg.opacity(0.38))
+            .foregroundStyle(isEnabled ? style.foreground : NxColors.muted)
             .padding(.horizontal, style.horizontalPadding)
             .padding(.vertical, 8)
             .frame(maxWidth: style.fullWidth ? .infinity : nil, minHeight: style.minHeight)
-            .background(Capsule().fill(fondo))
+            .background(forma.fill(fondo))
             .overlay {
                 if let border = style.border {
-                    Capsule().strokeBorder(isEnabled ? border : NxColors.fg.opacity(0.12), lineWidth: 1)
+                    forma.strokeBorder(isEnabled ? border : NxColors.border, lineWidth: 1)
                 }
             }
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
+            .contentShape(forma)
     }
 }
 
@@ -555,7 +557,7 @@ private struct TeButtonLabel: View {
                 .frame(width: 18, height: 18)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 14, weight: weight))
+                .font(.system(size: 15, weight: weight))
         }
     }
 }
@@ -715,7 +717,7 @@ struct TeamEvidenceView: View {
         return HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Evidencias del equipo")
-                    .font(.system(size: 18, weight: .heavy))
+                    .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if cadena.count > 1 {
@@ -746,7 +748,7 @@ struct TeamEvidenceView: View {
             Button {
                 reload += 1
             } label: {
-                Text(loading ? "Actualizando…" : "↻ Actualizar")
+                Text(loading ? "Actualizando…" : "Actualizar")
                     .font(.system(size: 13, weight: .semibold))
             }
             .buttonStyle(TePillStyle(horizontalPadding: 16))
@@ -822,7 +824,7 @@ struct TeamEvidenceCompactView: View {
                 }
             }
             if cadena.count > 1 {
-                TeIconText(text: cadena.joined(separator: " → "), icon: TeGlyph.link, size: 12.5, color: NxColors.muted)
+                TeIconText(text: cadena.joined(separator: " → "), icon: TeGlyph.link, size: 13, color: NxColors.muted)
             }
             if data.members.isEmpty {
                 Text("Nadie en el equipo todavía.")
@@ -833,7 +835,7 @@ struct TeamEvidenceCompactView: View {
                 TeamCompactMemberRow(member: member)
             }
             Button(action: onOpen) {
-                Text(resumen.porRevisarMias > 0 ? "Revisar evidencias →" : "Ver fotos, PDF y formularios →")
+                Text(resumen.porRevisarMias > 0 ? "Revisar evidencias" : "Ver fotos, PDF y formularios")
             }
             .buttonStyle(TePillStyle())
         }
@@ -886,11 +888,11 @@ private struct TeamCompactMemberRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: 6) {
                         Text(CoreFormat.shortName(member.nombre))
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                         if let score = member.eficienciaScore, score > 0 {
-                            CoreStars(value: score, size: 11)
+                            CoreStars(value: score, size: 12)
                         }
                     }
                     TeIconText(text: sub.text, icon: sub.icon, size: 12, color: NxColors.muted)
@@ -906,9 +908,9 @@ private struct TeamCompactMemberRow: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .strokeBorder(NxColors.border, lineWidth: 1)
         )
     }
@@ -982,12 +984,12 @@ private struct TeamMemberCard: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                 .fill(NxColors.card)
                 .nxElevation(1)
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                 .strokeBorder(porRevisar ? CorePalette.orange.opacity(0.45) : NxColors.border, lineWidth: 1)
         )
         // Quien salió del equipo se ve atenuado, como en la web.
@@ -1048,7 +1050,7 @@ private struct TeamMemberCard: View {
     private var meta: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(metaLines.enumerated()), id: \.offset) { _, line in
-                TeIconText(text: line.text, icon: line.icon, size: 12.5, color: NxColors.muted)
+                TeIconText(text: line.text, icon: line.icon, size: 13, color: NxColors.muted)
             }
         }
     }
@@ -1058,27 +1060,27 @@ private struct TeamMemberCard: View {
             ? TeamEvidenceUI.correccionTexto(member.evidence, revisiones: revisiones, coreKind: coreKind)
             : "Ya envió su evidencia: revísala, califícala y apruébala o devuélvela."
         return VStack(alignment: .leading, spacing: 8) {
-            TeIconText(text: texto, icon: TeGlyph.toReview, size: 13.5, weight: .semibold, color: NxColors.fg)
+            TeIconText(text: texto, icon: TeGlyph.toReview, size: 13, weight: .semibold, color: NxColors.fg)
             HStack(spacing: 8) {
                 Button {
                     onRevisar(member, true, [])
                 } label: {
                     TeButtonLabel(title: "Aprobar", icon: TeGlyph.approved)
                 }
-                .buttonStyle(TePillStyle(fill: CorePalette.green, foreground: .white, border: nil, minHeight: 48, fullWidth: true))
+                .buttonStyle(TePillStyle(fill: NxColors.brand, foreground: .white, border: nil, minHeight: 48, fullWidth: true))
                 Button {
                     onRevisar(member, false, [])
                 } label: {
                     TeButtonLabel(title: "Devolver", icon: TeGlyph.returned)
                 }
-                .buttonStyle(TePillStyle(fill: CorePalette.orange, foreground: .white, border: nil, minHeight: 48, fullWidth: true))
+                .buttonStyle(TePillStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong, minHeight: 48, fullWidth: true))
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CorePalette.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(CorePalette.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .strokeBorder(CorePalette.orange.opacity(0.35), lineWidth: 1)
         )
     }
@@ -1109,8 +1111,8 @@ private struct TeamMemberCard: View {
             abierta.toggle()
         } label: {
             Text(abierta ? "Ocultar" : "Ver detalle")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(NxColors.brand)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(NxColors.brandText)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 40)
                 .contentShape(Rectangle())
@@ -1261,13 +1263,13 @@ private struct TeamEvidenceContent: View {
             TeIconText(
                 text: CoreEvidence.label(step, coreKind: coreKind),
                 icon: icono,
-                size: 12.5,
+                size: 13,
                 weight: .bold,
                 color: NxColors.fg,
                 iconTint: color ?? NxColors.muted
             )
             Text(detalle)
-                .font(.system(size: 11.5, weight: corregido ? .semibold : .regular))
+                .font(.system(size: 12, weight: corregido ? .semibold : .regular))
                 .foregroundStyle(detalleColor)
         }
         .padding(.horizontal, 10)
@@ -1275,10 +1277,10 @@ private struct TeamEvidenceContent: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             color.map { $0.opacity(0.08) } ?? NxColors.card,
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .strokeBorder(color.map { $0.opacity(0.35) } ?? NxColors.border, lineWidth: 1)
         )
     }
@@ -1357,7 +1359,7 @@ private struct TeamEvidenceContent: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(NxColors.muted)
                     Text(entry.value)
-                        .font(.system(size: 14))
+                        .font(.system(size: 15))
                         .foregroundStyle(NxColors.fg)
                         .lineSpacing(3.2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1365,7 +1367,7 @@ private struct TeamEvidenceContent: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
         }
     }
@@ -1386,7 +1388,7 @@ private struct TeamSectionTitle: View {
                     .foregroundStyle(NxColors.fg)
                 if let cuando = TeamEvidenceTime.when(time) {
                     Text(cuando)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(NxColors.muted)
                 }
             }
@@ -1394,7 +1396,7 @@ private struct TeamSectionTitle: View {
                 Button {
                     onDevolverPaso(step)
                 } label: {
-                    TeIconText(text: "Devolver este paso", icon: TeGlyph.returned, size: 12.5, weight: .semibold, color: NxColors.brand)
+                    TeIconText(text: "Devolver este paso", icon: TeGlyph.returned, size: 13, weight: .semibold, color: NxColors.brand)
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
@@ -1423,8 +1425,8 @@ private struct TeamPhotoThumb: View {
                     .overlay {
                         AuthenticatedImage(url: item.url, contentMode: .fill, background: TeamEvidenceUI.photoBackdrop)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Ver foto: \(item.title)")
@@ -1436,7 +1438,7 @@ private struct TeamPhotoThumb: View {
                 Button {
                     openURL(url)
                 } label: {
-                    TeIconText(text: "Ver en mapa", icon: TeGlyph.location, size: 11.5, weight: .semibold, color: NxColors.brand)
+                    TeIconText(text: "Ver en mapa", icon: TeGlyph.location, size: 12, weight: .semibold, color: NxColors.brand)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1476,7 +1478,7 @@ private struct TeamPdfButton: View {
             if let error {
                 Text(error)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1551,7 +1553,7 @@ private struct TeamReviewHistory: View {
         let abiertaAqui = abierta == revision.id
         return VStack(alignment: .leading, spacing: 4) {
             Text(tone.label)
-                .font(.system(size: 13.5, weight: .bold))
+                .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(NxColors.fg)
             Text(byline)
                 .font(.system(size: 12))
@@ -1561,13 +1563,13 @@ private struct TeamReviewHistory: View {
             }
             if revision.decision == "DEVUELTA_PASOS" && !revision.pasos.isEmpty {
                 Text("Corregir: \(TeamEvidenceUI.stepList(revision.pasos, coreKind: coreKind))")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if teHasText(revision.observaciones) {
                 Text(revision.observaciones)
-                    .font(.system(size: 13.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .lineSpacing(2.8)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1577,8 +1579,8 @@ private struct TeamReviewHistory: View {
                     abierta = abiertaAqui ? nil : revision.id
                 } label: {
                     Text(abiertaAqui ? "Ocultar lo que se devolvió" : "Ver lo que se devolvió")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(NxColors.brand)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.brandText)
                         .padding(.vertical, 4)
                         .contentShape(Rectangle())
                 }
@@ -1604,7 +1606,7 @@ private struct TeamReviewHistory: View {
                 .fill(color)
                 .frame(width: 3)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
     }
 }
 
@@ -1624,7 +1626,7 @@ private struct TeamZoneAlertRow: View {
                 TeIconText(
                     text: "Salió de zona \(TeamEvidenceTime.hora(alert.detectedAt)) · hasta \(alert.maxDistanciaM) m",
                     icon: TeGlyph.locationOff,
-                    size: 12.5,
+                    size: 13,
                     weight: .semibold,
                     color: TeamEvidenceUI.errorRed
                 )
@@ -1636,7 +1638,7 @@ private struct TeamZoneAlertRow: View {
                 }
             }
             Text(alert.returnedAt != nil ? "Regresó a las \(TeamEvidenceTime.hora(alert.returnedAt))" : "Sigue fuera de la zona")
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
             if let motivo = alert.justificacion, teHasText(motivo) {
                 Text("Motivo: \(motivo)")
@@ -1648,7 +1650,7 @@ private struct TeamZoneAlertRow: View {
                 Button(action: onPhoto) {
                     AuthenticatedImage(url: url, contentMode: .fill, background: NxColors.sunken)
                         .frame(width: 96, height: 96)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Foto de la justificación")
@@ -1665,7 +1667,7 @@ private struct TeamZoneAlertRow: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
@@ -1728,7 +1730,7 @@ private struct TeamEvidenceReviewSheet: View {
                 campoObservaciones
                 if let error {
                     Text(error)
-                        .font(.system(size: 13.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(TeamEvidenceUI.errorRed)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1752,10 +1754,10 @@ private struct TeamEvidenceReviewSheet: View {
             CoreAvatar(name: request.member.nombre, url: request.member.avatarUrl, size: 40)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Revisar a \(nombre)")
-                    .font(.system(size: 18, weight: .heavy))
+                    .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(NxColors.fg)
                 Text("Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1808,7 +1810,7 @@ private struct TeamEvidenceReviewSheet: View {
                         calificacion = n
                     } label: {
                         Image(systemName: "star.fill")
-                            .font(.system(size: 26))
+                            .font(.system(size: 28))
                             .foregroundStyle(n <= calificacion ? CorePalette.amber : NxColors.borderStrong)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
@@ -1818,7 +1820,7 @@ private struct TeamEvidenceReviewSheet: View {
                 }
                 Spacer().frame(width: 6)
                 Text(calificacion > 0 ? TeamEvidenceUI.califLabel(calificacion) : "Toca una estrella")
-                    .font(.system(size: 13.5, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(calificacion > 0 ? NxColors.fg : NxColors.muted)
             }
         }
@@ -1840,13 +1842,13 @@ private struct TeamEvidenceReviewSheet: View {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                     .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
             )
             .overlay(alignment: .topLeading) {
                 Text(etiqueta)
                     .font(.system(size: 12))
-                    .foregroundStyle(focused ? NxColors.brand : NxColors.muted)
+                    .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
                     .padding(.horizontal, 4)
                     .background(NxColors.card)
                     .offset(x: 12, y: -8)
@@ -1873,7 +1875,7 @@ private struct TeamEvidenceReviewSheet: View {
         } else {
             confirmar = "Devolver\(numero) paso\(plural)"
         }
-        let color = aprobar ? CorePalette.green : (todo ? CorePalette.red : CorePalette.orange)
+        let color = aprobar ? NxColors.brand : (todo ? NxColors.danger : CorePalette.orange)
         let icono = aprobar ? TeGlyph.approved : TeGlyph.returned
         return HStack(spacing: 8) {
             Button {
@@ -1894,7 +1896,7 @@ private struct TeamEvidenceReviewSheet: View {
                             .accessibilityHidden(true)
                     }
                     Text(saving ? "Guardando…" : confirmar)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                 }
             }
             .buttonStyle(TePillStyle(fill: color, foreground: .white, border: nil, minHeight: 48, fullWidth: true))
@@ -1971,13 +1973,13 @@ private struct TeamDecisionToggle: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(
                     selected ? color.opacity(0.12) : NxColors.card,
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                         .strokeBorder(selected ? color : NxColors.border, lineWidth: 2)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
@@ -1999,10 +2001,10 @@ private struct TeamScopeOption: View {
                     .frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                     Text(subtitle)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -2012,13 +2014,13 @@ private struct TeamScopeOption: View {
             .padding(8)
             .background(
                 selected ? color.opacity(0.08) : NxColors.card,
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                     .strokeBorder(selected ? color : NxColors.border, lineWidth: 1.5)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
@@ -2054,13 +2056,13 @@ private struct TeamCheckRow: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 0) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                         .fill(checked ? NxColors.brand : Color.clear)
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                         .strokeBorder(checked ? NxColors.brand : NxColors.muted, lineWidth: 2)
                     if checked {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Color.white)
                     }
                 }
@@ -2068,7 +2070,7 @@ private struct TeamCheckRow: View {
                 .frame(width: 48, height: 48)
                 .accessibilityHidden(true)
                 Text(label)
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -2139,7 +2141,7 @@ struct CorePhotoViewer: View {
                     .foregroundStyle(Color.white)
                     .lineLimit(2)
                 Text(subtitulo)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Color.white.opacity(0.8))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -2147,7 +2149,7 @@ struct CorePhotoViewer: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Color.white)
                     .frame(width: 48, height: 48)
                     .contentShape(Rectangle())
@@ -2181,7 +2183,8 @@ struct CorePhotoViewer: View {
             Button {
                 withAnimation { page = max(page - 1, 0) }
             } label: {
-                Text("←")
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 15, weight: .semibold))
             }
             .buttonStyle(TePillStyle(foreground: .white))
             .disabled(page <= 0)
@@ -2191,15 +2194,15 @@ struct CorePhotoViewer: View {
                     Button {
                         openURL(url)
                     } label: {
-                        TeIconText(text: "Ver en mapa", icon: TeGlyph.location, size: 14, weight: .semibold, color: .white)
+                        TeIconText(text: "Ver en mapa", icon: TeGlyph.location, size: 13, weight: .semibold, color: .white)
                             .padding(.horizontal, 12)
-                            .frame(minHeight: 40)
+                            .frame(minHeight: NxMetrics.minTap)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 } else {
                     Text("Sin ubicación registrada")
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
             }
@@ -2207,7 +2210,8 @@ struct CorePhotoViewer: View {
             Button {
                 withAnimation { page = min(page + 1, max(items.count - 1, 0)) }
             } label: {
-                Text("→")
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .semibold))
             }
             .buttonStyle(TePillStyle(foreground: .white))
             .disabled(page >= items.count - 1)

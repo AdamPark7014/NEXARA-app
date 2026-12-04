@@ -66,10 +66,10 @@ private struct InicioCeoBanda: View {
     let equipo: InicioCeoRules.EquipoHoy
     let onPizarra: () -> Void
 
-    private static let radio: CGFloat = 26
-    private static let fondo = NxColors.rgb(0x0D0F12)
+    private static let radio: CGFloat = NxRadius.l
+    private static let fondo = NxTokens.Dark.bg
     /// Texto secundario sobre la banda (#C9CED8).
-    private static let tenue = NxColors.rgb(0xC9CED8)
+    private static let tenue = NxTokens.Dark.fg2
 
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: Self.radio, style: .continuous)
@@ -79,7 +79,7 @@ private struct InicioCeoBanda: View {
                     Text("EN JORNADA")
                         .font(.system(size: 12, weight: .semibold))
                         .tracking(0.5)
-                        .foregroundStyle(NxColors.rgb(0xB9BFCC))
+                        .foregroundStyle(NxTokens.Dark.fg2)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text("Pizarra ›")
@@ -106,7 +106,7 @@ private struct InicioCeoBanda: View {
                     InicioCeoCifra(
                         n: equipo.atrasadas,
                         etiqueta: "Atrasadas",
-                        color: equipo.atrasadas > 0 ? NxColors.rgb(0xFFB27A) : Color.white
+                        color: equipo.atrasadas > 0 ? NxTokens.Dark.warningText : Color.white
                     )
                 }
             }
@@ -119,7 +119,7 @@ private struct InicioCeoBanda: View {
             .background {
                 forma
                     .fill(Self.fondo)
-                    .shadow(color: NxColors.rgb(0x0D0F12, alpha: 0.35), radius: 18, x: 0, y: 12)
+                    .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
             }
             .contentShape(forma)
         }
@@ -144,13 +144,13 @@ private struct InicioCeoCifra: View {
                 .lineLimit(1)
             Text(etiqueta)
                 .font(.system(size: 12))
-                .foregroundStyle(NxColors.rgb(0xC9CED8))
+                .foregroundStyle(NxTokens.Dark.fg2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(etiqueta): \(n)")
     }
@@ -167,13 +167,13 @@ private struct InicioCeoResplandor: View {
             ZStack {
                 fondo
                 RadialGradient(
-                    colors: [NxColors.rgb(0x10A183, alpha: 0.55), NxColors.rgb(0x10A183, alpha: 0)],
+                    colors: [NxTokens.Dark.brandText.opacity(0.55), NxTokens.Dark.brandText.opacity(0)],
                     center: .topTrailing,
                     startRadius: 0,
                     endRadius: ancho * 0.85
                 )
                 RadialGradient(
-                    colors: [NxColors.rgb(0x0060F0, alpha: 0.45), NxColors.rgb(0x0060F0, alpha: 0)],
+                    colors: [NxTokens.Light.info.opacity(0.45), NxTokens.Light.info.opacity(0)],
                     center: UnitPoint(x: 0, y: 1.2),
                     startRadius: 0,
                     endRadius: ancho * 0.75
@@ -253,7 +253,7 @@ private struct InicioCeoDesempenoCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg4)
                     .accessibilityHidden(true)
             }
@@ -261,7 +261,7 @@ private struct InicioCeoDesempenoCard: View {
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nxCardSurface(radius: 22)
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
     }
@@ -325,7 +325,7 @@ private struct InicioCeoAtenderCard: View {
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.titulo)
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(1)
                             if let detalle = r.detalle {

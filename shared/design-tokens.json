@@ -25,6 +25,11 @@
       "success-soft": "#ecfaf1",
       "info": "#2f86c9",
       "info-soft": "#ebf4fc",
+      "success-text": "#12733a",
+      "warning-text": "#9a5b06",
+      "danger-text": "#b42020",
+      "info-text": "#1d6aa6",
+      "neutral-text": "#4a5768",
       "border": "#e6e9ef",
       "border-subtle": "#eef0f4",
       "border-strong": "#cdd5de"
@@ -75,6 +80,11 @@
       "success-soft": "rgba(34, 197, 94, 0.13)",
       "info": "#3898e6",
       "info-soft": "rgba(56, 152, 230, 0.14)",
+      "success-text": "#4ade80",
+      "warning-text": "#fbbf24",
+      "danger-text": "#f87171",
+      "info-text": "#7cc4f5",
+      "neutral-text": "#b4bfcd",
       "border": "#1f2b3d",
       "border-subtle": "#182233",
       "border-strong": "#2e3c52"

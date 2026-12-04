@@ -47,7 +47,7 @@ struct CampoImporte: View {
             ) {
                 HStack(spacing: 12) {
                     Text("$")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(NxColors.muted)
                         .frame(width: 20)
                         .accessibilityHidden(true)
@@ -72,7 +72,7 @@ struct CampoImporte: View {
             if let error {
                 Text(error)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let ayuda, !ayuda.isEmpty {
@@ -147,6 +147,33 @@ struct ChipsDeViatico: View {
 
 /// «A0145 · Mantenimiento» de una actividad abierta, como la nombra Android.
 enum ViaticoTextos {
+    /// El nombre de quien lo pidió, sin espacios sobrantes (vacío si no se sabe).
+    static func persona(_ viatico: Viatico) -> String {
+        (viatico.usuario?.nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// «2 dic» (y, solo si no es el año en curso, «12 abr 2025») a partir del texto del API, en la hora
+    /// de México (`NxFormat.day`). `nil` si viene vacío; si no se entiende, el texto tal cual.
+    static func fecha(iso: String?, ahora: Date = Date()) -> String? {
+        let texto = (iso ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !texto.isEmpty, texto != "null" else { return nil }
+        guard let leida = FechaMexico.leer(texto) else { return texto }
+        return NxFormat.day(leida.fecha, now: ahora)
+    }
+
+    /// La línea de contexto de la tarjeta: «Javier Morales Ortega · Hospedaje · 2 dic · AN-0145». La
+    /// persona solo se nombra cuando la lista es de otros (la del equipo).
+    static func meta(_ viatico: Viatico, mostrarPersona: Bool, ahora: Date = Date()) -> String {
+        [
+            mostrarPersona ? persona(viatico) : "",
+            Viatico.etiquetaCategoria(viatico.categoria),
+            fecha(iso: viatico.fechaSolicitud, ahora: ahora) ?? "",
+            (viatico.actividad?.anNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+        ]
+        .filter { !$0.isEmpty }
+        .joined(separator: " · ")
+    }
+
     /// El número AN o el título; si no hay ninguno, «Actividad #id».
     static func etiqueta(_ item: MyActivityItem) -> String {
         [item.anNumber, item.titulo]
@@ -183,16 +210,16 @@ struct HojaElegirActividadViatico: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(titulo)
-                .font(.system(size: 16, weight: .bold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, 10)
                 .accessibilityAddTraits(.isHeader)
             if let pista, !pista.isEmpty {
                 Text(pista)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, NxSpacing.screenH)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Color.clear.frame(height: 8)
@@ -201,7 +228,7 @@ struct HojaElegirActividadViatico: View {
                 Text(textoVacio)
                     .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.muted)
-                    .padding(24)
+                    .padding(NxSpacing.screenH)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -233,12 +260,12 @@ struct ChipLargoViatico: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(tono.fg)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(tono.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(tono.bg, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
     }
 }
 

@@ -223,7 +223,7 @@ struct BarcodeScannerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(titulo)
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Color.white)
                 .accessibilityAddTraits(.isHeader)
             Text(subtitulo)
@@ -269,7 +269,7 @@ struct BarcodeScannerSheet: View {
                 guia
                 if !listo && error == nil {
                     Text("Abriendo cámara…")
-                        .font(.system(size: 14))
+                        .font(.system(size: 15))
                         .foregroundStyle(Color.white)
                 }
             case .demo:
@@ -293,13 +293,13 @@ struct BarcodeScannerSheet: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 
     /// Guía donde va el código: 82 % del ancho × 150, filo blanco de 2 y radio 12.
     private var guia: some View {
         GeometryReader { geo in
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.85), lineWidth: 2)
                 .frame(width: geo.size.width * 0.82, height: 150)
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
@@ -311,7 +311,7 @@ struct BarcodeScannerSheet: View {
     private func sinCamara(_ texto: String, boton: String, accion: @escaping () -> Void) -> some View {
         VStack(alignment: .center, spacing: 10) {
             Text(texto)
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
             Button(boton, action: accion)
@@ -374,7 +374,7 @@ struct EscanearOEscribirCodigo: View {
                     tipo: .lleno(NxColors.brand),
                     alto: 52,
                     llenaAncho: true,
-                    fuente: .system(size: 14, weight: .bold)
+                    fuente: .system(size: 15, weight: .bold)
                 ))
                 .disabled(buscando)
             HStack(alignment: .center, spacing: 8) {

@@ -56,15 +56,15 @@ enum ActivitySuperiorUIRules {
     }
 }
 
-/// «12/10 caracteres mínimo» (11,5; gris si alcanza, rojo si no).
+/// «12/10 caracteres mínimo» (12; gris si alcanza, rojo si no).
 struct CoreMotivoCounter: View {
     let count: Int
     let minimo: Int
 
     var body: some View {
         Text("\(count)/\(minimo) caracteres mínimo")
-            .font(.system(size: 11.5))
-            .foregroundStyle(count >= minimo ? NxColors.muted : NxColors.danger)
+            .font(.system(size: 12))
+            .foregroundStyle(count >= minimo ? NxColors.muted : NxColors.dangerText)
     }
 }
 
@@ -88,25 +88,25 @@ struct ActivitySuperiorActionsBar: View {
                     Button(action: onPasar) {
                         boton("Pasar a otro compañero", systemImage: "arrow.left.arrow.right")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                 }
                 if acciones.muestraNoCumplida {
                     Button(action: onNoCumplida) {
                         boton("Registrar incumplimiento", systemImage: "calendar.badge.exclamationmark")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.danger, border: NxColors.borderStrong))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
                 }
                 if acciones.muestraReprogramar {
                     Button(action: onReprogramar) {
                         boton("Reprogramar", systemImage: "calendar.badge.clock")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                 }
                 if acciones.muestraCancelar {
                     Button(action: onCancelar) {
                         boton("Cancelar actividad", systemImage: "nosign")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.danger, border: NxColors.borderStrong))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -159,7 +159,7 @@ struct ActivityCancelSheet: View {
             if let error {
                 Text(error)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } actions: {
@@ -243,7 +243,7 @@ struct ActivityNoCumplidaSheet: View {
             if let error {
                 Text(error)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } actions: {
@@ -286,9 +286,9 @@ struct ActivityNoCumplidaSheet: View {
                     .padding(.trailing, 10)
             }
             .frame(minHeight: 44)
-            .background(on ? NxColors.dangerSoft : NxColors.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(on ? NxColors.dangerSoft : NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                     .strokeBorder(on ? NxColors.danger : NxColors.border, lineWidth: 1)
             )
             .contentShape(Rectangle())
@@ -350,15 +350,15 @@ struct ActivityReprogramarSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             DatePicker("Nuevo inicio *", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .tint(NxColors.brand)
                 .environment(\.timeZone, CoreSchedule.mexico)
                 .environment(\.locale, Locale(identifier: "es_MX"))
                 .disabled(saving)
             if !fechaOk {
                 Text("Elige un día y una hora posteriores a este momento.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(NxColors.danger)
+                    .font(.system(size: 12))
+                    .foregroundStyle(NxColors.dangerText)
             }
 
             ActivityOutlinedField(
@@ -372,7 +372,7 @@ struct ActivityReprogramarSheet: View {
             if let error {
                 Text(error)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } actions: {
@@ -460,7 +460,7 @@ struct ActivityReassignSheet: View {
             if let equipoError {
                 Text(equipoError)
                     .font(.system(size: 12))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
             }
             if equipo != nil && equipoError == nil && entran.isEmpty {
                 Text("No encontramos compañeros disponibles para ti.")
@@ -479,7 +479,7 @@ struct ActivityReassignSheet: View {
             if let error {
                 Text(error)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         } actions: {
@@ -520,9 +520,9 @@ struct ActivityReassignSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(minHeight: 44)
-            .background(on ? NxColors.brandSoft.opacity(0.5) : NxColors.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(on ? NxColors.brandSoft.opacity(0.5) : NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                     .strokeBorder(on ? NxColors.brand : NxColors.border, lineWidth: 1)
             )
             .contentShape(Rectangle())
@@ -565,9 +565,12 @@ struct ActivityReassignSheet: View {
                     .foregroundStyle(NxColors.muted)
             }
             .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .overlay(Capsule().strokeBorder(NxColors.borderStrong, lineWidth: 1))
-            .contentShape(Capsule())
+            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
+            .overlay(
+                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
         }
         .disabled(saving || cargando || entran.isEmpty)
     }
@@ -619,9 +622,9 @@ struct ActivityPreviousProgressCard: View {
     @State private var visor: ActivityPreviousPhotos?
     @State private var pdf: CorePdfItem?
 
-    /// «Solo lectura · 40% avanzado · Luis Pérez te la pasó · Motivo: se enfermó. Continúa…».
+    /// «Solo lectura · 40 % avanzado · Luis Pérez te la pasó · Motivo: se enfermó. Continúa…».
     private var detalle: String {
-        var texto = "Solo lectura · \(Int(min(100, max(0, item.progressPct)).rounded()))% avanzado"
+        var texto = "Solo lectura · \(NxFormat.percent(Int(min(100, max(0, item.progressPct)).rounded()))) avanzado"
         let por = (item.movidaPor ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if !por.isEmpty { texto += " · \(por) te la pasó" }
         var motivo = (item.motivo ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -637,22 +640,22 @@ struct ActivityPreviousProgressCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(NxColors.azul)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.infoText)
                     .accessibilityHidden(true)
                 Text(item.titulo)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(detalle)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
             if fotos.isEmpty {
                 Text("No alcanzó a subir fotos.")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.muted)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -663,10 +666,10 @@ struct ActivityPreviousProgressCard: View {
                             } label: {
                                 AuthenticatedImage(url: foto.url)
                                     .frame(width: 72, height: 72)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .strokeBorder(NxColors.rgb(0xE5E7EB), lineWidth: 1)
+                                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                                            .strokeBorder(NxColors.border, lineWidth: 1)
                                     )
                             }
                             .buttonStyle(.plain)
@@ -682,17 +685,17 @@ struct ActivityPreviousProgressCard: View {
                 } label: {
                     Label("Ver hoja de servicio que subió", systemImage: "doc.text")
                 }
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
 
             ForEach(Array(campos.enumerated()), id: \.offset) { _, campo in
                 HStack(alignment: .top, spacing: 10) {
                     Text(campo.label)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(campo.value)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(NxColors.fg)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -703,7 +706,7 @@ struct ActivityPreviousProgressCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(
             RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                .strokeBorder(NxColors.azul.opacity(0.30), lineWidth: 1)
+                .strokeBorder(NxColors.border, lineWidth: 1)
         )
         .fullScreenCover(item: $visor) { visor in
             CorePhotoViewer(items: visor.items, startIndex: visor.index)

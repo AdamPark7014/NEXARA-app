@@ -114,7 +114,7 @@ struct NxOutlinedCampo: View {
 
             Text(label)
                 .font(.system(size: arriba ? 12 : 16, weight: .regular))
-                .foregroundStyle(focused ? NxColors.brand : NxColors.muted)
+                .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
                 .lineLimit(1)
                 .padding(.horizontal, arriba ? 4 : 0)
                 .background(arriba ? fondoEtiqueta : Color.clear)
@@ -124,7 +124,7 @@ struct NxOutlinedCampo: View {
                 .accessibilityHidden(true)
         }
         .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                 .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
         )
         .contentShape(Rectangle())
@@ -174,7 +174,11 @@ struct NxFechaCampo: View {
         self.fondoEtiqueta = fondoEtiqueta
     }
 
-    private var mostrado: String { String(value.prefix(10)) }
+    /// Lo que se ve: «12 abr 1988», nunca la fecha ISO (el valor guardado sigue siendo `AAAA-MM-DD`).
+    private var mostrado: String {
+        let iso = String(value.prefix(10))
+        return iso.isEmpty ? "" : NxFormat.fechaLegible(iso)
+    }
 
     var body: some View {
         let arriba = !mostrado.isEmpty
@@ -196,7 +200,7 @@ struct NxFechaCampo: View {
                     .accessibilityLabel("Limpiar")
                 }
                 Image(systemName: "calendar")
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(NxColors.muted)
                     .frame(width: 40, height: 48)
                     .accessibilityHidden(true)
@@ -217,7 +221,7 @@ struct NxFechaCampo: View {
                 .accessibilityHidden(true)
         }
         .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                 .strokeBorder(NxColors.borderStrong, lineWidth: 1)
         )
         .contentShape(Rectangle())
@@ -258,14 +262,14 @@ struct NxFechaCampo: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { eligiendo = false }
-                        .foregroundStyle(NxColors.brand)
+                        .foregroundStyle(NxColors.brandText)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Aceptar") {
                         value = NxHoraMexico.dia(seleccion)
                         eligiendo = false
                     }
-                    .foregroundStyle(NxColors.brand)
+                    .foregroundStyle(NxColors.brandText)
                 }
             }
         }
@@ -289,13 +293,13 @@ struct NxFiltroChipM3: View {
             HStack(alignment: .center, spacing: 8) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(selected ? NxColors.brandDeep : NxColors.brand)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(selected ? NxColors.brandDeep : NxColors.brandText)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                 }
                 Text(label)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(selected ? NxColors.brandDeep : NxColors.muted)
                     .lineLimit(1)
             }
@@ -388,7 +392,7 @@ struct NxAvisoCorto: ViewModifier {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(NxColors.fg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .background(NxColors.fg, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                     .padding(16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .task(id: mensaje) {

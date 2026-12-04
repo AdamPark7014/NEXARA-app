@@ -56,12 +56,9 @@ enum HorariosReglas {
         return que + (quien.isEmpty ? "" : " por \(quien)") + (motivo.isEmpty ? "" : ": \(motivo)")
     }
 
+    /// «45 min», «2 h», «1 h 30 min» (siempre con «min»: «1 h 30» a secas no se entiende).
     static func horas(_ min: Int?) -> String {
-        let n = max(0, min ?? 0)
-        let h = n / 60
-        let m = n % 60
-        if h == 0 { return "\(m) min" }
-        return m == 0 ? "\(h) h" : "\(h) h \(m)"
+        NxFormat.duracion(minutos: max(0, min ?? 0))
     }
 
     /// Minutos de un `HH:MM` válido.

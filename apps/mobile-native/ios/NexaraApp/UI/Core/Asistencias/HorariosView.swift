@@ -18,7 +18,7 @@ struct HorariosView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if checa && gestiona {
                     NxSegmented(
                         options: ["Mi equipo hoy", "Mi horario"],
@@ -52,12 +52,16 @@ struct HorariosView: View {
     private var contenidoEquipo: some View {
         let personas = equipo?.personas ?? []
         if personas.isEmpty {
-            NxEmptyState(title: "No tienes personas a tu cargo", subtitle: "Aquí aparece el horario de tu equipo.")
+            NxEmptyState(
+                title: "No tienes personas a tu cargo",
+                subtitle: "Aquí aparece el horario de tu equipo.",
+                systemImage: "calendar.badge.clock"
+            )
         } else {
             NxSectionHeader(title: "Hoy, \(HorariosReglas.dia(equipo?.hoy))")
             VStack(spacing: 0) {
                 ForEach(Array(personas.enumerated()), id: \.element.id) { i, p in
-                    if i > 0 { Divider() }
+                    if i > 0 { NxRowDivider() }
                     filaPersona(p)
                 }
             }
@@ -99,7 +103,7 @@ struct HorariosView: View {
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                 Text(HorariosReglas.rango(hoy).replacingOccurrences(of: "–", with: " a "))
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                 if let nota = HorariosReglas.quienYPorQue(hoy) {
                     Text(nota).font(NxType.bodyMedium).foregroundStyle(NxColors.fg2)
@@ -114,7 +118,7 @@ struct HorariosView: View {
             NxSectionHeader(title: "Próximos días")
             VStack(spacing: 0) {
                 ForEach(Array(dias.dropFirst().enumerated()), id: \.offset) { i, d in
-                    if i > 0 { Divider() }
+                    if i > 0 { NxRowDivider() }
                     HorarioRenglon(
                         titulo: HorariosReglas.diaConMayuscula(d.fecha),
                         detalle: HorariosReglas.quienYPorQue(d),
@@ -124,14 +128,18 @@ struct HorariosView: View {
             }
             .nxCard(padding: 0)
         } else {
-            NxEmptyState(title: "Sin horario que mostrar", subtitle: "Desliza hacia abajo para volver a cargarlo.")
+            NxEmptyState(
+                title: "Sin horario que mostrar",
+                subtitle: "Desliza hacia abajo para volver a cargarlo.",
+                systemImage: "calendar.badge.clock"
+            )
         }
     }
 
     private func pieDeHoy(_ d: DiaHorario) -> String {
         var partes: [String] = []
         if AttendanceClock.parse(mio?.entradaHoyAt) != nil { partes.append("Entraste \(AttendanceClock.shortTime(mio?.entradaHoyAt)).") }
-        if let m = d.extraMin, m > 0 { partes.append("Extra prevista: \(HorariosReglas.horas(m)), por autorizar.") }
+        if let m = d.extraMin, m > 0 { partes.append("Horas extra por aprobar: \(HorariosReglas.horas(m)).") }
         return partes.joined(separator: " ")
     }
 
@@ -242,7 +250,7 @@ struct CambiarSalidaView: View {
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.danger)
+                        .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 NxPrimaryButton(

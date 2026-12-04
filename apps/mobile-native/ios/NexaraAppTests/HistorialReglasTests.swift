@@ -199,9 +199,9 @@ final class HistorialReglasTests: XCTestCase {
             "Jueves 26 de noviembre",
         ])
         XCTAssertEqual(secciones[0].id, "por-enviar")
-        // Del más reciente al más viejo dentro del día: 4:12 p.m. antes que 3:40 p.m.
+        // Del más reciente al más viejo dentro del día: 16:12 antes que 15:40 (24 h, sin «p. m.»).
         XCTAssertEqual(secciones[1].filas.map(\.id), ["e12", "e11"])
-        XCTAssertEqual(secciones[1].filas.map(\.hora), ["4:12 p.m.", "3:40 p.m."])
+        XCTAssertEqual(secciones[1].filas.map(\.hora), ["16:12", "15:40"])
         XCTAssertEqual(secciones[2].filas.first?.quien, "Nexara")
         XCTAssertEqual(secciones[2].filas.first?.iniciales, "N")
         XCTAssertEqual(secciones[2].filas.first?.origen, "Regla R7 · aprobó Luis García")
@@ -374,8 +374,13 @@ final class HistorialReglasTests: XCTestCase {
 
     func testVozDeUnaFecha() {
         XCTAssertEqual(
+            HistorialReglas.habladoDeValor("sáb 28 nov, 18:00"),
+            "sábado 28 de noviembre, 18:00"
+        )
+        // Si el servidor deja la hora en 12 h, también se lee en 24 h.
+        XCTAssertEqual(
             HistorialReglas.habladoDeValor("sáb 28 nov, 6:00 p.m."),
-            "sábado 28 de noviembre, 6:00 p.m."
+            "sábado 28 de noviembre, 18:00"
         )
         // Lo que no tiene forma de fecha se lee tal cual.
         XCTAssertEqual(HistorialReglas.habladoDeValor("Rubén Ortega"), "Rubén Ortega")
@@ -390,8 +395,52 @@ final class HistorialReglasTests: XCTestCase {
         // Medianoche y mediodía de México (UTC-6 en noviembre).
         let pasadaLaMedianoche = try fecha("2026-11-28T06:05:00.000Z")
         let mediodia = try fecha("2026-11-28T18:00:00.000Z")
-        XCTAssertEqual(HistorialReglas.hora(tarde), "4:12 p.m.")
-        XCTAssertEqual(HistorialReglas.hora(pasadaLaMedianoche), "12:05 a.m.")
-        XCTAssertEqual(HistorialReglas.hora(mediodia), "12:00 p.m.")
+        XCTAssertEqual(HistorialReglas.hora(tarde), "16:12")
+        XCTAssertEqual(HistorialReglas.hora(pasadaLaMedianoche), "00:05")
+        XCTAssertEqual(HistorialReglas.hora(mediodia), "12:00")
+        // Nunca «a. m.» ni «p. m.» en pantalla.
+        for fecha in [tarde, pasadaLaMedianoche, mediodia] {
+            let texto = HistorialReglas.hora(fecha).lowercased()
+            XCTAssertFalse(texto.contains("m."), texto)
+            XCTAssertFalse(texto.contains(" m"), texto)
+        }
+    }
+
+    // MARK: Horas de 12 h que deja escritas el servidor
+
+    func testA24Horas_conviertePmYAm() {
+        XCTAssertEqual(HistorialReglas.a24Horas("6:00 p.m."), "18:00")
+        XCTAssertEqual(HistorialReglas.a24Horas("6:00 p. m."), "18:00")
+        XCTAssertEqual(HistorialReglas.a24Horas("9:30 AM"), "09:30")
+        XCTAssertEqual(HistorialReglas.a24Horas("12:05 a.m."), "00:05")
+        XCTAssertEqual(HistorialReglas.a24Horas("12:00 p.m."), "12:00")
+        // El espacio puede ser no separable (así lo escribe ICU).
+        XCTAssertEqual(HistorialReglas.a24Horas("6:00\u{202F}p.m."), "18:00")
+        XCTAssertEqual(HistorialReglas.a24Horas("6:00\u{00A0}p. m."), "18:00")
+        // Dentro de una fecha y con dos horas.
+        XCTAssertEqual(HistorialReglas.a24Horas("sáb 28 nov, 6:00 p.m."), "sáb 28 nov, 18:00")
+        XCTAssertEqual(HistorialReglas.a24Horas("de 9:00 a.m. a 5:30 p.m."), "de 09:00 a 17:30")
+    }
+
+    func testA24Horas_dejaTalCualLoQueNoEsUnaHoraDe12() {
+        XCTAssertEqual(HistorialReglas.a24Horas("18:00"), "18:00")
+        XCTAssertEqual(HistorialReglas.a24Horas("Rubén Ortega"), "Rubén Ortega")
+        XCTAssertEqual(HistorialReglas.a24Horas("5:30 amarillo"), "5:30 amarillo")
+        // 13:30 con «p.m.» no es una hora de 12 h válida.
+        XCTAssertEqual(HistorialReglas.a24Horas("13:30 p.m."), "13:30 p.m.")
+        XCTAssertEqual(HistorialReglas.a24Horas(""), "")
+    }
+
+    /// Lo que el servidor escribió en 12 h («6:00 p.m.») se pinta y se lee en 24 h.
+    func testFila_ensenaLosValoresEn24Horas() throws {
+        let historial = try leerHistorial()
+        let fila = HistorialReglas.fila(de: historial.entradas[0], posicion: 0)
+        XCTAssertEqual(fila.hora, "16:12")
+        XCTAssertEqual(fila.campos.first?.antes, "sáb 28 nov, 18:00")
+        XCTAssertEqual(fila.campos.first?.despues, "lun 30 nov, 18:00")
+        XCTAssertEqual(
+            fila.hablado,
+            "Luis García cambió la entrega, de sábado 28 de noviembre, 18:00 a lunes 30 de noviembre, 18:00, 16:12"
+        )
     }
 }

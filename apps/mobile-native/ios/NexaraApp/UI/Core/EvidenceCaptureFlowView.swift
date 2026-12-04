@@ -373,8 +373,8 @@ struct EvidenceCaptureFlowView: View {
             } else {
                 if let loadError {
                     NxIconText(systemName: "exclamationmark.triangle.fill", text: loadError)
-                        .font(.footnote)
-                        .foregroundStyle(CorePalette.red)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
                 }
                 statusBanner
                 // El avance lo calcula el API; aquí solo se pinta.
@@ -402,17 +402,17 @@ struct EvidenceCaptureFlowView: View {
                 }
                 if let message {
                     NxIconText(systemName: "checkmark.circle.fill", text: message)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(CorePalette.green)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.successText)
                 }
                 if let errorText {
-                    Text(errorText).font(.footnote.weight(.semibold)).foregroundStyle(CorePalette.red)
+                    Text(errorText).font(.system(size: 13, weight: .semibold)).foregroundStyle(NxColors.dangerText)
                 }
                 if dockHost == nil, !isLocked, CoreEvidence.puedeRegresarAFotos(currentStep, correccion: isCorrection) {
                     Button("Regresar a fotos") {
                         Task { await regresarAFotos() }
                     }
-                    .font(.footnote.weight(.semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .disabled(busy)
                 }
             }
@@ -422,7 +422,7 @@ struct EvidenceCaptureFlowView: View {
     @ViewBuilder
     private var statusBanner: some View {
         if isApproved {
-            bannerText("Tu evidencia fue aprobada.", icon: "checkmark.seal.fill", color: CorePalette.green)
+            bannerText("Tu evidencia fue aprobada.", icon: "checkmark.seal.fill", color: NxColors.successText)
         } else if isCorrection {
             let labels = rejected.map { CoreEvidence.label($0, coreKind: coreKind) }.joined(separator: ", ")
             let notes = (flow?.reviewNotes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -430,15 +430,16 @@ struct EvidenceCaptureFlowView: View {
                 "Te devolvieron \(labels.isEmpty ? "algunos pasos" : labels): corrige solo eso."
                     + (notes.isEmpty ? "" : " «\(notes)»"),
                 icon: "arrow.uturn.backward.circle.fill",
-                color: CorePalette.orange
+                color: NxColors.warningText
             )
         } else if isLocked {
-            bannerText("Enviada a revisión: tu superior la aprueba o te la devuelve.", icon: "paperplane.fill", color: CorePalette.blue)
+            bannerText("Enviada a revisión: tu superior la aprueba o te la devuelve.", icon: "paperplane.fill", color: NxColors.infoText)
         } else {
             let index = (steps.firstIndex(of: currentStep) ?? 0) + 1
             Text("Paso \(min(index, steps.count)) de \(steps.count)")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .font(NxType.bodySmall)
+                .monospacedDigit()
+                .foregroundStyle(NxColors.muted)
         }
     }
 
@@ -449,10 +450,10 @@ struct EvidenceCaptureFlowView: View {
                 .foregroundStyle(color)
             Text(text)
         }
-        .font(.footnote.weight(.semibold))
+        .font(.system(size: 13, weight: .semibold))
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 
     // MARK: Evidencia por campos
@@ -465,24 +466,24 @@ struct EvidenceCaptureFlowView: View {
             HStack(spacing: 8) {
                 Image(systemName: "camera.on.rectangle")
                     .symbolRenderingMode(.hierarchical)
-                Text("Fotos por campo").font(.subheadline.weight(.bold))
+                Text("Fotos por campo").font(NxType.titleSmall)
                 Spacer()
                 CoreChip(
                     text: faltan == 0 ? "Completo" : "Faltan \(faltan)",
-                    color: faltan == 0 ? CorePalette.green : CorePalette.orange
+                    color: faltan == 0 ? NxColors.successText : NxColors.warningText
                 )
             }
             Text(CoreEvidence.camposSummary(campos))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(faltan == 0 ? CorePalette.green : Color.secondary)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(faltan == 0 ? NxColors.successText : NxColors.muted)
             Text("En cada punto: Tomar foto (cámara) o Adjuntar (galería o archivo).")
-                .font(.caption)
-                .foregroundStyle(Color.secondary)
+                .font(.system(size: 12))
+                .foregroundStyle(NxColors.muted)
             ForEach(CoreEvidence.ordered(campos), id: \.rowKey) { campo in
                 campoRow(campo)
             }
         }
-        .coreCard(highlight: faltan == 0 ? nil : CorePalette.orange)
+        .coreCard(highlight: faltan == 0 ? nil : NxColors.warning)
     }
 
     @ViewBuilder
@@ -492,14 +493,14 @@ struct EvidenceCaptureFlowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(CoreEvidence.campoName(campo))
-                        .font(.footnote.weight(.bold))
+                        .font(.system(size: 13, weight: .semibold))
                     Spacer()
                     if CoreEvidence.isCampoDone(campo) {
-                        CoreChip(text: "Listo", color: CorePalette.green)
+                        CoreChip(text: "Listo", color: NxColors.successText)
                     } else {
                         CoreChip(
                             text: "Faltan \(CoreEvidence.missingMomentos(of: campo).count)",
-                            color: CorePalette.orange
+                            color: NxColors.warningText
                         )
                     }
                 }
@@ -525,8 +526,8 @@ struct EvidenceCaptureFlowView: View {
                 camera = CameraRequest(step: CoreEvidence.evidencePhotos, campoId: campoId, momento: momento)
             } label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(taken ? Color.black : Color.secondary.opacity(0.14))
+                    RoundedRectangle(cornerRadius: NxRadius.s)
+                        .fill(taken ? NxColors.fg : NxColors.sunken)
                     if let thumb {
                         Image(uiImage: thumb)
                             .resizable()
@@ -535,21 +536,21 @@ struct EvidenceCaptureFlowView: View {
                         AuthenticatedImage(url: url)
                     } else {
                         Image(systemName: "camera.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
                 .frame(height: 84)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(taken ? CorePalette.green : Color.secondary.opacity(0.3), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: NxRadius.s)
+                        .stroke(taken ? NxColors.success : NxColors.borderStrong, lineWidth: 1)
                 )
                 .overlay(alignment: .topTrailing) {
                     if taken {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(Color.white, CorePalette.green)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(Color.white, NxColors.success)
                             .padding(4)
                     }
                 }
@@ -557,9 +558,9 @@ struct EvidenceCaptureFlowView: View {
             .buttonStyle(.plain)
             .disabled(!canCapture)
             Text(CoreEvidence.momentoLabel(momento))
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(taken ? Color.primary : Color.secondary)
-            VStack(spacing: 4) {
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(taken ? NxColors.fg : NxColors.muted)
+            HStack(spacing: 8) {
                 Button {
                     guard let campoId = campo.id else { return }
                     errorText = nil
@@ -567,11 +568,8 @@ struct EvidenceCaptureFlowView: View {
                     camera = CameraRequest(step: CoreEvidence.evidencePhotos, campoId: campoId, momento: momento)
                 } label: {
                     Text("Tomar foto")
-                        .font(.caption2.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
                 .disabled(!canCapture)
                 Button {
                     guard let campoId = campo.id else { return }
@@ -581,11 +579,8 @@ struct EvidenceCaptureFlowView: View {
                     showAttachMenu = true
                 } label: {
                     Text("Adjuntar")
-                        .font(.caption2.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
                 .disabled(!canCapture)
             }
         }
@@ -599,32 +594,41 @@ struct EvidenceCaptureFlowView: View {
         }
     }
 
+    /// Un paso de la captura. El estado se dice con un INDICADOR (palomita = hecho, número de marca =
+    /// el que sigue, número gris = pendiente, flecha = por corregir), no con un radio que parezca
+    /// una opción para elegir. Una sola señal en la tarjeta: el borde `brand` del paso actual.
     private func stepCard(_ step: String, number: Int) -> some View {
         let done = flow?.isDone(step) ?? false
         let toFix = isCorrection && rejected.contains(step)
         let active = canAct(on: step)
-        let icon = toFix ? "arrow.uturn.backward.circle.fill" : (done ? "checkmark.circle.fill" : (active ? "largecircle.fill.circle" : "circle"))
-        let tone: Color = toFix ? CorePalette.orange : (done ? CorePalette.green : (active ? Color.accentColor : Color.secondary))
-        let highlight: Color? = active ? (toFix ? CorePalette.orange : Color.accentColor) : nil
+        let estado: ActivityStepIndicator.Estado = toFix ? .corregir : (done ? .hecho : (active ? .actual : .pendiente))
+        let highlight: Color? = active ? (toFix ? NxColors.warning : NxColors.brand) : nil
+        let valor = toFix ? "Por corregir" : (done ? "Hecho" : (active ? "Paso actual" : "Pendiente"))
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(tone)
-                Text("\(number). \(stepTitle(step))").font(.subheadline.weight(.bold))
-                Spacer()
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                ActivityStepIndicator(numero: number, estado: estado)
+                Text(stepTitle(step))
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(active || done || toFix ? NxColors.fg : NxColors.fg2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 if toFix {
-                    CoreChip(text: "Por corregir", color: CorePalette.orange)
-                } else if done {
-                    CoreChip(text: "Hecho", color: CorePalette.green)
+                    CoreChip(text: "Por corregir", color: NxColors.warningText)
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(valor)
+            // La ayuda del paso va como subtítulo, alineada bajo el título (indicador 28 + hueco 12).
             if active {
                 stepAction(step)
+                    .padding(.leading, 40)
             } else if done {
                 stepSummary(step)
+                    .padding(.leading, 40)
             }
         }
-        .coreCard(highlight: highlight)
+        .nxCard(padding: 12, highlight: highlight)
     }
 
     // MARK: Acciones por paso
@@ -645,8 +649,8 @@ struct EvidenceCaptureFlowView: View {
                      : (isEntry
                         ? "Tómala al llegar: se guarda con tu ubicación y marca el centro de tu zona de \(ActivityGeofence.radioM) m."
                         : "Tómala al terminar, a \(ActivityGeofence.radioM) m o menos de donde iniciaste si la actividad lo pide, para enviar tu evidencia."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                 if dockHost == nil {
                     Button {
                         errorText = nil
@@ -664,19 +668,19 @@ struct EvidenceCaptureFlowView: View {
                         )
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(NxPrimaryButtonStyle())
                     .disabled(busy || checkingExitZone || (!isEntry && camposBlockingExit != nil))
                 }
                 if !isEntry, let bloqueo = camposBlockingExit {
-                    ActivitySoftNote(text: bloqueo, color: CorePalette.orange)
+                    ActivitySoftNote(text: bloqueo, color: NxColors.warningText)
                 }
                 if !isEntry, let exitBlocked {
-                    NxIconText(systemName: "location.slash", text: exitBlocked, tint: CorePalette.red)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(CorePalette.red)
+                    NxIconText(systemName: "location.slash", text: exitBlocked, tint: NxColors.dangerText)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.dangerText)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(CorePalette.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                        .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 }
             }
         case CoreEvidence.evidencePhotos:
@@ -688,8 +692,8 @@ struct EvidenceCaptureFlowView: View {
         case CoreEvidence.serviceSheetPdf:
             VStack(alignment: .leading, spacing: 8) {
                 Text("Carga solo el PDF de la hoja de servicio firmada.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                 if dockHost == nil {
                     Button {
                         errorText = nil
@@ -698,7 +702,7 @@ struct EvidenceCaptureFlowView: View {
                         Label(busy ? "Subiendo…" : "Seleccionar PDF", systemImage: "doc.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(NxPrimaryButtonStyle())
                     .disabled(busy)
                 }
             }
@@ -717,8 +721,8 @@ struct EvidenceCaptureFlowView: View {
             Text(faltan == 0
                  ? "Ya documentaste todos los campos: continúa al siguiente paso."
                  : "Toma o adjunta las fotos de cada campo en «Fotos por campo»: faltan \(faltan).")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             if dockHost == nil {
                 Button {
                     Task { await sendEvidencePhotos() }
@@ -726,7 +730,7 @@ struct EvidenceCaptureFlowView: View {
                     Label(busy ? "Enviando…" : "Continuar", systemImage: "arrow.right.circle.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NxPrimaryButtonStyle())
                 .disabled(busy || faltan > 0)
             }
         }
@@ -735,12 +739,12 @@ struct EvidenceCaptureFlowView: View {
     private var evidencePhotosAction: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Toma o adjunta al menos \(photoRequired) fotos del trabajo, con o sin GPS.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
             if isCorrection && !(flow?.photoList.isEmpty ?? true) {
                 Text("Las fotos que envíes reemplazan a las anteriores.")
-                    .font(.caption)
-                    .foregroundStyle(CorePalette.orange)
+                    .font(.system(size: 12))
+                    .foregroundStyle(NxColors.warningText)
             }
             // Miniaturas: las de esta sesión (UIImage) + las ya guardadas al salir y volver
             // (AuthenticatedImage). Antes solo se veían las de esta sesión y la gente creía
@@ -762,12 +766,12 @@ struct EvidenceCaptureFlowView: View {
                             .frame(minWidth: 0, maxWidth: .infinity)
                             .frame(height: 90)
                             .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
                             Button {
                                 Task { await removeConfirmedPhoto(at: index, local: local) }
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.title3)
+                                    .font(.system(size: 22))
                                     .foregroundStyle(Color.white, Color.black.opacity(0.6))
                                     .frame(width: NxMetrics.minTap, height: NxMetrics.minTap, alignment: .topTrailing)
                                     .contentShape(Rectangle())
@@ -778,7 +782,7 @@ struct EvidenceCaptureFlowView: View {
                         .overlay(alignment: .bottomLeading) {
                             if local?.coords != nil {
                                 Image(systemName: "location.fill")
-                                    .font(.caption2)
+                                    .font(.system(size: 12))
                                     .foregroundStyle(Color.white)
                                     .padding(4)
                                     .background(Color.black.opacity(0.55), in: Circle())
@@ -789,12 +793,12 @@ struct EvidenceCaptureFlowView: View {
                 }
             }
             Text("\(confirmedPhotoURLs.count) de \(photoRequired) fotos")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(confirmedPhotoURLs.count >= photoRequired ? CorePalette.green : Color.secondary)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(confirmedPhotoURLs.count >= photoRequired ? NxColors.successText : NxColors.muted)
             if confirmedPhotoURLs.count > pendingPhotos.count {
                 Text("Ya tienes \(confirmedPhotoURLs.count - pendingPhotos.count) \(confirmedPhotoURLs.count - pendingPhotos.count == 1 ? "guardada" : "guardadas") de antes: puedes seguir agregando o quitarlas.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(NxColors.muted)
             }
             HStack(spacing: 8) {
                 Button {
@@ -804,7 +808,7 @@ struct EvidenceCaptureFlowView: View {
                     Label("Tomar foto", systemImage: "camera.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NxSecondaryButtonStyle())
                 .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
 
                 Button {
@@ -815,10 +819,10 @@ struct EvidenceCaptureFlowView: View {
                     Label("Adjuntar", systemImage: "paperclip")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NxSecondaryButtonStyle())
                 .disabled(busy || confirmedPhotoURLs.count >= Self.maxEvidencePhotos)
             }
-            .font(.subheadline)
+            .font(NxType.bodyMedium)
             if dockHost == nil {
                 Button {
                     Task { await sendEvidencePhotos() }
@@ -826,7 +830,7 @@ struct EvidenceCaptureFlowView: View {
                     Label(busy ? "Enviando…" : "Enviar \(confirmedPhotoURLs.count) fotos", systemImage: "paperplane.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NxPrimaryButtonStyle())
                 .disabled(busy || confirmedPhotoURLs.count < photoRequired)
             }
         }
@@ -843,7 +847,7 @@ struct EvidenceCaptureFlowView: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(CoreEvidence.formFields(for: coreKind)) { field in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(field.label).font(.caption.weight(.semibold))
+                    Text(field.label).font(.system(size: 12, weight: .semibold))
                     TextField(field.label, text: binding(for: field.key), axis: .vertical)
                         .lineLimit(questionKeys.contains(field.key) || field.key == "observaciones" ? 2...6 : 1...3)
                         .textFieldStyle(.roundedBorder)
@@ -857,13 +861,13 @@ struct EvidenceCaptureFlowView: View {
                     Label(etiquetaFormulario, systemImage: isCorrection ? "checkmark" : "camera.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(NxPrimaryButtonStyle())
                 .disabled(busy || !formComplete)
             }
             if !formComplete {
                 Text("Cuenta qué se hizo para continuar.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(NxColors.muted)
             }
         }
     }
@@ -895,7 +899,7 @@ struct EvidenceCaptureFlowView: View {
                     AuthenticatedImage(url: url)
                         .frame(maxWidth: .infinity)
                         .frame(height: 96)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
                 }
             }
         case CoreEvidence.serviceSheetPdf:
@@ -905,7 +909,7 @@ struct EvidenceCaptureFlowView: View {
                 } label: {
                     Label("Ver PDF", systemImage: "doc.richtext")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(NxSecondaryButtonStyle(fullWidth: false))
             }
         case CoreEvidence.serviceSheetData:
             let values = flow?.serviceSheetData?.objectValue ?? [:]
@@ -913,7 +917,7 @@ struct EvidenceCaptureFlowView: View {
                 ForEach(CoreEvidence.formFields(for: coreKind)) { field in
                     if let value = values[field.key]?.displayText {
                         (Text("\(field.label): ").bold() + Text(value))
-                            .font(.caption)
+                            .font(.system(size: 12))
                     }
                 }
             }
@@ -926,16 +930,16 @@ struct EvidenceCaptureFlowView: View {
         HStack(spacing: 10) {
             AuthenticatedImage(url: url)
                 .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
             VStack(alignment: .leading, spacing: 4) {
                 if let when = CoreFormat.when(time) {
-                    Text(when).font(.caption).foregroundStyle(.secondary)
+                    Text(when).font(.system(size: 12)).foregroundStyle(NxColors.muted)
                 }
                 if let mapUrl = CoreMaps.url(latitude: latitude, longitude: longitude, label: label) {
                     Link(destination: mapUrl) {
                         Label("Ver en mapa", systemImage: "mappin.and.ellipse")
                     }
-                    .font(.caption.weight(.semibold))
+                    .font(.system(size: 12, weight: .semibold))
                 }
             }
         }

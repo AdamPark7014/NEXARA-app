@@ -13,30 +13,31 @@ import UIKit
 
 // MARK: - Tipografía
 
-/// Escala tipográfica de Android (`ui/theme/Type.kt`) con TAMAÑOS FIJOS y la
-/// fuente del sistema. No sigue el Dynamic Type de iOS a propósito: los títulos
-/// de las tarjetas tienen que medir lo mismo que en Android.
+/// Escala tipográfica ÚNICA (SISTEMA-APPS): título de pantalla 22, sección 17, cuerpo 15,
+/// secundario 13, mínima 12 (Inicio puede usar 28 para su título). Tamaños FIJOS y la fuente del
+/// sistema: no sigue el Dynamic Type a propósito, para que Android y iOS midan lo mismo. Nada
+/// por debajo de 12 en texto; ≤ 7 tamaños por pantalla.
 enum NxType {
-    /// 22 SemiBold.
+    /// 22 SemiBold: título de pantalla.
     static let headlineSmall = Font.system(size: 22, weight: .semibold)
-    /// 20 SemiBold.
-    static let titleLarge = Font.system(size: 20, weight: .semibold)
-    /// 16 SemiBold.
-    static let titleMedium = Font.system(size: 16, weight: .semibold)
-    /// 14 SemiBold.
-    static let titleSmall = Font.system(size: 14, weight: .semibold)
-    /// 16 normal.
-    static let bodyLarge = Font.system(size: 16, weight: .regular)
-    /// 14 normal.
-    static let bodyMedium = Font.system(size: 14, weight: .regular)
-    /// 12,5 normal.
-    static let bodySmall = Font.system(size: 12.5, weight: .regular)
-    /// 14 SemiBold (texto de botones).
-    static let labelLarge = Font.system(size: 14, weight: .semibold)
-    /// 12 Medium.
+    /// 22 SemiBold: título de pantalla (mismo que `headlineSmall`; un solo escalón).
+    static let titleLarge = Font.system(size: 22, weight: .semibold)
+    /// 17 SemiBold: encabezado de sección.
+    static let titleMedium = Font.system(size: 17, weight: .semibold)
+    /// 15 SemiBold: título de tarjeta y de fila.
+    static let titleSmall = Font.system(size: 15, weight: .semibold)
+    /// 15 normal: cuerpo.
+    static let bodyLarge = Font.system(size: 15, weight: .regular)
+    /// 15 normal: cuerpo.
+    static let bodyMedium = Font.system(size: 15, weight: .regular)
+    /// 13 normal: secundario.
+    static let bodySmall = Font.system(size: 13, weight: .regular)
+    /// 15 SemiBold (texto de botones).
+    static let labelLarge = Font.system(size: 15, weight: .semibold)
+    /// 12 Medium: la mínima.
     static let labelMedium = Font.system(size: 12, weight: .medium)
-    /// 11 Medium.
-    static let labelSmall = Font.system(size: 11, weight: .medium)
+    /// 12 Medium: la mínima (antes 11).
+    static let labelSmall = Font.system(size: 12, weight: .medium)
 }
 
 /// Letra de los títulos de Core (canvas «App · Mi día», 28-10; Android `InterTight` de
@@ -85,19 +86,15 @@ enum NxTextStyle {
         }
     }
 
-    /// Alto de línea de Android menos el natural de la fuente del sistema (≈1,2 × tamaño).
+    /// Interlineado de 1,3–1,45× (SISTEMA-APPS): ≈ 1,37× el tamaño, es decir 0,17 × tamaño de
+    /// espacio extra sobre el alto natural de la fuente del sistema (≈ 1,2×).
     var lineSpacing: CGFloat {
         switch self {
-        case .headlineSmall: return 1.6   // 28 - 22·1,2
-        case .titleLarge: return 2        // 26 - 20·1,2
-        case .titleMedium: return 2.8     // 22 - 16·1,2
-        case .titleSmall: return 3.2      // 20 - 14·1,2
-        case .bodyLarge: return 4.8       // 24 - 16·1,2
-        case .bodyMedium: return 3.2      // 20 - 14·1,2
-        case .bodySmall: return 2         // 17 - 12,5·1,2
-        case .labelLarge: return 3.2
-        case .labelMedium: return 1.6
-        case .labelSmall: return 2.8
+        case .headlineSmall, .titleLarge: return 3.7   // 22
+        case .titleMedium: return 2.9                  // 17
+        case .titleSmall, .bodyLarge, .bodyMedium, .labelLarge: return 2.5   // 15
+        case .bodySmall: return 2.2                    // 13
+        case .labelMedium, .labelSmall: return 2       // 12
         }
     }
 }
@@ -126,15 +123,14 @@ extension View {
             )
     }
 
-    /// Sombra larga y suave de las tarjetas de Core (`--ui-card-shadow` de la web, Android
-    /// `nxFlotante`): la tarjeta blanca flota sobre el fondo #EEF1F5 sin borde.
+    /// Sombra de las tarjetas de Core: SISTEMA-APPS pide «sin sombra difusa (como mucho 1 px)». Solo
+    /// queda un hilo de 1 px hacia abajo; el borde de la tarjeta hace el resto del trabajo.
     func nxFlotante(_ fuerza: CGFloat = 1) -> some View {
-        shadow(color: NxColors.rgb(0x101828, alpha: 0.05 * fuerza), radius: 1, x: 0, y: 1)
-            .shadow(color: NxColors.rgb(0x101828, alpha: 0.12 * fuerza), radius: 14, x: 0, y: 10)
+        shadow(color: NxColors.fg.opacity(0.05 * fuerza), radius: 0.5, x: 0, y: 1)
     }
 
-    /// Fondo de tarjeta: forma redondeada blanca con la sombra flotante detrás del
-    /// contenido. No recorta ni rellena: solo pinta el fondo. `elevation` 0 la deja plana.
+    /// Tarjeta ÚNICA: forma redondeada de superficie con borde de 1 px `border` y un hilo de sombra.
+    /// No recorta ni rellena: solo pinta el fondo. `elevation` 0 la deja plana (sin hilo).
     func nxCardSurface(
         radius: CGFloat = NxRadius.l,
         elevation: CGFloat = 2,
@@ -143,6 +139,10 @@ extension View {
         background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(fill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(NxColors.border, lineWidth: 1)
+                )
                 .nxFlotante(elevation > 0 ? 1 : 0)
         }
     }
@@ -176,9 +176,8 @@ struct NxPressableStyle: ButtonStyle {
 
 // MARK: - Tarjetas
 
-/// Tarjeta blanca estándar (Android `NxPanelShell`): radio 16, elevación 2,
-/// relleno 14. Su contenido va en columna SIN separación (como `Column` de
-/// Android); pasa `spacing` si la quieres. Con `onClick` toda la tarjeta se toca.
+/// Tarjeta blanca estándar: radio 16, borde 1 px, relleno 16. Su contenido va en columna SIN
+/// separación; pasa `spacing` si la quieres. Con `onClick` toda la tarjeta se toca.
 struct NxPanelShell<Content: View>: View {
     var padding: CGFloat
     var spacing: CGFloat
@@ -186,7 +185,7 @@ struct NxPanelShell<Content: View>: View {
     let content: Content
 
     init(
-        padding: CGFloat = 14,
+        padding: CGFloat = 16,
         spacing: CGFloat = 0,
         onClick: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
@@ -250,7 +249,7 @@ struct NxListRow<Trailing: View>: View {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     if let subtitle, !subtitle.isEmpty {
@@ -297,8 +296,8 @@ extension NxListRow where Trailing == EmptyView {
     }
 }
 
-/// Encabezado denso (Android `NxDenseSectionHeader`): 13 Bold y una pista de
-/// 11,5 gris debajo. Sin caja: la jerarquía la dan el aire y la letra.
+/// Encabezado de sección (alias histórico de `NxSectionHeader`): SISTEMA-APPS pide UN solo
+/// encabezado, así que lleva la misma letra: título 17 seminegrita y pista 13 `fg-3`.
 struct NxDenseSectionHeader<Trailing: View>: View {
     let title: String
     var hint: String?
@@ -314,13 +313,13 @@ struct NxDenseSectionHeader<Trailing: View>: View {
         HStack(alignment: .center, spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                 if let hint, !hint.isEmpty {
                     Text(hint)
-                        .font(.system(size: 11.5))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(2)
                 }
@@ -389,15 +388,15 @@ struct NxErrorBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: NxSpacing.s) {
             Text("No se pudo cargar")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(NxColors.danger)
+                .font(NxType.titleMedium)
+                .foregroundStyle(NxColors.dangerText)
             Text(NxFriendlyError.text(message))
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             if let onRetry {
                 Button("Reintentar", action: onRetry)
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
         }
         .padding(14)
@@ -415,8 +414,8 @@ struct NxRefreshErrorBanner: View {
     var onRetry: (() -> Void)? = nil
     var onDismiss: (() -> Void)? = nil
 
-    private static let tinta = NxColors.rgb(0xB45309)
-    private static let texto = NxColors.rgb(0x78350F)
+    private static let tinta = NxColors.warningText
+    private static let texto = NxColors.warningText
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
@@ -435,7 +434,7 @@ struct NxRefreshErrorBanner: View {
             if let onRetry {
                 Button(action: onRetry) {
                     Text("Reintentar")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(Self.tinta)
                         .padding(.horizontal, 8)
                         .nxTapTarget()
@@ -496,16 +495,18 @@ struct NxSkeletonBlock: View {
     }
 }
 
-/// Lista de carga (Android `NxSkeletonList`): bloques de 72 con radio 16
-/// separados 8.
+/// Lista de carga con la FORMA REAL de las tarjetas (SISTEMA-APPS: «esqueleto con la forma real de
+/// la lista»): cada elemento es una tarjeta con borde (radio 16) que lleva un avatar redondo, dos
+/// renglones de texto y una píldora, todo con el brillo de `NxSkeletonBlock`. `itemHeight` es el
+/// alto mínimo de cada tarjeta; el espacio entre tarjetas es el de la lista (12).
 struct NxSkeletonList: View {
     var itemCount: Int = 5
     var itemHeight: CGFloat = 72
 
     var body: some View {
-        VStack(spacing: NxSpacing.s) {
-            ForEach(0..<max(itemCount, 0), id: \.self) { _ in
-                NxSkeletonBlock(height: itemHeight, cornerRadius: NxRadius.l)
+        VStack(spacing: NxSpacing.listGap) {
+            ForEach(0..<max(itemCount, 0), id: \.self) { indice in
+                NxSkeletonCard(minHeight: itemHeight, lineas: indice % 2 == 0 ? 2 : 3)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -513,10 +514,39 @@ struct NxSkeletonList: View {
     }
 }
 
+/// Una tarjeta de esqueleto: avatar, renglones y píldora.
+private struct NxSkeletonCard: View {
+    let minHeight: CGFloat
+    let lineas: Int
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            NxSkeletonBlock(height: 40, cornerRadius: 20)
+                .frame(width: 40)
+            VStack(alignment: .leading, spacing: 8) {
+                NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s)
+                    .frame(maxWidth: 220, alignment: .leading)
+                NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s)
+                if lineas > 2 {
+                    NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s)
+                        .frame(maxWidth: 160, alignment: .leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            NxSkeletonBlock(height: 22, cornerRadius: 11)
+                .frame(width: 56)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .nxCardSurface(elevation: 0)
+    }
+}
+
 // MARK: - Chips y estados
 
-/// Píldora de color (Android `NxChip`): fondo al 12 % del color, punto u icono
-/// opcional y texto 12,5 SemiBold en el color.
+/// Píldora de color: fondo al 12 % del color, punto u icono opcional y texto 12 SemiBold en el
+/// color. Mismo aspecto que `NxStatusChip`. Pásale un color de TEXTO (`NxColors.successText`,
+/// `.warningText`…; `CorePalette` ya lo es), nunca un relleno fuerte, para que la letra pase AA.
 struct NxChip: View {
     let text: String
     let color: Color
@@ -534,12 +564,12 @@ struct NxChip: View {
                     .frame(width: 14, height: 14)
             }
             Text(text)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
         }
         .foregroundStyle(color)
         .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4)
         .background(color.opacity(0.12), in: Capsule())
         .accessibilityElement(children: .combine)
     }
@@ -550,7 +580,7 @@ struct NxChip: View {
 struct NxStatusDot: View {
     let text: String
     var color: Color? = nil
-    var fontSize: CGFloat = 12.5
+    var fontSize: CGFloat = 13
     var fontWeight: Font.Weight = .medium
     var maxLines: Int = 1
 
@@ -587,9 +617,9 @@ struct NxMetric: Identifiable {
     var id: String { clave }
 }
 
-/// Tira de cifras (Android `NxMetricStrip`): UNA caja con borde y celdas
-/// divididas; con 4 o más cifras, 2 columnas. Etiqueta 11 Medium, cifra 24 Bold,
-/// pista 11. Con `onSelect`, cada celda filtra y la elegida se tiñe de marca.
+/// Tira de cifras: UNA caja con borde y celdas divididas; con 4 o más cifras, 2 columnas. Etiqueta
+/// 12 Medium, cifra 22 Bold tabular, pista 12. La cifra se tiñe SOLO cuando pide acción y con un color
+/// de TEXTO semántico (rojo solo para alarma; los conteos neutros van en `fg`). Con `onSelect`, cada celda filtra y la elegida se tiñe de marca.
 /// Vacía no dibuja nada (una fila de ceros no informa).
 struct NxMetricStrip: View {
     let items: [NxMetric]
@@ -627,9 +657,9 @@ struct NxMetricStrip: View {
                 }
             }
             .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                     .strokeBorder(NxColors.border, lineWidth: 1)
             )
         }
@@ -640,17 +670,18 @@ struct NxMetricStrip: View {
         let activa = seleccion != nil && seleccion == metric.clave
         let contenido = VStack(alignment: .leading, spacing: 1) {
             Text(metric.etiqueta)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(NxColors.fg2)
                 .lineLimit(1)
             Text(metric.valor)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 22, weight: .bold))
+                .monospacedDigit()
                 .foregroundStyle(metric.color ?? NxColors.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if let pista = metric.pista, !pista.isEmpty {
                 Text(pista)
-                    .font(.system(size: 11))
+                    .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(max(metric.pistaLineas, 1))
             }
@@ -675,27 +706,37 @@ struct NxMetricStrip: View {
 
 // MARK: - Filtros y controles
 
-/// Fila de filtros que se desliza, sin fondo ni recuadro (Android `NxFilterBar`).
+/// Carrusel de filtros ÚNICO (SISTEMA-APPS): fila que se desliza, sin fondo ni recuadro, con el
+/// primer chip alineado al margen de 16 y un degradado (fade) de 24 en el borde derecho que avisa
+/// de que hay más. Los chips son `NxFilterPill`.
 struct NxFilterBar<Content: View>: View {
     var horizontalPadding: CGFloat
     let content: Content
 
-    init(horizontalPadding: CGFloat = 16, @ViewBuilder content: () -> Content) {
+    init(horizontalPadding: CGFloat = NxSpacing.screenH, @ViewBuilder content: () -> Content) {
         self.horizontalPadding = horizontalPadding
         self.content = content()
     }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .center, spacing: NxSpacing.s) { content }
+            HStack(alignment: .center, spacing: 8) { content }
                 .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, 1)
+        }
+        // Fade de 24 pt en el borde derecho: el último chip que no cabe se desvanece en vez de cortarse.
+        .mask {
+            HStack(spacing: 0) {
+                Rectangle().fill(Color.black)
+                LinearGradient(colors: [Color.black, Color.black.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 24)
+            }
         }
     }
 }
 
-/// Pastilla de filtro (Android `NxFilterPill`): 40 de alto, punto de color,
-/// conteo; activa con borde de marca de 1,5 y fondo `brandSoft`.
+/// Chip de filtro ÚNICO (SISTEMA-APPS): píldora de 36 pt visibles con área táctil de 44; elegido =
+/// relleno `brand-soft`, texto `brand-text` y borde `brand`; sin elegir = superficie y borde `border`.
+/// El recuento va sin paréntesis («Todos 10»). `color` pone un punto de estado delante.
 struct NxFilterPill: View {
     let label: String
     var count: Int?
@@ -711,39 +752,35 @@ struct NxFilterPill: View {
         self.onClick = onClick
     }
 
-    private var fondo: Color {
-        if selected, let color { return color.opacity(0.12) }
-        return selected ? NxColors.brandSoft : NxColors.card
-    }
-
-    private var filo: Color {
-        if selected, let color { return color.opacity(0.55) }
-        return selected ? NxColors.brand : NxColors.border
-    }
+    private var fondo: Color { selected ? NxColors.brandSoft : NxColors.card }
+    private var filo: Color { selected ? NxColors.brand : NxColors.border }
+    private var tinta: Color { selected ? NxColors.brandText : NxColors.fg2 }
 
     var body: some View {
         Button(action: onClick) {
             HStack(alignment: .center, spacing: 6) {
                 if let color {
-                    Circle().fill(color).frame(width: 7, height: 7)
+                    Circle().fill(color).frame(width: 8, height: 8)
                 }
                 Text(label)
-                    .font(.system(size: 13, weight: selected ? .bold : .medium))
-                    .foregroundStyle(selected ? NxColors.fg : NxColors.fg2)
+                    .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                    .foregroundStyle(tinta)
                     .lineLimit(1)
                 if let count {
-                    Text("\(count)")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle((selected ? NxColors.fg : NxColors.fg2).opacity(0.65))
+                    Text(NxFormat.integer(count))
+                        .font(.system(size: 13, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(tinta)
                         .lineLimit(1)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .frame(minHeight: 40)
+            .padding(.horizontal, 14)
+            .frame(height: NxMetrics.chipHeight)
             .background(fondo, in: Capsule())
-            .overlay(Capsule().strokeBorder(filo, lineWidth: selected ? 1.5 : 1))
-            .contentShape(Capsule())
+            .overlay(Capsule().strokeBorder(filo, lineWidth: 1))
+            // Área táctil de 44 pt aunque la píldora se vea de 36.
+            .frame(minHeight: NxMetrics.minTap)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -751,21 +788,29 @@ struct NxFilterPill: View {
     }
 }
 
-/// Control segmentado (Android `NxSegmented`): un contenedor de radio 8 con
-/// borde; la opción activa va llena de marca con letra blanca.
+/// Control segmentado ÚNICO (SISTEMA-APPS): segmentos de IGUAL ancho dentro de un contenedor de
+/// radio 12 con borde; el activo va lleno de `brand` con letra blanca. Con `fullWidth` (por
+/// omisión) ocupa todo el ancho que le den; pon `false` solo si no cabe.
 struct NxSegmented: View {
     let options: [String]
     let selectedIndex: Int
+    var fullWidth: Bool = true
     let onSelect: (Int) -> Void
 
-    init(options: [String], selectedIndex: Int, onSelect: @escaping (Int) -> Void) {
+    init(options: [String], selectedIndex: Int, fullWidth: Bool = true, onSelect: @escaping (Int) -> Void) {
         self.options = options
         self.selectedIndex = selectedIndex
+        self.fullWidth = fullWidth
         self.onSelect = onSelect
     }
 
-    init(options: [String], selection: Binding<Int>) {
-        self.init(options: options, selectedIndex: selection.wrappedValue, onSelect: { selection.wrappedValue = $0 })
+    init(options: [String], selection: Binding<Int>, fullWidth: Bool = true) {
+        self.init(
+            options: options,
+            selectedIndex: selection.wrappedValue,
+            fullWidth: fullWidth,
+            onSelect: { selection.wrappedValue = $0 }
+        )
     }
 
     var body: some View {
@@ -774,14 +819,15 @@ struct NxSegmented: View {
                 let on = i == selectedIndex
                 Button { onSelect(i) } label: {
                     Text(label)
-                        .font(.system(size: 13, weight: on ? .bold : .medium))
+                        .font(.system(size: 13, weight: on ? .semibold : .medium))
                         .foregroundStyle(on ? Color.white : NxColors.fg2)
                         .lineLimit(1)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 40)
+                        .minimumScaleFactor(0.85)
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, minHeight: 40)
                         .background(
                             on ? NxColors.brand : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                         )
                         .contentShape(Rectangle())
                 }
@@ -790,16 +836,17 @@ struct NxSegmented: View {
             }
         }
         .padding(2)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .frame(maxWidth: fullWidth ? .infinity : nil)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .strokeBorder(NxColors.border, lineWidth: 1)
         )
     }
 }
 
-/// Campo de búsqueda (Android `NxSearchField` = `OutlinedTextField`): contorno
-/// #CBD5E1 (2 de marca con foco), radio 16, lupa y botón para borrar.
+/// Campo de búsqueda: contorno `border-strong` (2 de marca con foco), radio 8 (campo), lupa y botón
+/// para borrar. 48 de alto.
 struct NxSearchField: View {
     @Binding var text: String
     var placeholder: String
@@ -841,9 +888,10 @@ struct NxSearchField: View {
                 Spacer().frame(width: 12)
             }
         }
-        .frame(minHeight: 56)
+        .frame(minHeight: 48)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                 .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
         )
         .contentShape(Rectangle())
@@ -855,8 +903,8 @@ struct NxSearchField: View {
 
 // MARK: - Botones
 
-/// Botón principal (Android `NxPrimaryButton`): 52 de alto, radio 12, marca,
-/// spinner o icono de 18 a la izquierda. Ancho completo por omisión.
+/// Botón principal: 50 de alto, radio 12, relleno `brand`, spinner o icono de 18 a la izquierda.
+/// Ancho completo por omisión. Una sola acción primaria visible por pantalla.
 struct NxPrimaryButton: View {
     let title: String
     var systemImage: String?
@@ -889,12 +937,15 @@ struct NxPrimaryButton: View {
             NxButtonContent(title: title, systemImage: systemImage, loading: loading, progressTint: .white)
         }
         .buttonStyle(NxPrimaryButtonStyle(tint: tint, fullWidth: fullWidth))
-        .disabled(!enabled || loading)
+        // Cargando NO es deshabilitado: conserva el relleno `brand` (con el spinner blanco encima) y solo
+        // ignora toques. Gris sobre gris con un spinner blanco no se veía.
+        .disabled(!enabled)
+        .allowsHitTesting(!loading)
     }
 }
 
-/// Botón secundario (Android `NxSecondaryButton` = `OutlinedButton`): misma
-/// altura, contorno #CBD5E1 y letra de marca. Del ancho de su texto por omisión.
+/// Botón secundario: misma altura y radio, contorno `border-strong` y letra `brand-text`. Del ancho
+/// de su texto por omisión. Destructivo: `tint: NxColors.dangerText`.
 struct NxSecondaryButton: View {
     let title: String
     var systemImage: String?
@@ -910,7 +961,7 @@ struct NxSecondaryButton: View {
         loading: Bool = false,
         enabled: Bool = true,
         fullWidth: Bool = false,
-        tint: Color = NxColors.brand,
+        tint: Color = NxColors.brandText,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -927,7 +978,8 @@ struct NxSecondaryButton: View {
             NxButtonContent(title: title, systemImage: systemImage, loading: loading, progressTint: tint)
         }
         .buttonStyle(NxSecondaryButtonStyle(tint: tint, fullWidth: fullWidth))
-        .disabled(!enabled || loading)
+        .disabled(!enabled)
+        .allowsHitTesting(!loading)
     }
 }
 
@@ -948,7 +1000,7 @@ private struct NxButtonContent: View {
                     .padding(.trailing, 10)
             } else if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .frame(width: 18, height: 18)
                     .padding(.trailing, 8)
                     .accessibilityHidden(true)
@@ -958,15 +1010,17 @@ private struct NxButtonContent: View {
     }
 }
 
-/// Botón de píldora de Material 3 (`Button` / `OutlinedButton` con relleno
-/// 14 × 8): 40 de alto, letra 14 SemiBold. Lo usan Aprobar / Rechazar.
+/// Botón compacto (radio 12, 44 de alto, letra 15 SemiBold) para acciones de fila y de tarjeta:
+/// Aprobar / Rechazar, «Detalle»… SISTEMA-APPS: botones de radio 12, no píldoras (la píldora es solo
+/// para chips e insignias). El nombre se conserva por compatibilidad con las pantallas.
 struct NxPillButtonStyle: ButtonStyle {
     var fill: Color
     var foreground: Color
     var border: Color? = nil
+    var fullWidth: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
-        NxPillButtonBody(configuration: configuration, fill: fill, foreground: foreground, border: border)
+        NxPillButtonBody(configuration: configuration, fill: fill, foreground: foreground, border: border, fullWidth: fullWidth)
     }
 }
 
@@ -975,29 +1029,34 @@ private struct NxPillButtonBody: View {
     let fill: Color
     let foreground: Color
     let border: Color?
+    let fullWidth: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         configuration.label
             .font(NxType.labelLarge)
             .lineLimit(1)
-            .foregroundStyle(isEnabled ? foreground : NxColors.fg.opacity(0.38))
-            .padding(.horizontal, 14)
+            .foregroundStyle(isEnabled ? foreground : NxColors.muted)
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .frame(minHeight: 40)
-            .background(isEnabled ? fill : (border == nil ? NxColors.fg.opacity(0.12) : Color.clear), in: Capsule())
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.minTap)
+            .background(
+                isEnabled ? fill : (border == nil ? NxColors.border : Color.clear),
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+            )
             .overlay {
                 if let border {
-                    Capsule().strokeBorder(isEnabled ? border : NxColors.fg.opacity(0.12), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .strokeBorder(isEnabled ? border : NxColors.border, lineWidth: 1)
                 }
             }
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
-/// Aprobar (verde lleno) / Rechazar (contorno, letra roja), como los botones de
-/// `NxDecisionCard` de Android.
+/// Aprobar (relleno `brand`, el verde único) / Rechazar (contorno, letra `danger-text`). Los dos
+/// del mismo alto y ancho; nunca un tercer color.
 struct NxDecisionButtons: View {
     var approveLabel: String = "Aprobar"
     var rejectLabel: String = "Rechazar"
@@ -1008,9 +1067,9 @@ struct NxDecisionButtons: View {
     var body: some View {
         HStack(spacing: NxSpacing.s) {
             Button(approveLabel, action: onApprove)
-                .buttonStyle(NxPillButtonStyle(fill: NxColors.success, foreground: .white))
+                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white, fullWidth: true))
             Button(rejectLabel, action: onReject)
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.danger, border: NxColors.borderStrong))
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong, fullWidth: true))
         }
         .disabled(acting)
     }
@@ -1025,9 +1084,10 @@ struct NxUnderlineTab<ID: Hashable>: Identifiable {
     var systemImage: String? = nil
 }
 
-/// Pestañas subrayadas (Android `VistaTabs` / `TabRow`): texto 13,5 (Bold y de
-/// marca la activa, Medium gris las demás), icono opcional de 17, subrayado de
-/// marca de 2 y un divisor debajo. `scrollable` para muchas pestañas.
+/// Pestañas subrayadas (pestañas internas de una pantalla): texto 15 (SemiBold y `brand-text` la
+/// activa, Medium `fg-2` las demás), icono opcional de 17, subrayado de marca de 2 y un divisor
+/// debajo. Con 4 pestañas o menos se reparten el ancho POR IGUAL (sin amontonar a la izquierda);
+/// con más (o `scrollable: true` y más de 4) se deslizan. Nombres cortos: una palabra o dos.
 struct NxUnderlineTabs<ID: Hashable>: View {
     let tabs: [NxUnderlineTab<ID>]
     @Binding var selection: ID
@@ -1039,20 +1099,22 @@ struct NxUnderlineTabs<ID: Hashable>: View {
         self.scrollable = scrollable
     }
 
+    private var repartidas: Bool { tabs.count <= 4 }
+
     var body: some View {
         VStack(spacing: 0) {
-            if scrollable {
+            if repartidas {
+                HStack(spacing: 0) {
+                    ForEach(tabs) { tab in pestana(tab).frame(maxWidth: .infinity) }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+            } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 0) {
                         ForEach(tabs) { tab in pestana(tab).padding(.horizontal, 12) }
                     }
                     .padding(.horizontal, 4)
                 }
-            } else {
-                HStack(spacing: 0) {
-                    ForEach(tabs) { tab in pestana(tab).frame(maxWidth: .infinity) }
-                }
-                .padding(.horizontal, NxSpacing.screenH)
             }
             Rectangle().fill(NxColors.border).frame(height: 1)
         }
@@ -1072,12 +1134,14 @@ struct NxUnderlineTabs<ID: Hashable>: View {
                             .accessibilityHidden(true)
                     }
                     Text(tab.title)
-                        .font(.system(size: 13.5, weight: on ? .bold : .medium))
+                        .font(.system(size: 15, weight: on ? .semibold : .medium))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
-                .foregroundStyle(on ? NxColors.brand : NxColors.fg2)
+                .foregroundStyle(on ? NxColors.brandText : NxColors.fg2)
                 .padding(.top, 12)
-                .padding(.bottom, 8)
+                .padding(.bottom, 10)
+                .frame(minHeight: NxMetrics.minTap)
                 // El subrayado es el único adorno: marca dónde estás sin dibujar una caja.
                 Rectangle()
                     .fill(on ? NxColors.brand : Color.clear)
@@ -1092,8 +1156,9 @@ struct NxUnderlineTabs<ID: Hashable>: View {
 
 // MARK: - Botón flotante
 
-/// Botón flotante extendido (Android `ExtendedFloatingActionButton` de marca):
-/// 56 de alto, radio 16, icono de 24 y texto 14 SemiBold blancos, elevación 6.
+/// Botón flotante extendido (Android `ExtendedFloatingActionButton`). En iOS YA NO se usa en
+/// pantalla: SISTEMA-APPS pide el alta como botón «+» en la barra superior (`nxAddButton`), que nunca
+/// tapa la última fila. Se conserva el tipo para quien lo necesite en una hoja propia.
 struct NxFab: View {
     let title: String
     var systemImage: String = "plus"
@@ -1109,7 +1174,7 @@ struct NxFab: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: 22, weight: .semibold))
                     .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
                 Text(title)
@@ -1123,7 +1188,6 @@ struct NxFab: View {
             .background(
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                     .fill(NxColors.brand)
-                    .nxElevation(6)
             )
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
@@ -1132,20 +1196,34 @@ struct NxFab: View {
 }
 
 extension View {
-    /// Pone un `NxFab` en la esquina inferior derecha, a 16 de los bordes, como
-    /// `Modifier.align(Alignment.BottomEnd).padding(16)` en Android.
+    /// Crear algo nuevo: botón «+» en la barra superior (SISTEMA-APPS, iOS). 44 × 44 de toque y
+    /// `label` para VoiceOver. `visible: false` lo quita (sin permiso, lista vacía que ya invita).
+    /// Solo funciona en una pantalla que vive dentro de un `NavigationStack`.
+    func nxAddButton(_ label: String, visible: Bool = true, action: @escaping () -> Void) -> some View {
+        toolbar {
+            if visible {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: action) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(label)
+                    .accessibilityIdentifier("add-button")
+                }
+            }
+        }
+    }
+
+    /// Compatibilidad: el antiguo botón flotante ahora es el «+» de la barra (`nxAddButton`).
     func nxFab(
         _ title: String,
         systemImage: String = "plus",
         visible: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
-        overlay(alignment: .bottomTrailing) {
-            if visible {
-                NxFab(title, systemImage: systemImage, action: action)
-                    .padding(NxSpacing.l)
-            }
-        }
+        nxAddButton(title, visible: visible, action: action)
     }
 }
 
@@ -1179,7 +1257,7 @@ struct NxAvatar: View {
                             size: size * (estilo == .marca ? 0.31 : 0.34),
                             weight: estilo == .marca ? .bold : .heavy
                         ))
-                        .foregroundStyle(estilo == .marca ? Color.white : NxColors.brand)
+                        .foregroundStyle(estilo == .marca ? Color.white : NxColors.brandText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
@@ -1224,34 +1302,33 @@ struct MoreTarjeta<Contenido: View>: View {
     }
 }
 
-/// Cabecera de un bloque (Android `MoreCabecera`): título 14 Bold, subtítulo 11
-/// y una cuenta 12 gris a la derecha.
+/// Cabecera de un bloque: el MISMO encabezado de sección de todas las pantallas (título 17
+/// seminegrita, subtítulo 13 `fg-3`). Sin contador huérfano: la cuenta que antes iba a la derecha
+/// ahora va dentro del título, «Pendientes · 6».
 struct MoreCabecera: View {
     let titulo: String
     var subtitulo: String? = nil
     var trailing: String? = nil
 
+    private var tituloCompleto: String {
+        guard let trailing, !trailing.isEmpty else { return titulo }
+        return "\(titulo) · \(trailing)"
+    }
+
     var body: some View {
-        HStack(alignment: .center, spacing: NxSpacing.s) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(titulo)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                if let subtitulo, !subtitulo.isEmpty {
-                    Text(subtitulo)
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let trailing, !trailing.isEmpty {
-                Text(trailing)
-                    .font(NxType.labelMedium)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tituloCompleto)
+                .font(NxType.titleMedium)
+                .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitulo, !subtitulo.isEmpty {
+                Text(subtitulo)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -1262,7 +1339,7 @@ struct MoreNotaDeAlcance: View {
     var body: some View {
         HStack(alignment: .top, spacing: NxSpacing.s) {
             Image(systemName: "info.circle")
-                .font(.system(size: 14, weight: .regular))
+                .font(.system(size: 15, weight: .regular))
                 .foregroundStyle(NxColors.muted)
                 .frame(width: 16, height: 16)
                 .accessibilityHidden(true)
@@ -1298,11 +1375,12 @@ struct MoreDatoCard: View {
                 .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
             HStack(alignment: .center, spacing: 6) {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(dato.tono.fg)
+                Circle()
+                    .fill(dato.tono.solid)
                     .frame(width: 8, height: 8)
                 Text(dato.valor)
                     .font(.system(size: 22, weight: .bold))
+                    .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -1356,9 +1434,9 @@ struct MoreBarra: View {
         VStack(alignment: .leading, spacing: 4) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(tono.bg)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(progreso == nil ? NxColors.muted : tono.fg)
+                    Capsule().fill(tono.bg)
+                    Capsule()
+                        .fill(progreso == nil ? NxColors.muted : tono.solid)
                         .frame(width: geo.size.width * CGFloat(min(max(progreso ?? 0, 0), 1)))
                 }
             }
@@ -1380,22 +1458,22 @@ struct MoreAvisoDesactualizado: View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: "icloud.slash")
                 .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(NxColors.warning)
+                .foregroundStyle(NxColors.warningText)
                 .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Sigues viendo lo último que se pudo cargar")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 Text(mensaje)
                     .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
+                    .foregroundStyle(NxColors.fg2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let onCerrar {
                 Button(action: onCerrar) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.muted)
                         .nxTapTarget()
                 }

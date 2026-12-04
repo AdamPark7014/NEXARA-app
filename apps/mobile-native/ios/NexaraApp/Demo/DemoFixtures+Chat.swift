@@ -138,10 +138,11 @@ extension DemoStore {
         if let peer = c.peer { json["peer"] = authorJSON(peer) }
         if let last = list.last {
             let body = last["body"] as? String ?? ""
+            let authorId = last["authorId"] as? Int ?? DemoMode.meId
             if c.kind == "DIRECT" {
-                json["lastMessagePreview"] = body
+                // En un mensaje directo solo se antepone «Tú:» a lo último que escribí yo.
+                json["lastMessagePreview"] = authorId == DemoMode.meId ? "Tú: \(body)" : body
             } else {
-                let authorId = last["authorId"] as? Int ?? DemoMode.meId
                 let name = authorId == DemoMode.meId ? "Tú" : DemoData.person(authorId).corto
                 json["lastMessagePreview"] = "\(name): \(body)"
             }
@@ -318,7 +319,7 @@ extension DemoStore {
         nextChannelId += 1
         let person = DemoData.person(userId)
         let seed = DemoChannelSeed(
-            id: nextChannelId, kind: "DIRECT", name: person.nombre, topic: "Mensaje directo",
+            id: nextChannelId, kind: "DIRECT", name: person.nombre, topic: person.puesto,
             peer: userId, members: 2, unread: 0
         )
         extraChannels.append(seed)

@@ -3,89 +3,106 @@ import UIKit
 
 // MARK: - Tabla de color de Android (paridad exacta)
 
-/// Los colores de la app Android, con los MISMOS valores: `NxColors` +
-/// `NxLightPalette` + `NxUi` (`ui/enterprise/*.kt`) y los colores de dominio de
-/// `CoreActivityRules` (VERDE, NARANJA, ROJO…).
+/// Única tabla de color de iOS, con los valores de `NxTokens` (generados de la web por
+/// `scripts/tokens/exportar-tokens.mjs`; nunca a mano). Cada color es DINÁMICO: toma
+/// `NxTokens.Light` o `NxTokens.Dark` según el tema, así que una pantalla que solo usa estos
+/// nombres ya trae el tema oscuro. (Hoy `Info.plist` fija `UIUserInterfaceStyle = Light`, igual
+/// que Android; el día que se abra el oscuro no hay que tocar pantallas.)
 ///
-/// Es la única tabla de color de iOS. Los nombres viejos (`NxBrand`, `NxSurface`,
-/// `NxTone`, `CorePalette`, `CoreExtrasSemaforo`) apuntan aquí en vez de llevar
-/// sus propios números. Todos son FIJOS, sin variante oscura: la app se pinta
-/// siempre en claro (`UIUserInterfaceStyle = Light`), igual que Android.
+/// Los nombres viejos (`NxBrand`, `NxSurface`, `NxTone`, `CorePalette`, `CoreExtrasSemaforo`)
+/// apuntan aquí en vez de llevar sus propios números.
+///
+/// Regla de texto (SISTEMA-APPS): el texto semántico SIEMPRE usa `successText`, `warningText`,
+/// `dangerText`, `infoText`, `neutralText` o `brandText` (AA). `success`, `warning`, `danger` e
+/// `info` a secas son RELLENOS (fondos, puntos, barras), nunca letra chica.
 enum NxColors {
-    // ── Marca (valores de NxTokens.Light, exportados desde la web) ───────────
-    /// Verde de Core (`--ui-brand` web): botones, pestaña activa, chips, enlaces.
-    static let brand = NxTokens.Light.brand
-    /// Texto de marca sobre fondo claro y suave.
-    static let brandText = NxTokens.Light.brandText
+    /// Color con variante clara y oscura tomada de los tokens.
+    private static func dyn(_ light: Color, _ dark: Color) -> Color {
+        Color(uiColor: UIColor { traits in
+            UIColor(traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+
+    // ── Marca ───────────────────────────────────────────────────────────────
+    /// Verde de Core (`--ui-brand` web): relleno de botones, pestaña activa, bordes de chip.
+    static let brand = dyn(NxTokens.Light.brand, NxTokens.Dark.brand)
+    /// Texto verde sobre fondo claro (AA): enlaces, chip de filtro elegido, acciones de texto.
+    static let brandText = dyn(NxTokens.Light.brandText, NxTokens.Dark.brandText)
     /// Superficies fuertes con letra blanca (`--ui-brand-press`).
-    static let brandDeep = NxTokens.Light.brandPress
+    static let brandDeep = dyn(NxTokens.Light.brandPress, NxTokens.Dark.brandPress)
     /// Fondo de chips, iconos y baldosas.
-    static let brandSoft = NxTokens.Light.brandSoft
+    static let brandSoft = dyn(NxTokens.Light.brandSoft, NxTokens.Dark.brandSoft)
     /// Pastilla activa, bordes de marca.
-    static let brandSoft2 = NxTokens.Light.brandSoft2
+    static let brandSoft2 = dyn(NxTokens.Light.brandSoft2, NxTokens.Dark.brandSoft2)
     /// Tinte de superficie (círculo del estado vacío, tarjetas destacadas).
-    static let brandTint = NxTokens.Light.brandSoft
+    static let brandTint = dyn(NxTokens.Light.brandSoft, NxTokens.Dark.brandSoft)
     /// Verde de hover de marca para gráficas e insignias.
-    static let accent = NxTokens.Light.brandHover
+    static let accent = dyn(NxTokens.Light.brandHover, NxTokens.Dark.brandHover)
 
     // ── Texto ───────────────────────────────────────────────────────────────
     /// Texto principal.
-    static let fg = NxTokens.Light.fg
+    static let fg = dyn(NxTokens.Light.fg, NxTokens.Dark.fg)
     /// Texto secundario que SÍ hay que leer.
-    static let fg2 = NxTokens.Light.fg2
-    /// Texto terciario (metadatos, iconos inactivos).
-    static let muted = NxTokens.Light.fg3
-    /// Solo deshabilitado.
-    static let fg4 = rgb(0xA3ADBA)
+    static let fg2 = dyn(NxTokens.Light.fg2, NxTokens.Dark.fg2)
+    /// Texto de apoyo: el gris MÁS CLARO permitido para letra (`fg-3`, ≥ 5:1).
+    static let muted = dyn(NxTokens.Light.fg3, NxTokens.Dark.fg3)
+    /// Antes un gris más claro «solo para deshabilitado» (1.9:1). Ya no hay nada más claro que `fg-3`.
+    static let fg4 = muted
 
     // ── Superficies y bordes ────────────────────────────────────────────────
     /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
-    static let surface = NxTokens.Light.bg
+    static let surface = dyn(NxTokens.Light.bg, NxTokens.Dark.bg)
     /// Tarjetas (`--ui-surface`).
-    static let card = NxTokens.Light.surface
+    static let card = dyn(NxTokens.Light.surface, NxTokens.Dark.surface)
     /// Superficie hundida (pista de progreso, campo de solo lectura).
-    static let sunken = NxTokens.Light.surface2
+    static let sunken = dyn(NxTokens.Light.surface2, NxTokens.Dark.surface2)
     /// Borde por omisión de tarjeta, campo y botón secundario.
-    static let border = NxTokens.Light.border
+    static let border = dyn(NxTokens.Light.border, NxTokens.Dark.border)
     /// Separadores internos (entre filas, entre celdas).
-    static let borderSubtle = NxTokens.Light.borderSubtle
+    static let borderSubtle = dyn(NxTokens.Light.borderSubtle, NxTokens.Dark.borderSubtle)
     /// Divisor de sección, contorno de campos y botones de contorno.
-    static let borderStrong = NxTokens.Light.borderStrong
+    static let borderStrong = dyn(NxTokens.Light.borderStrong, NxTokens.Dark.borderStrong)
 
     // ── Semánticos ──────────────────────────────────────────────────────────
-    static let success = NxTokens.Light.success
-    static let successSoft = NxTokens.Light.successSoft
-    static let warning = NxTokens.Light.warning
-    static let warningSoft = NxTokens.Light.warningSoft
-    /// Texto sobre `warningSoft` (`--ui-warning-text`).
-    static let warningText = rgb(0x9A5B06)
-    static let danger = NxTokens.Light.danger
-    static let dangerSoft = NxTokens.Light.dangerSoft
-    /// Texto sobre `dangerSoft` (`--ui-danger-text`).
-    static let dangerText = rgb(0xB42020)
-    static let info = NxTokens.Light.info
-    static let infoSoft = NxTokens.Light.infoSoft
+    /// RELLENOS (fondos, puntos, barras). Para letra: `successText` y compañía.
+    static let success = dyn(NxTokens.Light.success, NxTokens.Dark.success)
+    static let successSoft = dyn(NxTokens.Light.successSoft, NxTokens.Dark.successSoft)
+    static let warning = dyn(NxTokens.Light.warning, NxTokens.Dark.warning)
+    static let warningSoft = dyn(NxTokens.Light.warningSoft, NxTokens.Dark.warningSoft)
+    static let danger = dyn(NxTokens.Light.danger, NxTokens.Dark.danger)
+    static let dangerSoft = dyn(NxTokens.Light.dangerSoft, NxTokens.Dark.dangerSoft)
+    static let info = dyn(NxTokens.Light.info, NxTokens.Dark.info)
+    static let infoSoft = dyn(NxTokens.Light.infoSoft, NxTokens.Dark.infoSoft)
+    /// TEXTO semántico (AA sobre blanco y sobre su `*Soft`).
+    static let successText = dyn(NxTokens.Light.successText, NxTokens.Dark.successText)
+    static let warningText = dyn(NxTokens.Light.warningText, NxTokens.Dark.warningText)
+    static let dangerText = dyn(NxTokens.Light.dangerText, NxTokens.Dark.dangerText)
+    static let infoText = dyn(NxTokens.Light.infoText, NxTokens.Dark.infoText)
+    static let neutralText = dyn(NxTokens.Light.neutralText, NxTokens.Dark.neutralText)
 
     // ── Categorías (del logotipo). Color de TIPO, nunca de estado. ──────────
     /// Cielo: Redes.
-    static let categorySky = NxTokens.Light.accentSky
+    static let categorySky = dyn(NxTokens.Light.accentSky, NxTokens.Dark.accentSky)
     /// Magenta: Acceso.
-    static let categoryMagenta = NxTokens.Light.accentMagenta
+    static let categoryMagenta = dyn(NxTokens.Light.accentMagenta, NxTokens.Dark.accentMagenta)
     /// Naranja: Obra.
-    static let categoryOrange = NxTokens.Light.accentOrange
+    static let categoryOrange = dyn(NxTokens.Light.accentOrange, NxTokens.Dark.accentOrange)
     /// CCTV va en el teal de marca.
     static let categoryCctv = brand
 
     // ── Dominio (`CoreActivityRules` de Android) ────────────────────────────
-    static let verde = rgb(0x16A34A)
-    static let naranja = rgb(0xD97706)
-    static let rojo = rgb(0xDC2626)
-    static let azul = rgb(0x2563EB)
-    static let morado = rgb(0x7C3AED)
-    static let gris = rgb(0x94A3B8)
-    static let cian = rgb(0x0284C7)
+    // Antes eran hex sueltos (#16A34A, #D97706…) con 3:1 de contraste. Ahora son los tokens de
+    // TEXTO semántico: sirven igual de letra que de punto o barra, y pasan AA.
+    static let verde = successText
+    static let naranja = warningText
+    static let rojo = dangerText
+    static let azul = infoText
+    static let morado = categoryMagenta
+    static let gris = neutralText
+    static let cian = infoText
 
-    /// Color fijo desde `0xRRGGBB`.
+    /// Color fijo desde `0xRRGGBB`. Solo para adornos de marca (espectro, hero oscuro); el color
+    /// de interfaz sale de los tokens de arriba.
     static func rgb(_ hex: UInt32, alpha: Double = 1) -> Color {
         Color(
             .sRGB,

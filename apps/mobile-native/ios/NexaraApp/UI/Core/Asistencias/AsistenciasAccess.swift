@@ -81,7 +81,7 @@ enum AsistenciasAccess {
     }
 }
 
-/// Estado de la persona en el día (mismos nombres y colores que Android).
+/// Estado de la persona en el día. Se dice SIEMPRE con palabras (chip); el color solo acompaña.
 enum AttendanceEstado: String, CaseIterable {
     case presente = "PRESENTE"
     case completo = "COMPLETO"
@@ -94,18 +94,29 @@ enum AttendanceEstado: String, CaseIterable {
         case .presente: return "En jornada"
         case .completo: return "Completó"
         case .justificada: return FaltasJustificadas.etiqueta
-        case .ausente: return "Sin checada"
+        case .ausente: return "Sin entrada"
         }
     }
 
-    /// #16A34A · #2563EB · #7C3AED · #94A3B8, como `AttendanceEstado` de Android.
-    var color: Color {
+    /// Tono del chip de estado. «Sin entrada» es aviso (ámbar), no alarma: el rojo se queda para lo urgente.
+    /// La falta justificada no tiene tono semántico propio: se pinta con el magenta de categoría (`textColor`).
+    var tone: NxTone? {
         switch self {
-        case .presente: return NxColors.verde
-        case .completo: return NxColors.azul
-        case .justificada: return NxColors.morado
-        case .ausente: return NxColors.gris
+        case .presente: return .success
+        case .completo: return .info
+        case .justificada: return nil
+        case .ausente: return .warning
         }
+    }
+
+    /// RELLENO (punto del filtro, raya de la nota). Nunca letra.
+    var color: Color {
+        tone?.solid ?? NxColors.categoryMagenta
+    }
+
+    /// Color de TEXTO (AA) del estado.
+    var textColor: Color {
+        tone?.fg ?? NxColors.morado
     }
 
     var order: Int {
@@ -146,7 +157,6 @@ enum AttendanceClock {
         return f
     }
 
-    private static let hourFormatter = formatter("HH:mm:ss")
     private static let shortFormatter = formatter("HH:mm")
     private static let dayFormatter = formatter("yyyy-MM-dd", locale: "en_US_POSIX")
     private static let dayLabelFormatter = formatter("EEEE d 'de' MMMM")
@@ -177,13 +187,7 @@ enum AttendanceClock {
         return nil
     }
 
-    /// «14:07:35» o «—» (`fmtHora` de Android).
-    static func time(_ iso: String?) -> String {
-        guard let date = parse(iso) else { return "—" }
-        return hourFormatter.string(from: date)
-    }
-
-    /// «14:07» o «—» (`fmtHoraCorta`): la de la fila, donde los segundos estorban.
+    /// «14:07» o «—» (24 h, México). En listas y detalles NO se escriben segundos.
     static func shortTime(_ iso: String?) -> String {
         guard let date = parse(iso) else { return "—" }
         return shortFormatter.string(from: date)
@@ -192,13 +196,6 @@ enum AttendanceClock {
     /// «14:07» de un instante.
     static func shortTime(_ date: Date) -> String {
         shortFormatter.string(from: date)
-    }
-
-    /// «1:05:09», como `fmtHms`.
-    static func hms(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite, seconds > 0 else { return "0:00:00" }
-        let total = Int(seconds)
-        return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
     }
 
     /// Tiempo de jornada: hasta la salida, o hasta ahora si sigue abierta.
@@ -228,7 +225,13 @@ enum AttendanceClock {
         return calendar.date(byAdding: .hour, value: 12, to: start)
     }
 
-    /// «Hoy, jueves 17 de septiembre» · «Lunes 14 de septiembre» (`etiquetaDia`).
+    /// «Hoy · mié 2 dic» · «mar 1 dic» (con otro año, «sáb 26 sep 2025»): el texto del selector de día.
+    static func etiquetaCorta(_ fecha: String, esHoy: Bool) -> String {
+        let dia = date(fromDay: fecha).map { NxFormat.shortDay($0) } ?? fecha
+        return esHoy ? "Hoy · \(dia)" : dia
+    }
+
+    /// «Hoy, jueves 17 de septiembre» · «Lunes 14 de septiembre» (`etiquetaDia`): para frases, no para el selector.
     static func etiquetaDia(_ fecha: String, esHoy: Bool) -> String {
         let dia = date(fromDay: fecha).map { dayLabelFormatter.string(from: $0) } ?? fecha
         if esHoy { return "Hoy, \(dia)" }

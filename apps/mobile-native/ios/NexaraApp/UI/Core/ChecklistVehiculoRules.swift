@@ -180,7 +180,7 @@ enum ChecklistVehiculoRules {
             if km < 0 {
                 errores.append("El kilometraje no puede ser negativo")
             } else if let kmInicio, km < kmInicio {
-                errores.append("El kilometraje final (\(km)) no puede ser menor al de salida (\(kmInicio))")
+                errores.append("El kilometraje final (\(FlotillaRules.kmEnteros(km))) no puede ser menor al de salida (\(FlotillaRules.kmEnteros(kmInicio)))")
             }
         } else {
             errores.append("Escribe el kilometraje")

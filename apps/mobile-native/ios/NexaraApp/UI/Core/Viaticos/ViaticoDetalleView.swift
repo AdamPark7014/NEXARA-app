@@ -86,7 +86,7 @@ struct ViaticoDetalleView: View {
                     NxLoadingState(text: "Abriendo el viático…")
                 }
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -132,14 +132,14 @@ struct ViaticoDetalleView: View {
         NxPanelShell {
             VStack(alignment: .leading, spacing: 8) {
                 Text(viatico.titulo)
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(
                     [
+                        ViaticoTextos.persona(viatico),
                         Viatico.etiquetaCategoria(viatico.categoria),
-                        (viatico.usuario?.nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
-                        FechaMexico.dia(iso: viatico.fechaSolicitud) ?? "",
+                        ViaticoTextos.fecha(iso: viatico.fechaSolicitud) ?? "",
                         (viatico.actividad?.anNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                         (viatico.contabilidadRef ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                     ]
@@ -179,7 +179,7 @@ struct ViaticoDetalleView: View {
                 if recortado, let aprobado {
                     Text("Se autorizó \(Dinero.pesos(solicitado - aprobado)) menos de lo que pediste.")
                         .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.warning)
+                        .foregroundStyle(NxColors.warningText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Rectangle().fill(NxColors.border).frame(height: 1)
@@ -231,7 +231,7 @@ struct ViaticoDetalleView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(Dinero.pesos(parte.centavos))
-                            .font(.system(size: 16, weight: .bold))
+                            .font(NxType.titleMedium)
                             .foregroundStyle(NxColors.fg)
                     }
                     .accessibilityElement(children: .combine)
@@ -283,7 +283,7 @@ struct ViaticoDetalleView: View {
                     } label: {
                         Text("Autorizar o rechazar").fontWeight(.bold)
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 56, llenaAncho: true))
+                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                     .disabled(enviando)
                 }
                 if puedeComprobar {
@@ -298,7 +298,7 @@ struct ViaticoDetalleView: View {
                             Text("Comprobar con tickets").fontWeight(.bold)
                         }
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.success), alto: 56, llenaAncho: true))
+                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                     .disabled(enviando)
                 }
                 if puedePagar {
@@ -387,7 +387,7 @@ struct HojaComprobarViatico: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Comprobar el anticipo")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 Text("Se te entregaron \(Dinero.pesos(entregado)). Captura cuánto suman tus tickets.")
@@ -448,10 +448,10 @@ struct HojaComprobarViatico: View {
                         Text("Enviar comprobación").fontWeight(.bold)
                     }
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.success), alto: 56, llenaAncho: true))
+                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                 .disabled(enviando || centavos == nil)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 24)
             .padding(.bottom, 28)
         }
@@ -547,7 +547,7 @@ struct HojaDecisionViatico: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(titulo)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 let motivo = viatico.motivo.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -585,16 +585,16 @@ struct HojaDecisionViatico: View {
                         Text(tituloBoton).fontWeight(.bold)
                     }
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.success), alto: 56, llenaAncho: true))
+                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
                 .disabled(enviando || errorRecorte != nil)
 
                 Button("Rechazar") {
                     resolver(aprobar: false)
                 }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.danger), alto: viaticoAlturaToque, llenaAncho: true))
+                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.dangerText), alto: viaticoAlturaToque, llenaAncho: true))
                 .disabled(enviando)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, 24)
             .padding(.bottom, 28)
         }

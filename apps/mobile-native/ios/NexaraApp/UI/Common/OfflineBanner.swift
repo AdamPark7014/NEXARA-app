@@ -12,8 +12,8 @@ struct OfflineBanner: View {
     @State private var pending = 0
     @State private var syncing = false
 
-    private static let ambar = NxColors.rgb(0xB45309)
-    private static let azul = NxColors.rgb(0x0369A1)
+    private static let ambar = NxColors.warningText
+    private static let azul = NxColors.infoText
 
     var body: some View {
         Group {

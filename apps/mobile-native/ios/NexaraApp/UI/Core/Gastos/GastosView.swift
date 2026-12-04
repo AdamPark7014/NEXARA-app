@@ -211,13 +211,14 @@ final class GastosModelo: ObservableObject {
 ///
 /// Aquí se hace lo que se hace con el teléfono en la mano: **registrar el gasto
 /// con la foto del ticket** y **autorizarlo o marcarlo pagado**. Corregir y
-/// reportar siguen en la computadora, y la nota del pie lo dice sin echar a
-/// nadie al navegador.
+/// reportar siguen en la computadora, y la nota del pie lo dice en una línea sin
+/// echar a nadie al navegador.
 ///
 /// Arriba, una sola fila de filtros; debajo, la tira de cifras (que también
-/// filtra), el buscador, el encabezado denso y las filas pegadas con el monto a
-/// la derecha. Un único botón primario, el flotante «Registrar gasto». Dirección no
-/// lo tiene: abre en lo que falta autorizar (`GastosRules.filtroInicial`).
+/// filtra), el buscador, el encabezado de sección y las filas en UNA tarjeta, con el
+/// monto a la derecha y un chevron que dice que se pueden abrir. El único botón
+/// primario es el «+» de la barra («Registrar gasto»). Dirección no lo tiene: abre en
+/// lo que falta autorizar (`GastosRules.filtroInicial`).
 ///
 /// Va dentro del `NavigationStack` del hub «Más»: aquí no se crea otro.
 struct GastosView: View {
@@ -250,14 +251,14 @@ struct GastosView: View {
                         )
                     }
                 }
-                .padding(.vertical, 10)
+                .padding(.vertical, 4)
             }
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if let aviso = modelo.avisoRefresco {
                         MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.descartarAviso() })
-                            .padding(.bottom, 12)
+                            .padding(.bottom, NxSpacing.listGap)
                     }
 
                     switch estado {
@@ -270,14 +271,14 @@ struct GastosView: View {
                             NxEmptyState(
                                 title: "Todavía no hay gastos",
                                 subtitle: GastosRules.vacioDireccion,
-                                systemImage: CoreExtraModule.gastos.systemImage
+                                systemImage: GastosRules.iconoVacio
                             )
                         } else {
+                            // Aquí el aviso lleva la única acción: el «+» de la barra se esconde.
                             NxEmptyState(
                                 title: "Todavía no hay gastos",
-                                subtitle: "Aquí se juntan la renta, los servicios, las suscripciones y lo que "
-                                    + "se paga de la bolsa. El primero se registra con la foto de su ticket.",
-                                systemImage: CoreExtraModule.gastos.systemImage,
+                                subtitle: GastosRules.vacioCaptura,
+                                systemImage: GastosRules.iconoVacio,
                                 actionLabel: "Registrar un gasto",
                                 onAction: { altaAbierta = true }
                             )
@@ -285,13 +286,10 @@ struct GastosView: View {
                     case .contenido:
                         contenido(todos)
                     }
-
-                    MoreNotaDeAlcance(texto: modelo.esDireccion ? GastosRules.limiteDireccion : GastosRules.limite)
-                        .padding(.top, 12)
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, 4)
-                .padding(.bottom, 96)
+                .padding(.top, NxSpacing.xs)
+                .padding(.bottom, NxSpacing.sectionGap)
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await modelo.refrescar() }
@@ -300,11 +298,13 @@ struct GastosView: View {
             }
         }
         .nxScreenBackground()
-        .nxFab("Registrar gasto", systemImage: "plus", visible: !modelo.esDireccion) { altaAbierta = true }
+        // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
+        // última fila. Con la lista vacía, el aviso ya lo ofrece.
+        .nxAddButton("Registrar gasto", visible: !modelo.esDireccion && estado != .vacio) { altaAbierta = true }
         .overlay(alignment: .bottom) {
             if let snackbar {
                 FinanzasSnackbar(mensaje: snackbar)
-                    .padding(.bottom, 72)
+                    .padding(.bottom, NxSpacing.screenH)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -341,33 +341,43 @@ struct GastosView: View {
                 seleccion: modelo.filtro.clave,
                 onSelect: { modelo.alternarPorClave($0) }
             )
-            .padding(.bottom, 12)
+            .padding(.bottom, NxSpacing.listGap)
         }
 
         // Con pocos gastos, buscar es más trabajo que mirar.
         if todos.count > Self.umbralBusqueda {
             NxSearchField(text: $modelo.consulta, placeholder: "Buscar por concepto, persona o categoría")
-                .padding(.bottom, 12)
+                .padding(.bottom, NxSpacing.listGap)
         }
 
         if visibles.isEmpty {
             vacioDeFiltro
         } else {
-            NxDenseSectionHeader(title: modelo.filtro.etiqueta, hint: "Del más reciente al más viejo") {
-                Text("\(visibles.count)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(NxColors.muted)
-            }
+            // La cuenta va dentro del título («Por autorizar · 3»): sin número suelto a la derecha.
+            NxSectionHeader(
+                title: GastosRules.tituloLista(modelo.filtro, cuantos: visibles.count),
+                subtitle: GastosRules.pistaLista(puedeDecidir: modelo.puedeDecidir)
+            )
             .padding(.bottom, 8)
 
-            ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, gasto in
-                FilaDeGasto(
-                    gasto: gasto,
-                    primera: indice == 0,
-                    ultima: indice == visibles.count - 1,
-                    onAbrir: { abierto = GastoHojaClave(id: gasto.id) }
-                )
+            // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea.
+            VStack(spacing: 0) {
+                ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, gasto in
+                    FilaDeGasto(
+                        gasto: gasto,
+                        primera: indice == 0,
+                        onAbrir: { abierto = GastoHojaClave(id: gasto.id) }
+                    )
+                }
             }
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            .nxCardSurface()
+
+            // Una línea y listo: lo que no se hace aquí.
+            Text(modelo.esDireccion ? GastosRules.limiteDireccion : GastosRules.limite)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .padding(.top, NxSpacing.listGap)
         }
     }
 
@@ -389,7 +399,7 @@ struct GastosView: View {
             NxEmptyState(
                 title: "Nada en «\(filtro.etiqueta.lowercased())»",
                 subtitle: Self.subtituloVacio(filtro),
-                systemImage: CoreExtraModule.gastos.systemImage,
+                systemImage: GastosRules.iconoVacio,
                 actionLabel: "Ver todos",
                 onAction: { modelo.cambiarFiltro(.todos) }
             )
@@ -426,17 +436,15 @@ struct GastoHojaClave: Identifiable, Hashable {
 
 // MARK: - Fila
 
-/// Una fila de la tabla densa (`FilaDeGasto` de Android).
+/// Una fila de la tarjeta de gastos (`FilaDeGasto` de Android).
 ///
-/// Las filas comparten una sola superficie blanca con las esquinas redondeadas
-/// (12) arriba y abajo del bloque, y se separan con una línea de 1: es una
-/// tabla, no una pila de tarjetas con sombra. Concepto y contexto a la
-/// izquierda; **monto a la derecha en cifras de ancho fijo**, y debajo la fecha
-/// y el estado. La única alarma —que falte el comprobante— va bajo el concepto.
+/// Concepto y contexto a la izquierda; **monto a la derecha en cifras de ancho fijo**, y
+/// debajo la fecha y el estado como chip (la única señal de estado de la fila). La
+/// alarma —que falte el comprobante— va bajo el concepto, con su icono. El chevron del
+/// extremo dice que la fila se abre; toda ella es un solo objetivo de toque.
 private struct FilaDeGasto: View {
     let gasto: Gasto
     let primera: Bool
-    let ultima: Bool
     let onAbrir: () -> Void
 
     /// Ancho mínimo de la columna del monto: que la cifra no baile de fila en fila.
@@ -448,67 +456,64 @@ private struct FilaDeGasto: View {
         let monto = GastosRules.montoTexto(gasto)
         let fecha = GastosRules.fechaTexto(gasto)
         let faltaTicket = GastosRules.sinComprobante(gasto)
-        let forma = UnevenRoundedRectangle(
-            topLeadingRadius: primera ? NxRadius.m : 0,
-            bottomLeadingRadius: ultima ? NxRadius.m : 0,
-            bottomTrailingRadius: ultima ? NxRadius.m : 0,
-            topTrailingRadius: primera ? NxRadius.m : 0,
-            style: .continuous
-        )
 
         Button(action: onAbrir) {
             VStack(spacing: 0) {
                 // La línea va arriba de cada fila menos la primera.
                 if !primera {
-                    NxRowDivider().padding(.leading, 12)
+                    NxRowDivider().padding(.leading, NxSpacing.screenH)
                 }
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .center, spacing: NxSpacing.s) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(concepto)
-                            .font(.system(size: 13.5, weight: .semibold))
+                            .font(NxType.titleSmall)
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                         Text(GastosRules.contextoTexto(gasto))
-                            .font(.system(size: 11.5))
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                         if faltaTicket {
-                            NxStatusDot(
-                                text: "Sin comprobante",
-                                color: GastosRules.colorEstado(.rechazado),
-                                fontSize: 11.5,
-                                fontWeight: .semibold
-                            )
+                            HStack(spacing: 4) {
+                                Image(systemName: "exclamationmark.circle")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .accessibilityHidden(true)
+                                Text("Sin comprobante")
+                                    .font(NxType.labelMedium)
+                            }
+                            .foregroundStyle(NxColors.dangerText)
+                            .padding(.top, 2)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: .trailing, spacing: 4) {
                         Text(monto)
-                            .font(.system(size: 14.5, weight: .bold).monospacedDigit())
+                            .font(.system(size: 15, weight: .bold).monospacedDigit())
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                         Text(fecha)
-                            .font(.system(size: 11.5))
+                            .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
-                        NxStatusDot(
-                            text: GastosRules.etiquetaEstado(gasto),
-                            color: GastosRules.colorEstado(estado),
-                            fontSize: 11.5
-                        )
+                        NxStatusChip(text: GastosRules.etiquetaEstado(gasto), tone: GastosRules.tonoEstado(estado))
                     }
                     .frame(minWidth: Self.anchoMonto, alignment: .trailing)
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, NxSpacing.s)
+                .frame(minHeight: NxMetrics.minTap)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.card, in: forma)
-            .clipShape(forma)
-            .contentShape(forma)
+            .background(NxColors.card)
+            .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
         // La fila entera se lee de una vez con VoiceOver.
@@ -517,6 +522,7 @@ private struct FilaDeGasto: View {
             "\(concepto), \(monto), \(GastosRules.etiquetaEstado(gasto)), \(fecha)"
                 + (faltaTicket ? ", sin comprobante" : "")
         )
+        .accessibilityHint("Abre el gasto")
         .accessibilityAddTraits(.isButton)
     }
 }

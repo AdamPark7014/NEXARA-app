@@ -178,7 +178,7 @@ extension DemoStore {
             return empty()
         case "employee-payments":
             // Lista, registrar y marcar pagado (`DemoFixtures+PorRol`).
-            let respuesta = routePagosPorRol(method: method, parts: parts, body: body)
+            let respuesta = routePagosPorRol(method: method, parts: parts, query: query, body: body)
             return reply(respuesta.payload, status: respuesta.status)
         case "cotizaciones", "expenses", "workflow":
             // Cotizaciones, Gastos y Aprobaciones (`DemoFixtures+Finanzas`).

@@ -62,7 +62,6 @@ struct InicioView: View {
             VStack(alignment: .leading, spacing: 12) {
                 InicioHeader(
                     titulo: esDireccion ? "Tu equipo hoy" : "Mi día",
-                    unread: badge.unreadCount,
                     onOpenNotifications: onOpenNotifications
                 )
                 // Festivo (mockup aprobado el 29-10): si descansa, la banda sustituye a la jornada (ese
@@ -228,7 +227,8 @@ struct InicioView: View {
                         store.accionError = nil
                         pausando = actual
                     },
-                    onDetalle: { onOpenActivity(actual.id, nil) }
+                    onDetalle: { onOpenActivity(actual.id, nil) },
+                    principalDeLaPantalla: !(muestraJornada && !attendance.hasEntryToday && !attendance.isOpen)
                 )
                 if jornadaAbajo { tarjetaJornada }
                 if let error = store.error {
@@ -311,10 +311,10 @@ private extension InicioRules.Tono {
     /// Color del texto/icono del tono (Android `NxTheme.colors`).
     var tinta: Color {
         switch self {
-        case .danger: return NxColors.danger
-        case .warning: return NxColors.warning
-        case .success: return NxColors.success
-        case .info: return NxColors.info
+        case .danger: return NxColors.dangerText
+        case .warning: return NxColors.warningText
+        case .success: return NxColors.successText
+        case .info: return NxColors.infoText
         case .neutral: return NxColors.fg2
         }
     }
@@ -338,19 +338,18 @@ private extension InicioRules.Tono {
     }
 }
 
-/// Cabecera de «Mi día» (Android `InicioHeader`): fecha 13 gris, «Mi día» en Inter Tight 28
-/// negrita y la campana blanca de 44 que flota, con un punto de marca si hay avisos sin leer.
-/// Dirección general lee «Tu equipo hoy».
+/// Cabecera de «Mi día»: fecha 13 gris, «Mi día» en Inter Tight 28 negrita y la campana ÚNICA de la
+/// app (`NxBellButton`: de contorno, 44 pt, con la insignia numérica de avisos sin leer), alineada al
+/// margen de 16 como el resto de la pantalla. Dirección general lee «Tu equipo hoy».
 private struct InicioHeader: View {
     var titulo: String = "Mi día"
-    let unread: Int
     let onOpenNotifications: () -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(InicioRules.fechaLarga(Date()))
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                 Text(titulo)
@@ -361,38 +360,15 @@ private struct InicioHeader: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onOpenNotifications) {
-                Image(systemName: "bell")
-                    .font(.system(size: 19, weight: .regular))
-                    .foregroundStyle(NxColors.fg)
-                    .frame(width: 44, height: 44)
-                    .background {
-                        Circle()
-                            .fill(NxColors.card)
-                            .nxFlotante()
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if unread > 0 {
-                            Circle()
-                                .fill(NxColors.brand)
-                                .frame(width: 8, height: 8)
-                                .padding(.top, 9)
-                                .padding(.trailing, 10)
-                        }
-                    }
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(unread > 0 ? "Notificaciones, \(unread) sin leer" : "Notificaciones")
-            .accessibilityIdentifier("bell-button")
+            NxBellButton(action: onOpenNotifications)
         }
         .padding(.top, 16)
         .padding(.bottom, 4)
-        .padding(.leading, 4)
     }
 }
 
-/// Título de sección (Android `SectionTitle`): 15 SemiBold y una acción 13,5 SemiBold de marca.
+/// Encabezado de sección de Inicio: el mismo del sistema (17 seminegrita) y, a la derecha, una acción
+/// de texto de 15 con 44 pt de toque.
 private struct InicioSectionTitle: View {
     let title: String
     var action: String? = nil
@@ -401,23 +377,23 @@ private struct InicioSectionTitle: View {
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             if let action, let onAction {
                 Button(action: onAction) {
                     Text(action)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.brandText)
-                        .padding(6)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .padding(.leading, 8)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.top, 6)
-        .padding(.horizontal, 2)
     }
 }
 
@@ -470,13 +446,13 @@ private struct InicioJornadaCard: View {
                 let esError = vm.checkInNoticeIsError
                 HStack(alignment: .center, spacing: 6) {
                     Image(systemName: esError ? "exclamationmark.circle" : "checkmark.circle")
-                        .font(.system(size: 14, weight: .regular))
-                        .foregroundStyle(esError ? NxColors.danger : NxColors.success)
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(esError ? NxColors.dangerText : NxColors.successText)
                         .frame(width: 16, height: 16)
                         .accessibilityHidden(true)
                     Text(notice)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(esError ? NxColors.danger : NxColors.fg2)
+                        .font(.system(size: 13))
+                        .foregroundStyle(esError ? NxColors.dangerText : NxColors.fg2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -523,8 +499,8 @@ private struct InicioJornadaCard: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: sinEntrada ? "clock" : "checkmark")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(sinEntrada ? NxColors.fg2 : NxColors.success)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(sinEntrada ? NxColors.fg2 : NxColors.successText)
                     .frame(width: 36, height: 36)
                     .background(sinEntrada ? NxColors.sunken : NxColors.successSoft, in: Circle())
                     .accessibilityHidden(true)
@@ -542,13 +518,8 @@ private struct InicioJornadaCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 switch jornada {
                 case .sinEntrada:
-                    InicioJornadaBoton(
-                        title: "Entrada",
-                        systemImage: "rectangle.portrait.and.arrow.forward",
-                        primario: true,
-                        loading: vm.checkInLoading,
-                        enabled: puedeEntrar
-                    ) { onMark("entrada") }
+                    // El botón va abajo, a todo el ancho (ver `sinEntrada`).
+                    EmptyView()
                 case .enJornada:
                     InicioJornadaBoton(
                         title: "Terminar mi jornada",
@@ -563,17 +534,28 @@ private struct InicioJornadaCard: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
+            if sinEntrada {
+                // Misma tarjeta de entrada que Asistencia: una sola acción primaria, a todo el ancho.
+                NxPrimaryButton(
+                    "Registrar entrada",
+                    systemImage: "rectangle.portrait.and.arrow.forward",
+                    loading: vm.checkInLoading,
+                    enabled: puedeEntrar
+                ) { onMark("entrada") }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+            }
             if let minutosDeshacer {
                 NxRowDivider()
                 Button(action: onDeshacer) {
                     HStack(alignment: .center, spacing: 12) {
                         Text("¿Fue un error?")
-                            .font(.system(size: 14))
+                            .font(.system(size: 15))
                             .foregroundStyle(NxColors.fg2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text("Deshacer · quedan \(minutosDeshacer) min")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(NxColors.brand)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NxColors.brandText)
                     }
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -592,12 +574,12 @@ private struct InicioJornadaCard: View {
                             .frame(width: 18, height: 18)
                             .accessibilityHidden(true)
                         Text("Comida")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(NxColors.fg)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(NxColors.fg4)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
                             .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
@@ -608,8 +590,8 @@ private struct InicioJornadaCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Radio 20, sin borde, con la sombra flotante.
-        .nxCardSurface(radius: NxRadius.l)
+        // Tarjeta única: radio 16, borde de 1 px.
+        .nxCardSurface()
     }
 }
 
@@ -640,7 +622,7 @@ private struct InicioJornadaBoton: View {
                         .accessibilityHidden(true)
                 }
                 Text(loading ? "…" : title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
             }
             .foregroundStyle(primario ? Color.white : NxColors.fg)
@@ -648,19 +630,19 @@ private struct InicioJornadaBoton: View {
             .frame(minHeight: NxMetrics.minTap)
             .background {
                 if primario {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                         .fill(NxColors.brand)
                 } else {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                         .fill(NxColors.card)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                                 .strokeBorder(NxColors.border, lineWidth: 1)
                         )
                 }
             }
             .opacity(activo ? 1 : 0.6)
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
         .disabled(!activo)
@@ -683,15 +665,15 @@ private struct InicioAvisoCard: View {
                     .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(tono.tinta)
                     .frame(width: 36, height: 36)
-                    .background(NxColors.card.opacity(0.7), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(NxColors.card.opacity(0.7), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(aviso.titulo)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(tono.texto)
                         .lineLimit(2)
                     Text(aviso.detalle)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(tono.texto.opacity(0.85))
                         .lineLimit(2)
                 }
@@ -699,7 +681,7 @@ private struct InicioAvisoCard: View {
                 .multilineTextAlignment(.leading)
                 if aviso.activityId != nil {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(tono.texto.opacity(0.7))
                         .accessibilityHidden(true)
                 }
@@ -707,8 +689,8 @@ private struct InicioAvisoCard: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tono.fondo, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(tono.fondo, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
         .disabled(aviso.activityId == nil)
@@ -729,11 +711,14 @@ private struct InicioActualCard: View {
     let onPrimary: (InicioRules.Accion) -> Void
     let onPausar: () -> Void
     let onDetalle: () -> Void
+    /// Una sola acción primaria por pantalla: si arriba hay un «Registrar entrada» pendiente, la de la
+    /// banda baja a contorno y la entrada manda. Con la jornada abierta la primaria es la de la banda.
+    var principalDeLaPantalla: Bool = true
 
-    private static let radio: CGFloat = 26
-    private static let fondo = NxSpectrum.night
+    private static let radio: CGFloat = NxRadius.l
+    private static let fondo = NxTokens.Dark.bg
     /// Texto secundario sobre la banda (#C9CED8).
-    private static let tenue = NxColors.rgb(0xC9CED8)
+    private static let tenue = NxTokens.Dark.fg2
 
     var body: some View {
         if item.enCurso == true {
@@ -760,7 +745,7 @@ private struct InicioActualCard: View {
                 Text(InicioRules.etiquetaBanda(item).uppercased())
                     .font(.system(size: 12, weight: .semibold))
                     .tracking(0.5)
-                    .foregroundStyle(NxColors.rgb(0xB9BFCC))
+                    .foregroundStyle(NxTokens.Dark.fg2)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 // El estado ya va en la etiqueta: la pastilla dice cómo va contra el límite.
@@ -783,7 +768,7 @@ private struct InicioActualCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if !lugar.isEmpty {
                         Text(lugar)
-                            .font(.system(size: 14))
+                            .font(.system(size: 15))
                             .foregroundStyle(Self.tenue)
                             .lineLimit(2)
                     }
@@ -814,8 +799,8 @@ private struct InicioActualCard: View {
             }
             if let error {
                 Text(error)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(NxColors.rgb(0xFFB4B4))
+                    .font(.system(size: 13))
+                    .foregroundStyle(NxTokens.Dark.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // «Terminar actividad» no se puede cortar: es la palabra que evita la confusión. Por eso
@@ -834,7 +819,7 @@ private struct InicioActualCard: View {
                     InicioBandaBoton(
                         title: InicioRules.etiquetaCorta(accion),
                         systemImage: accion.systemImage,
-                        claro: true,
+                        claro: principalDeLaPantalla,
                         loading: enCurso
                     ) { onPrimary(accion) }
                     .frame(width: util * 0.65)
@@ -856,7 +841,7 @@ private struct InicioActualCard: View {
         .background {
             forma
                 .fill(Self.fondo)
-                .shadow(color: NxColors.rgb(0x0D0F12, alpha: 0.35), radius: 18, x: 0, y: 12)
+                .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
         }
     }
 }
@@ -872,28 +857,23 @@ private struct InicioBandaResplandor: View {
             ZStack {
                 fondo
                 RadialGradient(
-                    colors: [NxColors.rgb(0x10A183, alpha: 0.55), NxColors.rgb(0x10A183, alpha: 0)],
+                    colors: [NxTokens.Dark.brandText.opacity(0.55), NxTokens.Dark.brandText.opacity(0)],
                     center: .topTrailing,
                     startRadius: 0,
                     endRadius: ancho * 0.85
                 )
                 RadialGradient(
-                    colors: [NxColors.rgb(0x0060F0, alpha: 0.45), NxColors.rgb(0x0060F0, alpha: 0)],
+                    colors: [NxTokens.Light.info.opacity(0.45), NxTokens.Light.info.opacity(0)],
                     center: UnitPoint(x: 0, y: 1.2),
                     startRadius: 0,
                     endRadius: ancho * 0.75
                 )
                 RadialGradient(
-                    colors: [NxColors.rgb(0xA85299, alpha: 0.32), NxColors.rgb(0xA85299, alpha: 0)],
+                    colors: [NxTokens.Light.accentMagenta.opacity(0.32), NxTokens.Light.accentMagenta.opacity(0)],
                     center: UnitPoint(x: 0.6, y: 1.3),
                     startRadius: 0,
                     endRadius: ancho * 0.55
                 )
-                // Firma v3: hilo del espectro arriba de la banda (Android `dibujarResplandor`).
-                VStack(spacing: 0) {
-                    NxSpectrumLine(height: 3)
-                    Spacer(minLength: 0)
-                }
             }
         }
         .allowsHitTesting(false)
@@ -914,8 +894,8 @@ private struct InicioBandaAvance: View {
                     .fill(
                         LinearGradient(
                             colors: excedida
-                                ? [NxColors.rgb(0xF5B14C), NxColors.rgb(0xF08A1E)]
-                                : [NxColors.rgb(0x6EC5D8), NxColors.rgb(0x10A183)],
+                                ? [NxTokens.Dark.warningText, NxTokens.Dark.warning]
+                                : [NxTokens.Dark.accentSky, NxTokens.Dark.brandText],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -943,11 +923,11 @@ private struct InicioBandaBoton: View {
                 if loading {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(NxColors.fg)
+                        .tint(claro ? NxTokens.Light.fg : Color.white)
                         .frame(width: 18, height: 18)
                 } else {
                     Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .frame(width: 19, height: 19)
                         .accessibilityHidden(true)
                 }
@@ -956,7 +936,8 @@ private struct InicioBandaBoton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
-            .foregroundStyle(claro ? NxColors.fg : Color.white)
+            // La banda es oscura en los dos temas: la letra del botón claro es el oscuro fijo del token.
+            .foregroundStyle(claro ? NxTokens.Light.fg : Color.white)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background {
@@ -989,7 +970,19 @@ private struct InicioSiguientesCard: View {
                 fila(item)
             }
         }
-        .nxCardSurface(radius: 22)
+        .nxCardSurface()
+    }
+
+    /// El detalle de la fila («Corporativo Atlixco · 1 h 30 min») sin las partes que el título ya dice:
+    /// el cliente no se repite en dos renglones seguidos.
+    private static func detalleSinRepetir(_ item: MyActivityItem) -> String {
+        let titulo = InicioRules.titulo(item)
+        let partes = InicioRules.detalleSiguiente(item)
+            .replacingOccurrences(of: "\n", with: " · ")
+            .components(separatedBy: " · ")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !titulo.localizedCaseInsensitiveContains($0) }
+        return partes.joined(separator: " · ")
     }
 
     private func fila(_ item: MyActivityItem) -> some View {
@@ -1009,15 +1002,18 @@ private struct InicioSiguientesCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                    Text(InicioRules.detalleSiguiente(item).replacingOccurrences(of: "\n", with: " · "))
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
+                    let detalle = Self.detalleSinRepetir(item)
+                    if !detalle.isEmpty {
+                        Text(detalle)
+                            .font(.system(size: 13))
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(1)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .multilineTextAlignment(.leading)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(NxColors.fg4)
                     .accessibilityHidden(true)
             }
@@ -1036,10 +1032,9 @@ private struct InicioVerTodasRow: View {
     var body: some View {
         Button(action: onClick) {
             Text("Ver todas mis actividades")
-                .font(.system(size: 13.5, weight: .semibold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.brandText)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 8)
+                .frame(minHeight: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1054,14 +1049,14 @@ private struct InicioEquipoCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "person.3")
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.system(size: 17, weight: .regular))
                     .foregroundStyle(NxColors.brandText)
                     .frame(width: 44, height: 44)
                     .background(NxColors.brandSoft, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Pizarra del equipo")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                     Text("Quién está en campo, qué lleva cada persona y qué va atrasado.")
                         .font(.system(size: 13))
@@ -1096,13 +1091,13 @@ private struct InicioTodoAlDiaCard: View {
     var body: some View {
         VStack(alignment: .center, spacing: 6) {
             Image(systemName: "checkmark.circle")
-                .font(.system(size: 23, weight: .regular))
-                .foregroundStyle(NxColors.success)
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(NxColors.successText)
                 .frame(width: 52, height: 52)
                 .background(NxColors.successSoft, in: Circle())
                 .accessibilityHidden(true)
             Text("Todo al día")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(NxColors.fg)
             Text(texto)
                 .font(.system(size: 13))

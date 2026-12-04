@@ -112,15 +112,18 @@ struct ActivityToolChecklistView: View {
         Color.clear.frame(height: 6)
         HStack(alignment: .center, spacing: 8) {
             Text(HerramientasChecklistReglas.progresoTexto(items))
-                .font(.system(size: 12.5, weight: .bold))
-                .foregroundStyle(faltan.isEmpty ? NxColors.verde : NxColors.naranja)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(faltan.isEmpty ? NxColors.successText : NxColors.warningText)
             if faltan.isEmpty {
-                CoreChip(text: "Listo para iniciar", color: NxColors.verde)
+                CoreChip(text: "Listo para iniciar", color: NxColors.successText)
             }
             Spacer(minLength: 0)
         }
         Color.clear.frame(height: 8)
-        ForEach(Array(items.enumerated()), id: \.offset) { _, req in
+        ForEach(Array(items.enumerated()), id: \.offset) { indice, req in
+            if indice > 0 {
+                NxRowDivider().padding(.vertical, 8)
+            }
             HerramientaRequisitoFila(
                 req: req,
                 guardando: guardandoId != nil && guardandoId == req.id,
@@ -184,9 +187,9 @@ private struct HerramientaRequisitoFila: View {
 
     private var estado: (texto: String, color: Color) {
         switch ok {
-        case .some(true): return ("Lo traigo", NxColors.verde)
-        case .some(false): return ("Falta", NxColors.rojo)
-        case .none: return ("Sin revisar", NxColors.gris)
+        case .some(true): return ("Lo traigo", NxColors.successText)
+        case .some(false): return ("Falta", NxColors.dangerText)
+        case .none: return ("Sin revisar", NxColors.neutralText)
         }
     }
 
@@ -202,13 +205,13 @@ private struct HerramientaRequisitoFila: View {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(nombre)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
                         .lineSpacing(max(0, 24 - 13.5 * 1.2))
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(datos.enumerated()), id: \.offset) { _, linea in
                         Text(linea)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(NxColors.muted)
                             .lineSpacing(max(0, 24 - 11.5 * 1.2))
                             .fixedSize(horizontal: false, vertical: true)
@@ -217,68 +220,32 @@ private struct HerramientaRequisitoFila: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 CoreChip(text: estado.texto, color: estado.color)
             }
+            // Las dos respuestas, de contorno y del mismo ancho (la acción primaria de la pantalla es
+            // el dock): el estado lo dice el chip de arriba. Tocar la que ya está elegida no hace nada.
             HStack(alignment: .center, spacing: 8) {
-                Button { onPalomear(true) } label: {
-                    Text("Lo traigo").font(.system(size: 12.5, weight: .bold))
+                Button {
+                    if ok != true { onPalomear(true) }
+                } label: {
+                    Text("Lo traigo")
                 }
-                .buttonStyle(HerramientaPildoraStyle(fill: NxColors.verde, foreground: .white))
-                .disabled(guardando || ok == true)
-                Button { onPalomear(false) } label: {
-                    // Android fija el rojo en el texto: se queda rojo aunque el botón esté apagado.
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.successText, border: NxColors.borderStrong, fullWidth: true))
+                .disabled(guardando)
+                Button {
+                    if ok != false { onPalomear(false) }
+                } label: {
                     Text("Falta")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(NxColors.rojo)
                 }
-                .buttonStyle(HerramientaPildoraStyle(fill: nil, foreground: NxColors.brand))
-                .disabled(guardando || ok == false)
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong, fullWidth: true))
+                .disabled(guardando)
             }
             if let nota = req.check?.nota, !nota.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(nota)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(NxColors.muted)
                     .lineSpacing(max(0, 24 - 11.5 * 1.2))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// `Button` / `OutlinedButton` de Material 3 con `heightIn(min = 40)`: píldora, relleno
-/// 24 × 8. `fill == nil` = contorno #CBD5E1. La fuente la pone cada etiqueta.
-private struct HerramientaPildoraStyle: ButtonStyle {
-    var fill: Color?
-    var foreground: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        HerramientaPildoraBody(configuration: configuration, fill: fill, foreground: foreground)
-    }
-}
-
-private struct HerramientaPildoraBody: View {
-    let configuration: ButtonStyleConfiguration
-    let fill: Color?
-    let foreground: Color
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        configuration.label
-            .lineLimit(1)
-            .foregroundStyle(isEnabled ? foreground : NxColors.fg.opacity(0.38))
-            .padding(.horizontal, 24)
-            .padding(.vertical, 8)
-            .frame(minHeight: 40)
-            .background {
-                if let fill {
-                    Capsule().fill(isEnabled ? fill : NxColors.fg.opacity(0.12))
-                }
-            }
-            .overlay {
-                if fill == nil {
-                    Capsule().strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.fg.opacity(0.12), lineWidth: 1)
-                }
-            }
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
     }
 }

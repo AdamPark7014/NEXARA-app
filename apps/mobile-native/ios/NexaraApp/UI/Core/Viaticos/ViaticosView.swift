@@ -69,10 +69,24 @@ struct ViaticosView: View {
     /// dos primarios para la misma acción sobran (Android, regla 4).
     private var vacioYaInvita: Bool { !cargando && lista.isEmpty && !enEquipo }
 
+    private var pendientes: [Viatico] { lista.filter(\.estaPendiente) }
+
+    private var resueltos: [Viatico] { lista.filter { !$0.estaPendiente } }
+
     var body: some View {
         VStack(spacing: 0) {
             if hayEquipo {
-                PestanasDeViaticos(pestana: $pestana, porAutorizar: porAutorizar)
+                // Pestañas únicas (≤ 4 se reparten por igual). La cuenta va dentro del nombre: sin insignia suelta.
+                NxUnderlineTabs(
+                    tabs: [
+                        NxUnderlineTab(id: PestanaViaticos.mios, title: "Míos"),
+                        NxUnderlineTab(
+                            id: PestanaViaticos.equipo,
+                            title: porAutorizar > 0 ? "Del equipo · \(NxFormat.integer(porAutorizar))" : "Del equipo"
+                        ),
+                    ],
+                    selection: $pestana
+                )
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
@@ -93,41 +107,49 @@ struct ViaticosView: View {
                         NxSkeletonList(itemCount: 4, itemHeight: 96)
                     }
 
-                    ForEach(lista) { viatico in
-                        tarjeta(viatico)
+                    if enEquipo {
+                        // Lo que espera una decisión va arriba, con su nombre; lo demás, debajo.
+                        seccion("Esperan tu aprobación", pendientes)
+                        seccion(pendientes.isEmpty ? nil : "Ya resueltos", resueltos)
+                    } else {
+                        ForEach(lista) { viatico in
+                            tarjeta(viatico)
+                        }
                     }
 
                     if !cargando, lista.isEmpty {
                         if enEquipo {
+                            // Sin acción aquí: asignar un viático es el «+» de la barra, no algo que
+                            // «Nada por autorizar» deba ofrecer.
                             NxEmptyState(
                                 title: "Nada por autorizar",
-                                subtitle: "Tu equipo no tiene viáticos esperando decisión."
+                                subtitle: "Cuando tu equipo pida un viático, llega aquí para que lo apruebes.",
+                                systemImage: "checkmark.circle"
                             )
                         } else {
                             NxEmptyState(
                                 title: "Todavía no pides viáticos",
-                                subtitle: "Pon la gasolina, toma la foto del ticket y pídelo aquí mismo. "
-                                    + "No hace falta esperar a llegar a una computadora.",
+                                subtitle: "Toma la foto del ticket y pídelo aquí, sin esperar a una computadora.",
+                                systemImage: "banknote",
                                 actionLabel: "Pedir un viático",
                                 onAction: { pidiendo = true }
                             )
                         }
                     }
-
-                    Color.clear.frame(height: 8)
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, 12)
-                .padding(.bottom, 96)
+                .padding(.top, NxSpacing.listGap)
+                .padding(.bottom, NxSpacing.sectionGap)
             }
             .refreshable { await cargar() }
         }
         .nxScreenBackground()
-        // Pedir es la acción de esta pantalla: siempre a la mano del pulgar.
-        .nxFab(asignar ? "Asignar viático" : "Pedir viático", systemImage: "plus", visible: !vacioYaInvita && (asignar || !soloEquipo)) {
+        // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
+        // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
+        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || !soloEquipo)) {
             if asignar { asignando = true } else { pidiendo = true }
         }
-        .avisoSnackbar($mensaje, abajo: 72)
+        .avisoSnackbar($mensaje, abajo: NxSpacing.screenH)
         .task {
             if !cargado { await cargar() }
         }
@@ -170,6 +192,20 @@ struct ViaticosView: View {
         }
     }
 
+    /// Un grupo de tarjetas con su encabezado («Esperan tu aprobación · 2»); sin viáticos no dibuja nada.
+    @ViewBuilder
+    private func seccion(_ titulo: String?, _ viaticos: [Viatico]) -> some View {
+        if !viaticos.isEmpty {
+            if let titulo {
+                NxSectionHeader(title: "\(titulo) · \(NxFormat.integer(viaticos.count))")
+                    .padding(.top, NxSpacing.xs)
+            }
+            ForEach(viaticos) { viatico in
+                tarjeta(viatico)
+            }
+        }
+    }
+
     /// La tarjeta; a un viático del equipo que espera decisión se le puede
     /// autorizar o rechazar con una pulsación larga, como en la fila de la web.
     @ViewBuilder
@@ -204,77 +240,21 @@ struct ViaticosView: View {
     }
 }
 
-/// Pestañas subrayadas «Míos» | «Del equipo» (Android `TabRow` blanco): letra
-/// 14 SemiBold, la activa en marca con su subrayado y la insignia roja de los
-/// que esperan decisión junto a «Del equipo».
-private struct PestanasDeViaticos: View {
-    @Binding var pestana: PestanaViaticos
-    let porAutorizar: Int
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                boton(.mios, titulo: "Míos", insignia: 0)
-                boton(.equipo, titulo: "Del equipo", insignia: porAutorizar)
-            }
-            Rectangle().fill(NxColors.border).frame(height: 1)
-        }
-        .background(NxColors.card)
-    }
-
-    private func boton(_ destino: PestanaViaticos, titulo: String, insignia: Int) -> some View {
-        let activa = pestana == destino
-        return Button {
-            pestana = destino
-        } label: {
-            VStack(spacing: 0) {
-                HStack(spacing: 6) {
-                    Text(titulo)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(activa ? NxColors.brand : NxColors.muted)
-                        .lineLimit(1)
-                    if insignia > 0 {
-                        NxCountBadge(count: insignia)
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 45)
-                Rectangle()
-                    .fill(activa ? NxColors.brand : Color.clear)
-                    .frame(height: 3)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(titulo)
-        .accessibilityValue(insignia > 0 ? "\(insignia) por autorizar" : "")
-        .accessibilityAddTraits(activa ? AccessibilityTraits.isSelected : [])
-    }
-}
-
-/// Un viático en la lista (Android `TarjetaViatico`): la cifra manda, el estado
-/// la acompaña. Toda la tarjeta es un solo objetivo de toque y se lee de una
-/// vez con VoiceOver.
+/// Un viático en la lista (Android `TarjetaViatico`): primero el concepto y la cifra, luego quién, qué y
+/// cuándo, y abajo el estado como chip. Toda la tarjeta es un solo objetivo de toque (con su chevron) y se
+/// lee de una vez con VoiceOver.
 private struct TarjetaViatico: View {
     let viatico: Viatico
     let mostrarPersona: Bool
     let onClick: () -> Void
 
-    private var persona: String {
-        (viatico.usuario?.nombre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     private var meta: String {
-        [
-            Viatico.etiquetaCategoria(viatico.categoria),
-            FechaMexico.dia(iso: viatico.fechaSolicitud) ?? "",
-            (viatico.actividad?.anNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
-        ]
-        .filter { !$0.isEmpty }
-        .joined(separator: " · ")
+        ViaticoTextos.meta(viatico, mostrarPersona: mostrarPersona)
     }
 
     private var descripcion: String {
         var partes: [String] = []
+        let persona = ViaticoTextos.persona(viatico)
         if mostrarPersona, !persona.isEmpty { partes.append(persona) }
         partes.append(viatico.titulo)
         partes.append(Dinero.pesos(viatico.vigenteCentavos))
@@ -286,41 +266,44 @@ private struct TarjetaViatico: View {
     var body: some View {
         NxPanelShell(onClick: onClick) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if mostrarPersona, !persona.isEmpty {
-                            Text(persona)
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(NxColors.brand)
-                                .lineLimit(1)
-                        }
-                        Text(viatico.titulo)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(NxColors.fg)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                        Text(meta)
-                            .font(NxType.labelMedium)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 0) {
+                HStack(alignment: .top, spacing: NxSpacing.m) {
+                    Text(viatico.titulo)
+                        .font(NxType.titleMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .trailing, spacing: 2) {
                         Text(Dinero.pesos(viatico.vigenteCentavos))
-                            .font(.system(size: 22, weight: .bold))
+                            .font(.system(size: 17, weight: .bold).monospacedDigit())
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                         if viatico.fueRecortado {
                             // El jefe recortó la cifra: se dice, no se esconde.
                             Text("pediste \(Dinero.pesos(viatico.solicitadoCentavos))")
-                                .font(NxType.labelSmall)
+                                .font(NxType.labelMedium)
                                 .foregroundStyle(NxColors.muted)
                         }
                     }
                 }
-                ChipsDeViatico(viatico: viatico)
+                if !meta.isEmpty {
+                    Text(meta)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                HStack(alignment: .center, spacing: NxSpacing.s) {
+                    ChipsDeViatico(viatico: viatico)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .accessibilityLabel(descripcion)
+        .accessibilityHint("Abre el viático")
     }
 }

@@ -133,14 +133,14 @@ struct ChecklistVehiculoView: View {
                 VStack(spacing: 0) {
                     pasos
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                             if let error {
                                 NxAlertBanner(alert: NxAlert(id: "checklist", title: error, tone: .danger))
                             }
                             contenido
                         }
-                        .padding(.horizontal)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .padding(.vertical, NxSpacing.listGap)
                     }
                     barra
                 }
@@ -235,12 +235,12 @@ struct ChecklistVehiculoView: View {
         HStack(spacing: 6) {
             ForEach(secuencia, id: \.rawValue) { item in
                 Capsule()
-                    .fill(item.rawValue <= paso.rawValue ? NxBrand.primary : Color(.systemGray4))
+                    .fill(item.rawValue <= paso.rawValue ? NxColors.brand : NxColors.borderStrong)
                     .frame(height: 4)
                     .accessibilityLabel(item.titulo)
             }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, NxSpacing.screenH)
         .padding(.top, 10)
     }
 
@@ -251,10 +251,14 @@ struct ChecklistVehiculoView: View {
             HStack {
                 NxSectionHeader(title: "Exterior", subtitle: "4 caras")
                 Spacer()
-                Button { infoFotos = true } label: { Image(systemName: "info.circle") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("Por qué solo cámara")
+                Button { infoFotos = true } label: {
+                    Image(systemName: "info.circle")
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(NxColors.muted)
+                .accessibilityLabel("Por qué solo cámara")
             }
             cuadricula(ChecklistVehiculoRules.exterior)
             NxSectionHeader(title: "Interior", subtitle: "2 fotos")
@@ -269,28 +273,26 @@ struct ChecklistVehiculoView: View {
                 Text(lectura == .leyendo
                     ? "Leyendo la foto del tablero…"
                     : "Esto leímos en la foto. Si no cuadra, corrígelo: la foto queda de respaldo.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
             }
             NxSectionHeader(title: "Kilometraje")
-            HStack(spacing: 8) {
-                TextField("0", text: odometroEscribible)
-                    .keyboardType(.numberPad)
-                    .textFieldStyle(.roundedBorder)
-                Text("km").foregroundStyle(.secondary)
-            }
+            CampoVehiculo(etiqueta: "Kilómetros del tablero", texto: odometroConComas, tamano: 20, negrita: true)
             if let odometroInicio {
-                Text("Salió con \(odometroInicio) km")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("Salió con \(FlotillaRules.kmEnteros(odometroInicio))")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
             }
             NxSectionHeader(title: "Gasolina")
-            Picker("Gasolina", selection: nivelEscribible) {
-                ForEach(NivelCombustible.allCases) { nivel in
-                    Text(nivel.label).tag(Optional(nivel))
+            let niveles = Array(NivelCombustible.allCases)
+            NxSegmented(
+                options: niveles.map { $0.label },
+                selectedIndex: combustible.flatMap { niveles.firstIndex(of: $0) } ?? -1,
+                onSelect: { indice in
+                    guard niveles.indices.contains(indice) else { return }
+                    nivelEscribible.wrappedValue = niveles[indice]
                 }
-            }
-            .pickerStyle(.segmented)
+            )
 
         case .regreso:
             EmptyView()
@@ -302,7 +304,7 @@ struct ChecklistVehiculoView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(errores) { item in
                         Label(item.mensaje, systemImage: "exclamationmark.circle")
-                            .font(.caption)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxTone.danger.fg)
                     }
                 }
@@ -311,8 +313,8 @@ struct ChecklistVehiculoView: View {
     }
 
     private var resumen: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
+        VStack(spacing: NxSpacing.listGap) {
+            HStack(spacing: NxSpacing.listGap) {
                 NxKpiCard(kpi: NxKpi(
                     label: "Fotos",
                     value: "\(fotos.count)/\(ChecklistVehiculoRules.slots.count)",
@@ -320,10 +322,10 @@ struct ChecklistVehiculoView: View {
                 ))
                 NxKpiCard(kpi: NxKpi(
                     label: "Kilometraje",
-                    value: odometroKm.map { "\($0) km" } ?? "—"
+                    value: odometroKm.map { FlotillaRules.kmEnteros($0) } ?? "—"
                 ))
             }
-            HStack(spacing: 10) {
+            HStack(spacing: NxSpacing.listGap) {
                 NxKpiCard(kpi: NxKpi(label: "Gasolina", value: combustible?.label ?? "—"))
                 NxKpiCard(kpi: NxKpi(label: "Movimiento", value: accion.titulo))
             }
@@ -333,7 +335,7 @@ struct ChecklistVehiculoView: View {
     // MARK: Casillas de foto
 
     private func cuadricula(_ slots: [SlotChecklist]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible())], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.flexible())], spacing: NxSpacing.listGap) {
             ForEach(slots) { slot in
                 casilla(slot, alto: 128)
             }
@@ -355,15 +357,15 @@ struct ChecklistVehiculoView: View {
                 } else {
                     VStack(spacing: 8) {
                         Image(systemName: slot.systemImage)
-                            .font(.title2)
-                            .foregroundStyle(NxBrand.primary)
+                            .font(.system(size: 22))
+                            .foregroundStyle(NxColors.brandText)
                         Text(slot.label)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .font(NxType.labelLarge)
+                            .foregroundStyle(NxColors.fg)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: alto)
-                    .background(Color(.secondarySystemBackground))
+                    .background(NxColors.sunken)
                 }
 
                 if fotos[slot] != nil {
@@ -371,18 +373,19 @@ struct ChecklistVehiculoView: View {
                         Image(systemName: "checkmark.circle.fill")
                         Text(slot.label)
                     }
-                    .font(.caption2.weight(.semibold))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
+                    // Rótulo sobre la foto: letra blanca en una pastilla oscura translúcida.
                     .background(Color.black.opacity(0.55), in: Capsule())
                     .padding(8)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(fotos[slot] == nil ? Color(.systemGray4) : NxTone.success.fg, lineWidth: 1)
+                RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                    .strokeBorder(fotos[slot] == nil ? NxColors.borderStrong : NxTone.success.solid, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -392,35 +395,20 @@ struct ChecklistVehiculoView: View {
     // MARK: Barra inferior
 
     private var barra: some View {
-        HStack(spacing: 10) {
+        // Una primaria (el único verde) y, a 8 pt, «Atrás» de contorno.
+        HStack(spacing: 8) {
             if paso != .fotos {
-                Button("Atrás") { retroceder() }
-                    .buttonStyle(.bordered)
-                    .disabled(enviando)
+                NxSecondaryButton("Atrás", enabled: !enviando) { retroceder() }
             }
-            Spacer()
             if paso == .confirmar {
-                Button {
-                    enviar()
-                } label: {
-                    HStack(spacing: 6) {
-                        if enviando { ProgressView().tint(.white) }
-                        Text("Enviar")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(NxBrand.primary)
-                .disabled(!puedeEnviar)
+                NxPrimaryButton("Enviar", loading: enviando, enabled: puedeEnviar) { enviar() }
             } else {
-                Button("Continuar") { avanzar() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(NxBrand.primary)
-                    .disabled(!puedeAvanzar)
+                NxPrimaryButton("Continuar", enabled: puedeAvanzar) { avanzar() }
             }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 12)
-        .background(.bar)
+        .background(NxColors.card)
     }
 
     private func avanzar() {

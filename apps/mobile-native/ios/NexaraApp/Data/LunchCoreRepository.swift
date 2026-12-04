@@ -2,8 +2,9 @@ import Foundation
 
 // Hora de comida de Core (espejo de `apps/web/components/asistencias/ComidasPanel.tsx`
 // y de `lunch-breaks.controller.ts`): salida y regreso con foto; fuera de
-// 3:00–4:00 p.m. (regreso después de 4:05) se escribe por qué y el jefe lo
-// aprueba o rechaza. Dirección (gerencia@) no registra la suya.
+// 15:00–16:00 (regreso después de las 16:05) se escribe por qué y el jefe lo
+// aprueba o rechaza. Dirección (gerencia@) no registra la suya. Todas las horas
+// que se pintan van en 24 h («15:00 a 16:00»), nunca «p. m.».
 
 /// Registro de comida de una persona en un día.
 struct LunchRecord: Decodable, Identifiable, Hashable {
@@ -108,30 +109,78 @@ struct LunchMyDay: Decodable {
         registro = try? container.decode(LunchRecord.self, forKey: .registro)
     }
 
-    var windowText: String { ventana?.texto ?? "3:00 a 4:00 p.m." }
+    /// La ventana en 24 h: «15:00 a 16:00». Sale de `inicio` y `fin` (ISO o «HH:mm»); si no vienen, del texto de la
+    /// API pasado a 24 h.
+    var windowText: String {
+        if let inicio = LunchMyDay.hora24(ventana?.inicio), let fin = LunchMyDay.hora24(ventana?.fin) {
+            return "\(inicio) a \(fin)"
+        }
+        if let texto = ventana?.texto, !texto.isEmpty { return LunchMyDay.a24Horas(texto) }
+        return "15:00 a 16:00"
+    }
 
-    /// «Ya pasó la hora de regreso (4:05 p.m.)…» con el límite que manda la API: depende del
-    /// horario (oficina 3 a 4 p.m.; cuadrilla, una hora libre entre 1 y 5 p.m.) y de a qué hora salió.
+    /// «Ya pasó la hora de regreso (16:05)…» con el límite que manda la API: depende del
+    /// horario (oficina 15:00 a 16:00; cuadrilla, una hora libre entre 13:00 y 17:00) y de a qué hora salió.
     var lateReturnText: String {
-        let hora = LunchMyDay.horaDoce(ventana?.regresoLimite).map { " (\($0))" } ?? ""
+        let hora = LunchMyDay.hora24(ventana?.regresoLimite).map { " (\($0))" } ?? ""
         return "Ya pasó la hora de regreso\(hora)"
     }
 
-    /// ISO → «4:05 p.m.» en hora de México; nil si no se entiende.
-    static func horaDoce(_ iso: String?) -> String? {
-        guard let fecha = NxFormat.parseISO(iso) else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
-        let p = calendar.dateComponents([.hour, .minute], from: fecha)
-        let h = p.hour ?? 0
-        let h12 = h % 12 == 0 ? 12 : h % 12
-        return "\(h12):\(String(format: "%02d", p.minute ?? 0)) \(h < 12 ? "a.m." : "p.m.")"
+    /// ISO o «HH:mm» → «16:05» (24 h, hora de México); nil si no se entiende.
+    static func hora24(_ valor: String?) -> String? {
+        let texto = (valor ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !texto.isEmpty else { return nil }
+        if texto.count > 10, let fecha = NxFormat.parseISO(texto) { return NxFormat.time(fecha) }
+        let partes = texto.split(separator: ":")
+        if partes.count == 2, let h = Int(partes[0]), let m = Int(partes[1]), (0..<24).contains(h), (0..<60).contains(m) {
+            return String(format: "%02d:%02d", h, m)
+        }
+        return nil
+    }
+
+    /// Pasa a 24 h las horas de un texto con «a. m.» / «p. m.»: «3:00 a 4:00 p.m.» → «15:00 a 16:00». Una hora sin
+    /// sufijo hereda el de la siguiente que lo trae (salvo que la haría retroceder: «11:00 a 1:00 p.m.»); lo que ya
+    /// viene en 24 h se deja como está.
+    static func a24Horas(_ texto: String) -> String {
+        guard let regex = try? NSRegularExpression(
+            pattern: #"(\d{1,2}):(\d{2})(?:\s*([ap])\.?\s?m\.?)?"#,
+            options: [.caseInsensitive]
+        ) else { return texto }
+        let ns = texto as NSString
+        let encontradas = regex.matches(in: texto, range: NSRange(location: 0, length: ns.length))
+        var horas: [(rango: NSRange, h: Int, m: Int, sufijo: String?)] = []
+        for c in encontradas {
+            let sufijo: String? = c.range(at: 3).location == NSNotFound
+                ? nil
+                : ns.substring(with: c.range(at: 3)).lowercased()
+            let h = Int(ns.substring(with: c.range(at: 1))) ?? 0
+            let m = Int(ns.substring(with: c.range(at: 2))) ?? 0
+            horas.append((rango: c.range, h: h, m: m, sufijo: sufijo))
+        }
+        var siguiente: (h: Int, sufijo: String)?
+        for i in horas.indices.reversed() {
+            if let sufijo = horas[i].sufijo {
+                siguiente = (horas[i].h, sufijo)
+            } else if let sig = siguiente {
+                let retrocede = sig.sufijo == "p" && horas[i].h != 12 && horas[i].h > sig.h
+                horas[i].sufijo = retrocede ? "a" : sig.sufijo
+            }
+        }
+        var resultado = texto
+        for hora in horas.reversed() {
+            guard let sufijo = hora.sufijo, let rango = Range(hora.rango, in: resultado) else { continue }
+            var h24 = hora.h
+            if sufijo == "a" { h24 = hora.h == 12 ? 0 : hora.h }
+            if sufijo == "p" { h24 = hora.h < 12 ? hora.h + 12 : hora.h }
+            resultado.replaceSubrange(rango, with: String(format: "%02d:%02d", h24, hora.m))
+        }
+        return resultado
     }
 }
 
 /// Las ventanas que ve un jefe en su equipo (oficina y cuadrilla), como la web.
 enum LunchVentanas {
-    static let delEquipo = "Oficina de 3:00 a 4:00 p.m.; cuadrilla, una hora libre entre 1:00 y 5:00 p.m."
+    static let delEquipo = "Oficina de 15:00 a 16:00; cuadrilla, una hora libre entre 13:00 y 17:00."
 }
 
 struct LunchTeamRow: Decodable, Identifiable, Hashable {

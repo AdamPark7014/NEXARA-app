@@ -165,6 +165,12 @@ enum ChatLigas {
         }
     }
 
+    /// Cómo se llama un tipo de mención en pantalla: «Persona», «Actividad»… (nunca «USER»).
+    static func etiquetaDeKind(_ kind: String) -> String {
+        if kind.uppercased() == "USER" { return "Persona" }
+        return tipoDeKind(kind)?.etiqueta ?? ""
+    }
+
     // MARK: Rutas
 
     /// Entero positivo escrito solo con dígitos (como `\d+` del API).

@@ -35,7 +35,7 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             listScreen
-                .nxBrandNavBar(title: "Chat")
+                .nxBrandNavBar(title: "Chat", showsBell: true)
                 .navigationDestination(isPresented: $showConversation) {
                     ChatConversationView(store: store)
                 }
@@ -84,7 +84,7 @@ struct ChatView: View {
         VStack(spacing: 0) {
             NxSearchField(text: $listQuery, placeholder: "Buscar conversación o mensaje")
                 .onSubmit { launchMessageSearch() }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 8)
             filterRow
             if store.showMentions {
@@ -93,39 +93,42 @@ struct ChatView: View {
                     mentions: store.mentions,
                     onRetry: { Task { await store.loadMentions() } }
                 )
-                .padding(.horizontal, 12)
+                .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, 4)
             }
             if store.loading {
-                NxSkeletonList(itemCount: 7, itemHeight: 80)
-                    .padding(12)
+                NxSkeletonList(itemCount: 7, itemHeight: 72)
+                    .padding(NxSpacing.screenH)
                 Spacer(minLength: 0)
             } else {
                 channelList
             }
         }
         .nxScreenBackground()
-        .nxFab("Nueva conversación") { showNewConversation = true }
+        // «Nueva conversación» es el «+» de la barra (ya no hay botón flotante que tape la última fila).
+        .nxAddButton("Nueva conversación") { showNewConversation = true }
         .onChange(of: listQuery) { _, _ in searchingMessages = false }
     }
 
     /// Android `ChatFilterRow`: un filtro a la vez (tocar el activo vuelve a
     /// «Todos») y «Menciones» abre el directorio de personas y entidades.
     private var filterRow: some View {
-        NxFilterBar(horizontalPadding: 12) {
+        NxFilterBar {
             ForEach(ChatListFilter.allCases) { filter in
                 let count = ChatListFiltering.count(store.channels, filter, store.favoriteIds)
                 NxFilterPill(
                     label: filter.label,
-                    count: (filter == .todos || count == 0) ? nil : count,
+                    count: count == 0 ? nil : count,
                     selected: listFilter == filter
                 ) {
                     listFilter = (listFilter == filter && filter != .todos) ? .todos : filter
                 }
             }
-            ChatMentionsChip(selected: store.showMentions) { store.toggleShowMentions() }
+            NxFilterPill(label: "@ Menciones", selected: store.showMentions) {
+                store.toggleShowMentions()
+            }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
     }
 
     private var channelList: some View {
@@ -144,7 +147,7 @@ struct ChatView: View {
                                     .lineLimit(1)
                                     .truncationMode(.tail)
                             }
-                            .foregroundStyle(NxColors.brand)
+                            .foregroundStyle(NxColors.brandText)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .contentShape(Rectangle())
                         }
@@ -163,10 +166,11 @@ struct ChatView: View {
             }
             if store.channels.isEmpty && store.error == nil {
                 NxEmptyState(
-                    title: "Sin conversaciones",
-                    subtitle: "Crea un canal o escríbele a un compañero.",
+                    title: "Aún no hay conversaciones",
+                    subtitle: "Escríbele a alguien del equipo o crea un canal para hablar de un tema.",
                     systemImage: "bubble.left.and.bubble.right",
                     actionLabel: "Nueva conversación",
+                    accionPrimaria: true,
                     onAction: { showNewConversation = true }
                 )
                 .chatListRow()
@@ -196,8 +200,7 @@ struct ChatView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // Abajo deja libre el botón «Nueva conversación».
-        .contentMargins(.bottom, 96, for: .scrollContent)
+        .contentMargins(.bottom, NxSpacing.listGap, for: .scrollContent)
         .contentMargins(.top, 4, for: .scrollContent)
         .refreshable { await store.refreshChannels() }
     }
@@ -324,8 +327,10 @@ private struct ChatListSheets: ViewModifier {
 
 // MARK: - Piezas de la lista
 
-/// Android `ChannelListItem`: tarjeta de radio 12 con nombre (en negritas si hay
-/// no leídos), hora, tipo · tema, vista previa, estrella y contador.
+/// Fila de la lista de conversaciones (Android `ChannelListItem`): tarjeta de radio 16 con el nombre
+/// (15 seminegrita) y la hora (12), debajo el último mensaje en una línea (13, `muted`), la insignia de
+/// no leídos y la estrella de favoritos con su área táctil de 44. Sin renglón de «tipo · tema»: el tipo
+/// ya se ve en el «#» o el candado; el tema (o el puesto de la persona) solo sale si aún no hay mensajes.
 struct ChatChannelListRow: View {
     let channel: ChatChannelRow
     let isFavorite: Bool
@@ -334,74 +339,71 @@ struct ChatChannelListRow: View {
 
     private var hasUnread: Bool { channel.unreadCount > 0 }
 
-    private var subtitle: String {
-        var text = ChatChannelKind.label(channel.kind)
-        if !channel.topic.isEmpty { text += " · \(channel.topic)" }
-        return text
-    }
-
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 4) {
             Button(action: onOpen) {
-                info
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .center, spacing: 12) {
+                    info
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    trailing
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button(action: onToggleFavorite) {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(isFavorite ? NxColors.brandText : NxColors.muted)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            VStack(alignment: .trailing, spacing: 4) {
-                Button(action: onToggleFavorite) {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(isFavorite ? NxColors.brand : NxColors.muted.opacity(0.45))
-                        .frame(width: 40, height: 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isFavorite ? "Quitar de favoritos" : "Añadir a favoritos")
-                if hasUnread {
-                    Text(channel.unreadCount > 99 ? "99+" : "\(channel.unreadCount)")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(NxColors.brand, in: Capsule())
-                        .accessibilityLabel("\(channel.unreadCount) sin leer")
-                }
+            .accessibilityLabel(isFavorite ? "Quitar de favoritos" : "Añadir a favoritos")
+        }
+        .padding(.leading, NxSpacing.screenH)
+        .padding(.trailing, 4)
+        .padding(.vertical, 8)
+        .nxCardSurface(radius: NxRadius.l, elevation: 1)
+    }
+
+    /// Hora y, si hay, la insignia de no leídos (neutra de marca: el rojo es solo para alarmas).
+    private var trailing: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            if !channel.lastMessageAt.isEmpty {
+                Text(ChatTime.channelTime(channel.lastMessageAt))
+                    .font(NxType.labelSmall)
+                    .monospacedDigit()
+                    .foregroundStyle(hasUnread ? NxColors.brandText : NxColors.muted)
+                    .lineLimit(1)
+            }
+            if hasUnread {
+                Text(channel.unreadCount > 99 ? "99+" : "\(channel.unreadCount)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .background(NxColors.brand, in: Capsule())
+                    .accessibilityLabel("\(channel.unreadCount) sin leer")
             }
         }
-        .padding(14)
-        .nxCardSurface(radius: NxRadius.m, elevation: 1)
     }
 
     private var info: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .center, spacing: 8) {
-                HStack(spacing: 4) {
-                    if let icon = ChatChannelKind.systemImage(channel.kind) {
-                        Image(systemName: icon)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(NxColors.fg)
-                            .accessibilityHidden(true)
-                    }
-                    Text(ChatChannelKind.title(channel))
-                        .font(.system(size: 15, weight: hasUnread ? .bold : .semibold))
+            HStack(spacing: 4) {
+                if let icon = ChatChannelKind.systemImage(channel.kind) {
+                    Image(systemName: icon)
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                        .accessibilityHidden(true)
                 }
-                Spacer(minLength: 0)
-                if !channel.lastMessageAt.isEmpty {
-                    Text(ChatTime.channelTime(channel.lastMessageAt))
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(hasUnread ? NxColors.brand : NxColors.muted)
-                        .lineLimit(1)
-                }
+                Text(ChatChannelKind.title(channel))
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            Text(subtitle)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(1)
-                .truncationMode(.tail)
             if let preview = ChatMarkup.preview(channel.lastMessagePreview) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if preview.isAttachment {
@@ -412,44 +414,23 @@ struct ChatChannelListRow: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
-                .font(.system(size: 12.5, weight: hasUnread ? .medium : .regular))
-                .foregroundStyle(hasUnread ? NxColors.fg : NxColors.muted)
-            }
-        }
-    }
-}
-
-/// Chip «Menciones» con la @ (mismo dibujo que `NxFilterPill`).
-private struct ChatMentionsChip: View {
-    let selected: Bool
-    let onClick: () -> Void
-
-    var body: some View {
-        Button(action: onClick) {
-            HStack(spacing: 6) {
-                Image(systemName: "at")
-                    .font(.system(size: 13, weight: .semibold))
-                Text("Menciones")
-                    .font(.system(size: 13, weight: selected ? .bold : .medium))
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+            } else {
+                Text(ChatChannelKind.subtitle(channel))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            .foregroundStyle(selected ? NxColors.fg : NxColors.fg2)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .frame(minHeight: 40)
-            .background(selected ? NxColors.brandSoft : NxColors.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? NxColors.brand : NxColors.border, lineWidth: selected ? 1.5 : 1))
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
     }
 }
 
 private extension View {
-    /// Fila de la lista sin separador ni fondo, con el margen de Android (12 / 4).
+    /// Fila de la lista sin separador ni fondo: margen lateral de 16 y 12 entre tarjetas.
     func chatListRow() -> some View {
-        listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+        listRowInsets(EdgeInsets(top: 6, leading: NxSpacing.screenH, bottom: 6, trailing: NxSpacing.screenH))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }

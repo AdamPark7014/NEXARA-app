@@ -1,14 +1,40 @@
 import SwiftUI
 
+/// Texto del aviso de celebraciones, sin adornos: el texto del API lleva un emoji al final y
+/// SISTEMA-APPS pide íconos de línea, nunca emojis en los textos.
+enum CelebracionesTexto {
+    /// Quita emojis (y sus selectores) y deja el texto recortado: «Hoy es cumpleaños de Ana 🎂»
+    /// → «Hoy es cumpleaños de Ana».
+    static func sinEmoji(_ texto: String) -> String {
+        var limpio = String()
+        for escalar in texto.unicodeScalars {
+            let esEmoji = escalar.properties.isEmojiPresentation
+                || escalar.value == 0xFE0F
+                || escalar.value == 0x200D
+            if !esEmoji { limpio.unicodeScalars.append(escalar) }
+        }
+        return limpio.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Una sola frase: la primera celebración y, si hay más, «· y 1 más» / «· y N más».
+    static func resumen(titulos: [String]) -> String {
+        guard let primero = titulos.first else { return "" }
+        let base = sinEmoji(primero)
+        let resto = titulos.count - 1
+        if resto <= 0 { return base }
+        return resto == 1 ? "\(base) · y 1 más" : "\(base) · y \(resto) más"
+    }
+}
+
 /// Aviso de cumpleaños y aniversarios arriba de Actividades (`GET me/celebraciones/hoy`).
 /// Quien celebra se ve primero; «Cerrar» lo oculta hasta el día siguiente.
+///
+/// Una tira de una línea (dos como máximo) en tinte suave de marca, con un ícono de línea:
+/// sin degradado, sin emojis y con la X en 44 pt de toque.
 struct CelebracionesBanner: View {
     @ObservedObject private var session = SessionStore.shared
     @State private var hoy: CelebracionesHoy?
     @State private var cerrado = false
-
-    /// Tope de renglones: si hay más, se resume con «y N más».
-    private let maxRenglones = 3
 
     private var lista: [CelebracionHoy] {
         (hoy?.celebraciones ?? []).sorted { $0.soyYo && !$1.soyYo }
@@ -18,8 +44,9 @@ struct CelebracionesBanner: View {
         VStack(spacing: 0) {
             if let hoy, !cerrado, !lista.isEmpty {
                 card(fecha: hoy.fecha)
-                    .padding(.horizontal)
+                    .padding(.horizontal, NxSpacing.screenH)
                     .padding(.top, 8)
+                    .padding(.bottom, 4)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -29,55 +56,41 @@ struct CelebracionesBanner: View {
 
     private func card(fecha: String) -> some View {
         let cumple = lista.first?.esCumpleanos ?? true
-        let visibles = Array(lista.prefix(maxRenglones))
-        let resto = lista.count - visibles.count
-        return HStack(alignment: .top, spacing: 12) {
-            Image(systemName: cumple ? "birthday.cake.fill" : "party.popper.fill")
-                .font(.title2)
-                .foregroundStyle(Color.white)
-                .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.22), in: Circle())
+        let forma = RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+        return HStack(alignment: .center, spacing: 10) {
+            Image(systemName: cumple ? "birthday.cake" : "party.popper")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(NxColors.brandText)
+                .frame(width: 32, height: 32)
+                .background(NxColors.brandSoft2, in: Circle())
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(visibles) { c in
-                    Text(c.titulo)
-                        .font(.subheadline.weight(.bold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if resto > 0 {
-                    Text(resto == 1 ? "y 1 celebración más hoy" : "y \(resto) celebraciones más hoy")
-                        .font(.caption.weight(.semibold))
-                        .opacity(0.9)
-                }
-            }
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(CelebracionesTexto.resumen(titulos: lista.map(\.titulo)))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
                 withAnimation { cerrado = true }
                 CelebracionesAviso.cerrar(fecha: fecha, userId: session.currentUser?.id)
             } label: {
                 Image(systemName: "xmark")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.white)
-                    .padding(8)
-                    .background(Color.white.opacity(0.22), in: Circle())
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.fg2)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cerrar aviso de celebraciones")
         }
-        .padding(14)
-        .background(
-            LinearGradient(
-                colors: cumple
-                    ? [NotificationIcon.birthdayPink, CorePalette.orange]
-                    : [NotificationIcon.anniversaryViolet, CorePalette.blue],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 16)
-        )
+        .padding(.leading, 12)
+        .padding(.trailing, 0)
+        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+        .background(NxColors.brandSoft, in: forma)
+        .overlay(forma.strokeBorder(NxColors.brandSoft2, lineWidth: 1))
+        .accessibilityElement(children: .contain)
     }
 
     @MainActor

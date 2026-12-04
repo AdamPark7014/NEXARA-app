@@ -89,8 +89,8 @@ enum CoreExtrasSemaforo: String {
         }
     }
 
-    /// Color del semáforo: el `fg` de su tono (#10B981 / #F59E0B / #EF4444 / #6B7889).
-    var color: Color { tono.fg }
+    /// Color del semáforo para PUNTOS y barras: el relleno fuerte de su tono. Para letra, `tono.fg`.
+    var color: Color { tono.solid }
 
     var systemImage: String {
         switch self {
@@ -117,8 +117,8 @@ struct CoreExtrasSemaforoBadge: View {
 
     var body: some View {
         Label(texto ?? semaforo.etiqueta, systemImage: semaforo.systemImage)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(semaforo.color)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(semaforo.tono.fg)
             .labelStyle(.titleAndIcon)
     }
 }
@@ -133,11 +133,11 @@ struct CoreExtrasAvisoDesactualizado: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "icloud.slash")
-                .foregroundStyle(NxColors.warning)
+                .foregroundStyle(NxColors.warningText)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Sigues viendo lo último que se pudo cargar")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 Text(mensaje)
                     .font(NxType.labelSmall)
@@ -162,15 +162,12 @@ struct CoreExtrasNotaDeAlcance: View {
     }
 }
 
-/// Hueco de carga: en iOS, el indicador nativo centrado, no un esqueleto gris.
+/// Hueco de carga: esqueleto con la forma real de las tarjetas (SISTEMA-APPS), no un indicador girando.
 struct CoreExtrasCargando: View {
     var body: some View {
-        HStack {
-            Spacer()
-            NxLoadingState()
-            Spacer()
-        }
-        .listRowSeparator(.hidden)
+        NxSkeletonList(itemCount: 4)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 
@@ -200,7 +197,7 @@ struct CoreExtrasDatoFila: View {
         LabeledContent {
             Text(valor)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(semaforo == .sinDatos ? NxColors.fg : semaforo.color)
+                .foregroundStyle(semaforo == .sinDatos ? NxColors.fg : semaforo.tono.fg)
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text(etiqueta)

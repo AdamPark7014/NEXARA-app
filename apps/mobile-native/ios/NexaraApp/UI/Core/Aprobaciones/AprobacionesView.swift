@@ -189,7 +189,9 @@ final class AprobacionesModelo: ObservableObject {
 
 // MARK: - Evidencias y lo que vive en otra pantalla
 
-/// Lo que espera revisión: cuántas te tocan, las más viejas a la vista y un botón para el lote.
+/// Lo que espera revisión, en una tarjeta baja: cuántas te tocan, el botón del lote (secundario: la
+/// acción primaria de la pantalla es «Aprobar» de cada firma) y las más viejas a la vista. Compacta a
+/// propósito: con la tarjeta alta la lista de firmas quedaba bajo el pliegue.
 private struct SeccionEvidencias: View {
     let evidencias: BandejaRules.Evidencias
     let bloqueada: Bool
@@ -200,89 +202,96 @@ private struct SeccionEvidencias: View {
         let cuantas = BandejaRules.loteDe(evidencias).count
         let aLaVista = Array((evidencias.teTocan + evidencias.deOtros).prefix(BandejaRules.filasALaVista))
         let ahora = Date()
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Evidencias")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(NxColors.fg)
-            Text(BandejaRules.resumen(evidencias))
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-            if cuantas > 0 {
-                Button(action: onLote) {
-                    Group {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            HStack(alignment: .center, spacing: NxSpacing.s) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Evidencias")
+                        .font(NxType.titleMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(BandejaRules.resumen(evidencias))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if cuantas > 0 {
+                    Button(action: onLote) {
                         if enviando {
-                            ProgressView()
+                            ProgressView().controlSize(.small)
                         } else {
-                            Text(BandejaRules.textoBotonLote(cuantas)).fontWeight(.semibold)
+                            Text(BandejaRules.textoBotonLote(cuantas))
                         }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+                    .disabled(bloqueada)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(NxColors.brand)
-                .disabled(bloqueada)
             }
             ForEach(aLaVista) { r in
+                NxRowDivider()
                 NavigationLink {
                     ActivityCoreDetailView(activityId: r.activityId, initialTab: "evidencias")
                         .nxBrandNavBar(title: "Actividad")
                 } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: NxSpacing.s) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(BandejaRules.titulo(r))
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(NxType.titleSmall)
                                 .foregroundStyle(NxColors.fg)
-                                .lineLimit(1)
+                                .lineLimit(2)
                             Text(BandejaRules.detalle(r, ahora: ahora))
-                                .font(.system(size: 12.5))
+                                .font(NxType.bodySmall)
                                 .foregroundStyle(NxColors.muted)
                                 .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Revisar")
+                        Image(systemName: "chevron.right")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.brandText)
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
                     }
-                    .padding(.vertical, 6)
+                    .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityHint("Abre la actividad para revisar su evidencia")
             }
             let faltan = evidencias.total - aLaVista.count
             if faltan > 0 {
                 Text("Y \(faltan) más. Las más viejas salen primero.")
-                    .font(.system(size: 12.5))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(radius: 14)
+        .nxCard(padding: NxSpacing.screenH)
     }
 }
 
-/// Lo que se autoriza en su propia pantalla: aquí solo se avisa cuántos esperan.
+/// Lo que se autoriza en su propia pantalla: aquí solo se avisa cuántos esperan. Fila que navega:
+/// chevron a la derecha y 44 de alto como mínimo.
 private struct FilaDeOtraPantalla: View {
     let titulo: String
     let detalle: String
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 Text(detalle)
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("Abrir")
+            Image(systemName: "chevron.right")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NxColors.brandText)
+                .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
         }
-        .padding(14)
-        .nxCardSurface(radius: 14)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s)
+        .frame(minHeight: NxMetrics.minTap)
+        .contentShape(Rectangle())
     }
 }
 
@@ -307,8 +316,9 @@ private struct HojaDeLote: View {
                                 estrellas = n
                             } label: {
                                 Image(systemName: n <= estrellas ? "star.fill" : "star")
-                                    .font(.system(size: 26))
-                                    .foregroundStyle(n <= estrellas ? NxColors.brand : NxColors.muted)
+                                    .font(.system(size: 28))
+                                    .foregroundStyle(n <= estrellas ? NxColors.brandText : NxColors.muted)
+                                    .nxTapTarget()
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(n) de 5 estrellas")
@@ -342,8 +352,8 @@ private struct HojaDeLote: View {
 /// Aprobaciones (`/erp/approvals`) en el teléfono (`AprobacionesScreen.kt`).
 ///
 ///  · **Qué es, de quién y cuánto, antes de los botones**, con la cadena de firmas.
-///  · **Un solo botón primario**: «Aprobar», de marca y más ancho, a la derecha;
-///    «Rechazar» con contorno a la izquierda. Los dos miden 52.
+///  · **Un solo botón primario por tarjeta**: «Aprobar» (relleno de marca) y «Rechazar» (contorno),
+///    los dos del mismo alto y ancho (`NxDecisionButtons`).
 ///  · **Difícil por accidente, fácil a propósito**: aprobar es un toque; rechazar
 ///    abre un diálogo y pide motivo.
 ///
@@ -361,7 +371,7 @@ struct AprobacionesView: View {
         let estado = modelo.estadoPantalla
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 // Avisos sobre lo que ya se ve: no son estados de pantalla.
                 if let aviso = modelo.avisoRefresco {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.descartarAvisoRefresco() })
@@ -387,13 +397,14 @@ struct AprobacionesView: View {
                             + "Cuando alguien te necesite, aparece aquí y te llega el aviso.",
                         systemImage: CoreExtraModule.aprobaciones.systemImage,
                         actionLabel: "Volver a revisar",
+                        accionPrimaria: false,
                         onAction: { Task { await modelo.refrescar() } }
                     )
                 case .contenido:
                     contenido(todas)
                 }
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
@@ -427,21 +438,29 @@ struct AprobacionesView: View {
                 onLote: { pidiendoLote = true }
             )
         }
-        if modelo.viaticos > 0 {
-            NavigationLink {
-                ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title)
-            } label: {
-                FilaDeOtraPantalla(titulo: "Viáticos", detalle: "\(modelo.viaticos) por autorizar")
+        if modelo.viaticos > 0 || modelo.gastos > 0 {
+            // Una sola tarjeta con una fila por pantalla (antes, dos tarjetas altas que empujaban la lista).
+            NxPanelShell(padding: 0) {
+                if modelo.viaticos > 0 {
+                    NavigationLink {
+                        ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title)
+                    } label: {
+                        FilaDeOtraPantalla(titulo: "Viáticos", detalle: "\(modelo.viaticos) por autorizar")
+                    }
+                    .buttonStyle(.plain)
+                }
+                if modelo.viaticos > 0 && modelo.gastos > 0 {
+                    NxRowDivider().padding(.horizontal, NxSpacing.screenH)
+                }
+                if modelo.gastos > 0 {
+                    NavigationLink {
+                        GastosView().nxBrandNavBar(title: CoreExtraModule.gastos.title)
+                    } label: {
+                        FilaDeOtraPantalla(titulo: "Gastos", detalle: "\(modelo.gastos) por autorizar")
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .buttonStyle(.plain)
-        }
-        if modelo.gastos > 0 {
-            NavigationLink {
-                GastosView().nxBrandNavBar(title: CoreExtraModule.gastos.title)
-            } label: {
-                FilaDeOtraPantalla(titulo: "Gastos", detalle: "\(modelo.gastos) por autorizar")
-            }
-            .buttonStyle(.plain)
         }
         if !todas.isEmpty {
             bandejaDeFirmas(todas)
@@ -454,17 +473,11 @@ struct AprobacionesView: View {
         let visibles = AprobacionesRules.aplicar(todas, filtro)
         let conteos = AprobacionesRules.conteos(todas)
 
-        // La tira aparece porque hay filas que contar; tocar una celda filtra.
-        NxMetricStrip(
-            items: AprobacionesRules.metricas(todas),
-            seleccion: AprobacionesRules.metricaDeFiltro(filtro),
-            onSelect: { clave in
-                if let nuevo = AprobacionesRules.filtroDeMetrica(clave) { modelo.alternarFiltro(nuevo) }
-            }
-        )
+        // La tira, en una sola fila baja: cuántas esperan y de cuánto es todo. Filtrar se hace en los chips.
+        NxMetricStrip(items: AprobacionesRules.metricas(todas))
 
-        // Una sola fila de filtros, sin caja y sin fondo.
-        NxFilterBar(horizontalPadding: 0) {
+        // Una sola fila de filtros, sin caja y sin fondo, de borde a borde (el último chip se desvanece).
+        NxFilterBar {
             ForEach(AprobacionesRules.Filtro.allCases) { opcion in
                 NxFilterPill(
                     label: opcion.etiqueta,
@@ -475,6 +488,7 @@ struct AprobacionesView: View {
                 )
             }
         }
+        .nxSangradoHorizontal()
 
         if visibles.isEmpty {
             NxEmptyState(
@@ -482,14 +496,16 @@ struct AprobacionesView: View {
                 subtitle: Self.subtituloVacio(filtro),
                 systemImage: CoreExtraModule.aprobaciones.systemImage,
                 actionLabel: "Ver todas",
+                accionPrimaria: false,
                 onAction: { modelo.alternarFiltro(.todas) }
             )
         } else {
-            NxDenseSectionHeader(title: filtro.etiqueta, hint: "Lo que lleva más tiempo parado, primero.") {
-                Text("\(visibles.count)")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(NxColors.fg2)
-            }
+            // El número va dentro del título («Esperan tu aprobación · 6»), no suelto a la derecha.
+            MoreCabecera(
+                titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
+                subtitulo: "Lo que lleva más tiempo sin resolver, primero.",
+                trailing: "\(visibles.count)"
+            )
             ForEach(visibles) { fila in
                 TarjetaDeAprobacion(
                     fila: fila,
@@ -504,8 +520,8 @@ struct AprobacionesView: View {
 
     private static func subtituloVacio(_ filtro: AprobacionesRules.Filtro) -> String {
         switch filtro {
-        case .atrasadas: return "Ninguna lleva más de dos días parada. Vas al día."
-        case .cierran: return "Ninguna se cierra con tu firma: todas pasan a otro después de ti."
+        case .atrasadas: return "Ninguna lleva más de dos días sin resolver. Vas al día."
+        case .cierran: return "Tu firma no es la última de ninguna: todas pasan a otra persona después de ti."
         case .todas: return "No hay nada en este filtro."
         }
     }
@@ -527,8 +543,10 @@ struct AprobacionesView: View {
 
 // MARK: - Una pendiente
 
-/// Una solicitud esperando tu firma (`TarjetaDeAprobacion` de Android): una
-/// sola caja blanca con borde #E2E8F0 y radio 12; dentro no hay cajas.
+/// Una solicitud esperando tu firma: una sola tarjeta (radio 16, borde 1 px). Arriba, QUÉ es y UN chip
+/// con cuánto lleva sin resolver; en medio, DE QUIÉN y CUÁNTO en una cuadrícula alineada de 2 × 2
+/// (etiqueta arriba, valor abajo); luego la cadena de firmas y, al final, Aprobar / Rechazar del mismo
+/// alto y ancho.
 private struct TarjetaDeAprobacion: View {
     let fila: AprobacionesRules.Pendiente
     let enviando: Bool
@@ -536,87 +554,67 @@ private struct TarjetaDeAprobacion: View {
     let onAprobar: () -> Void
     let onRechazar: () -> Void
 
-    /// 52, no 44: aquí se pulsa caminando y equivocarse cuesta cancelar la
-    /// solicitud de otra persona.
-    private static let altoBoton: CGFloat = 52
-
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             // QUÉ es
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(fila.titulo)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                    Text(fila.flujo)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(NxColors.fg2)
-                        .lineLimit(2)
+                    if !fila.subtitulo.isEmpty {
+                        Text(fila.subtitulo)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                // Un punto y una palabra. Color solo cuando urge.
-                NxStatusDot(
-                    text: fila.esperaTexto,
-                    color: fila.atrasada ? AprobacionesRules.rojo : nil,
-                    maxLines: 2
-                )
-                .fixedSize(horizontal: false, vertical: true)
+                // La única señal de estado de la tarjeta: cuánto lleva sin resolver (rojo solo si es alarma).
+                NxStatusChip(text: fila.esperaTexto, tone: fila.atrasada ? .danger : .neutral)
+                    .fixedSize()
             }
 
-            // DE QUIÉN y CUÁNTO
-            FinanzasFilaPonderada(pesos: [1.3, 1, 1], espacio: 12) {
-                DatoDeAprobacion(etiqueta: "Solicita", valor: fila.solicita, pie: fila.solicitaRol)
-                // El importe es el dato por el que se abre esta pantalla: más grande.
-                DatoDeAprobacion(etiqueta: "Importe", valor: fila.importe, destacado: true)
-                DatoDeAprobacion(etiqueta: "Recibida", valor: fila.recibida)
+            // DE QUIÉN y CUÁNTO: dos columnas iguales, dos renglones.
+            VStack(alignment: .leading, spacing: NxSpacing.s) {
+                HStack(alignment: .top, spacing: NxSpacing.screenH) {
+                    DatoDeAprobacion(etiqueta: "Solicita", valor: fila.solicita, pie: fila.solicitaRol)
+                    // El importe es el dato por el que se abre esta pantalla: más grande.
+                    DatoDeAprobacion(etiqueta: "Importe", valor: fila.importe, destacado: true)
+                }
+                HStack(alignment: .top, spacing: NxSpacing.screenH) {
+                    DatoDeAprobacion(etiqueta: "Recibida", valor: fila.recibida)
+                    DatoDeAprobacion(
+                        etiqueta: "Paso",
+                        valor: fila.pasoNumeros ?? AprobacionesRules.sinDato,
+                        pie: fila.pasoNombre
+                    )
+                }
             }
-
-            Text(fila.paso)
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
 
             if !fila.cadena.isEmpty {
+                NxRowDivider()
                 CadenaDeFirmas(pasos: fila.cadena)
             }
 
             if fila.cierraElFlujo {
                 NxStatusDot(
-                    text: "Tu firma cierra el flujo: después de ti no queda nadie.",
+                    text: "Tu firma es la última: después de ti no queda nadie.",
                     color: AprobacionesRules.ambar,
                     maxLines: 2
                 )
             }
 
-            // Rechazar a la izquierda, gris y con borde; Aprobar a la derecha,
-            // más ancho y en marca.
-            FinanzasFilaPonderada(pesos: [1, 1.6], espacio: 10) {
-                Button(action: onRechazar) {
-                    Text("Rechazar").font(.system(size: 15, weight: .medium))
-                }
-                .buttonStyle(FinanzasBotonEstilo(tipo: .contorno, alto: Self.altoBoton, radio: NxRadius.s, letra: NxColors.fg2))
-                .disabled(bloqueada)
-
-                Button(action: onAprobar) {
-                    if enviando {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(.white)
-                            .frame(width: 20, height: 20)
-                    } else {
-                        Text("Aprobar").font(.system(size: 16, weight: .semibold))
-                    }
-                }
-                .buttonStyle(FinanzasBotonEstilo(tipo: .lleno, alto: Self.altoBoton, radio: NxRadius.s))
-                .disabled(bloqueada)
-                .accessibilityLabel(enviando ? "Enviando la aprobación" : "Aprobar")
-            }
+            // Aprobar (relleno de marca) y Rechazar (contorno): mismo alto y mismo ancho.
+            NxDecisionButtons(
+                approveLabel: enviando ? "Enviando…" : "Aprobar",
+                acting: bloqueada,
+                onApprove: onAprobar,
+                onReject: onRechazar
+            )
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: forma)
-        .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
+        .nxCard(padding: NxSpacing.screenH)
         .accessibilityElement(children: .contain)
     }
 }
@@ -630,21 +628,21 @@ private struct DatoDeAprobacion: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(etiqueta.uppercased())
-                .font(.system(size: 11, weight: .medium))
-                .tracking(0.4)
+            Text(etiqueta)
+                .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
             Text(valor)
-                .font(.system(size: destacado ? 17 : 14, weight: destacado ? .bold : .medium))
+                .font(destacado ? NxType.titleMedium : NxType.bodyMedium)
+                .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(2)
                 .minimumScaleFactor(destacado ? 0.75 : 1)
             if let pie, !pie.trimmingCharacters(in: .whitespaces).isEmpty {
                 Text(pie)
-                    .font(.system(size: 11))
+                    .font(NxType.labelSmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -669,7 +667,7 @@ private struct CadenaDeFirmas: View {
                             .strokeBorder(NxColors.borderStrong, lineWidth: 1)
                             .frame(width: 6, height: 6)
                         Text(texto)
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                     }
@@ -718,14 +716,14 @@ private struct CintaDeDecision: View {
     let onCerrar: () -> Void
 
     var body: some View {
-        let tinta = fallo ? NxColors.danger : NxColors.success
+        let tinta = fallo ? NxColors.dangerText : NxColors.successText
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(fallo ? "La decisión no se registró" : "Listo")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(tinta)
                 Text(texto)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -773,7 +771,7 @@ private struct DialogoDeRechazo: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("¿Rechazar \(fila.titulo)?")
+                Text("¿Rechazar \(fila.tituloCompleto)?")
                     .font(NxType.headlineSmall)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
@@ -802,27 +800,17 @@ private struct DialogoDeRechazo: View {
                     .padding(.top, 6)
                 }
 
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    Button(action: onCancelar) {
-                        Text("Cancelar")
-                            .font(NxType.labelLarge)
-                            .foregroundStyle(NxColors.fg2)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 40)
-                    }
-                    .buttonStyle(.plain)
-                    Button {
+                // Dos botones con forma (contorno) del mismo ancho; el destructivo en `danger-text`.
+                HStack(spacing: NxSpacing.s) {
+                    NxSecondaryButton("Cancelar", fullWidth: true, tint: NxColors.fg2, action: onCancelar)
+                    NxSecondaryButton(
+                        "Rechazar",
+                        enabled: valido,
+                        fullWidth: true,
+                        tint: NxColors.dangerText
+                    ) {
                         onConfirmar(motivo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    } label: {
-                        Text("Rechazar")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(valido ? NxColors.danger : NxColors.muted)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 40)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!valido)
                 }
                 .padding(.top, 24)
             }

@@ -10,8 +10,9 @@ enum ColoresVehiculo {
     static let pieFoto = NxColors.rgb(0xC9D6DC)
 }
 
-private let radioCampo: CGFloat = 10
-private let radioTarjeta: CGFloat = 14
+/// Radios del sistema único: campos 8, tarjetas 16.
+private let radioCampo: CGFloat = NxRadius.s
+private let radioTarjeta: CGFloat = NxRadius.l
 
 struct EncabezadoVehiculo: View {
     let titulo: String
@@ -26,7 +27,7 @@ struct EncabezadoVehiculo: View {
                 .padding(.bottom, 2)
             ForEach(lineas, id: \.self) { linea in
                 Text(linea)
-                    .font(.system(size: 14))
+                    .font(.system(size: 15))
                     .foregroundStyle(NxColors.fg2)
             }
         }
@@ -48,7 +49,8 @@ struct TarjetaVehiculo<Contenido: View>: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: radioTarjeta, style: .continuous))
+        // La tarjeta única: borde de 1 px y radio 16 (antes sin borde).
+        .nxCardSurface(elevation: 0)
     }
 }
 
@@ -65,7 +67,7 @@ struct RotuloLectura: View {
                     .tint(NxColors.brandText)
             }
             Text(texto)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(NxColors.brandText)
         }
     }
@@ -130,7 +132,7 @@ struct CampoSinImporte: View {
         VStack(alignment: .leading, spacing: 4) {
             EtiquetaDeCampo(texto: etiqueta)
             Text(texto)
-                .font(.system(size: 13.5))
+                .font(.system(size: 13))
                 .foregroundStyle(NxColors.fg2)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
@@ -252,7 +254,7 @@ struct CasillaFotoVehiculo: View {
     private var textos: some View {
         VStack(spacing: 4) {
             Text(etiqueta)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Color.white)
             if let pie {
                 Text(pie)
@@ -264,7 +266,7 @@ struct CasillaFotoVehiculo: View {
     }
 }
 
-/// La acción de la pantalla: alto de 52 y esquinas de 12, como el mockup.
+/// La acción de la pantalla: alto de 50 y esquinas de 12.
 struct BotonVehiculo: View {
     let texto: String
     var habilitado: Bool = true
@@ -278,13 +280,14 @@ struct BotonVehiculo: View {
                 Text(texto)
                     .font(.system(size: 15, weight: .semibold))
             }
-            .foregroundStyle(habilitado ? Color.white : NxColors.fg.opacity(0.38))
-            .frame(maxWidth: .infinity, minHeight: 52)
+            // Deshabilitado, legible: letra `muted` sobre relleno `border` (no gris sobre gris).
+            .foregroundStyle(habilitado ? Color.white : NxColors.muted)
+            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
             .background(
-                habilitado ? NxColors.brand : NxColors.fg.opacity(0.12),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                habilitado ? NxColors.brand : NxColors.border,
+                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
         .disabled(!habilitado)

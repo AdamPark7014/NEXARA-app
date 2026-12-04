@@ -428,7 +428,7 @@ struct PortalInventoryDetailView: View {
             }
             Text("Items (\(snap.items.count))")
                 .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.brand)
+                .foregroundStyle(NxColors.brandText)
             if snap.items.isEmpty {
                 NxEmptyState(title: "Sin items", subtitle: "Este inventario no tiene equipos registrados.")
             } else {
@@ -513,7 +513,7 @@ struct PortalInventoryDetailView: View {
         let meta = Self.itemMeta(item)
         return NxPanelShell(padding: 12) {
             Text(item.itemName.isEmpty ? "Equipo" : item.itemName)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(NxColors.fg)
             if !meta.isEmpty {
                 Text(meta)

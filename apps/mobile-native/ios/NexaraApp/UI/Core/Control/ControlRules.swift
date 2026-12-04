@@ -52,12 +52,11 @@ enum ControlRules {
         return d.year == cal.component(.year, from: ahora) ? base : "\(base) \(d.year ?? 0)"
     }
 
+    /// Hora de 24 h en la zona de México: «09:00», «12:05» (SISTEMA-APPS: nada de «a. m.» ni «p. m.»).
     static func horaCorta(_ i: Date?, zona: TimeZone = ControlRules.zonaMexico) -> String {
         guard let i else { return "" }
         let t = calendario(zona).dateComponents([.hour, .minute], from: i)
-        let hora = t.hour ?? 0
-        let h = hora % 12
-        return "\(h == 0 ? 12 : h):\(String(format: "%02d", t.minute ?? 0)) \(hora < 12 ? "a. m." : "p. m.")"
+        return String(format: "%02d:%02d", t.hour ?? 0, t.minute ?? 0)
     }
 
     static func diasDesde(_ i: Date?, ahora: Date, zona: TimeZone = ControlRules.zonaMexico) -> Int? {

@@ -69,6 +69,18 @@ enum GastosRules {
         }
     }
 
+    /// Tono del chip de estado (SISTEMA-APPS: una sola señal de estado por fila). «Autorizado» va
+    /// en `info`: ya pasó la firma y solo espera el pago.
+    static func tonoEstado(_ estado: Estado) -> NxTone {
+        switch estado {
+        case .pendiente: return .warning
+        case .aprobado: return .info
+        case .pagado: return .success
+        case .rechazado: return .danger
+        case .desconocido: return .neutral
+        }
+    }
+
     /// Un gasto sin su ticket. Los rechazados no cuentan: ya no van a ninguna póliza.
     static func sinComprobante(_ gasto: Gasto) -> Bool {
         let url = (gasto.ticketEvidenciaUrl ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -222,12 +234,22 @@ enum GastosRules {
             NxMetric(
                 clave: Filtro.sinComprobante.clave,
                 etiqueta: "Sin comprobante",
-                // Un conteo, no dinero: lo que bloquea el cierre son los papeles.
-                valor: String(sinTicket.count),
-                pista: sinTicket.isEmpty ? "todo comprobado" : "bloquean el cierre",
-                color: sinTicket.isEmpty ? nil : NxColors.rojo
+                // Un conteo, no dinero: lo que bloquea el cierre son los papeles. Cifra neutra en `fg`:
+                // el rojo es solo para alarma (SISTEMA-APPS) y la pista ya dice qué pasa.
+                valor: NxFormat.integer(sinTicket.count),
+                pista: pistaSinComprobante(sinTicket.count)
             ),
         ]
+    }
+
+    /// La pista de la celda «Sin comprobante», con su concordancia: «todo comprobado», «bloquea el
+    /// cierre» (uno) o «bloquean el cierre» (varios).
+    static func pistaSinComprobante(_ cuantos: Int) -> String {
+        switch cuantos {
+        case ...0: return "todo comprobado"
+        case 1: return "bloquea el cierre"
+        default: return "bloquean el cierre"
+        }
     }
 
     // MARK: Fechas
@@ -265,21 +287,37 @@ enum GastosRules {
         fecha(gasto.fechaGasto) ?? fecha(gasto.fechaSolicitud)
     }
 
-    /// «18 sept» · `nil` si no se puede leer.
-    static func fechaCorta(_ iso: String?) -> String? { fecha(iso).map(corta) }
-
-    /// «18 sept 2026» — para la ficha, donde el año sí importa.
-    static func fechaLarga(_ iso: String?) -> String? { fecha(iso).map { "\(corta($0)) \($0.anio)" } }
-
-    /// La fecha de la fila, ya corta. `"—"` cuando no hay ninguna legible.
-    static func fechaTexto(_ gasto: Gasto) -> String { fechaDelGasto(gasto).map(corta) ?? "—" }
-
-    private static func corta(_ dia: Dia) -> String {
-        "\(dia.dia) \(mesesCortos[max(0, min(11, dia.mes - 1))])"
+    /// «18 sep» y, solo si no es el año en curso, «18 sep 2025» (`NxFormat.day`). `nil` si no se puede leer.
+    static func fechaCorta(_ iso: String?, ahora: Date = Date()) -> String? {
+        fecha(iso).map { corta($0, ahora: ahora) }
     }
 
-    /// Las abreviaturas de Android (`NxFormat.patron`): «sept», sin punto.
-    static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    /// La fecha de la ficha. Misma regla que la fila: el año solo aparece cuando no es el actual.
+    static func fechaLarga(_ iso: String?, ahora: Date = Date()) -> String? {
+        fecha(iso).map { corta($0, ahora: ahora) }
+    }
+
+    /// La fecha de la fila, ya corta. `"—"` cuando no hay ninguna legible.
+    static func fechaTexto(_ gasto: Gasto, ahora: Date = Date()) -> String {
+        fechaDelGasto(gasto).map { corta($0, ahora: ahora) } ?? "—"
+    }
+
+    /// Un día de calendario → «2 dic» con el formato único de la app. Se arma a mediodía en la hora
+    /// de México para que ninguna zona corra el día.
+    static func corta(_ dia: Dia, ahora: Date = Date()) -> String {
+        var partes = DateComponents()
+        partes.year = dia.anio
+        partes.month = dia.mes
+        partes.day = dia.dia
+        partes.hour = 12
+        guard let fecha = calendarioMx.date(from: partes) else {
+            return "\(dia.dia) \(mesesCortos[max(0, min(11, dia.mes - 1))])"
+        }
+        return NxFormat.day(fecha, now: ahora)
+    }
+
+    /// Las abreviaturas de `NxFormat` (es-MX): «sep», sin punto. Solo para quien no tiene una `Date`.
+    static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     /// Un día del alta: la etiqueta que se toca y el `YYYY-MM-DD` que se manda.
     struct OpcionFecha: Hashable, Identifiable {
@@ -304,7 +342,7 @@ enum GastosRules {
             switch atras {
             case 0: etiqueta = "Hoy"
             case 1: etiqueta = "Ayer"
-            default: etiqueta = corta(d)
+            default: etiqueta = corta(d, ahora: hoy)
             }
             return OpcionFecha(dia: d, etiqueta: etiqueta)
         }
@@ -373,14 +411,10 @@ enum GastosRules {
         return nil
     }
 
-    /// Qué no hace esta pantalla, al pie y sin botón que eche al navegador.
-    static let limite =
-        "Aquí registras, autorizas y pagas; corregir un gasto ya capturado, borrarlo y " +
-        "sacar el reporte por rango de fechas se hacen desde la computadora."
+    /// Lo que esta pantalla no hace, en UNA línea al pie (13 `muted`) y sin botón que eche al navegador.
+    static let limite = "Corregir, borrar y sacar reportes: en la computadora."
 
-    static let limiteDireccion =
-        "Aquí autorizas y pagas; corregir un gasto ya capturado, borrarlo y " +
-        "sacar el reporte por rango de fechas se hacen desde la computadora."
+    static let limiteDireccion = "Corregir, borrar y sacar reportes: en la computadora."
 
     // MARK: Por rol
 
@@ -392,9 +426,23 @@ enum GastosRules {
     }
 
     /// El vacío de una empresa sin gastos, dicho a dirección: ella no los captura.
-    static let vacioDireccion =
-        "Aquí se juntan la renta, los servicios, las suscripciones y lo que se paga de la bolsa. "
-        + "Cuando el equipo registre el primero, aquí lo autorizas."
+    static let vacioDireccion = "Cuando el equipo registre el primero, aquí lo autorizas."
+
+    /// Lo mismo, dicho a quien sí captura.
+    static let vacioCaptura = "Registra el primero con la foto de su ticket."
+
+    /// El icono propio del módulo en sus estados vacíos (no la bandeja de siempre).
+    static let iconoVacio = "creditcard"
+
+    /// Una línea bajo el título de la lista: qué pasa al tocar un gasto.
+    static func pistaLista(puedeDecidir: Bool) -> String {
+        puedeDecidir ? "Toca uno para ver su comprobante y decidir." : "Toca uno para ver su comprobante."
+    }
+
+    /// Título de la lista con la cuenta dentro: «Por autorizar · 3» (sin contador suelto a la derecha).
+    static func tituloLista(_ filtro: Filtro, cuantos: Int) -> String {
+        "\(filtro.etiqueta) · \(NxFormat.integer(cuantos))"
+    }
 
     // MARK: Utilidades
 

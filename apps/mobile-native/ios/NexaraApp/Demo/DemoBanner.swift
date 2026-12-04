@@ -36,7 +36,7 @@ struct DemoBanner: View {
         // aspecto de una barra de estado de Android. Apple rechazó por eso la 1.0 (6) con
         // la regla 2.3.10 («remove non-iOS status bar images»).
         .background(NxBrand.dark)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .padding(.horizontal, 12)
         .padding(.top, 4)
         .accessibilityElement(children: .contain)

@@ -136,9 +136,9 @@ struct CargarGasolinaView: View {
     private var formulario: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     EncabezadoVehiculo(titulo: "Cargar gasolina", lineas: [vehiculo])
-                    HStack(spacing: 10) {
+                    HStack(spacing: NxSpacing.listGap) {
                         CasillaFotoVehiculo(
                             etiqueta: FotoCarga.ticket.rawValue,
                             icono: "receipt",
@@ -186,7 +186,7 @@ struct CargarGasolinaView: View {
     private var datos: some View {
         TarjetaVehiculo {
             RotuloLectura(texto: rotulo, leyendo: leyendo)
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: NxSpacing.listGap) {
                 CampoVehiculo(
                     etiqueta: "Litros",
                     texto: Binding(
@@ -243,7 +243,7 @@ struct CargarGasolinaView: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(NxColors.fg)
             Spacer(minLength: 0)
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 opcionTanque("Sí", elegida: form.lleno) { form.lleno = true }
                 opcionTanque("No", elegida: !form.lleno) { form.lleno = false }
             }
@@ -251,7 +251,7 @@ struct CargarGasolinaView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .nxCardSurface(elevation: 0)
     }
 
     private func opcionTanque(_ texto: String, elegida: Bool, accion: @escaping () -> Void) -> some View {
@@ -260,14 +260,14 @@ struct CargarGasolinaView: View {
                 .font(.system(size: 15, weight: elegida ? .semibold : .regular))
                 .foregroundStyle(elegida ? Color.white : NxColors.fg)
                 .frame(minWidth: 56, minHeight: 44)
-                .background(elegida ? NxColors.brand : NxColors.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(elegida ? NxColors.brand : NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
                 .overlay {
                     if !elegida {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                             .strokeBorder(NxColors.borderStrong, lineWidth: 1)
                     }
                 }
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(enviando)
@@ -279,14 +279,14 @@ struct CargarGasolinaView: View {
             Text(GasolinaRules.tituloRendimiento(r))
                 .font(NxFont.display(size: 20, weight: .semibold))
             Text(GasolinaRules.detalleRendimiento(r))
-                .font(.system(size: 13.5))
+                .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(NxColors.brandText)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 
     // MARK: Acciones

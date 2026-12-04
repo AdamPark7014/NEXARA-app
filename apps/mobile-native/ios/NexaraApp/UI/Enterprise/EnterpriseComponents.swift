@@ -3,13 +3,25 @@ import UIKit
 
 // MARK: - Enterprise design system (paridad Android `ui/enterprise/EnterpriseComponents.kt`)
 
-/// Tono semántico. Mismos colores que `NxTone.fg()` / `NxTone.bg()` de Android:
-/// el texto o el icono van en `fg` y el fondo suave en `bg` (no una opacidad
-/// calculada: los suaves de Android son colores propios).
+/// Tono semántico (SISTEMA-APPS): el TEXTO y los iconos van en `fg` (los tokens `*-text`, AA), el
+/// fondo suave en `bg` y los puntos, barras y minigráficas en `solid` (el relleno fuerte). Nunca
+/// se pinta letra chica con `solid`.
 enum NxTone {
     case neutral, success, warning, danger, info, brand
 
     var fg: Color {
+        switch self {
+        case .neutral: return NxColors.neutralText
+        case .success: return NxColors.successText
+        case .warning: return NxColors.warningText
+        case .danger:  return NxColors.dangerText
+        case .info:    return NxColors.infoText
+        case .brand:   return NxColors.brandText
+        }
+    }
+
+    /// Relleno fuerte para puntos, barras y minigráficas (no para letra).
+    var solid: Color {
         switch self {
         case .neutral: return NxColors.muted
         case .success: return NxColors.success
@@ -60,8 +72,9 @@ struct NxAlert: Identifiable {
     var tone: NxTone = .warning
 }
 
-/// Encabezado de sección (Android `NxSectionHeader`): título 16 Bold, subtítulo
-/// 12,5 gris y, si se da, algo a la derecha (un botón, una cuenta).
+/// Encabezado de sección ÚNICO (SISTEMA-APPS): título 17 seminegrita, subtítulo opcional 13 `fg-3` y,
+/// si se da, algo a la derecha (un botón de texto). Sin contador huérfano: si hay un número, va
+/// dentro del título («Pendientes · 6»), no suelto a la derecha.
 struct NxSectionHeader<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -77,13 +90,14 @@ struct NxSectionHeader<Trailing: View>: View {
         HStack(alignment: .center, spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,8 +112,8 @@ extension NxSectionHeader where Trailing == EmptyView {
     }
 }
 
-/// Tarjeta de cifra (Android `NxKpiCard`): etiqueta 12, cifra 22 Bold, pista y
-/// variación 11, minigráfica a la derecha.
+/// Tarjeta de cifra: etiqueta 12, cifra 22 Bold (tabular), pista y variación 12, minigráfica a la
+/// derecha.
 struct NxKpiCard: View {
     let kpi: NxKpi
 
@@ -122,13 +136,13 @@ struct NxKpiCard: View {
                     }
                     if let delta = kpi.delta, !delta.isEmpty {
                         Text(delta)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(kpi.tone.fg)
                     }
                 }
                 Spacer(minLength: 0)
                 if kpi.sparkline.count >= 2 {
-                    NxSparkline(values: kpi.sparkline, color: kpi.tone.fg)
+                    NxSparkline(values: kpi.sparkline, color: kpi.tone.solid)
                         .frame(width: 64, height: 28)
                         .accessibilityHidden(true)
                 }
@@ -204,13 +218,13 @@ struct NxAlertBanner: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(alert.tone.fg)
+            Circle()
+                .fill(alert.tone.solid)
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(alert.title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
                 if let sub = alert.subtitle, !sub.isEmpty {
@@ -224,7 +238,7 @@ struct NxAlertBanner: View {
             if let actionLabel, let onAction {
                 Button(action: onAction) {
                     Text(actionLabel)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(alert.tone.fg)
                 }
                 .buttonStyle(.plain)
@@ -238,8 +252,8 @@ struct NxAlertBanner: View {
     }
 }
 
-/// Chip de estado (Android `NxStatusChip`): radio 8, fondo suave del tono, texto
-/// 11 SemiBold en el color del tono e icono opcional de 12.
+/// Chip de estado ÚNICO (SISTEMA-APPS): píldora, fondo `*-bg` del tono, texto `*-text` 12 SemiBold e
+/// icono opcional de 12. Mismo vocabulario en todas las pantallas («En curso», no «En Proceso»).
 struct NxStatusChip: View {
     let text: String
     var tone: NxTone = .neutral
@@ -250,18 +264,18 @@ struct NxStatusChip: View {
         HStack(spacing: 4) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                     .frame(width: 12, height: 12)
                     .accessibilityHidden(true)
             }
             Text(text)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
         }
         .foregroundStyle(tone.fg)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .background(tone.bg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(tone.bg, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Estado: \(text)")
     }
@@ -274,23 +288,26 @@ extension NxStatusChip {
     }
 }
 
-/// Estado vacío (Android `NxEmptyState`): círculo de 56 en tinte de marca con el
-/// icono en teal, título 16 SemiBold, texto 14 gris centrado y, si hay acción,
-/// el botón principal del tamaño de su texto.
+/// Estado vacío ÚNICO (SISTEMA-APPS): icono PROPIO del módulo (pásalo en `systemImage`; no la misma
+/// bandeja en todas), título claro, UNA frase de por qué y una acción coherente, o ninguna. Va
+/// centrado hacia el ~35 % de la altura. La acción es secundaria (contorno) salvo que sea LA acción
+/// de la pantalla (`accionPrimaria: true`, p. ej. «Crear cliente»); «Volver a revisar» nunca es
+/// primaria.
 struct NxEmptyState: View {
     let title: String
     let subtitle: String
     var systemImage: String? = nil
     var actionLabel: String? = nil
+    var accionPrimaria: Bool = false
     var onAction: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: NxSpacing.s) {
             ZStack {
                 Circle().fill(NxColors.brandTint)
-                Image(systemName: systemImage ?? "tray.fill")
+                Image(systemName: systemImage ?? "tray")
                     .font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(NxColors.brand)
+                    .foregroundStyle(NxColors.brandText)
             }
             .frame(width: 56, height: 56)
             .accessibilityHidden(true)
@@ -305,11 +322,17 @@ struct NxEmptyState: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if let actionLabel, let onAction {
-                NxPrimaryButton(actionLabel, fullWidth: false, action: onAction)
-                    .padding(.top, 6)
+                if accionPrimaria {
+                    NxPrimaryButton(actionLabel, fullWidth: false, action: onAction)
+                        .padding(.top, 6)
+                } else {
+                    NxSecondaryButton(actionLabel, action: onAction)
+                        .padding(.top, 6)
+                }
             }
         }
-        .padding(.vertical, 36)
+        .padding(.top, 72)
+        .padding(.bottom, 36)
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)

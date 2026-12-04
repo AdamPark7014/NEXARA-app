@@ -101,11 +101,11 @@ private struct AvisoDeshacerTarjeta: View {
         }
         .foregroundStyle(.white)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .fill(fase.esError ? Self.fondoError : Self.fondo)
                 .shadow(color: .black.opacity(0.28), radius: 14, y: 6)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .frame(maxWidth: 520)
         .accessibilityElement(children: .contain)
         .task(id: fase) { await correr() }

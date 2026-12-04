@@ -2,8 +2,9 @@ import SwiftUI
 
 /// Proyectos (`/erp/proyectos`) en iPhone — Android `ProyectosScreen`.
 ///
-/// Cada dato de la tarjeta va en su renglón. El vacío y el error caben en una
-/// frase. La lista sigue poniendo arriba lo que va tarde, y no lo explica.
+/// Tarjeta compacta (ronda 1 del capataz, 03-12): nombre y UN chip de estado, cliente, barra de
+/// avance con su porcentaje y una sola línea con el plazo y el próximo hito. El vacío y el error
+/// caben en una frase. La lista sigue poniendo arriba lo que va tarde, y no lo explica.
 struct ProyectosView: View {
     /// El proyecto que abrió un aviso: va primero, aunque el filtro lo esconda.
     /// Verlo arriba y marcado evita buscarlo en la lista.
@@ -22,31 +23,29 @@ struct ProyectosView: View {
         )
         let conteos = ProyectosRules.conteos(todos)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.m) {
-                FilaDePastillasDeConsulta(pastillas: ProyectosRules.Filtro.allCases.map { opcion in
-                    PastillaDeConsulta(
-                        etiqueta: opcion.etiqueta,
-                        conteo: conteos[opcion],
-                        seleccionada: opcion == filtro,
-                        onClick: { filtro = opcion }
-                    )
-                })
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                FilaDePastillasDeConsulta(
+                    pastillas: ProyectosRules.Filtro.allCases.map { opcion in
+                        PastillaDeConsulta(
+                            etiqueta: opcion.etiqueta,
+                            conteo: conteos[opcion],
+                            seleccionada: opcion == filtro,
+                            onClick: { filtro = opcion }
+                        )
+                    },
+                    alBorde: true
+                )
 
                 if let aviso = estado.avisoDesactualizado {
                     MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
                 }
 
                 if estado.mostrandoEsqueleto {
-                    NxSkeletonList(itemCount: 4, itemHeight: 136)
+                    NxSkeletonList(itemCount: 4, itemHeight: 120)
                 }
 
                 if let error = estado.error, !estado.hayDatos {
-                    NxEmptyState(
-                        title: unaFrase(NxFriendlyError.text(error)),
-                        subtitle: "",
-                        actionLabel: "Reintentar",
-                        onAction: { Task { await cargar() } }
-                    )
+                    NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
                 }
 
                 if estado.hayDatos {
@@ -75,7 +74,8 @@ struct ProyectosView: View {
 
                 MoreNotaDeAlcance(texto: ProyectosRules.limite)
             }
-            .padding(NxSpacing.l)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar() }
@@ -85,18 +85,24 @@ struct ProyectosView: View {
     @ViewBuilder
     private var vacio: some View {
         if todos.isEmpty {
-            NxEmptyState(title: "Sin proyectos", subtitle: "")
+            NxEmptyState(
+                title: "Sin proyectos",
+                subtitle: "Los proyectos se dan de alta desde la computadora; el primero aparecerá aquí.",
+                systemImage: "folder"
+            )
         } else if !consulta.trimmingCharacters(in: .whitespaces).isEmpty {
             NxEmptyState(
                 title: "Sin coincidencias",
-                subtitle: "",
+                subtitle: "Ningún proyecto coincide con «\(consulta.trimmingCharacters(in: .whitespaces))».",
+                systemImage: "magnifyingglass",
                 actionLabel: "Limpiar búsqueda",
                 onAction: { consulta = "" }
             )
         } else {
             NxEmptyState(
                 title: "Nada en «\(filtro.etiqueta.lowercased())»",
-                subtitle: "",
+                subtitle: "Ningún proyecto cumple este filtro por ahora.",
+                systemImage: "folder",
                 actionLabel: "Ver todos",
                 onAction: { filtro = .todos }
             )
@@ -113,96 +119,53 @@ struct ProyectosView: View {
     }
 }
 
-/// Un proyecto: un dato por renglón. El porcentaje desconocido no se pinta como cero.
+/// Un proyecto en una tarjeta compacta: nombre con UN chip de estado, cliente y responsable, barra de
+/// avance con su porcentaje y una línea con el plazo y el próximo hito. El porcentaje desconocido no se
+/// pinta como cero. Si el aviso abrió este proyecto, la tarjeta ES la señal: borde de marca.
 private struct TarjetaDeProyecto: View {
     let proyecto: ProyectoResumenFila
     var resaltado = false
 
     var body: some View {
-        contenido
-            .overlay {
-                if resaltado {
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .stroke(NxColors.brand, lineWidth: 2)
-                }
-            }
-    }
-
-    @ViewBuilder
-    private var contenido: some View {
         let tono = ProyectosRules.tono(ProyectosRules.salud(proyecto.resumen?.salud))
         let avance = proyecto.resumen?.avance?.porcentaje
-        MoreTarjeta {
-            Text(proyecto.title)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        let fechas = ProyectosRules.lineaDeFechas(proyecto)
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            HStack(alignment: .top, spacing: NxSpacing.s) {
+                Text(proyecto.title)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                NxStatusChip(text: ProyectosRules.etiquetaChip(proyecto), tone: tono)
+                    .fixedSize()
+            }
             Text(proyecto.contextoTexto)
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            NxStatusChip(text: ProyectosRules.etiquetaSalud(proyecto), tone: tono)
-                .frame(maxWidth: .infinity, alignment: .leading)
             if let avance {
-                Text("\(avance) %")
-                    .font(NxType.labelMedium)
+                CoreProgressBar(percent: Double(avance))
+            } else {
+                Text(proyecto.resumen?.avance?.texto ?? "Sin avance que calcular")
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Text(proyecto.resumen?.avance?.texto ?? "Sin avance que calcular")
-                .font(NxType.labelSmall)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(ProyectosRules.plazoTexto(proyecto))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(tono == .danger || tono == .warning ? tono.fg : NxColors.muted)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if proyecto.equipoCount > 0 {
-                Text("\(proyecto.equipoCount) en el equipo")
-                    .font(NxType.labelSmall)
+            if let fechas {
+                Text(fechas)
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if let hito = ProyectosRules.proximoHitoTexto(proyecto) {
-                HStack(alignment: .center, spacing: 6) {
-                    Image(systemName: "flag.fill")
-                        .font(.system(size: 12))
-                        .foregroundStyle(NxColors.brand)
-                        .frame(width: 14, height: 14)
-                        .accessibilityHidden(true)
-                    Text(hito)
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-
-            if let req = proyecto.resumen?.requerimientos, req.total > 0 {
-                Text("Requerimientos: \(req.cumplidos) de \(req.total) cumplidos")
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .nxCard(padding: NxSpacing.screenH, highlight: resaltado ? NxColors.brand : nil)
         .accessibilityElement(children: .combine)
     }
-}
-
-/// La primera oración. El vacío y el error de esta pantalla no siguen con otra.
-private func unaFrase(_ texto: String) -> String {
-    let limpio = texto.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let corte = limpio.firstIndex(where: { ".!?".contains($0) }) else { return limpio }
-    let resto = limpio[limpio.index(after: corte)...].trimmingCharacters(in: .whitespacesAndNewlines)
-    return resto.isEmpty ? limpio : String(limpio[...corte])
 }
 
 /// Filtros, orden y textos de la tarjeta (Android `ProyectosRules`).
@@ -262,7 +225,7 @@ enum ProyectosRules {
         }
     }
 
-    static let limite = "Consulta. Crear proyectos, mover hitos y subir documentos se hacen desde la computadora."
+    static let limite = "Aquí solo consultas. Crear proyectos, mover hitos y subir documentos se hacen desde la computadora."
 
     static func salud(_ valor: String?) -> Salud {
         let clave = (valor ?? "").trimmingCharacters(in: .whitespaces).uppercased()
@@ -325,6 +288,28 @@ enum ProyectosRules {
     /// La etiqueta del servidor si viene; si no, la nuestra.
     static func etiquetaSalud(_ proyecto: ProyectoResumenFila) -> String {
         proyecto.resumen?.etiqueta.nilSiVacio ?? salud(proyecto.resumen?.salud).etiqueta
+    }
+
+    /// El único texto de estado de la tarjeta: «Retrasado 6 días» (la etiqueta y el atraso juntos, sin
+    /// repetirlos en otro renglón) o, en los demás casos, la etiqueta («En riesgo», «En tiempo»…).
+    static func etiquetaChip(_ proyecto: ProyectoResumenFila) -> String {
+        let etiqueta = etiquetaSalud(proyecto)
+        guard salud(proyecto.resumen?.salud) == .retrasado,
+              let dias = proyecto.resumen?.diasDeRetraso, dias > 0 else { return etiqueta }
+        return "\(etiqueta) \(dias) \(dias == 1 ? "día" : "días")"
+    }
+
+    /// La línea de fechas de la tarjeta: «Quedan 9 días · Próximo: Entrega de acabados · 5 dic». Un
+    /// proyecto retrasado no repite el atraso (ya va en el chip) y uno cerrado no cuenta plazo. `nil`
+    /// si no hay nada que decir.
+    static func lineaDeFechas(_ proyecto: ProyectoResumenFila) -> String? {
+        let s = salud(proyecto.resumen?.salud)
+        let retrasado = (proyecto.resumen?.diasDeRetraso ?? 0) > 0
+        let cerrado = s == .terminado || s == .cancelado
+        var partes: [String] = []
+        if !retrasado && !cerrado { partes.append(plazoTexto(proyecto)) }
+        if let hito = proximoHitoTexto(proyecto) { partes.append(hito) }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
     /// «Retrasado 6 días» · «Quedan 3 días» · el motivo del servidor.

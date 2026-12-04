@@ -44,7 +44,7 @@ struct RegresoVehiculoContenido: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     EncabezadoVehiculo(titulo: "Regreso del vehículo", lineas: encabezado)
                     CasillaFotoVehiculo(
                         etiqueta: "Foto del tablero",
@@ -101,7 +101,7 @@ struct RegresoVehiculoContenido: View {
         let recorridos = GasolinaRules.kmDelViaje(inicio: inicio, final: kmFinal)
         return HStack(alignment: .lastTextBaseline) {
             Text("Salió con \(GasolinaRules.km(inicio))")
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.fg2)
             Spacer(minLength: 8)
             if let recorridos {
@@ -111,7 +111,7 @@ struct RegresoVehiculoContenido: View {
             } else if kmFinal != nil {
                 Text("Revisa el número")
                     .font(NxFont.display(size: 15, weight: .semibold))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
             } else {
                 Text("—")
                     .font(NxFont.display(size: 15, weight: .semibold))

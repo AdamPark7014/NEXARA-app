@@ -23,7 +23,7 @@ private struct TiempoDichoFila: View {
     @State private var guardando = false
     @State private var error: String?
 
-    private static let pie = NxColors.rgb(0xB9BFCC)
+    private static let pie = NxTokens.Dark.fg2
     private var escrito: Int { (Int(horas) ?? 0) * 60 + (Int(minutos) ?? 0) }
 
     var body: some View {
@@ -35,7 +35,7 @@ private struct TiempoDichoFila: View {
             VStack(alignment: .leading, spacing: 8) {
                 Divider().overlay(Color.white.opacity(0.14))
                 Text("¿Te tomó \(ActividadTiempoRules.formatoMinutos(relojMin) ?? "")?")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                 Text("Así mejoran los tiempos que se sugieren.")
                     .font(.system(size: 12))
@@ -53,7 +53,7 @@ private struct TiempoDichoFila: View {
                 if let error {
                     Text(error)
                         .font(.system(size: 12))
-                        .foregroundStyle(NxColors.rgb(0xFFB4AB))
+                        .foregroundStyle(NxTokens.Dark.dangerText)
                 }
             }
         }
@@ -77,15 +77,18 @@ private struct TiempoDichoFila: View {
         Button(action: accion) {
             Text(texto)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(principal ? NxColors.rgb(0x0D0F12) : .white)
+                .foregroundStyle(principal ? NxTokens.Dark.bg : .white)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 40)
+                .frame(minHeight: NxMetrics.minTap)
                 .background(
-                    Capsule().fill(principal ? Color.white.opacity(activo ? 1 : 0.55) : Color.clear)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .fill(principal ? Color.white.opacity(activo ? 1 : 0.55) : Color.clear)
                 )
                 .overlay(
-                    Capsule().stroke(principal ? Color.clear : Color.white.opacity(0.35), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .stroke(principal ? Color.clear : Color.white.opacity(0.35), lineWidth: 1)
                 )
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!activo)
@@ -99,11 +102,11 @@ private struct TiempoDichoFila: View {
             ))
             .keyboardType(.numberPad)
             .multilineTextAlignment(.center)
-            .font(.system(size: 14))
+            .font(.system(size: 15))
             .foregroundStyle(.white)
-            .frame(width: 48, height: 40)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.08)))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.white.opacity(0.35), lineWidth: 1))
+            .frame(width: 48, height: NxMetrics.minTap)
+            .background(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous).fill(Color.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous).stroke(Color.white.opacity(0.35), lineWidth: 1))
             .accessibilityLabel(etiqueta)
             Text(unidad)
                 .font(.system(size: 13))
@@ -123,10 +126,10 @@ struct ActivityTiempoCard: View {
     var preguntar = false
     var soyQuienEjecuta = false
 
-    fileprivate static let fondo = NxColors.rgb(0x0D0F12)
-    private static let tenue = NxColors.rgb(0xC9CED8)
-    private static let pie = NxColors.rgb(0xB9BFCC)
-    fileprivate static let verde = NxColors.rgb(0x10A183)
+    fileprivate static let fondo = NxTokens.Dark.bg
+    private static let tenue = NxTokens.Dark.fg2
+    private static let pie = NxTokens.Dark.fg2
+    fileprivate static let verde = NxTokens.Dark.brandText
 
     var body: some View {
         if ActividadTiempoRules.visible(medidor) {
@@ -137,10 +140,10 @@ struct ActivityTiempoCard: View {
     /// Anillo y píldora de estado: verde en tiempo, ámbar cerca del tope, rojo excedida.
     private var tono: (anillo: Color, pildora: Color, texto: Color) {
         switch medidor.estado {
-        case .enTiempo: return (Self.verde, NxColors.rgb(0x10A183, alpha: 0.22), NxColors.rgb(0x9BE3D2))
-        case .cerca: return (NxColors.rgb(0xF5B25C), NxColors.rgb(0xF5B25C, alpha: 0.2), NxColors.rgb(0xF8CD8F))
-        case .excedida: return (NxColors.rgb(0xF87171), NxColors.rgb(0xF87171, alpha: 0.2), NxColors.rgb(0xFCA5A5))
-        case .sinPlan: return (Self.verde, Color.white.opacity(0.1), NxColors.rgb(0xD6DAE2))
+        case .enTiempo: return (Self.verde, NxTokens.Dark.brandText.opacity(0.22), NxTokens.Dark.brandText)
+        case .cerca: return (NxTokens.Dark.warningText, NxTokens.Dark.warningText.opacity(0.2), NxTokens.Dark.warningText)
+        case .excedida: return (NxTokens.Dark.dangerText, NxTokens.Dark.dangerText.opacity(0.2), NxTokens.Dark.dangerText)
+        case .sinPlan: return (Self.verde, Color.white.opacity(0.1), NxTokens.Dark.fg2)
         }
     }
 
@@ -150,15 +153,15 @@ struct ActivityTiempoCard: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
                 Text("Tiempo")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Self.tenue)
                 if enCurso {
-                    Text("en curso")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(NxColors.rgb(0x9BE3D2))
+                    Text("En curso")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(NxTokens.Dark.brandText)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
-                        .background(NxColors.rgb(0x10A183, alpha: 0.25), in: Capsule())
+                        .background(NxTokens.Dark.brandText.opacity(0.25), in: Capsule())
                 }
             }
             HStack(alignment: .center, spacing: 16) {
@@ -167,7 +170,7 @@ struct ActivityTiempoCard: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ActividadTiempoRules.realTexto(medidor))
-                        .font(NxFont.display(size: 32))
+                        .font(NxFont.display(size: 28))
                         .monospacedDigit()
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
@@ -216,7 +219,7 @@ struct ActivityTiempoCard: View {
         .background {
             forma
                 .fill(Self.fondo)
-                .shadow(color: NxColors.rgb(0x0D0F12, alpha: 0.3), radius: 16, x: 0, y: 10)
+                .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
         }
         // Con la pregunta hay botones: si se combina, VoiceOver no llega a ellos.
         .accessibilityElement(children: preguntar && soyQuienEjecuta ? .contain : .combine)
@@ -253,13 +256,13 @@ private struct ActivityTiempoResplandor: View {
             ZStack {
                 ActivityTiempoCard.fondo
                 RadialGradient(
-                    colors: [NxColors.rgb(0x10A183, alpha: 0.5), NxColors.rgb(0x10A183, alpha: 0)],
+                    colors: [NxTokens.Dark.brandText.opacity(0.5), NxTokens.Dark.brandText.opacity(0)],
                     center: .topTrailing,
                     startRadius: 0,
                     endRadius: ancho * 0.75
                 )
                 RadialGradient(
-                    colors: [NxColors.rgb(0x0060F0, alpha: 0.42), NxColors.rgb(0x0060F0, alpha: 0)],
+                    colors: [NxTokens.Light.info.opacity(0.42), NxTokens.Light.info.opacity(0)],
                     center: UnitPoint(x: 0, y: 1.3),
                     startRadius: 0,
                     endRadius: ancho * 0.7
@@ -281,8 +284,9 @@ struct ActivityCostoCard: View {
     var body: some View {
         NxPanelShell(spacing: 10) {
             Text(ActividadCostoRules.titulo)
-                .font(.system(size: 14, weight: .bold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 8) {
                 renglon(ActividadCostoRules.etiquetaViaticos(costo), ActividadCostoRules.pesos(costo.viaticosCentavos))
                 renglon(ActividadCostoRules.etiquetaMaterial(costo), ActividadCostoRules.pesos(costo.materialCentavos))
@@ -292,7 +296,7 @@ struct ActivityCostoCard: View {
                 renglon("Total", ActividadCostoRules.pesos(costo.totalCentavos), total: true)
             }
             Text(ActividadCostoRules.nota)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -301,11 +305,11 @@ struct ActivityCostoCard: View {
     private func renglon(_ etiqueta: String, _ monto: String, total: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(etiqueta)
-                .font(.system(size: 14, weight: total ? .semibold : .regular))
+                .font(.system(size: 15, weight: total ? .semibold : .regular))
                 .foregroundStyle(total ? NxColors.fg : NxColors.fg2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(monto)
-                .font(.system(size: 14, weight: total ? .semibold : .medium))
+                .font(.system(size: 15, weight: total ? .semibold : .medium))
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
         }
@@ -328,14 +332,15 @@ struct ActivityCotizacionCard: View {
     var body: some View {
         NxPanelShell(spacing: 6) {
             Text(ActividadCotizacionRules.titulo)
-                .font(.system(size: 14, weight: .bold))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
+                .accessibilityAddTraits(.isHeader)
             Text(ActividadCotizacionRules.linea(cotizacion))
-                .font(.system(size: 14, weight: .semibold))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             Text(ActividadCotizacionRules.nota)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
@@ -356,7 +361,7 @@ struct ActivityCotizacionCard: View {
             if let error {
                 Text(error)
                     .font(.system(size: 13))
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

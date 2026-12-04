@@ -35,6 +35,12 @@ const COLOR_KEYS = {
   'success-bg': 'success-soft',
   info: 'info',
   'info-bg': 'info-soft',
+  // Texto semántico con contraste AA sobre blanco y sobre su fondo tenue (capataz apps 03-12-2026).
+  'success-text': 'success-text',
+  'warning-text': 'warning-text',
+  'danger-text': 'danger-text',
+  'info-text': 'info-text',
+  'neutral-text': 'neutral-text',
   border: 'border',
   'border-subtle': 'border-subtle',
   'border-strong': 'border-strong',

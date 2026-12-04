@@ -312,7 +312,7 @@ struct GeoPhotoCaptureView: View {
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(10)
-                        .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: NxRadius.m))
                         .padding(.horizontal)
                 }
                 if let aviso, !aviso.isEmpty {
@@ -321,7 +321,7 @@ struct GeoPhotoCaptureView: View {
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(12)
-                        .background(Color.red.opacity(0.75), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.red.opacity(0.75), in: RoundedRectangle(cornerRadius: NxRadius.m))
                         .padding(.horizontal)
                 }
                 if let error = camera.errorMessage {
@@ -330,7 +330,7 @@ struct GeoPhotoCaptureView: View {
                         .foregroundStyle(Color.white)
                         .multilineTextAlignment(.center)
                         .padding(12)
-                        .background(Color.red.opacity(0.75), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.red.opacity(0.75), in: RoundedRectangle(cornerRadius: NxRadius.m))
                         .padding(.horizontal)
                 }
                 if let message {
@@ -338,7 +338,7 @@ struct GeoPhotoCaptureView: View {
                         .font(.footnote)
                         .foregroundStyle(Color.white)
                         .padding(10)
-                        .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: NxRadius.m))
                 }
 
                 Spacer()
@@ -431,7 +431,7 @@ struct GeoPhotoCaptureView: View {
             Image(uiImage: photo.image)
                 .resizable()
                 .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.m))
                 .frame(maxHeight: .infinity)
                 .padding(.horizontal)
 

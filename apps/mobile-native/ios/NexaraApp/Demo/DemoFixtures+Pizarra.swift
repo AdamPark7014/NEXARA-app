@@ -120,7 +120,8 @@ extension DemoStore {
 
     /// `proyectos/:id`: un proyecto con todas sus secciones.
     func fxProyectoDetalle(id: Int) -> DemoJSON {
-        dj([
+        if let deLista = fxProyectoDetalleDeLista(id: id) { return deLista }
+        return dj([
             "id": id,
             "title": "Modernización eléctrica",
             "status": "ACTIVE",
@@ -145,22 +146,25 @@ extension DemoStore {
         ])
     }
 
-    /// `me/revisiones`: dos de lo que repartí esperan mi visto bueno (una es corrección
-    /// reenviada), para que la pizarra enseñe «En espera de revisión».
+    /// `me/revisiones`: las que repartí y YA están «Por Validar» esperan mi visto bueno (una
+    /// es corrección reenviada), para que la pizarra enseñe «En espera de revisión». Son las
+    /// mismas que cuentan en la tarjeta de cada persona (`enEsperaAprobacion`) y se enviaron a
+    /// la hora en que terminaron, no a una hora inventada.
     func fxRevisiones(now: Date) -> DemoJSON {
-        let mias = allActivities.filter {
-            $0.creatorId == DemoMode.meId && $0.ownerId != DemoMode.meId
+        let porValidar = allActivities.filter {
+            $0.creatorId == DemoMode.meId && $0.ownerId != DemoMode.meId && effectiveStatus($0) == "Por Validar"
         }
         var pendientes: [DemoJSON] = []
-        for (i, a) in mias.prefix(2).enumerated() {
+        for (i, a) in porValidar.prefix(2).enumerated() {
             let persona = DemoData.person(a.ownerId)
+            let enviada = a.finMin.map { at($0) } ?? now.addingTimeInterval(-95 * 60)
             pendientes.append(dj([
                 "activityId": a.id,
                 "anNumber": a.folio,
                 "titulo": a.titulo,
                 "estatus": "Por Validar",
                 "persona": dj(["id": persona.id, "nombre": persona.nombre]),
-                "enviadaAt": DemoClock.iso(now.addingTimeInterval(i == 0 ? -26 * 3600 : -95 * 60)),
+                "enviadaAt": DemoClock.iso(enviada),
                 "correccion": i == 1,
             ]))
         }

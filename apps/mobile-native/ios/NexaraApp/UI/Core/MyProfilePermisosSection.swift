@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// «Lo que puedes hacer»: los permisos del rol en lenguaje llano, agrupados por
-/// módulo. Misma tarjeta que `PermisosAmigables` de `MyProfileScreen` (Android):
-/// blanca, radio 16, título, «Según tu puesto…», una fila gris por módulo y lo
-/// heredado de otros paneles plegado bajo un botón de texto.
+/// módulo. Un encabezado de sección (`NxSectionHeader`: título 17 y, debajo, «Según tu puesto…»)
+/// y una tarjeta con una fila por módulo; lo heredado de otros paneles va plegado bajo un botón
+/// de texto.
 ///
 /// Por qué vive en el perfil y no en un ajuste escondido: cuando a alguien le sale
 /// «Sin permisos para esta acción» estando en campo, la pregunta siguiente siempre
@@ -22,8 +22,6 @@ struct MyProfilePermisosSection: View {
 
     @State private var verOtros = false
 
-    private static let sub = NxColors.rgb(0x64748B)
-
     init(permisos: [String], accesoTotal: Bool) {
         self.accesoTotal = accesoTotal
         let grupos = PermissionLabels.agrupar(permisos)
@@ -32,67 +30,72 @@ struct MyProfilePermisosSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Lo que puedes hacer")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
-                .accessibilityAddTraits(.isHeader)
-            Text(accesoTotal
-                 ? "Tienes acceso completo de dirección a NEXARA."
-                 : "Según tu puesto en la empresa.")
-                .font(NxType.bodySmall)
-                .foregroundStyle(Self.sub)
+        VStack(alignment: .leading, spacing: 8) {
+            NxSectionHeader(
+                title: "Lo que puedes hacer",
+                subtitle: accesoTotal
+                    ? "Tienes acceso completo de dirección a NEXARA."
+                    : "Según tu puesto en la empresa."
+            )
 
-            ForEach(core) { fila($0) }
+            VStack(alignment: .leading, spacing: NxSpacing.s) {
+                ForEach(core) { fila($0) }
 
-            // Lo heredado de paneles que ya no están en la app va plegado: es ruido
-            // para quien solo quiere saber qué puede hacer desde el teléfono.
-            if !otros.isEmpty {
-                Button {
-                    withAnimation { verOtros.toggle() }
-                } label: {
-                    Text(verOtros
-                         ? "Ocultar módulos fuera de la app"
-                         : "Ver módulos fuera de la app (\(otros.count))")
-                        .font(NxType.labelLarge)
-                        .foregroundStyle(NxColors.brand)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if verOtros {
-                    ForEach(otros) { fila($0) }
+                // Lo heredado de paneles que ya no están en la app va plegado: es ruido
+                // para quien solo quiere saber qué puede hacer desde el teléfono.
+                if !otros.isEmpty {
+                    Button {
+                        withAnimation { verOtros.toggle() }
+                    } label: {
+                        Text(textoDelPliegue)
+                            .font(NxType.labelLarge)
+                            .foregroundStyle(NxColors.brandText)
+                            .padding(.horizontal, NxSpacing.xs)
+                            .frame(minHeight: NxMetrics.minTap, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if verOtros {
+                        ForEach(otros) { fila($0) }
+                    }
                 }
             }
+            .padding(NxSpacing.screenH)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .nxCardSurface(elevation: 1)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(radius: NxRadius.l, elevation: 1)
     }
 
-    /// `PermisoFila`: fondo #F8FAFC de radio 10, punto de 8 (de marca si el
-    /// módulo vive en la app), nombre 14 SemiBold y las acciones en 12,5 gris.
+    /// «Ver 3 módulos que solo están en la web» / «Ocultar los de la web» (con concordancia).
+    private var textoDelPliegue: String {
+        if verOtros { return "Ocultar los de la web" }
+        return otros.count == 1
+            ? "Ver 1 módulo que solo está en la web"
+            : "Ver \(otros.count) módulos que solo están en la web"
+    }
+
+    /// Una fila por módulo: punto de 8 (de marca si el módulo vive en la app, gris si no), nombre
+    /// 15 seminegrita y las acciones en 13 gris, sobre superficie hundida de radio 8.
     private func fila(_ grupo: PermissionLabels.Grupo) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Circle()
-                .fill(grupo.modulo.core ? NxColors.brand : Self.sub)
+                .fill(grupo.modulo.core ? NxColors.brand : NxColors.muted)
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(grupo.modulo.nombre)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 Text(PermissionLabels.unirAcciones(grupo.acciones))
                     .font(NxType.bodySmall)
-                    .foregroundStyle(Self.sub)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(NxColors.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

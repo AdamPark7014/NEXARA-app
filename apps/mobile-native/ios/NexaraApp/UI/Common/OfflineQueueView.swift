@@ -53,7 +53,7 @@ private enum OfflineMutationKind {
         switch self {
         case .evidencia: return NxColors.info
         case .actividad: return NxColors.brand
-        case .chat: return NxColors.rgb(0x6366F1)
+        case .chat: return NxColors.infoText
         case .asistencia: return NxColors.brandText
         case .gps: return NxColors.accent
         case .nota: return NxColors.brandText
@@ -86,7 +86,7 @@ struct OfflineQueueView: View {
             fila {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Cola offline")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     Text(network.isOnline
@@ -108,8 +108,8 @@ struct OfflineQueueView: View {
                             .accessibilityHidden(true)
                         Text(message)
                     }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(messageError ? NxColors.danger : NxColors.success)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(messageError ? NxColors.dangerText : NxColors.successText)
                 }
             }
 
@@ -220,7 +220,7 @@ struct OfflineQueueView: View {
                 .frame(width: 18, height: 18)
             Text("Sincronizando al recuperar conexión…")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(NxColors.brand)
+                .foregroundStyle(NxColors.brandText)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -251,7 +251,7 @@ struct OfflineQueueView: View {
                 .foregroundStyle(NxColors.muted)
             Spacer(minLength: 8)
             Text(valor)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(color)
         }
         .accessibilityElement(children: .combine)
@@ -281,11 +281,11 @@ struct OfflineQueueView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(kind.label)
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.system(size: 17, weight: .semibold))
                                 .foregroundStyle(NxColors.fg)
                             Text(item.method)
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(NxColors.brand)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(NxColors.brandText)
                         }
                         Text(Self.shortPath(item.url))
                             .font(NxType.bodySmall)
@@ -294,27 +294,27 @@ struct OfflineQueueView: View {
                         if item.attempts > 0 {
                             HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 Image(systemName: "exclamationmark.arrow.triangle.2.circlepath")
-                                    .font(.system(size: 11))
+                                    .font(.system(size: 12))
                                     .accessibilityHidden(true)
                                 Text("Intentos: \(item.attempts)" + (item.lastError.map { " · \($0)" } ?? ""))
                                     .lineLimit(2)
                             }
                             .font(NxType.labelSmall)
-                            .foregroundStyle(NxColors.warning)
+                            .foregroundStyle(NxColors.warningText)
                         }
                         // `nexara-media://` (fotos en JSON) y `nexara-media-bin://` (multipart guardado en disco).
                         if (item.body ?? "").contains("nexara-media") {
                             Text("Incluye media local")
                                 .font(NxType.labelSmall)
-                                .foregroundStyle(NxColors.info)
+                                .foregroundStyle(NxColors.infoText)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if network.isOnline {
                         Button { Task { await retry(item) } } label: {
                             Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 18, weight: .regular))
-                                .foregroundStyle(NxColors.brand)
+                                .font(.system(size: 17, weight: .regular))
+                                .foregroundStyle(NxColors.brandText)
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -323,8 +323,8 @@ struct OfflineQueueView: View {
                     }
                     Button { porDescartar = item } label: {
                         Image(systemName: "trash")
-                            .font(.system(size: 18, weight: .regular))
-                            .foregroundStyle(NxColors.danger)
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(NxColors.dangerText)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }

@@ -120,7 +120,7 @@ enum EvidenciaPrestamoReglas {
         return nil
     }
 
-    /// «Entregó Iván · Recibió Christian», con lo que se sepa. Vacío si no se sabe nada.
+    /// «Entregó Ana · Recibió Luis», con lo que se sepa. Vacío si no se sabe nada.
     static func quienesFirmaron(_ prestamo: PrestamoHerramienta) -> String {
         [
             prestamo.deliveredBy?.nombre?.nilSiVacio.map { "Entregó \($0)" },

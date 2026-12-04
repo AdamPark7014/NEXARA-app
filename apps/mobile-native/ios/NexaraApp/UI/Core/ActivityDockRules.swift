@@ -45,6 +45,8 @@ enum ActivityDockRules {
         let label: String
         let estado: PasoEstado
         let detalle: String
+        /// Te lo devolvieron y hay que rehacerlo (el indicador es una flecha de regreso, no un número).
+        var porCorregir: Bool = false
         var id: String { step }
 
         /// Icono del paso (Android `glyphFor`: ENTRY · EXIT · PROCEDURE · DOCUMENTATION · PHOTO).
@@ -216,7 +218,13 @@ enum ActivityDockRules {
             } else {
                 detalle = "Pendiente"
             }
-            return Paso(step: s, label: CoreEvidence.label(s, coreKind: coreKind), estado: estado, detalle: detalle)
+            return Paso(
+                step: s,
+                label: CoreEvidence.label(s, coreKind: coreKind),
+                estado: estado,
+                detalle: detalle,
+                porCorregir: rejected.contains(s) && reviewStatus == "REJECTED"
+            )
         }
     }
 

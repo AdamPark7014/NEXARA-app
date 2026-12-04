@@ -51,12 +51,14 @@ struct CotizacionesView: View {
         let hoy = CotizacionesRules.hoyEnMexico()
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                // De borde a borde: el primer chip al margen de 16 y el último se desvanece, no se corta.
                 FilaDePastillasDeCotizacion(
                     conteos: conteos,
                     seleccion: filtro,
                     onSelect: { filtro = $0 }
                 )
+                .nxSangradoHorizontal()
 
                 if let aviso = avisoRefresco {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
@@ -99,7 +101,7 @@ struct CotizacionesView: View {
 
                 MoreNotaDeAlcance(texto: CotizacionesRules.limite)
             }
-            .padding(16)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .refreshable { await cargar(refresco: true) }
@@ -133,12 +135,14 @@ struct CotizacionesView: View {
                         email: SessionStore.shared.currentUser?.email,
                         roleKey: SessionStore.shared.currentUser?.roleKey
                     )
-                )
+                ),
+                systemImage: "doc.text"
             )
         } else if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             NxEmptyState(
                 title: "Sin coincidencias",
                 subtitle: "Ninguna cotización coincide con «\(consulta)».",
+                systemImage: "magnifyingglass",
                 actionLabel: "Limpiar búsqueda",
                 onAction: { consulta = "" }
             )
@@ -146,6 +150,7 @@ struct CotizacionesView: View {
             NxEmptyState(
                 title: "Nada en «\(filtro.etiqueta.lowercased())»",
                 subtitle: Self.subtituloVacio(filtro),
+                systemImage: "doc.text",
                 actionLabel: "Ver todas",
                 onAction: { filtro = .todas }
             )
@@ -202,119 +207,61 @@ struct CotizacionDestino: Identifiable, Hashable {
 
 // MARK: - Pastillas de filtro
 
-/// Fila de pastillas que se desplaza en horizontal (Android `MoreFilaDePastillas`,
-/// un `FilterChip` de Material 3): 32 de alto, radio 8, «Todas · 12»; la
-/// elegida en `brandSoft` con letra de marca oscura y sin borde.
+/// El carrusel de filtros ÚNICO del sistema (`NxFilterBar` + `NxFilterPill`): chip de 36 pt con 44 de
+/// toque, «Todas 8» sin paréntesis ni punto, elegida en `brandSoft` con letra y borde de marca, fade de
+/// 24 al borde derecho y primer chip a 16.
 private struct FilaDePastillasDeCotizacion: View {
     let conteos: [CotizacionesRules.Filtro: Int]
     let seleccion: CotizacionesRules.Filtro
     let onSelect: (CotizacionesRules.Filtro) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(CotizacionesRules.Filtro.allCases, id: \.self) { opcion in
-                    PastillaDeCotizacion(
-                        texto: conteos[opcion].map { "\(opcion.etiqueta) · \($0)" } ?? opcion.etiqueta,
-                        seleccionada: opcion == seleccion,
-                        onClick: { onSelect(opcion) }
-                    )
-                }
+        NxFilterBar {
+            ForEach(CotizacionesRules.Filtro.allCases, id: \.self) { opcion in
+                NxFilterPill(
+                    label: opcion.etiqueta,
+                    count: conteos[opcion],
+                    selected: opcion == seleccion,
+                    onClick: { onSelect(opcion) }
+                )
             }
-            .padding(.horizontal, 2)
-            .padding(.vertical, 1)
         }
-    }
-}
-
-private struct PastillaDeCotizacion: View {
-    let texto: String
-    let seleccionada: Bool
-    let onClick: () -> Void
-
-    var body: some View {
-        Button(action: onClick) {
-            Text(texto)
-                .font(NxType.labelLarge)
-                .foregroundStyle(seleccionada ? NxColors.brandText : NxColors.fg2)
-                .lineLimit(1)
-                .padding(.horizontal, 16)
-                .frame(height: 32)
-                .background(
-                    seleccionada ? NxColors.brandSoft : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(seleccionada ? Color.clear : NxColors.borderStrong, lineWidth: 1)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        // Material reserva 48 de alto para tocarla aunque la pastilla mida 32.
-        .frame(minHeight: 48)
-        .accessibilityAddTraits(seleccionada ? AccessibilityTraits.isSelected : [])
     }
 }
 
 // MARK: - Cifras
 
-/// Lo que está en la mesa y lo que ya se ganó, en una sola tarjeta.
+/// Lo que está en la mesa y lo que ya se ganó, en UNA tira (dos celdas): cifra neutra en `fg`, que el
+/// color se reserva para lo que pide acción.
 private struct CifrasDeCotizaciones: View {
     let cifras: CotizacionesRules.Cifras
 
     var body: some View {
-        MoreTarjeta {
-            HStack(alignment: .top, spacing: 12) {
-                CifraSuelta(
-                    etiqueta: "Por cerrar",
-                    valor: Dinero.pesos(cifras.porCerrarCentavos),
-                    pie: cifras.porCerrar == 1 ? "1 enviada" : "\(cifras.porCerrar) enviadas",
-                    color: NxColors.brand
-                )
-                CifraSuelta(
-                    etiqueta: "Aprobadas",
-                    valor: Dinero.pesos(cifras.aprobadoCentavos),
-                    pie: cifras.aprobadas == 1 ? "1 aprobada" : "\(cifras.aprobadas) aprobadas",
-                    color: NxColors.success
-                )
-            }
-        }
-    }
-}
-
-private struct CifraSuelta: View {
-    let etiqueta: String
-    let valor: String
-    let pie: String
-    let color: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(etiqueta)
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
-            Text(valor)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Text(pie)
-                .font(NxType.labelSmall)
-                .foregroundStyle(NxColors.muted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(etiqueta): \(valor), \(pie)")
+        NxMetricStrip(items: [
+            NxMetric(
+                clave: "porCerrar",
+                etiqueta: "Por cerrar",
+                valor: Dinero.pesos(cifras.porCerrarCentavos),
+                pista: cifras.porCerrar == 1 ? "1 enviada" : "\(cifras.porCerrar) enviadas"
+            ),
+            NxMetric(
+                clave: "aprobadas",
+                etiqueta: "Aprobadas",
+                valor: Dinero.pesos(cifras.aprobadoCentavos),
+                pista: cifras.aprobadas == 1 ? "1 aprobada" : "\(cifras.aprobadas) aprobadas"
+            ),
+        ])
     }
 }
 
 // MARK: - Tarjeta
 
-/// Una cotización: folio y estado arriba, cliente en medio, monto grande abajo.
+/// Una cotización con jerarquía de lectura: folio y cliente (15 semibold) con el chip de estado, el
+/// concepto en 13 `muted`, el monto con su moneda («$51,063.20 MXN») y la fecha, y quién la elaboró en
+/// una línea. Sin siglas de iniciales: no dicen nada a quien no las conoce.
 ///
-/// El folio va en monoespaciado porque es un código que se compara carácter a
-/// carácter contra un correo o un WhatsApp.
+/// El folio va en monoespaciado porque es un código que se compara carácter a carácter contra un
+/// correo o un WhatsApp.
 private struct TarjetaDeCotizacion: View {
     let cotizacion: CotizacionResumen
     let hoy: CotizacionesRules.Dia
@@ -324,41 +271,48 @@ private struct TarjetaDeCotizacion: View {
         let estado = CotizacionesRules.estadoDe(cotizacion)
         let vigencia = CotizacionesRules.vigenciaTexto(cotizacion, hoy: hoy)
         let vigenciaTono: NxTone = CotizacionesRules.vigenciaVencida(cotizacion, hoy: hoy) ? .danger : .warning
-        let siglas = CotizacionesRules.siglas(cotizacion)
         let autoria = CotizacionesRules.autoriaTexto(cotizacion)
+        let monto = CotizacionesRules.montoPartes(cotizacion)
 
         MoreTarjeta(onClick: onAbrir) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(folio)
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                    // Empresa si hay; si no, el contacto. El contacto no se repite en la lista (está en el detalle).
+                    Text(CotizacionesRules.clientePrincipal(cotizacion))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                    // Empresa y contacto van en renglones aparte: una empresa larga no tapa al contacto.
-                    Text(CotizacionesRules.clienteTexto(cotizacion))
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(3)
-                    if let contexto = CotizacionesRules.contextoTexto(cotizacion) {
-                        Text(contexto)
+                    if let concepto = CotizacionesRules.conceptoTexto(cotizacion) {
+                        Text(concepto)
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
-                            .lineLimit(3)
+                            .lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 NxStatusChip(text: CotizacionesRules.etiquetaEstado(cotizacion), tone: estado.tono)
+                    .fixedSize()
             }
 
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
-                Text(CotizacionesRules.montoTexto(cotizacion))
-                    .font(.system(size: 16, weight: .bold))
+            HStack(alignment: .lastTextBaseline, spacing: 6) {
+                Text(monto.monto)
+                    .font(NxType.titleMedium)
+                    .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let moneda = monto.moneda {
+                    Text(moneda)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.muted)
+                }
+                Spacer(minLength: 8)
                 if let fecha = CotizacionesRules.fechaTexto(cotizacion) {
                     Text(fecha)
-                        .font(NxType.labelSmall)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                         .multilineTextAlignment(.trailing)
                 }
@@ -377,17 +331,11 @@ private struct TarjetaDeCotizacion: View {
                 .foregroundStyle(vigenciaTono.fg)
             }
 
-            // Quién la elaboró, la revisión y las siglas, cada uno en su renglón: las siglas
-            // no se pegan a «revisión 2».
-            if !siglas.isEmpty || autoria != nil {
-                Text(
-                    [autoria, siglas.isEmpty ? nil : siglas.joined(separator: " · ")]
-                        .compactMap { $0 }
-                        .joined(separator: "\n")
-                )
-                .font(NxType.labelSmall)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(3)
+            if let autoria {
+                Text(autoria)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(2)
             }
         }
         .accessibilityHint("Abre la cotización")

@@ -53,9 +53,9 @@ struct ControlView: View {
     @StateObject private var modelo = ControlModelo()
     @Environment(\.openURL) private var openURL
 
-    private static let rojo = NxColors.rgb(0xB42020)
-    private static let naranja = NxColors.rgb(0x9A5B06)
-    private static let verde = NxColors.rgb(0x12733A)
+    private static let rojo = NxColors.dangerText
+    private static let naranja = NxColors.warningText
+    private static let verde = NxColors.successText
     private static let escalaReloj = 40.0
 
     var body: some View {
@@ -92,7 +92,7 @@ struct ControlView: View {
 
         VStack(alignment: .leading, spacing: 4) {
             Text("Lo que Nexara encontró, lo que hizo sola y lo que espera tu decisión.")
-                .font(.system(size: 14))
+                .font(.system(size: 15))
                 .foregroundStyle(NxColors.muted)
             Text("Actualizado \(ControlRules.diaCorto(ahora, ahora: Date())), \(ControlRules.horaCorta(ahora))")
                 .font(.system(size: 12))
@@ -147,7 +147,7 @@ struct ControlView: View {
                     if i > 0 { NxRowDivider() }
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(s.titulo).font(.system(size: 14, weight: .medium)).foregroundStyle(NxColors.fg)
+                            Text(s.titulo).font(.system(size: 15, weight: .medium)).foregroundStyle(NxColors.fg)
                             if !s.detalle.isEmpty {
                                 Text(s.detalle).font(.system(size: 12)).foregroundStyle(NxColors.muted)
                             }
@@ -216,7 +216,7 @@ struct ControlView: View {
                     if i > 0 { NxRowDivider() }
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(f.titulo ?? "").font(.system(size: 14, weight: .medium)).foregroundStyle(NxColors.fg)
+                            Text(f.titulo ?? "").font(.system(size: 15, weight: .medium)).foregroundStyle(NxColors.fg)
                             Text(f.descripcion ?? "").font(.system(size: 12)).foregroundStyle(NxColors.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -253,7 +253,7 @@ struct ControlView: View {
 
     private func linea(_ texto: String) -> some View {
         NxPanelShell {
-            Text(texto).font(.system(size: 14)).foregroundStyle(NxColors.muted)
+            Text(texto).font(.system(size: 15)).foregroundStyle(NxColors.muted)
         }
     }
 
@@ -302,7 +302,7 @@ struct ControlView: View {
                         Rectangle().fill(NxColors.dangerSoft)
                     }
                     .frame(height: 8)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.s))
                     ForEach(Array(g.horas.enumerated()), id: \.offset) { _, h in
                         Circle().fill(NxColors.fg)
                             .frame(width: 12, height: 12)
@@ -316,7 +316,7 @@ struct ControlView: View {
                 Spacer()
                 Text("\(Int(aviso)) h · \(Int(superior)) h · \(Int(Self.escalaReloj)) h")
             }
-            .font(.system(size: 11))
+            .font(.system(size: 12))
             .foregroundStyle(NxColors.muted)
         }
         .padding(.vertical, 4)

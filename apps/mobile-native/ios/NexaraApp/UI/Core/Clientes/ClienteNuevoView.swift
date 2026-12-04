@@ -35,21 +35,16 @@ struct ClienteNuevoView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Sectores")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(NxColors.fg)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: NxSpacing.s) {
-                            ForEach(allowed) { s in
-                                NxFiltroChipM3(
-                                    label: s.padronEtiqueta,
-                                    systemImage: s.padronSimbolo,
-                                    selected: sectors.contains(s)
-                                ) {
-                                    if let i = sectors.firstIndex(of: s) {
-                                        sectors.remove(at: i)
-                                    } else {
-                                        sectors.append(s)
-                                    }
+                    // El mismo chip del sistema (se elige uno o varios); dentro del margen, sin sangrar.
+                    NxFilterBar(horizontalPadding: 0) {
+                        ForEach(allowed) { s in
+                            NxFilterPill(label: s.padronEtiqueta, selected: sectors.contains(s)) {
+                                if let i = sectors.firstIndex(of: s) {
+                                    sectors.remove(at: i)
+                                } else {
+                                    sectors.append(s)
                                 }
                             }
                         }
@@ -100,7 +95,7 @@ struct ClienteNuevoView: View {
 
                 Spacer().frame(height: NxSpacing.l)
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .nxScreenBackground()
         .scrollDismissesKeyboard(.interactively)

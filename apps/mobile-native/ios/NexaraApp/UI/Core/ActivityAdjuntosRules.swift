@@ -214,13 +214,11 @@ enum ActivityAdjuntosRules {
         return c
     }()
 
-    /// Abreviaturas fijas de Android (`NxFormat`): «sept», «mié», «sáb».
-    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
-    /// `Calendar.weekday`: 1 = domingo.
-    private static let dias = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"]
+    /// Abreviaturas del nombre de las fotos de galería: «sept», como las de Android.
+    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     /// Cuándo se subió, en hora de México y 24 h: «hoy 13:39», «ayer 18:05», «lun 5 oct»
-    /// (de otro año: «lun 5 oct 2025»). `nil` sin fecha legible.
+    /// (de otro año: «lun 5 oct 2025», igual que `NxFormat.shortDay`). `nil` sin fecha legible.
     static func cuando(_ iso: String?, ahora: Date = Date()) -> String? {
         guard let fecha = ActivityDetailFormat.parse(iso) else { return nil }
         let hora = ActivityDetailFormat.clock(fecha)
@@ -229,13 +227,7 @@ enum ActivityAdjuntosRules {
         let diferencia = calendario.dateComponents([.day], from: dia, to: hoy).day ?? 0
         if diferencia == 0 { return "hoy \(hora)" }
         if diferencia == 1 { return "ayer \(hora)" }
-        let p = calendario.dateComponents([.year, .month, .day, .weekday], from: fecha)
-        let nombreDia = dias[max(0, min(6, (p.weekday ?? 1) - 1))]
-        let mes = meses[max(0, min(11, (p.month ?? 1) - 1))]
-        let base = "\(nombreDia) \(p.day ?? 1) \(mes)"
-        let anioActual = calendario.component(.year, from: ahora)
-        guard let anio = p.year, anio != anioActual else { return base }
-        return "\(base) \(anio)"
+        return NxFormat.shortDay(fecha, now: ahora)
     }
 
     /// Tamaño, quién lo subió y la hora, en ese orden. Lo que falte no se escribe.

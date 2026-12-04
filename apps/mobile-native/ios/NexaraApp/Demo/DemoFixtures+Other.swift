@@ -85,50 +85,52 @@ struct DemoKpiCuenta {
 extension DemoStore {
     // MARK: Notificaciones
 
+    /// De lo más reciente a lo más viejo (`ago` crece hacia abajo), como la entrega el API. Seis sin
+    /// leer: es el número que lleva la campana y el chip «Nuevos» de la bandeja.
     static let notices: [DemoNoticeSeed] = [
-        DemoNoticeSeed(id: 9101, type: "EVIDENCE_SUBMITTED", category: "evidence",
-                       title: "Fernanda envió evidencias para revisar",
-                       message: "Soporte remoto de red · Parque Industrial San José está lista para aprobarse.",
-                       ago: 40, unread: true, trigger: 103, url: "/erp/actividades/5144/evidencias",
-                       entityType: "activity", entityId: 5144, high: false),
-        DemoNoticeSeed(id: 9102, type: "SLA_ALERT", category: "sla-alert",
-                       title: "Javier va atrasado",
-                       message: "Cableado estructurado · Bodega Norte pasó su hora máxima hace 45 min.",
-                       ago: 45, unread: true, trigger: 104, url: "/erp/actividades/5145",
-                       entityType: "activity", entityId: 5145, high: true),
-        DemoNoticeSeed(id: 9103, type: "EVIDENCE_SUBMITTED", category: "evidence",
-                       title: "Paola envió evidencias para revisar",
-                       message: "Alta de expediente · Colegio Montebello está lista para aprobarse.",
-                       ago: 75, unread: true, trigger: 107, url: "/erp/actividades/5147/evidencias",
-                       entityType: "activity", entityId: 5147, high: false),
-        DemoNoticeSeed(id: 9104, type: "ATTENDANCE_CHECKIN", category: "attendance",
-                       title: "Sofía entró a trabajar",
-                       message: "Checó entrada con foto y ubicación.",
-                       ago: 150, unread: true, trigger: 105, url: "/erp/asistencias",
-                       entityType: "attendance", entityId: 0, high: false),
-        DemoNoticeSeed(id: 9105, type: "ACTIVITY_STARTED", category: "activities",
-                       title: "Diego inició una actividad",
-                       message: "Mantenimiento preventivo de clima · Hotel Casa Azul.",
-                       ago: 95, unread: false, trigger: 102, url: "/erp/actividades/5143",
-                       entityType: "activity", entityId: 5143, high: false),
-        DemoNoticeSeed(id: 9106, type: "LUNCH_CHECKOUT", category: "lunch_break",
-                       title: "Javier regresó de comer a destiempo",
-                       message: "Falta tu aprobación de la hora de comida.",
-                       ago: 25, unread: true, trigger: 104, url: "/erp/asistencias?tab=comidas",
-                       entityType: "lunch_break", entityId: 0, high: false),
         DemoNoticeSeed(id: 9107, type: "CHAT_MENTION", category: "chat",
                        title: "Mariana te mencionó en #operaciones",
                        message: "Listo, ya quedó el tablero del acceso principal. Van 5 de 8 circuitos.",
                        ago: 6, unread: true, trigger: 101, url: "",
                        entityType: "chat_channel", entityId: 201, high: false),
+        DemoNoticeSeed(id: 9106, type: "LUNCH_CHECKOUT", category: "lunch_break",
+                       title: "Javier regresó tarde de comer",
+                       message: "Espera tu aprobación de la hora de comida.",
+                       ago: 25, unread: true, trigger: 104, url: "/erp/asistencias?tab=comidas",
+                       entityType: "lunch_break", entityId: 0, high: false),
+        DemoNoticeSeed(id: 9101, type: "EVIDENCE_SUBMITTED", category: "evidence",
+                       title: "Fernanda mandó sus evidencias",
+                       message: "Soporte remoto de red · Parque Industrial San José. Revísalas para aprobarla.",
+                       ago: 40, unread: true, trigger: 103, url: "/erp/actividades/5144/evidencias",
+                       entityType: "activity", entityId: 5144, high: false),
+        DemoNoticeSeed(id: 9102, type: "SLA_ALERT", category: "sla-alert",
+                       title: "Javier va con retraso",
+                       message: "Cableado estructurado · Bodega Norte. Se pasó de su hora máxima hace 45 min.",
+                       ago: 45, unread: true, trigger: 104, url: "/erp/actividades/5145",
+                       entityType: "activity", entityId: 5145, high: true),
+        DemoNoticeSeed(id: 9103, type: "EVIDENCE_SUBMITTED", category: "evidence",
+                       title: "Paola mandó sus evidencias",
+                       message: "Alta de expediente · Colegio Montebello. Revísalas para aprobarla.",
+                       ago: 75, unread: true, trigger: 107, url: "/erp/actividades/5147/evidencias",
+                       entityType: "activity", entityId: 5147, high: false),
+        DemoNoticeSeed(id: 9105, type: "ACTIVITY_STARTED", category: "activities",
+                       title: "Diego empezó una actividad",
+                       message: "Mantenimiento preventivo de clima · Hotel Casa Azul.",
+                       ago: 95, unread: false, trigger: 102, url: "/erp/actividades/5143",
+                       entityType: "activity", entityId: 5143, high: false),
+        DemoNoticeSeed(id: 9104, type: "ATTENDANCE_CHECKIN", category: "attendance",
+                       title: "Sofía registró su entrada",
+                       message: "Con foto y ubicación.",
+                       ago: 150, unread: true, trigger: 105, url: "/erp/asistencias",
+                       entityType: "attendance", entityId: 0, high: false),
         DemoNoticeSeed(id: 9108, type: "BIRTHDAY", category: "celebraciones",
-                       title: "Hoy es cumpleaños de Ricardo",
+                       title: "Hoy cumple años Ricardo",
                        message: "Mándale una felicitación.",
                        ago: 300, unread: false, trigger: 106, url: "/erp/pizarra",
                        entityType: "", entityId: 0, high: false),
         DemoNoticeSeed(id: 9109, type: "USER_ACTION_CONFIRMED", category: "profile",
-                       title: "Nuevo inicio de sesión en iPhone",
-                       message: "Iniciaste sesión desde iPhone · app NEXARA. Si no fuiste tú, cambia tu contraseña.",
+                       title: "Nuevo inicio de sesión en un iPhone",
+                       message: "Entraste con la app NEXARA. Si no fuiste tú, cambia tu contraseña.",
                        ago: 400, unread: false, trigger: nil, url: "/erp/my-profile",
                        entityType: "", entityId: 0, high: false),
     ]
@@ -174,9 +176,9 @@ extension DemoStore {
     func fxActivityFeed() -> DemoJSON {
         dj([
             "items": [
-                dj(["title": "Fernanda envió evidencias", "subtitle": "AN-0144 · Soporte remoto de red"]),
-                dj(["title": "Javier superó su hora máxima", "subtitle": "AN-0145 · Cableado estructurado"]),
-                dj(["title": "Diego inició una actividad", "subtitle": "AN-0143 · Mantenimiento de clima"]),
+                dj(["title": "Fernanda mandó sus evidencias", "subtitle": "AN-0144 · Soporte remoto de red"]),
+                dj(["title": "Javier se pasó de su hora máxima", "subtitle": "AN-0145 · Cableado estructurado"]),
+                dj(["title": "Diego empezó una actividad", "subtitle": "AN-0143 · Mantenimiento de clima"]),
                 dj(["title": "Mariana avanzó en su actividad", "subtitle": "AN-0142 · Tablero eléctrico"]),
             ],
         ])
@@ -249,7 +251,8 @@ extension DemoStore {
         return json
     }
 
-    /// Viáticos del guion: tres míos y tres del equipo (dos por autorizar).
+    /// Viáticos del guion: tres míos y tres del equipo (dos por autorizar). Quien decide (dirección) nunca es
+    /// quien pide: los pendientes que se le muestran son de Javier y Diego, no suyos.
     func seedViaticos() -> [DemoJSON] {
         [
             makeViatico(id: 9001, userId: 1, estatus: "Aprobado", categoria: "COMBUSTIBLE",
@@ -262,7 +265,7 @@ extension DemoStore {
                         motivo: "Comida con cliente · Hotel Casa Azul", solicitado: 480, aprobado: nil,
                         comprobado: nil, daysAgo: 0, actividadId: 5151),
             makeViatico(id: 9004, userId: 104, estatus: "Pendiente", categoria: "HOSPEDAJE",
-                        motivo: "Hospedaje 2 noches · obra Tehuacán", solicitado: 1800, aprobado: nil,
+                        motivo: "Hospedaje 2 noches · cableado de la Bodega Norte", solicitado: 1800, aprobado: nil,
                         comprobado: nil, daysAgo: 0, actividadId: 5145),
             makeViatico(id: 9005, userId: 102, estatus: "Pendiente", categoria: "COMBUSTIBLE",
                         motivo: "Gasolina · mantenimiento del hotel", solicitado: 520, aprobado: nil,
@@ -302,25 +305,26 @@ extension DemoStore {
 
     // MARK: KPIs del equipo
 
-    /// Una semana de 5 días por persona. Quien más cumple en tiempo y forma son Luis
-    /// Fernando y Sofía (todo a tiempo, nada devuelto) aunque su «tiempo en actividades»
-    /// no sea el más alto; Javier se va al fondo con entregas tarde y sin entregar, y
-    /// Andrea (almacén) no tuvo entregas que medir: sin cumplimiento, al final.
+    /// Una semana de 5 días por persona, con cifras DISTINTAS entre sí (ronda 1 del capataz: nueve personas
+    /// con el mismo 100 no se creen). Luis Fernando y Paola cumplen casi todo; Mariana, Sofía, Fernanda y
+    /// Ricardo van en medio con alguna entrega tarde o devuelta; Diego tiene dos sin entregar y Javier se va
+    /// al fondo con entregas tarde, sin entregar y retardos; Andrea (almacén) no tuvo entregas que medir:
+    /// sin cumplimiento, al final. Aun escaladas a un rango de 2 días (ver `kpiCuenta`) siguen siendo distintas.
     static let kpiSeeds: [DemoKpiSeed] = [
         DemoKpiSeed(id: 101, late: 1, lateMinutes: 12, missing: 0, productivity: 91, uniform: 100, extra: 120,
-                    aTiempo: 11, tarde: 1, sinEntregar: 0, aLaPrimera: 10, devueltas: 1, fueraDeTiempo: 1),
+                    aTiempo: 12, tarde: 2, sinEntregar: 0, aLaPrimera: 12, devueltas: 2, fueraDeTiempo: 1),
         DemoKpiSeed(id: 102, late: 0, lateMinutes: 0, missing: 0, productivity: 88, uniform: 100, extra: 60,
-                    aTiempo: 9, tarde: 1, sinEntregar: 0, aLaPrimera: 8, devueltas: 1, fueraDeTiempo: 1),
+                    aTiempo: 10, tarde: 2, sinEntregar: 2, aLaPrimera: 9, devueltas: 3, fueraDeTiempo: 1),
         DemoKpiSeed(id: 103, late: 2, lateMinutes: 25, missing: 0, productivity: 84, uniform: 95, extra: 0,
-                    aTiempo: 6, tarde: 1, sinEntregar: 1, aLaPrimera: 6, devueltas: 1, fueraDeTiempo: 2),
+                    aTiempo: 8, tarde: 1, sinEntregar: 1, aLaPrimera: 8, devueltas: 1, fueraDeTiempo: 2),
         DemoKpiSeed(id: 104, late: 4, lateMinutes: 62, missing: 1, productivity: 66, uniform: 80, extra: 0,
-                    aTiempo: 5, tarde: 2, sinEntregar: 2, aLaPrimera: 4, devueltas: 3, fueraDeTiempo: 3),
+                    aTiempo: 6, tarde: 3, sinEntregar: 3, aLaPrimera: 5, devueltas: 4, fueraDeTiempo: 3),
         DemoKpiSeed(id: 105, late: 0, lateMinutes: 0, missing: 0, productivity: 82, uniform: 100, extra: 30,
-                    aTiempo: 11, tarde: 0, sinEntregar: 0, aLaPrimera: 10, devueltas: 0, fueraDeTiempo: 0),
+                    aTiempo: 11, tarde: 2, sinEntregar: 0, aLaPrimera: 11, devueltas: 2, fueraDeTiempo: 0),
         DemoKpiSeed(id: 106, late: 3, lateMinutes: 41, missing: 0, productivity: 79, uniform: 90, extra: 0,
-                    aTiempo: 5, tarde: 2, sinEntregar: 0, aLaPrimera: 5, devueltas: 2, fueraDeTiempo: 2),
+                    aTiempo: 7, tarde: 2, sinEntregar: 0, aLaPrimera: 7, devueltas: 2, fueraDeTiempo: 2),
         DemoKpiSeed(id: 107, late: 0, lateMinutes: 0, missing: 0, productivity: 95, uniform: 100, extra: 0,
-                    aTiempo: 6, tarde: 0, sinEntregar: 1, aLaPrimera: 5, devueltas: 0, fueraDeTiempo: 1),
+                    aTiempo: 6, tarde: 0, sinEntregar: 1, aLaPrimera: 6, devueltas: 0, fueraDeTiempo: 0),
         DemoKpiSeed(id: 108, late: 0, lateMinutes: 0, missing: 0, productivity: 76, uniform: 100, extra: 90,
                     aTiempo: 14, tarde: 0, sinEntregar: 0, aLaPrimera: 13, devueltas: 0, fueraDeTiempo: 0),
         DemoKpiSeed(id: 109, late: 0, lateMinutes: 0, missing: 0, productivity: 90, uniform: 100, extra: 0),
@@ -340,7 +344,8 @@ extension DemoStore {
             + "dentro de las horas laboradas. Informa cuánto se usó el reloj; no califica.",
         "Retardo: entrada después de su hora (10:00; la salida normal es a las 18:00) más los minutos de "
             + "gracia, de lunes a viernes.",
-        "Semáforo: el peor de entregas a tiempo, aprobadas a la primera, retardos, uniforme y días sin checada.",
+        "Semáforo: sale del índice (verde desde 90, ámbar desde 75, rojo por debajo), así que la palabra "
+            + "siempre cuadra con la cifra. Los motivos dicen qué lo baja.",
     ]
 
     /// Pesos de las partes del cumplimiento en el demo. El API manda los suyos con cada
@@ -357,11 +362,17 @@ extension DemoStore {
     func kpiCuenta(_ seed: DemoKpiSeed, workdays: Int) -> DemoKpiCuenta {
         let dias = max(1, workdays)
         func escala(_ valor: Int) -> Int { Int((Double(valor) * Double(dias) / 5).rounded()) }
+        // Lo que va mal una o dos veces en la semana no desaparece al escalar a pocos días: si en la semana
+        // pasó 2 veces o más, en el rango corto pasa al menos una (si no, todos terminaban en un 100 igual).
+        func escalaPoco(_ valor: Int) -> Int {
+            let v = escala(valor)
+            return v == 0 && valor >= 2 ? 1 : v
+        }
         var c = DemoKpiCuenta()
         c.dias = dias
         c.missing = min(escala(seed.missing), dias)
         c.withWork = max(0, dias - c.missing)
-        c.late = min(escala(seed.late), c.withWork)
+        c.late = min(escalaPoco(seed.late), c.withWork)
         c.lateMinutes = seed.late > 0 ? seed.lateMinutes * c.late / seed.late : 0
         c.extra = escala(seed.extra)
         c.worked = c.withWork * 450
@@ -369,11 +380,11 @@ extension DemoStore {
         c.reviewed = c.withWork
         c.okCount = min(c.reviewed, Int((Double(c.reviewed) * seed.uniform / 100).rounded()))
         c.aTiempo = escala(seed.aTiempo)
-        c.tarde = escala(seed.tarde)
-        c.sinEntregar = escala(seed.sinEntregar)
-        c.devueltas = min(escala(seed.devueltas), c.entregadas)
+        c.tarde = escalaPoco(seed.tarde)
+        c.sinEntregar = escalaPoco(seed.sinEntregar)
+        c.devueltas = min(escalaPoco(seed.devueltas), c.entregadas)
         c.aLaPrimera = min(escala(seed.aLaPrimera), c.entregadas - c.devueltas)
-        c.enTiempoAdecuado = max(0, c.entregadas - min(escala(seed.fueraDeTiempo), c.entregadas))
+        c.enTiempoAdecuado = max(0, c.entregadas - min(escalaPoco(seed.fueraDeTiempo), c.entregadas))
         return c
     }
 
@@ -499,6 +510,22 @@ extension DemoStore {
         return (peor, ordenados)
     }
 
+    /// Nivel del índice con los MISMOS cortes con que la app pinta el punto de la cifra (≥ 90 verde, ≥ 75
+    /// ámbar, rojo por debajo; sin índice, sin datos).
+    func kpiNivelIndice(_ pct: Int?) -> String {
+        guard let pct else { return "sin_datos" }
+        return pct >= 90 ? "verde" : (pct >= 75 ? "amarillo" : "rojo")
+    }
+
+    /// El semáforo de una persona (o del equipo) sale de su índice, para que la palabra («Bien», «Atención»,
+    /// «Mal») y la cifra nunca se contradigan (antes salía del peor de cinco indicadores sueltos: «Mal» con
+    /// un 89). Los motivos son lo que baja el índice; un verde o un «sin datos» no necesitan explicarse.
+    func kpiSemaforoDelIndice(_ c: DemoKpiCuenta, pct: Int?) -> (semaforo: String, motivos: [String]) {
+        let nivel = kpiNivelIndice(pct)
+        let motivos = (nivel == "verde" || nivel == "sin_datos") ? [] : kpiSemaforo(c).motivos
+        return (nivel, motivos)
+    }
+
     func kpiTotalesJSON(_ c: DemoKpiCuenta, referenciaRitmo: Double?) -> DemoJSON {
         let cumplimiento = kpiCumplimiento(c, referenciaRitmo: referenciaRitmo)
         return dj([
@@ -544,6 +571,7 @@ extension DemoStore {
             ]),
             "cumplimientoPct": kpiNulo(cumplimiento.pct),
             "cumplimientoPartes": cumplimiento.partes,
+            "semaforoIndice": kpiNivelIndice(cumplimiento.pct),
         ])
     }
 
@@ -558,7 +586,10 @@ extension DemoStore {
         for item in cuentas {
             let p = DemoData.person(item.seed.id)
             equipo.suma(item.cuenta)
-            let semaforo = kpiSemaforo(item.cuenta)
+            let semaforo = kpiSemaforoDelIndice(
+                item.cuenta,
+                pct: kpiCumplimiento(item.cuenta, referenciaRitmo: referencia).pct
+            )
             people.append(dj([
                 "persona": dj(["id": p.id, "nombre": p.nombre, "email": p.email, "puesto": p.puesto]),
                 "horario": dj(["etiqueta": "Lun–Vie · 10:00 a 18:00", "entrada": "10:00", "salida": "18:00"]),
@@ -567,7 +598,10 @@ extension DemoStore {
                 "motivos": semaforo.motivos,
             ]))
         }
-        let semaforoEquipo = kpiSemaforo(equipo)
+        let semaforoEquipo = kpiSemaforoDelIndice(
+            equipo,
+            pct: kpiCumplimiento(equipo, referenciaRitmo: referencia).pct
+        )
         return dj([
             "scope": "company",
             "desde": desde,
@@ -656,6 +690,60 @@ extension DemoStore {
         ]
     }
 
+    /// `proyectos/:id` coherente con la lista: el mismo título, cliente, responsable, avance y próximo hito
+    /// que la tarjeta que se tocó (antes el detalle decía siempre «Modernización eléctrica · Grupo de
+    /// ejemplo · Encargado de ejemplo», sin importar qué proyecto se abriera). `nil` si el id no es de la lista.
+    func fxProyectoDetalleDeLista(id: Int) -> DemoJSON? {
+        guard let fila = fxProyectos().first(where: { ($0["id"] as? Int) == id }) else { return nil }
+        let resumen = (fila["resumen"] as? DemoJSON) ?? [:]
+        let salud = (resumen["salud"] as? String) ?? ""
+        let estado = salud == "TERMINADO" ? "COMPLETED" : (salud == "PLANEADO" ? "PLANNED" : "ACTIVE")
+        let faltan = (resumen["diasRestantes"] as? Int) ?? 0
+        let responsable = (fila["responsable"] as? DemoJSON) ?? [:]
+        let hito = fila["proximoHito"] as? DemoJSON
+        let inicio = DemoClock.day(epoch.addingTimeInterval(-60 * 86400))
+        let fin = DemoClock.day(epoch.addingTimeInterval(TimeInterval(max(faltan, 0)) * 86400))
+        var etapas: [DemoJSON] = [
+            dj([
+                "id": id * 10 + 1, "name": "Levantamiento y diagnóstico", "orden": 1,
+                "status": "CUMPLIDO", "plannedDate": DemoClock.day(epoch.addingTimeInterval(-40 * 86400)),
+            ]),
+        ]
+        if let hito {
+            etapas.append(dj([
+                "id": id * 10 + 2, "name": (hito["name"] as? String) ?? "Entrega final", "orden": 2,
+                "status": "EN_CURSO", "plannedDate": (hito["plannedDate"] as? String) ?? fin,
+            ]))
+        }
+        var miembros: [DemoJSON] = []
+        if let idResponsable = responsable["id"] as? Int {
+            miembros.append(dj([
+                "id": id * 10 + 3, "role": "RESPONSABLE", "rolEtiqueta": "Responsable",
+                "user": dj(["id": idResponsable, "nombre": (responsable["nombre"] as? String) ?? ""]),
+            ]))
+        }
+        return dj([
+            "id": id,
+            "title": (fila["title"] as? String) ?? "Proyecto",
+            "status": estado,
+            "objective": "Dejar la instalación terminada, probada y documentada para el cliente.",
+            "startDate": inicio,
+            "endDate": fin,
+            "client": (fila["client"] as? DemoJSON) ?? [:],
+            "responsable": responsable,
+            "resumen": resumen,
+            "milestones": etapas,
+            "scopeItems": [
+                dj(["id": id * 10 + 4, "kind": "ENTREGABLE", "titulo": "Instalación completa y pruebas", "orden": 1]),
+                dj(["id": id * 10 + 5, "kind": "EXCLUSION", "titulo": "Obra civil mayor", "orden": 1]),
+            ],
+            "requirements": [dj(["id": id * 10 + 6, "titulo": "Planos aprobados", "status": "CUMPLIDO"])],
+            "members": miembros,
+            "documents": [dj(["id": id * 10 + 7, "nombre": "Alcance y planos.pdf"])],
+            "activities": [DemoJSON](),
+        ])
+    }
+
     func fxOperationalProjects() -> [DemoJSON] {
         DemoData.projects.enumerated().map { entry -> DemoJSON in
             let project = entry.element
@@ -698,11 +786,13 @@ extension DemoStore {
     // MARK: Vehículos
 
     func fxVehicles() -> DemoJSON {
+        // Cada unidad, un solo estado: mi solicitud pendiente es de la Hilux (hoy en uso por otra
+        // persona, así que no sale entre las libres); la NP300 y el Aveo siguen libres sin solicitud.
         var solicitudes: [DemoJSON] = [
             dj([
                 "id": 88,
-                "nombreVehiculo": "Nissan NP300",
-                "placasVehiculo": "DEM-456-B",
+                "nombreVehiculo": "Toyota Hilux",
+                "placasVehiculo": "DEM-321-D",
                 "estatusAprobacion": "Pendiente",
                 "entregaEstatus": "",
                 "fechaInicioSolicitada": iso(1500),
@@ -782,6 +872,8 @@ extension DemoStore {
                 "conductor": dj(["id": 101, "nombre": DemoData.person(101).nombre]), "odometroUltimo": 48210, "combustibleUltimoPct": 75]),
             dj(["id": 12, "nombre": "Nissan NP300", "placas": "DEM-456-B", "estatus": "Disponible", "activo": true, "disponible": true,
                 "odometroUltimo": 63120, "combustibleUltimoPct": 50]),
+            dj(["id": 13, "nombre": "Chevrolet Aveo", "placas": "DEM-789-C", "estatus": "Disponible", "activo": true, "disponible": true,
+                "odometroUltimo": 41870, "combustibleUltimoPct": 75]),
             dj(["id": 14, "nombre": "Toyota Hilux", "placas": "DEM-321-D", "estatus": "En uso", "activo": true, "disponible": false,
                 "conductor": dj(["id": 102, "nombre": DemoData.person(102).nombre]), "odometroUltimo": 88240, "combustibleUltimoPct": 25]),
         ]])
@@ -792,6 +884,7 @@ extension DemoStore {
             "vehiculos": [
                 dj(["id": 11, "kmDelMes": 450, "porKm": 6.64, "proximoServicio": dj(["faltanKm": 7540, "estado": "OK"])]),
                 dj(["id": 12, "kmDelMes": 0, "proximoServicio": dj(["faltanKm": -320, "estado": "VENCIDO"])]),
+                dj(["id": 13, "kmDelMes": 0, "proximoServicio": dj(["faltanKm": 5200, "estado": "OK"])]),
                 dj(["id": 14, "kmDelMes": 210, "porKm": 4.1, "proximoServicio": dj(["faltanKm": 400, "estado": "PRONTO"])]),
             ],
             "reparto": dj([
@@ -891,7 +984,7 @@ extension DemoStore {
         "rfc": "XAXX010101000",
         "ineNumero": "",
         "nss": "",
-        "contactoEmergenciaNombre": "Contacto de ejemplo",
+        "contactoEmergenciaNombre": "Andrea Montes",
         "contactoEmergenciaTelefono": "222 555 0199",
     ]
 
@@ -910,7 +1003,8 @@ extension DemoStore {
         dj([
             "status": "linked",
             "user": dj(["employeeNumber": "E-0001", "companyEmployeeNumber": "AUR-0001"]),
-            "acsPerson": dj(["personId": "A-0001", "personName": DemoData.me.corto]),
+            // El mismo nombre completo que la cabecera del perfil: el nombre del control de acceso no se contradice.
+            "acsPerson": dj(["personId": "A-0001", "personName": DemoData.me.nombre]),
         ])
     }
 

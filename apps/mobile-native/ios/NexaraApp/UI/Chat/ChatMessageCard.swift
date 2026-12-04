@@ -41,18 +41,21 @@ struct ChatMessageCard: View {
 
     private var isOwn: Bool { msg.authorId == currentUserId }
     private var canThread: Bool { msg.isRoot }
-    /// Propias en marca con letra blanca; ajenas en #E2E8F0.
-    private var bubbleColor: Color { isOwn ? NxColors.brand : NxColors.border }
-    private var primaryText: Color { isOwn ? .white : NxColors.fg }
-    private var metaText: Color { isOwn ? Color.white.opacity(0.78) : NxColors.muted }
-    private var accent: Color { isOwn ? .white : NxColors.brand }
+    /// UNA convención (SISTEMA-APPS): la mía en `brandSoft` con letra `fg` y filo de marca suave; la
+    /// ajena en tarjeta (`card`) con filo `border`. Todo el texto pasa AA sobre los dos rellenos.
+    private var bubbleColor: Color { isOwn ? NxColors.brandSoft : NxColors.card }
+    private var bubbleBorder: Color { isOwn ? NxColors.brand.opacity(0.35) : NxColors.border }
+    private var primaryText: Color { NxColors.fg }
+    private var metaText: Color { NxColors.muted }
+    private var accent: Color { NxColors.brandText }
 
+    /// Radios del sistema: 16 y la esquina de la «cola» en 8.
     private var bubbleShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: 16,
-            bottomLeadingRadius: isOwn ? 16 : 4,
-            bottomTrailingRadius: isOwn ? 4 : 16,
-            topTrailingRadius: 16,
+            topLeadingRadius: NxRadius.l,
+            bottomLeadingRadius: isOwn ? NxRadius.l : NxRadius.s,
+            bottomTrailingRadius: isOwn ? NxRadius.s : NxRadius.l,
+            topTrailingRadius: NxRadius.l,
             style: .continuous
         )
     }
@@ -88,40 +91,32 @@ struct ChatMessageCard: View {
         .padding(.vertical, 8)
         .frame(maxWidth: compact ? 240 : 300, alignment: .leading)
         .background(bubbleColor, in: bubbleShape)
+        .overlay(bubbleShape.stroke(bubbleBorder, lineWidth: 1))
         .contentShape(.contextMenuPreview, bubbleShape)
+        // Las acciones (reaccionar, responder, editar, fijar…) van al mantener pulsado, no en un ⋮ por burbuja.
         .contextMenu { actionItems }
     }
 
     // MARK: Cabecera
 
+    @ViewBuilder
     private var header: some View {
-        HStack(alignment: .center, spacing: 2) {
-            if !isOwn {
-                Text(msg.authorName.nilIfEmpty ?? "Usuario")
-                    .font(NxType.labelMedium.weight(.semibold))
-                    .foregroundStyle(NxColors.brand)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            Spacer(minLength: 0)
-            if pinned || msg.isPinned {
-                Image(systemName: "pin")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityLabel("Fijado")
-            }
-            if !isOwn {
-                Menu {
-                    actionItems
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .rotationEffect(.degrees(90))
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(metaText)
-                        .frame(width: 28, height: 24)
-                        .contentShape(Rectangle())
+        if !isOwn || pinned || msg.isPinned {
+            HStack(alignment: .center, spacing: 4) {
+                if !isOwn {
+                    Text(msg.authorName.nilIfEmpty ?? "Usuario")
+                        .font(NxType.labelMedium.weight(.semibold))
+                        .foregroundStyle(NxColors.brandText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
-                .accessibilityLabel("Opciones")
+                Spacer(minLength: 0)
+                if pinned || msg.isPinned {
+                    Image(systemName: "pin")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityLabel("Fijado")
+                }
             }
         }
     }
@@ -193,6 +188,8 @@ struct ChatMessageCard: View {
                     actions.onOpenAttachment(url, msg.attachmentName)
                 } label: {
                     attachmentLabel(name)
+                        .frame(minHeight: NxMetrics.minTap, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -225,47 +222,42 @@ struct ChatMessageCard: View {
 
     private func reactionChip(_ reaction: ChatReactionRow) -> some View {
         let mine = reaction.userIds.contains(currentUserId)
-        let fill: Color = mine
-            ? NxColors.brand.opacity(isOwn ? 0.28 : 0.15)
-            : (isOwn ? Color.white.opacity(0.16) : NxColors.sunken)
-        let edge: Color = mine
-            ? NxColors.brand.opacity(isOwn ? 0.65 : 0.5)
-            : (isOwn ? Color.white.opacity(0.25) : NxColors.borderStrong.opacity(0.6))
-        let countColor: Color = (isOwn && !mine) ? Color.white.opacity(0.9) : (isOwn ? .white : NxColors.fg)
+        let fill: Color = mine ? NxColors.brandSoft2 : NxColors.sunken
+        let edge: Color = mine ? NxColors.brand : NxColors.border
         return Button {
             actions.onReact(msg, reaction.emoji)
         } label: {
             HStack(spacing: 4) {
                 Text(reaction.emoji)
-                    .font(NxType.labelMedium)
+                    .font(NxType.bodyMedium)
                 Text("\(reaction.count)")
-                    .font(.system(size: 11, weight: mine ? .bold : .regular))
-                    .foregroundStyle(countColor)
+                    .font(.system(size: 13, weight: mine ? .semibold : .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(mine ? NxColors.brandText : NxColors.fg2)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(edge, lineWidth: 1)
-            )
+            .background(fill, in: Capsule())
+            .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
+            // Área táctil de 44 pt aunque la cápsula se vea de ~28.
+            .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(reaction.emoji) \(reaction.count)")
     }
 
     private var quickPicker: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 0) {
             ForEach(ChatQuickReactions.emojis, id: \.self) { emoji in
                 Button {
                     actions.onReact(msg, emoji)
                     showReactionPicker = false
                 } label: {
                     Text(emoji)
-                        .font(.system(size: 18))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .contentShape(Circle())
+                        .font(.system(size: 17))
+                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -276,15 +268,14 @@ struct ChatMessageCard: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(NxColors.fg2)
-                    .frame(width: 32, height: 32)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cerrar")
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, 4)
+        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
     }
 
     // MARK: Pie
@@ -306,13 +297,11 @@ struct ChatMessageCard: View {
                 Button {
                     actions.onOpenThread(msg)
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(msg.replyCount) \(msg.replyCount == 1 ? "respuesta" : "respuestas")")
-                        Text("Ver hilo")
-                    }
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(accent)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text("\(msg.replyCount) \(msg.replyCount == 1 ? "respuesta" : "respuestas") · Ver hilo")
+                        .font(NxType.labelMedium.weight(.semibold))
+                        .foregroundStyle(accent)
+                        .frame(minHeight: NxMetrics.minTap, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -330,7 +319,7 @@ struct ChatDateDivider: View {
         HStack(spacing: 12) {
             line
             Text(label)
-                .font(NxType.labelSmall.weight(.bold))
+                .font(NxType.labelMedium.weight(.semibold))
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
             line
@@ -340,7 +329,7 @@ struct ChatDateDivider: View {
 
     private var line: some View {
         Rectangle()
-            .fill(NxColors.borderStrong.opacity(0.6))
+            .fill(NxColors.border)
             .frame(height: 1)
     }
 }
@@ -351,17 +340,18 @@ struct ChatUnreadDivider: View {
         HStack(spacing: 12) {
             line
             Text("Mensajes nuevos")
-                .font(NxType.labelSmall.weight(.bold))
-                .foregroundStyle(NxColors.danger)
+                .font(NxType.labelMedium.weight(.semibold))
+                .foregroundStyle(NxColors.brandText)
                 .lineLimit(1)
             line
         }
         .padding(.vertical, 6)
     }
 
+    /// Marca, no rojo: «Mensajes nuevos» no es una alarma.
     private var line: some View {
         Rectangle()
-            .fill(NxColors.danger.opacity(0.35))
+            .fill(NxColors.brand.opacity(0.35))
             .frame(height: 1)
     }
 }
@@ -378,16 +368,17 @@ struct ChatPinnedSection: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "pin.fill")
-                    .foregroundStyle(NxColors.brand)
+                    .foregroundStyle(NxColors.brandText)
                     .accessibilityHidden(true)
                 Text("Mensajes fijados")
-                    .font(NxType.titleSmall.weight(.bold))
-                    .foregroundStyle(NxColors.brand)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.brandText)
                 Text("\(messages.count)")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
+                    .monospacedDigit()
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 5)
-                    .frame(minWidth: 16, minHeight: 16)
+                    .frame(minWidth: 18, minHeight: 18)
                     .background(NxColors.brand, in: Capsule())
             }
             ForEach(messages) { msg in
@@ -402,7 +393,7 @@ struct ChatPinnedSection: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        .background(NxColors.brandSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 }
 
@@ -440,11 +431,13 @@ struct ChatReactorsSheet: View {
             Text("Reacciones")
                 .font(NxType.titleMedium.weight(.bold))
                 .foregroundStyle(NxColors.fg)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    tab("Todas · \(total)", key: Self.all)
-                    ForEach(reactions) { reaction in
-                        tab("\(reaction.emoji) \(reaction.count)", key: reaction.emoji)
+            NxFilterBar(horizontalPadding: 0) {
+                NxFilterPill(label: "Todas", count: total, selected: active == Self.all) {
+                    active = Self.all
+                }
+                ForEach(reactions) { reaction in
+                    NxFilterPill(label: reaction.emoji, count: reaction.count, selected: active == reaction.emoji) {
+                        active = reaction.emoji
                     }
                 }
             }
@@ -473,23 +466,6 @@ struct ChatReactorsSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    private func tab(_ label: String, key: String) -> some View {
-        let selected = active == key
-        return Button {
-            active = key
-        } label: {
-            Text(label)
-                .font(NxType.labelMedium.weight(selected ? .bold : .regular))
-                .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(selected ? NxColors.brandSoft : NxColors.sunken, in: Capsule())
-                .overlay(Capsule().strokeBorder(selected ? NxColors.brand.opacity(0.5) : Color.clear, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
-    }
-
     private func reactorRow(_ user: ChatReactionUserRow, emoji: String) -> some View {
         HStack(spacing: 10) {
             NxAvatar(nombre: user.nombre, url: user.avatarUrl.nilIfEmpty, size: 32)
@@ -504,7 +480,7 @@ struct ChatReactorsSheet: View {
             Spacer(minLength: 0)
             if active == Self.all {
                 Text(emoji)
-                    .font(.system(size: 18))
+                    .font(.system(size: 17))
             }
         }
         .padding(.vertical, 6)

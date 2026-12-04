@@ -26,7 +26,7 @@ enum FechaMexico {
         return c
     }()
 
-    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+    private static let meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
     private static let mesLargo: DateFormatter = {
         let f = DateFormatter()
@@ -129,39 +129,53 @@ struct PastillaDeConsulta: Identifiable {
     var id: String { etiqueta }
 }
 
-/// Fila de pastillas que se desliza en horizontal (Android `MoreFilaDePastillas`):
-/// `FilterChip` de Material 3 con «etiqueta · cuenta»; la elegida en `brandSoft`
-/// con letra `brandText`.
+/// Fila de pastillas que se desliza en horizontal: el carrusel ÚNICO del sistema (`NxFilterBar` con
+/// `NxFilterPill`): chip de 36 pt con 44 de toque, recuento sin paréntesis («Todos 5»), fade de 24 en
+/// el borde derecho y primer chip a 16. La elegida va en `brandSoft`, letra `brandText` y borde `brand`.
+///
+/// `alBorde: true` la saca del margen de 16 de la pantalla y la lleva de borde a borde del teléfono
+/// (el primer chip sigue alineado al margen): úsalo cuando la fila vive dentro de un contenedor que
+/// ya trae su relleno lateral de 16. Con `false` (por omisión) respeta el relleno del contenedor.
 struct FilaDePastillasDeConsulta: View {
     let pastillas: [PastillaDeConsulta]
+    var alBorde: Bool = false
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: NxSpacing.s) {
-                ForEach(pastillas) { pastilla in
-                    ChipDeFiltroMaterial(
-                        texto: pastilla.conteo.map { "\(pastilla.etiqueta) · \($0)" } ?? pastilla.etiqueta,
-                        seleccionado: pastilla.seleccionada,
-                        onClick: pastilla.onClick
-                    )
-                }
+        NxFilterBar(horizontalPadding: alBorde ? NxSpacing.screenH : 0) {
+            ForEach(pastillas) { pastilla in
+                NxFilterPill(
+                    label: pastilla.etiqueta,
+                    count: pastilla.conteo,
+                    selected: pastilla.seleccionada,
+                    onClick: pastilla.onClick
+                )
             }
-            .padding(.horizontal, 2)
         }
+        .padding(.horizontal, alBorde ? -NxSpacing.screenH : 0)
     }
 }
 
-/// `FilterChip` de Material 3: 32 de alto (48 de toque), radio 8, letra 14
-/// SemiBold. Sin elegir: contorno #E2E8F0 y letra gris; elegido: relleno y
-/// letra del color que se pida, sin contorno.
+extension View {
+    /// Saca una fila que se desliza (carrusel de filtros) del margen lateral de 16 de la pantalla para que
+    /// llegue de borde a borde; el contenido de la fila trae su propio relleno de 16 (`NxFilterBar`).
+    func nxSangradoHorizontal() -> some View {
+        padding(.horizontal, -NxSpacing.screenH)
+    }
+}
+
+/// Chip para ELEGIR (categoría, nivel, método…) con el mismo dibujo que el chip de filtro del sistema
+/// (`NxFilterPill`): píldora de 36 pt visibles con 44 de toque; elegido = `brandSoft` + `brandText` +
+/// borde `brand`; sin elegir = superficie + borde `border`. `fondoActivo` y `textoActivo` se conservan
+/// por compatibilidad con quien los pasa, pero ya no cambian el dibujo: hay un solo chip.
 struct ChipDeFiltroMaterial: View {
     let texto: String
     let seleccionado: Bool
-    /// Por omisión, los de `MoreFilaDePastillas` (#E7F5F1 / #12715E).
+    /// Ignorado: el elegido siempre es `brandSoft`.
     var fondoActivo: Color = NxColors.brandSoft
+    /// Ignorado: el elegido siempre es `brandText`.
     var textoActivo: Color = NxColors.brandText
-    /// Alto del chip dibujado; el área de toque nunca baja de 48.
-    var alto: CGFloat = 32
+    /// Alto del chip dibujado; el área de toque nunca baja de 44.
+    var alto: CGFloat = NxMetrics.chipHeight
     /// Ocupa todo el ancho que le den (los cinco niveles de gasolina).
     var llenaAncho: Bool = false
     var habilitado: Bool = true
@@ -170,23 +184,15 @@ struct ChipDeFiltroMaterial: View {
     var body: some View {
         Button(action: onClick) {
             Text(texto)
-                .font(NxType.labelLarge)
+                .font(.system(size: 13, weight: seleccionado ? .semibold : .medium))
                 .lineLimit(1)
-                .foregroundStyle(seleccionado ? textoActivo : NxColors.muted)
-                .padding(.horizontal, 12)
+                .foregroundStyle(seleccionado ? NxColors.brandText : NxColors.fg2)
+                .padding(.horizontal, 14)
                 .frame(maxWidth: llenaAncho ? .infinity : nil)
                 .frame(height: alto)
-                .background(
-                    seleccionado ? fondoActivo : Color.clear,
-                    in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                )
-                .overlay {
-                    if !seleccionado {
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(NxColors.border, lineWidth: 1)
-                    }
-                }
-                .padding(.vertical, max(0, (48 - alto) / 2))
+                .background(seleccionado ? NxColors.brandSoft : NxColors.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(seleccionado ? NxColors.brand : NxColors.border, lineWidth: 1))
+                .padding(.vertical, max(0, (NxMetrics.minTap - alto) / 2))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -198,8 +204,8 @@ struct ChipDeFiltroMaterial: View {
 
 // MARK: - Botones de píldora (Material 3 `Button` / `OutlinedButton` / `TextButton`)
 
-/// Los botones por omisión de Material 3 que usan estas pantallas de Android:
-/// forma de píldora, letra 14 SemiBold y 40 de alto mínimo (o el que se pida).
+/// Los botones de estas pantallas: radio 12 (SISTEMA-APPS: botones de radio 12; la píldora es solo de
+/// chips e insignias), letra 15 SemiBold y 40 de alto mínimo (o el que se pida).
 /// Deshabilitados: relleno al 12 % y letra al 38 % del texto principal.
 struct BotonMaterialStyle: ButtonStyle {
     enum Tipo {
@@ -230,7 +236,7 @@ private struct BotonMaterialCuerpo: View {
     @Environment(\.isEnabled) private var isEnabled
 
     private var tinta: Color {
-        guard isEnabled else { return NxColors.fg.opacity(0.38) }
+        guard isEnabled else { return NxColors.muted }
         switch tipo {
         case .lleno: return .white
         case .contorno(let c), .texto(let c): return c
@@ -239,7 +245,7 @@ private struct BotonMaterialCuerpo: View {
 
     private var relleno: Color {
         switch tipo {
-        case .lleno(let c): return isEnabled ? c : NxColors.fg.opacity(0.12)
+        case .lleno(let c): return isEnabled ? c : NxColors.border
         case .contorno(let c), .texto(let c): return configuration.isPressed ? c.opacity(0.08) : .clear
         }
     }
@@ -262,14 +268,15 @@ private struct BotonMaterialCuerpo: View {
             .padding(.horizontal, horizontal)
             .padding(.vertical, 8)
             .frame(maxWidth: llenaAncho ? .infinity : nil, minHeight: alto)
-            .background(relleno, in: Capsule())
+            .background(relleno, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             .overlay {
                 if conContorno {
-                    Capsule().strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.fg.opacity(0.12), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
                 }
             }
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
 
@@ -325,9 +332,10 @@ struct MarcoDelineado<Contenido: View>: View {
 
     private var flota: Bool { enfocado || !vacio }
 
+    /// Color de la etiqueta flotante (es letra: tokens de TEXTO).
     private var tinta: Color {
-        if error { return NxColors.danger }
-        return enfocado ? NxColors.brand : NxColors.muted
+        if error { return NxColors.dangerText }
+        return enfocado ? NxColors.brandText : NxColors.muted
     }
 
     var body: some View {
@@ -336,7 +344,7 @@ struct MarcoDelineado<Contenido: View>: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, minHeight: minAlto, alignment: .leading)
             .overlay {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                     .strokeBorder(
                         error ? NxColors.danger : (enfocado ? NxColors.brand : NxColors.borderStrong),
                         lineWidth: enfocado || error ? 2 : 1
@@ -355,7 +363,7 @@ struct MarcoDelineado<Contenido: View>: View {
                 } else {
                     Text(etiqueta)
                         .font(NxType.bodyLarge)
-                        .foregroundStyle(error ? NxColors.danger : NxColors.muted)
+                        .foregroundStyle(error ? NxColors.dangerText : NxColors.muted)
                         .lineLimit(1)
                         .padding(.leading, inicioPista)
                         .padding(.top, 17)
@@ -423,7 +431,7 @@ struct CampoDelineado: View {
             if let error {
                 Text(error)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.danger)
+                    .foregroundStyle(NxColors.dangerText)
                     .padding(.horizontal, 16)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let ayuda, !ayuda.isEmpty {

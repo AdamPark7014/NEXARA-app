@@ -274,11 +274,11 @@ enum DemoData {
     static let chatChannels: [DemoChannelSeed] = [
         DemoChannelSeed(id: 201, kind: "PUBLIC", name: "operaciones", topic: "Coordinación del trabajo en campo",
                         peer: nil, members: 10, unread: 3),
-        DemoChannelSeed(id: 202, kind: "DIRECT", name: "Diego Ramírez Soto", topic: "Mensaje directo",
+        DemoChannelSeed(id: 202, kind: "DIRECT", name: "Diego Ramírez Soto", topic: "Ingeniero de Campo",
                         peer: 102, members: 2, unread: 1),
         DemoChannelSeed(id: 203, kind: "PUBLIC", name: "general", topic: "Conversación del equipo",
                         peer: nil, members: 10, unread: 0),
-        DemoChannelSeed(id: 204, kind: "DIRECT", name: "Fernanda Cruz Molina", topic: "Mensaje directo",
+        DemoChannelSeed(id: 204, kind: "DIRECT", name: "Fernanda Cruz Molina", topic: "Ingeniera de Soporte",
                         peer: 103, members: 2, unread: 0),
         DemoChannelSeed(id: 205, kind: "PUBLIC", name: "anuncios", topic: "Avisos importantes del equipo",
                         peer: nil, members: 10, unread: 0),
@@ -308,7 +308,7 @@ enum DemoData {
             return [
                 DemoMessageSeed(id: 7101, author: 102, ago: 130,
                                 body: "Buen día Valeria, ¿me confirmas la hora de la junta con el hotel?"),
-                DemoMessageSeed(id: 7102, author: 1, ago: 122, body: "A las 4:30 p. m. en su sala de juntas."),
+                DemoMessageSeed(id: 7102, author: 1, ago: 122, body: "A las 16:30 en su sala de juntas."),
                 DemoMessageSeed(id: 7103, author: 102, ago: 22,
                                 body: "Perfecto. Te comparto la hoja de servicio del mantenimiento de clima."),
             ]
