@@ -34,6 +34,10 @@ export type GeocercaAlerta = {
   justificacion: string | null;
   fotoUrl: string | null;
   justificadaAt: string | null;
+  /** Revisión del jefe a la justificación (04-12-2026); null si aún no justifica o es de antes. */
+  revision?: "pendiente" | "aceptada" | "objetada" | null;
+  revisadaAt?: string | null;
+  notaRevision?: string | null;
   latitude: number;
   longitude: number;
 };
@@ -130,5 +134,19 @@ export function imagenADataUrl(file: File, ladoMax = 1280, calidad = 0.7): Promi
       img.src = original;
     };
     lector.readAsDataURL(file);
+  });
+}
+
+/** El jefe directo (o dirección) acepta u objeta una justificación de salida de zona. Objetar pide nota. */
+export async function revisarSalidaDeZona(
+  token: string,
+  activityId: number,
+  alertId: number,
+  decision: "aceptar" | "objetar",
+  nota?: string,
+): Promise<GeocercaAlerta> {
+  return erpFetch<GeocercaAlerta>(`activity-evidence/${activityId}/geocerca/alertas/${alertId}/revision`, token, {
+    method: "POST",
+    body: JSON.stringify({ decision, nota }),
   });
 }

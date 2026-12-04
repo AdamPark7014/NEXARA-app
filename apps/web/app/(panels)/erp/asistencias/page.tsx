@@ -8,6 +8,7 @@ import GpsTrajectoryPreview from "@/components/GpsTrajectoryPreview";
 import SessionImage from "@/components/SessionImage";
 import ComidasPanel from "@/components/asistencias/ComidasPanel";
 import ChecarEnWeb from "@/components/asistencias/ChecarEnWeb";
+import { MotivoDelDia, MotivosEquipo } from "@/components/asistencias/MotivosAviso";
 import { duracionCorta, horaCorta, transcurrido } from "@/components/asistencias/formato";
 import rec from "@/components/asistencias/recorrido.module.css";
 import UniformeControl from "@/components/kpis/UniformeControl";
@@ -892,6 +893,8 @@ export default function ErpAsistenciasPage() {
       <div className={styles.cardBody}>
         {/* Solo con la excepción temporal que abre dirección aparece el formulario; si no, «usa la app». */}
         <ChecarEnWeb token={token} />
+        {/* Los avisos insistentes solo paran al checar, al iniciar una actividad o con un motivo válido. */}
+        <MotivoDelDia token={token} />
       </div>
     </Card>
   ) : null;
@@ -969,8 +972,9 @@ export default function ErpAsistenciasPage() {
       </StatRow>
     );
     before =
-      miJornada || refreshError || (error && mapped.length > 0) ? (
+      miJornada || isManager || refreshError || (error && mapped.length > 0) ? (
         <div className={styles.pila}>
+          {isManager ? <MotivosEquipo token={token} /> : null}
           {refreshError ? (
             <Alert
               tone="warning"

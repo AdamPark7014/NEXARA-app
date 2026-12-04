@@ -29,12 +29,13 @@ import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import UndoIcon from "@mui/icons-material/Undo";
 import WrongLocationOutlinedIcon from "@mui/icons-material/WrongLocationOutlined";
 import { IconLabel } from "@/components/ui/IconBadge";
+import Modal from "@/components/ui/Modal";
 import { Alert, Badge, Button, ButtonLink, Checkbox, Progress, SkeletonRows, Textarea, type Tone } from "@/components/base";
 import { useArchivoProtegido } from "@/components/ops/_piezas";
 import s from "./EquipoEvidencias.module.css";
 import { useUser } from "@/components/UserContext";
 import { useCronometroProceso } from "@/lib/cronometro-proceso";
-import { formatoDistancia, type GeocercaAlerta } from "@/lib/activity-geofence";
+import { formatoDistancia, revisarSalidaDeZona, type GeocercaAlerta } from "@/lib/activity-geofence";
 import { formatApiError } from "@/lib/erp-api";
 import { flattenServiceSheetFields, mapsUrl, resolveAssetUrl } from "@/lib/evidence-display";
 import { digitalFormLabels, evidenceStepsForKind, textosDeInicioYCierre } from "@/lib/evidence-flow-helpers";
@@ -673,14 +674,41 @@ function ChipZona({ alertas }: { alertas: GeocercaAlerta[] }) {
 
 /** Veces que salió de los 100 m alrededor de su punto de inicio, con su justificación y foto. */
 function SalidasDeZona({
-  alertas,
+  alertas: alertasIniciales,
   nombre,
   abrirVisor,
+  activityId,
+  puedoRevisar = false,
 }: {
   alertas: GeocercaAlerta[];
   nombre: string;
   abrirVisor: AbrirVisor;
+  activityId?: number;
+  /** Quien revisa sus evidencias ve Aceptar/Objetar; la API exige además jefe directo o dirección. */
+  puedoRevisar?: boolean;
 }) {
+  const { token } = useUser();
+  const [cambios, setCambios] = useState<Record<number, GeocercaAlerta>>({});
+  const alertas = useMemo(() => alertasIniciales.map((a) => cambios[a.id] ?? a), [alertasIniciales, cambios]);
+  const [objetando, setObjetando] = useState<GeocercaAlerta | null>(null);
+  const [nota, setNota] = useState("");
+  const [guardando, setGuardando] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const decidir = async (a: GeocercaAlerta, decision: "aceptar" | "objetar", texto?: string) => {
+    if (!token || !activityId) return;
+    setGuardando(a.id);
+    setError(null);
+    try {
+      const nueva = await revisarSalidaDeZona(token, activityId, a.id, decision, texto);
+      setCambios((prev) => ({ ...prev, [a.id]: nueva }));
+      setObjetando(null);
+      setNota("");
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo guardar tu revisión"));
+    } finally {
+      setGuardando(null);
+    }
+  };
   const { fotos, indice } = useMemo(() => {
     const lista: Foto[] = [];
     const porAlerta = new Map<number, number>();
@@ -714,8 +742,19 @@ function SalidasDeZona({
                     Salió {fmt(a.detectedAt) ?? ""}
                   </IconLabel>
                 </strong>
-                <Chip tone={justificada ? "success" : "warning"} icon={justificada ? TaskAltIcon : HourglassTopIcon}>
-                  {justificada ? "Justificada" : "Abierta"}
+                <Chip
+                  tone={a.revision === "objetada" ? "danger" : justificada ? "success" : "warning"}
+                  icon={justificada ? TaskAltIcon : HourglassTopIcon}
+                >
+                  {a.revision === "objetada"
+                    ? "Objetada"
+                    : !justificada
+                      ? "Abierta"
+                      : a.revision === "aceptada"
+                        ? "Justificada · aceptada"
+                        : a.revision === "pendiente"
+                          ? "Justificada · por revisar"
+                          : "Justificada"}
                 </Chip>
               </div>
               <div className={s.datos}>
@@ -739,6 +778,19 @@ function SalidasDeZona({
               ) : (
                 <p className={s.muted}>Todavía no lo justifica.</p>
               )}
+              {a.revision === "objetada" && a.notaRevision ? (
+                <p className={s.muted}>Objetada: «{a.notaRevision}». Tiene que volver a justificar o regresar al punto.</p>
+              ) : null}
+              {puedoRevisar && justificada && (a.revision == null || a.revision === "pendiente") ? (
+                <div className={s.acciones}>
+                  <Button variant="danger-ghost" onClick={() => setObjetando(a)} disabled={guardando === a.id}>
+                    Objetar
+                  </Button>
+                  <Button variant="primary" onClick={() => void decidir(a, "aceptar")} loading={guardando === a.id}>
+                    Aceptar justificación
+                  </Button>
+                </div>
+              ) : null}
               {idxFoto != null && fotos[idxFoto] ? (
                 <div className={s.fotoZona}>
                   <Miniatura foto={fotos[idxFoto]} onOpen={() => abrirVisor(fotos, idxFoto)} alto={280} />
@@ -748,6 +800,46 @@ function SalidasDeZona({
           );
         })}
       </ol>
+      {error && !objetando ? (
+        <Alert tone="danger" role="alert">
+          {error}
+        </Alert>
+      ) : null}
+      <Modal
+        open={objetando != null}
+        onClose={() => guardando == null && setObjetando(null)}
+        title="Objetar justificación de zona"
+        description="Escribe por qué. La salida vuelve a quedar abierta y la persona recibe tu nota."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setObjetando(null)} disabled={guardando != null}>
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => objetando && void decidir(objetando, "objetar", nota.trim())}
+              disabled={nota.trim().length < 5}
+              loading={guardando != null}
+            >
+              Objetar
+            </Button>
+          </>
+        }
+      >
+        <Textarea
+          aria-label="Por qué la objetas"
+          value={nota}
+          onChange={(e) => setNota(e.target.value)}
+          rows={3}
+          maxLength={500}
+          placeholder="Ej. No había montaje en ese sitio."
+        />
+        {error && objetando ? (
+          <Alert tone="danger" role="alert">
+            {error}
+          </Alert>
+        ) : null}
+      </Modal>
     </Seccion>
   );
 }
@@ -986,7 +1078,9 @@ function TarjetaPersona({
   coreKind,
   abrirVisor,
   onRevisar,
+  activityId,
 }: {
+  activityId?: number;
   m: TeamEvidenceMember;
   coreKind: string | null;
   abrirVisor: AbrirVisor;
@@ -1147,7 +1241,13 @@ function TarjetaPersona({
             />
           )}
 
-          <SalidasDeZona alertas={alertasZona} nombre={m.nombre} abrirVisor={abrirVisor} />
+          <SalidasDeZona
+            alertas={alertasZona}
+            nombre={m.nombre}
+            abrirVisor={abrirVisor}
+            activityId={activityId}
+            puedoRevisar={Boolean(m.puedoRevisar)}
+          />
 
           <Historial revisiones={m.revisiones} coreKind={coreKind} nombre={m.nombre} abrirVisor={abrirVisor} />
         </>
@@ -1400,6 +1500,7 @@ export default function EquipoEvidencias({ activityId, compact = false, verMasHr
             m={m}
             coreKind={activity.coreKind}
             abrirVisor={abrirVisor}
+            activityId={activityId}
             onRevisar={(mm, inicial) => setRevisando({ m: mm, inicial })}
           />
         ))

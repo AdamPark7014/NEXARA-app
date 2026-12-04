@@ -104,12 +104,20 @@ export class MotivosAvisoService {
     const fecha = workDateColumn(ahora);
     const aviso = String(body?.aviso ?? '');
     const motivosHoy = await this.prisma.motivoAviso.count({ where: { userId: actor.id, fecha, aviso } });
+    const yo = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { nombre: true, managerId: true } });
+    const categoria = String(body?.categoria ?? '');
+    let autorizoId = body?.autorizoId == null || body.autorizoId === '' ? null : Number(body.autorizoId);
+    // Sin decir quién lo autorizó, queda a nombre de su jefe directo (que de todos modos lo revisa): así la app no
+    // necesita un buscador de personas.
+    if (autorizoId == null && (aviso === 'sin_entrada' || aviso === 'sin_actividad')) {
+      if (categoriaDe(aviso, categoria)?.pideAutorizo && yo?.managerId) autorizoId = yo.managerId;
+    }
     const r = validarMotivo(
       {
         aviso,
-        categoria: String(body?.categoria ?? ''),
+        categoria,
         detalle: String(body?.detalle ?? ''),
-        autorizoId: body?.autorizoId == null || body.autorizoId === '' ? null : Number(body.autorizoId),
+        autorizoId,
       },
       { userId: actor.id, motivosHoy },
     );
@@ -124,7 +132,6 @@ export class MotivosAvisoService {
       if (!autorizo) throw new BadRequestException('Quien lo autorizó no está en el equipo');
     }
 
-    const yo = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { nombre: true, managerId: true } });
     const { end } = workDayBounds(ahora);
     const fila = await this.prisma.motivoAviso.create({
       data: {

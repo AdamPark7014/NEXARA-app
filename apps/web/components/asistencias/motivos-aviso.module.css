@@ -1,0 +1,132 @@
+/*
+ * Motivos de los avisos insistentes: hoja para dejar el motivo y bandeja del jefe.
+ * Solo tokens `--ui-*`. Objetivos táctiles de 44 px.
+ */
+
+.franja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  padding-top: var(--ui-s4);
+  margin-top: var(--ui-s4);
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.franjaTexto {
+  margin: 0;
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-body);
+  line-height: var(--ui-lh-body);
+  flex: 1 1 16rem;
+}
+
+.cuerpo {
+  display: grid;
+  gap: var(--ui-s4);
+}
+
+.texto {
+  margin: 0;
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-body);
+  line-height: var(--ui-lh-body);
+}
+
+.opciones {
+  display: grid;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s3);
+  min-height: 44px;
+  padding: var(--ui-s2) var(--ui-s3);
+  border: 1px solid var(--ui-field-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: var(--ui-fg);
+  font-size: var(--ui-fs-body);
+  cursor: pointer;
+}
+
+.opcion:hover {
+  background: var(--ui-hover);
+}
+
+.opcion:has(input:checked) {
+  border-color: var(--ui-brand);
+  background: var(--ui-brand-soft);
+  font-weight: var(--ui-fw-semibold);
+}
+
+.opcion:has(input:focus-visible) {
+  box-shadow: var(--ui-focus-ring);
+}
+
+.opcion input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--ui-brand);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ui-s3);
+}
+
+.tarjeta {
+  display: grid;
+  gap: var(--ui-s2);
+  padding: var(--ui-s4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+.quien {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ui-s2);
+  font-weight: var(--ui-fw-semibold);
+  color: var(--ui-fg);
+}
+
+.que {
+  margin: 0;
+  color: var(--ui-fg);
+  font-size: var(--ui-fs-body);
+}
+
+.detalle {
+  margin: 0;
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-body);
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ui-s2);
+  margin-top: var(--ui-s1);
+}
+
+@media (min-width: 720px) {
+  .acciones {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

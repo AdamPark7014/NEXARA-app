@@ -183,4 +183,11 @@ describe('MotivosAvisoService', () => {
       ForbiddenException,
     );
   });
+
+  it('sin decir quién autorizó, queda a nombre de su jefe directo', async () => {
+    const { service, creadas } = armar({ jefe: 3 });
+    const libre = pedido({ categoria: 'dia_libre_otorgado', detalle: 'Me dio el día por cubrir el sábado en la obra' });
+    await service.registrar({ id: 7 }, libre, 1, mx('10:20'));
+    expect(creadas[0]).toMatchObject({ autorizoId: 3 });
+  });
 });

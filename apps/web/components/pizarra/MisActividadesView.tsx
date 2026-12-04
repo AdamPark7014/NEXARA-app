@@ -43,6 +43,7 @@ import {
   type Tone,
 } from "@/components/base";
 import { useUser } from "@/components/UserContext";
+import { MotivoDelDia } from "@/components/asistencias/MotivosAviso";
 import { isCeoEmail } from "@/lib/activity-kinds";
 import { formatApiError, errorSeguidoDe } from "@/lib/erp-api";
 import ReprogramarDespacho from "@/components/pizarra/ReprogramarDespacho";
@@ -239,6 +240,8 @@ export default function MisActividadesPage() {
           ) : null}
         </div>
       </header>
+      {/* El aviso «sin actividad» abre aquí: la salida honesta si de verdad no puede iniciar una. */}
+      {token ? <MotivoDelDia token={token} /> : null}
       <TuDesempeno />
 
       {data ? (
