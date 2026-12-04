@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.horarios
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,6 +68,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxSangrado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
@@ -170,11 +173,12 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
         ) {
             if (checa && gestiona) {
                 item(key = "cual") {
-                    NxSegmented(
+                    // Vistas: pestañas de subrayado a todo lo ancho (se sangran del margen de la lista).
+                    NxTabs(
                         options = listOf("Mi equipo hoy", "Mi horario"),
                         selectedIndex = if (verEquipo) 0 else 1,
                         onSelect = { enEquipo = it == 0 },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.nxSangrado(NxMedidas.MargenLateral),
                     )
                 }
             }
@@ -366,7 +370,7 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
     var motivo by rememberSaveable { mutableStateOf("") }
     val falta = HorariosRules.falta(hora, entrada, salida, extender)
 
-    ModalBottomSheet(
+    NxModalSheet(
         onDismissRequest = { if (!enviando) onCerrar() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
@@ -417,7 +421,7 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
                 onClick = { vm.cambiarSalida(persona, hora, motivo, extender, onCerrar) },
             )
             Text(
-                falta ?: "Le avisamos por chat. La hora extra se paga solo si la autorizas después.",
+                falta ?: "Le avisamos por chat. La hora extra se paga solo si la apruebas después.",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (falta != null) NxColors.WarningText else NxColors.Muted,
             )

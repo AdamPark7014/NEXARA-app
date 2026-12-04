@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
@@ -116,11 +118,11 @@ internal fun HojaPedirPrestamo(
     val regreso = HerramientasRules.fecha(regresoTexto)
     val falta = HerramientasRules.faltaParaPedir(pieza?.id, regreso, motivo, hoy)
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -155,7 +157,7 @@ internal fun HojaPedirPrestamo(
                 resultados?.let { lista ->
                     if (lista.isEmpty()) {
                         val vacio = HerramientasRules.vacioDeBusqueda(consulta)
-                        NxEmptyState(title = vacio.titulo, subtitle = vacio.texto)
+                        NxEmptyState(title = vacio.titulo, subtitle = vacio.texto, icon = IconosModulo.Herramientas)
                     }
                     lista.forEach { opcion ->
                         Column(
@@ -274,11 +276,11 @@ internal fun HojaNuevaHerramienta(
 
     val falta = HerramientasRules.faltaParaAlta(nombre, modelo, serie, panoramica != null, fotoSerie != null)
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(

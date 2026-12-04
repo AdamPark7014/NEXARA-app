@@ -111,7 +111,7 @@ internal fun InicioCeoContenido(
 
         val atender = ParaAtender.renglones(ceo.equipo.orEmpty())
         if (atender.isNotEmpty()) {
-            Titulo("Para atender")
+            Titulo("Por atender")
             Tarjeta {
                 atender.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(color = c.borderSubtle)
@@ -153,8 +153,8 @@ internal object ParaAtender {
 
     /** El motivo en singular, para el renglón de una persona. */
     private fun motivo(g: EquipoEstado.GrupoAtencion): String = when (g.clave) {
-        "atrasados" -> "con retraso"
-        "sin-nada" -> "sin nada asignado"
+        "atrasados" -> "actividad atrasada"
+        "sin-nada" -> "sin actividad"
         "sin-entrada" -> "sin entrada hoy"
         else -> g.titulo.lowercase()
     }
@@ -195,7 +195,7 @@ private fun EquipoHoyBanda(e: InicioCeoRules.EquipoHoy, onPizarra: () -> Unit) {
                 color = NxTokens.Dark.Fg,
                 style = TextStyle(fontFeatureSettings = "tnum"),
             )
-            Text("de ${e.total} checaron entrada", fontSize = 15.sp, color = tenue, modifier = Modifier.padding(bottom = 6.dp))
+            Text("de ${e.total} registraron entrada", fontSize = 15.sp, color = tenue, modifier = Modifier.padding(bottom = 6.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Cifra(e.trabajando, "Trabajando", Modifier.weight(1f))

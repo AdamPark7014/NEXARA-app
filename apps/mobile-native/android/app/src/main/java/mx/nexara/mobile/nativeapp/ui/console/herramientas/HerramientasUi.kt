@@ -416,7 +416,7 @@ internal fun DialogoRenovar(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "Queda pendiente: alguien de almacén tiene que autorizarla.",
+                    "Queda pendiente: alguien de almacén tiene que aprobarla.",
                     style = MaterialTheme.typography.labelSmall,
                     color = NxColors.Muted,
                 )

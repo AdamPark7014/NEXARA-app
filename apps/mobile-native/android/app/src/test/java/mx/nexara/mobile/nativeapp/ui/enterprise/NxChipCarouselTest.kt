@@ -1,0 +1,96 @@
+package mx.nexara.mobile.nativeapp.ui.enterprise
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * El degradado del carrusel de chips tiene que PINTARSE de verdad (la ronda 2 no lo veía en ninguna
+ * captura): con más chips a la derecha, el borde derecho de la fila es del color de fondo; sin más
+ * chips, no hay degradado. Se mide en píxeles reales del Robolectric nativo.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi", application = android.app.Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class NxChipCarouselTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun pantalla(chips: Int) {
+        compose.setContent {
+            NexaraTheme {
+                Box(Modifier.fillMaxSize().background(Color.White).testTag("raiz")) {
+                    NxChipCarousel(modifier = Modifier.testTag("carrusel"), fade = Color.Red) {
+                        repeat(chips) { i ->
+                            NxFilterChip(selected = i == 0, onClick = {}, label = { Text("Filtro número $i") })
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun captura(): Bitmap {
+        val raiz = compose.activity.window.decorView.rootView
+        val bitmap = Bitmap.createBitmap(raiz.width, raiz.height, Bitmap.Config.ARGB_8888)
+        raiz.draw(Canvas(bitmap))
+        return bitmap
+    }
+
+    private fun esRojo(pixel: Int): Boolean {
+        val r = (pixel shr 16) and 0xFF
+        val g = (pixel shr 8) and 0xFF
+        val b = pixel and 0xFF
+        return r > 230 && g < 40 && b < 40
+    }
+
+    @Test
+    fun `con mas chips a la derecha el borde derecho se funde con el fondo`() {
+        pantalla(chips = 10)
+        val bmp = captura()
+        val y = (24 * 3) // centro de la fila (48 dp en xxhdpi)
+        assertTrue("el borde derecho debe ser del color de fondo", esRojo(bmp.getPixel(bmp.width - 1, y)))
+        // A 40 dp del borde ya no hay degradado: se ve el chip normal, no el color de fondo.
+        assertTrue("fuera de los 24 dp no se pinta el degradado", !esRojo(bmp.getPixel(bmp.width - 40 * 3, y)))
+        // A media banda (12 dp) el degradado va a medias: ni transparente ni opaco.
+        val medio = bmp.getPixel(bmp.width - 12 * 3, y)
+        assertTrue("a media banda el degradado es parcial", ((medio shr 16) and 0xFF) > 150 && !esRojo(medio))
+    }
+
+    @Test
+    fun `al llegar al final no queda degradado`() {
+        pantalla(chips = 10)
+        repeat(4) { compose.onNodeWithTag("carrusel").performTouchInput { swipeLeft() } }
+        compose.waitForIdle()
+        val bmp = captura()
+        assertTrue("sin más chips el borde derecho no se pinta de fondo", !esRojo(bmp.getPixel(bmp.width - 1, 24 * 3)))
+    }
+
+    @Test
+    fun `con pocos chips no hay degradado`() {
+        pantalla(chips = 2)
+        val bmp = captura()
+        assertEquals(false, esRojo(bmp.getPixel(bmp.width - 1, 24 * 3)))
+    }
+}

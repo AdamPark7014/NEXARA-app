@@ -64,6 +64,8 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.History
@@ -372,24 +374,12 @@ fun NotificationsScreen(
 
     Box(modifier = modifier.fillMaxSize().background(NxColors.Surface)) {
         Column(Modifier.fillMaxSize()) {
-            NotificationFilterRow(
-                state = state,
-                counts = counts,
-                nuevos = nuevos,
-                onUnread = {
-                    vm.setViewMode(NotificationViewMode.BANDEJA)
-                    vm.setFilter(
-                        if (state.filter == NotificationFilter.UNREAD) NotificationFilter.ALL else NotificationFilter.UNREAD,
-                    )
-                },
-                onCategory = { cat ->
-                    vm.setViewMode(NotificationViewMode.BANDEJA)
-                    vm.setCategory(cat)
-                },
-                onFeed = {
-                    vm.setViewMode(
-                        if (state.viewMode == NotificationViewMode.FEED) NotificationViewMode.BANDEJA else NotificationViewMode.FEED,
-                    )
+            // Vistas: «Avisos» y «Actividad reciente» son pestañas (no chips). Lo único fijo además de la barra.
+            NxTabs(
+                options = listOf("Avisos", "Actividad reciente"),
+                selectedIndex = if (state.viewMode == NotificationViewMode.BANDEJA) 0 else 1,
+                onSelect = { i ->
+                    vm.setViewMode(if (i == 0) NotificationViewMode.BANDEJA else NotificationViewMode.FEED)
                 },
             )
 
@@ -409,6 +399,21 @@ fun NotificationsScreen(
                     if (state.viewMode == NotificationViewMode.FEED) {
                         feedItems(state, onRetry = vm::loadFeed)
                         return@LazyColumn
+                    }
+
+                    // Filtros de los avisos: chips que se desplazan con la lista.
+                    item(key = "filtros") {
+                        NotificationFilterRow(
+                            state = state,
+                            counts = counts,
+                            nuevos = nuevos,
+                            onUnread = {
+                                vm.setFilter(
+                                    if (state.filter == NotificationFilter.UNREAD) NotificationFilter.ALL else NotificationFilter.UNREAD,
+                                )
+                            },
+                            onCategory = { cat -> vm.setCategory(cat) },
+                        )
                     }
 
                     if (state.isLoading && state.rows.isEmpty()) {
@@ -463,8 +468,8 @@ fun NotificationsScreen(
 }
 
 /**
- * Una sola fila deslizable: «Nuevos» · categorías · «Actividad reciente».
- * Antes eran tres filas (Bandeja/Feed, Todas/Sin leer y categorías).
+ * Chips de filtro de los avisos: «Nuevos» y las categorías, en UNA fila deslizable dentro de la lista.
+ * Ver la actividad reciente es otra vista (pestaña), no otro chip.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -474,21 +479,18 @@ private fun NotificationFilterRow(
     nuevos: Int,
     onUnread: () -> Unit,
     onCategory: (NotificationCategory) -> Unit,
-    onFeed: () -> Unit,
 ) {
-    val bandeja = state.viewMode == NotificationViewMode.BANDEJA
     // Categorías vacías no ocupan lugar; la elegida se queda aunque ya no tenga avisos.
     val categorias = NotificationCategory.entries.filter { cat ->
         cat == NotificationCategory.TODAS || (counts[cat] ?: 0) > 0 || cat == state.category
     }
-    // Una sola fila: chips del sistema con recuento sin paréntesis («Todas 12») y degradado al borde.
-    NxFilterBar(modifier = Modifier.padding(vertical = 4.dp)) {
+    NxFilterBar(sangrado = NxMedidas.MargenLateral) {
         // «Nuevos» solo existe si esta visita trajo algo nuevo (o si ya está elegido).
         if (nuevos > 0 || state.filter == NotificationFilter.UNREAD) {
             NxFilterPill(
                 label = "Nuevos",
                 count = nuevos,
-                selected = bandeja && state.filter == NotificationFilter.UNREAD,
+                selected = state.filter == NotificationFilter.UNREAD,
                 onClick = onUnread,
             )
         }
@@ -496,16 +498,10 @@ private fun NotificationFilterRow(
             NxFilterPill(
                 label = cat.label,
                 count = counts[cat] ?: 0,
-                selected = bandeja && state.category == cat,
+                selected = state.category == cat,
                 onClick = { onCategory(cat) },
             )
         }
-        NxFilterPill(
-            label = "Actividad reciente",
-            count = null,
-            selected = !bandeja,
-            onClick = onFeed,
-        )
     }
 }
 

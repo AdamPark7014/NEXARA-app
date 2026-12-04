@@ -31,7 +31,7 @@ class GastosPresentacionTest {
         val pendiente = GastoDto(id = 1, estatusPago = "Pendiente")
         val aprobado = GastoDto(id = 2, estatusPago = "Aprobado")
         val pagado = GastoDto(id = 3, estatusPago = "Pagado")
-        assertEquals("Autorizar", GastosRules.accionVisible(pendiente, puedeDecidir = true))
+        assertEquals("Aprobar", GastosRules.accionVisible(pendiente, puedeDecidir = true))
         assertEquals("Marcar pagado", GastosRules.accionVisible(aprobado, puedeDecidir = true))
         assertNull(GastosRules.accionVisible(pagado, puedeDecidir = true))
         assertNull(GastosRules.accionVisible(pendiente, puedeDecidir = false))

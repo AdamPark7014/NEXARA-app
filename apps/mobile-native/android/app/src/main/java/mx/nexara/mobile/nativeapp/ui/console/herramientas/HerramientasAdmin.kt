@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +65,7 @@ internal fun LazyListScope.seccionPorAprobar(
             NxEmptyState(
                 title = HerramientasRules.VACIO_POR_APROBAR.titulo,
                 subtitle = HerramientasRules.VACIO_POR_APROBAR.texto,
+                icon = IconosModulo.Herramientas,
             )
         }
         return
@@ -194,10 +196,11 @@ internal fun LazyListScope.seccionEmpresa(
                     subtitle = "Ningún préstamo coincide con «$consulta».",
                     actionLabel = "Limpiar búsqueda",
                     onAction = { onBuscar("") },
+                    icon = IconosModulo.Herramientas,
                 )
             } else {
                 val vacio = HerramientasRules.vacioPrestamosEmpresa(perfil, filtro, total)
-                NxEmptyState(title = vacio.titulo, subtitle = vacio.texto)
+                NxEmptyState(title = vacio.titulo, subtitle = vacio.texto, icon = IconosModulo.Herramientas)
             }
         }
         return
@@ -321,10 +324,11 @@ internal fun LazyListScope.seccionInventario(
                     subtitle = "Ninguna herramienta coincide con «$consulta».",
                     actionLabel = "Limpiar búsqueda",
                     onAction = { onBuscar("") },
+                    icon = IconosModulo.Herramientas,
                 )
             } else {
                 val vacio = HerramientasRules.vacioInventario(perfil)
-                NxEmptyState(title = vacio.titulo, subtitle = vacio.texto)
+                NxEmptyState(title = vacio.titulo, subtitle = vacio.texto, icon = IconosModulo.Herramientas)
             }
         }
         return

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.clickable
@@ -323,10 +324,7 @@ private fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto) {
         ) {
             Text(
                 cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                ),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
                 modifier = Modifier.weight(1f),
                 overflow = TextOverflow.Ellipsis,
@@ -548,6 +546,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.partidasDeCotizacion(
             NxEmptyState(
                 title = "Sin partidas",
                 subtitle = "Esta cotización todavía no tiene conceptos capturados; se agregan desde la computadora.",
+                icon = IconosModulo.Cotizaciones,
             )
         }
         return
@@ -726,7 +725,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.participantesDeCotiza
             cotizacion.cadenaParticipantes?.trim()?.ifEmpty { null }?.let { cadena ->
                 Text(
                     cadena,
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                 )
             }

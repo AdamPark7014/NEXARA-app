@@ -169,8 +169,8 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
                 repo.aprobar(viaticoId, centavosAprobados, nota)
                 false
             },
-            exito = { "Viático autorizado" },
-            fallback = "No se pudo autorizar",
+            exito = { "Viático aprobado" },
+            fallback = "No se pudo aprobar",
             onListo = onListo,
         )
     }

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
@@ -227,19 +228,19 @@ fun NuevoViaticoScreen(
     }
 
     if (eligiendoActividad) {
-        ModalBottomSheet(onDismissRequest = { eligiendoActividad = false }) {
+        NxModalSheet(onDismissRequest = { eligiendoActividad = false }) {
             Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                 Text(
                     "¿A qué actividad se carga?",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
                 Text(
                     "Si el viaje cubrió varias, elige una ahora y repártelo después desde el detalle.",
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 Spacer(Modifier.height(8.dp))
                 HorizontalDivider()

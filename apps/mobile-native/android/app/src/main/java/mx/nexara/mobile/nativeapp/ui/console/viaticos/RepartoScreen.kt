@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.animation.animateColorAsState
@@ -297,13 +298,13 @@ fun RepartoViaticoScreen(
     if (agregando) {
         val yaPuestas = filas.map { it.actividadId }.toSet()
         val candidatas = state.actividades.filter { it.id !in yaPuestas }
-        ModalBottomSheet(onDismissRequest = { agregando = false }) {
+        NxModalSheet(onDismissRequest = { agregando = false }) {
             Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                 Text(
                     "¿Qué actividad cubrió el viaje?",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
                 HorizontalDivider()
                 if (candidatas.isEmpty()) {

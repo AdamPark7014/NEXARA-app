@@ -336,7 +336,7 @@ private fun CompactMemberRow(m: TeamEvidenceMemberDto) {
     NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
       Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PersonAvatar(m.nombre, m.avatarUrl, 34.dp)
+            PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -389,7 +389,7 @@ private fun TeamMemberCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PersonAvatar(m.nombre, m.avatarUrl, 44.dp)
+                PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(nombre, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     FlowRow(

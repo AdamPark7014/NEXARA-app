@@ -246,10 +246,10 @@ class EquipoEstadoTest {
         assertEquals(2, r.sinNada)
         assertEquals(1, r.sinEntrada)
         assertEquals(1, r.yaSalieron)
-        assertEquals("2 atrasados · 2 sin nada asignado · 1 sin entrada · 1 ya salió", EquipoEstado.desgloseRetraso(r))
+        assertEquals("2 atrasadas · 2 sin actividad · 1 sin entrada · 1 ya salió", EquipoEstado.desgloseRetraso(r))
         val celda = EquipoEstado.metricas(equipo).first { it.clave == EquipoAro.RETRASO.clave }
         // En la tira cada concepto lleva su renglón: no se parte «1 sin nada / asignado» a media frase.
-        assertEquals("2 atrasados\n2 sin nada asignado\n1 sin entrada\n1 ya salió", celda.pista)
+        assertEquals("2 atrasadas\n2 sin actividad\n1 sin entrada\n1 ya salió", celda.pista)
         assertTrue(celda.pistaLineas >= celda.pista.orEmpty().lines().size)
         // Un concepto con dos cosas mezcladas no se llama «Con retraso»: pide ir a ver.
         assertEquals("Por atender", celda.etiqueta)
@@ -268,7 +268,7 @@ class EquipoEstadoTest {
             persona(id = 1, status = "atrasado"),
             persona(id = 2, status = "atrasado"),
         ) + (3L..14L).map { persona(id = it, status = "sin_actividad") }
-        assertEquals("2 atrasados · 12 sin nada asignado", EquipoEstado.desgloseRetraso(EquipoEstado.resumen(equipo)))
+        assertEquals("2 atrasadas · 12 sin actividad", EquipoEstado.desgloseRetraso(EquipoEstado.resumen(equipo)))
         assertEquals(EquipoEstado.MotivoSinActividad.SIN_NADA, EquipoEstado.motivoSinActividad(persona(status = "inactivo")))
     }
 
@@ -357,7 +357,7 @@ class EquipoEstadoTest {
             listOf(hoy(1, "Carla", entrada = "2026-10-07T16:00:00Z", idle = "2026-10-07T17:55:00Z"), hoy(2, "Fer")),
             ahora,
         )
-        assertEquals(listOf("Sin nada asignado", "Sin entrada hoy"), grupos.map { it.titulo })
+        assertEquals(listOf("Sin actividad", "Sin entrada hoy"), grupos.map { it.titulo })
         val renglon = grupos.first().renglones.single()
         assertEquals("Entró 10:00\nsin nada desde hace 25 min", renglon.principal)
         assertEquals(CoreActivityRules.NARANJA, renglon.colorPrincipal)

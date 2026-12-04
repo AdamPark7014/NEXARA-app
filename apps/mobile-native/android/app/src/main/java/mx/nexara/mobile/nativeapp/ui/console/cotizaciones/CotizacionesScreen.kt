@@ -270,11 +270,8 @@ private fun CifraSuelta(
 }
 
 /**
- * Una cotización: folio y estado arriba, cliente en medio, monto grande abajo.
- *
- * El folio va en monoespaciado porque es un código que se compara carácter a
- * carácter contra un correo o un WhatsApp, y con letra proporcional dos folios
- * parecidos se confunden.
+ * Una cotización: cliente (título) con su estado arriba, el folio en 13 secundario debajo y el monto
+ * abajo. Sin monoespaciada: el folio ya no es el protagonista de la tarjeta (sistema de apps, ronda 2).
  */
 @Composable
 private fun TarjetaDeCotizacion(
@@ -294,20 +291,21 @@ private fun TarjetaDeCotizacion(
             verticalAlignment = Alignment.Top,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // Jerarquía: folio y cliente en seminegrita; todo lo demás, en peso normal.
-                Text(
-                    cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
-                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
-                    color = NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Jerarquía del sistema: el cliente es el título (15 seminegrita); el folio va en 13 secundario
+                // después del cliente, sin monoespaciada; todo lo demás, en peso normal.
                 Text(
                     CotizacionesRules.clienteTexto(cotizacion),
                     style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     // Empresa y contacto van en renglones aparte: una empresa larga no tapa al contacto.
                     maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 CotizacionesRules.contextoTexto(cotizacion)?.let { contexto ->

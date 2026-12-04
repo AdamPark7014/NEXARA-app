@@ -97,8 +97,9 @@ object ControlRules {
                 importante = g.importante == true,
                 titulo = g.debe.orEmpty(),
                 registros = if (g.hayMas == true) "$n+" else n.toString(),
-                desde = if (desde != null) diaCorto(desde, ahora, zona) else "Sin fecha",
-                hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "todavía no se guarda desde cuándo",
+                // Sin fecha de inicio no se dice nada (nada de «todavía no se guarda desde cuándo»).
+                desde = if (desde != null) diaCorto(desde, ahora, zona) else "",
+                hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "",
             )
         }.sortedWith(compareByDescending<Hallazgo> { it.importante }.thenBy { it.id.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.id })
         return Hallazgos(filas, todas.size, filas.count { it.importante }, r.sinDato ?: 0)
@@ -157,19 +158,35 @@ object ControlRules {
 
     private val NOMBRES = mapOf(
         "evidencia" to ("Una evidencia espera revisión" to "evidencias esperan revisión"),
-        "viatico" to ("Un viático espera respuesta" to "viáticos esperan respuesta"),
-        "flujo" to ("Una firma de flujo espera" to "firmas de flujo esperan"),
-        "rh" to ("Un cambio de personal espera" to "cambios de personal esperan"),
-        "herramienta" to ("Una solicitud de herramienta espera" to "solicitudes de herramienta esperan"),
+        "viatico" to ("Un viático espera aprobación" to "viáticos esperan aprobación"),
+        "flujo" to ("Una firma espera aprobación" to "firmas esperan aprobación"),
+        "rh" to ("Un cambio de personal espera aprobación" to "cambios de personal esperan aprobación"),
+        "herramienta" to ("Una solicitud de herramienta espera aprobación" to "solicitudes de herramienta esperan aprobación"),
         "baja" to ("Una baja espera aprobación" to "bajas esperan aprobación"),
         "gasto" to ("Un gasto espera aprobación" to "gastos esperan aprobación"),
-        "horas_extra" to ("Una solicitud de horas extra espera" to "solicitudes de horas extra esperan"),
-        "multa" to ("Una multa espera autorización" to "multas esperan autorización"),
-        "pago" to ("Un pago sigue en borrador" to "pagos siguen en borrador"),
+        "horas_extra" to ("Una solicitud de horas extra espera aprobación" to "solicitudes de horas extra esperan aprobación"),
+        "multa" to ("Una multa espera aprobación" to "multas esperan aprobación"),
+        "pago" to ("Un pago sigue sin aprobar" to "pagos siguen sin aprobar"),
     )
 
     /** Horas de trabajo como duración legible: 27.9 → «27 h 54 min», 12 → «12 h». */
     fun horasTexto(h: Double): String = NxFormatoCampo.duracion((h.coerceAtLeast(0.0) * 60).roundToInt())
+
+    /**
+     * Cuánto lleva algo detenido, en palabras de dirección: «menos de 1 h», «12 h», «más de 1 día»,
+     * «más de 3 días». Nada de «27 h 54 min»: la cifra exacta no cambia lo que se decide.
+     */
+    fun llevaTexto(horas: Double): String {
+        val h = horas.coerceAtLeast(0.0)
+        return when {
+            h < 1.0 -> "menos de 1 h"
+            h < 24.0 -> "${h.toInt()} h"
+            else -> {
+                val dias = (h / 24.0).toInt()
+                "más de $dias ${if (dias == 1) "día" else "días"}"
+            }
+        }
+    }
 
     data class Grupo(val fuente: String, val titulo: String, val horas: List<Double>, val masVieja: Double, val nota: String, val soloSeCuenta: Boolean)
     data class Atoradas(val grupos: List<Grupo>, val total: Int, val masVieja: Double, val avisa: Boolean, val horasAviso: Double, val horasSuperior: Double)
@@ -186,7 +203,7 @@ object ControlRules {
                 titulo = if (cosas.size == 1) una else "${cosas.size} $varias",
                 horas = horas,
                 masVieja = vieja,
-                nota = "${if (cosas.size == 1) "Lleva" else "La más vieja lleva"} ${horasTexto(vieja)}${if (sinQuien) " · nadie tiene asignado decidirla" else ""}",
+                nota = "${if (cosas.size == 1) "Lleva" else "La más vieja lleva"} ${llevaTexto(vieja)}${if (sinQuien) " · nadie tiene asignado aprobarla" else ""}",
                 soloSeCuenta = avisa[fuente] == false,
             )
         }.sortedByDescending { it.masVieja }
@@ -295,7 +312,7 @@ object ControlRules {
     /** Qué pasa con lo detenido, en una frase y sin hablar de «escalación». */
     fun explicacionAvisos(a: Atoradas): String =
         if (a.avisa) {
-            "Pasadas ${horasTexto(a.horasAviso)} sin respuesta se avisa a quien decide, y a las " +
+            "Pasadas ${horasTexto(a.horasAviso)} sin respuesta se avisa a quien aprueba, y a las " +
                 "${horasTexto(a.horasSuperior)}, a su superior. Cuenta solo horas de trabajo."
         } else {
             "Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo."

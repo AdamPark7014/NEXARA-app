@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
@@ -107,11 +111,11 @@ internal fun HojaDeGasto(
     var pidiendoMotivo by remember { mutableStateOf(false) }
     var motivo by remember { mutableStateOf("") }
 
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = onCerrar, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -137,12 +141,7 @@ internal fun HojaDeGasto(
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                     )
-                    NxStatusDot(
-                        GastosRules.etiquetaEstado(gasto),
-                        color = GastosRules.colorEstado(estado),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    NxStatusChip(GastosRules.etiquetaEstado(gasto), nxTonoDeColor(GastosRules.colorEstado(estado)))
                 }
             }
 
@@ -200,7 +199,7 @@ internal fun HojaDeGasto(
                 )
             } else if (id != null) {
                 Text(
-                    "Autorizar y pagar los hace contabilidad.",
+                    "Aprobar y pagar los hace contabilidad.",
                     fontSize = 12.sp,
                     color = NxColors.Muted,
                 )
@@ -258,7 +257,7 @@ private fun AccionesDeGasto(
 
             GastosRules.puedeAutorizar(gasto) -> {
                 BotonDeAccion(
-                    texto = "Autorizar",
+                    texto = "Aprobar",
                     enviando = enviando,
                     habilitado = true,
                     onClick = { onAutorizar(id) },
@@ -397,11 +396,11 @@ internal fun HojaDeAltaDeGasto(
         tieneTicket = ticket != null,
     )
 
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = onCerrar, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(

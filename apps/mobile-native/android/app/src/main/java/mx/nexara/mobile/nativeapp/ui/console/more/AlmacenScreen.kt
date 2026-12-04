@@ -31,6 +31,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
 
@@ -76,7 +77,25 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
         AlmacenRules.filtrarMovimientos(movimientos.datos.orEmpty(), consulta)
     }
 
-    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
+    NxScreenScaffold(
+        isRefreshing = state.refrescando,
+        onRefresh = vm::refrescar,
+        // Las vistas del módulo son pestañas (no chips): lo único fijo además de la barra.
+        cabeceraFija = {
+            NxTabs(
+                options = vistas.map { it.etiqueta },
+                selectedIndex = vistas.indexOf(vista).coerceAtLeast(0),
+                onSelect = { vm.cambiarVista(vistas[it]) },
+                conteos = vistas.map { opcion ->
+                    when (opcion) {
+                        AlmacenRules.Vista.BAJO_MINIMO -> datos?.bajoMinimo?.size
+                        AlmacenRules.Vista.TODO -> datos?.niveles?.size
+                        AlmacenRules.Vista.MOVIMIENTOS -> movimientos.datos?.size
+                    }
+                },
+            )
+        },
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // 88 abajo: la nota del pie y la barra de pestañas no tapan la última fila.
@@ -90,23 +109,6 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
         ) {
             if (AlmacenRules.muestraEscaner(perfil)) {
                 item(key = "escaner") { EscanerDeAlmacen(onMovimiento = vm::refrescar) }
-            }
-
-            item(key = "vistas") {
-                MoreFilaDePastillas(
-                    vistas.map { opcion ->
-                        MorePastilla(
-                            etiqueta = opcion.etiqueta,
-                            conteo = when (opcion) {
-                                AlmacenRules.Vista.BAJO_MINIMO -> datos?.bajoMinimo?.size
-                                AlmacenRules.Vista.TODO -> datos?.niveles?.size
-                                AlmacenRules.Vista.MOVIMIENTOS -> movimientos.datos?.size
-                            },
-                            seleccionada = opcion == vista,
-                            onClick = { vm.cambiarVista(opcion) },
-                        )
-                    },
-                )
             }
 
             state.avisoRefresco?.let { aviso ->
@@ -250,11 +252,12 @@ private fun VacioDeAlmacen(
             onAction = { vm.buscar("") },
             icon = IconosModulo.Almacen,
         )
-        vista == AlmacenRules.Vista.BAJO_MINIMO && totalNiveles > 0 -> NxEmptyState(
+        // «Bajo mínimo» vacío no es «Sin existencias»: con o sin inventario, no hay nada que pedir.
+        vista == AlmacenRules.Vista.BAJO_MINIMO -> NxEmptyState(
             title = "Nada bajo mínimo",
-            subtitle = "Ningún producto está por acabarse.",
-            actionLabel = "Ver todo el inventario",
-            onAction = { vm.cambiarVista(AlmacenRules.Vista.TODO) },
+            subtitle = if (totalNiveles > 0) "Ningún producto está por acabarse." else AlmacenRules.vacioSinExistencias(perfil),
+            actionLabel = if (totalNiveles > 0) "Ver el inventario" else null,
+            onAction = if (totalNiveles > 0) ({ vm.cambiarVista(AlmacenRules.Vista.TODO) }) else null,
             icon = IconosModulo.Almacen,
         )
         else -> NxEmptyState(

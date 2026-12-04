@@ -423,8 +423,8 @@ object PagosRules {
                 valor = Dinero.pesos(c.borradorCentavos),
                 pista = when {
                     c.borradores == 0 -> "nada pendiente"
-                    c.borradores == 1 -> "1 por autorizar"
-                    else -> "${c.borradores} por autorizar"
+                    c.borradores == 1 -> "1 por aprobar"
+                    else -> "${c.borradores} por aprobar"
                 },
                 // Solo se tiñe si hay algo esperando: si no hay nada, gris y tranquila.
                 color = AMBAR.takeIf { c.borradores > 0 },

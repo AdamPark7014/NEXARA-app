@@ -435,7 +435,7 @@ object NxStatusLabels {
         "ACCEPTED" to "Aceptada",
         "APPROVED" to "Aprobado",
         "APROBADO" to "Aprobado",
-        "AUTORIZADO" to "Autorizado",
+        "AUTORIZADO" to "Aprobado",
         "REJECTED" to "Rechazado",
         "RECHAZADO" to "Rechazado",
         "PAID" to "Pagada",

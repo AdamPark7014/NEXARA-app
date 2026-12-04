@@ -39,7 +39,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
@@ -89,15 +89,12 @@ fun ViaticosScreen(
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true) }) {
         Column(Modifier.fillMaxSize()) {
             if (hayEquipo) {
-                // Pestañas internas: el mismo segmentado de toda la app, con el recuento pegado a la etiqueta.
-                NxSegmented(
-                    options = listOf(
-                        "Míos",
-                        if (state.porAutorizar > 0) "Del equipo ${state.porAutorizar}" else "Del equipo",
-                    ),
+                // Vistas del módulo: las pestañas de subrayado de toda la app, con el recuento pegado.
+                NxTabs(
+                    options = listOf("Míos", "Del equipo"),
+                    conteos = listOf(null, state.porAutorizar.takeIf { it > 0 }),
                     selectedIndex = pestana,
                     onSelect = { pestana = it },
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
                 )
             }
 
@@ -137,13 +134,11 @@ fun ViaticosScreen(
                 if (!state.loading && lista.isEmpty()) {
                     item {
                         if (enEquipo) {
-                            // El vacío habla de autorizar; asignar es la otra cara y va como botón
-                            // secundario aquí dentro (con lista, el botón flotante hace lo mismo).
+                            // La acción de la pantalla es el botón flotante (con lista o sin ella): el vacío
+                            // solo explica, sin un segundo botón.
                             NxEmptyState(
-                                title = "Nada por autorizar",
-                                subtitle = "Tu equipo no tiene viáticos esperando decisión.",
-                                actionLabel = "Asignar viático".takeIf { state.puedeAutorizar },
-                                onAction = onAsignarViatico.takeIf { state.puedeAutorizar },
+                                title = "Nada por aprobar",
+                                subtitle = "Tu equipo no tiene viáticos esperando tu aprobación.",
                                 icon = IconosModulo.Viaticos,
                             )
                         } else {
@@ -151,8 +146,6 @@ fun ViaticosScreen(
                                 title = "Todavía no pides viáticos",
                                 subtitle = "Pon la gasolina, toma la foto del ticket y pídelo aquí mismo. " +
                                     "No hace falta esperar a llegar a una computadora.",
-                                actionLabel = "Pedir un viático",
-                                onAction = onNuevoViatico,
                                 icon = IconosModulo.Viaticos,
                             )
                         }
@@ -163,15 +156,10 @@ fun ViaticosScreen(
             }
         }
 
-        // Pedir es la acción de esta pantalla: siempre a la mano del pulgar.
-        //
-        // Salvo cuando la lista está vacía y el propio estado vacío ya ofrece el
-        // mismo botón: ahí eran dos primarios a la vez para una sola acción
-        // (regla 4), uno encima del otro y con distinta etiqueta —«Pedir un
-        // viático» y «Pedir viático»— como si fueran cosas distintas.
-        val vacioYaInvita = !state.loading && lista.isEmpty() && (!enEquipo || state.puedeAutorizar)
+        // Pedir (o asignar) es la acción de esta pantalla y la única primaria llena: un botón flotante
+        // siempre a la mano del pulgar, con la lista llena o vacía (el vacío no repite el botón).
         val asignar = enEquipo && state.puedeAutorizar
-        if (!vacioYaInvita && (asignar || !soloEquipo)) {
+        if (asignar || !soloEquipo) {
             MoreFab(
                 text = if (asignar) "Asignar viático" else "Pedir viático",
                 onClick = if (asignar) onAsignarViatico else onNuevoViatico,

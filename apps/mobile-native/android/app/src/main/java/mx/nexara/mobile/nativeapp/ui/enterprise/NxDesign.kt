@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,8 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -99,6 +99,12 @@ object NxMedidas {
 
     /** Ancho del degradado al borde de un carrusel de chips. */
     val DegradadoCarrusel = 24.dp
+
+    /** Círculo mínimo de la insignia de la campana (una cifra). */
+    val InsigniaCampana = 18.dp
+
+    /** Alto de la barra inferior de las listas con botón flotante: espacio para que no tape la última fila. */
+    val RellenoFab = 96.dp
 }
 
 // ── Tarjeta ─────────────────────────────────────────────────────────────────
@@ -107,6 +113,7 @@ object NxMedidas {
  * La tarjeta: superficie, radio 16, borde de 1 px y SIN sombra difusa. Una sola señal de
  * estado dentro (un chip), no franja + borde + punto.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun NxCard(
     modifier: Modifier = Modifier,
@@ -114,10 +121,24 @@ fun NxCard(
     color: Color = NxColors.Card,
     borderColor: Color = NxColors.Border,
     contentPadding: PaddingValues = PaddingValues(16.dp),
+    /** Pulsación larga (p. ej. marcar favorito sin gastar un botón por fila). Requiere [onClick]. */
+    onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val borde = BorderStroke(1.dp, borderColor)
-    if (onClick != null) {
+    if (onClick != null && onLongClick != null) {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(NxShapes.Card)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            shape = NxShapes.Card,
+            color = color,
+            border = borde,
+        ) {
+            Column(Modifier.padding(contentPadding), content = content)
+        }
+    } else if (onClick != null) {
         Surface(
             onClick = onClick,
             modifier = modifier.fillMaxWidth(),
@@ -142,8 +163,9 @@ fun NxCard(
 // ── Barra de título ─────────────────────────────────────────────────────────
 
 /**
- * La campana: SIEMPRE el mismo ícono de contorno y la misma insignia numérica, 48 dp de área
- * táctil. Va solo en las pantallas raíz; en las de detalle no hay campana.
+ * La campana: UN solo hueco de 48 dp en todas las pantallas raíz (el glifo de 24 queda a 16 del borde
+ * dentro de la barra de título) y la MISMA insignia: un círculo rojo en la esquina superior derecha del
+ * hueco, fuera del trazo de la campana, con el conteo en 12 blanco. En las pantallas de detalle no va.
  */
 @Composable
 fun NxBellButton(
@@ -152,25 +174,47 @@ fun NxBellButton(
     modifier: Modifier = Modifier,
 ) {
     val descripcion = if (unreadCount > 0) "Notificaciones, $unreadCount sin leer" else "Notificaciones"
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.size(NxMedidas.Tactil),
+    Box(
+        modifier = modifier
+            .size(NxMedidas.Tactil)
+            .semantics { contentDescription = descripcion },
     ) {
-        BadgedBox(
-            badge = {
-                if (unreadCount > 0) {
-                    Badge(
-                        containerColor = NxColors.Danger,
-                        contentColor = androidx.compose.ui.graphics.Color.White,
-                    ) { Text(if (unreadCount > 99) "99+" else unreadCount.toString(), fontSize = 12.sp) }
-                }
-            },
+        // El toque y su onda van recortados en círculo; la insignia va FUERA de ese recorte (si no, la
+        // esquina del círculo le muerde la forma).
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.Notifications,
-                contentDescription = descripcion,
+                contentDescription = null,
                 tint = NxColors.Slate,
+                modifier = Modifier.size(24.dp),
             )
+        }
+        if (unreadCount > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp)
+                    .defaultMinSize(minWidth = NxMedidas.InsigniaCampana, minHeight = NxMedidas.InsigniaCampana)
+                    .clip(CircleShape)
+                    .background(NxColors.Danger)
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (unreadCount > 99) "99+" else unreadCount.toString(),
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -313,6 +357,11 @@ fun NxFilterChip(
 /**
  * Carrusel de chips: primer chip alineado al margen de 16 y, si hay más a la derecha, un degradado
  * de 24 en el borde que avisa que se desliza. Reemplaza a todo `Row(horizontalScroll)` de filtros.
+ *
+ * El degradado se PINTA sobre la fila (`drawWithContent`), no es otro nodo: no cambia la medida de la
+ * fila ni se estira dentro de un `Column`. [fade] debe ser el color del fondo que hay detrás de la
+ * fila (por omisión el fondo de página); así el chip que queda cortado se funde en vez de verse
+ * recortado. Se lee `canScrollForward` en la fase de dibujo: al llegar al final el degradado se va.
  */
 @Composable
 fun NxChipCarousel(
@@ -323,27 +372,33 @@ fun NxChipCarousel(
     content: @Composable RowScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
-    Box(modifier.nxSangrado(sangrado).fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scroll)
-                .padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-        if (scroll.canScrollForward) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(NxMedidas.DegradadoCarrusel)
-                    // matchParentSize, no fillMaxHeight: el degradado no debe estirar la fila dentro de un Column.
-                    .matchParentSize()
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, fade))),
-            )
-        }
-    }
+    val ancho = NxMedidas.DegradadoCarrusel
+    Row(
+        modifier = modifier
+            .nxSangrado(sangrado)
+            .fillMaxWidth()
+            .drawWithContent {
+                drawContent()
+                if (scroll.canScrollForward) {
+                    val w = ancho.toPx().coerceAtMost(size.width)
+                    val x0 = size.width - w
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(fade.copy(alpha = 0f), fade),
+                            startX = x0,
+                            endX = size.width,
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(x0, 0f),
+                        size = androidx.compose.ui.geometry.Size(w, size.height),
+                    )
+                }
+            }
+            .horizontalScroll(scroll)
+            .padding(contentPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /**

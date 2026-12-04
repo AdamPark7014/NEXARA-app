@@ -40,6 +40,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxInfoNote
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
@@ -116,30 +118,13 @@ fun MoreAvisoDesactualizado(
 }
 
 /**
- * Lo que esta pantalla NO hace, al pie y sin botón: UNA nota, un solo estilo en todos los módulos
- * (ícono de información, 13 en gris de apoyo). Dice qué falta y dónde se hace, sin echar a nadie al
- * navegador a volver a iniciar sesión. Una frase corta; el detalle no va aquí.
+ * Lo que esta pantalla NO hace, al pie: una tarjeta `info` del sistema ([NxInfoNote]), un solo estilo
+ * en todos los módulos. Dice qué falta y dónde se hace, sin echar a nadie al navegador a volver a
+ * iniciar sesión. Una frase corta; el detalle no va aquí.
  */
 @Composable
 fun MoreNotaDeAlcance(texto: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(
-            Icons.Outlined.Info,
-            contentDescription = null,
-            tint = NxColors.Muted,
-            modifier = Modifier.size(16.dp).padding(top = 2.dp),
-        )
-        Text(
-            texto,
-            style = MaterialTheme.typography.bodySmall,
-            color = NxColors.Muted,
-            modifier = Modifier.weight(1f),
-        )
-    }
+    NxInfoNote(texto = texto, modifier = modifier.padding(top = NxMedidas.EntreTarjetas))
 }
 
 /** Una pastilla de filtro con su cuenta: «Necesitan atención 3». */
@@ -182,25 +167,26 @@ fun MoreFilaDePastillas(
 }
 
 /**
- * Pestañas internas de una pantalla: con dos opciones, un [NxSegmented] (segmentos de igual ancho);
- * con más, el carrusel de pastillas. Un solo sistema para elegir qué parte del módulo se ve, y las
- * pastillas de filtro van aparte, debajo, con el mismo estilo que en el resto de la app.
- * El recuento va pegado a la etiqueta, sin paréntesis ni punto («Mi kit 3»).
+ * Vistas de una pantalla: de dos a cuatro opciones, las pestañas con subrayado ([NxTabs]); con más,
+ * el carrusel de pastillas. Un solo sistema para elegir QUÉ parte del módulo se ve; las pastillas de
+ * filtro van aparte, dentro de la lista, y nunca hay dos filas de chips. El recuento va pegado a la
+ * etiqueta, sin paréntesis ni punto («Mi kit 3»).
  */
 @Composable
 fun MoreSelectorDeVista(
     opciones: List<MorePastilla>,
     modifier: Modifier = Modifier,
 ) {
-    if (opciones.size == 2) {
-        NxSegmented(
-            options = opciones.map { p -> if (p.conteo != null) "${p.etiqueta} ${p.conteo}" else p.etiqueta },
+    if (opciones.size in 2..4) {
+        NxTabs(
+            options = opciones.map { it.etiqueta },
+            conteos = opciones.map { it.conteo },
             selectedIndex = opciones.indexOfFirst { it.seleccionada }.coerceAtLeast(0),
             onSelect = { i -> opciones[i].onClick() },
             modifier = modifier,
         )
     } else {
-        MoreFilaDePastillas(opciones, modifier)
+        MoreFilaDePastillas(opciones, modifier.padding(vertical = 4.dp), sangrado = 0.dp)
     }
 }
 

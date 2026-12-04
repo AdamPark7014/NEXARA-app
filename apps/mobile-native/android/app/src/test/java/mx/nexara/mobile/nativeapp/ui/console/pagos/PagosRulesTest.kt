@@ -480,7 +480,7 @@ class PagosRulesTest {
         val conPendientes = PagosRules.metricas(listOf(pago(status = "Borrador")))
             .first { it.clave == PagosRules.METRICA_BORRADOR }
         assertEquals(PagosRules.AMBAR, conPendientes.color)
-        assertEquals("1 por autorizar", conPendientes.pista)
+        assertEquals("1 por aprobar", conPendientes.pista)
     }
 
     /** Tocar una celda filtra, y el filtro puesto marca su celda: ida y vuelta. */

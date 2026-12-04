@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -66,6 +67,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -377,6 +379,8 @@ fun NxStatusChip(text: String, tone: NxTone = NxTone.Neutral, icon: ImageVector?
     Box(
         modifier = Modifier
             .background(tone.fondo(), NxShapes.Pill)
+            // El neutro casi no se distingue del fondo: lleva un borde fino para que se lea como chip.
+            .then(if (tone == NxTone.Neutral) Modifier.border(1.dp, NxColors.Border, NxShapes.Pill) else Modifier)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -394,9 +398,11 @@ fun NxStatusChip(text: String, tone: NxTone = NxTone.Neutral, icon: ImageVector?
 }
 
 /**
- * Estado vacío: ícono PROPIO del módulo (no la misma bandeja en todos lados), título claro, una
- * frase de por qué y una acción coherente (o ninguna). Va centrado hacia el 35 % de la altura.
- * Nada de «Volver a revisar» como botón primario.
+ * Estado vacío, UNA plantilla: ícono PROPIO del módulo (nunca la misma bandeja) en un círculo de 56,
+ * título 17, una frase de por qué (15) y, si hace falta, una acción secundaria. El ícono cae hacia el
+ * 35 % de la altura de la pantalla ([nxCentradoAl35]) en todos los módulos. La nota de «solo consulta»
+ * ([nota]) va como tarjeta info al pie del bloque, no flotando. Nada de «Volver a revisar» como
+ * botón primario.
  */
 @Composable
 fun NxEmptyState(
@@ -406,17 +412,14 @@ fun NxEmptyState(
     onAction: (() -> Unit)? = null,
     icon: ImageVector? = Icons.Default.Inbox,
     modifier: Modifier = Modifier,
+    nota: String? = null,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val arriba = if (constraints.hasBoundedHeight) {
-            (maxHeight * 0.35f - 72.dp).coerceAtLeast(24.dp)
-        } else {
-            40.dp
-        }
+    Column(
+        modifier = modifier.fillMaxWidth().nxCentradoAl35(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = arriba, bottom = 24.dp, start = 32.dp, end = 32.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -424,6 +427,7 @@ fun NxEmptyState(
                 Box(
                     modifier = Modifier
                         .size(56.dp)
+                        .testTag("nx-vacio-icono")
                         .background(NxColors.BrandSoft, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -447,6 +451,10 @@ fun NxEmptyState(
                 Spacer(Modifier.height(8.dp))
                 NxSecondaryButton(text = actionLabel, onClick = onAction, modifier = Modifier)
             }
+        }
+        if (!nota.isNullOrBlank()) {
+            Spacer(Modifier.height(NxMedidas.EntreSecciones))
+            NxInfoNote(texto = nota)
         }
     }
 }
@@ -713,29 +721,38 @@ fun NxSkeletonCard(altura: Dp = 72.dp, modifier: Modifier = Modifier) {
  * Surface de pantalla con fondo Nx y pull-to-refresh opcional.
  *
  * ```
- * NxScreenScaffold(isRefreshing = state.isRefreshing, onRefresh = vm::refresh) {
+ * NxScreenScaffold(isRefreshing = state.isRefreshing, onRefresh = vm::refresh, cabeceraFija = { NxTabs(…) }) {
  *     LazyColumn(Modifier.fillMaxSize()) { ... }
  * }
  * ```
+ *
+ * [cabeceraFija] es lo único que no se desplaza además de la barra de título: las pestañas o el
+ * segmentado de la pantalla. Las cifras, los chips de filtro y la búsqueda van dentro de la lista.
  */
 @Composable
 fun NxScreenScaffold(
     modifier: Modifier = Modifier,
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    cabeceraFija: (@Composable () -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = NxColors.Surface) {
-        if (onRefresh != null) {
-            NxPullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = onRefresh,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Box(Modifier.fillMaxSize(), content = content)
+        Column(Modifier.fillMaxSize()) {
+            cabeceraFija?.invoke()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (onRefresh != null) {
+                    NxPullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Box(Modifier.fillMaxSize(), content = content)
+                    }
+                } else {
+                    Box(Modifier.fillMaxSize(), content = content)
+                }
             }
-        } else {
-            Box(Modifier.fillMaxSize(), content = content)
         }
     }
 }

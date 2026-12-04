@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
@@ -207,7 +208,7 @@ fun ViaticoDetalleScreen(
             title = { Text("¿Marcar como pagado?") },
             text = {
                 Text(
-                    "Se levanta la póliza contable con lo autorizado. Después de esto el " +
+                    "Se levanta la póliza contable con lo aprobado. Después de esto el " +
                         "viático ya no se puede repartir entre actividades: el asiento ya salió.",
                 )
             },
@@ -267,13 +268,13 @@ private fun BloqueImportes(viatico: ViaticoDto) {
             ParDeImportes(
                 izquierdaLabel = "Solicitado",
                 izquierdaCentavos = solicitado,
-                derechaLabel = "Autorizado",
+                derechaLabel = "Aprobado",
                 derechaCentavos = aprobado,
                 derechaTono = if (aprobado != null && aprobado < solicitado) NxTone.Warning else NxTone.Success,
             )
             if (aprobado != null && aprobado < solicitado) {
                 Text(
-                    "Se autorizó ${Dinero.pesos(solicitado - aprobado)} menos de lo que pediste.",
+                    "Se aprobó ${Dinero.pesos(solicitado - aprobado)} menos de lo que pediste.",
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.WarningText,
                 )
@@ -402,7 +403,7 @@ private fun Acciones(
                 onClick = onDecidir,
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Autorizar o rechazar", fontWeight = FontWeight.SemiBold) }
+            ) { Text("Aprobar o rechazar", fontWeight = FontWeight.SemiBold) }
         }
         if (puedeComprobar) {
             MoreBoton(
@@ -444,9 +445,9 @@ private fun HojaComprobar(
     val centavos = Dinero.parsearCentavos(importe)
     val diferencia = centavos?.let { entregado - it }
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -556,14 +557,14 @@ private fun HojaDecision(
         recorte.isBlank() -> null
         centavosRecorte == null || centavosRecorte <= 0L -> "Captura un importe mayor que cero"
         centavosRecorte > solicitado ->
-            "No puedes autorizar más de ${Dinero.pesos(solicitado)}. Si hace falta más, " +
+            "No puedes aprobar más de ${Dinero.pesos(solicitado)}. Si hace falta más, " +
                 "que levante otro viático por la diferencia."
         else -> null
     }
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -580,9 +581,9 @@ private fun HojaDecision(
             CampoImporte(
                 valor = recorte,
                 onValorChange = { recorte = it },
-                label = "Autorizar otra cantidad (opcional)",
+                label = "Aprobar otra cantidad (opcional)",
                 error = errorRecorte,
-                ayuda = "Vacío autoriza los ${Dinero.pesos(solicitado)} completos.",
+                ayuda = "Vacío aprueba los ${Dinero.pesos(solicitado)} completos.",
                 enabled = !enviando,
                 imeAction = ImeAction.Next,
             )
@@ -609,8 +610,8 @@ private fun HojaDecision(
                 } else {
                     Text(
                         centavosRecorte?.takeIf { errorRecorte == null && recorte.isNotBlank() }
-                            ?.let { "Autorizar ${Dinero.pesos(it)}" }
-                            ?: "Autorizar ${Dinero.pesos(solicitado)}",
+                            ?.let { "Aprobar ${Dinero.pesos(it)}" }
+                            ?: "Aprobar ${Dinero.pesos(solicitado)}",
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

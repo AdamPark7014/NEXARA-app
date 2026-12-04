@@ -49,10 +49,12 @@ object AttendanceUx {
      * fila. Un día real en el que faltaron todos SÍ se enseña, porque eso es
      * información.
      */
-    fun metricas(personas: List<AttendancePersona>): List<NxMetric> {
+    fun metricas(personas: List<AttendancePersona>, ahora: Instant = Instant.now()): List<NxMetric> {
         if (personas.isEmpty()) return emptyList()
         val porEstado = personas.groupingBy { it.estado }.eachCount()
-        val enJornada = porEstado[AttendanceEstado.PRESENTE] ?: 0
+        // Una jornada abierta de más de 24 h es un olvido de salida: no cuenta como «En jornada».
+        val vencidas = personas.count { jornadaVencida(it, ahora) }
+        val enJornada = (porEstado[AttendanceEstado.PRESENTE] ?: 0) - vencidas
         val completaron = porEstado[AttendanceEstado.COMPLETO] ?: 0
         val sinChecada = porEstado[AttendanceEstado.AUSENTE] ?: 0
         // Tres y no cuatro: `NxMetricStrip` pasa a dos filas a partir de la
@@ -65,7 +67,10 @@ object AttendanceUx {
                 clave = METRICA_EN_JORNADA,
                 etiqueta = "En jornada",
                 valor = enJornada.toString(),
-                pista = if (enJornada == 0) "nadie dentro" else "checaron entrada",
+                pista = buildString {
+                    append(if (enJornada == 0) "nadie dentro" else "registraron entrada")
+                    if (vencidas > 0) append("\n$vencidas sin salida")
+                },
             ),
             NxMetric(
                 clave = METRICA_COMPLETARON,
@@ -104,19 +109,37 @@ object AttendanceUx {
         else -> null
     }
 
+    /**
+     * Más de 24 h con la jornada abierta: no es «En jornada», es «Sin salida desde el 5 oct». Una sola
+     * definición para la tira, las pastillas, la lista y la fila.
+     */
+    fun jornadaVencida(p: AttendancePersona, ahora: Instant): Boolean {
+        if (p.estado != AttendanceEstado.PRESENTE) return false
+        val entrada = parseInstante(p.entradaIso) ?: return false
+        return Duration.between(entrada, ahora).toHours() >= HORAS_MAX_JORNADA
+    }
+
+    /**
+     * ¿Esta persona entra en el filtro de la lista? «En jornada» deja fuera las jornadas vencidas, para
+     * que la lista cuente lo mismo que la pastilla y la tira. `null` = todos.
+     */
+    fun coincide(p: AttendancePersona, filtro: AttendanceEstado?, ahora: Instant = Instant.now()): Boolean =
+        filtro == null || (p.estado == filtro && !(filtro == AttendanceEstado.PRESENTE && jornadaVencida(p, ahora)))
+
     data class Filtro(val estado: AttendanceEstado?, val etiqueta: String, val conteo: Int, val color: Long?)
 
     /**
      * La única barra de filtros (regla 8). «Falta justificada» solo aparece si
      * ese día hay alguna: un filtro que siempre da cero es ruido.
      */
-    fun filtros(personas: List<AttendancePersona>): List<Filtro> {
+    fun filtros(personas: List<AttendancePersona>, ahora: Instant = Instant.now()): List<Filtro> {
         if (personas.isEmpty()) return emptyList()
         val porEstado = personas.groupingBy { it.estado }.eachCount()
+        val vencidas = personas.count { jornadaVencida(it, ahora) }
         return buildList {
             add(Filtro(null, "Todos", personas.size, null))
             AttendanceEstado.entries.forEach { estado ->
-                val n = porEstado[estado] ?: 0
+                val n = (porEstado[estado] ?: 0) - if (estado == AttendanceEstado.PRESENTE) vencidas else 0
                 val siempre = estado != AttendanceEstado.JUSTIFICADA
                 if (siempre || n > 0) add(Filtro(estado, etiquetaFiltro(estado), n, colorDe(estado)))
             }
@@ -183,7 +206,7 @@ object AttendanceUx {
                 Duration.between(entrada, ahora).toHours() >= HORAS_MAX_JORNADA -> {
                     val hoy = ahora.atZone(NxFormat.ZONA_MEXICO).toLocalDate()
                     val dia = NxFormat.fechaCorta(entrada.atZone(NxFormat.ZONA_MEXICO).toLocalDate(), hoy)
-                    FilaEstado("Sin salida", AMBAR, "Entró el $dia, ${hora(entrada)}")
+                    FilaEstado("Sin salida desde el $dia", AMBAR, "Entrada ${hora(entrada)}")
                 }
                 else -> FilaEstado(
                     p.estado.etiqueta,
@@ -229,7 +252,7 @@ object AttendanceUx {
         }
         inicio != null && fin != null ->
             "${hora(inicio)} – ${hora(fin)} · ${NxFormatoCampo.duracionMs(Duration.between(inicio, fin).toMillis())}"
-        !esHoy -> "Solo se puede checar el día de hoy."
+        !esHoy -> "Solo se puede registrar el día de hoy."
         else -> "Se toma una foto y tu ubicación."
     }
 

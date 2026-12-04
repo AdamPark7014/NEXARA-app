@@ -105,7 +105,7 @@ class PorRolTest {
         assertTrue(PorRol.resumen(CoreExtraModule.VEHICULOS, ivan).contains("da de alta"))
         assertTrue(PorRol.resumen(CoreExtraModule.VEHICULOS, personal).contains("Saca"))
 
-        assertTrue(PorRol.resumen(CoreExtraModule.VIATICOS, ceo).contains("Autoriza"))
+        assertTrue(PorRol.resumen(CoreExtraModule.VIATICOS, ceo).contains("Aprueba"))
         assertTrue(PorRol.resumen(CoreExtraModule.VIATICOS, personal).contains("Pide"))
         assertTrue(PorRol.resumen(CoreExtraModule.COTIZACIONES, ceo).contains("apruébalas"))
         assertFalse(PorRol.resumen(CoreExtraModule.COTIZACIONES, personal).contains("apruébalas"))

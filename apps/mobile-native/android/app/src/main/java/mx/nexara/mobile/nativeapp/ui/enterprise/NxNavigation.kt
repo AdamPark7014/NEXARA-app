@@ -12,7 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.BadgedBox
@@ -109,8 +113,8 @@ fun NavGraphBuilder.nxComposable(
 
 /**
  * Barra inferior de Core: superficie de tarjeta con un divisor neutro de 1 px arriba (sin sombra
- * difusa); la pestaña activa va en el verde de texto de marca (ícono relleno y texto), sin
- * pastilla, y una insignia roja con el conteo cuando hay algo pendiente. Lee el tema.
+ * difusa); la pestaña activa va en el verde de texto de marca con el ícono RELLENO en las 5 pestañas
+ * y el indicador M3 en `brand-soft`, y una insignia roja con el conteo cuando hay algo pendiente. Lee el tema.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -139,7 +143,7 @@ fun NxBottomTabBar(
                         }
                     },
                     icon = {
-                        val glyph = if (selected) tab.selectedIcon ?: tab.icon else tab.icon
+                        val glyph = if (selected) nxIconoRelleno(tab) else nxIconoContorno(tab)
                         val badge = tab.badge
                         if (badge != null && badge > 0) {
                             BadgedBox(
@@ -168,7 +172,8 @@ fun NxBottomTabBar(
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = c.brandText,
                         selectedTextColor = c.brandText,
-                        indicatorColor = Color.Transparent,
+                        // Indicador M3 (píldora) en brand-soft: la pestaña activa se ve aunque el color no se distinga.
+                        indicatorColor = c.brandSoft,
                         unselectedIconColor = c.fg2,
                         unselectedTextColor = c.fg2,
                     ),
@@ -177,6 +182,19 @@ fun NxBottomTabBar(
         }
     }
 }
+
+/**
+ * Ícono de una pestaña activa: el relleno de verdad. `GridView` de Material se dibuja con cuadros
+ * huecos incluso en «filled», así que «Más» (cuadrícula) se pinta con `Dashboard` relleno; el resto
+ * usa el que traiga la pestaña.
+ */
+internal fun nxIconoRelleno(tab: NxBottomTab): ImageVector =
+    if (tab.icon == Icons.Outlined.GridView || tab.selectedIcon == Icons.Filled.GridView) Icons.Filled.Dashboard
+    else tab.selectedIcon ?: tab.icon
+
+/** Ícono de una pestaña en reposo: de contorno (la cuadrícula de «Más» como `Dashboard` de contorno). */
+internal fun nxIconoContorno(tab: NxBottomTab): ImageVector =
+    if (tab.icon == Icons.Outlined.GridView) Icons.Outlined.Dashboard else tab.icon
 
 data class NxBottomTab(
     val route: String,

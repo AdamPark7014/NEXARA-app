@@ -99,7 +99,7 @@ fun MoreHubScreen(
             start = NxMedidas.MargenLateral,
             end = NxMedidas.MargenLateral,
             top = NxMedidas.EntreTarjetas,
-            bottom = NxMedidas.EntreSecciones,
+            bottom = NxMedidas.EntreSecciones + 8.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {

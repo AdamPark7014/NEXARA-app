@@ -102,6 +102,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -293,55 +294,20 @@ fun ActividadesScreen(
 }
 
 /** Relleno inferior de las listas: deja sitio al botón «Asignar actividad» y a la barra inferior. */
-private val RELLENO_INFERIOR = 96.dp
+private val RELLENO_INFERIOR = NxMedidas.RellenoFab
 
 /**
- * Pestañas subrayadas, como en la web. Antes era una píldora blanca con borde
- * dentro del área de contenido: una caja dentro de otra caja que se comía
- * 68 dp de alto para decir dos palabras.
+ * Pestañas de vista («Mis actividades» · «Mi equipo»): el [NxTabs] único de la app, con subrayado.
+ * Es la cabecera fija junto con la barra de título; lo demás se desplaza.
  */
 @Composable
 private fun VistaTabs(vista: String, onChange: (String) -> Unit) {
-    val opciones = listOf(
-        Triple(VISTA_MIAS, "Mis actividades", NxGlyph.APPROVED.icon),
-        Triple(VISTA_EQUIPO, "Mi equipo", Icons.Outlined.Groups),
+    val ids = listOf(VISTA_MIAS, VISTA_EQUIPO)
+    NxTabs(
+        options = listOf("Mis actividades", "Mi equipo"),
+        selectedIndex = ids.indexOf(vista).coerceAtLeast(0),
+        onSelect = { onChange(ids[it]) },
     )
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).selectableGroup()) {
-            opciones.forEach { (id, label, icon) ->
-                val on = vista == id
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .selectable(selected = on, role = Role.Tab, onClick = { onChange(id) }),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil - 2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        NxIconText(
-                            text = label,
-                            icon = icon,
-                            fontSize = 15.sp,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) NxColors.BrandDark else NxColors.Fg2,
-                            iconSize = 18.dp,
-                            maxLines = 1,
-                        )
-                    }
-                    // El subrayado es el único adorno: marca dónde estás sin dibujar una caja.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(2.dp)
-                            .background(if (on) NxColors.Brand else Color.Transparent),
-                    )
-                }
-            }
-        }
-        HorizontalDivider(color = NxColors.Border)
-    }
 }
 
 // ── Pizarra del equipo ──────────────────────────────────────────────────────
@@ -372,33 +338,14 @@ internal fun TeamBoardContent(
     val paraAtender = if (rango == BoardRange.HOY) EquipoEstado.gruposAtencion(users, ahora) else emptyList()
 
     Column(Modifier.fillMaxSize()) {
-        // El rango va solo, a todo lo ancho y con segmentos iguales; debajo, el estado como
-        // carrusel de chips. Antes compartían una fila y el segmentado quedaba aplastado.
+        // Cabecera fija: solo el segmentado (Hoy · Semana · Mes), a todo lo ancho. Las cifras y los
+        // chips de filtro viajan dentro de la lista.
         NxSegmented(
             options = BoardRange.entries.map { it.etiqueta },
             selectedIndex = BoardRange.entries.indexOf(rango),
             onSelect = { onRango(BoardRange.entries[it]) },
             modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
         )
-        if (users.isNotEmpty()) {
-            // Alto fijo (el del área táctil del chip): el degradado del carrusel pide «todo el alto» de
-            // su contenedor y, sin esto, estira la fila hasta el pie de la pantalla cuando los chips
-            // no caben (pedir al coordinador: NxChipCarousel con matchParentSize en vez de fillMaxHeight).
-            Box(Modifier.fillMaxWidth().height(NxMedidas.Tactil)) {
-                NxFilterBar {
-                    EquipoEstado.filtros(users).forEach { f ->
-                        NxFilterPill(
-                            label = f.etiqueta,
-                            count = f.conteo,
-                            color = f.color,
-                            selected = filtro == f.aro,
-                            // Tocar el filtro activo vuelve a «Todos».
-                            onClick = { filtro = if (filtro == f.aro) null else f.aro },
-                        )
-                    }
-                }
-            }
-        }
         NxPullToRefreshBox(
             isRefreshing = loading && users.isNotEmpty(),
             onRefresh = onRefresh,
@@ -434,21 +381,37 @@ internal fun TeamBoardContent(
                         )
                     }
                     NxEstadoPantalla.CONTENIDO -> {
-                        // Regla 7: la tira solo se pinta cuando hay equipo que contar.
+                        // Regla 7: la tira solo se pinta cuando hay equipo que contar. Las cifras viven SOLO
+                        // aquí: los chips de abajo filtran, no repiten el número.
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            NxMetricStrip(
-                                items = metricas,
-                                seleccion = filtro?.clave,
-                                onSelect = { clave ->
-                                    val aro = EquipoAro.entries.firstOrNull { it.clave == clave }
-                                    filtro = if (filtro == aro) null else aro
-                                },
-                            )
+                            NxMetricStrip(items = metricas)
                         }
                         // A quién hay que ir a ver hoy y por qué; sin nadie, no ocupa lugar.
                         if (paraAtender.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 ParaAtenderHoy(grupos = paraAtender, onOpenPerson = onOpenPerson)
+                            }
+                        }
+                        // Equipo: su encabezado y, pegados a la lista que filtran, los chips (sin recuento; las
+                        // cifras viven solo en la tira). Se desplazan con la lista: lo fijo es la barra y el segmentado.
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            NxSectionTitle(
+                                title = "Equipo",
+                                modifier = Modifier.padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
+                            )
+                        }
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+                                EquipoEstado.filtros(users).forEach { f ->
+                                    NxFilterPill(
+                                        label = f.etiqueta,
+                                        count = null,
+                                        color = f.color,
+                                        selected = filtro == f.aro,
+                                        // Tocar el filtro activo vuelve a «Todos».
+                                        onClick = { filtro = if (filtro == f.aro) null else f.aro },
+                                    )
+                                }
                             }
                         }
                         if (visibles.isEmpty()) {
@@ -544,7 +507,7 @@ private fun ParaAtenderHoy(grupos: List<EquipoEstado.GrupoAtencion>, onOpenPerso
         modifier = Modifier.fillMaxWidth().padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
         verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
-        NxSectionTitle(title = "Para atender hoy")
+        NxSectionTitle(title = "Por atender hoy")
         grupos.forEach { grupo ->
             GrupoParaAtender(grupo = grupo, onOpenPerson = onOpenPerson)
         }
@@ -571,7 +534,7 @@ private fun GrupoParaAtender(grupo: EquipoEstado.GrupoAtencion, onOpenPerson: (L
                     .background(grupo.color?.let { nxTinta(it) } ?: NxColors.Muted),
             )
             Text(
-                nxTituloConRecuento(grupo.titulo, grupo.renglones.size),
+                grupo.titulo,
                 style = MaterialTheme.typography.titleSmall,
                 color = NxColors.Slate,
                 modifier = Modifier.weight(1f),
@@ -774,7 +737,7 @@ private fun PersonBoardCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                PersonAvatar(user.nombre, user.avatarUrl, 44.dp)
+                PersonAvatar(user.nombre, user.avatarUrl, 40.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         user.nombre ?: "—",

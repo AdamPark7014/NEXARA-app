@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,11 +119,11 @@ internal fun HojaRegistrarPago(
     val persona = personas.firstOrNull { it.first == personaId }
     val falta = PagosRules.faltaParaRegistrar(personaId, importe, concepto, desde, hasta)
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(

@@ -47,6 +47,9 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
@@ -54,6 +57,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRowDivider
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
@@ -152,28 +156,12 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         Column(Modifier.fillMaxSize()) {
-            // Regla 8: los filtros son UNA fila que se desliza, sin caja propia
-            // y sin fondo. Solo cuando hay algo que filtrar: sobre un error o
-            // una lista vacía son ruido que tapa lo único que ayuda ahí.
-            if (estadoPantalla == NxEstadoPantalla.CONTENIDO) {
-                NxFilterBar(modifier = Modifier.padding(vertical = 10.dp)) {
-                    GastosRules.Filtro.entries.forEach { opcion ->
-                        NxFilterPill(
-                            label = opcion.etiqueta,
-                            count = conteos[opcion],
-                            selected = opcion == filtro,
-                            onClick = { vm.alternarFiltro(opcion) },
-                        )
-                    }
-                }
-            }
-
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 // Sin separación automática: las filas de la tabla van pegadas
                 // unas a otras y la separación entre bloques se pone a mano.
                 // Abajo cabe el botón «Registrar gasto» sin tapar la última fila.
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = RellenoConFab + 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = RellenoConFab + 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 state.avisoRefresco?.let { aviso ->
@@ -208,13 +196,25 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                         // sitio en vez de mandar a otro control.
                         if (cifras.isNotEmpty()) {
                             item(key = "cifras") {
-                                NxMetricStrip(
-                                    items = cifras,
-                                    seleccion = filtro.clave,
-                                    onSelect = vm::alternarPorClave,
-                                )
+                                // Las cifras viven solo aquí; los chips de abajo filtran sin repetir el número.
+                                NxMetricStrip(items = cifras)
                                 Espacio(12)
                             }
+                        }
+
+                        // Filtros: UNA fila que se desliza con la lista (no fija), sin recuento.
+                        item(key = "filtros") {
+                            NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+                                GastosRules.Filtro.entries.forEach { opcion ->
+                                    NxFilterPill(
+                                        label = opcion.etiqueta,
+                                        count = null,
+                                        selected = opcion == filtro,
+                                        onClick = { vm.alternarFiltro(opcion) },
+                                    )
+                                }
+                            }
+                            Espacio(12)
                         }
 
                         // Con pocos gastos, buscar es más trabajo que mirar.
@@ -334,7 +334,7 @@ private fun VacioDeFiltro(
         title = "Nada en «${filtro.etiqueta.lowercase()}»",
         subtitle = when (filtro) {
             GastosRules.Filtro.POR_AUTORIZAR -> "No hay gastos esperando visto bueno. Al día."
-            GastosRules.Filtro.POR_PAGAR -> "No queda ningún gasto autorizado sin pagar."
+            GastosRules.Filtro.POR_PAGAR -> "No queda ningún gasto aprobado sin pagar."
             GastosRules.Filtro.SIN_COMPROBANTE ->
                 "Todos los gastos tienen su comprobante. Nada bloquea el cierre."
             GastosRules.Filtro.PAGADOS -> "Todavía no se ha liquidado ningún gasto."
@@ -422,12 +422,7 @@ private fun FilaDeGasto(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (faltaTicket) {
-                    NxStatusDot(
-                        "Sin comprobante",
-                        color = GastosRules.colorEstado(GastosRules.Estado.RECHAZADO),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    NxStatusChip("Sin comprobante", NxTone.Warning)
                 }
                 // La acción a la vista: abrir la fila no cambia nada por sí solo.
                 accion?.let {
@@ -464,11 +459,7 @@ private fun FilaDeGasto(
                 // El punto y la palabra, alineados con el monto. Ya se dijo en
                 // la descripción de la fila, así que aquí no se repite.
                 Box(Modifier.clearAndSetSemantics { }) {
-                    NxStatusDot(
-                        GastosRules.etiquetaEstado(gasto),
-                        color = GastosRules.colorEstado(estado),
-                        fontSize = 12.sp,
-                    )
+                    NxStatusChip(GastosRules.etiquetaEstado(gasto), nxTonoDeColor(GastosRules.colorEstado(estado)))
                 }
             }
         }

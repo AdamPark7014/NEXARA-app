@@ -108,9 +108,9 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Autoriza el gasto. Solo tiene sentido sobre un pendiente. */
     fun autorizar(id: Long) = ejecutar(
-        hecho = "Gasto autorizado",
+        hecho = "Gasto aprobado",
         enCola = "Sin conexión: la autorización quedó en la cola y se mandará al recuperar señal",
-        fallo = "No se pudo autorizar el gasto",
+        fallo = "No se pudo aprobar el gasto",
     ) { repo.resolver(id, aprobar = true, nota = null) }
 
     /**
@@ -156,7 +156,7 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         ejecutar(
-            hecho = "Gasto registrado; queda por autorizar",
+            hecho = "Gasto registrado; queda por aprobar",
             enCola = "Sin conexión: el gasto quedó en la cola con su foto y se mandará al recuperar señal",
             fallo = "No se pudo registrar el gasto",
         ) {

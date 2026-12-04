@@ -64,7 +64,7 @@ private fun slidesDeBienvenida(): List<OnboardingSlide> = listOf(
     OnboardingSlide(
         icon = NxGlyph.ATTENDANCE.icon,
         title = "Asistencia y comida",
-        subtitle = "Checa tu jornada con GPS y registra tu hora de comida; fuera del horario de 15:00 a 16:00, tu jefe revisa la justificación.",
+        subtitle = "Registra tu jornada con GPS y registra tu hora de comida; fuera del horario de 15:00 a 16:00, tu jefe revisa la justificación.",
         accent = NxColors.InfoText,
         accentSoft = NxColors.InfoSoft,
     ),

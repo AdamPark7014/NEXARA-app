@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -272,7 +273,9 @@ fun NxFilterPill(
 
 /**
  * Control segmentado (Hoy · Semana · Mes): un solo control, un borde, segmentos de IGUAL ancho.
- * Un solo estilo para segmentados y pestañas internas.
+ * El seleccionado va en `brand-soft` con texto `brand-text` y borde `brand` (el relleno sólido es solo
+ * del botón primario: un segmentado verde pleno era un segundo primario). Un solo estilo para
+ * segmentados y pestañas internas.
  */
 @Composable
 fun NxSegmented(
@@ -288,7 +291,8 @@ fun NxSegmented(
             .clip(shape)
             .background(NxColors.Card)
             .border(1.dp, NxColors.BorderStrong, shape)
-            .padding(2.dp),
+            .padding(2.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, label ->
@@ -296,10 +300,11 @@ fun NxSegmented(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (on) NxColors.Brand else Color.Transparent)
-                    .selectable(selected = on, role = Role.Tab) { onSelect(i) }
                     .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (on) NxColors.BrandSoft else Color.Transparent)
+                    .then(if (on) Modifier.border(1.dp, NxColors.Brand, RoundedCornerShape(10.dp)) else Modifier)
+                    .selectable(selected = on, role = Role.Tab) { onSelect(i) }
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -308,7 +313,7 @@ fun NxSegmented(
                     // Con 4 o más opciones no caben a 15: baja a 13 (escala del sistema).
                     style = if (options.size >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (on) Color.White else NxColors.Fg2,
+                    color = if (on) NxColors.BrandDark else NxColors.Fg2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -47,6 +47,9 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTonoDeColor
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
@@ -365,10 +368,7 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
                 maxLines = 1,
                 textAlign = TextAlign.End,
             )
-            NxStatusDot(
-                text = estado.etiqueta,
-                color = PagosRules.colorDe(estado),
-            )
+            NxStatusChip(estado.etiqueta, nxTonoDeColor(PagosRules.colorDe(estado)))
         }
     }
 

@@ -208,9 +208,8 @@ fun ClientsListScreen(
                         if (state.permisos.puedeAgregar) {
                             NxEmptyState(
                                 title = "Nadie en este sector todavía",
-                                subtitle = "Da de alta el primer cliente del sector.",
-                                actionLabel = "Crear el primero",
-                                onAction = { onNewClient(state.sector) },
+                                // El botón «Nuevo cliente» ya está a la mano: el vacío no repite la acción.
+                                subtitle = "Da de alta el primer cliente del sector con el botón «Nuevo cliente».",
                                 icon = IconosModulo.Clientes,
                             )
                         } else {

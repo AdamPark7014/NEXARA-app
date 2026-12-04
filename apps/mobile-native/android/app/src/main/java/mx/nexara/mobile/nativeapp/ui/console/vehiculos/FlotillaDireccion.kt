@@ -73,6 +73,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpi
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpiGrid
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -297,31 +298,15 @@ internal fun FlotillaDireccionContenido(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            NxSectionHeader(
-                title = FlotillaRules.nombreMes(mes),
-                subtitle = "Lo que cuesta la flotilla y a dónde se fue",
-                trailing = {
-                    // Flechas de mes con área táctil completa (48 dp) y 8 entre ellas.
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NxTactil(onClick = { onMes(FlotillaRules.mesAnterior(mes)) }, descripcion = "Mes anterior") {
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = NxColors.Slate)
-                        }
-                        if (puedeAvanzar) {
-                            NxTactil(onClick = { onMes(FlotillaRules.mesSiguiente(mes)) }, descripcion = "Mes siguiente") {
-                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Slate)
-                            }
-                        } else {
-                            // Ya es el mes de hoy: la flecha queda quieta y tenue, sin pretender que se toca.
-                            Box(Modifier.size(NxMedidas.Tactil), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = NxColors.Muted.copy(alpha = 0.35f),
-                                )
-                            }
-                        }
-                    }
-                },
+            // Navegador de periodo único: «‹ Diciembre 2026 ›»; la flecha del mes de hoy queda visible en
+            // gris y dice por qué no se toca.
+            NxPeriodNavigator(
+                etiqueta = FlotillaRules.nombreMes(mes),
+                detalle = "Lo que cuesta la flotilla y a dónde se fue",
+                onAnterior = { onMes(FlotillaRules.mesAnterior(mes)) },
+                onSiguiente = { onMes(FlotillaRules.mesSiguiente(mes)) },
+                siguienteHabilitado = puedeAvanzar,
+                motivoSiguiente = "este es el mes actual",
             )
         }
         encabezado?.let { tarjeta -> item { tarjeta() } }

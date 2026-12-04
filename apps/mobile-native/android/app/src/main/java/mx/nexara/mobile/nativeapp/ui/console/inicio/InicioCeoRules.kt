@@ -67,7 +67,7 @@ object InicioCeoRules {
         pagos?.filter { PagosRules.estadoDe(it) == PagosRules.Estado.BORRADOR }?.takeIf { it.isNotEmpty() }?.let { borradores ->
             val total = borradores.sumOf { PagosRules.centavosDe(it) ?: 0L }
             val detalle = "${borradores.size} en borrador" + if (total > 0) " · ${Dinero.pesos(total)}" else ""
-            out += Pendiente(CLAVE_PAGOS, "Pagos por autorizar", detalle, borradores.size)
+            out += Pendiente(CLAVE_PAGOS, "Pagos por aprobar", detalle, borradores.size)
         }
         return out
     }

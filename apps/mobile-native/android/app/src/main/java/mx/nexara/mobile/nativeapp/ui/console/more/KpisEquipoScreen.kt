@@ -39,7 +39,9 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 
 /**
@@ -70,29 +72,31 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
     }
     val totalPersonas = datos?.personas?.size ?: 0
 
-    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
+    NxScreenScaffold(
+        isRefreshing = state.refrescando,
+        onRefresh = vm::refrescar,
+        // El periodo es un segmentado (Hoy · Semana · Mes), igual que en Actividades; no un carrusel de chips.
+        cabeceraFija = {
+            NxSegmented(
+                options = BoardRange.entries.map { it.etiqueta },
+                selectedIndex = BoardRange.entries.indexOf(rango),
+                onSelect = { vm.cambiarRango(BoardRange.entries[it]) },
+                modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
+            )
+        },
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "rango") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MoreFilaDePastillas(
-                        BoardRange.entries.map { opcion ->
-                            MorePastilla(
-                                etiqueta = opcion.etiqueta,
-                                seleccionada = opcion == rango,
-                                onClick = { vm.cambiarRango(opcion) },
-                            )
-                        },
-                    )
-                    Text(
-                        vm.descripcionRango(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NxColors.Muted,
-                    )
-                }
+                // La frase de qué abarca el periodo viaja con la lista; el segmentado queda fijo arriba.
+                Text(
+                    vm.descripcionRango(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                )
             }
 
             state.avisoRefresco?.let { aviso ->

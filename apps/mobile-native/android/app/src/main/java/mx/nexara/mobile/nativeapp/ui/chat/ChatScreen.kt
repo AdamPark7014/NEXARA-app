@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import android.app.Application
 import android.content.Context
 import android.net.Uri
@@ -37,6 +39,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -2179,7 +2185,7 @@ fun ChatScreen(
 
             state.threadRoot?.let { root ->
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
+                NxModalSheet(
                     onDismissRequest = { vm.closeThread() },
                     sheetState = sheetState,
                 ) {
@@ -2302,42 +2308,6 @@ fun ChatScreen(
 
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
-        // Búsqueda arriba: filtra la lista al escribir; «Buscar» en el teclado busca dentro de los mensajes.
-        ChatSearchField(
-            value = listQuery,
-            onValueChange = {
-                listQuery = it
-                buscandoEnMensajes = false
-            },
-            placeholder = "Buscar conversación o mensaje",
-            onClear = {
-                listQuery = ""
-                buscandoEnMensajes = false
-            },
-            onSearch = { lanzarBusquedaEnMensajes() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 8.dp),
-        )
-
-        ChatFilterRow(
-            selected = listFilter,
-            counts = ChatListFilter.entries.associateWith {
-                ChatListFiltering.count(state.channels, it, state.favoriteChannelIds)
-            },
-            mentionsOpen = state.showMentions,
-            onSelect = { listFilter = it },
-            onToggleMentions = { vm.toggleShowMentions() },
-        )
-
-        if (state.showMentions) {
-            MentionsPanel(
-                loading = state.mentionsLoading,
-                mentions = state.mentions,
-                onRetry = { vm.loadMentions() },
-            )
-        }
-
         when {
             state.loading -> NxSkeletonList(
                 modifier = Modifier
@@ -2357,11 +2327,49 @@ fun ChatScreen(
                     contentPadding = PaddingValues(
                         start = NxMedidas.MargenLateral,
                         end = NxMedidas.MargenLateral,
-                        top = 4.dp,
-                        bottom = 96.dp,
+                        top = 8.dp,
+                        bottom = NxMedidas.RellenoFab,
                     ),
                     verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
                 ) {
+                    // Búsqueda y filtros viajan CON la lista (la cabecera fija es solo la barra de título).
+                    item(key = "buscar") {
+                        // Búsqueda: filtra la lista al escribir; «Buscar» en el teclado busca dentro de los mensajes.
+                        ChatSearchField(
+                            value = listQuery,
+                            onValueChange = {
+                                listQuery = it
+                                buscandoEnMensajes = false
+                            },
+                            placeholder = "Buscar conversación o mensaje",
+                            onClear = {
+                                listQuery = ""
+                                buscandoEnMensajes = false
+                            },
+                            onSearch = { lanzarBusquedaEnMensajes() },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    item(key = "filtros") {
+                        ChatFilterRow(
+                            selected = listFilter,
+                            counts = ChatListFilter.entries.associateWith {
+                                ChatListFiltering.count(state.channels, it, state.favoriteChannelIds)
+                            },
+                            mentionsOpen = state.showMentions,
+                            onSelect = { listFilter = it },
+                            onToggleMentions = { vm.toggleShowMentions() },
+                        )
+                    }
+                    if (state.showMentions) {
+                        item(key = "menciones") {
+                            MentionsPanel(
+                                loading = state.mentionsLoading,
+                                mentions = state.mentions,
+                                onRetry = { vm.loadMentions() },
+                            )
+                        }
+                    }
                     if (listQuery.trim().length >= 2) {
                         item(key = "search-messages") {
                             if (buscandoEnMensajes) {
@@ -2652,9 +2660,11 @@ private fun ColleaguesPickerDialog(
 }
 
 /**
- * Una conversación en la lista: nombre arriba con su hora a la derecha, el tema en gris, la vista
- * previa y, al final de ésta, la insignia de no leídos. La estrella de favorito tiene 48 dp de área
- * táctil aunque el glifo sea chico.
+ * Una conversación en la lista: avatar (la persona en un directo, «#» o candado en un canal), el nombre
+ * con su hora a la derecha, el tema en gris, la vista previa y, al final de ésta, la insignia de no
+ * leídos. Sin botón de estrella por fila: el favorito se marca con pulsación larga (y TalkBack lo
+ * ofrece como acción); un favorito lleva su estrella junto al nombre. La hora y la insignia quedan
+ * siempre sobre el mismo margen derecho de 16.
  */
 @Composable
 private fun ChannelListItem(
@@ -2666,31 +2676,58 @@ private fun ChannelListItem(
     val hasUnread = ch.unreadCount > 0
     val preview = formatLastMessagePreview(ch.lastMessagePreview)
     val detalle = ChatFormato.detalleCanal(ch.kind, ch.topic)
+    val accionFavorito = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos"
     NxCard(
         onClick = onClick,
-        contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        onLongClick = onToggleFavorite,
+        contentPadding = PaddingValues(NxMedidas.MargenLateral),
+        modifier = Modifier.semantics {
+            customActions = listOf(CustomAccessibilityAction(accionFavorito) { onToggleFavorite(); true })
+        },
     ) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (ch.kind.equals("DIRECT", ignoreCase = true)) {
+                PersonAvatar(ch.name, null, 40.dp)
+            } else {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(NxColors.BrandSoft),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
+                        Icon(Icons.Outlined.Lock, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(20.dp))
+                    } else {
+                        Text("#", style = MaterialTheme.typography.titleMedium, color = NxColors.BrandDark)
+                    }
+                }
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NxIconText(
-                        text = "${channelPrefix(ch.kind)}${ch.name}",
-                        icon = channelIcon(ch.kind),
+                    Text(
+                        ch.name,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
                         color = NxColors.Slate,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (isFavorite) {
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = "Favorito",
+                            tint = NxColors.Brand,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                     ch.lastMessageAt?.takeIf { it.isNotBlank() }?.let(::formatChannelTime)?.takeIf { it.isNotBlank() }?.let { hora ->
                         Text(
                             hora,
@@ -2745,17 +2782,6 @@ private fun ChannelListItem(
                         }
                     }
                 }
-            }
-            NxTactil(
-                onClick = onToggleFavorite,
-                descripcion = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-            ) {
-                Icon(
-                    if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
-                    contentDescription = null,
-                    tint = if (isFavorite) NxColors.Brand else NxColors.Muted,
-                    modifier = Modifier.size(22.dp),
-                )
             }
         }
     }
@@ -3472,7 +3498,7 @@ private fun ChatMessageCard(
 
     if (reactorsSheetOpen) {
         val reactorsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        NxModalSheet(
             onDismissRequest = { reactorsSheetOpen = false },
             sheetState = reactorsSheetState,
         ) {
@@ -4103,7 +4129,7 @@ private fun ChatFilterRow(
 ) {
     // El mismo carrusel de chips de toda la app: el primero en el margen de 16 y un degradado al borde
     // que avisa que hay más a la derecha.
-    NxFilterBar(modifier = Modifier.padding(vertical = 4.dp)) {
+    NxFilterBar(sangrado = NxMedidas.MargenLateral) {
         ChatListFilter.entries.forEach { filter ->
             val n = counts[filter] ?: 0
             NxFilterPill(
@@ -4138,25 +4164,23 @@ private fun NewConversationSheet(
     onChannel: () -> Unit,
     onDirect: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text(
-                "Nueva conversación",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
+    // Hoja única: título de 17 centrado, filas con separador y margen de 16; detent medio (contenido corto).
+    NxSheet(onDismiss = onDismiss, titulo = "Nueva conversación") {
+        Column(Modifier.fillMaxWidth()) {
             ListItem(
                 headlineContent = { Text("Mensaje directo", fontWeight = FontWeight.SemiBold) },
                 supportingContent = { Text("Escríbele a una persona del equipo.") },
-                leadingContent = { Icon(Icons.Default.Person, contentDescription = null, tint = NxColors.Brand) },
-                modifier = Modifier.clickable(onClick = onDirect).padding(horizontal = 8.dp),
+                leadingContent = { Icon(Icons.Default.Person, contentDescription = null, tint = NxColors.BrandDark) },
+                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.clickable(onClick = onDirect).heightIn(min = NxMedidas.Tactil),
             )
+            HorizontalDivider(color = NxColors.BorderSubtle)
             ListItem(
                 headlineContent = { Text("Canal", fontWeight = FontWeight.SemiBold) },
                 supportingContent = { Text("Un espacio para un tema o un grupo.") },
-                leadingContent = { Icon(Icons.Outlined.Tag, contentDescription = null, tint = NxColors.Brand) },
-                modifier = Modifier.clickable(onClick = onChannel).padding(horizontal = 8.dp),
+                leadingContent = { Icon(Icons.Outlined.Tag, contentDescription = null, tint = NxColors.BrandDark) },
+                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.clickable(onClick = onChannel).heightIn(min = NxMedidas.Tactil),
             )
         }
     }

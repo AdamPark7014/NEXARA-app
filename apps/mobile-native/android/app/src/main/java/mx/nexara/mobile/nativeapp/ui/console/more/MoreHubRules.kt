@@ -68,7 +68,7 @@ object MoreHubRules {
             if (rol.direccion) "Por autorizar y por pagar" else "Captura y autorización"
         CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
         CoreExtraModule.VIATICOS ->
-            if (rol.direccion) "Autoriza y asigna viáticos" else "Pide y comprueba tus viáticos"
+            if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba tus viáticos"
         CoreExtraModule.CONTROL -> "Lo que espera tu decisión"
     }
 

@@ -110,7 +110,7 @@ object AlmacenRules {
     /** Las vistas de la pantalla. La primera de [vistas] es la que se abre. */
     enum class Vista(val etiqueta: String) {
         BAJO_MINIMO("Bajo mínimo"),
-        TODO("Todo el inventario"),
+        TODO("Inventario"),
         MOVIMIENTOS("Movimientos"),
     }
 

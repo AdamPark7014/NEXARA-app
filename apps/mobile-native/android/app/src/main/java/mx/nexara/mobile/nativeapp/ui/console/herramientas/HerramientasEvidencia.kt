@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -143,11 +144,11 @@ internal fun HojaEntregarHerramienta(
 
     val falta = EvidenciaPrestamoRules.faltaParaEntregar(pideCodigo && codigoObligatorio, codigo, fotos.size)
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
@@ -235,11 +236,11 @@ internal fun HojaRecibirHerramienta(
 
     val falta = EvidenciaPrestamoRules.faltaParaRecibir(condicion, descripcion, fotos.size)
 
-    ModalBottomSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
+    NxModalSheet(onDismissRequest = { if (!enviando) onCerrar() }, sheetState = estadoHoja) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(

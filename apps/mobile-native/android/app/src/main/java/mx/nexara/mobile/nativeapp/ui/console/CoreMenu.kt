@@ -81,7 +81,7 @@ enum class CoreExtraModule(
         CoreKeys.VIATICOS,
         "Viáticos",
         "/erp/finance/viatics",
-        "Lo que pides o autorizas, con la foto del ticket.",
+        "Lo que pides o apruebas, con la foto del ticket.",
         Group.FINANZAS,
         paraTodoElPersonal = true,
     ),

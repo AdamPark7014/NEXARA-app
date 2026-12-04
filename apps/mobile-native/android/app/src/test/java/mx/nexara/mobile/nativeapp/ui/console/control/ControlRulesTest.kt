@@ -63,7 +63,8 @@ class ControlRulesTest {
         assertEquals(listOf("R2", "R12"), h.filas.map { it.id })
         assertEquals("50+", h.filas[0].registros)
         assertEquals("Dinero", h.filas[0].area)
-        assertEquals("todavía no se guarda desde cuándo", h.filas[0].hace)
+        assertEquals("", h.filas[0].hace)
+        assertEquals("", h.filas[0].desde)
         assertEquals("29 nov", h.filas[1].desde)
         // «rota» era jerga: ahora «sin corregir» (sistema de apps 03-12-2026).
         assertEquals("sin corregir desde ayer", h.filas[1].hace)
@@ -92,10 +93,14 @@ class ControlRulesTest {
         assertEquals(listOf("evidencia", "pago"), a.grupos.map { it.fuente })
         assertEquals("2 evidencias esperan revisión", a.grupos[0].titulo)
         // 30.04 h de trabajo = «30 h 2 min»: duración legible, no decimales («27.9 h de jornada»).
-        assertEquals("La más vieja lleva 30 h 2 min · nadie tiene asignado decidirla", a.grupos[0].nota)
+        assertEquals("La más vieja lleva más de 1 día · nadie tiene asignado aprobarla", a.grupos[0].nota)
         assertEquals(listOf(3.0, 30.0), a.grupos[0].horas)
         assertTrue(a.grupos[1].soloSeCuenta)
-        assertEquals("Un pago sigue en borrador", a.grupos[1].titulo)
+        assertEquals("Un pago sigue sin aprobar", a.grupos[1].titulo)
+        assertEquals("menos de 1 h", ControlRules.llevaTexto(0.4))
+        assertEquals("12 h", ControlRules.llevaTexto(12.46))
+        assertEquals("más de 1 día", ControlRules.llevaTexto(27.9))
+        assertEquals("más de 3 días", ControlRules.llevaTexto(75.0))
         assertFalse(a.avisa)
         assertEquals(3, a.total)
         assertEquals("12 h 28 min", ControlRules.horasTexto(12.46))
@@ -165,7 +170,7 @@ class ControlRulesTest {
         assertTrue(texto.contains("apagados"))
         assertFalse(texto.lowercase().contains("escalaci"))
         assertFalse(texto.lowercase().contains("atorad"))
-        assertTrue(ControlRules.explicacionAvisos(a.copy(avisa = true)).contains("se avisa a quien decide"))
+        assertTrue(ControlRules.explicacionAvisos(a.copy(avisa = true)).contains("se avisa a quien aprueba"))
     }
 
     @Test

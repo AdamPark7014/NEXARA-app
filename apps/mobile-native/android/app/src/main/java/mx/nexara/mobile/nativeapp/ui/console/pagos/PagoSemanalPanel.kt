@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +71,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -179,11 +182,11 @@ class PagoSemanalViewModel(app: Application) : AndroidViewModel(app) {
 fun PagosEmpleadosConSemana() {
     var semana by rememberSaveable { mutableStateOf(true) }
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
-        NxSegmented(
+        // Vistas del módulo: pestañas de subrayado, lo único fijo además de la barra de título.
+        NxTabs(
             options = listOf("Semana", "Lista de pagos"),
             selectedIndex = if (semana) 0 else 1,
             onSelect = { semana = it == 0 },
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
         )
         if (semana) PagoSemanalPanel(Modifier.weight(1f).fillMaxWidth()) else PagosEmpleadosScreen()
     }
@@ -205,34 +208,15 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             item(key = "semana") {
-                // Flechas con área táctil de 48 dp y la semana centrada entre ellas.
+                // Navegador de periodo único: la semana centrada entre las flechas de 48 dp.
                 val puedeAvanzar = !lunes.plusWeeks(1).isAfter(HorariosRules.hoy())
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    NxTactil(onClick = { vm.mover(-1) }, descripcion = "Semana anterior") {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = NxColors.Slate)
-                    }
-                    Text(
-                        PagoSemanalRules.titulo(lunes),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = NxColors.Slate,
-                        textAlign = TextAlign.Center,
-                    )
-                    if (puedeAvanzar) {
-                        NxTactil(onClick = { vm.mover(1) }, descripcion = "Semana siguiente") {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Slate)
-                        }
-                    } else {
-                        // La semana de hoy es la última: la flecha queda quieta y tenue.
-                        Box(Modifier.size(NxMedidas.Tactil), contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = NxColors.Muted.copy(alpha = 0.35f),
-                            )
-                        }
-                    }
-                }
+                NxPeriodNavigator(
+                    etiqueta = PagoSemanalRules.titulo(lunes),
+                    onAnterior = { vm.mover(-1) },
+                    onSiguiente = { vm.mover(1) },
+                    siguienteHabilitado = puedeAvanzar,
+                    motivoSiguiente = "esta es la semana actual",
+                )
             }
             val error = state.error
             val datos = state.datos
@@ -343,12 +327,12 @@ private fun Renglon(titulo: String, detalle: String?, monto: String) {
 @Composable
 private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
     var registrando by rememberSaveable(ui.userId) { mutableStateOf(false) }
-    ModalBottomSheet(
+    NxModalSheet(
         onDismissRequest = { if (!ui.enviando) vm.cerrar() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -409,7 +393,7 @@ private fun Calculo(d: PagoDetalleDto) {
         val pendiente = d.extraPendienteMin ?: 0
         if (pendiente > 0) {
             Text(
-                "Quedan ${HorariosRules.horas(pendiente)} extra sin autorizar; no se pagan hasta que su jefe decida.",
+                "Quedan ${HorariosRules.horas(pendiente)} extra sin aprobar; no se pagan hasta que su jefe los apruebe.",
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )

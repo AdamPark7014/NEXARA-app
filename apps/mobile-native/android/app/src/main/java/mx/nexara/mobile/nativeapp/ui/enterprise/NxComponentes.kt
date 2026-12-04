@@ -1,0 +1,402 @@
+package mx.nexara.mobile.nativeapp.ui.enterprise
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.vector.ImageVector
+
+/**
+ * Componentes únicos de la ronda 3 del capataz (04-12-2026), además de los de [NxDesign]:
+ * pestañas de vista, navegador de periodo, nota de solo consulta, hoja modal y estado vacío.
+ * Una pantalla no inventa su versión: usa estas.
+ */
+
+// ── Pestañas de vista (subrayado) ───────────────────────────────────────────
+
+/**
+ * Pestañas internas con subrayado, hasta 4, de igual ancho: sirven para elegir QUÉ vista del módulo
+ * se ve (Existencias · Movimientos). Los chips quedan solo para filtrar DENTRO de la vista y nunca
+ * hay dos filas de chips. La activa va en `brand-text` seminegrita con 2 dp de `brand` debajo; el
+ * resto en `fg-2`. Divisor neutro de 1 px al pie. Alto táctil de 48.
+ */
+@Composable
+fun NxTabs(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Recuento opcional de cada pestaña, pegado a la etiqueta («Préstamos 3»). */
+    conteos: List<Int?> = emptyList(),
+) {
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = NxMedidas.MargenLateral)
+                .selectableGroup(),
+        ) {
+            options.forEachIndexed { i, label ->
+                val on = i == selectedIndex
+                val texto = conteos.getOrNull(i)?.let { "$label $it" } ?: label
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil - 2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            texto,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (on) NxColors.BrandDark else NxColors.Fg2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(if (on) NxColors.Brand else androidx.compose.ui.graphics.Color.Transparent),
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = NxColors.Border)
+    }
+}
+
+// ── Navegador de periodo ────────────────────────────────────────────────────
+
+/**
+ * «‹ periodo ›» centrado: el MISMO navegador de semana y de mes en toda la app. Flechas con área de
+ * 48 dp; la que no se puede usar sigue visible en `fg-3` y dice por qué ([motivoSiguiente] /
+ * [motivoAnterior], que lee TalkBack). [detalle] es una frase de apoyo de 13 bajo el periodo.
+ */
+@Composable
+fun NxPeriodNavigator(
+    etiqueta: String,
+    onAnterior: () -> Unit,
+    onSiguiente: () -> Unit,
+    modifier: Modifier = Modifier,
+    anteriorHabilitado: Boolean = true,
+    siguienteHabilitado: Boolean = true,
+    motivoAnterior: String? = null,
+    motivoSiguiente: String? = null,
+    detalle: String? = null,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        FlechaDePeriodo(
+            icono = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+            descripcion = "Periodo anterior",
+            habilitada = anteriorHabilitado,
+            motivo = motivoAnterior,
+            onClick = onAnterior,
+        )
+        Column(
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                etiqueta,
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            detalle?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.Center)
+            }
+        }
+        FlechaDePeriodo(
+            icono = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            descripcion = "Periodo siguiente",
+            habilitada = siguienteHabilitado,
+            motivo = motivoSiguiente,
+            onClick = onSiguiente,
+        )
+    }
+}
+
+@Composable
+private fun FlechaDePeriodo(
+    icono: ImageVector,
+    descripcion: String,
+    habilitada: Boolean,
+    motivo: String?,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(NxMedidas.Tactil)
+            .clip(CircleShape)
+            .then(if (habilitada) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .semantics {
+                contentDescription = if (habilitada || motivo.isNullOrBlank()) descripcion else "$descripcion, no disponible: $motivo"
+                if (!habilitada) disabled()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icono,
+            contentDescription = null,
+            tint = if (habilitada) NxColors.Slate else NxColors.Muted,
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
+// ── Nota de solo consulta ───────────────────────────────────────────────────
+
+/**
+ * Lo que esta pantalla NO hace («Aquí solo consultas…»): una tarjeta `info` al pie, con su ícono, en
+ * 13. No flota suelta en la lista: es una pieza del sistema, con superficie y borde.
+ */
+@Composable
+fun NxInfoNote(texto: String, modifier: Modifier = Modifier) {
+    NxCard(
+        modifier = modifier,
+        color = NxColors.InfoSoft,
+        borderColor = NxColors.Info.copy(alpha = 0.3f),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = NxColors.InfoText,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                texto,
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Fg2,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+// ── Hoja modal única ────────────────────────────────────────────────────────
+
+/**
+ * La hoja modal de TODA la app: esquinas superiores de 16, asa, título de 17 centrado, margen de 16 y,
+ * si hay acción, el botón primario abajo a todo lo ancho con «Cancelar» como texto debajo. Se abre en
+ * el detent medio cuando el contenido es corto (no obliga a expandir). Las hojas con formulario largo
+ * hacen scroll dentro; el botón queda fijo al pie.
+ *
+ * [titulo] `null` deja que el contenido ponga su propio encabezado (hojas con foto o ficha).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NxSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    titulo: String? = null,
+    subtitulo: String? = null,
+    /** `true` para hojas con formulario largo que deben abrirse completas; por omisión, detent medio si el contenido es corto. */
+    abrirCompleta: Boolean = false,
+    etiquetaAccion: String? = null,
+    onAccion: (() -> Unit)? = null,
+    accionHabilitada: Boolean = true,
+    accionCargando: Boolean = false,
+    /** Segunda decisión, en texto de peligro bajo la primaria («Rechazar»). */
+    etiquetaDestructiva: String? = null,
+    onDestructiva: (() -> Unit)? = null,
+    etiquetaCancelar: String? = if (onAccion != null) "Cancelar" else null,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        containerColor = NxColors.Card,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong) },
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding(),
+        ) {
+            if (titulo != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        titulo,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = NxColors.Slate,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().semantics { heading() },
+                    )
+                    subtitulo?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.Center)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = NxMedidas.MargenLateral),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = contenido,
+            )
+            if (onAccion != null && etiquetaAccion != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    NxPrimaryButton(
+                        text = etiquetaAccion,
+                        onClick = onAccion,
+                        enabled = accionHabilitada,
+                        loading = accionCargando,
+                    )
+                    if (etiquetaDestructiva != null && onDestructiva != null) {
+                        TextButton(onClick = onDestructiva, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                            Text(etiquetaDestructiva, color = NxColors.DangerText, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    etiquetaCancelar?.let {
+                        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                            Text(it, color = NxColors.Fg2, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+// ── Estado vacío en su sitio ────────────────────────────────────────────────
+
+/**
+ * Coloca el contenido de un estado vacío con su ícono hacia el 35 % de la altura de la pantalla,
+ * mida lo que mida lo que hay arriba (barra, pestañas, chips). Mide dónde cae el bloque la primera
+ * vez y suma el espacio que falta; así el ícono queda al mismo nivel en Almacén, Gastos, Nómina…
+ * Cambiar el espacio de arriba no mueve el punto de medida, por eso no hay bucle.
+ */
+@Composable
+fun Modifier.nxCentradoAl35(): Modifier {
+    val pantalla = LocalConfiguration.current.screenHeightDp.dp
+    val densidad = androidx.compose.ui.platform.LocalDensity.current
+    var arribaPx by remember { mutableStateOf<Float?>(null) }
+    val objetivo = pantalla * 0.35f - 28.dp
+    val falta = arribaPx?.let { with(densidad) { (objetivo - it.toDp()).coerceAtLeast(16.dp) } } ?: 16.dp
+    return this
+        .onGloballyPositioned { if (arribaPx == null) arribaPx = it.positionInWindow().y }
+        .padding(top = falta)
+}
+
+/**
+ * La misma hoja modal con las formas del sistema (esquinas superiores de 16, asa, superficie de tarjeta)
+ * para las hojas que arman su propio contenido (formularios, fichas con foto). Reemplaza a
+ * `ModalBottomSheet` suelto: una hoja no inventa su forma ni su color. Las hojas nuevas usan [NxSheet].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NxModalSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    sheetState: androidx.compose.material3.SheetState = rememberModalBottomSheetState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        containerColor = NxColors.Card,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong) },
+        modifier = modifier,
+        content = content,
+    )
+}
+
+/**
+ * Del color ARGB que usan las reglas (rojo, ámbar, verde…) al tono del chip de estado. Así un estado que
+ * las reglas pintaban como punto de color se escribe como chip con su palabra, sin tocar las reglas.
+ */
+fun nxTonoDeColor(argb: Long?): NxTone {
+    if (argb == null) return NxTone.Neutral
+    return when (nxFamiliaDeColor(argb)) {
+        NxFamilia.ROJO -> NxTone.Danger
+        NxFamilia.AMBAR -> NxTone.Warning
+        NxFamilia.VERDE -> NxTone.Success
+        NxFamilia.MARCA -> NxTone.Brand
+        NxFamilia.AZUL, NxFamilia.MORADO -> NxTone.Info
+        NxFamilia.GRIS -> NxTone.Neutral
+    }
+}

@@ -324,7 +324,7 @@ class GastosRulesTest {
         assertEquals("2 gastos esperando", cifras[0].pista)
         // Por pagar: solo el autorizado.
         assertEquals("$200.00", cifras[1].valor)
-        assertEquals("1 autorizado sin pagar", cifras[1].pista)
+        assertEquals("1 aprobado sin pagar", cifras[1].pista)
         assertEquals("$300.00", cifras[2].valor)
         // La última es un conteo, no dinero: lo que bloquea el cierre.
         assertEquals("1", cifras[3].valor)

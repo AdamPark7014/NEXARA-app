@@ -56,9 +56,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 
@@ -103,6 +106,8 @@ fun AprobacionesScreen(
     // tarjeta: un campo de texto entre los dos botones es justo lo que hace que
     // se toque el que no era.
     var rechazando by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
+    // Cuál se está revisando: el detalle (con Aprobar y Rechazar) se abre en una hoja.
+    var revisando by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
@@ -170,6 +175,74 @@ fun AprobacionesScreen(
                 }
 
                 NxEstadoPantalla.CONTENIDO -> {
+                    if (todas.isNotEmpty()) {
+                        // Regla 7: la tira aparece porque hay filas que contar, no
+                        // porque las cifras den distinto de cero.
+                        item(key = "cifras") {
+                            NxMetricStrip(items = metricas)
+                        }
+
+                        // Regla 8: una sola fila de filtros, sin recuento (las cifras viven en la tira),
+                        // dentro de la lista y llegando al borde.
+                        item(key = "filtros") {
+                            NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+                                AprobacionesRules.Filtro.entries.forEach { opcion ->
+                                    NxFilterPill(
+                                        label = opcion.etiqueta,
+                                        count = null,
+                                        color = AprobacionesRules.colorDeFiltro(opcion),
+                                        selected = opcion == filtro,
+                                        onClick = { vm.alternarFiltro(opcion) },
+                                    )
+                                }
+                            }
+                        }
+
+                        if (visibles.isEmpty()) {
+                            item(key = "sin-coincidencias") {
+                                NxEmptyState(
+                                    title = "Nada en «${filtro.etiqueta.lowercase()}»",
+                                    subtitle = when (filtro) {
+                                        AprobacionesRules.Filtro.ATRASADAS ->
+                                            "Ninguna lleva más de dos días sin resolver. Vas al día."
+                                        AprobacionesRules.Filtro.CIERRAN ->
+                                            "En ninguna tu firma es la última: todas pasan a otra persona después de ti."
+                                        AprobacionesRules.Filtro.TODAS ->
+                                            "No hay nada en este filtro."
+                                    },
+                                    actionLabel = "Ver todas",
+                                    onAction = { vm.alternarFiltro(AprobacionesRules.Filtro.TODAS) },
+                                    icon = IconosModulo.Aprobaciones,
+                                )
+                            }
+                        } else {
+                            item(key = "cabecera") {
+                                NxSectionTitle(
+                                    title = if (filtro == AprobacionesRules.Filtro.TODAS) "Esperan tu aprobación" else filtro.etiqueta,
+                                    subtitle = "Lo que lleva más tiempo sin resolver, primero.",
+                                )
+                            }
+                            // La tarjeta solo resume y lleva «Revisar ›»; Aprobar y Rechazar viven en el detalle.
+                            items(visibles, key = { it.clave }) { fila ->
+                                TarjetaDeAprobacion(
+                                    fila = fila,
+                                    onRevisar = { revisando = fila },
+                                )
+                            }
+                        }
+                    }
+
+                    // Lo que se aprueba en otra pantalla o con otro gesto, DESPUÉS de la lista propia.
+                    val hayOtras = state.evidencias.total > 0 || state.viaticos > 0 || state.gastos > 0
+                    if (hayOtras) {
+                        item(key = "otras") {
+                            NxSectionTitle(
+                                title = "Otras aprobaciones",
+                                subtitle = "Se revisan en su propia pantalla.",
+                                modifier = Modifier.padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
+                            )
+                        }
+                    }
                     if (state.evidencias.total > 0) {
                         item(key = "evidencias") {
                             SeccionEvidencias(
@@ -185,7 +258,7 @@ fun AprobacionesScreen(
                         item(key = "viaticos") {
                             FilaDeOtraPantalla(
                                 titulo = "Viáticos",
-                                detalle = BandejaRules.textoCuenta(state.viaticos, "por autorizar", "por autorizar"),
+                                detalle = BandejaRules.textoCuenta(state.viaticos, "por aprobar", "por aprobar"),
                                 onClick = onOpenViaticos,
                             )
                         }
@@ -194,80 +267,30 @@ fun AprobacionesScreen(
                         item(key = "gastos") {
                             FilaDeOtraPantalla(
                                 titulo = "Gastos",
-                                detalle = BandejaRules.textoCuenta(state.gastos, "por autorizar", "por autorizar"),
+                                detalle = BandejaRules.textoCuenta(state.gastos, "por aprobar", "por aprobar"),
                                 onClick = onOpenGastos,
-                            )
-                        }
-                    }
-                    if (todas.isEmpty()) return@LazyColumn
-
-                    // Regla 7: la tira aparece porque hay filas que contar, no
-                    // porque las cifras den distinto de cero.
-                    item(key = "cifras") {
-                        NxMetricStrip(
-                            items = metricas,
-                            seleccion = AprobacionesRules.metricaDeFiltro(filtro),
-                            onSelect = { clave ->
-                                AprobacionesRules.filtroDeMetrica(clave)?.let(vm::alternarFiltro)
-                            },
-                        )
-                    }
-
-                    // Regla 8: una sola fila de filtros, sin caja y sin fondo, que llega al borde.
-                    item(key = "filtros") {
-                        NxFilterBar(sangrado = NxMedidas.MargenLateral) {
-                            AprobacionesRules.Filtro.entries.forEach { opcion ->
-                                NxFilterPill(
-                                    label = opcion.etiqueta,
-                                    count = conteos[opcion],
-                                    color = AprobacionesRules.colorDeFiltro(opcion),
-                                    selected = opcion == filtro,
-                                    onClick = { vm.alternarFiltro(opcion) },
-                                )
-                            }
-                        }
-                    }
-
-                    if (visibles.isEmpty()) {
-                        item(key = "sin-coincidencias") {
-                            NxEmptyState(
-                                title = "Nada en «${filtro.etiqueta.lowercase()}»",
-                                subtitle = when (filtro) {
-                                    AprobacionesRules.Filtro.ATRASADAS ->
-                                        "Ninguna lleva más de dos días sin resolver. Vas al día."
-                                    AprobacionesRules.Filtro.CIERRAN ->
-                                        "En ninguna tu firma es la última: todas pasan a otra persona después de ti."
-                                    AprobacionesRules.Filtro.TODAS ->
-                                        "No hay nada en este filtro."
-                                },
-                                actionLabel = "Ver todas",
-                                onAction = { vm.alternarFiltro(AprobacionesRules.Filtro.TODAS) },
-                                icon = IconosModulo.Aprobaciones,
-                            )
-                        }
-                    } else {
-                        item(key = "cabecera") {
-                            NxSectionTitle(
-                                title = nxTituloConRecuento(
-                                    if (filtro == AprobacionesRules.Filtro.TODAS) "Esperan tu aprobación" else filtro.etiqueta,
-                                    visibles.size,
-                                ),
-                                subtitle = "Lo que lleva más tiempo sin resolver, primero.",
-                            )
-                        }
-                        items(visibles, key = { it.clave }) { fila ->
-                            TarjetaDeAprobacion(
-                                fila = fila,
-                                enviando = state.decidiendo == fila.aprobacionId,
-                                bloqueada = state.decidiendo != null,
-                                onAprobar = { vm.aprobar(fila.aprobacionId) },
-                                onRechazar = { rechazando = fila },
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    revisando?.let { fila ->
+        HojaDeAprobacion(
+            fila = fila,
+            bloqueada = state.decidiendo != null,
+            onAprobar = {
+                revisando = null
+                vm.aprobar(fila.aprobacionId)
+            },
+            onRechazar = {
+                revisando = null
+                rechazando = fila
+            },
+            onCerrar = { revisando = null },
+        )
     }
 
     if (pidiendoLote) {
@@ -310,7 +333,8 @@ private fun SeccionEvidencias(
             Text(BandejaRules.resumen(evidencias), style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             val cuantas = BandejaRules.loteDe(evidencias).size
             if (cuantas > 0) {
-                NxPrimaryButton(
+                // Secundario: la única primaria llena de esta pantalla vive en el detalle de cada solicitud.
+                NxSecondaryButton(
                     text = BandejaRules.textoBotonLote(cuantas),
                     onClick = onLote,
                     enabled = !bloqueada,
@@ -442,22 +466,19 @@ private fun DialogoDeLote(
 // ── Una pendiente ────────────────────────────────────────────────────────────
 
 /**
- * Una solicitud esperando tu firma.
- *
- * Regla 9: **una sola caja** ([NxCard]). Dentro no hay tarjetas anidadas ni pastillas
- * dentro de paneles; la jerarquía la dan el aire y la tipografía.
+ * Una solicitud esperando tu firma, en la lista: qué es, quién la pide, cuánto y desde cuándo espera,
+ * con su estado en un chip y «Revisar ›» como única acción. Aprobar y Rechazar viven en el detalle
+ * ([HojaDeAprobacion]): dos botones por tarjeta, repetidos en toda la lista, hacían que se tocara el
+ * que no era. Regla 9: una sola caja ([NxCard]).
  */
 @Composable
 private fun TarjetaDeAprobacion(
     fila: AprobacionesRules.Pendiente,
-    enviando: Boolean,
-    bloqueada: Boolean,
-    onAprobar: () -> Unit,
-    onRechazar: () -> Unit,
+    onRevisar: () -> Unit,
 ) {
-    NxCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            // ── QUÉ es ───────────────────────────────────────────────────────
+    val importe = fila.importe.takeIf { it.isNotBlank() && it != "—" }
+    NxCard(onClick = onRevisar) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -466,7 +487,7 @@ private fun TarjetaDeAprobacion(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         fila.titulo,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = NxColors.Slate,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -474,88 +495,95 @@ private fun TarjetaDeAprobacion(
                     Text(
                         fila.flujo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = NxColors.Fg2,
+                        color = NxColors.Muted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Regla 3: un punto y una palabra. Color solo cuando urge.
-                NxStatusDot(
-                    text = fila.esperaTexto,
-                    color = if (fila.atrasada) AprobacionesRules.ROJO else null,
-                    maxLines = 2,
-                )
+                // El estado siempre en chip con su palabra; rojo solo si está atrasada.
+                NxStatusChip(fila.esperaTexto, if (fila.atrasada) NxTone.Danger else NxTone.Neutral)
             }
-
-            // ── DE QUIÉN y CUÁNTO ────────────────────────────────────────────
-            // Las tres celdas con el mismo estilo de valor, para que se alineen por renglón.
+            Text(
+                listOfNotNull(fila.solicita.takeIf { it.isNotBlank() }, importe).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Slate,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Dato(
-                    etiqueta = "Solicita",
-                    valor = fila.solicita,
-                    pie = fila.solicitaRol,
-                    modifier = Modifier.weight(1.3f),
+                Text(
+                    if (fila.cierraElFlujo) "Tu firma es la última" else fila.paso,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                Text("Revisar ›", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
+            }
+        }
+    }
+}
+
+/**
+ * El detalle de una solicitud, en la hoja única: ficha completa, cadena de firmas y las dos decisiones.
+ * «Aprobar» es la única primaria llena; «Rechazar» va debajo como texto de peligro y además pide motivo
+ * en su propio diálogo.
+ */
+@Composable
+private fun HojaDeAprobacion(
+    fila: AprobacionesRules.Pendiente,
+    bloqueada: Boolean,
+    onAprobar: () -> Unit,
+    onRechazar: () -> Unit,
+    onCerrar: () -> Unit,
+) {
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = fila.titulo,
+        subtitulo = fila.flujo,
+        etiquetaAccion = "Aprobar",
+        onAccion = onAprobar,
+        accionHabilitada = !bloqueada,
+        etiquetaDestructiva = "Rechazar",
+        onDestructiva = onRechazar,
+        etiquetaCancelar = null,
+    ) {
+        NxStatusChip(fila.esperaTexto, if (fila.atrasada) NxTone.Danger else NxTone.Neutral)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Dato(
+                etiqueta = "Solicita",
+                valor = fila.solicita,
+                pie = fila.solicitaRol,
+                modifier = Modifier.weight(1.3f),
+            )
+            if (fila.importe.isNotBlank() && fila.importe != "—") {
                 Dato(
                     etiqueta = "Importe",
                     valor = fila.importe,
-                    // El importe es el dato por el que se abre esta pantalla: seminegrita.
                     destacado = true,
                     modifier = Modifier.weight(1f),
                 )
-                Dato(
-                    etiqueta = "Recibida",
-                    valor = fila.recibida,
-                    modifier = Modifier.weight(1f),
-                )
             }
-
-            Text(
-                fila.paso,
-                style = MaterialTheme.typography.labelMedium,
-                color = NxColors.Slate,
+            Dato(
+                etiqueta = "Recibida",
+                valor = fila.recibida,
+                modifier = Modifier.weight(1f),
             )
-
-            if (fila.cadena.isNotEmpty()) {
-                CadenaDeFirmas(fila.cadena)
-            }
-
-            if (fila.cierraElFlujo) {
-                NxStatusDot(
-                    text = "Tu firma es la última: después de ti no queda nadie.",
-                    color = AprobacionesRules.AMBAR,
-                    maxLines = 2,
-                )
-            }
-
-            // ── Decidir ──────────────────────────────────────────────────────
-            //
-            // Rechazar a la izquierda, contorno con texto de peligro; Aprobar a la derecha, más
-            // ancho y en marca. El pulgar derecho cae de forma natural sobre la acción no
-            // destructiva, y la destructiva además pide confirmación. 8 dp entre los dos.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                NxSecondaryButton(
-                    text = "Rechazar",
-                    onClick = onRechazar,
-                    enabled = !bloqueada,
-                    contentColor = NxColors.DangerText,
-                    modifier = Modifier.weight(1f).heightIn(min = ALTO_BOTON),
-                )
-                NxPrimaryButton(
-                    text = "Aprobar",
-                    onClick = onAprobar,
-                    enabled = !bloqueada,
-                    loading = enviando,
-                    modifier = Modifier.weight(1.6f).heightIn(min = ALTO_BOTON),
-                )
-            }
+        }
+        Text(fila.paso, style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
+        if (fila.cadena.isNotEmpty()) {
+            CadenaDeFirmas(fila.cadena)
+        }
+        if (fila.cierraElFlujo) {
+            NxStatusChip("Tu firma es la última", NxTone.Warning)
         }
     }
 }

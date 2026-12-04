@@ -196,9 +196,9 @@ class AttendanceUxTest {
         // El caso del demo: «1428:08:59». Pasadas 24 h es un olvido de salida, no una jornada.
         val p = persona(1, AttendanceEstado.PRESENTE, entrada = "2026-10-06T20:12:00Z")
         val fila = AttendanceUx.filaEstado(p, ahora, esHoy = true)
-        assertEquals("Sin salida", fila.etiqueta)
+        assertEquals("Sin salida desde el 6 oct", fila.etiqueta)
         assertEquals(AttendanceUx.AMBAR, fila.color)
-        assertEquals("Entró el 6 oct, 14:12", fila.detalle)
+        assertEquals("Entrada 14:12", fila.detalle)
         assertTrue(!fila.detalle.contains(Regex("""\d+:\d{2}:\d{2}""")))
     }
 
@@ -260,7 +260,7 @@ class AttendanceUxTest {
             AttendanceUx.detalleMiJornada(false, null, null, ahora, esHoy = true),
         )
         assertEquals(
-            "Solo se puede checar el día de hoy.",
+            "Solo se puede registrar el día de hoy.",
             AttendanceUx.detalleMiJornada(false, null, null, ahora, esHoy = false),
         )
     }
@@ -292,5 +292,26 @@ class AttendanceUxTest {
         )
         assertEquals("Sin hora de actualización", AttendanceUx.ubicacionEtiqueta(null, ahora, null))
         assertTrue(!AttendanceUx.ubicacionEtiqueta("2026-12-04T22:40:00Z", ahora, null).contains("19."))
+    }
+
+    // ── Jornadas abiertas de más de 24 h: no son «En jornada» ───────────────
+
+    @Test
+    fun unaJornadaVencidaNoCuentaComoEnJornadaNiEnLaTiraNiEnLaPastilla() {
+        val personas = listOf(
+            persona(1, AttendanceEstado.PRESENTE, entrada = "2026-12-04T20:12:00Z"),
+            persona(2, AttendanceEstado.PRESENTE, entrada = "2026-10-05T16:42:00Z"),
+            persona(3, AttendanceEstado.COMPLETO, entrada = "2026-12-04T15:00:00Z", salida = "2026-12-04T20:00:00Z"),
+        )
+        val celda = AttendanceUx.metricas(personas, ahora).first { it.clave == AttendanceUx.METRICA_EN_JORNADA }
+        assertEquals("1", celda.valor)
+        assertEquals("registraron entrada\n1 sin salida", celda.pista)
+        val pastilla = AttendanceUx.filtros(personas, ahora).first { it.estado == AttendanceEstado.PRESENTE }
+        assertEquals(1, pastilla.conteo)
+        // La lista cuenta lo mismo que la pastilla.
+        assertEquals(1, personas.count { AttendanceUx.coincide(it, AttendanceEstado.PRESENTE, ahora) })
+        assertEquals(3, personas.count { AttendanceUx.coincide(it, null, ahora) })
+        assertTrue(AttendanceUx.jornadaVencida(personas[1], ahora))
+        assertTrue(!AttendanceUx.jornadaVencida(personas[0], ahora))
     }
 }

@@ -41,8 +41,8 @@ object GastosRules {
      * la lista, así que aquí nunca se ve.
      */
     enum class Estado(val clave: String, val etiqueta: String) {
-        PENDIENTE("Pendiente", "Por autorizar"),
-        APROBADO("Aprobado", "Autorizado"),
+        PENDIENTE("Pendiente", "Por aprobar"),
+        APROBADO("Aprobado", "Aprobado"),
         PAGADO("Pagado", "Pagado"),
         RECHAZADO("Rechazado", "Rechazado"),
         DESCONOCIDO("", "Sin estado"),
@@ -127,7 +127,7 @@ object GastosRules {
      */
     enum class Filtro(val clave: String, val etiqueta: String) {
         TODOS("todos", "Todos"),
-        POR_AUTORIZAR("por_autorizar", "Por autorizar"),
+        POR_AUTORIZAR("por_autorizar", "Por aprobar"),
         POR_PAGAR("por_pagar", "Por pagar"),
         SIN_COMPROBANTE("sin_comprobante", "Sin comprobante"),
         PAGADOS("pagados", "Pagados"),
@@ -259,7 +259,7 @@ object GastosRules {
         return listOf(
             NxMetric(
                 clave = Filtro.POR_AUTORIZAR.clave,
-                etiqueta = "Por autorizar",
+                etiqueta = "Por aprobar",
                 valor = Dinero.pesos(suma(porAutorizar)),
                 pista = plural(porAutorizar.size, "gasto esperando", "gastos esperando"),
                 // Color solo cuando hay algo que hacer (regla 6).
@@ -269,7 +269,7 @@ object GastosRules {
                 clave = Filtro.POR_PAGAR.clave,
                 etiqueta = "Por pagar",
                 valor = Dinero.pesos(suma(porPagar)),
-                pista = plural(porPagar.size, "autorizado sin pagar", "autorizados sin pagar"),
+                pista = plural(porPagar.size, "aprobado sin pagar", "aprobados sin pagar"),
             ),
             NxMetric(
                 clave = Filtro.PAGADOS.clave,
@@ -333,7 +333,7 @@ object GastosRules {
      */
     fun accionVisible(row: GastoDto, puedeDecidir: Boolean): String? = when {
         !puedeDecidir -> null
-        estadoDe(row) == Estado.PENDIENTE -> "Autorizar"
+        estadoDe(row) == Estado.PENDIENTE -> "Aprobar"
         estadoDe(row) == Estado.APROBADO -> "Marcar pagado"
         else -> null
     }
@@ -476,7 +476,7 @@ object GastosRules {
 
     fun vacio(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Cuando alguien registre uno con su ticket, aquí lo autorizas."
+            "Cuando alguien registre uno con su ticket, aquí lo apruebas."
         } else {
             "El primero se registra con la foto de su ticket."
         }

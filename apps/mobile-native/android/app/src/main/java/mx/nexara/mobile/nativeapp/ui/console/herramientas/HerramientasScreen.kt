@@ -127,25 +127,13 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
     val soloError = state.error != null && !state.cargado
     val principal = HerramientasRules.botonPrincipal(perfil, vista).takeIf { state.cargado }
 
-    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            // Abajo cabe el botón principal sin tapar la última tarjeta.
-            contentPadding = PaddingValues(
-                start = NxMedidas.MargenLateral,
-                end = NxMedidas.MargenLateral,
-                top = NxMedidas.MargenLateral,
-                bottom = RellenoConFab + 8.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
-        ) {
-            if (HerramientasRules.muestraEscaner(perfil)) {
-                item(key = "escaner") { EscanerDeHerramientas(onMovimiento = vm::refrescar) }
-            }
-
-            item(key = "vistas") {
-                // Pestañas internas: segmentado con dos, carrusel de pastillas con más (un solo sistema).
-                MoreSelectorDeVista(
+    NxScreenScaffold(
+        isRefreshing = state.refrescando,
+        onRefresh = vm::refrescar,
+        // Las vistas del módulo: pestañas (con más de cuatro, el carrusel de pastillas). Lo único fijo
+        // además de la barra; el escáner, el aviso y la lista se desplazan.
+        cabeceraFija = {
+            MoreSelectorDeVista(
                     vistas.map { opcion ->
                         MorePastilla(
                             etiqueta = opcion.etiqueta,
@@ -162,6 +150,21 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         )
                     },
                 )
+        },
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            // Abajo cabe el botón principal sin tapar la última tarjeta.
+            contentPadding = PaddingValues(
+                start = NxMedidas.MargenLateral,
+                end = NxMedidas.MargenLateral,
+                top = NxMedidas.MargenLateral,
+                bottom = RellenoConFab + 8.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
+        ) {
+            if (HerramientasRules.muestraEscaner(perfil)) {
+                item(key = "escaner") { EscanerDeHerramientas(onMovimiento = vm::refrescar) }
             }
 
             state.avisoRefresco?.let { aviso ->

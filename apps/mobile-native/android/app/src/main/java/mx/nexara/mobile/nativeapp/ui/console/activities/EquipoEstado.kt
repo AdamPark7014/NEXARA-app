@@ -210,13 +210,13 @@ object EquipoEstado {
     }
 
     /**
-     * El ámbar en una línea: «2 atrasados · 4 sin nada asignado · 4 sin entrada»
+     * El ámbar en una línea: «2 atrasadas · 4 sin actividad · 4 sin entrada»
      * (+ «· 1 ya salió»). Los ceros no se dicen; si no hay nadie, «nadie pendiente».
      */
     fun desgloseRetraso(r: Resumen, separador: String = " · "): String {
         val partes = buildList {
-            if (r.atrasados > 0) add("${r.atrasados} ${if (r.atrasados == 1) "atrasado" else "atrasados"}")
-            if (r.sinNada > 0) add("${r.sinNada} sin nada asignado")
+            if (r.atrasados > 0) add("${r.atrasados} ${if (r.atrasados == 1) "atrasada" else "atrasadas"}")
+            if (r.sinNada > 0) add("${r.sinNada} sin actividad")
             if (r.sinEntrada > 0) add("${r.sinEntrada} sin entrada")
             if (r.yaSalieron > 0) add("${r.yaSalieron} ${if (r.yaSalieron == 1) "ya salió" else "ya salieron"}")
         }
@@ -557,7 +557,7 @@ object EquipoEstado {
         return listOf(
             GrupoAtencion(
                 clave = "atrasados",
-                titulo = "Atrasados",
+                titulo = "Atrasadas",
                 color = CoreActivityRules.ROJO,
                 renglones = a.atrasados.map {
                     RenglonAtencion(
@@ -570,7 +570,7 @@ object EquipoEstado {
             ),
             GrupoAtencion(
                 clave = "sin-nada",
-                titulo = "Sin nada asignado",
+                titulo = "Sin actividad",
                 color = CoreActivityRules.NARANJA,
                 renglones = a.sinNada.map {
                     val jornada = it.jornada

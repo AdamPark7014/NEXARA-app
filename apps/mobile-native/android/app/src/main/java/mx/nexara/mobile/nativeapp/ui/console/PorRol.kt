@@ -67,9 +67,9 @@ object PorRol {
                 else -> "Saca un vehículo libre, regrésalo y carga gasolina."
             }
             CoreExtraModule.GASTOS ->
-                if (direccion) "Lo que falta autorizar y lo que falta pagar." else modulo.summary
+                if (direccion) "Lo que falta aprobar y lo que falta pagar." else modulo.summary
             CoreExtraModule.VIATICOS ->
-                if (direccion) "Autoriza y asigna viáticos, con la foto del ticket."
+                if (direccion) "Aprueba y asigna viáticos, con la foto del ticket."
                 else "Pide y comprueba tus viáticos, con la foto del ticket."
             CoreExtraModule.PAGOS_EMPLEADOS -> "Registra pagos al personal y márcalos pagados."
             CoreExtraModule.PROYECTOS, CoreExtraModule.KPIS_EQUIPO, CoreExtraModule.APROBACIONES, CoreExtraModule.CONTROL -> modulo.summary
