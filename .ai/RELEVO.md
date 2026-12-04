@@ -3,6 +3,8 @@
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
 
+- **04-12 00:46 México (claude-code, hilo Piloto) — `piloto.historial_deshacer` = `activo` en producción** por orden de Adam («ya quítalo de prueba… hazlo»). Producción `35a2a6a1` ya trae el arreglo de mayúsculas. Apagar: `UPDATE system_settings SET value='apagado' WHERE key='piloto.historial_deshacer'` (lo ya deshecho se queda).
+
 - **04-12 ~01:45 México (claude-code, hilo «Revisar dónde quedó Nexara» → capataz de las apps) — Rondas del capataz sobre Android e iOS hasta 10/10. Adam (04-12): «De la app, intenta llegar a 10 de 10, ponte muy estricto… que el revisor te diga por qué le falta… acepto todo». Sin migraciones, sin desplegar, apps sin publicar.**
   - Ronda 1 (capturas iOS del CI en modo demo + 30 de Android en emulador con base local 55491 y `store_demo/serve`): iOS 4.9/10, Android 5.3/10. Informe `C:/dev/datos/capataz/nexara-apps/ronda1/INFORME.md`; sistema acordado `C:/dev/datos/capataz/nexara-apps/SISTEMA-APPS.md` (margen 16, radios 8/12/16/píldora, letra 12/13/15/17/22/28, un verde, texto semántico AA, 24 h México, componentes únicos, copy sin jerga).
   - Tokens: el exportador saca ahora `success|warning|danger|info|neutral-text` (`scripts/tokens/exportar-tokens.mjs`; spec de paridad en verde).
