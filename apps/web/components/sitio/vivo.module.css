@@ -1316,3 +1316,20 @@
     translate: 420% 0;
   }
 }
+
+/* Teléfono: la industria abierta cabe en media pantalla (capataz «tarjeta-gigante», 76 % del alto). Foto más baja y la
+   lista de lo que incluye en dos columnas. */
+@media (max-width: 734px) {
+  .puerta[data-abierta] > img {
+    height: 120px;
+  }
+
+  .puertaLista {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+  }
+
+  .puertaLista li {
+    font-size: 14px;
+  }
+}

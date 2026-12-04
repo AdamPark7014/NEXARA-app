@@ -222,7 +222,6 @@ export default function Encabezado() {
             type="button"
             className={s.buscar}
             onClick={() => window.dispatchEvent(new Event(ABRIR_PALETA))}
-            aria-label={`Buscar ${atajo}`}
             aria-keyshortcuts="Control+K Meta+K /"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">

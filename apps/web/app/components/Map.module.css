@@ -220,6 +220,7 @@
 }
 
 /* La atribución del mapa usa la letra del sitio (no la Helvetica de MapLibre). */
+.mapContainer :global(.maplibregl-map),
 .mapContainer :global(.maplibregl-ctrl-attrib) {
   font-family: inherit;
 }
