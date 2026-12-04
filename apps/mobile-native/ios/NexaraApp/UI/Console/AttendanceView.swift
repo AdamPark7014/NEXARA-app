@@ -3,7 +3,8 @@ import SwiftUI
 // Asistencias de Core — espejo de `ConsoleAttendanceScreen.kt` de Android (que a su vez
 // copia `apps/web/app/(panels)/erp/asistencias/page.tsx`): pestañas subrayadas arriba con
 // nombres cortos («Mi jornada» o «Equipo», «Comidas», «Horarios» y, solo dirección,
-// «Trayectoria»), un único selector de día compacto debajo y el contenido de la pestaña.
+// «Trayectoria») como ÚNICA navegación interna (la cabecera fija son la barra y las pestañas) y, dentro de
+// cada pestaña, el navegador de día «‹ Hoy · vie 4 dic ›» y el contenido, que se desplazan juntos.
 
 enum AsistenciasTab: String, CaseIterable, Identifiable {
     case equipo
@@ -39,7 +40,7 @@ struct AttendanceDayRow: Identifiable {
 
     /// Jornada abierta: corre contra el reloj; cerrada: entrada → salida.
     func elapsed(now: Date) -> TimeInterval {
-        AttendanceClock.elapsed(from: checkIn, to: estado == .presente ? nil : checkOut, now: now)
+        AttendanceClock.elapsed(from: checkIn, to: (estado == .presente || estado == .sinSalida) ? nil : checkOut, now: now)
     }
 }
 
@@ -138,7 +139,7 @@ final class AttendanceVM: ObservableObject {
             let exit = member.latest("salida")
             let info = member.day(day)
             let falta = FaltasJustificadas.delDia(member.justificaciones, fecha: day)
-            let estado: AttendanceEstado
+            var estado: AttendanceEstado
             if info?.isOpen == true {
                 estado = .presente
             } else if entry != nil && exit != nil {
@@ -149,6 +150,10 @@ final class AttendanceVM: ObservableObject {
                 estado = .justificada
             } else {
                 estado = .ausente
+            }
+            // Una jornada abierta de hace más de 24 h no está «En jornada»: es una salida sin registrar.
+            if estado == .presente, AttendanceUx.esSinSalida(entrada: entry?.timestamp) {
+                estado = .sinSalida
             }
             let fotoEntrada = member.punches.last { $0.isEntry && !$0.photoUrl.isEmpty }?.photoUrl
             let fotoSalida = member.punches.last { !$0.isEntry && !$0.photoUrl.isEmpty }?.photoUrl
@@ -536,21 +541,20 @@ struct AttendanceView: View {
     @State private var preguntandoSalida = false
     @Environment(\.scenePhase) private var scenePhase
 
+    /// El día que se ve, con «‹ ›» y el calendario: uno solo para las pestañas que dependen del día.
+    private var selectorDia: some View {
+        AsistenciasSelectorFecha(fecha: vm.dateString, onFecha: { vm.setFecha($0) })
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Las pestañas primero: son la navegación. El día es un filtro y vive debajo.
+            // Las pestañas son la ÚNICA navegación interna y lo único fijo (con la barra): el día, las cifras y los
+            // filtros viven dentro de cada pestaña y se desplazan con su lista.
             NxUnderlineTabs(
                 tabs: vm.tabs.map { NxUnderlineTab(id: $0, title: vm.title(for: $0)) },
                 selection: $vm.tab
             )
             .background(NxColors.surface)
-
-            // El día vale para las pestañas de equipo, comidas y trayectoria: vive una sola vez, fuera de la lista.
-            // Horarios enseña hoy y lo que sigue: no depende del día elegido.
-            if vm.tab != .horarios {
-                AsistenciasSelectorFecha(fecha: vm.dateString, onFecha: { vm.setFecha($0) })
-                    .padding(.horizontal, NxSpacing.screenH)
-            }
 
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -611,7 +615,7 @@ struct AttendanceView: View {
             photoType = tipo
         }
         .alert(
-            "No se pudo checar",
+            "No se pudo registrar",
             isPresented: Binding(
                 get: { vm.checkInBloqueo != nil },
                 set: { if !$0 { vm.clearBloqueo() } }
@@ -657,126 +661,125 @@ struct AttendanceView: View {
         switch vm.tab {
         case .equipo:
             ScrollView {
-                AsistenciasEquipoTab(
-                    vm: vm,
-                    onMark: { tipo in
-                        // La salida pregunta antes qué se detiene; la entrada va directo a la foto.
-                        if tipo == "salida" {
-                            preguntandoSalida = true
-                        } else {
-                            marcar(tipo)
-                        }
-                    },
-                    onPhoto: { photo = $0 }
-                )
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    selectorDia
+                    AsistenciasEquipoTab(
+                        vm: vm,
+                        onMark: { tipo in
+                            // La salida pregunta antes qué se detiene; la entrada va directo a la foto.
+                            if tipo == "salida" {
+                                preguntandoSalida = true
+                            } else {
+                                marcar(tipo)
+                            }
+                        },
+                        onPhoto: { photo = $0 }
+                    )
+                }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.xs)
                 .padding(.bottom, NxSpacing.screenH)
             }
             .refreshable { await vm.refresh(initial: false) }
         case .comidas:
-            ComidasView(fecha: AttendanceClock.date(fromDay: vm.dateString))
+            ComidasView(
+                fecha: AttendanceClock.date(fromDay: vm.dateString),
+                encabezado: AnyView(selectorDia)
+            )
         case .horarios:
             HorariosView(checa: vm.canRegisterSelf, gestiona: vm.canManageTeam)
         case .trayectoria:
             ScrollView {
-                AsistenciasTrayectoriaSection(vm: vm)
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.top, NxSpacing.xs)
-                    .padding(.bottom, NxSpacing.screenH)
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    selectorDia
+                    AsistenciasTrayectoriaSection(vm: vm)
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, NxSpacing.xs)
+                .padding(.bottom, NxSpacing.screenH)
             }
         }
     }
 }
 
-// MARK: – Selector de día
+// MARK: – Navegador de día
 
-/// El día que se está viendo (Android `SelectorFecha`), compacto: una píldora de 36 pt (44 de toque) con
-/// calendario y «Hoy · mié 2 dic», «Ir a hoy» (botón de contorno) si es otro día y un calendario sin días
-/// futuros (no hay asistencia del futuro, como en la web).
+/// El día que se está viendo: el navegador de periodo ÚNICO «‹ Hoy · vie 4 dic ›» (`NxPeriodNavigator`) con flechas
+/// de 44. La flecha de adelante, apagada en hoy, queda visible en gris y dice por qué (no hay asistencia del
+/// futuro). Tocar el día abre el calendario en una hoja (`NxSheet`), sin días futuros.
 struct AsistenciasSelectorFecha: View {
     let fecha: String
     let onFecha: (String) -> Void
 
     @State private var abierto = false
-    @State private var elegido = Date()
+    @State private var elegido = NxClock.now
 
     private var hoy: String { AttendanceClock.today() }
     private var esHoy: Bool { fecha == hoy }
 
-    var body: some View {
-        HStack(alignment: .center, spacing: NxSpacing.s) {
-            Button {
-                elegido = AttendanceClock.date(fromDay: fecha) ?? Date()
-                abierto = true
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: AsisIcono.calendario)
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundStyle(NxColors.brandText)
-                        .frame(width: 17, height: 17)
-                        .accessibilityHidden(true)
-                    Text(AttendanceClock.etiquetaCorta(fecha, esHoy: esHoy))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: NxMetrics.chipHeight)
-                .background(NxColors.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(NxColors.border, lineWidth: 1))
-                // Área táctil de 44 pt aunque la píldora se vea de 36.
-                .frame(minHeight: NxMetrics.minTap)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Día: \(AttendanceClock.etiquetaDia(fecha, esHoy: esHoy))")
-
-            if !esHoy {
-                Button("Ir a hoy") { onFecha(hoy) }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .sheet(isPresented: $abierto) {
-            calendario
-                .presentationDetents([.height(520)])
-                .presentationDragIndicator(.visible)
-        }
+    /// Un día antes o después de `fecha`; no pasa de hoy.
+    private func mover(_ dias: Int) {
+        guard let base = AttendanceClock.date(fromDay: fecha),
+              let nueva = AttendanceClock.calendar.date(byAdding: .day, value: dias, to: base) else { return }
+        let texto = AttendanceClock.dayString(nueva)
+        if texto <= hoy { onFecha(texto) }
     }
 
-    /// Calendario en la zona de la empresa, con «Cancelar» y «Aceptar» (`DatePickerDialog`).
-    private var calendario: some View {
-        VStack(spacing: 12) {
-            DatePicker(
-                "Día",
-                selection: $elegido,
-                in: ...Date(),
-                displayedComponents: .date
+    var body: some View {
+        ZStack {
+            NxPeriodNavigator(
+                titulo: AttendanceClock.etiquetaCorta(fecha, esHoy: esHoy),
+                puedeIrAtras: true,
+                puedeIrAdelante: !esHoy,
+                motivoAdelante: "Hoy es el último día",
+                onAtras: { mover(-1) },
+                onAdelante: { mover(1) }
             )
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(NxColors.brand)
-            .environment(\.timeZone, AttendanceClock.zone)
-            .environment(\.calendar, AttendanceClock.calendar)
-            .environment(\.locale, Locale(identifier: "es_MX"))
-
-            HStack(spacing: NxSpacing.s) {
-                Spacer()
-                Button("Cancelar") { abierto = false }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-                Button("Aceptar") {
+            // Tocar el día (entre las dos flechas) abre el calendario.
+            HStack(spacing: 0) {
+                Color.clear.frame(width: NxMetrics.minTap).allowsHitTesting(false)
+                Button {
+                    elegido = AttendanceClock.date(fromDay: fecha) ?? NxClock.now
+                    abierto = true
+                } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Elegir otro día")
+                Color.clear.frame(width: NxMetrics.minTap).allowsHitTesting(false)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .sheet(isPresented: $abierto) {
+            NxSheet(
+                title: "Elegir día",
+                actionLabel: "Aceptar",
+                onCancel: { abierto = false },
+                onAction: {
                     onFecha(AttendanceClock.dayString(elegido))
                     abierto = false
                 }
-                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
+            ) {
+                calendario
             }
         }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.top, NxSpacing.l)
-        .padding(.bottom, 12)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(NxColors.card)
+    }
+
+    /// Calendario en la zona de la empresa, sin días futuros.
+    private var calendario: some View {
+        DatePicker(
+            "Día",
+            selection: $elegido,
+            in: ...NxClock.now,
+            displayedComponents: .date
+        )
+        .datePickerStyle(.graphical)
+        .labelsHidden()
+        .tint(NxColors.brand)
+        .environment(\.timeZone, AttendanceClock.zone)
+        .environment(\.calendar, AttendanceClock.calendar)
+        .environment(\.locale, Locale(identifier: "es_MX"))
+        .padding(NxSpacing.xs)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 }

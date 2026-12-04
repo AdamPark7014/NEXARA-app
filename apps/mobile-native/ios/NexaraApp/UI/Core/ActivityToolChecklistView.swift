@@ -96,7 +96,8 @@ struct ActivityToolChecklistView: View {
             NxPanelShell {
                 NxSectionHeader(title: "Herramientas a ocupar")
                 if cargando && requisitos == nil {
-                    NxLoadingState(text: "Cargando checklist…")
+                    // Cargando: esqueleto con la forma real de la lista, no un texto suelto.
+                    NxSkeletonList(itemCount: 2, itemHeight: 72)
                 } else if let error {
                     NxErrorBlock(message: error, onRetry: { recarga += 1 })
                 } else {
@@ -109,17 +110,22 @@ struct ActivityToolChecklistView: View {
     @ViewBuilder
     private func lista(_ items: [HerramientaRequisito]) -> some View {
         let faltan = HerramientasChecklistReglas.pendientes(items)
-        Color.clear.frame(height: 6)
-        HStack(alignment: .center, spacing: 8) {
-            Text(HerramientasChecklistReglas.progresoTexto(items))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(faltan.isEmpty ? NxColors.successText : NxColors.warningText)
-            if faltan.isEmpty {
-                CoreChip(text: "Listo para iniciar", color: NxColors.successText)
+        let avance: Double? = items.isEmpty ? nil : Double(HerramientasChecklistReglas.listos(items)) / Double(items.count)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(HerramientasChecklistReglas.progresoTexto(items))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(faltan.isEmpty ? NxColors.successText : NxColors.fg2)
+                Spacer(minLength: 0)
+                if faltan.isEmpty {
+                    NxStatusChip(text: "Listo para iniciar", tone: .success)
+                }
             }
-            Spacer(minLength: 0)
+            // Barra de un solo color; el número ya lo dice el texto de arriba («3 de 5 listas»).
+            NxProgressBar(valor: avance, tint: faltan.isEmpty ? NxColors.success : NxColors.brand, mostrarNumero: false)
         }
-        Color.clear.frame(height: 8)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
         ForEach(Array(items.enumerated()), id: \.offset) { indice, req in
             if indice > 0 {
                 NxRowDivider().padding(.vertical, 8)
@@ -185,11 +191,11 @@ private struct HerramientaRequisitoFila: View {
 
     private var ok: Bool? { req.check?.ok }
 
-    private var estado: (texto: String, color: Color) {
+    private var estado: (texto: String, tono: NxTone) {
         switch ok {
-        case .some(true): return ("Lo traigo", NxColors.successText)
-        case .some(false): return ("Falta", NxColors.dangerText)
-        case .none: return ("Sin revisar", NxColors.neutralText)
+        case .some(true): return ("Lo traigo", .success)
+        case .some(false): return ("Falta", .danger)
+        case .none: return ("Sin revisar", .neutral)
         }
     }
 
@@ -205,20 +211,18 @@ private struct HerramientaRequisitoFila: View {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(nombre)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
-                        .lineSpacing(max(0, 24 - 13.5 * 1.2))
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(datos.enumerated()), id: \.offset) { _, linea in
                         Text(linea)
-                            .font(.system(size: 12))
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
-                            .lineSpacing(max(0, 24 - 11.5 * 1.2))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                CoreChip(text: estado.texto, color: estado.color)
+                NxStatusChip(text: estado.texto, tone: estado.tono)
             }
             // Las dos respuestas, de contorno y del mismo ancho (la acción primaria de la pantalla es
             // el dock): el estado lo dice el chip de arriba. Tocar la que ya está elegida no hace nada.
@@ -240,9 +244,8 @@ private struct HerramientaRequisitoFila: View {
             }
             if let nota = req.check?.nota, !nota.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(nota)
-                    .font(.system(size: 12))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineSpacing(max(0, 24 - 11.5 * 1.2))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

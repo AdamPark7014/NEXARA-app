@@ -109,24 +109,15 @@ extension View {
 // MARK: - Superficies, sombras y fondo de pantalla
 
 extension View {
-    /// Sombra de elevación de Material (dp): 1 = hub, 2 = tarjetas, 6 = FAB.
-    /// Va en la FORMA de fondo, no en el contenido (si no, sombrea las letras).
+    /// Sin sombra (SISTEMA-APPS, ronda 2: «sombras fuera»). Se conserva el nombre para quien aún lo llama;
+    /// la separación la hacen el borde de 1 px o un divisor, nunca un halo.
     func nxElevation(_ dp: CGFloat) -> some View {
-        let nivel = min(max(dp, 0), 12)
-        return self
-            .shadow(color: Color.black.opacity(nivel == 0 ? 0 : 0.05), radius: nivel, x: 0, y: 0)
-            .shadow(
-                color: Color.black.opacity(nivel == 0 ? 0 : min(0.08 + 0.01 * nivel, 0.16)),
-                radius: nivel * 0.9,
-                x: 0,
-                y: nivel * 0.5
-            )
+        self
     }
 
-    /// Sombra de las tarjetas de Core: SISTEMA-APPS pide «sin sombra difusa (como mucho 1 px)». Solo
-    /// queda un hilo de 1 px hacia abajo; el borde de la tarjeta hace el resto del trabajo.
+    /// Sin sombra (ver `nxElevation`). Solo queda el borde de 1 px de la tarjeta.
     func nxFlotante(_ fuerza: CGFloat = 1) -> some View {
-        shadow(color: NxColors.fg.opacity(0.05 * fuerza), radius: 0.5, x: 0, y: 1)
+        self
     }
 
     /// Tarjeta ÚNICA: forma redondeada de superficie con borde de 1 px `border` y un hilo de sombra.
@@ -143,7 +134,6 @@ extension View {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(NxColors.border, lineWidth: 1)
                 )
-                .nxFlotante(elevation > 0 ? 1 : 0)
         }
     }
 
@@ -399,7 +389,7 @@ struct NxErrorBlock: View {
                     .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
         }
-        .padding(14)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.dangerSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .contain)
@@ -472,9 +462,13 @@ struct NxSkeletonBlock: View {
 
     private static let base = NxColors.border
     private static let brillo = NxColors.surface
+    /// Capturas de «cargando» (`NEXARA_DEMO_LENTO=1`): sin brillo, para que la pantalla quede quieta (una animación
+    /// continua impide que las pruebas de interfaz detecten la app en reposo).
+    private static let quieto = ProcessInfo.processInfo.environment["NEXARA_DEMO_LENTO"] == "1"
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+        let sinMovimiento = reduceMotion || Self.quieto
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: sinMovimiento)) { timeline in
             GeometryReader { geo in
                 let segundos = timeline.date.timeIntervalSinceReferenceDate
                 let fase = CGFloat(segundos.truncatingRemainder(dividingBy: 1.2) / 1.2)
@@ -483,7 +477,7 @@ struct NxSkeletonBlock: View {
                 let inicio = (fase * 230 - 76) / ancho
                 let fin = (fase * 230 + 76) / ancho
                 LinearGradient(
-                    colors: reduceMotion ? [Self.base, Self.base] : [Self.base, Self.brillo, Self.base],
+                    colors: sinMovimiento ? [Self.base, Self.base] : [Self.base, Self.brillo, Self.base],
                     startPoint: UnitPoint(x: inicio, y: 0.5),
                     endPoint: UnitPoint(x: fin, y: 0.5)
                 )
@@ -789,7 +783,8 @@ struct NxFilterPill: View {
 }
 
 /// Control segmentado ÚNICO (SISTEMA-APPS): segmentos de IGUAL ancho dentro de un contenedor de
-/// radio 12 con borde; el activo va lleno de `brand` con letra blanca. Con `fullWidth` (por
+/// radio 12 con borde; el activo va en `brand-soft` con letra `brand-text` (el relleno sólido es solo
+/// del botón primario). Con `fullWidth` (por
 /// omisión) ocupa todo el ancho que le den; pon `false` solo si no cabe.
 struct NxSegmented: View {
     let options: [String]
@@ -820,13 +815,13 @@ struct NxSegmented: View {
                 Button { onSelect(i) } label: {
                     Text(label)
                         .font(.system(size: 13, weight: on ? .semibold : .medium))
-                        .foregroundStyle(on ? Color.white : NxColors.fg2)
+                        .foregroundStyle(on ? NxColors.brandText : NxColors.fg2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 10)
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .background(
-                            on ? NxColors.brand : Color.clear,
+                            on ? NxColors.brandSoft : Color.clear,
                             in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
                         )
                         .contentShape(Rectangle())
@@ -1332,25 +1327,29 @@ struct MoreCabecera: View {
     }
 }
 
-/// Lo que la pantalla NO hace, al pie y SIN botón (Android `MoreNotaDeAlcance`).
+/// Lo que la pantalla NO hace, al pie y SIN botón (Android `MoreNotaDeAlcance`). SISTEMA-APPS: va como
+/// TARJETA de información (fondo `info-bg`, icono y texto en `info-text`), no como letra gris flotando.
 struct MoreNotaDeAlcance: View {
     let texto: String
 
     var body: some View {
         HStack(alignment: .top, spacing: NxSpacing.s) {
-            Image(systemName: "info.circle")
+            Image(systemName: "info.circle.fill")
                 .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(NxColors.muted)
+                .foregroundStyle(NxColors.infoText)
                 .frame(width: 16, height: 16)
+                .padding(.top, 2)
                 .accessibilityHidden(true)
             Text(texto)
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.fg)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 8)
+        .padding(NxSpacing.screenH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -1390,7 +1389,7 @@ struct MoreDatoCard: View {
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCardSurface()
         .accessibilityElement(children: .ignore)

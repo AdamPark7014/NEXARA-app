@@ -181,14 +181,14 @@ struct PausarDeEquipoSection: View {
     }
 }
 
-/// Motivo obligatorio (10 a 500 caracteres) para pausarle el reloj a alguien del equipo.
+/// Motivo obligatorio (10 a 500 caracteres) para pausarle el reloj a alguien del equipo. Hoja única
+/// (`NxSheet`): «Cancelar» a la izquierda, «Pausar» a la derecha y, si falta el motivo, dice por qué.
 private struct PausarDeEquipoSheet: View {
     let target: PausaDeEquipoTarget
     let onDone: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var motivo = ""
-    @State private var intento = false
     @State private var guardando = false
     @State private var error: String?
 
@@ -202,49 +202,42 @@ private struct PausarDeEquipoSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(descripcion).font(NxType.bodyMedium)
-                }
-                Section {
-                    TextField(SesionActividad.placeholderMotivoJefe, text: $motivo, axis: .vertical)
-                        .lineLimit(3...6)
-                } header: {
-                    Text("¿Por qué la pausas? *")
-                } footer: {
-                    if intento, let errorMotivo {
-                        Text(errorMotivo).foregroundStyle(NxColors.dangerText)
-                    } else {
-                        Text("Mínimo \(SesionActividad.motivoMinimo) caracteres.")
-                    }
-                }
+        NxSheet(
+            title: "Pausar actividad",
+            actionLabel: "Pausar",
+            actionEnabled: errorMotivo == nil && !guardando,
+            actionLoading: guardando,
+            disabledReason: errorMotivo ?? "Escribe el motivo de la pausa.",
+            size: .corta,
+            dismissDisabled: guardando,
+            onCancel: { dismiss() },
+            onAction: { Task { await pausar() } }
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(descripcion)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                ActivityOutlinedField(
+                    label: "¿Por qué la pausas? *",
+                    text: $motivo,
+                    placeholder: SesionActividad.placeholderMotivoJefe,
+                    minLines: 3,
+                    supporting: "Mínimo \(SesionActividad.motivoMinimo) caracteres.",
+                    enabled: !guardando
+                )
                 if let error {
-                    Section {
-                        Text(error).foregroundStyle(NxColors.dangerText)
-                    }
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .navigationTitle("Pausar actividad")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                        .disabled(guardando)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(guardando ? "Pausando…" : "Pausar") {
-                        Task { await pausar() }
-                    }
-                    .disabled(guardando)
-                }
-            }
-            .interactiveDismissDisabled(guardando)
         }
     }
 
+    @MainActor
     private func pausar() async {
-        intento = true
         guard errorMotivo == nil else { return }
         guardando = true
         error = nil
@@ -263,86 +256,7 @@ private struct PausarDeEquipoSheet: View {
     }
 }
 
-// MARK: - Diálogos con la forma de Android
-
-/// Diálogo de Android (`AlertDialog`): título 22, contenido y botones a la derecha,
-/// en una hoja que se ajusta al contenido (fondo de pantalla `surface`, radio 16 de hoja).
-/// Lo usan «Pausar actividad», «Cancelar actividad» y «Pasar a otro compañero».
-struct ActivityDialogSheet<Content: View, Actions: View>: View {
-    let title: String
-    var titleWeight: Font.Weight
-    let content: Content
-    let actions: Actions
-
-    /// Fondo de la hoja: el de las pantallas; los campos van en `card` encima.
-    static var fondo: Color { NxColors.surface }
-
-    init(
-        title: String,
-        titleWeight: Font.Weight = .semibold,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder actions: () -> Actions
-    ) {
-        self.title = title
-        self.titleWeight = titleWeight
-        self.content = content()
-        self.actions = actions()
-    }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(title)
-                    .font(.system(size: 22, weight: titleWeight))
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: 8) { content }
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    actions
-                }
-            }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .background(Self.fondo.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(NxRadius.l)
-        .presentationBackground(Self.fondo)
-    }
-}
-
-/// Botón de texto del diálogo: letra 15 SemiBold `brand-text`, sin fondo, 44 de toque, radio 12.
-struct ActivityDialogTextButtonStyle: ButtonStyle {
-    var color: Color = NxColors.brandText
-
-    func makeBody(configuration: Configuration) -> some View {
-        ActivityDialogTextButtonBody(configuration: configuration, color: color)
-    }
-}
-
-private struct ActivityDialogTextButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let color: Color
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        configuration.label
-            .font(NxType.labelLarge)
-            .lineLimit(1)
-            .foregroundStyle(isEnabled ? color : NxColors.muted)
-            .padding(.horizontal, 12)
-            .frame(minHeight: NxMetrics.minTap)
-            .background(
-                configuration.isPressed ? color.opacity(0.1) : Color.clear,
-                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-    }
-}
+// MARK: - Campo de las hojas
 
 /// Campo de contorno: etiqueta, borde `border-strong` (rojo con error), radio 8 y texto de apoyo debajo.
 struct ActivityOutlinedField: View {
@@ -357,10 +271,10 @@ struct ActivityOutlinedField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 12, weight: .medium))
+                .font(NxType.bodySmall.weight(.medium))
                 .foregroundStyle(isError ? NxColors.dangerText : NxColors.muted)
             TextField(placeholder.isEmpty ? label : placeholder, text: $text, axis: .vertical)
-                .font(.system(size: 15))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(max(1, minLines)...max(6, minLines))
                 .padding(.horizontal, 14)
@@ -373,7 +287,7 @@ struct ActivityOutlinedField: View {
                 .disabled(!enabled)
             if let supporting, !supporting.isEmpty {
                 Text(supporting)
-                    .font(.system(size: 12))
+                    .font(NxType.labelMedium)
                     .foregroundStyle(isError ? NxColors.dangerText : NxColors.muted)
             }
         }
@@ -383,7 +297,7 @@ struct ActivityOutlinedField: View {
 // MARK: - Pausar mi actividad
 
 /// «Pausar actividad» (motivo opcional) con `me/activities/:id/pausar`. Espejo de
-/// `PausarPropiaDialog` de Android: lo usa el dock del detalle.
+/// `PausarPropiaDialog` de Android: lo usa el dock del detalle. Hoja única (`NxSheet`).
 struct PausarPropiaSheet: View {
     let activityId: Int
     let onDone: (String) -> Void
@@ -396,36 +310,38 @@ struct PausarPropiaSheet: View {
     private var errorMotivo: String? { SesionActividad.errorMotivoPropio(motivo) }
 
     var body: some View {
-        ActivityDialogSheet(title: SesionActividad.tituloPausaPropia) {
-            Text(SesionActividad.textoPausaPropia)
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            ActivityOutlinedField(
-                label: "Motivo (opcional)",
-                text: $motivo,
-                minLines: 2,
-                isError: errorMotivo != nil,
-                supporting: errorMotivo,
-                enabled: !guardando
-            )
-            if let error {
-                Text(error)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.dangerText)
+        NxSheet(
+            title: SesionActividad.tituloPausaPropia,
+            actionLabel: "Pausar",
+            actionEnabled: errorMotivo == nil && !guardando,
+            actionLoading: guardando,
+            disabledReason: errorMotivo,
+            size: .corta,
+            dismissDisabled: guardando,
+            onCancel: { dismiss() },
+            onAction: { Task { await pausar() } }
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(SesionActividad.textoPausaPropia)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
+                ActivityOutlinedField(
+                    label: "Motivo (opcional)",
+                    text: $motivo,
+                    minLines: 2,
+                    isError: errorMotivo != nil,
+                    supporting: errorMotivo,
+                    enabled: !guardando
+                )
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } actions: {
-            Button("Cancelar") { dismiss() }
-                .buttonStyle(ActivityDialogTextButtonStyle())
-                .disabled(guardando)
-            Button(guardando ? "Pausando…" : "Pausar") {
-                Task { await pausar() }
-            }
-            .buttonStyle(ActivityDialogTextButtonStyle())
-            .disabled(guardando || errorMotivo != nil)
         }
-        .interactiveDismissDisabled(guardando)
         .onChange(of: motivo) { _, value in
             let tope = SesionActividad.motivoMaximo + 20
             if value.count > tope { motivo = String(value.prefix(tope)) }

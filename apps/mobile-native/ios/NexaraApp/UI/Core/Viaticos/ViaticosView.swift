@@ -6,8 +6,8 @@ private enum PestanaViaticos {
 }
 
 /// «Viáticos» del hub «Más» (Android `ViaticosScreen`): qué pedí, en qué va y
-/// cuánto queda del anticipo. Quien autoriza tiene además la pestaña de su
-/// gente, con la insignia de los que esperan decisión.
+/// cuánto queda del anticipo. Quien aprueba tiene además la pestaña de su
+/// gente, con el recuento de los que esperan su aprobación dentro del nombre.
 ///
 /// Un fallo de red se enseña como aviso **encima** de la lista, nunca en su
 /// lugar: el técnico que abre esto en un sótano sigue viendo lo último bueno.
@@ -49,7 +49,7 @@ struct ViaticosView: View {
         return todos.filter { $0.usuarioId != nil && $0.usuarioId != miId }
     }
 
-    /// Cuántos del equipo esperan una decisión: es la insignia de la pestaña.
+    /// Cuántos del equipo esperan tu aprobación: va dentro del nombre de la pestaña.
     private var porAutorizar: Int { delEquipo.filter(\.estaPendiente).count }
 
     /// Dirección solo ve lo del equipo; los demás mandos, sus pestañas si tienen a alguien.
@@ -108,9 +108,10 @@ struct ViaticosView: View {
                     }
 
                     if enEquipo {
-                        // Lo que espera una decisión va arriba, con su nombre; lo demás, debajo.
-                        seccion("Esperan tu aprobación", pendientes)
-                        seccion(pendientes.isEmpty ? nil : "Ya resueltos", resueltos)
+                        // Lo que espera tu aprobación va arriba, con su nombre; lo demás, debajo. Con las
+                        // pestañas ya dicen cuántos esperan: el encabezado no repite la cifra.
+                        seccion("Esperan tu aprobación", pendientes, conCuenta: !hayEquipo)
+                        seccion(pendientes.isEmpty ? nil : "Ya resueltos", resueltos, conCuenta: !hayEquipo)
                     } else {
                         ForEach(lista) { viatico in
                             tarjeta(viatico)
@@ -120,9 +121,9 @@ struct ViaticosView: View {
                     if !cargando, lista.isEmpty {
                         if enEquipo {
                             // Sin acción aquí: asignar un viático es el «+» de la barra, no algo que
-                            // «Nada por autorizar» deba ofrecer.
+                            // «Nada por aprobar» deba ofrecer.
                             NxEmptyState(
-                                title: "Nada por autorizar",
+                                title: "Nada por aprobar",
                                 subtitle: "Cuando tu equipo pida un viático, llega aquí para que lo apruebes.",
                                 systemImage: "checkmark.circle"
                             )
@@ -132,6 +133,7 @@ struct ViaticosView: View {
                                 subtitle: "Toma la foto del ticket y pídelo aquí, sin esperar a una computadora.",
                                 systemImage: "banknote",
                                 actionLabel: "Pedir un viático",
+                                accionPrimaria: true,
                                 onAction: { pidiendo = true }
                             )
                         }
@@ -157,20 +159,19 @@ struct ViaticosView: View {
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in
             if nota.object as? String == DeshacerCentro.tipoViatico { Task { await cargar() } }
         }
-        .navigationDestination(isPresented: $asignando) {
+        // Asignar y pedir son formularios: hojas (`NxSheet`), no pantallas apiladas.
+        .sheet(isPresented: $asignando) {
             AsignarViaticoView(onCreado: {
                 // Con id, el aviso de abajo ya dice «Viático asignado» con su «Deshacer».
                 mensaje = DeshacerCentro.shared.oferta == nil ? "Viático asignado" : nil
                 Task { await cargar() }
             })
-            .nxBrandNavBar(title: "Asignar viático")
         }
-        .navigationDestination(isPresented: $pidiendo) {
+        .sheet(isPresented: $pidiendo) {
             NuevoViaticoView(onCreado: { texto in
                 mensaje = texto.isEmpty ? nil : texto
                 Task { await cargar() }
             })
-            .nxBrandNavBar(title: "Pedir viático")
         }
         .navigationDestination(item: $destino) { item in
             ViaticoDetalleView(viaticoId: item.id, onCambio: { Task { await cargar() } })
@@ -192,12 +193,13 @@ struct ViaticosView: View {
         }
     }
 
-    /// Un grupo de tarjetas con su encabezado («Esperan tu aprobación · 2»); sin viáticos no dibuja nada.
+    /// Un grupo de tarjetas con su encabezado («Esperan tu aprobación · 2»); sin viáticos no dibuja nada. Con
+    /// `conCuenta` en falso (la pestaña ya trae la cifra) el encabezado va sin número.
     @ViewBuilder
-    private func seccion(_ titulo: String?, _ viaticos: [Viatico]) -> some View {
+    private func seccion(_ titulo: String?, _ viaticos: [Viatico], conCuenta: Bool) -> some View {
         if !viaticos.isEmpty {
             if let titulo {
-                NxSectionHeader(title: "\(titulo) · \(NxFormat.integer(viaticos.count))")
+                NxSectionHeader(title: conCuenta ? "\(titulo) · \(NxFormat.integer(viaticos.count))" : titulo)
                     .padding(.top, NxSpacing.xs)
             }
             ForEach(viaticos) { viatico in
@@ -206,8 +208,8 @@ struct ViaticosView: View {
         }
     }
 
-    /// La tarjeta; a un viático del equipo que espera decisión se le puede
-    /// autorizar o rechazar con una pulsación larga, como en la fila de la web.
+    /// La tarjeta; a un viático del equipo que espera tu aprobación se le puede
+    /// aprobar o rechazar con una pulsación larga, como en la fila de la web.
     @ViewBuilder
     private func tarjeta(_ viatico: Viatico) -> some View {
         let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo) {
@@ -218,7 +220,7 @@ struct ViaticosView: View {
                 Button {
                     decision = viatico
                 } label: {
-                    Label("Autorizar o rechazar", systemImage: "checkmark.circle")
+                    Label("Aprobar o rechazar", systemImage: "checkmark.circle")
                 }
             }
         } else {
@@ -240,9 +242,10 @@ struct ViaticosView: View {
     }
 }
 
-/// Un viático en la lista (Android `TarjetaViatico`): primero el concepto y la cifra, luego quién, qué y
-/// cuándo, y abajo el estado como chip. Toda la tarjeta es un solo objetivo de toque (con su chevron) y se
-/// lee de una vez con VoiceOver.
+/// Un viático en la lista (Android `TarjetaViatico`): primero el concepto (15 seminegrita) y la cifra con
+/// centavos, luego quién, qué y cuándo (13 secundario, con el folio de la actividad al final), y abajo su
+/// ÚNICO chip de estado. Toda la tarjeta es un solo objetivo de toque (con su chevron) y se lee de una vez
+/// con VoiceOver.
 private struct TarjetaViatico: View {
     let viatico: Viatico
     let mostrarPersona: Bool
@@ -258,8 +261,7 @@ private struct TarjetaViatico: View {
         if mostrarPersona, !persona.isEmpty { partes.append(persona) }
         partes.append(viatico.titulo)
         partes.append(Dinero.pesos(viatico.vigenteCentavos))
-        partes.append(NxStatusText.label(viatico.estatus))
-        if let resumen = viatico.liquidacion?.resumenCorto { partes.append(resumen) }
+        partes.append(ViaticoTextos.estado(viatico).texto)
         return partes.joined(separator: ". ")
     }
 
@@ -268,19 +270,19 @@ private struct TarjetaViatico: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: NxSpacing.m) {
                     Text(viatico.titulo)
-                        .font(NxType.titleMedium)
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(Dinero.pesos(viatico.vigenteCentavos))
-                            .font(.system(size: 17, weight: .bold).monospacedDigit())
+                            .font(.system(size: 15, weight: .bold).monospacedDigit())
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
                         if viatico.fueRecortado {
                             // El jefe recortó la cifra: se dice, no se esconde.
-                            Text("pediste \(Dinero.pesos(viatico.solicitadoCentavos))")
+                            Text("Solicitado \(Dinero.pesos(viatico.solicitadoCentavos))")
                                 .font(NxType.labelMedium)
                                 .foregroundStyle(NxColors.muted)
                         }

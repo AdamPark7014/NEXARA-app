@@ -61,33 +61,28 @@ struct VehiculosView: View {
             await cargarActividades()
         }
         .avisoSnackbar($mensaje)
-        // El «Cerrar» lo pone `ChecklistVehiculoView`: pregunta antes de tirar fotos.
+        // Las dos son `NxSheet` (la hoja única): el «Cancelar» lo pone la hoja y pregunta antes de tirar fotos.
         .sheet(item: $checklist) { req in
-            NavigationStack {
-                ChecklistVehiculoView(
-                    accion: req.accion,
-                    vehiculo: req.vehiculo,
-                    odometroInicio: req.odometroInicio,
-                    encabezadoRegreso: req.encabezadoRegreso,
-                    onDone: {
-                        mensaje = req.accion.esSalida ? "Salida registrada" : "Regreso registrado"
-                        Task { await cargar() }
-                    }
-                )
-            }
+            ChecklistVehiculoView(
+                accion: req.accion,
+                vehiculo: req.vehiculo,
+                odometroInicio: req.odometroInicio,
+                encabezadoRegreso: req.encabezadoRegreso,
+                onDone: {
+                    mensaje = req.accion.esSalida ? "Salida registrada" : "Regreso registrado"
+                    Task { await cargar() }
+                }
+            )
         }
-        // El «Cerrar» lo pone `CargarGasolinaView`: pregunta antes de tirar la carga.
         .sheet(item: $gasolina) { req in
-            NavigationStack {
-                CargarGasolinaView(
-                    vehicleId: req.vehicleId,
-                    vehiculo: req.vehiculo,
-                    onDone: {
-                        mensaje = "Carga guardada"
-                        Task { await cargar() }
-                    }
-                )
-            }
+            CargarGasolinaView(
+                vehicleId: req.vehicleId,
+                vehiculo: req.vehiculo,
+                onDone: {
+                    mensaje = "Carga guardada"
+                    Task { await cargar() }
+                }
+            )
         }
         .sheet(item: $solicitar) { vehiculo in
             SolicitarVehiculoSheet(vehiculo: vehiculo, actividades: actividades) {
@@ -126,13 +121,13 @@ struct VehiculosView: View {
                 }
                 if !datos.solicitudes.isEmpty {
                     VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                        NxSectionHeader(title: "Mis solicitudes")
+                        NxSectionHeader(title: "Mis solicitudes · \(datos.solicitudes.count)")
                         ForEach(datos.solicitudes) { SolicitudVehiculoRow(solicitud: $0) }
                     }
                 }
                 if !disponibles.isEmpty {
                     VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                        NxSectionHeader(title: "Disponibles")
+                        NxSectionHeader(title: "Disponibles · \(disponibles.count)", subtitle: "«Salida» la saca ahora; «Solicitar» la pide para otro día")
                         ForEach(disponibles) { vehiculo in
                             DisponibleVehiculoRow(
                                 vehiculo: vehiculo,
@@ -274,7 +269,7 @@ private struct AsignacionActivaCard: View {
         NxPanelShell(spacing: NxSpacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                 Text(nombre)
-                    .font(NxType.titleMedium)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -370,7 +365,8 @@ private struct SolicitudVehiculoRow: View {
 }
 
 /// Una unidad libre: su nombre y placas, kilometraje y gasolina, su estado y, debajo, las dos
-/// acciones a 8 pt una de otra (44 pt o más de alto): «Solicitar» de contorno y «Salida» primaria.
+/// acciones a 8 pt una de otra (44 pt o más de alto), AMBAS de contorno: la acción llena de la pantalla
+/// es «Regreso» del vehículo que ya traigo; con varias unidades libres, ninguna lleva relleno.
 private struct DisponibleVehiculoRow: View {
     let vehiculo: VehiculoFlota
     let estado: FlotillaRules.EstadoMostrado
@@ -404,7 +400,7 @@ private struct DisponibleVehiculoRow: View {
                     NxSecondaryButton("Solicitar", fullWidth: true, action: onSolicitar)
                         .accessibilityLabel("Solicitar \(vehiculo.titulo)")
                 }
-                NxPrimaryButton("Salida", fullWidth: true, action: onSalida)
+                NxSecondaryButton("Salida", fullWidth: true, action: onSalida)
                     .accessibilityLabel("Salida de \(vehiculo.titulo)")
             }
             .padding(.top, NxSpacing.s)
@@ -430,22 +426,25 @@ private struct AltaDeUnidadSheet: View {
     private var listo: Bool { nombre.nilSiVacio != nil }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Dar de alta unidad")
-                    .font(NxType.headlineSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .padding(.bottom, NxSpacing.s)
-
-                CampoDelineado(etiqueta: "Nombre (marca y modelo)", texto: $nombre, habilitado: !enviando, fondo: NxColors.card, maxLargo: 120)
-                CampoDelineado(etiqueta: "Placas", texto: $placas, mayusculas: true, habilitado: !enviando, fondo: NxColors.card, maxLargo: 20)
+        NxSheet(
+            title: "Dar de alta unidad",
+            actionLabel: enviando ? "Guardando…" : "Dar de alta",
+            actionEnabled: listo && !enviando,
+            actionLoading: enviando,
+            disabledReason: "Escribe el nombre de la unidad: marca y modelo.",
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { dismiss() } },
+            onAction: { enviar() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                CampoDelineado(etiqueta: "Nombre (marca y modelo)", texto: $nombre, habilitado: !enviando, maxLargo: 120)
+                CampoDelineado(etiqueta: "Placas", texto: $placas, mayusculas: true, habilitado: !enviando, maxLargo: 20)
                 CampoDelineado(
                     etiqueta: "Notas (opcional)",
                     texto: $notas,
                     multilinea: true,
                     minLineas: 2,
                     habilitado: !enviando,
-                    fondo: NxColors.card,
                     maxLargo: 500
                 )
 
@@ -455,19 +454,8 @@ private struct AltaDeUnidadSheet: View {
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
-                VStack(spacing: 8) {
-                    NxPrimaryButton(enviando ? "Guardando…" : "Dar de alta", enabled: listo && !enviando) { enviar() }
-                    NxSecondaryButton("Cancelar", enabled: !enviando, fullWidth: true) { dismiss() }
-                }
-                .padding(.top, NxSpacing.s)
             }
-            .padding(NxSpacing.screenH)
         }
-        .background(NxColors.card.ignoresSafeArea())
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial(detents: [.medium, .large])
     }
 
     private func enviar() {
@@ -509,15 +497,23 @@ private struct SolicitarVehiculoSheet: View {
 
     @State private var actividadId: Int?
     @State private var motivo = ""
-    @State private var inicio = Date()
-    @State private var fin = Date().addingTimeInterval(4 * 3600)
+    @State private var inicio = NxClock.now
+    @State private var fin = NxClock.now.addingTimeInterval(4 * 3600)
     @State private var enviando = false
     @State private var error: String?
 
-    private var listo: Bool {
-        actividadId != nil
-            && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && fin >= inicio
+    private var listo: Bool { falta == nil }
+
+    /// Por qué «Solicitar» está apagado, dicho en una frase.
+    private var falta: String? {
+        if actividadId == nil {
+            return actividades.isEmpty
+                ? "Necesitas una actividad abierta para pedir un vehículo."
+                : "Elige la actividad para la que lo pides."
+        }
+        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Escribe para qué lo necesitas." }
+        if fin < inicio { return "La hora de regreso no puede ser antes de la salida." }
+        return nil
     }
 
     private func etiqueta(_ a: MyActivityItem) -> String {
@@ -529,42 +525,72 @@ private struct SolicitarVehiculoSheet: View {
 
     private var textoActividad: String {
         if let a = actividades.first(where: { $0.id == actividadId }) { return etiqueta(a) }
-        return actividades.isEmpty ? "Sin actividades abiertas" : "Elegir actividad"
+        return actividades.isEmpty ? "Sin actividades abiertas" : "Elegir"
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Solicitar \(vehiculo.tituloRenglones)")
-                    .font(NxType.headlineSmall)
+        NxSheet(
+            title: "Solicitar vehículo",
+            actionLabel: enviando ? "Enviando…" : "Solicitar",
+            actionEnabled: listo && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { dismiss() } },
+            onAction: { enviar() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                Text(vehiculo.tituloRenglones)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-                    .padding(.bottom, NxSpacing.s)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Menu {
-                    ForEach(actividades) { a in
-                        Button(etiqueta(a)) { actividadId = a.id }
-                    }
-                } label: {
-                    Text(textoActividad)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity)
+                NxFormGroup(header: "¿Para qué actividad?") {
+                    NxFormRow("Actividad", trailing: {
+                        Menu {
+                            ForEach(actividades) { a in
+                                Button(etiqueta(a)) { actividadId = a.id }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(textoActividad)
+                                    .font(NxType.bodyMedium)
+                                    .foregroundStyle(actividades.isEmpty ? NxColors.muted : NxColors.brandText)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.trailing)
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(NxColors.muted)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(maxWidth: 220, minHeight: NxMetrics.minTap, alignment: .trailing)
+                            .contentShape(Rectangle())
+                        }
+                        .disabled(enviando || actividades.isEmpty)
+                    })
                 }
-                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                .disabled(enviando || actividades.isEmpty)
 
-                CampoDelineado(etiqueta: "Motivo", texto: $motivo, habilitado: !enviando, fondo: NxColors.card, maxLargo: 300)
+                CampoDelineado(etiqueta: "Motivo", texto: $motivo, habilitado: !enviando, maxLargo: 300)
 
                 // Hora de 24 h (el locale `es_ES` la da así) en los dos selectores.
-                DatePicker("Desde", selection: $inicio)
-                    .font(NxType.bodyMedium)
-                    .tint(NxColors.brand)
-                    .environment(\.locale, Locale(identifier: "es_ES"))
-                    .disabled(enviando)
-                DatePicker("Hasta", selection: $fin, in: inicio...)
-                    .font(NxType.bodyMedium)
-                    .tint(NxColors.brand)
-                    .environment(\.locale, Locale(identifier: "es_ES"))
-                    .disabled(enviando)
+                NxFormGroup(header: "¿Cuándo?") {
+                    DatePicker("Desde", selection: $inicio)
+                        .font(NxType.bodyMedium)
+                        .tint(NxColors.brand)
+                        .environment(\.locale, Locale(identifier: "es_ES"))
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .frame(minHeight: 52)
+                        .disabled(enviando)
+                    NxInsetDivider()
+                    DatePicker("Hasta", selection: $fin, in: inicio...)
+                        .font(NxType.bodyMedium)
+                        .tint(NxColors.brand)
+                        .environment(\.locale, Locale(identifier: "es_ES"))
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .frame(minHeight: 52)
+                        .disabled(enviando)
+                }
 
                 if let error {
                     Text(error)
@@ -572,19 +598,8 @@ private struct SolicitarVehiculoSheet: View {
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
-                VStack(spacing: 8) {
-                    NxPrimaryButton(enviando ? "Enviando…" : "Solicitar", enabled: listo && !enviando) { enviar() }
-                    NxSecondaryButton("Cancelar", enabled: !enviando, fullWidth: true) { dismiss() }
-                }
-                .padding(.top, NxSpacing.s)
             }
-            .padding(NxSpacing.screenH)
         }
-        .background(NxColors.card.ignoresSafeArea())
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial(detents: [.medium, .large])
     }
 
     private func enviar() {

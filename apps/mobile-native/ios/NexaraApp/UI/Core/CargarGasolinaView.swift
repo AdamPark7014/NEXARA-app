@@ -5,7 +5,8 @@ import UIKit
 /// pudo leer de ellas y la persona confirma. La app solo habla con la API de NEXARA: quien
 /// llama a la IA es el servidor.
 ///
-/// Va dentro de un `NavigationStack` que le pone `VehiculosView`, en una hoja.
+/// Es una hoja (`NxSheet`): «Cancelar» arriba a la izquierda y «Guardar» arriba a la derecha, apagado con su
+/// motivo mientras falten datos. Con fotos o datos puestos, salir pregunta antes.
 struct CargarGasolinaView: View {
     let vehicleId: Int
     /// «Nissan Frontier · TXA-12-34».
@@ -62,57 +63,69 @@ struct CargarGasolinaView: View {
         return "Toma las fotos o escribe los datos"
     }
 
+    /// Por qué «Guardar» está apagado, en una frase (nada deshabilitado sin decir por qué).
+    private var motivoApagado: String? {
+        if leyendo { return "Espera un momento: estamos leyendo la foto." }
+        if ficha == nil { return cargandoFicha ? "Cargando los datos del vehículo…" : "No se pudieron cargar los datos del vehículo." }
+        return GasolinaRules.faltaEnCarga(form)
+    }
+
     var body: some View {
-        contenido
-            .nxScreenBackground()
-            .navigationBarTitleDisplayMode(.inline)
-            .interactiveDismissDisabled(tieneAvance || enviando)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") {
-                        if tieneAvance { confirmaSalir = true } else { dismiss() }
-                    }
-                    .disabled(enviando)
-                }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Listo") { cerrarTeclado() }
-                }
+        NxSheet(
+            title: "Cargar gasolina",
+            actionLabel: enviando ? "Guardando…" : "Guardar",
+            actionEnabled: motivoApagado == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: motivoApagado,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { if tieneAvance { confirmaSalir = true } else { dismiss() } },
+            onAction: guardar
+        ) {
+            contenido
+        }
+        // Con fotos o datos puestos, un jalón hacia abajo no tira la carga sin preguntar.
+        .interactiveDismissDisabled(tieneAvance || enviando)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Listo") { cerrarTeclado() }
             }
-            .task { if ficha == nil { await cargarFicha() } }
-            .fullScreenCover(item: $camara) { foto in
-                GeoPhotoCaptureView(
-                    title: foto.rawValue,
-                    confirmLabel: "Usar esta foto",
-                    // La carga no guarda ubicación: una foto sin GPS sirve igual.
-                    requireLocation: false,
-                    onConfirm: { capturada in
-                        camara = nil
-                        if foto == .ticket { tomoTicket(capturada) } else { tomoTablero(capturada) }
-                        return nil
-                    },
-                    onCancel: { camara = nil }
-                )
+        }
+        .task { if ficha == nil { await cargarFicha() } }
+        .fullScreenCover(item: $camara) { foto in
+            GeoPhotoCaptureView(
+                title: foto.rawValue,
+                confirmLabel: "Usar esta foto",
+                // La carga no guarda ubicación: una foto sin GPS sirve igual.
+                requireLocation: false,
+                onConfirm: { capturada in
+                    camara = nil
+                    if foto == .ticket { tomoTicket(capturada) } else { tomoTablero(capturada) }
+                    return nil
+                },
+                onCancel: { camara = nil }
+            )
+        }
+        .alert(PermisoLecturaIa.titulo, isPresented: preguntandoIA, presenting: fotoPorPreguntar) { foto in
+            Button(PermisoLecturaIa.permitir) {
+                PermisoLecturaIa.conceder()
+                abrirCamara(foto)
             }
-            .alert(PermisoLecturaIa.titulo, isPresented: preguntandoIA, presenting: fotoPorPreguntar) { foto in
-                Button(PermisoLecturaIa.permitir) {
-                    PermisoLecturaIa.conceder()
-                    abrirCamara(foto)
-                }
-                Button(PermisoLecturaIa.aMano) {
-                    aMano = true
-                    abrirCamara(foto)
-                }
-                Button("Cancelar", role: .cancel) {}
-            } message: { _ in
-                Text(PermisoLecturaIa.mensaje)
+            Button(PermisoLecturaIa.aMano) {
+                aMano = true
+                abrirCamara(foto)
             }
-            .alert("¿Salir sin guardar?", isPresented: $confirmaSalir) {
-                Button("Seguir aquí", role: .cancel) {}
-                Button("Salir sin guardar", role: .destructive) { dismiss() }
-            } message: {
-                Text("La carga y sus fotos solo viven en esta pantalla hasta que la guardas.")
-            }
+            Button("Cancelar", role: .cancel) {}
+        } message: { _ in
+            Text(PermisoLecturaIa.mensaje)
+        }
+        .alert("¿Salir sin guardar?", isPresented: $confirmaSalir) {
+            Button("Seguir aquí", role: .cancel) {}
+            Button("Salir sin guardar", role: .destructive) { dismiss() }
+        } message: {
+            Text("La carga y sus fotos solo viven en esta pantalla hasta que la guardas.")
+        }
     }
 
     @ViewBuilder
@@ -120,66 +133,46 @@ struct CargarGasolinaView: View {
         if ficha != nil {
             formulario
         } else if cargandoFicha {
-            ScrollView {
-                NxSkeletonList(itemCount: 3, itemHeight: 120)
-                    .padding(16)
-            }
+            NxSkeletonList(itemCount: 3, itemHeight: 120)
         } else {
-            ScrollView {
-                // Sin ficha no se sabe si la persona ve costos: se reintenta, no se adivina.
-                NxErrorBlock(message: errorFicha, onRetry: { Task { await cargarFicha() } })
-                    .padding(16)
-            }
+            // Sin ficha no se sabe si la persona ve costos: se reintenta, no se adivina.
+            NxErrorBlock(message: errorFicha, onRetry: { Task { await cargarFicha() } })
         }
     }
 
     private var formulario: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    EncabezadoVehiculo(titulo: "Cargar gasolina", lineas: [vehiculo])
-                    HStack(spacing: NxSpacing.listGap) {
-                        CasillaFotoVehiculo(
-                            etiqueta: FotoCarga.ticket.rawValue,
-                            icono: "receipt",
-                            foto: ticket?.image,
-                            leyendo: leyendoTicket,
-                            alto: 132,
-                            habilitada: !enviando,
-                            onTomar: { pedirFoto(.ticket) }
-                        )
-                        CasillaFotoVehiculo(
-                            etiqueta: FotoCarga.tablero.rawValue,
-                            icono: "camera",
-                            foto: tablero?.image,
-                            leyendo: leyendoTablero,
-                            alto: 132,
-                            habilitada: !enviando,
-                            onTomar: { pedirFoto(.tablero) }
-                        )
-                    }
-                    datos
-                    tanqueLleno
-                    if let rendimiento { tarjeta(rendimiento) }
-                    if let aviso { AvisoLectura(texto: aviso) }
-                    if let error {
-                        NxAlertBanner(alert: NxAlert(id: "carga", title: error, tone: .danger))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            Text(vehiculo)
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: NxSpacing.listGap) {
+                CasillaFotoVehiculo(
+                    etiqueta: FotoCarga.ticket.rawValue,
+                    icono: "receipt",
+                    foto: ticket?.image,
+                    leyendo: leyendoTicket,
+                    alto: 132,
+                    habilitada: !enviando,
+                    onTomar: { pedirFoto(.ticket) }
+                )
+                CasillaFotoVehiculo(
+                    etiqueta: FotoCarga.tablero.rawValue,
+                    icono: "camera",
+                    foto: tablero?.image,
+                    leyendo: leyendoTablero,
+                    alto: 132,
+                    habilitada: !enviando,
+                    onTomar: { pedirFoto(.tablero) }
+                )
             }
-            .scrollDismissesKeyboard(.interactively)
-            BotonVehiculo(
-                texto: enviando ? "Guardando…" : "Guardar carga",
-                habilitado: !enviando && !leyendo,
-                enviando: enviando,
-                accion: guardar
-            )
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 20)
+            datos
+            tanqueLleno
+            if let rendimiento { tarjeta(rendimiento) }
+            if let aviso { AvisoLectura(texto: aviso) }
+            if let error {
+                NxAlertBanner(alert: NxAlert(id: "carga", title: error, tone: .danger))
+            }
         }
     }
 
@@ -240,13 +233,17 @@ struct CargarGasolinaView: View {
     private var tanqueLleno: some View {
         HStack(spacing: 12) {
             Text("¿Llenaste el tanque?")
-                .font(.system(size: 15, weight: .medium))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
             Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                opcionTanque("Sí", elegida: form.lleno) { form.lleno = true }
-                opcionTanque("No", elegida: !form.lleno) { form.lleno = false }
-            }
+            // Elegir entre dos es un segmentado, no dos botones con relleno (el relleno es del primario).
+            NxSegmented(
+                options: ["Sí", "No"],
+                selectedIndex: form.lleno ? 0 : 1,
+                fullWidth: false,
+                onSelect: { indice in if !enviando { form.lleno = indice == 0 } }
+            )
+            .frame(width: 128)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -254,32 +251,12 @@ struct CargarGasolinaView: View {
         .nxCardSurface(elevation: 0)
     }
 
-    private func opcionTanque(_ texto: String, elegida: Bool, accion: @escaping () -> Void) -> some View {
-        Button(action: accion) {
-            Text(texto)
-                .font(.system(size: 15, weight: elegida ? .semibold : .regular))
-                .foregroundStyle(elegida ? Color.white : NxColors.fg)
-                .frame(minWidth: 56, minHeight: 44)
-                .background(elegida ? NxColors.brand : NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                .overlay {
-                    if !elegida {
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-                    }
-                }
-                .contentShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(enviando)
-        .accessibilityAddTraits(elegida ? .isSelected : [])
-    }
-
     private func tarjeta(_ r: GasolinaRules.Rendimiento) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(GasolinaRules.tituloRendimiento(r))
-                .font(NxFont.display(size: 20, weight: .semibold))
+                .font(NxType.headlineSmall)
             Text(GasolinaRules.detalleRendimiento(r))
-                .font(.system(size: 13))
+                .font(NxType.bodySmall)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(NxColors.brandText)

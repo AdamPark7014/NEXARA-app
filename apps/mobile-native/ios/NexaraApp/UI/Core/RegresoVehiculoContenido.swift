@@ -9,6 +9,9 @@ enum LecturaTablero {
 /// El último paso del regreso (Android `RegresoVehiculoContenido`, mockup `AppRegreso`): foto del
 /// tablero, lo que se leyó de ella y cuánto se recorrió. Las otras seis fotos ya se tomaron en el
 /// paso anterior: la API las exige, es la evidencia 360° que pidió la dirección.
+///
+/// Solo es el contenido: la hoja (`NxSheet`), su título y su acción «Confirmar» los pone
+/// `ChecklistVehiculoView`.
 struct RegresoVehiculoContenido: View {
     let encabezado: [String]
     let foto: UIImage?
@@ -22,7 +25,6 @@ struct RegresoVehiculoContenido: View {
     let error: String?
     let enviando: Bool
     let onFoto: () -> Void
-    let onConfirmar: () -> Void
 
     private var rotulo: String {
         switch lectura {
@@ -42,80 +44,60 @@ struct RegresoVehiculoContenido: View {
     private var kmFinal: Int? { Int(GasolinaRules.soloDigitos(odometro)) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    EncabezadoVehiculo(titulo: "Regreso del vehículo", lineas: encabezado)
-                    CasillaFotoVehiculo(
-                        etiqueta: "Foto del tablero",
-                        icono: "camera",
-                        foto: foto,
-                        leyendo: lectura == .leyendo,
-                        alto: 210,
-                        tamanoIcono: 30,
-                        pie: pieFoto,
-                        habilitada: !enviando,
-                        onTomar: onFoto
-                    )
-                    TarjetaVehiculo {
-                        RotuloLectura(texto: rotulo, leyendo: lectura == .leyendo)
-                        CampoVehiculo(
-                            etiqueta: "Odómetro",
-                            texto: $odometro,
-                            tamano: 20,
-                            negrita: true,
-                            habilitado: !enviando
-                        )
-                        CampoNivelGasolina(nivel: $nivel, habilitado: !enviando)
-                        if let kmInicio { kmDelViaje(kmInicio) }
-                    }
-                    Text("Si la foto no se lee o el número no cuadra, lo corriges aquí y queda la foto de respaldo.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 2)
-                    if let aviso { AvisoLectura(texto: aviso) }
-                    if let error {
-                        NxAlertBanner(alert: NxAlert(id: "regreso", title: error, tone: .danger))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            BotonVehiculo(
-                texto: enviando ? "Enviando…" : "Confirmar regreso",
-                habilitado: !enviando && lectura != .leyendo,
-                enviando: enviando,
-                accion: onConfirmar
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            EncabezadoVehiculo(titulo: "Regreso del vehículo", lineas: encabezado)
+            CasillaFotoVehiculo(
+                etiqueta: "Foto del tablero",
+                icono: "camera",
+                foto: foto,
+                leyendo: lectura == .leyendo,
+                alto: 210,
+                tamanoIcono: 30,
+                pie: pieFoto,
+                habilitada: !enviando,
+                onTomar: onFoto
             )
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 20)
+            TarjetaVehiculo {
+                RotuloLectura(texto: rotulo, leyendo: lectura == .leyendo)
+                CampoVehiculo(
+                    etiqueta: "Odómetro",
+                    texto: $odometro,
+                    habilitado: !enviando
+                )
+                CampoNivelGasolina(nivel: $nivel, habilitado: !enviando)
+                if let kmInicio { kmDelViaje(kmInicio) }
+            }
+            Text("Si la foto no se lee o el número no cuadra, lo corriges aquí y queda la foto de respaldo.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 2)
+            if let aviso { AvisoLectura(texto: aviso) }
+            if let error {
+                NxAlertBanner(alert: NxAlert(id: "regreso", title: error, tone: .danger))
+            }
         }
-        .nxScreenBackground()
     }
 
     private func kmDelViaje(_ inicio: Int) -> some View {
         let recorridos = GasolinaRules.kmDelViaje(inicio: inicio, final: kmFinal)
         return HStack(alignment: .lastTextBaseline) {
             Text("Salió con \(GasolinaRules.km(inicio))")
-                .font(.system(size: 15))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg2)
             Spacer(minLength: 8)
             if let recorridos {
-                Text(GasolinaRules.km(recorridos))
-                    .font(NxFont.display(size: 20, weight: .semibold))
+                Text("Recorriste \(GasolinaRules.km(recorridos))")
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
             } else if kmFinal != nil {
                 Text("Revisa el número")
-                    .font(NxFont.display(size: 15, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.dangerText)
             } else {
-                Text("—")
-                    .font(NxFont.display(size: 15, weight: .semibold))
-                    .foregroundStyle(NxColors.fg)
+                Text("Falta el odómetro")
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.muted)
             }
         }
         .padding(.top, 2)

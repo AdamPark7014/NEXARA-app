@@ -2,29 +2,35 @@ import SwiftUI
 
 /// Las tarjetas de quien mira toda la empresa: lo que espera aprobación, los préstamos
 /// de los demás y el inventario. Aquí no se decide nada: `HerramientasReglas` ya lo resolvió.
+///
+/// Jerarquía de la tarjeta (SISTEMA-APPS): título de 15 seminegrita (la herramienta), dato de 15 (la
+/// persona), secundario de 13 (modelo y serie) y UNA línea de chips con el estado.
 
 // MARK: - Por aprobar
 
-/// Un préstamo pendiente: quién, qué, para qué y hasta cuándo, con aprobar y rechazar.
+/// Un préstamo pendiente: quién, qué, para qué y hasta cuándo. La tarjeta solo lleva «Revisar ›»:
+/// aprobar y rechazar viven en la hoja de revisión.
 struct TarjetaPorAprobar: View {
     let prestamo: PrestamoHerramienta
     let enviando: Bool
-    let onAprobar: () -> Void
-    let onRechazar: () -> Void
+    let onRevisar: () -> Void
 
     var body: some View {
-        let titulo = HerramientasReglas.tituloPrestamo(prestamo)
         let renglones = HerramientasReglas.renglonesPrestamo(prestamo)
         let devolver = HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)
 
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                Text(titulo)
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+                    Text(HerramientasReglas.tituloPrestamo(prestamo))
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NxStatusChip(text: "Por aprobar", tone: .warning)
+                }
                 Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(NxType.titleSmall)
+                    .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
                 if !renglones.isEmpty {
                     Text(renglones.joined(separator: " · "))
@@ -33,7 +39,7 @@ struct TarjetaPorAprobar: View {
                         .lineLimit(2)
                 }
                 if !devolver.isEmpty {
-                    Text("La regresa el \(devolver)")
+                    Text("La regresaría el \(devolver)")
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
@@ -41,23 +47,23 @@ struct TarjetaPorAprobar: View {
                     Text(motivo)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(3)
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            NxDecisionButtons(acting: enviando, onApprove: onAprobar, onReject: onRechazar)
+            NxSecondaryButton("Revisar ›", enabled: !enviando, fullWidth: true, action: onRevisar)
+                .accessibilityLabel("Revisar \(HerramientasReglas.tituloPrestamo(prestamo))")
         }
     }
 }
 
-/// Una prórroga pendiente: de cuándo a cuándo se corre la fecha.
+/// Una prórroga pendiente: de cuándo a cuándo se corre la fecha. Igual que el préstamo, solo «Revisar ›».
 struct TarjetaRenovacion: View {
     let renovacion: RenovacionHerramienta
     let enviando: Bool
-    let onAprobar: () -> Void
-    let onRechazar: () -> Void
+    let onRevisar: () -> Void
 
     var body: some View {
         let antes = HerramientasReglas.fechaCorta(renovacion.previousReturnDate)
@@ -65,12 +71,16 @@ struct TarjetaRenovacion: View {
 
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                Text(HerramientasReglas.tituloRenovacion(renovacion))
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+                    Text(HerramientasReglas.tituloRenovacion(renovacion))
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NxStatusChip(text: "Prórroga por aprobar", tone: .warning)
+                }
                 Text(HerramientasReglas.nombreDe(renovacion))
-                    .font(NxType.titleSmall)
+                    .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
                 if !despues.isEmpty {
                     Text(antes.isEmpty ? "Hasta el \(despues)" : "Del \(antes) al \(despues)")
@@ -81,13 +91,14 @@ struct TarjetaRenovacion: View {
                     Text(motivo)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(3)
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            NxDecisionButtons(acting: enviando, onApprove: onAprobar, onReject: onRechazar)
+            NxSecondaryButton("Revisar ›", enabled: !enviando, fullWidth: true, action: onRevisar)
+                .accessibilityLabel("Revisar la prórroga de \(HerramientasReglas.tituloRenovacion(renovacion))")
         }
     }
 }
@@ -112,11 +123,11 @@ struct TarjetaPrestamoEmpresa: View {
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(HerramientasReglas.tituloPrestamo(prestamo))
-                    .font(NxType.titleMedium)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 Text(HerramientasReglas.nombreDe(prestamo))
-                    .font(NxType.titleSmall)
+                    .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
                 if !renglones.isEmpty {
                     Text(renglones.joined(separator: " · "))
@@ -154,9 +165,7 @@ struct TarjetaPrestamoEmpresa: View {
             EvidenciaDelPrestamo(prestamo: prestamo)
 
             if let accion {
-                Button(accion.etiqueta) { onAccion(accion) }
-                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                    .disabled(enviando)
+                NxSecondaryButton(accion.etiqueta, enabled: !enviando, fullWidth: true) { onAccion(accion) }
             }
         }
     }
@@ -171,27 +180,31 @@ struct TarjetaInventario: View {
 
     var body: some View {
         let renglones = HerramientasReglas.renglonesPieza(pieza)
+        let chip = HerramientasReglas.chipDePieza(pieza, quien: quien)
 
         MoreTarjeta {
-            Text(HerramientasReglas.tituloPieza(pieza))
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
-            if !renglones.isEmpty {
-                Text(renglones.joined(separator: " · "))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
+                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+                    Text(HerramientasReglas.tituloPieza(pieza))
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NxStatusChip(text: chip.texto, tone: chip.tono.nx)
+                }
+                if !renglones.isEmpty {
+                    Text(renglones.joined(separator: " · "))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                }
+                if let quien {
+                    Text(quien)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg)
+                }
             }
-            NxStatusChip(
-                text: HerramientasReglas.etiquetaEstadoPieza(pieza.status),
-                tone: HerramientasReglas.tonoEstadoPieza(pieza.status).nx
-            )
-            if let quien {
-                Text(quien)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
     }

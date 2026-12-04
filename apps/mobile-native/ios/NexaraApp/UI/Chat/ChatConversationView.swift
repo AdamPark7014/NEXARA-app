@@ -323,11 +323,12 @@ struct ChatConversationView: View {
     private var title: String { channel.map(ChatChannelKind.title) ?? "" }
     private var isDirect: Bool { channel?.isDirect == true }
 
-    /// Una sola vez el tema (en un mensaje directo, el puesto de la persona; sin él, «Mensaje directo»),
-    /// más los miembros en un canal y los avisos de silencio y solo lectura.
+    /// En un mensaje directo, el puesto de la persona (sin él, «Mensaje directo»); en un canal, los
+    /// miembros y los avisos de silencio y solo lectura. El tema del canal va en su propia línea bajo la
+    /// barra (antes se cortaba con «…» en el subtítulo).
     private var subtitle: String {
         guard let channel else { return "" }
-        var parts = [ChatChannelKind.subtitle(channel)]
+        var parts: [String] = channel.isDirect ? [ChatChannelKind.subtitle(channel)] : []
         if !channel.isDirect && channel.memberCount > 0 {
             parts.append(channel.memberCount == 1 ? "1 miembro" : "\(channel.memberCount) miembros")
         }
@@ -365,9 +366,11 @@ struct ChatConversationView: View {
         .background(NxColors.surface.ignoresSafeArea())
         .navigationTitle(title)
         .nxBrandNavBar(showsBell: false)
+        // Título centrado: a los lados solo la flecha de volver y UN menú «Opciones» (la búsqueda y los
+        // fijados viven dentro), para que el título no se corra hacia la izquierda (ronda 2, T4).
         .toolbar {
             ToolbarItem(placement: .principal) { header }
-            ToolbarItemGroup(placement: .topBarTrailing) { trailingButtons }
+            ToolbarItem(placement: .topBarTrailing) { trailingButtons }
         }
         // La conversación es una pantalla de detalle: la barra de pestañas se va mientras está a la vista.
         .nxOcultaBarraInferior()
@@ -473,41 +476,8 @@ struct ChatConversationView: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder
+    /// El único botón de la derecha: «Opciones» con buscar, fijados y lo del canal.
     private var trailingButtons: some View {
-        if !store.pinnedMessages.isEmpty {
-            Button {
-                scrollToTop += 1
-            } label: {
-                Image(systemName: "pin.fill")
-                    .foregroundStyle(NxColors.fg)
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-                    .overlay(alignment: .topTrailing) {
-                        // Conteo neutro de marca: el rojo es solo para alarmas.
-                        Text("\(store.pinnedMessages.count)")
-                            .font(.system(size: 12, weight: .semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Color.white)
-                            .padding(.horizontal, 5)
-                            .frame(minWidth: 18, minHeight: 18)
-                            .background(NxColors.brand, in: Capsule())
-                            .fixedSize()
-                            .offset(x: -2, y: 4)
-                            .accessibilityHidden(true)
-                    }
-            }
-            .accessibilityLabel("Fijados, \(store.pinnedMessages.count)")
-        }
-        Button {
-            store.toggleSearch()
-        } label: {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(NxColors.fg)
-                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Buscar mensajes")
         Menu {
             channelMenu
         } label: {
@@ -522,6 +492,18 @@ struct ChatConversationView: View {
 
     @ViewBuilder
     private var channelMenu: some View {
+        Button {
+            store.toggleSearch()
+        } label: {
+            Label("Buscar mensajes", systemImage: "magnifyingglass")
+        }
+        if !store.pinnedMessages.isEmpty {
+            Button {
+                scrollToTop += 1
+            } label: {
+                Label("Ver fijados (\(store.pinnedMessages.count))", systemImage: "pin")
+            }
+        }
         Button {
             Task { await store.refreshMessages() }
         } label: {
@@ -714,12 +696,33 @@ private struct ChatMessageList: View {
                             Task { await store.refreshMessages() }
                         }
                     }
+                    // El tema del canal, completo y en su propia línea (no cortado en la barra).
+                    if let canal = store.selectedChannel, !canal.isDirect,
+                       !canal.topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(canal.topic.trimmingCharacters(in: .whitespacesAndNewlines))
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     if !store.pinnedMessages.isEmpty {
                         ChatPinnedSection(
                             messages: store.pinnedMessages,
                             currentUserId: store.currentUserId,
                             actions: actions
                         )
+                    }
+                    // Cargando con la forma de las burbujas; sin mensajes, un vacío con su ícono (la burbuja).
+                    if store.messages.isEmpty && store.messagesError == nil {
+                        if store.refreshingMessages {
+                            NxSkeletonList(itemCount: 4, itemHeight: 64)
+                        } else {
+                            NxEmptyState(
+                                title: "Aún no hay mensajes",
+                                subtitle: "Escribe el primero en la barra de abajo.",
+                                systemImage: "bubble.left"
+                            )
+                        }
                     }
                     ForEach(store.conversationItems) { item in
                         row(item)
@@ -780,12 +783,13 @@ struct ChatThreadSheet: View {
 
     private var busy: Bool { store.sending || store.uploading }
 
+    @Environment(\.dismiss) private var dismiss
+
+    /// Hoja única (`NxSheet`, alta): «Cerrar» arriba a la izquierda; la raíz, las respuestas y el campo para
+    /// responder van dentro.
     var body: some View {
-        ScrollView {
+        NxSheet(title: "Hilo", cancelLabel: "Cerrar", size: .alta, onCancel: { dismiss() }) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Hilo de conversación")
-                    .font(NxType.titleMedium.weight(.bold))
-                    .foregroundStyle(NxColors.fg)
                 if let root = store.threadRoot {
                     ChatMessageCard(msg: root, currentUserId: store.currentUserId, showThreadHint: false, actions: actions)
                 }
@@ -793,14 +797,7 @@ struct ChatThreadSheet: View {
                 replyField
                 replyActions
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, 24)
-            .padding(.bottom, 24)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(NxColors.card)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
         .environment(\.openURL, OpenURLAction { ChatLinks.handle($0) })
         .environment(\.chatLigaTarjetas, store.ligaTarjetas)
         .sheet(item: cotizacionBinding) { item in
@@ -844,14 +841,7 @@ struct ChatThreadSheet: View {
     @ViewBuilder
     private var replies: some View {
         if store.threadLoading {
-            HStack(spacing: 8) {
-                ProgressView().tint(NxColors.brand)
-                Text("Cargando respuestas…")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            NxSkeletonList(itemCount: 2, itemHeight: 64)
         } else if let error = store.threadError {
             NxErrorBlock(message: error) { retry() }
         } else if !store.threadReplies.isEmpty {

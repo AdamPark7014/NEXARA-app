@@ -39,12 +39,12 @@ extension DemoStore {
 
     /// Reacciones del guion (quién reaccionó y hace cuánto).
     func seedReactions() {
-        applyReaction(messageId: 7001, emoji: "👍", userId: 101, minutesAgo: 184)
-        applyReaction(messageId: 7001, emoji: "👍", userId: 102, minutesAgo: 183)
-        applyReaction(messageId: 7001, emoji: "👍", userId: 104, minutesAgo: 180)
-        applyReaction(messageId: 7004, emoji: "🙌", userId: 104, minutesAgo: 70)
-        applyReaction(messageId: 7005, emoji: "👏", userId: 101, minutesAgo: 28)
-        applyReaction(messageId: 7005, emoji: "👏", userId: 107, minutesAgo: 25)
+        applyReaction(messageId: 7001, emoji: "👍", userId: 101, minutesAgo: 44)
+        applyReaction(messageId: 7001, emoji: "👍", userId: 102, minutesAgo: 43)
+        applyReaction(messageId: 7001, emoji: "👍", userId: 104, minutesAgo: 40)
+        applyReaction(messageId: 7005, emoji: "🙌", userId: 104, minutesAgo: 18)
+        applyReaction(messageId: 7003, emoji: "👏", userId: 101, minutesAgo: 26)
+        applyReaction(messageId: 7003, emoji: "👏", userId: 107, minutesAgo: 25)
         applyReaction(messageId: 7006, emoji: "🔥", userId: DemoMode.meId, minutesAgo: 5)
         applyReaction(messageId: 7006, emoji: "🔥", userId: 102, minutesAgo: 4)
         applyReaction(messageId: 7006, emoji: "🔥", userId: 105, minutesAgo: 3)
@@ -103,6 +103,10 @@ extension DemoStore {
 
     // MARK: Canales
 
+    /// Hace cuántos minutos (de las 09:41) leyó yo cada canal por última vez: justo antes de lo que aún no leo.
+    /// «operaciones»: 3 sin leer (los de 24, 20 y 6 min); el mensaje directo de Diego: 1 (el de 22 min).
+    static let ultimaLecturaChatHaceMin: [Int: Int] = [201: 25, 202: 23, 203: 30, 204: 20, 205: 45, 206: 38]
+
     func allChannelSeeds() -> [DemoChannelSeed] {
         (DemoData.chatChannels + extraChannels).filter { !removedChannels.contains($0.id) }
     }
@@ -129,7 +133,7 @@ extension DemoStore {
             "memberCount": c.members,
             "unread": (channelUnread[c.id] ?? 0) > 0,
             "unreadCount": channelUnread[c.id] ?? 0,
-            "lastReadAt": iso(-300),
+            "lastReadAt": iso(-(DemoStore.ultimaLecturaChatHaceMin[c.id] ?? 60)),
             "muted": channelMuted.contains(c.id),
             "supervised": false,
             "readOnly": false,
@@ -175,7 +179,7 @@ extension DemoStore {
                 "userId": memberId,
                 "user": authorJSON(memberId),
                 "role": memberId == DemoMode.meId ? "owner" : "member",
-                "lastReadAt": iso(-5),
+                "lastReadAt": iso(-1),
             ]))
         }
         json["members"] = members

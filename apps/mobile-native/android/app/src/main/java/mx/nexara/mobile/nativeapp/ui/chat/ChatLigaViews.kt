@@ -1,5 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.heightIn
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -154,6 +162,14 @@ private fun ChatLigaCard(
 ) {
     val tipo = TipoLiga.deClave(tarjeta?.tipo) ?: ref.tipo
     val folio = tarjeta?.folio ?: ref.folio
+    // La cotización es una tarjeta ACCIONABLE (dirección v2): «Revisar» y, si le toca a quien la ve, «Aprobar».
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val esDireccion = remember(contexto) { mx.nexara.mobile.nativeapp.ui.console.PorRol.esDireccion(mx.nexara.mobile.nativeapp.data.AuthRepository(contexto).loadSession()) }
+    val cotizacionId = remember(tarjeta?.href, ref.ref) {
+        Regex("""/cotizaciones/(\d+)""").find(tarjeta?.href ?: ref.ref)?.groupValues?.get(1)?.toLongOrNull()
+    }
+    val esperaAprobacion = tipo == TipoLiga.COTIZACION && tarjeta?.acceso == true && esDireccion &&
+        tarjeta.estado?.trim()?.lowercase() in setOf("enviada", "enviado")
     val href = tarjeta?.href?.takeIf { it.isNotBlank() }
         ?: ref.ref.takeIf { it.startsWith("/") }
         ?: listaDeTipo(tipo)
@@ -209,7 +225,9 @@ private fun ChatLigaCard(
                     }
                     Spacer(Modifier.weight(1f))
                     val estado = tarjeta?.estado?.takeIf { tarjeta.acceso && it.isNotBlank() }
-                    if (estado != null) {
+                    if (esperaAprobacion) {
+                        NxStatusChip("Espera tu aprobación", NxTone.Warning)
+                    } else if (estado != null) {
                         NxStatusChip(estado, toneDe(ChatLigas.tonoDeEstado(estado)))
                     }
                 }
@@ -262,12 +280,65 @@ private fun ChatLigaCard(
                                 )
                             }
                             Spacer(Modifier.weight(1f))
-                            AbrirLiga()
+                            if (!(tipo == TipoLiga.COTIZACION && cotizacionId != null)) AbrirLiga()
+                        }
+                        if (tipo == TipoLiga.COTIZACION && cotizacionId != null) {
+                            AccionesDeCotizacion(
+                                id = cotizacionId,
+                                puedeAprobar = esperaAprobacion,
+                                onRevisar = { onOpen(href) },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** «Revisar» (abre la cotización) y «Aprobar» (con confirmación: queda ganada y ya no se reabre), de 44. */
+@Composable
+private fun AccionesDeCotizacion(id: Long, puedeAprobar: Boolean, onRevisar: () -> Unit) {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val repo = remember(contexto) { mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository(contexto.applicationContext) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var confirmando by remember { mutableStateOf(false) }
+    var enviando by remember { mutableStateOf(false) }
+    var aprobada by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxSecondaryButton(text = "Revisar", onClick = onRevisar, modifier = Modifier.weight(1f).heightIn(min = 44.dp))
+            if (puedeAprobar && !aprobada) {
+                NxPrimaryButton(text = "Aprobar", onClick = { confirmando = true }, loading = enviando, modifier = Modifier.weight(1f).heightIn(min = 44.dp))
+            }
+        }
+        if (aprobada) Text("Cotización aprobada.", style = MaterialTheme.typography.bodySmall, color = NxColors.SuccessText)
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+    }
+    if (confirmando) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text("¿Aprobar esta cotización?") },
+            text = { Text("Queda ganada y ya no se reabre.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirmando = false
+                    enviando = true
+                    error = null
+                    scope.launch {
+                        try {
+                            repo.aprobar(id)
+                            aprobada = true
+                        } catch (t: Throwable) {
+                            error = t.toUserMessage("No se pudo aprobar la cotización")
+                        }
+                        enviando = false
+                    }
+                }) { Text("Aprobar") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmando = false }) { Text("Cancelar") } },
+        )
     }
 }
 

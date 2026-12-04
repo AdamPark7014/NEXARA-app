@@ -216,7 +216,7 @@ enum GasolinaRules {
               let litros = aNumero(form.litros), litros > 0,
               let total = aNumero(form.total), total > 0
         else {
-            return "Faltan el odómetro, los litros o el importe"
+            return "Faltan el odómetro, los litros o el total"
         }
         return nil
     }

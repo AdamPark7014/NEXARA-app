@@ -7,8 +7,10 @@ import SwiftUI
 
 // MARK: - Piezas comunes
 
-/// Diálogo de Android (`AlertDialog`) como hoja corta: título, contenido, error,
-/// y los botones de texto abajo a la derecha.
+/// Hoja del chat: desde la ronda 2 es la hoja única de la app (`NxSheet`). Conserva la forma de llamarla
+/// de los diálogos de Android (título, contenido, error, «Cancelar»/«Cerrar» y una acción opcional), pero
+/// «Cancelar» o «Cerrar» va arriba a la izquierda, la acción arriba a la derecha y, si está apagada, dice por
+/// qué (`disabledReason`).
 struct ChatDialog<Content: View>: View {
     let title: String
     let confirmLabel: String?
@@ -16,6 +18,8 @@ struct ChatDialog<Content: View>: View {
     let loading: Bool
     let error: String?
     let dismissLabel: String
+    let disabledReason: String?
+    let size: NxSheetSize
     let onConfirm: () -> Void
     let onDismiss: () -> Void
     let content: Content
@@ -27,6 +31,8 @@ struct ChatDialog<Content: View>: View {
         loading: Bool = false,
         error: String? = nil,
         dismissLabel: String = "Cancelar",
+        disabledReason: String? = nil,
+        size: NxSheetSize = .corta,
         onConfirm: @escaping () -> Void = {},
         onDismiss: @escaping () -> Void,
         @ViewBuilder content: () -> Content
@@ -37,46 +43,35 @@ struct ChatDialog<Content: View>: View {
         self.loading = loading
         self.error = error
         self.dismissLabel = dismissLabel
+        self.disabledReason = disabledReason
+        self.size = size
         self.onConfirm = onConfirm
         self.onDismiss = onDismiss
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(title)
-                .font(NxType.titleLarge)
-                .foregroundStyle(NxColors.fg)
-            content
-            if let error, !error.isEmpty {
-                Text(error)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.dangerText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if loading {
-                ProgressView()
-                    .tint(NxColors.brand)
-                    .frame(maxWidth: .infinity)
-            }
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                Button(dismissLabel, action: onDismiss)
-                    .buttonStyle(ChatTextButtonStyle())
-                    .disabled(loading && confirmLabel != nil)
-                if let confirmLabel {
-                    Button(confirmLabel, action: onConfirm)
-                        .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
-                        .disabled(!confirmEnabled || loading)
-                        .opacity(!confirmEnabled || loading ? 0.5 : 1)
+        NxSheet(
+            title: title,
+            cancelLabel: dismissLabel,
+            actionLabel: confirmLabel,
+            actionEnabled: confirmEnabled && !loading,
+            actionLoading: loading && confirmLabel != nil,
+            disabledReason: disabledReason,
+            size: size,
+            onCancel: onDismiss,
+            onAction: confirmLabel == nil ? nil : onConfirm
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                content
+                if let error, !error.isEmpty {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(NxColors.card)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 }
 
@@ -107,7 +102,7 @@ struct ChatOutlinedField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(NxType.labelMedium)
+                .font(NxType.bodySmall.weight(.medium))
                 .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
             Group {
                 if multiline {
@@ -124,9 +119,10 @@ struct ChatOutlinedField: View {
             .submitLabel(submitLabel)
             .padding(.horizontal, 14)
             .padding(.vertical, 14)
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
+                    .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: 1)
             )
             .accessibilityLabel(label)
         }
@@ -135,63 +131,28 @@ struct ChatOutlinedField: View {
 
 // MARK: - Nueva conversación
 
-/// Android `NewConversationSheet`: las dos formas de empezar a hablar.
+/// Android `NewConversationSheet`: las dos formas de empezar a hablar. Hoja única con un grupo de filas.
 struct ChatNewConversationSheet: View {
     let onDirect: () -> Void
     let onChannel: () -> Void
 
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Nueva conversación")
-                .font(NxType.titleMedium.weight(.bold))
-                .foregroundStyle(NxColors.fg)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 8)
-            option(
-                title: "Mensaje directo",
-                subtitle: "Escríbele a una persona del equipo.",
-                systemImage: "person.fill",
-                action: onDirect
-            )
-            option(
-                title: "Canal",
-                subtitle: "Un espacio para un tema o un grupo.",
-                systemImage: "number",
-                action: onChannel
-            )
-            Spacer(minLength: 0)
+        NxSheet(title: "Nueva conversación", size: .corta, onCancel: { dismiss() }) {
+            NxFormGroup {
+                NxFormRow("Mensaje directo", detalle: "Escríbele a una persona del equipo.", onClick: onDirect, trailing: { chevron })
+                NxInsetDivider()
+                NxFormRow("Canal", detalle: "Un espacio para un tema o un grupo.", onClick: onChannel, trailing: { chevron })
+            }
         }
-        .padding(.top, 24)
-        .padding(.bottom, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card)
-        .presentationDetents([.height(250)])
-        .presentationDragIndicator(.visible)
     }
 
-    private func option(title: String, subtitle: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 22))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(NxType.bodyLarge.weight(.semibold))
-                        .foregroundStyle(NxColors.fg)
-                    Text(subtitle)
-                        .font(NxType.bodyMedium)
-                        .foregroundStyle(NxColors.muted)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(NxPressableStyle())
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(NxColors.muted)
+            .accessibilityHidden(true)
     }
 }
 
@@ -199,78 +160,39 @@ struct ChatNewConversationSheet: View {
 
 /// Hoja de UN solo botón «+» del redactor: lo que se puede adjuntar (imagen, PDF) y lo que se puede
 /// ligar en el mensaje (actividad, evidencia). Cada opción cierra la hoja y la pantalla ejecuta la acción.
+/// Hoja única (`NxSheet`) con dos grupos de filas.
 struct ChatAttachSheet: View {
     let onImage: () -> Void
     let onPdf: () -> Void
     let onActivity: () -> Void
     let onEvidence: () -> Void
 
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Adjuntar o ligar")
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 8)
-                section("Adjuntar")
-                option(title: "Foto o imagen", subtitle: "Elige una imagen de tu galería.", systemImage: "photo.on.rectangle", action: onImage)
-                option(title: "Archivo PDF", subtitle: "Adjunta un documento PDF.", systemImage: "doc", action: onPdf)
-                section("Ligar en el mensaje")
-                option(
-                    title: "Actividad",
-                    subtitle: "Pon el folio de una actividad en el texto.",
-                    systemImage: ChatTipoLiga.actividad.systemImage,
-                    action: onActivity
-                )
-                option(
-                    title: "Evidencia",
-                    subtitle: "Pon una evidencia de una actividad en el texto.",
-                    systemImage: ChatTipoLiga.evidencia.systemImage,
-                    action: onEvidence
-                )
-            }
-            .padding(.top, 24)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(NxColors.card)
-        .presentationDetents([.height(440), .large])
-        .presentationDragIndicator(.visible)
-    }
-
-    private func section(_ text: String) -> some View {
-        Text(text)
-            .font(NxType.labelMedium)
-            .foregroundStyle(NxColors.muted)
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
-    }
-
-    private func option(title: String, subtitle: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 16) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 22))
-                    .foregroundStyle(NxColors.brandText)
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(NxType.bodyLarge.weight(.semibold))
-                        .foregroundStyle(NxColors.fg)
-                    Text(subtitle)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
+        NxSheet(title: "Adjuntar o ligar", cancelLabel: "Cerrar", size: .corta, onCancel: { dismiss() }) {
+            VStack(alignment: .leading, spacing: 16) {
+                NxFormGroup(header: "Adjuntar") {
+                    fila("Foto o imagen", "Elige una imagen de tu galería.", "photo.on.rectangle", onImage)
+                    NxInsetDivider()
+                    fila("Archivo PDF", "Adjunta un documento PDF.", "doc", onPdf)
                 }
-                Spacer(minLength: 0)
+                NxFormGroup(header: "Ligar en el mensaje") {
+                    fila("Actividad", "Pon el folio de una actividad en el texto.", ChatTipoLiga.actividad.systemImage, onActivity)
+                    NxInsetDivider()
+                    fila("Evidencia", "Pon una evidencia de una actividad en el texto.", ChatTipoLiga.evidencia.systemImage, onEvidence)
+                }
             }
-            .padding(.horizontal, 24)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(NxPressableStyle())
+    }
+
+    private func fila(_ titulo: String, _ detalle: String, _ icono: String, _ accion: @escaping () -> Void) -> some View {
+        NxFormRow(titulo, detalle: detalle, onClick: accion, trailing: {
+            Image(systemName: icono)
+                .font(.system(size: 17))
+                .foregroundStyle(NxColors.brandText)
+                .accessibilityHidden(true)
+        })
     }
 }
 
@@ -287,34 +209,29 @@ struct ChatCreateChannelSheet: View {
     @State private var topic = ""
     @State private var isPrivate = false
 
+    private var nombreValido: Bool { name.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 }
+
     var body: some View {
         ChatDialog(
             title: "Crear canal",
             confirmLabel: "Crear",
-            confirmEnabled: name.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2,
+            confirmEnabled: nombreValido,
             loading: loading,
             error: error,
+            disabledReason: "Ponle un nombre de al menos 2 letras.",
+            size: .alta,
             onConfirm: { onCreate(name, topic, isPrivate) },
             onDismiss: onDismiss
         ) {
             ChatOutlinedField(label: "Nombre *", text: $name, placeholder: "nombre-del-canal")
             ChatOutlinedField(label: "Tema", text: $topic, placeholder: "De qué trata este canal")
-            Button {
-                isPrivate.toggle()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: isPrivate ? "checkmark.square.fill" : "square")
-                        .font(.system(size: 22))
-                        .foregroundStyle(isPrivate ? NxColors.brandText : NxColors.muted)
-                    Text("Canal privado")
-                        .font(NxType.bodyMedium)
-                        .foregroundStyle(NxColors.fg)
-                }
-                .frame(minHeight: NxMetrics.minTap)
-                .contentShape(Rectangle())
+            NxFormGroup {
+                NxFormRow("Canal privado", detalle: "Solo se entra por invitación.", trailing: {
+                    Toggle("Canal privado", isOn: $isPrivate)
+                        .labelsHidden()
+                        .tint(NxColors.brand)
+                })
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(isPrivate ? AccessibilityTraits.isSelected : [])
         }
     }
 }
@@ -338,7 +255,7 @@ struct ChatEditTopicSheet: View {
 
     var body: some View {
         ChatDialog(
-            title: "Editar tema del canal",
+            title: "Editar tema",
             confirmLabel: "Guardar",
             loading: loading,
             error: error,
@@ -374,6 +291,7 @@ struct ChatEditMessageSheet: View {
             confirmEnabled: !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             loading: loading,
             error: error,
+            disabledReason: "El mensaje no puede quedar vacío.",
             onConfirm: { onSave(draft) },
             onDismiss: onDismiss
         ) {
@@ -384,7 +302,8 @@ struct ChatEditMessageSheet: View {
 
 // MARK: - Compañeros (mensaje directo e invitar)
 
-/// Android `ColleaguesPickerDialog`: «Mensaje directo» o «Invitar miembro».
+/// Android `ColleaguesPickerDialog`: «Mensaje directo» o «Invitar miembro». Hoja única (alta): buscador
+/// y la lista de personas en un grupo de filas con el mismo sangrado.
 struct ChatColleaguesSheet: View {
     let title: String
     let colleagues: [ChatColleagueRow]
@@ -397,26 +316,22 @@ struct ChatColleaguesSheet: View {
     @State private var query = ""
 
     var body: some View {
-        ChatDialog(title: title, error: error, dismissLabel: "Cerrar", onDismiss: onDismiss) {
+        ChatDialog(title: title, error: error, dismissLabel: "Cerrar", size: .alta, onDismiss: onDismiss) {
             ChatOutlinedField(label: "Buscar compañero", text: $query, placeholder: "Nombre o correo", submitLabel: .search)
                 .onChange(of: query) { _, value in onSearch(value) }
             if loading && colleagues.isEmpty {
-                ProgressView()
-                    .tint(NxColors.brand)
-                    .frame(maxWidth: .infinity)
+                NxSkeletonList(itemCount: 3, itemHeight: 52)
             } else if colleagues.isEmpty {
                 Text("Sin resultados")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 4) {
-                        ForEach(colleagues) { colleague in
-                            row(colleague)
-                        }
+                NxFormGroup {
+                    ForEach(Array(colleagues.enumerated()), id: \.element.id) { indice, colleague in
+                        if indice > 0 { NxInsetDivider() }
+                        row(colleague)
                     }
                 }
-                .frame(maxHeight: 320)
             }
         }
     }
@@ -427,7 +342,7 @@ struct ChatColleaguesSheet: View {
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(colleague.nombre)
-                    .font(NxType.bodyMedium.weight(.semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                 if !colleague.email.isEmpty {
@@ -437,9 +352,9 @@ struct ChatColleaguesSheet: View {
                         .lineLimit(1)
                 }
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())
@@ -449,7 +364,8 @@ struct ChatColleaguesSheet: View {
 
 // MARK: - Mencionar actividad o evidencia
 
-/// Android `EntityMentionPickerDialog`.
+/// Android `EntityMentionPickerDialog`. Hoja única (alta): las pestañas de lo que se puede ligar son
+/// chips de filtro y el resultado va en un grupo de filas.
 struct ChatEntityPickerSheet: View {
     let kind: String
     let mentions: [ChatMentionRow]
@@ -467,7 +383,7 @@ struct ChatEntityPickerSheet: View {
     }
 
     var body: some View {
-        ChatDialog(title: "Ligar en el mensaje", dismissLabel: "Cerrar", onDismiss: onDismiss) {
+        ChatDialog(title: "Ligar en el mensaje", dismissLabel: "Cerrar", size: .alta, onDismiss: onDismiss) {
             // Cada búsqueda la filtra el API con los permisos de quien busca (sin permiso, vacía).
             NxFilterBar(horizontalPadding: 0) {
                 ForEach(ChatLigas.pestanas, id: \.kind) { item in
@@ -486,22 +402,18 @@ struct ChatEntityPickerSheet: View {
             )
             .onChange(of: query) { _, value in onSearch(value) }
             if loading && mentions.isEmpty {
-                ProgressView()
-                    .tint(NxColors.brand)
-                    .frame(maxWidth: .infinity)
+                NxSkeletonList(itemCount: 3, itemHeight: 52)
             } else if mentions.isEmpty {
                 Text("Sin resultados")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 4) {
-                        ForEach(mentions) { mention in
-                            row(mention)
-                        }
+                NxFormGroup {
+                    ForEach(Array(mentions.enumerated()), id: \.element.id) { indice, mention in
+                        if indice > 0 { NxInsetDivider() }
+                        row(mention)
                     }
                 }
-                .frame(maxHeight: 280)
             }
         }
     }
@@ -516,7 +428,7 @@ struct ChatEntityPickerSheet: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mention.label)
-                        .font(NxType.bodyMedium.weight(.semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                     if !mention.subtitle.isEmpty {
@@ -528,9 +440,9 @@ struct ChatEntityPickerSheet: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(NxPressableStyle())

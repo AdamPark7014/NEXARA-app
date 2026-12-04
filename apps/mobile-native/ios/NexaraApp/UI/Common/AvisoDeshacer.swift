@@ -103,7 +103,6 @@ private struct AvisoDeshacerTarjeta: View {
         .background(
             RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                 .fill(fase.esError ? Self.fondoError : Self.fondo)
-                .shadow(color: .black.opacity(0.28), radius: 14, y: 6)
         )
         .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .frame(maxWidth: 520)

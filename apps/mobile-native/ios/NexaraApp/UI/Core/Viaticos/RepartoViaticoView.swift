@@ -25,7 +25,8 @@ private struct FilaReparto: Identifiable, Hashable {
 /// El total es el **monto solicitado**, no el autorizado: es contra ése que
 /// `setReparto` valida del otro lado.
 ///
-/// Se apila sobre el detalle; la barra teal la pone quien la abre.
+/// Es una `NxSheet` (SISTEMA-APPS, ronda 2): «Guardar» arriba a la derecha, apagado —y diciendo cuánto
+/// falta o sobra— hasta que el reparto cuadre. Ya no hay barra inferior ni botones llenos dentro.
 struct RepartoViaticoView: View {
     let viaticoId: Int
     let onListo: (String) -> Void
@@ -60,83 +61,83 @@ struct RepartoViaticoView: View {
         return actividades.filter { !puestas.contains($0.id) }
     }
 
+    /// Por qué «Guardar» está apagado: lo que dice el cuadre (faltan, sobran, duplicada…) o que no hay filas.
+    private var motivoApagado: String? {
+        if filas.isEmpty { return "Agrega al menos una actividad al reparto" }
+        return RepartoViatico.mensaje(cuadre)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let error {
-                        NxAlertBanner(
-                            alert: NxAlert(id: "reparto-error", title: error, tone: .danger),
-                            actionLabel: "Reintentar",
-                            onAction: { Task { await cargar() } }
+        NxSheet(
+            title: "Repartir viático",
+            actionLabel: viatico == nil ? nil : "Guardar",
+            actionEnabled: cuadre.puedeGuardarse && !filas.isEmpty && !enviando,
+            actionLoading: enviando,
+            disabledReason: motivoApagado,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: viatico == nil ? nil : { guardar(partes: partes) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let error {
+                    NxAlertBanner(
+                        alert: NxAlert(id: "reparto-error", title: error, tone: .danger),
+                        actionLabel: "Reintentar",
+                        onAction: { Task { await cargar() } }
+                    )
+                }
+
+                if viatico == nil {
+                    if cargando { NxLoadingState(text: "Abriendo el viático…") }
+                } else {
+                    MarcadorReparto(totalCentavos: totalCentavos, sumaCentavos: sumaCentavos, cuadre: cuadre)
+
+                    ForEach(filas) { fila in
+                        FilaDeReparto(
+                            etiqueta: fila.etiqueta,
+                            texto: texto(de: fila.actividadId),
+                            habilitado: !enviando,
+                            onQuitar: { quitar(fila.actividadId) }
                         )
                     }
 
-                    if viatico == nil {
-                        if cargando { NxLoadingState(text: "Abriendo el viático…") }
-                    } else {
-                        MarcadorReparto(totalCentavos: totalCentavos, sumaCentavos: sumaCentavos, cuadre: cuadre)
+                    NxSecondaryButton(
+                        "Agregar actividad",
+                        systemImage: "plus",
+                        enabled: !enviando && filas.count < RepartoViatico.maxPartes,
+                        fullWidth: true
+                    ) {
+                        agregando = true
+                    }
 
-                        ForEach(filas) { fila in
-                            FilaDeReparto(
-                                etiqueta: fila.etiqueta,
-                                texto: texto(de: fila.actividadId),
-                                habilitado: !enviando,
-                                onQuitar: { quitar(fila.actividadId) }
-                            )
-                        }
-
-                        Button {
-                            agregando = true
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .frame(width: 18, height: 18)
-                                    .accessibilityHidden(true)
-                                Text("Agregar actividad")
+                    if filas.count >= 2 {
+                        HStack(spacing: 10) {
+                            NxSecondaryButton("Partes iguales", enabled: !enviando && totalCentavos > 0, fullWidth: true) {
+                                partesIguales()
+                            }
+                            NxSecondaryButton(
+                                sobra ? "Quitar lo que sobra" : "Repartir el resto",
+                                enabled: !enviando && totalCentavos > 0 && sumaCentavos != totalCentavos,
+                                fullWidth: true
+                            ) {
+                                aplicar(RepartoViatico.cuadrarResto(partes, totalCentavos: totalCentavos))
                             }
                         }
-                        .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
-                        .disabled(enviando || filas.count >= RepartoViatico.maxPartes)
+                    }
 
-                        if filas.count >= 2 {
-                            HStack(spacing: 10) {
-                                Button("Partes iguales") { partesIguales() }
-                                    .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
-                                    .disabled(enviando || totalCentavos <= 0)
-                                Button(sobra ? "Quitar lo que sobra" : "Repartir el resto") {
-                                    aplicar(RepartoViatico.cuadrarResto(partes, totalCentavos: totalCentavos))
-                                }
-                                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
-                                .disabled(enviando || totalCentavos <= 0 || sumaCentavos == totalCentavos)
-                            }
+                    if let viatico, !viatico.repartos.isEmpty {
+                        NxSecondaryButton("Quitar el reparto", enabled: !enviando, fullWidth: true, tint: NxColors.dangerText) {
+                            guardar(partes: [])
                         }
+                    }
 
-                        if let viatico, !viatico.repartos.isEmpty {
-                            Button("Quitar el reparto") { guardar(partes: []) }
-                                .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.dangerText), alto: viaticoAlturaToque, llenaAncho: true))
-                                .disabled(enviando)
-                        }
-
-                        if let accionError {
-                            NxErrorBlock(message: accionError)
-                        }
-
-                        Color.clear.frame(height: 8)
+                    if let accionError {
+                        NxErrorBlock(message: accionError)
                     }
                 }
-                .padding(NxSpacing.screenH)
-            }
-            .scrollDismissesKeyboard(.interactively)
-
-            // El botón vive abajo, fijo: con una mano y el teclado abierto no se
-            // puede exigir que alguien baje a buscarlo.
-            if viatico != nil {
-                barraInferior
             }
         }
-        .nxScreenBackground()
         .task { await cargar() }
         .sheet(isPresented: $agregando) {
             HojaElegirActividadViatico(
@@ -163,41 +164,6 @@ struct RepartoViaticoView: View {
     private var sobra: Bool {
         if case .sobra = cuadre { return true }
         return false
-    }
-
-    private var barraInferior: some View {
-        VStack(spacing: 0) {
-            Rectangle().fill(NxColors.border).frame(height: 1)
-            VStack(alignment: .leading, spacing: 10) {
-                if let aviso = RepartoViatico.mensaje(cuadre) {
-                    Text(aviso)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(faltaNada ? NxColors.dangerText : NxColors.warningText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-                Button {
-                    guardar(partes: partes)
-                } label: {
-                    if enviando {
-                        SpinnerDeBoton()
-                    } else {
-                        Text("Guardar reparto").fontWeight(.bold)
-                    }
-                }
-                .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
-                .disabled(enviando || !cuadre.puedeGuardarse || filas.isEmpty)
-            }
-            .padding(NxSpacing.screenH)
-            .background(NxColors.card)
-        }
-    }
-
-    /// El aviso va en ámbar solo cuando faltan centavos; todo lo demás es rojo.
-    private var faltaNada: Bool {
-        if case .falta = cuadre { return false }
-        return true
     }
 
     // MARK: Datos
@@ -345,11 +311,14 @@ private struct MarcadorReparto: View {
                     title: "Total a repartir",
                     subtitle: "Es el monto solicitado; la suma tiene que dar esto, al centavo."
                 )
-                // Un dato por renglón: en el teléfono total y repartido juntos se pisan.
-                ImporteLabel(titulo: "Total", centavos: totalCentavos)
-                ImporteLabel(titulo: "Repartido", centavos: sumaCentavos)
+                ParDeImportes(
+                    izquierda: "Total",
+                    izquierdaCentavos: totalCentavos,
+                    derecha: "Repartido",
+                    derechaCentavos: sumaCentavos
+                )
                 Text(estado)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(color)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
@@ -379,7 +348,7 @@ private struct FilaDeReparto: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .center, spacing: 8) {
                     Text(etiqueta)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)

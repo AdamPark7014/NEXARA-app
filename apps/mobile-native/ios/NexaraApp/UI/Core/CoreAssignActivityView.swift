@@ -131,6 +131,7 @@ struct CoreAssignActivityView: View {
                         Text(person?.puesto ?? person?.email ?? "Elige el tipo y completa los datos")
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.vertical, 4)
@@ -242,6 +243,8 @@ struct CoreAssignActivityView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(NxColors.surface)
         .navigationTitle("Asignar actividad")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: targetId) { await load() }

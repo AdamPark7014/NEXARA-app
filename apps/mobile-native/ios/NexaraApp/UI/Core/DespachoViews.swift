@@ -126,11 +126,12 @@ struct DespachoPendingPanel: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("PENDIENTE DE DESPACHO")
-                    .font(.system(size: 12, weight: .heavy))
-                    .foregroundStyle(NxColors.muted)
-                Text(esLuis ? "Mándala a Antonio; él elige a quién del soporte." : "Elige a quién de tu equipo ejecuta.")
-                    .font(.system(size: 13))
+                Text("Pendiente de despachar")
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+                Text(esLuis ? "Pásala al coordinador de servicio; él elige a quién del soporte." : "Elige a quién de tu equipo la ejecuta.")
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
             if let loadError {
@@ -149,11 +150,8 @@ struct DespachoPendingPanel: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.naranja.opacity(0.08), in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(NxColors.naranja.opacity(0.35), lineWidth: 1)
-        )
+        // Tarjeta plana de la app: una sola señal (el aviso de arriba), sin tinte naranja ni borde de color.
+        .nxCardSurface(elevation: 0)
     }
 
     private func tarjeta(_ a: TeamBoardOpenActivity) -> some View {
@@ -161,25 +159,25 @@ struct DespachoPendingPanel: View {
             let titulo = ActividadesTexto.limpio(a.titulo)
             let folio = ActividadesTexto.limpio(a.anNumber)
             Text(titulo ?? folio ?? "Despacho")
-                .font(.system(size: 15, weight: .heavy))
+                .font(NxType.titleSmall)
                 .foregroundStyle(NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
             if titulo != nil, let folio {
                 Text(folio)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let cupo = CoreDispatch.resumen(a.indicaciones) {
                 Text(cupo)
-                    .font(.system(size: 12))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ReprogramarDespachoInline(activityId: a.id, fechaActual: a.fechaInicio, onDone: onDone)
             if let indicaciones = ActividadesTexto.limpio(a.indicaciones) {
                 Text(indicaciones)
-                    .font(.system(size: 12))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -209,8 +207,8 @@ struct DespachoPendingPanel: View {
                 .font(.system(size: 13))
                 .foregroundStyle(NxColors.muted)
         } else {
-            Text(esLuis ? "Elige a Antonio" : "Elige a quién asignas")
-                .font(.system(size: 12, weight: .semibold))
+            Text(esLuis ? "Elige al coordinador de servicio" : "Elige a quién asignas")
+                .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
             ForEach(candidatos) { persona in
                 let marcado = selected.contains(persona.id)
@@ -223,7 +221,7 @@ struct DespachoPendingPanel: View {
                             .foregroundStyle(marcado ? NxColors.brandText : NxColors.muted)
                             .frame(width: 24, height: 24)
                         Text(persona.nombre.isEmpty ? "—" : persona.nombre)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(NxType.bodyMedium)
                             .foregroundStyle(NxColors.fg)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -256,7 +254,7 @@ struct DespachoPendingPanel: View {
             )
             .disabled(saving)
             Text("Con esto la actividad avisa cuando se pasa del tiempo.")
-                .font(.system(size: 12))
+                .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .padding(.horizontal, 4)
         }
@@ -325,7 +323,7 @@ struct ReprogramarDespachoInline: View {
     let onDone: () -> Void
 
     @State private var abierto = false
-    @State private var fecha = Date()
+    @State private var fecha = NxClock.now
     @State private var motivo = ""
     @State private var saving = false
     @State private var error: String?
@@ -342,7 +340,7 @@ struct ReprogramarDespachoInline: View {
                         .accessibilityHidden(true)
                     (Text("Programada: ").foregroundColor(NxColors.muted)
                         + Text(ActividadesTexto.cuando(fechaActual) ?? "Sin fecha").bold().foregroundColor(NxColors.fg))
-                        .font(.system(size: 13))
+                        .font(NxType.bodySmall)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !abierto {
@@ -353,15 +351,15 @@ struct ReprogramarDespachoInline: View {
                         ok = nil
                         abierto = true
                     } label: {
-                        Text("Cambiar fecha y hora").font(.system(size: 13, weight: .medium))
+                        Text("Cambiar fecha y hora").font(NxType.bodySmall)
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brand, border: NxColors.borderStrong))
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                 }
             }
             if !abierto, let ok {
-                NxIconText(systemName: "checkmark", text: ok, tint: NxColors.verde)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.verde)
+                NxIconText(systemName: "checkmark", text: ok, tint: NxColors.successText)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.successText)
             }
             if abierto {
                 VStack(alignment: .leading, spacing: 10) {
@@ -511,30 +509,52 @@ struct DespachoSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(target.title).font(.headline)
+        NxSheet(
+            title: "Despachar",
+            actionLabel: saving ? "Asignando…" : "Asignar",
+            actionEnabled: !saving && !selected.isEmpty,
+            actionLoading: saving,
+            disabledReason: "Elige al menos a una persona de tu equipo.",
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { if !saving { dismiss() } },
+            onAction: { Task { await submit() } }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(target.title)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let cupo = CoreDispatch.resumen(target.indicaciones) {
                         Text(cupo)
-                            .font(.subheadline)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                     }
                     if let indicaciones = target.indicaciones, !indicaciones.isEmpty {
-                        Text(indicaciones).font(.caption).foregroundStyle(NxColors.muted)
-                    }
-                } footer: {
-                    Text(isCoordinator ? "Mándala a Antonio; él elige a quién del soporte." : "Elige a quién de tu equipo ejecuta.")
-                }
-
-                Section {
-                    if loading {
-                        ProgressView()
-                    } else if candidates.isEmpty {
-                        Text("No hay gente de tu equipo en el tablero.")
+                        Text(indicaciones)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
-                    } else {
-                        ForEach(candidates) { user in
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if loading {
+                    NxSkeletonList(itemCount: 3, itemHeight: 52)
+                } else if candidates.isEmpty {
+                    NxEmptyState(
+                        title: "No hay gente en tu equipo",
+                        subtitle: "Cuando alguien de tu equipo aparezca en el tablero, aquí lo eliges.",
+                        systemImage: "person.2"
+                    )
+                } else {
+                    NxFormGroup(
+                        header: isCoordinator ? "Elige al coordinador de servicio" : "Elige a quién asignas",
+                        footer: isCoordinator ? "Él elige a quién del soporte." : "Puedes elegir a más de uno."
+                    ) {
+                        ForEach(Array(candidates.enumerated()), id: \.element.id) { indice, user in
+                            if indice > 0 { NxInsetDivider() }
                             Button {
                                 if selected.contains(user.id) {
                                     selected.remove(user.id)
@@ -542,57 +562,53 @@ struct DespachoSheet: View {
                                     selected.insert(user.id)
                                 }
                             } label: {
-                                HStack {
-                                    Image(systemName: selected.contains(user.id) ? "checkmark.square.fill" : "square")
-                                        .foregroundStyle(selected.contains(user.id) ? NxColors.brand : NxColors.muted)
-                                    Text(user.nombre).foregroundStyle(NxColors.fg)
-                                    Spacer()
+                                HStack(spacing: 12) {
+                                    Text(user.nombre)
+                                        .font(NxType.bodyMedium)
+                                        .foregroundStyle(NxColors.fg)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
                                     if let puesto = user.puesto, !puesto.isEmpty {
-                                        Text(puesto).font(.caption).foregroundStyle(NxColors.muted)
+                                        Text(puesto)
+                                            .font(NxType.bodySmall)
+                                            .foregroundStyle(NxColors.muted)
                                     }
+                                    Image(systemName: selected.contains(user.id) ? "checkmark.circle.fill" : "circle")
+                                        .font(.system(size: 20))
+                                        .foregroundStyle(selected.contains(user.id) ? NxColors.brandText : NxColors.muted)
+                                        .accessibilityHidden(true)
                                 }
+                                .padding(.horizontal, NxSpacing.screenH)
+                                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                .background(selected.contains(user.id) ? NxColors.brandSoft : Color.clear)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
                             .disabled(saving)
+                            .accessibilityAddTraits(selected.contains(user.id) ? AccessibilityTraits.isSelected : [])
                         }
                     }
-                } header: {
-                    Text(isCoordinator ? "Elige a Antonio" : "Elige a quién asignas")
                 }
 
-                Section {
-                    TextField(
-                        "Ej. 1.5",
-                        text: Binding(get: { horasPlan }, set: { horasPlan = ActividadesHorasPlan.filtrarEntrada($0) })
-                    )
-                    .keyboardType(.decimalPad)
-                } header: {
-                    Text("Tiempo estimado en horas (opcional)")
-                } footer: {
-                    Text("Con esto la actividad avisa cuando se pasa del tiempo.")
-                }
+                ActividadesCampoTexto(
+                    etiqueta: "Tiempo estimado en horas (opcional)",
+                    placeholder: "Ej. 1.5",
+                    texto: Binding(get: { horasPlan }, set: { horasPlan = ActividadesHorasPlan.filtrarEntrada($0) }),
+                    teclado: .decimalPad
+                )
+                .disabled(saving)
+                Text("Con esto la actividad avisa cuando se pasa del tiempo.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
 
                 if let message {
-                    Section {
-                        Text(message).foregroundStyle(NxColors.rojo)
-                    }
+                    Text(message)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .nxListBackground()
-            .navigationTitle("Despachar")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                        .disabled(saving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Asignando…" : "Asignar") { Task { await submit() } }
-                        .disabled(saving || selected.isEmpty)
-                }
-            }
-            .tint(NxColors.brand)
-            .task { await loadRoster() }
         }
+        .task { await loadRoster() }
     }
 
     @MainActor
@@ -639,55 +655,68 @@ struct ReprogramarSheet: View {
     let onDone: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var fecha = Date()
+    @State private var fecha = NxClock.now
     @State private var motivo = ""
     @State private var saving = false
     @State private var error: String?
     @State private var didSetInitial = false
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(target.title).font(.headline)
+        NxSheet(
+            title: "Cambiar fecha y hora",
+            actionLabel: saving ? "Guardando…" : "Guardar",
+            actionEnabled: !saving,
+            actionLoading: saving,
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { if !saving { dismiss() } },
+            onAction: { Task { await save() } }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(target.title)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
                     NxIconText(systemName: "calendar", text: "Programada: \(ActividadesTexto.cuando(target.fechaActual) ?? "Sin fecha")")
-                        .font(.subheadline)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
-                Section("Nueva fecha") {
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                NxFormGroup(header: "Nueva fecha") {
                     // Como la web y Android: se puede registrar una fecha pasada (se corrige lo que ya ocurrió).
                     DatePicker("Día y hora", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
+                        .font(NxType.bodyMedium)
+                        .tint(NxColors.brand)
                         .environment(\.timeZone, CoreSchedule.mexico)
+                        .environment(\.locale, Locale(identifier: "es_MX"))
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .frame(minHeight: 52)
+                        .disabled(saving)
                 }
-                Section("Motivo (opcional)") {
-                    TextField("Ej. El cliente pidió cambiar la visita", text: $motivo, axis: .vertical)
-                        .lineLimit(2...5)
-                }
+
+                CampoDelineado(
+                    etiqueta: "Motivo (opcional)",
+                    texto: $motivo,
+                    multilinea: true,
+                    minLineas: 2,
+                    habilitado: !saving,
+                    maxLargo: 500
+                )
+
                 if let error {
-                    Section {
-                        Text(error).foregroundStyle(NxColors.rojo)
-                    }
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .nxListBackground()
-            .navigationTitle("Cambiar fecha y hora")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                        .disabled(saving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Guardando…" : "Guardar nueva fecha") { Task { await save() } }
-                        .disabled(saving)
-                }
-            }
-            .tint(NxColors.brand)
-            .onAppear {
-                guard !didSetInitial else { return }
-                didSetInitial = true
-                fecha = Self.fechaInicial(target.fechaActual)
-            }
+        }
+        .onAppear {
+            guard !didSetInitial else { return }
+            didSetInitial = true
+            fecha = Self.fechaInicial(target.fechaActual)
         }
     }
 

@@ -22,7 +22,7 @@ final class GastosModelo: ObservableObject {
     @Published private(set) var filtro: GastosRules.Filtro = .todos
     @Published var consulta = ""
 
-    /// Lo que pasa con una acción: registrar, autorizar, rechazar o pagar.
+    /// Lo que pasa con una acción: registrar, aprobar, rechazar o pagar.
     @Published private(set) var enviando = false
     @Published var errorAccion: String?
     @Published var avisoAccion: String?
@@ -30,7 +30,7 @@ final class GastosModelo: ObservableObject {
     /// Si se enseñan los botones de decidir (`contabilidad.manage`). Pista, no autoridad.
     let puedeDecidir: Bool = GastosRepository.administraGastos()
 
-    /// Dirección autoriza, no captura: abre en lo que falta autorizar y sin «Registrar».
+    /// Dirección aprueba, no captura: abre en lo que falta aprobar y sin «Registrar».
     let esDireccion: Bool = CoreOrg.esDireccion(
         email: SessionStore.shared.currentUser?.email,
         roleKey: SessionStore.shared.currentUser?.roleKey
@@ -90,9 +90,9 @@ final class GastosModelo: ObservableObject {
 
     func autorizar(_ id: Int) {
         ejecutar(
-            hecho: "Gasto autorizado",
-            enCola: "Sin conexión: la autorización quedó en la cola y se mandará al recuperar señal",
-            fallo: "No se pudo autorizar el gasto"
+            hecho: "Gasto aprobado",
+            enCola: "Sin conexión: la aprobación quedó en la cola y se mandará al recuperar señal",
+            fallo: "No se pudo aprobar el gasto"
         ) { [repo] in try await repo.resolver(id: id, aprobar: true, nota: nil) }
     }
 
@@ -130,7 +130,7 @@ final class GastosModelo: ObservableObject {
             return
         }
         ejecutar(
-            hecho: "Gasto registrado; queda por autorizar",
+            hecho: "Gasto registrado; queda por aprobar",
             enCola: "Sin conexión: el gasto quedó en la cola con su foto y se mandará al recuperar señal",
             fallo: "No se pudo registrar el gasto"
         ) { [repo] in
@@ -204,21 +204,22 @@ final class GastosModelo: ObservableObject {
     }
 }
 
+
 // MARK: - Pantalla
 
 /// Gastos administrativos (`/erp/finance/expenses`) en el teléfono
 /// (`GastosScreen.kt`).
 ///
 /// Aquí se hace lo que se hace con el teléfono en la mano: **registrar el gasto
-/// con la foto del ticket** y **autorizarlo o marcarlo pagado**. Corregir y
-/// reportar siguen en la computadora, y la nota del pie lo dice en una línea sin
+/// con la foto del ticket** y **aprobarlo o marcarlo pagado**. Corregir y
+/// reportar siguen en la computadora, y la tarjeta informativa del pie lo dice sin
 /// echar a nadie al navegador.
 ///
-/// Arriba, una sola fila de filtros; debajo, la tira de cifras (que también
-/// filtra), el buscador, el encabezado de sección y las filas en UNA tarjeta, con el
-/// monto a la derecha y un chevron que dice que se pueden abrir. El único botón
-/// primario es el «+» de la barra («Registrar gasto»). Dirección no lo tiene: abre en
-/// lo que falta autorizar (`GastosRules.filtroInicial`).
+/// Orden (SISTEMA-APPS): primero los chips que filtran (con su recuento y nada más), luego el buscador si
+/// hay muchos, el encabezado con UNA línea de suma en MXN y las filas en UNA tarjeta, con el monto a la
+/// derecha (con centavos) y un chevron que dice que se pueden abrir. Se quitó la tira de cuatro cifras:
+/// repetía el recuento de los chips y del encabezado. El único botón primario es el «+» de la barra
+/// («Registrar gasto»). Dirección no lo tiene: abre en lo que falta aprobar (`GastosRules.filtroInicial`).
 ///
 /// Va dentro del `NavigationStack` del hub «Más»: aquí no se crea otro.
 struct GastosView: View {
@@ -237,66 +238,45 @@ struct GastosView: View {
         let todos = modelo.todos
         let estado = modelo.estadoPantalla
 
-        VStack(spacing: 0) {
-            // Una sola fila de filtros, sin caja; solo cuando hay algo que filtrar.
-            if estado == .contenido {
-                let conteos = GastosRules.conteos(todos)
-                NxFilterBar {
-                    ForEach(GastosRules.Filtro.allCases) { opcion in
-                        NxFilterPill(
-                            label: opcion.etiqueta,
-                            count: conteos[opcion],
-                            selected: opcion == modelo.filtro,
-                            onClick: { modelo.alternarFiltro(opcion) }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let aviso = modelo.avisoRefresco {
+                    MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.descartarAviso() })
+                }
+
+                switch estado {
+                case .cargando:
+                    NxSkeletonList(itemCount: 5, itemHeight: 68)
+                case .error:
+                    NxErrorBlock(message: modelo.error, onRetry: { modelo.reintentar() })
+                case .vacio:
+                    if modelo.esDireccion {
+                        NxEmptyState(
+                            title: "Todavía no hay gastos",
+                            subtitle: GastosRules.vacioDireccion,
+                            systemImage: GastosRules.iconoVacio
+                        )
+                    } else {
+                        // Aquí el aviso lleva la única acción: el «+» de la barra se esconde.
+                        NxEmptyState(
+                            title: "Todavía no hay gastos",
+                            subtitle: GastosRules.vacioCaptura,
+                            systemImage: GastosRules.iconoVacio,
+                            actionLabel: "Registrar un gasto",
+                            accionPrimaria: true,
+                            onAction: { altaAbierta = true }
                         )
                     }
+                case .contenido:
+                    contenido(todos)
                 }
-                .padding(.vertical, 4)
             }
-
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if let aviso = modelo.avisoRefresco {
-                        MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.descartarAviso() })
-                            .padding(.bottom, NxSpacing.listGap)
-                    }
-
-                    switch estado {
-                    case .cargando:
-                        NxSkeletonList(itemCount: 5, itemHeight: 68)
-                    case .error:
-                        NxErrorBlock(message: modelo.error, onRetry: { modelo.reintentar() })
-                    case .vacio:
-                        if modelo.esDireccion {
-                            NxEmptyState(
-                                title: "Todavía no hay gastos",
-                                subtitle: GastosRules.vacioDireccion,
-                                systemImage: GastosRules.iconoVacio
-                            )
-                        } else {
-                            // Aquí el aviso lleva la única acción: el «+» de la barra se esconde.
-                            NxEmptyState(
-                                title: "Todavía no hay gastos",
-                                subtitle: GastosRules.vacioCaptura,
-                                systemImage: GastosRules.iconoVacio,
-                                actionLabel: "Registrar un gasto",
-                                onAction: { altaAbierta = true }
-                            )
-                        }
-                    case .contenido:
-                        contenido(todos)
-                    }
-                }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, NxSpacing.xs)
-                .padding(.bottom, NxSpacing.sectionGap)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable { await modelo.refrescar() }
-            .sheet(isPresented: $altaAbierta, onDismiss: { modelo.errorAccion = nil }) {
-                HojaDeAltaDeGasto(modelo: modelo, onCerrar: { altaAbierta = false })
-            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.top, NxSpacing.xs)
+            .padding(.bottom, NxSpacing.sectionGap)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
         // Registrar es la acción de esta pantalla: un «+» en la barra, no un botón flotante que tape la
         // última fila. Con la lista vacía, el aviso ya lo ofrece.
@@ -307,6 +287,9 @@ struct GastosView: View {
                     .padding(.bottom, NxSpacing.screenH)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+        }
+        .sheet(isPresented: $altaAbierta, onDismiss: { modelo.errorAccion = nil }) {
+            HojaDeAltaDeGasto(modelo: modelo, onCerrar: { altaAbierta = false })
         }
         .sheet(item: $abierto, onDismiss: { modelo.errorAccion = nil }) { clave in
             HojaDeGasto(clave: clave.id, modelo: modelo, onCerrar: { abierto = nil })
@@ -332,33 +315,33 @@ struct GastosView: View {
     @ViewBuilder
     private func contenido(_ todos: [Gasto]) -> some View {
         let visibles = GastosRules.aplicar(todos, filtro: modelo.filtro, consulta: modelo.consulta)
-        let cifras = GastosRules.cifras(todos)
+        let conteos = GastosRules.conteos(todos)
 
-        // La tira aparece porque hay filas que contar; tocar una celda filtra.
-        if !cifras.isEmpty {
-            NxMetricStrip(
-                items: cifras,
-                seleccion: modelo.filtro.clave,
-                onSelect: { modelo.alternarPorClave($0) }
-            )
-            .padding(.bottom, NxSpacing.listGap)
+        // Chips que SOLO filtran: el recuento va sin paréntesis y no se repite en otro lado.
+        NxFilterBar {
+            ForEach(GastosRules.Filtro.allCases) { opcion in
+                NxFilterPill(
+                    label: opcion.etiqueta,
+                    count: conteos[opcion],
+                    selected: opcion == modelo.filtro,
+                    onClick: { modelo.alternarFiltro(opcion) }
+                )
+            }
         }
+        .nxSangradoHorizontal()
 
         // Con pocos gastos, buscar es más trabajo que mirar.
         if todos.count > Self.umbralBusqueda {
             NxSearchField(text: $modelo.consulta, placeholder: "Buscar por concepto, persona o categoría")
-                .padding(.bottom, NxSpacing.listGap)
         }
 
         if visibles.isEmpty {
             vacioDeFiltro
         } else {
-            // La cuenta va dentro del título («Por autorizar · 3»): sin número suelto a la derecha.
             NxSectionHeader(
-                title: GastosRules.tituloLista(modelo.filtro, cuantos: visibles.count),
-                subtitle: GastosRules.pistaLista(puedeDecidir: modelo.puedeDecidir)
+                title: GastosRules.tituloLista(modelo.filtro),
+                subtitle: GastosRules.subtituloLista(modelo.filtro, visibles: visibles, puedeDecidir: modelo.puedeDecidir)
             )
-            .padding(.bottom, 8)
 
             // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea.
             VStack(spacing: 0) {
@@ -373,11 +356,8 @@ struct GastosView: View {
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .nxCardSurface()
 
-            // Una línea y listo: lo que no se hace aquí.
-            Text(modelo.esDireccion ? GastosRules.limiteDireccion : GastosRules.limite)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .padding(.top, NxSpacing.listGap)
+            // Lo que no se hace aquí, en una tarjeta informativa al pie.
+            MoreNotaDeAlcance(texto: modelo.esDireccion ? GastosRules.limiteDireccion : GastosRules.limite)
         }
     }
 
@@ -409,7 +389,7 @@ struct GastosView: View {
     private static func subtituloVacio(_ filtro: GastosRules.Filtro) -> String {
         switch filtro {
         case .porAutorizar: return "No hay gastos esperando visto bueno. Al día."
-        case .porPagar: return "No queda ningún gasto autorizado sin pagar."
+        case .porPagar: return "No queda ningún gasto aprobado sin pagar."
         case .sinComprobante: return "Todos los gastos tienen su comprobante. Nada bloquea el cierre."
         case .pagados: return "Todavía no se ha liquidado ningún gasto."
         case .rechazados: return "No se ha rechazado ninguno. Buena señal."
@@ -438,8 +418,8 @@ struct GastoHojaClave: Identifiable, Hashable {
 
 /// Una fila de la tarjeta de gastos (`FilaDeGasto` de Android).
 ///
-/// Concepto y contexto a la izquierda; **monto a la derecha en cifras de ancho fijo**, y
-/// debajo la fecha y el estado como chip (la única señal de estado de la fila). La
+/// Concepto (15 seminegrita) y contexto (13) a la izquierda; **monto a la derecha con centavos y en cifras de
+/// ancho fijo**, y debajo la fecha y el estado como chip (la única señal de estado de la fila). La
 /// alarma —que falte el comprobante— va bajo el concepto, con su icono. El chevron del
 /// extremo dice que la fila se abre; toda ella es un solo objetivo de toque.
 private struct FilaDeGasto: View {
@@ -459,9 +439,9 @@ private struct FilaDeGasto: View {
 
         Button(action: onAbrir) {
             VStack(spacing: 0) {
-                // La línea va arriba de cada fila menos la primera.
+                // La línea va arriba de cada fila menos la primera, con el sangrado único de 16.
                 if !primera {
-                    NxRowDivider().padding(.leading, NxSpacing.screenH)
+                    NxInsetDivider()
                 }
                 HStack(alignment: .center, spacing: NxSpacing.s) {
                     VStack(alignment: .leading, spacing: 2) {

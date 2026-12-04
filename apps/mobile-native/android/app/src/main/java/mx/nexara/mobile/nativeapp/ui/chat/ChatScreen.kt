@@ -1,5 +1,20 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material.icons.outlined.MarkChatRead
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.foundation.layout.defaultMinSize
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDeslizable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxModalSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import android.app.Application
@@ -760,6 +775,31 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFavorite(channelId: Long) {
         favoritesStore.toggle(channelId)
+    }
+
+    /** Deslizar → «Leído»: la lista lo refleja al instante y el servidor se entera después. */
+    fun marcarLeido(channelId: Long) {
+        _state.update { s -> s.copy(channels = s.channels.map { if (it.id == channelId) it.copy(unreadCount = 0, unread = false) else it }) }
+        viewModelScope.launch { runCatching { withContext(Dispatchers.IO) { repo.markRead(channelId) } } }
+    }
+
+    /**
+     * Deslizar → «Silenciar» / «Activar»: lee cómo está en el servidor y lo invierte. [avisar] recibe lo que
+     * quedó dicho en palabras y cómo volver atrás (el «Deshacer» de 5 s).
+     */
+    fun alternarSilencio(ch: ChatChannelDto, avisar: (mensaje: String, volver: () -> Unit) -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val actual = repo.channelDetail(ch.id).muted
+                    repo.setMuted(ch.id, !actual)
+                }
+            }.onSuccess { det ->
+                avisar(if (det.muted) "Silenciaste ${ch.name}" else "Reactivaste ${ch.name}") { alternarSilencio(ch) { _, _ -> } }
+            }.onFailure { e ->
+                _state.update { it.copy(error = e.toUserMessage("No se pudo cambiar el silencio de ${ch.name}")) }
+            }
+        }
     }
 
     fun setShowCreateChannel(show: Boolean) {
@@ -1705,6 +1745,8 @@ fun ChatScreen(
      * conversación trae su propia barra con flecha de volver).
      */
     onConversacion: (Boolean) -> Unit = {},
+    /** «Crear actividad desde este mensaje»: abre «Asignar con IA» con el texto (null = la cuenta no lo tiene). */
+    onCrearActividad: ((String) -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2154,18 +2196,28 @@ fun ChatScreen(
                         when (item) {
                             is ChatListItem.DateDivider -> ChatDateDivider(item.label)
                             is ChatListItem.UnreadDivider -> ChatUnreadDivider()
-                            is ChatListItem.Message -> ChatMessageCard(
-                                item.msg,
-                                currentUserId = state.currentUserId,
-                                onOpenThread = { vm.openThread(it) },
-                                onReply = { vm.replyToMessage(it) },
-                                onReact = { m, emoji -> vm.react(m.id, emoji) },
-                                onEdit = { vm.setEditingMessage(it) },
-                                onPin = { vm.pinMessage(it.id) },
-                                onOpenAttachment = openAttachment,
-                                onOpenEntityLink = openEntityLink,
-                                tarjetas = state.ligaTarjetas,
-                            )
+                            is ChatListItem.Message -> NxDeslizable(
+                                // Deslizar a la derecha responde (dirección v2); TalkBack lo ofrece como acción.
+                                accionesInicio = listOf(
+                                    NxAccionDeslizable("Responder", Icons.AutoMirrored.Filled.Reply, NxColors.Brand, { vm.replyToMessage(item.msg) }),
+                                ),
+                                completarConGesto = true,
+                                fondoContenido = NxColors.Surface,
+                            ) {
+                                ChatMessageCard(
+                                    item.msg,
+                                    currentUserId = state.currentUserId,
+                                    onOpenThread = { vm.openThread(it) },
+                                    onReply = { vm.replyToMessage(it) },
+                                    onReact = { m, emoji -> vm.react(m.id, emoji) },
+                                    onEdit = { vm.setEditingMessage(it) },
+                                    onPin = { vm.pinMessage(it.id) },
+                                    onOpenAttachment = openAttachment,
+                                    onOpenEntityLink = openEntityLink,
+                                    tarjetas = state.ligaTarjetas,
+                                    onCrearActividad = onCrearActividad,
+                                )
+                            }
                         }
                     }
                 }
@@ -2306,6 +2358,12 @@ fun ChatScreen(
         }
     }
 
+    // Nueva conversación en la cabecera (no flotando sobre la lista).
+    NxCabeceraAcciones {
+        NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = { showNewConversation = true })
+    }
+    // La búsqueda queda oculta bajo el título y se revela al jalar la lista hacia abajo.
+    val listaState = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = 1)
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
         when {
@@ -2322,13 +2380,13 @@ fun ChatScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
+                    state = listaState,
                     modifier = Modifier.fillMaxSize(),
-                    // Abajo deja libre el botón «Nueva conversación» (≥ 88 dp): nunca tapa la última fila.
                     contentPadding = PaddingValues(
                         start = NxMedidas.MargenLateral,
                         end = NxMedidas.MargenLateral,
                         top = 8.dp,
-                        bottom = NxMedidas.RellenoFab,
+                        bottom = 24.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
                 ) {
@@ -2428,36 +2486,38 @@ fun ChatScreen(
                             )
                         }
                     }
-                    items(canalesVisibles, key = { it.id }) { ch ->
-                        ChannelListItem(
-                            ch = ch,
-                            isFavorite = ch.id in state.favoriteChannelIds,
-                            onToggleFavorite = { vm.toggleFavorite(ch.id) },
-                            onClick = { vm.selectChannel(ch) },
-                        )
+                    if (canalesVisibles.isNotEmpty()) item(key = "canales") {
+                        // Lista agrupada sin borde: una superficie, filas con separador fino.
+                        NxGrupo {
+                            canalesVisibles.forEachIndexed { i, ch ->
+                                androidx.compose.runtime.key(ch.id) {
+                                    FilaCanal(
+                                        ch = ch,
+                                        esFavorito = ch.id in state.favoriteChannelIds,
+                                        separador = i < canalesVisibles.lastIndex,
+                                        onToggleFavorite = { vm.toggleFavorite(ch.id) },
+                                        onMarcarLeido = { vm.marcarLeido(ch.id) },
+                                        onSilenciar = {
+                                            vm.alternarSilencio(ch) { mensaje, volver ->
+                                                mx.nexara.mobile.nativeapp.data.deshacer.Deshacer.ofrecerLocal(
+                                                    mensaje = mensaje,
+                                                    detalle = null,
+                                                    alDeshacer = volver,
+                                                    alVencer = {},
+                                                )
+                                            }
+                                        },
+                                        onClick = { vm.selectChannel(ch) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
-    ExtendedFloatingActionButton(
-        onClick = { showNewConversation = true },
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(NxMedidas.MargenLateral),
-        containerColor = NxColors.Brand,
-        contentColor = Color.White,
-        // Sin sombra de Material: como mucho 1 dp.
-        elevation = FloatingActionButtonDefaults.elevation(
-            defaultElevation = 1.dp,
-            pressedElevation = 1.dp,
-            focusedElevation = 1.dp,
-            hoveredElevation = 1.dp,
-        ),
-        icon = { Icon(Icons.Default.Add, contentDescription = null) },
-        text = { Text("Nueva conversación") },
-    )
     }
 
     if (showNewConversation) {
@@ -2783,6 +2843,120 @@ private fun ChannelListItem(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Una conversación en la lista agrupada (dirección v2): foto o monograma sobre tinta estable, nombre y hora,
+ * vista previa y la insignia de no leídos. Deslizar a la derecha = «Fijar» y «Leído»; a la izquierda =
+ * «Silenciar». Los mismos gestos salen como acciones de TalkBack.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun FilaCanal(
+    ch: ChatChannelDto,
+    esFavorito: Boolean,
+    separador: Boolean,
+    onToggleFavorite: () -> Unit,
+    onMarcarLeido: () -> Unit,
+    onSilenciar: () -> Unit,
+    onClick: () -> Unit,
+) {
+    val c = NxTheme.colors
+    val hasUnread = ch.unreadCount > 0
+    val preview = formatLastMessagePreview(ch.lastMessagePreview)
+    val directo = ch.kind.equals("DIRECT", ignoreCase = true)
+    val hora = ch.lastMessageAt?.takeIf { it.isNotBlank() }?.let(::formatChannelTime)?.takeIf { it.isNotBlank() }
+    val resumen = buildString {
+        append(ch.name)
+        if (hasUnread) append(", ${ch.unreadCount} sin leer")
+        if (esFavorito) append(", fijado")
+        preview?.first?.let { append(". $it") }
+    }
+    val inicio = buildList {
+        add(NxAccionDeslizable(if (esFavorito) "Quitar" else "Fijar", Icons.Outlined.PushPin, c.brand, onToggleFavorite))
+        if (hasUnread) add(NxAccionDeslizable("Leído", Icons.Outlined.MarkChatRead, c.info, onMarcarLeido))
+    }
+    NxDeslizable(
+        accionesInicio = inicio,
+        accionesFin = listOf(NxAccionDeslizable("Silenciar", Icons.Outlined.NotificationsOff, c.fg2, onSilenciar, texto = c.card)),
+        fondoContenido = c.card,
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(onClick = onClick, onLongClick = onToggleFavorite)
+                    .heightIn(min = 72.dp)
+                    .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = resumen },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (directo) {
+                    NxAvatar(ch.name, lado = 48.dp, semilla = ch.id.toString())
+                } else {
+                    val tinta = remember(ch.name, c.isDark) { NxTintas.dePersona(ch.name, c.isDark) }
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(tinta), contentAlignment = Alignment.Center) {
+                        if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
+                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        } else {
+                            Text(
+                                ch.name.filter { it.isLetterOrDigit() }.take(2).uppercase().ifBlank { "#" },
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            ch.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
+                            color = c.fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (esFavorito) Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.weight(1f))
+                        hora?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = if (hasUnread) c.brandText else c.muted,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            preview?.first ?: ChatFormato.detalleCanal(ch.kind, ch.topic).orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (hasUnread) c.fg else c.muted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (hasUnread) {
+                            Box(
+                                Modifier.clip(NxShapes.Pill).background(c.brand).defaultMinSize(minWidth = 22.dp).padding(horizontal = 7.dp, vertical = 2.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    if (ch.unreadCount > 99) "99+" else "${ch.unreadCount}",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (separador) androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(start = 76.dp), color = c.borderSubtle, thickness = 0.5.dp)
         }
     }
 }
@@ -3302,6 +3476,7 @@ private fun ChatMessageCard(
     onOpenEntityLink: (String) -> Unit,
     /** Caché de tarjetas de ligas del chat (`POST chat/ligas`). */
     tarjetas: Map<String, ChatTarjetaLigaDto> = emptyMap(),
+    onCrearActividad: ((String) -> Unit)? = null,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var showReactionPicker by remember { mutableStateOf(false) }
@@ -3491,6 +3666,12 @@ private fun ChatMessageCard(
                         menuExpanded = false
                         onOpenThread(msg)
                     },
+                    onCrearActividad = onCrearActividad?.let { crear ->
+                        {
+                            menuExpanded = false
+                            crear(readableChatText(msg.body))
+                        }
+                    },
                 )
             }
         }
@@ -3520,6 +3701,7 @@ private fun messageActionItems(
     onEdit: () -> Unit,
     onPin: () -> Unit,
     onOpenThread: () -> Unit,
+    onCrearActividad: (() -> Unit)? = null,
 ) {
     DropdownMenuItem(
         text = { Text("Reaccionar") },
@@ -3548,6 +3730,13 @@ private fun messageActionItems(
         DropdownMenuItem(
             text = { Text("Ver hilo (${msg.replyCount})") },
             onClick = onOpenThread,
+        )
+    }
+    if (onCrearActividad != null && msg.body.isNotBlank()) {
+        DropdownMenuItem(
+            text = { Text("Crear actividad desde este mensaje") },
+            onClick = onCrearActividad,
+            leadingIcon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
         )
     }
 }

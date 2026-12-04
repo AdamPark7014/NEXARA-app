@@ -35,7 +35,7 @@ struct ClienteNuevoView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Sectores")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                     // El mismo chip del sistema (se elige uno o varios); dentro del margen, sin sangrar.
                     NxFilterBar(horizontalPadding: 0) {
@@ -73,8 +73,8 @@ struct ClienteNuevoView: View {
                 }
                 campo("Régimen fiscal", $fiscalRegime)
                 campo("Dirección fiscal", $fiscalAddress, contentType: .fullStreetAddress)
-                campo("CP fiscal", $fiscalZipCode, keyboard: .numberPad, contentType: .postalCode)
-                campo("Email de facturación", $billingEmail, keyboard: .emailAddress,
+                campo("Código postal fiscal", $fiscalZipCode, keyboard: .numberPad, contentType: .postalCode)
+                campo("Correo de facturación", $billingEmail, keyboard: .emailAddress,
                       capitalization: .never, autocorrect: false, contentType: .emailAddress)
                 campo("Teléfono", $billingPhone, keyboard: .phonePad, contentType: .telephoneNumber)
                 NxOutlinedCampo(

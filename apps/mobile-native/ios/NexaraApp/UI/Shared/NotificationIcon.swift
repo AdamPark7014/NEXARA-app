@@ -134,8 +134,9 @@ enum NotificationIcon {
     static let anniversaryViolet = CorePalette.purple
 
     /// Color del icono dentro de su baldosa (`NxIconBadge`, fondo al 14 % del mismo color):
-    /// semántico para aprobado / avisos / errores, festivo para celebraciones, verde de texto
-    /// de marca (`brandText`) para lo demás. Todos son tokens de TEXTO (AA), no rellenos.
+    /// semántico para aprobado / avisos / errores y verde de texto de marca (`brandText`) para lo demás,
+    /// celebraciones incluidas (ronda 2: el rosa y el violeta de los cumpleaños salían de la paleta; esos
+    /// dos colores siguen existiendo solo para el banner de celebraciones). Todos son tokens de TEXTO (AA).
     static func tint(forSymbol symbol: String) -> Color {
         switch symbol {
         case "checkmark.seal", "checkmark.circle", "flag.checkered", "checkmark.seal.fill":
@@ -146,10 +147,6 @@ enum NotificationIcon {
             return CorePalette.orange
         case "xmark.circle", "xmark.circle.fill", "lock.shield", "location.slash":
             return CorePalette.red
-        case "birthday.cake.fill":
-            return birthdayPink
-        case "party.popper.fill":
-            return anniversaryViolet
         case "building.2.fill":
             return CorePalette.blue
         default:

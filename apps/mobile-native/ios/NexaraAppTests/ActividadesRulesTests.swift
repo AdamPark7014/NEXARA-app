@@ -67,8 +67,9 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(m.map(\.clave), ["trabajando", "atrasado", "sinActividad", "libre"])
         XCTAssertEqual(m.map(\.valor), ["2", "1", "3", "0"])
         XCTAssertEqual(m[0].pista, "de 6 en el equipo")
-        XCTAssertEqual(m[1].pista, "con actividad vencida")
-        XCTAssertEqual(m[2].pista, "sin nada abierto hoy")
+        XCTAssertEqual(m[1].pista, "con actividad atrasada")
+        // 3 sin actividad: uno en jornada (el que sale en «Por atender hoy») y dos fuera.
+        XCTAssertEqual(m[2].pista, "1 en jornada · 2 fuera")
         XCTAssertEqual(m[3].pista, "nadie por ahora")
         // Color solo cuando pide acción: trabajando y libres, neutros.
         XCTAssertNil(m[0].color)
@@ -88,7 +89,7 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(ActividadesEquipo.pistaLibres(1), "terminó hace poco")
         XCTAssertEqual(ActividadesEquipo.pistaLibres(3), "terminaron hace poco")
         XCTAssertEqual(ActividadesEquipo.pistaAtrasados(0), "nadie va tarde")
-        XCTAssertEqual(ActividadesEquipo.pistaAtrasados(2), "con actividad vencida")
+        XCTAssertEqual(ActividadesEquipo.pistaAtrasados(2), "con actividad atrasada")
     }
 
     // MARK: «Para atender hoy»
@@ -98,7 +99,7 @@ final class ActividadesRulesTests: XCTestCase {
         let ricardo = try usuario(7, "sin_actividad", entrada: entrada, idle: entrada)
         let a = ActividadesEquipo.atencion([ricardo], ahora: ahora)
         XCTAssertEqual(a.sinNada.count, 1)
-        XCTAssertEqual(ActividadesEquipo.lineaSinNada(a.sinNada[0]), "Entró 18:51 · lleva 2 h 50 min sin nada")
+        XCTAssertEqual(ActividadesEquipo.lineaSinNada(a.sinNada[0]), "Entró 18:51 · lleva 2 h 50 min sin actividad")
     }
 
     func testUnRenglonPorDatoSeVuelveUnaLinea() {
@@ -129,13 +130,13 @@ final class ActividadesRulesTests: XCTestCase {
 
     func testPorHacerVaNeutroYLasUrgentesSeDicenEnLaPista() {
         let m = ActividadesUx.metricas(porHacer: 4, urgentes: 2, hechasHoy: 1, seguimiento: 1)
-        XCTAssertEqual(m.map(\.etiqueta), ["Por hacer", "Hechas hoy", "En seguimiento"])
+        XCTAssertEqual(m.map(\.etiqueta), ["Por atender", "Hechas hoy", "En seguimiento"])
         XCTAssertEqual(m.map(\.valor), ["4", "1", "1"])
         XCTAssertEqual(m[0].pista, "2 urgentes")
         XCTAssertNil(m[0].color, "el conteo no va en rojo: el rojo es la alarma de cada tarjeta")
-        XCTAssertEqual(m[2].pista, "la repartiste")
+        XCTAssertEqual(m[2].pista, "la repartiste tú")
         XCTAssertEqual(ActividadesUx.metricas(porHacer: 1, urgentes: 1, hechasHoy: 0, seguimiento: 2)[0].pista, "1 urgente")
-        XCTAssertEqual(ActividadesUx.metricas(porHacer: 1, urgentes: 0, hechasHoy: 0, seguimiento: 2)[2].pista, "las repartiste")
+        XCTAssertEqual(ActividadesUx.metricas(porHacer: 1, urgentes: 0, hechasHoy: 0, seguimiento: 2)[2].pista, "las repartiste tú")
         XCTAssertTrue(ActividadesUx.metricas(porHacer: 0, urgentes: 0, hechasHoy: 0, seguimiento: 0).isEmpty)
     }
 
@@ -151,6 +152,51 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(ActividadesSemaforo.luz("verde")?.pideAccion, false)
         XCTAssertEqual(ActividadesSemaforo.luz("rojo")?.pideAccion, true)
         XCTAssertEqual(ActividadesSemaforo.luz("amarillo")?.tono, .warning)
+    }
+
+    // MARK: «En tiempo» solo si el plazo no ha pasado (ronda 2)
+
+    func testEnTiempoNoSeDiceConEntregaDeAyer() {
+        let ahora = ISO8601DateFormatter().date(from: "2026-12-04T15:41:00Z")! // 09:41 en México
+        // Entrega de ayer con luz verde: se contradice, no se pinta nada.
+        XCTAssertNil(ActividadesSemaforo.luz("verde", fechaMaxima: "2026-12-04T05:59:00Z", ahora: ahora))
+        // Entrega de hoy, de mañana o sin plazo: «En tiempo» vale.
+        XCTAssertEqual(ActividadesSemaforo.luz("verde", fechaMaxima: "2026-12-05T01:00:00Z", ahora: ahora)?.etiqueta, "En tiempo")
+        XCTAssertEqual(ActividadesSemaforo.luz("verde", fechaMaxima: "2026-12-06T01:00:00Z", ahora: ahora)?.etiqueta, "En tiempo")
+        XCTAssertEqual(ActividadesSemaforo.luz("verde", fechaMaxima: nil, ahora: ahora)?.etiqueta, "En tiempo")
+        // Las alertas salen siempre.
+        XCTAssertEqual(ActividadesSemaforo.luz("rojo", fechaMaxima: "2026-12-01T00:00:00Z", ahora: ahora)?.etiqueta, "Atrasada")
+        XCTAssertEqual(ActividadesSemaforo.luz("amarillo", fechaMaxima: "2026-12-01T00:00:00Z", ahora: ahora)?.etiqueta, "Por vencer")
+    }
+
+    // MARK: Sin palabras sueltas al final del renglón (ronda 2, T10)
+
+    func testElFinalDelTextoSeUneConEspaciosDuros() {
+        let nbsp = "\u{00A0}"
+        XCTAssertEqual("Hoy es cumpleaños de Ana Pérez".nxSinHuerfano(), "Hoy es cumpleaños de Ana\(nbsp)Pérez")
+        XCTAssertEqual("Ana Pérez · y 1 más".nxSinHuerfano(palabras: 3), "Ana Pérez · y\(nbsp)1\(nbsp)más")
+        XCTAssertEqual("Una".nxSinHuerfano(), "Una")
+        XCTAssertEqual("".nxSinHuerfano(), "")
+    }
+
+    // MARK: Textos del equipo con el glosario (ronda 2, T9)
+
+    func testLaPersonaAtrasadaSeDiceAtrasada() {
+        XCTAssertEqual(ActividadesTexto.estadoPizarra("atrasado"), "Atrasada")
+        XCTAssertEqual(
+            ActividadesTexto.estadoTexto(status: "atrasado", lateMinutes: 80, idleSinceAt: nil),
+            "Atrasada · 1 h 20 min"
+        )
+    }
+
+    func testLaCifraDeSinActividadExplicaDeDondeSale() throws {
+        var r = ActividadesEquipo.Resumen()
+        XCTAssertEqual(ActividadesEquipo.pistaSinActividad(r), "nadie sin actividad")
+        r.sinActividad = 1
+        r.sinNada = 1
+        XCTAssertEqual(ActividadesEquipo.pistaSinActividad(r), "con jornada abierta")
+        r.sinActividad = 3
+        XCTAssertEqual(ActividadesEquipo.pistaSinActividad(r), "1 en jornada · 2 fuera")
     }
 
     // MARK: Aviso de celebraciones

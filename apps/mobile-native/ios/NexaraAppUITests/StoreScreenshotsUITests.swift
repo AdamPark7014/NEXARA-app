@@ -83,6 +83,8 @@ final class StoreScreenshotsUITests: XCTestCase {
         // Hora de México: el runner de GitHub corre en UTC y, de noche, las actividades de
         // demo «de más tarde hoy» caían pasada la medianoche (03:01, 05:11 en «Después, hoy»).
         app.launchEnvironment["TZ"] = "America/Mexico_City"
+        // Hoy a las 09:41, congelado (`DemoClock`): las capturas de tienda salen siempre iguales.
+        app.launchEnvironment["NEXARA_DEMO_RELOJ"] = "fijo"
         app.launch()
     }
 

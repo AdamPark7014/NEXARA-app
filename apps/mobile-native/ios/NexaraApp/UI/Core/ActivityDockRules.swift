@@ -182,7 +182,10 @@ enum ActivityDockRules {
         let rejected = flow?.rejectedList ?? []
         let campos = CoreEvidence.ordered(flow?.campos)
         let fotos = flow?.photoList.count ?? 0
-        return steps.map { s in
+        // Todo lo que va ANTES del paso actual ya se hizo, aunque la respuesta no traiga la URL de esa
+        // foto: así nunca sale «0 de 5» con el paso 2 en marcha (ronda 2: cronómetro con 0 pasos).
+        let indiceActual = steps.firstIndex(of: current)
+        return steps.enumerated().map { indice, s in
             let done: Bool
             switch s {
             case CoreEvidence.entryPhoto:
@@ -196,10 +199,11 @@ enum ActivityDockRules {
             default:
                 done = hasText(flow?.exitPhotoUrl)
             }
+            let anterior = indiceActual.map { indice < $0 } ?? false
             let estado: PasoEstado
             if locked { estado = .hecho }
             else if s == current { estado = .actual }
-            else if done { estado = .hecho }
+            else if done || anterior { estado = .hecho }
             else { estado = .pendiente }
 
             let detalle: String

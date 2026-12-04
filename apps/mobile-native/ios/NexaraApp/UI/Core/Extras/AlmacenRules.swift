@@ -106,7 +106,7 @@ enum AlmacenReglas {
     }
 
     /// El renglón de datos de una existencia, en una sola línea:
-    /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 10 apartado · Bodega central».
+    /// «Quedan 2 · mínimo 5 · Bodega Norte», «Hay 90 · mínimo 50 · 10 reservados · Bodega central».
     /// El estado no se repite con palabras en cada fila: lo dice el filtro de arriba y la barra.
     static func detalleExistencia(_ nivel: StockNivel) -> String {
         var partes: [String] = []
@@ -122,10 +122,20 @@ enum AlmacenReglas {
             partes.append("mínimo \(cantidad(punto))")
         }
         if let apartado = nivel.reservado, apartado > 0 {
-            partes.append("\(cantidad(apartado)) apartado")
+            // «Reservado» para una obra o un pedido: «12 apartado» sonaba a jerga.
+            partes.append(apartado == 1 ? "1 reservado" : "\(cantidad(apartado)) reservados")
         }
         partes.append(nivel.warehouse?.name.nilSiVacio ?? nivel.warehouse?.code.nilSiVacio ?? "Sin almacén asignado")
         return partes.joined(separator: " · ")
+    }
+
+    /// El encabezado de la lista: LA cuenta de esa vista, dicha una sola vez («3 productos bajo mínimo»).
+    static func tituloLista(_ vista: Vista, total: Int) -> String {
+        switch vista {
+        case .bajoMinimo: return total == 1 ? "1 producto bajo mínimo" : "\(total) productos bajo mínimo"
+        case .todo: return total == 1 ? "1 producto" : "\(total) productos"
+        case .movimientos: return total == 1 ? "1 movimiento" : "\(total) movimientos"
+        }
     }
 
     /// La línea que va bajo los filtros: el orden de la lista y, si hay, lo que ya se acabó.
@@ -172,12 +182,20 @@ enum AlmacenReglas {
         }
     }
 
-    /// «2 dic, 16:42» (24 h, hora de México; con año solo si no es el actual). `nil` si no hay fecha.
+    /// «Hoy, 08:06», «Ayer, 22:47» o «2 dic, 16:42» (24 h, hora de México; con año solo si no es el
+    /// actual), contados con el reloj de la app. `nil` si no hay fecha.
     static func cuando(iso: String?) -> String? {
         let texto = (iso ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !texto.isEmpty, texto != "null" else { return nil }
         guard let leida = FechaMexico.leer(texto) else { return texto }
-        return leida.soloDia ? NxFormat.day(leida.fecha) : NxFormat.dayTime(leida.fecha)
+        let ahora = NxClock.now
+        if leida.soloDia { return NxFormat.day(leida.fecha, now: ahora) }
+        let calendario = NxFormat.calendar
+        let ayer = calendario.date(byAdding: .day, value: -1, to: ahora)
+        if calendario.isDate(leida.fecha, inSameDayAs: ahora) || (ayer.map { calendario.isDate(leida.fecha, inSameDayAs: $0) } ?? false) {
+            return NxFormat.friendly(leida.fecha, now: ahora)
+        }
+        return NxFormat.dayTime(leida.fecha, now: ahora)
     }
 
     /// De dónde sale y a dónde entra; `nil` si el movimiento no dice ninguno de los dos.

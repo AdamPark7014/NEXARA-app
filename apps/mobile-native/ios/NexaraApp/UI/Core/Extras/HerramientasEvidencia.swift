@@ -164,7 +164,14 @@ struct EvidenciaDelPrestamo: View {
                         .foregroundStyle(NxColors.muted)
                 }
                 if let falta {
-                    NxStatusChip(text: falta, tone: .warning)
+                    // Una sola señal por tarjeta: la falta de foto es un aviso en una línea, no otro chip.
+                    Label {
+                        Text(falta)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.warningText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -201,14 +208,21 @@ struct HojaDeEntrega: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+        NxSheet(
+            title: "Entregar",
+            actionLabel: enviando ? "Registrando…" : "Registrar salida",
+            actionEnabled: falta == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { onCerrar() } },
+            onAction: { onEntregar(pideCodigo ? codigo : "", fotos) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("ENTREGAR")
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
                     Text(titulo)
-                        .font(NxType.titleMedium)
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("A \(persona)")
@@ -216,7 +230,6 @@ struct HojaDeEntrega: View {
                         .foregroundStyle(NxColors.muted)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
 
                 if codigoVencido {
                     Text("El código de recolección ya venció: hay que generar otro en la web.")
@@ -252,31 +265,8 @@ struct HojaDeEntrega: View {
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
-                VStack(spacing: 8) {
-                    Button(enviando ? "Registrando…" : "Registrar salida") {
-                        onEntregar(pideCodigo ? codigo : "", fotos)
-                    }
-                    .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
-                    .disabled(enviando || falta != nil)
-                    Button("Cancelar", action: onCerrar)
-                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                        .disabled(enviando)
-                }
-
-                if let falta {
-                    Text(falta)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial(detents: [.large])
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
                 title: "Cómo sale",
@@ -317,14 +307,24 @@ struct HojaDeEntrada: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+        NxSheet(
+            title: "Recibir",
+            actionLabel: enviando ? "Registrando…" : "Registrar entrada",
+            actionEnabled: falta == nil && !enviando && condicion != nil,
+            actionLoading: enviando,
+            disabledReason: falta ?? "Elige cómo volvió la herramienta.",
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { onCerrar() } },
+            onAction: {
+                guard let elegida = condicion else { return }
+                onRecibir(elegida, descripcion, elegida.pideFoto ? fotos : [])
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("RECIBIR")
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
                     Text(titulo)
-                        .font(NxType.titleMedium)
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("La trae \(persona)")
@@ -332,7 +332,6 @@ struct HojaDeEntrada: View {
                         .foregroundStyle(NxColors.muted)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Cómo salió")
@@ -340,44 +339,20 @@ struct HojaDeEntrada: View {
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     Text(fotosDeSalida.isEmpty ? "Salió sin foto: no hay con qué comparar." : "Compárala con estas fotos.")
-                        .font(NxType.labelMedium)
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                     MiniaturasDeEvidencia(urls: fotosDeSalida, descripcion: "Cómo salió")
                 }
 
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("¿Cómo volvió?")
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(CondicionDeDevolucion.allCases) { opcion in
-                        Button {
-                            condicion = opcion
-                        } label: {
-                            HStack(alignment: .center, spacing: 10) {
-                                Image(systemName: condicion == opcion ? "largecircle.fill.circle" : "circle")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(condicion == opcion ? NxColors.brandText : NxColors.muted)
-                                    .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(opcion.etiqueta)
-                                        .font(.system(size: 15, weight: .semibold))
-                                        .foregroundStyle(NxColors.fg)
-                                    Text(opcion.ayuda)
-                                        .font(NxType.labelMedium)
-                                        .foregroundStyle(NxColors.muted)
-                                        .multilineTextAlignment(.leading)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .frame(minHeight: viaticoAlturaToque)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(enviando)
-                        .accessibilityLabel("\(opcion.etiqueta). \(opcion.ayuda)")
-                        .accessibilityAddTraits(condicion == opcion ? AccessibilityTraits.isSelected : [])
-                    }
+                NxFormGroup(header: "¿Cómo volvió?") {
+                    NxChoiceList(
+                        opciones: CondicionDeDevolucion.allCases.map { opcion in
+                            NxOpcion(id: opcion, titulo: opcion.etiqueta, detalle: opcion.ayuda)
+                        },
+                        seleccion: condicion,
+                        habilitado: !enviando,
+                        onSelect: { condicion = $0 }
+                    )
                 }
 
                 if condicion?.pideFoto != false {
@@ -407,32 +382,8 @@ struct HojaDeEntrada: View {
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
-                VStack(spacing: 8) {
-                    Button(enviando ? "Registrando…" : "Registrar entrada") {
-                        guard let elegida = condicion else { return }
-                        onRecibir(elegida, descripcion, elegida.pideFoto ? fotos : [])
-                    }
-                    .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
-                    .disabled(enviando || falta != nil)
-                    Button("Cancelar", action: onCerrar)
-                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                        .disabled(enviando)
-                }
-
-                if let falta {
-                    Text(falta)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial(detents: [.large])
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
                 title: "Cómo volvió",

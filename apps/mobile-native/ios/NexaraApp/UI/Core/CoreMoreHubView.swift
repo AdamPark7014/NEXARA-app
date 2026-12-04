@@ -5,8 +5,11 @@ import SwiftUI
 /// de la app. Va dentro del `NavigationStack` de la pestaña; la barra la pone el shell.
 ///
 /// Cada grupo es UN encabezado de sección (17 seminegrita, `NxSectionHeader`) y UNA tarjeta con sus
-/// renglones separados por un hilo: baldosa de icono `NxIconBadge`, nombre en una línea, resumen
-/// corto de una línea y flecha, de 56 pt de alto como mínimo. Los módulos salen filtrados por
+/// renglones separados por un hilo ÚNICO (`NxInsetDivider`, mismo sangrado en todos): baldosa de
+/// icono `NxIconBadge`, nombre en una línea, resumen corto de una línea y flecha, de 56 pt de alto
+/// como mínimo. Cada módulo tiene su PROPIO icono (ya no se repiten). Aprobaciones lleva su recuento
+/// (insignia neutra: el rojo es solo para no leídos) y sale de la misma fuente que Inicio
+/// (`AprobacionesRepository.pendientes()`). Los módulos salen filtrados por
 /// `CoreNavigation.extraModules`.
 ///
 /// A dónde va cada módulo lo decide `CoreExtraDestination`. Solo se enseñan los que ya tienen
@@ -18,6 +21,8 @@ struct CoreMoreHubView: View {
     @ObservedObject private var session = SessionStore.shared
     @Environment(\.openURL) private var openURL
     @State private var confirmarSalida = false
+    /// Firmas que esperan a esta persona: las mismas que cuenta Inicio. `nil` = aún no se sabe.
+    @State private var firmasPendientes: Int?
 
     private var grupos: [MoreHubGrupo] {
         let visibles = modules.filter { CoreExtraDestination.tienePantallaNativa($0) }
@@ -31,7 +36,8 @@ struct CoreMoreHubView: View {
                         destino: .clientes,
                         icono: "person.2",
                         titulo: "Clientes",
-                        resumen: "Fichas y sucursales"
+                        resumen: "Fichas y sucursales",
+                        conteo: nil
                     )
                 )
             }
@@ -42,7 +48,8 @@ struct CoreMoreHubView: View {
                         destino: .modulo(modulo),
                         icono: Self.icono(modulo),
                         titulo: modulo.title,
-                        resumen: Self.resumen(modulo, rol: rol)
+                        resumen: Self.resumen(modulo, rol: rol),
+                        conteo: modulo == .aprobaciones ? firmasPendientes : nil
                     )
                 )
             }
@@ -68,11 +75,11 @@ struct CoreMoreHubView: View {
                         NxSectionHeader(title: grupo.titulo)
                         VStack(spacing: 0) {
                             ForEach(Array(grupo.items.enumerated()), id: \.offset) { indice, item in
-                                if indice > 0 { separador }
+                                if indice > 0 { NxInsetDivider() }
                                 fila(item)
                             }
                         }
-                        .nxCardSurface(elevation: 1)
+                        .nxCardSurface(elevation: 0)
                     }
                 }
                 cuenta
@@ -83,6 +90,7 @@ struct CoreMoreHubView: View {
             .padding(.bottom, NxSpacing.sectionGap)
         }
         .nxScreenBackground()
+        .task { await cargarFirmas() }
         .alert("¿Cerrar sesión?", isPresented: $confirmarSalida) {
             Button("Cancelar", role: .cancel) {}
             Button("Cerrar sesión", role: .destructive) { AuthRepository.shared.logout() }
@@ -91,19 +99,30 @@ struct CoreMoreHubView: View {
         }
     }
 
-    // MARK: Piezas
+    // MARK: Datos
 
-    /// Hilo entre renglones, alineado con el texto (después de la baldosa de 36 + márgenes).
-    private var separador: some View {
-        NxRowDivider().padding(.leading, NxSpacing.screenH + 36 + 12)
+    /// El recuento de Aprobaciones: lo mismo que cuenta Inicio. Si falla, el renglón sale sin número
+    /// (no se inventa un cero).
+    private func cargarFirmas() async {
+        guard modules.contains(.aprobaciones) else { return }
+        if let lista = try? await AprobacionesRepository.shared.pendientes() {
+            firmasPendientes = lista.count
+        }
     }
+
+    // MARK: Piezas
 
     @ViewBuilder
     private func fila(_ item: MoreHubItem) -> some View {
         NavigationLink {
             destino(item)
         } label: {
-            MoreHubFilaContenido(systemImage: item.icono, titulo: item.titulo, resumen: item.resumen)
+            MoreHubFilaContenido(
+                systemImage: item.icono,
+                titulo: item.titulo,
+                resumen: item.resumen,
+                conteo: item.conteo
+            )
         }
         .buttonStyle(NxPressableStyle())
         .accessibilityIdentifier(item.id)
@@ -139,7 +158,7 @@ struct CoreMoreHubView: View {
                 .buttonStyle(NxPressableStyle())
                 .accessibilityIdentifier("more-help")
                 .accessibilityHint("Abre la página de contacto")
-                separador
+                NxInsetDivider()
                 Button { confirmarSalida = true } label: {
                     MoreHubFilaContenido(
                         systemImage: "rectangle.portrait.and.arrow.right",
@@ -153,19 +172,33 @@ struct CoreMoreHubView: View {
                 .buttonStyle(NxPressableStyle())
                 .accessibilityIdentifier("more-logout")
             }
-            .nxCardSurface(elevation: 1)
+            .nxCardSurface(elevation: 0)
         }
     }
 
     // MARK: Textos del hub
 
-    /// Icono de LÍNEA (SISTEMA-APPS): el SF Symbol del módulo sin su variante rellena.
+    /// Icono de LÍNEA (SISTEMA-APPS), UNO DISTINTO por módulo: antes Aprobaciones, Gastos y Nómina
+    /// compartían el mismo tablero con paloma y no se distinguían de un vistazo.
     private static func icono(_ modulo: CoreExtraModule) -> String {
-        modulo.systemImage.replacingOccurrences(of: ".fill", with: "")
+        switch modulo {
+        case .cotizaciones: return "doc.text"
+        case .proyectos: return "folder"
+        case .kpisEquipo: return "chart.line.uptrend.xyaxis"
+        case .almacen: return "archivebox"
+        case .herramientas: return "wrench.and.screwdriver"
+        case .vehiculos: return "car"
+        case .gastos: return "creditcard"
+        case .aprobaciones: return "checkmark.seal"
+        case .pagosEmpleados: return "dollarsign.circle"
+        case .viaticos: return "banknote"
+        case .control: return "slider.horizontal.3"
+        }
     }
 
     /// Una sola línea corta por módulo (≈ 32 letras como máximo a 13 pt), dicha según lo que esa
-    /// persona hace en él: a dirección, Herramientas no le dice «Pide herramienta».
+    /// persona hace en él: a dirección, Herramientas no le dice «Pide herramienta». Glosario:
+    /// «aprobar», no «autorizar».
     private static func resumen(_ modulo: CoreExtraModule, rol: RolDelMenu) -> String {
         switch modulo {
         case .cotizaciones:
@@ -195,11 +228,11 @@ struct CoreMoreHubView: View {
             case .personal: return "Saca, regresa y carga gasolina"
             }
         case .gastos:
-            return rol == .direccion ? "Por autorizar o pagar" : "Captura y autorización"
+            return rol == .direccion ? "Por aprobar o pagar" : "Captura y aprobación"
         case .pagosEmpleados:
             return "Pagos al personal"
         case .viaticos:
-            return rol == .direccion ? "Autoriza y asigna viáticos" : "Pide y comprueba con tu ticket"
+            return rol == .direccion ? "Aprueba y asigna viáticos" : "Pide y comprueba con tu ticket"
         case .control:
             return "Estado y avisos del sistema"
         }
@@ -246,6 +279,8 @@ private struct MoreHubItem: Identifiable {
     let icono: String
     let titulo: String
     let resumen: String
+    /// Cuántos esperan a esta persona (solo Aprobaciones); `nil` o 0 = sin insignia.
+    let conteo: Int?
 }
 
 private struct MoreHubGrupo: Identifiable {
@@ -258,11 +293,13 @@ private struct MoreHubGrupo: Identifiable {
 // MARK: - Renglones
 
 /// Renglón del hub: baldosa de 36 con el icono de línea, nombre 15 seminegrita y resumen 13 en UNA
-/// línea cada uno, y flecha. 56 pt de alto como mínimo; toda la fila se toca.
+/// línea cada uno, y flecha. 56 pt de alto como mínimo; toda la fila se toca. Con `conteo`, una
+/// insignia NEUTRA con el número antes de la flecha (el rojo es solo para los no leídos).
 private struct MoreHubFilaContenido: View {
     let systemImage: String
     let titulo: String
     let resumen: String
+    var conteo: Int? = nil
     var tint: Color = NxColors.brandText
     var tituloColor: Color = NxColors.fg
     var trailingSymbol: String? = "chevron.right"
@@ -283,6 +320,16 @@ private struct MoreHubFilaContenido: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let conteo, conteo > 0 {
+                Text(NxFormat.integer(conteo))
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg2)
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 26, minHeight: 24)
+                    .background(NxColors.sunken, in: Capsule())
+                    .accessibilityLabel(conteo == 1 ? "1 pendiente" : "\(conteo) pendientes")
+            }
             if let trailingSymbol {
                 Image(systemName: trailingSymbol)
                     .font(.system(size: 13, weight: .semibold))
@@ -299,7 +346,7 @@ private struct MoreHubFilaContenido: View {
 }
 
 /// Quién eres, arriba del todo: foto o iniciales en círculo de marca, nombre 17 seminegrita, tu
-/// puesto en una línea y flecha. «Más» hace de menú de cuenta.
+/// puesto en una línea (minúscula salvo la primera letra) y flecha. «Más» hace de menú de cuenta.
 private struct CoreMoreHubProfileCard: View {
     let user: SessionUser
 
@@ -334,7 +381,7 @@ private struct CoreMoreHubProfileCard: View {
         }
         .padding(NxSpacing.m)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .nxCardSurface(elevation: 1)
+        .nxCardSurface(elevation: 0)
         .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre tu perfil")

@@ -1,0 +1,74 @@
+package mx.nexara.mobile.nativeapp.ui.enterprise
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+
+/** Estado de una persona como punto de 12 (dirección v2): nunca anillo más glifo. */
+enum class NxPresencia { Ninguna, Trabajando, SinActividad, Atrasada, SinEntrada }
+
+/**
+ * Avatar: foto real; si no hay, iniciales sobre un color estable por persona (ocho tintas apagadas, el
+ * mismo nombre siempre da el mismo color) y, si se pide, el estado como punto de 12 con borde del fondo.
+ */
+@Composable
+fun NxAvatar(
+    nombre: String?,
+    modifier: Modifier = Modifier,
+    fotoUrl: String? = null,
+    lado: Dp = 40.dp,
+    presencia: NxPresencia = NxPresencia.Ninguna,
+    /** Cambia el color de las iniciales si dos personas se llaman igual (id de la persona). */
+    semilla: String? = null,
+) {
+    val oscuro = NxTheme.colors.isDark
+    val c = NxTheme.colors
+    val iniciales = remember(nombre) {
+        nombre.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2)
+            .joinToString("") { it.take(1) }.uppercase().ifBlank { "?" }
+    }
+    val tinta = remember(nombre, semilla, oscuro) { NxTintas.dePersona((semilla ?: nombre).orEmpty().ifBlank { "?" }, oscuro) }
+    Box(modifier.size(lado).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        if (!fotoUrl.isNullOrBlank()) {
+            ProtectedImage(url = fotoUrl, contentDescription = null, modifier = Modifier.size(lado).clip(CircleShape))
+        } else {
+            Box(Modifier.size(lado).clip(CircleShape).background(tinta), contentAlignment = Alignment.Center) {
+                Text(iniciales, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (lado.value * 0.38f).sp)
+            }
+        }
+        if (presencia != NxPresencia.Ninguna) {
+            val color = when (presencia) {
+                NxPresencia.Trabajando -> c.success
+                NxPresencia.SinActividad -> c.warning
+                NxPresencia.Atrasada -> c.danger
+                NxPresencia.SinEntrada -> c.muted
+                NxPresencia.Ninguna -> Color.Transparent
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 1.dp, y = 1.dp)
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .border(2.dp, c.card, CircleShape),
+            )
+        }
+    }
+}

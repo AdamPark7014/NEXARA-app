@@ -14,6 +14,9 @@ import Foundation
 // Los días de devolución se escriben como el día de México + `T12:00:00.000Z`; los
 // instantes (asignación, partes, caducidad del código) son relativos a la entrada al
 // demo, como el resto de los datos.
+//
+// El demo vive en la mañana fija de hoy 09:41 (`DemoClock`, `epoch`): «vence hoy», «venció hace 2
+// días» y la caducidad del código se cuentan contra ESE reloj, no contra el de la pared.
 
 /// Un opcional para el JSON del demo: el valor o `null`.
 private func herrNulo(_ valor: Any?) -> Any {
@@ -119,7 +122,7 @@ extension DemoStore {
             ),
             asignacionDemo(
                 id: 7103,
-                pieza: piezaDemo(id: 5503, nombre: "Juego de desarmadores aislados 1000 V",
+                pieza: piezaDemo(id: 5503, nombre: "Juego de desarmadores aislados",
                                  modelo: "Klein Tools 33527", codigo: "DES-00107", serie: nil),
                 asignadaHaceDias: 400, revisionCada: 180, proximaRevision: -5,
                 notas: "Juego completo de 7 piezas en estuche."
@@ -153,8 +156,10 @@ extension DemoStore {
 
     private static let prestamosDemo: [PrestamoDemo] = [
         PrestamoDemo(
-            id: 6201, nombre: "Cámara termográfica", modelo: "FLIR E8-XT", serie: "FLIR-E8-7731",
-            motivo: "Revisión de tableros en Colegio Montebello antes del mantenimiento preventivo.",
+            // Otra herramienta que la que pide Diego en «Por aprobar» (la cámara termográfica): la misma pieza
+            // no puede tener dos solicitudes activas.
+            id: 6201, nombre: "Medidor láser de distancia", modelo: "Bosch GLM 50 C", serie: "GLM-30417",
+            motivo: "Levantamiento de medidas para el cableado de nodos en Clínica Santa Elena.",
             estado: "PENDING", devolver: 8, pedidoHaceDias: 0
         ),
         PrestamoDemo(
@@ -164,7 +169,7 @@ extension DemoStore {
         ),
         PrestamoDemo(
             id: 6207, nombre: "Generador portátil", modelo: "Honda EU2200i", serie: "EAMJ-1032117",
-            motivo: "Respaldo de energía para la puesta en marcha del CCTV en obra.",
+            motivo: "Respaldo de energía para la puesta en marcha de las cámaras en obra.",
             estado: "REJECTED", devolver: 3, pedidoHaceDias: 6,
             notasAdmin: "No hay generador libre esta semana; pídelo de nuevo a partir del lunes."
         ),

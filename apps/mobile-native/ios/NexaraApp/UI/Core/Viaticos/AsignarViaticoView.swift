@@ -20,12 +20,18 @@ enum AsignarViaticoRules {
 }
 
 /// Dirección le asigna un viático a alguien, ligado a una de sus actividades abiertas.
+///
+/// Es una `NxSheet` (SISTEMA-APPS, ronda 2): «Cancelar» arriba a la izquierda y «Asignar» arriba a la
+/// derecha, que dice qué falta mientras esté apagado. Persona, actividad y tipo de gasto se eligen en una
+/// `NxChoiceList` (filas con separador, la elegida con paloma y fondo suave): nada de renglones de texto
+/// sueltos ni chips a todo lo ancho.
 struct AsignarViaticoView: View {
     let onCreado: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
     @State private var personas: [PersonaAsignable] = []
+    @State private var cargandoPersonas = true
     @State private var consulta = ""
     @State private var persona: PersonaAsignable?
     @State private var actividades: [TeamBoardOpenActivity] = []
@@ -43,117 +49,147 @@ struct AsignarViaticoView: View {
         AsignarViaticoRules.completo(personaId: persona?.id, actividadId: actividadId, centavos: centavos, motivo: motivo)
     }
 
+    /// Lo primero que falta, en una frase: es lo que dice «Asignar» mientras esté apagado.
+    private var falta: String? {
+        if persona == nil { return "Elige a quién se le asigna" }
+        if actividadId == nil { return "Elige la actividad a la que se carga" }
+        if centavos <= 0 { return "Captura cuánto se asigna" }
+        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Di para qué es" }
+        return nil
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                NxSectionHeader(title: "¿A quién?")
-                if let persona {
-                    ChipDeFiltroMaterial(
-                        texto: persona.nombre,
-                        seleccionado: true,
-                        fondoActivo: NxColors.brandSoft2,
-                        textoActivo: NxColors.brandDeep,
-                        alto: viaticoAlturaToque,
-                        llenaAncho: true,
-                        habilitado: !enviando
-                    ) {
-                        self.persona = nil
-                        actividadId = nil
-                        actividades = []
-                    }
-                } else {
-                    CampoDelineado(etiqueta: "Buscar persona", texto: $consulta, error: nil, multilinea: false, minLineas: 1, habilitado: true)
-                    ForEach(AsignarViaticoRules.filtrar(personas, consulta: consulta)) { p in
-                        Button {
-                            persona = p
-                            Task { await cargarActividades(p) }
-                        } label: {
-                            Text(p.nombre)
-                                .font(.system(size: 15))
-                                .foregroundStyle(NxColors.fg)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 8)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+        NxSheet(
+            title: "Asignar viático",
+            actionLabel: "Asignar",
+            actionEnabled: completo && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: { asignar() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                quien
 
                 if let persona {
-                    NxSectionHeader(title: "¿Para qué actividad?")
-                    if cargandoActividades {
-                        Text("Buscando sus actividades…")
-                            .font(.system(size: 13))
-                            .foregroundStyle(NxColors.muted)
-                    } else if actividades.isEmpty {
-                        Text(AsignarViaticoRules.avisoSinActividades(persona.nombre))
-                            .font(.system(size: 13))
-                            .foregroundStyle(NxColors.muted)
-                    } else {
-                        ForEach(actividades) { a in
-                            ChipDeFiltroMaterial(
-                                texto: (a.titulo ?? "").isEmpty ? "Actividad \(a.id)" : (a.titulo ?? ""),
-                                seleccionado: actividadId == a.id,
-                                fondoActivo: NxColors.brandSoft2,
-                                textoActivo: NxColors.brandDeep,
-                                alto: viaticoAlturaToque,
-                                llenaAncho: true,
-                                habilitado: !enviando
-                            ) {
-                                actividadId = a.id
-                            }
-                        }
+                    cuando(persona)
+
+                    VStack(alignment: .leading, spacing: NxSpacing.m) {
+                        CampoImporte(titulo: "¿Cuánto?", crudo: $importe, ayuda: nil, error: nil, habilitado: !enviando)
+                        CampoDelineado(etiqueta: "Concepto", texto: $motivo, error: nil, multilinea: true, minLineas: 2, habilitado: !enviando)
                     }
 
-                    CampoImporte(titulo: "¿Cuánto?", crudo: $importe, ayuda: nil, error: nil, habilitado: !enviando)
-
-                    NxSectionHeader(title: "¿En qué?")
-                    ForEach(Viatico.categorias, id: \.clave) { item in
-                        ChipDeFiltroMaterial(
-                            texto: item.etiqueta,
-                            seleccionado: categoria == item.clave,
-                            fondoActivo: NxColors.brandSoft2,
-                            textoActivo: NxColors.brandDeep,
-                            alto: viaticoAlturaToque,
-                            llenaAncho: true,
+                    NxFormGroup(header: "¿En qué?") {
+                        NxChoiceList(
+                            opciones: Viatico.categorias.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                            seleccion: categoria,
                             habilitado: !enviando
-                        ) {
-                            categoria = item.clave
-                        }
+                        ) { categoria = $0 }
                     }
-
-                    CampoDelineado(etiqueta: "Concepto", texto: $motivo, error: nil, multilinea: true, minLineas: 2, habilitado: !enviando)
                 }
 
                 if let error {
                     NxErrorBlock(message: error)
                 }
-
-                if persona != nil {
-                    Button {
-                        asignar()
-                    } label: {
-                        HStack(spacing: 10) {
-                            if enviando {
-                                SpinnerDeBoton()
-                                Text("Enviando…")
-                            } else {
-                                Text("Asignar viático").fontWeight(.bold)
-                            }
-                        }
-                    }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
-                    .disabled(enviando || !completo)
-                }
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .nxScreenBackground()
         .task {
             if personas.isEmpty {
                 personas = await CoreRepository.shared.personasAsignables()
                     .sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
+            }
+            cargandoPersonas = false
+        }
+    }
+
+    // MARK: Piezas
+
+    /// La persona: sin elegir, su búsqueda y la lista; elegida, una fila con «Cambiar».
+    @ViewBuilder
+    private var quien: some View {
+        if let persona {
+            NxFormGroup(header: "¿A quién?") {
+                NxFormRow(persona.nombre, onClick: {
+                    self.persona = nil
+                    actividadId = nil
+                    actividades = []
+                }) {
+                    Text("Cambiar")
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.brandText)
+                }
+                .disabled(enviando)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: NxSpacing.s) {
+                NxSearchField(text: $consulta, placeholder: "Buscar persona")
+                NxFormGroup(header: "¿A quién?") {
+                    let coinciden = AsignarViaticoRules.filtrar(personas, consulta: consulta)
+                    if cargandoPersonas {
+                        NxSkeletonList(itemCount: 3, itemHeight: 40)
+                            .padding(NxSpacing.s)
+                    } else if personas.isEmpty {
+                        Text("No se pudo leer la lista de personas. Cierra esta hoja e intenta de nuevo.")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(NxSpacing.screenH)
+                    } else if coinciden.isEmpty {
+                        Text("Nadie coincide con «\(consulta)».")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .padding(NxSpacing.screenH)
+                    } else {
+                        NxChoiceList(
+                            opciones: coinciden.map { NxOpcion(id: $0.id, titulo: $0.nombre) },
+                            seleccion: nil as Int?
+                        ) { id in
+                            guard let elegida = personas.first(where: { $0.id == id }) else { return }
+                            persona = elegida
+                            Task { await cargarActividades(elegida) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Las actividades abiertas de esa persona: una sola se elige.
+    @ViewBuilder
+    private func cuando(_ persona: PersonaAsignable) -> some View {
+        if cargandoActividades {
+            NxFormGroup(header: "¿Para qué actividad?") {
+                Text("Buscando sus actividades…")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .padding(NxSpacing.screenH)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else if actividades.isEmpty {
+            NxFormGroup(header: "¿Para qué actividad?") {
+                Text(AsignarViaticoRules.avisoSinActividades(persona.nombre))
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(NxSpacing.screenH)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            NxFormGroup(header: "¿Para qué actividad?") {
+                NxChoiceList(
+                    opciones: actividades.map { (actividad: TeamBoardOpenActivity) -> NxOpcion<Int> in
+                        let titulo = (actividad.titulo ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        return NxOpcion(
+                            id: actividad.id,
+                            titulo: titulo.isEmpty ? "Actividad \(actividad.id)" : titulo,
+                            detalle: actividad.anNumber
+                        )
+                    },
+                    seleccion: actividadId,
+                    habilitado: !enviando
+                ) { actividadId = $0 }
             }
         }
     }

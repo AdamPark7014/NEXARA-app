@@ -125,43 +125,99 @@ struct ChecklistVehiculoView: View {
         }
     }
 
+    /// El título de la hoja: qué movimiento es.
+    private var tituloDeLaHoja: String {
+        accion.esSalida ? "Salida del vehículo" : "Regreso del vehículo"
+    }
+
+    /// El botón de la izquierda: en el primer paso se cancela todo; en los demás, se vuelve un paso.
+    private var izquierda: String {
+        paso == secuencia.first ? "Cancelar" : "Atrás"
+    }
+
+    /// Lo que la acción de la barra hace en este paso.
+    private var etiquetaDeAccion: String {
+        switch paso {
+        case .fotos, .tablero, .datos: return "Continuar"
+        case .confirmar: return enviando ? "Enviando…" : "Enviar"
+        case .regreso: return enviando ? "Enviando…" : "Confirmar"
+        }
+    }
+
+    private var accionActiva: Bool {
+        switch paso {
+        case .fotos, .tablero, .datos: return puedeAvanzar && !enviando
+        case .confirmar: return puedeEnviar
+        case .regreso: return puedeEnviar && lectura != .leyendo
+        }
+    }
+
+    /// Por qué la acción está apagada, en una frase (nada deshabilitado sin decir por qué).
+    private var motivoApagado: String? {
+        switch paso {
+        case .fotos:
+            return ChecklistVehiculoRules.faltaEn(
+                ChecklistVehiculoRules.exterior + ChecklistVehiculoRules.interior,
+                capturas: fotos.mapValues { $0.capturedAt }
+            )
+        case .tablero:
+            return "Toma la foto del tablero para continuar."
+        case .datos:
+            if odometroKm == nil { return "Escribe los kilómetros del tablero." }
+            if combustible == nil { return "Elige el nivel de gasolina." }
+            return nil
+        case .confirmar:
+            return errores.first?.mensaje
+        case .regreso:
+            if lectura == .leyendo { return "Espera un momento: estamos leyendo la foto." }
+            return errores.isEmpty ? nil : errores.map(\.mensaje).joined(separator: ". ")
+        }
+    }
+
+    private func accionDeLaBarra() {
+        switch paso {
+        case .fotos, .tablero, .datos: avanzar()
+        case .confirmar: enviar()
+        case .regreso: confirmarRegreso()
+        }
+    }
+
     var body: some View {
-        Group {
-            if paso == .regreso {
-                regreso
-            } else {
-                VStack(spacing: 0) {
-                    pasos
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                            if let error {
-                                NxAlertBanner(alert: NxAlert(id: "checklist", title: error, tone: .danger))
-                            }
-                            contenido
-                        }
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .padding(.vertical, NxSpacing.listGap)
-                    }
-                    barra
+        NxSheet(
+            title: tituloDeLaHoja,
+            cancelLabel: izquierda,
+            actionLabel: etiquetaDeAccion,
+            actionEnabled: accionActiva,
+            actionLoading: enviando,
+            disabledReason: motivoApagado,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: {
+                if paso != secuencia.first {
+                    retroceder()
+                } else if tieneAvance {
+                    confirmaSalir = true
+                } else {
+                    dismiss()
+                }
+            },
+            onAction: accionDeLaBarra
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if paso != .regreso { pasos }
+                if let error, paso != .regreso {
+                    NxAlertBanner(alert: NxAlert(id: "checklist", title: error, tone: .danger))
+                }
+                if paso == .regreso {
+                    regreso
+                } else {
+                    contenido
                 }
             }
         }
-        .navigationTitle(paso == .regreso ? "" : "\(accion.titulo) · \(vehiculo)")
-        .navigationBarTitleDisplayMode(.inline)
-        .interactiveDismissDisabled(tieneAvance && !enviando)
+        // Con fotos o datos puestos, un jalón hacia abajo no tira el avance sin preguntar.
+        .interactiveDismissDisabled(tieneAvance || enviando)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button(paso == .regreso ? "Atrás" : "Cerrar") {
-                    if paso == .regreso {
-                        retroceder()
-                    } else if tieneAvance {
-                        confirmaSalir = true
-                    } else {
-                        dismiss()
-                    }
-                }
-                .disabled(enviando)
-            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Listo") { cerrarTeclado() }
@@ -226,8 +282,7 @@ struct ChecklistVehiculoView: View {
             aviso: aviso,
             error: error,
             enviando: enviando,
-            onFoto: { tomar(ChecklistVehiculoRules.tablero) },
-            onConfirmar: confirmarRegreso
+            onFoto: { tomar(ChecklistVehiculoRules.tablero) }
         )
     }
 
@@ -240,8 +295,6 @@ struct ChecklistVehiculoView: View {
                     .accessibilityLabel(item.titulo)
             }
         }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.top, 10)
     }
 
     @ViewBuilder
@@ -277,7 +330,7 @@ struct ChecklistVehiculoView: View {
                     .foregroundStyle(NxColors.muted)
             }
             NxSectionHeader(title: "Kilometraje")
-            CampoVehiculo(etiqueta: "Kilómetros del tablero", texto: odometroConComas, tamano: 20, negrita: true)
+            CampoVehiculo(etiqueta: "Kilómetros del tablero", texto: odometroConComas)
             if let odometroInicio {
                 Text("Salió con \(FlotillaRules.kmEnteros(odometroInicio))")
                     .font(NxType.bodySmall)
@@ -390,25 +443,6 @@ struct ChecklistVehiculoView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(fotos[slot] == nil ? "Tomar foto: \(slot.label)" : "Repetir foto: \(slot.label)")
-    }
-
-    // MARK: Barra inferior
-
-    private var barra: some View {
-        // Una primaria (el único verde) y, a 8 pt, «Atrás» de contorno.
-        HStack(spacing: 8) {
-            if paso != .fotos {
-                NxSecondaryButton("Atrás", enabled: !enviando) { retroceder() }
-            }
-            if paso == .confirmar {
-                NxPrimaryButton("Enviar", loading: enviando, enabled: puedeEnviar) { enviar() }
-            } else {
-                NxPrimaryButton("Continuar", enabled: puedeAvanzar) { avanzar() }
-            }
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 12)
-        .background(NxColors.card)
     }
 
     private func avanzar() {

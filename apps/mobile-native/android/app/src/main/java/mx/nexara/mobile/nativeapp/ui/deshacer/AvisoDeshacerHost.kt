@@ -108,7 +108,7 @@ private fun Tarjeta(oferta: Deshacer.Oferta) {
                     delay(100)
                     restante = (restante - 100).coerceAtLeast(0)
                 }
-                Deshacer.descartar(oferta.clave)
+                if (oferta.tipo == Deshacer.TIPO_LOCAL) Deshacer.vencer(oferta) else Deshacer.descartar(oferta.clave)
             }
             Fase.Deshecho -> {
                 delay(1_800)
@@ -125,6 +125,12 @@ private fun Tarjeta(oferta: Deshacer.Oferta) {
     val deshacer: () -> Unit = deshacer@{
         if (fase != Fase.Contando) return@deshacer // doble toque
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (oferta.tipo == Deshacer.TIPO_LOCAL) {
+            // Aprobación deslizada: nunca salió; solo se cancela el envío.
+            oferta.alDeshacer?.invoke()
+            fase = Fase.Deshecho
+            return@deshacer
+        }
         fase = Fase.Deshaciendo
         scope.launch {
             try {

@@ -24,6 +24,8 @@ struct CotizacionDetalleView: View {
 
     @State private var cotizacion: CotizacionDetalle?
     @State private var eligiendoMedio = false
+    /// El medio elegido en la hoja «¿Cómo salió?» (nada elegido = acción apagada, con su motivo).
+    @State private var medioElegido: CotizacionesRules.MedioEnvio?
     @State private var confirmandoAprobar = false
     @State private var actuando = false
     @State private var errorAccion: String?
@@ -54,7 +56,7 @@ struct CotizacionDetalleView: View {
                 // Error y vacío nunca coinciden: el error solo se pinta cuando no
                 // hay detalle cargado.
                 if let error, cotizacion == nil {
-                    NxErrorBlock(message: error, onRetry: { Task { await cargar(refresco: false) } })
+                    NxErrorState(message: error, retry: { Task { await cargar(refresco: false) } })
                 }
 
                 if let cotizacion {
@@ -100,13 +102,35 @@ struct CotizacionDetalleView: View {
                 .nxBrandNavBar(title: pdf.titulo, showsBell: false)
         }
         .avisoSnackbar($aviso)
-        .confirmationDialog("¿Cómo salió?", isPresented: $eligiendoMedio, titleVisibility: .visible) {
-            ForEach(CotizacionesRules.MedioEnvio.allCases) { medio in
-                Button(medio.etiqueta) { marcarEnviada(medio) }
+        // Hoja única del sistema: «Cancelar» a la izquierda, la acción a la derecha (apagada hasta elegir, y
+        // dice por qué) y la selección VISIBLE con paloma.
+        .sheet(isPresented: $eligiendoMedio) {
+            NxSheet(
+                title: "¿Cómo salió?",
+                actionLabel: "Marcar como enviada",
+                actionEnabled: medioElegido != nil,
+                disabledReason: "Elige cómo se la mandaste al cliente",
+                onCancel: { eligiendoMedio = false },
+                onAction: {
+                    guard let medio = medioElegido else { return }
+                    eligiendoMedio = false
+                    marcarEnviada(medio)
+                }
+            ) {
+                VStack(alignment: .leading, spacing: NxSpacing.m) {
+                    Text("Con eso le damos seguimiento y te avisamos antes de que venza.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    NxFormGroup {
+                        NxChoiceList(
+                            opciones: CotizacionesRules.MedioEnvio.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta) },
+                            seleccion: medioElegido,
+                            onSelect: { medioElegido = $0 }
+                        )
+                    }
+                }
             }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Con eso le damos seguimiento y te avisamos antes de que venza.")
         }
         .alert("¿Aprobar esta cotización?", isPresented: $confirmandoAprobar) {
             Button("Cancelar", role: .cancel) {}
@@ -134,7 +158,7 @@ struct CotizacionDetalleView: View {
             MoreTarjeta {
                 if CotizacionesRules.puedeMarcarEnviada(cotizacion) {
                     Text("¿Ya la enviaste?")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
                     if let faltas = CotizacionesRules.textoFaltas(cotizacion) {
@@ -147,30 +171,21 @@ struct CotizacionDetalleView: View {
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
-                        Button {
+                        NxPrimaryButton(actuando ? "Enviando…" : "Marcar como enviada", loading: actuando) {
                             errorAccion = nil
+                            medioElegido = nil
                             eligiendoMedio = true
-                        } label: {
-                            Text(actuando ? "Enviando…" : "Marcar como enviada")
-                                .fontWeight(.bold)
                         }
-                        .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 48, llenaAncho: true))
-                        .disabled(actuando)
                     }
                 } else {
                     Text("Ya salió: ¿la apruebas?")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
-                    Button {
+                    NxPrimaryButton(actuando ? "Enviando…" : "Aprobar", loading: actuando) {
                         errorAccion = nil
                         confirmandoAprobar = true
-                    } label: {
-                        Text(actuando ? "Enviando…" : "Aprobar")
-                            .fontWeight(.bold)
                     }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: 48, llenaAncho: true))
-                    .disabled(actuando)
                 }
                 if let errorAccion {
                     Text(errorAccion)
@@ -270,7 +285,7 @@ struct CotizacionDetalleView: View {
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(Self.limpio(cotizacion.terminos?.titulo) ?? "Términos y condiciones")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(NxType.titleSmall)
                                 .foregroundStyle(NxColors.fg)
                             Text("Lo que se le prometió al cliente · \(partes.count)")
                                 .font(NxType.labelSmall)
@@ -390,7 +405,8 @@ struct CotizacionPdfAbierto: Identifiable, Hashable {
 
 // MARK: - Cabeza
 
-/// Folio, estado, cliente y proyecto: de quién es esta cotización.
+/// Cliente, estado, folio y proyecto: de quién es esta cotización. El cliente va primero (17 seminegrita) con
+/// el chip de estado; el folio queda debajo en 13 secundario, sin letra monoespaciada.
 private struct CabezaDeCotizacion: View {
     let cotizacion: CotizacionDetalle
 
@@ -399,24 +415,35 @@ private struct CabezaDeCotizacion: View {
 
         MoreTarjeta {
             HStack(alignment: .top, spacing: 10) {
-                Text(CotizacionDetalleView.limpio(cotizacion.folio) ?? "Sin folio")
-                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(
+                        CotizacionDetalleView.limpio(cotizacion.clientCompany)
+                            ?? CotizacionDetalleView.limpio(cotizacion.clientName)
+                            ?? "Sin cliente"
+                    )
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Text(CotizacionDetalleView.limpio(cotizacion.folio) ?? "Sin folio")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 NxStatusChip(text: CotizacionesRules.etiquetaEstado(cotizacion), tone: estado.tono)
+                    .fixedSize()
             }
 
-            if let empresa = CotizacionDetalleView.limpio(cotizacion.clientCompany) {
-                Text(empresa)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(NxColors.fg)
+            // El contacto solo si hay empresa: si no, ya es el título.
+            if CotizacionDetalleView.limpio(cotizacion.clientCompany) != nil {
+                LineaDeDato(etiqueta: "Contacto", valor: cotizacion.clientName)
             }
-            LineaDeDato(etiqueta: "Contacto", valor: cotizacion.clientName)
             LineaDeDato(etiqueta: "Proyecto", valor: cotizacion.projectName)
             LineaDeDato(etiqueta: "Segmento", valor: cotizacion.segmentoEtiqueta)
-            LineaDeDato(etiqueta: "Emisión", valor: CotizacionesRules.fechaLarga(cotizacion.issueDate))
-            LineaDeDato(etiqueta: "Vigente hasta", valor: CotizacionesRules.fechaLarga(cotizacion.validUntil))
-            LineaDeDato(etiqueta: "Enviada", valor: CotizacionesRules.fechaLarga(cotizacion.sentAt))
+            // Fechas como en todas partes: «3 dic» (el año solo si no es el actual), nunca ISO.
+            LineaDeDato(etiqueta: "Emisión", valor: CotizacionesRules.fechaCorta(cotizacion.issueDate))
+            LineaDeDato(etiqueta: "Vigente hasta", valor: CotizacionesRules.fechaCorta(cotizacion.validUntil))
+            LineaDeDato(etiqueta: "Enviada", valor: CotizacionesRules.fechaCorta(cotizacion.sentAt))
             LineaDeDato(etiqueta: "Al correo", valor: cotizacion.sentToEmail)
             LineaDeDato(etiqueta: "Elaboró", valor: cotizacion.elaboro?.nombre)
 
@@ -507,7 +534,7 @@ private struct DosColumnas: Layout {
 
 /// El PDF de la propuesta. Mientras baja, los botones se bloquean y lo dicen; si falla,
 /// el aviso va aparte y no toca el detalle. Si hay algo que decidir, el botón principal
-/// es ese y el PDF se queda de contorno: uno solo por pantalla.
+/// es ese y el PDF se queda de contorno: UNO solo lleno por pantalla.
 private struct BotonesDePdf: View {
     let descargando: Bool
     let error: String?
@@ -516,43 +543,26 @@ private struct BotonesDePdf: View {
     let onAbrirInterno: () -> Void
     let onReintentar: () -> Void
 
-    private var estilo: NxPillButtonStyle {
-        pdfEsPrincipal
-            ? NxPillButtonStyle(fill: NxColors.brand, foreground: .white)
-            : NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button(action: onAbrir) {
-                HStack(spacing: 0) {
-                    if descargando {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(pdfEsPrincipal ? Color.white : NxColors.brand)
-                            .frame(width: 16, height: 16)
-                        Spacer().frame(width: 10)
-                        Text("Bajando el PDF…")
-                    } else {
-                        Image(systemName: "doc.richtext.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .frame(width: 18, height: 18)
-                            .accessibilityHidden(true)
-                        Spacer().frame(width: 8)
-                        Text("PDF final")
-                    }
-                }
-                .frame(maxWidth: .infinity)
+            if pdfEsPrincipal {
+                NxPrimaryButton(
+                    descargando ? "Bajando el PDF…" : "PDF final",
+                    systemImage: descargando ? nil : "doc.richtext",
+                    loading: descargando,
+                    action: onAbrir
+                )
+            } else {
+                NxSecondaryButton(
+                    descargando ? "Bajando el PDF…" : "PDF final",
+                    systemImage: descargando ? nil : "doc.richtext",
+                    loading: descargando,
+                    fullWidth: true,
+                    action: onAbrir
+                )
             }
-            .buttonStyle(estilo)
-            .disabled(descargando)
 
-            Button(action: onAbrirInterno) {
-                Text("PDF interno (costo y margen)")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-            .disabled(descargando)
+            NxSecondaryButton("PDF interno (costo y margen)", enabled: !descargando, fullWidth: true, action: onAbrirInterno)
 
             if let error {
                 NxErrorBlock(message: error, onRetry: onReintentar)
@@ -574,11 +584,15 @@ private struct ImportesDeCotizacion: View {
         MoreTarjeta {
             FilaImporte(etiqueta: "Subtotal", valor: CotizacionesRules.pesos(cotizacion.subtotal))
             FilaImporte(
-                etiqueta: "Impuestos",
+                etiqueta: "IVA",
                 valor: cotizacion.conIva == false ? "Sin IVA (sin factura)" : CotizacionesRules.pesos(cotizacion.taxTotal)
             )
             NxRowDivider()
-            FilaImporte(etiqueta: "Total", valor: CotizacionesRules.pesos(cotizacion.total) + sufijo, destacado: true)
+            FilaImporte(
+                etiqueta: cotizacion.conIva == false ? "Total" : "Total con IVA",
+                valor: CotizacionesRules.pesos(cotizacion.total) + sufijo,
+                destacado: true
+            )
             if let porGrupo = textoPorGrupo {
                 Text(porGrupo)
                     .font(NxType.labelSmall)
@@ -612,11 +626,11 @@ private struct FilaImporte: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             Text(etiqueta)
-                .font(destacado ? Font.system(size: 15, weight: .bold) : NxType.bodySmall)
+                .font(destacado ? NxType.titleSmall : NxType.bodySmall)
                 .foregroundStyle(destacado ? NxColors.fg : NxColors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(valor)
-                .font(destacado ? Font.system(size: 17, weight: .bold) : NxType.bodySmall)
+                .font(destacado ? NxType.titleMedium : NxType.bodySmall)
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(1)
@@ -642,7 +656,7 @@ private struct GrupoDePartidas: View {
                 HStack(alignment: .center, spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(CotizacionesRules.etiquetaGrupo(grupo))
-                            .font(.system(size: 15, weight: .bold))
+                            .font(NxType.titleSmall)
                             .foregroundStyle(NxColors.fg)
                         Text(partidas.count == 1 ? "1 concepto" : "\(partidas.count) conceptos")
                             .font(NxType.labelSmall)
@@ -650,7 +664,7 @@ private struct GrupoDePartidas: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(CotizacionesRules.pesos(grupo.subtotal))
-                        .font(.system(size: 15, weight: .bold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                     Image(systemName: abierto ? "chevron.up" : "chevron.down")
                         .font(.system(size: 15, weight: .semibold))
@@ -721,14 +735,9 @@ private struct ParticipantesDeCotizacion: View {
         if !participantes.isEmpty {
             MoreTarjeta {
                 Text("Quién intervino")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
-                if let cadena = CotizacionDetalleView.limpio(cotizacion.cadenaParticipantes) {
-                    Text(cadena)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundStyle(NxColors.muted)
-                }
                 ForEach(Array(participantes.enumerated()), id: \.offset) { _, persona in
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -754,7 +763,10 @@ private struct ParticipantesDeCotizacion: View {
     }
 
     private func pie(_ persona: CotizacionParticipante) -> String? {
-        let partes = [CotizacionDetalleView.limpio(persona.puesto), CotizacionesRules.fechaCorta(persona.at)]
+        let partes = [
+            CotizacionDetalleView.limpio(persona.puesto).map { AprobacionesRules.oracion($0) },
+            CotizacionesRules.fechaCorta(persona.at),
+        ]
             .compactMap { $0 }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }

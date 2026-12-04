@@ -124,7 +124,7 @@ enum NxSpectrum {
     static let magenta = NxColors.rgb(0xA64CA6)
     static let orange = NxColors.rgb(0xEE8A2A)
     static let colors: [Color] = [teal, sky, magenta, orange]
-    static let horizontal = LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
+    static let horizontal = LinearGradient(colors: [teal, teal], startPoint: .leading, endPoint: .trailing)
     /// Marino de la NAS para bandas de noche (antes #0D0F12).
     static let night = NxColors.rgb(0x070B12)
 }
@@ -180,11 +180,12 @@ enum NxBrand {
     /// Teal profundo de la tarjeta de jornada (letras blancas).
     static let deep = NxColors.brandDeep
     /// Degradado de la tarjeta de jornada de Inicio (`movil-inicio.png`).
+    /// Plano (SISTEMA-APPS, ronda 2: ningún degradado): los tres tonos son el verde profundo.
     static let heroGradient = LinearGradient(
         colors: [
-            NxColors.accent,           // #2BBD9D
-            NxColors.rgb(0x1A8A73),    // #1A8A73
-            NxColors.brandDeep,        // #0F5F4F
+            NxColors.brandDeep,
+            NxColors.brandDeep,
+            NxColors.brandDeep,
         ],
         startPoint: .topTrailing,
         endPoint: .bottomLeading

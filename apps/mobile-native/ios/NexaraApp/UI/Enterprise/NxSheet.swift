@@ -1,0 +1,482 @@
+import SwiftUI
+
+// MARK: - Hoja modal ÚNICA (SISTEMA-APPS, ronda 2)
+//
+// Antes cada hoja se dibujaba a su manera (fondo, título, Cancelar/Cerrar/Atrás, márgenes 16/20, hoja
+// completa para dos filas). Ahora todas son `NxSheet`:
+//  - detent medio si el contenido es corto (`.corta`) y completo solo si de verdad lo necesita (`.alta`);
+//  - título de 17 seminegrita CENTRADO;
+//  - «Cancelar» arriba a la izquierda y la acción arriba a la derecha (iOS);
+//  - margen de 16 y fondo de pantalla (`NxColors.surface`) con grupos blancos;
+//  - nada deshabilitado sin decir por qué: `disabledReason` se pinta bajo la barra.
+//
+// Para presentar: `.sheet(item: $x) { NxSheet(title: "…", onCancel: { x = nil }) { … } }`.
+
+/// Qué tan alta abre una hoja.
+enum NxSheetSize {
+    /// Contenido corto: abre a la mitad y se puede subir.
+    case corta
+    /// Formulario largo o lista: abre completa.
+    case alta
+
+    var detents: Set<PresentationDetent> {
+        switch self {
+        case .corta: return [.medium, .large]
+        case .alta: return [.large]
+        }
+    }
+}
+
+/// La hoja modal de toda la app. Ver el comentario de arriba.
+struct NxSheet<Content: View>: View {
+    let title: String
+    var cancelLabel: String
+    var actionLabel: String?
+    var actionEnabled: Bool
+    var actionLoading: Bool
+    /// Por qué la acción está apagada («Elige a quién pagar»). Se ve solo mientras está apagada.
+    var disabledReason: String?
+    var size: NxSheetSize
+    /// `false` cuando el contenido ya trae su propio `ScrollView` o `List`.
+    var scrolls: Bool
+    var dismissDisabled: Bool
+    let onCancel: () -> Void
+    let onAction: (() -> Void)?
+    let content: Content
+
+    init(
+        title: String,
+        cancelLabel: String = "Cancelar",
+        actionLabel: String? = nil,
+        actionEnabled: Bool = true,
+        actionLoading: Bool = false,
+        disabledReason: String? = nil,
+        size: NxSheetSize = .corta,
+        scrolls: Bool = true,
+        dismissDisabled: Bool = false,
+        onCancel: @escaping () -> Void,
+        onAction: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.cancelLabel = cancelLabel
+        self.actionLabel = actionLabel
+        self.actionEnabled = actionEnabled
+        self.actionLoading = actionLoading
+        self.disabledReason = disabledReason
+        self.size = size
+        self.scrolls = scrolls
+        self.dismissDisabled = dismissDisabled
+        self.onCancel = onCancel
+        self.onAction = onAction
+        self.content = content()
+    }
+
+    private var motivoVisible: String? {
+        guard actionLabel != nil, !actionEnabled, !actionLoading else { return nil }
+        let motivo = (disabledReason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return motivo.isEmpty ? nil : motivo
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            barra
+            Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
+            if let motivo = motivoVisible {
+                Text(motivo)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.top, 10)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if scrolls {
+                ScrollView {
+                    content
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(NxSpacing.screenH)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .background(NxColors.surface.ignoresSafeArea())
+        .interactiveDismissDisabled(dismissDisabled)
+        .presentationDetents(size.detents)
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(NxRadius.l)
+        .presentationBackground(NxColors.surface)
+    }
+
+    /// Cancelar · título · acción. Los dos lados miden lo mismo para que el título quede en el centro.
+    private var barra: some View {
+        ZStack {
+            Text(title)
+                .font(NxType.titleMedium)
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .padding(.horizontal, 96)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 0) {
+                Button(action: onCancel) {
+                    Text(cancelLabel)
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(NxColors.brandText)
+                        .lineLimit(1)
+                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(dismissDisabled)
+                Spacer(minLength: 8)
+                if let actionLabel, let onAction {
+                    Button(action: onAction) {
+                        Group {
+                            if actionLoading {
+                                ProgressView().controlSize(.small).tint(NxColors.brand)
+                            } else {
+                                Text(actionLabel)
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(actionEnabled ? NxColors.brandText : NxColors.muted)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .trailing)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .allowsHitTesting(actionEnabled && !actionLoading)
+                    .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+        }
+        .frame(height: 52)
+    }
+}
+
+// MARK: - Grupos y filas de formulario
+
+/// Un grupo de filas en superficie blanca (radio 16, borde 1) con encabezado y pie opcionales. Es el
+/// reemplazo de las listas sin diseño dentro de una hoja: cada fila va separada por `NxInsetDivider`.
+struct NxFormGroup<Content: View>: View {
+    var header: String?
+    var footer: String?
+    let content: Content
+
+    init(header: String? = nil, footer: String? = nil, @ViewBuilder content: () -> Content) {
+        self.header = header
+        self.footer = footer
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let header, !header.isEmpty {
+                Text(header)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
+                    .padding(.horizontal, 4)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            VStack(spacing: 0) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                        .strokeBorder(NxColors.border, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            if let footer, !footer.isEmpty {
+                Text(footer)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
+        }
+    }
+}
+
+/// Divisor de 1 px con el mismo sangrado de 16 a la izquierda en TODAS las listas y grupos.
+struct NxInsetDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(NxColors.border)
+            .frame(height: 1)
+            .padding(.leading, NxSpacing.screenH)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Una opción de `NxChoiceList`.
+struct NxOpcion<ID: Hashable>: Identifiable {
+    let id: ID
+    let titulo: String
+    var detalle: String? = nil
+    var systemImage: String? = nil
+}
+
+/// Lista para ELEGIR una opción dentro de una hoja o un formulario: filas de 52 con separador, la elegida
+/// con paloma de marca y fondo `brand-soft` (selección VISIBLE; antes eran renglones de texto sueltos).
+struct NxChoiceList<ID: Hashable>: View {
+    let opciones: [NxOpcion<ID>]
+    let seleccion: ID?
+    var habilitado: Bool = true
+    let onSelect: (ID) -> Void
+
+    var body: some View {
+        ForEach(Array(opciones.enumerated()), id: \.element.id) { indice, opcion in
+            if indice > 0 { NxInsetDivider() }
+            fila(opcion)
+        }
+    }
+
+    private func fila(_ opcion: NxOpcion<ID>) -> some View {
+        let elegida = seleccion == opcion.id
+        return Button {
+            onSelect(opcion.id)
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                if let icono = opcion.systemImage {
+                    Image(systemName: icono)
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(elegida ? NxColors.brandText : NxColors.fg2)
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(opcion.titulo)
+                        .font(.system(size: 15, weight: elegida ? .semibold : .regular))
+                        .foregroundStyle(elegida ? NxColors.brandText : NxColors.fg)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let detalle = opcion.detalle, !detalle.isEmpty {
+                        Text(detalle)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if elegida {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(NxColors.brandText)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(elegida ? NxColors.brandSoft : Color.clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!habilitado)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(elegida ? AccessibilityTraits.isSelected : [])
+    }
+}
+
+/// Una fila de dato dentro de un `NxFormGroup`: etiqueta a la izquierda y valor a la derecha (o debajo si
+/// es largo), con el mismo alto y sangrado que `NxChoiceList`. Pasa `onClick` para que toda la fila abra algo.
+struct NxFormRow<Trailing: View>: View {
+    let titulo: String
+    var detalle: String?
+    var onClick: (() -> Void)?
+    let trailing: Trailing
+
+    init(
+        _ titulo: String,
+        detalle: String? = nil,
+        onClick: (() -> Void)? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.titulo = titulo
+        self.detalle = detalle
+        self.onClick = onClick
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        if let onClick {
+            Button(action: onClick) { fila }
+                .buttonStyle(.plain)
+        } else {
+            fila
+        }
+    }
+
+    private var fila: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titulo)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detalle, !detalle.isEmpty {
+                    Text(detalle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+extension NxFormRow where Trailing == EmptyView {
+    init(_ titulo: String, detalle: String? = nil, onClick: (() -> Void)? = nil) {
+        self.init(titulo, detalle: detalle, onClick: onClick, trailing: { EmptyView() })
+    }
+}
+
+// MARK: - Navegador de periodo único
+
+/// «‹ periodo ›» centrado. Flechas de 44, la deshabilitada se queda VISIBLE (gris `fg-3`) y dice por qué
+/// debajo («Es la semana más reciente»). Lo usan Nómina, Desempeño, Trayectoria y todo lo que se mueve por
+/// semanas, meses o días.
+struct NxPeriodNavigator: View {
+    let titulo: String
+    var subtitulo: String? = nil
+    var puedeIrAtras: Bool = true
+    var puedeIrAdelante: Bool = true
+    var motivoAtras: String? = nil
+    var motivoAdelante: String? = nil
+    let onAtras: () -> Void
+    let onAdelante: () -> Void
+
+    private var motivo: String? {
+        if !puedeIrAdelante, let m = motivoAdelante, !m.isEmpty { return m }
+        if !puedeIrAtras, let m = motivoAtras, !m.isEmpty { return m }
+        return nil
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 0) {
+                flecha("chevron.left", activa: puedeIrAtras, nombre: "Periodo anterior", motivo: motivoAtras, accion: onAtras)
+                VStack(spacing: 0) {
+                    Text(titulo)
+                        .font(NxType.titleMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    if let subtitulo, !subtitulo.isEmpty {
+                        Text(subtitulo)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                flecha("chevron.right", activa: puedeIrAdelante, nombre: "Periodo siguiente", motivo: motivoAdelante, accion: onAdelante)
+            }
+            if let motivo {
+                Text(motivo)
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(NxColors.muted)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func flecha(
+        _ icono: String,
+        activa: Bool,
+        nombre: String,
+        motivo: String?,
+        accion: @escaping () -> Void
+    ) -> some View {
+        Button {
+            if activa { accion() }
+        } label: {
+            Image(systemName: icono)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(activa ? NxColors.fg : NxColors.muted)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(nombre)
+        .accessibilityHint(activa ? "" : (motivo ?? "No hay más periodos"))
+    }
+}
+
+// MARK: - Barra de avance de un solo color
+
+/// Barra de avance PLANA (SISTEMA-APPS: nada de degradado): pista `border`, relleno de un solo color y el
+/// número al lado («33 %»). `valor` va de 0 a 1; `nil` = no se sabe (barra vacía, sin número).
+struct NxProgressBar: View {
+    let valor: Double?
+    var tint: Color = NxColors.brand
+    var mostrarNumero: Bool = true
+    var altura: CGFloat = 6
+
+    private var acotado: Double { min(max(valor ?? 0, 0), 1) }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(NxColors.border)
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: geo.size.width * CGFloat(acotado))
+                }
+            }
+            .frame(height: altura)
+            if mostrarNumero, valor != nil {
+                Text(NxFormat.percent(Int((acotado * 100).rounded())))
+                    .font(NxType.bodySmall)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(valor == nil ? "Avance desconocido" : "Avance \(NxFormat.percent(Int((acotado * 100).rounded())))")
+    }
+}
+
+// MARK: - Tarjeta oscura plana
+
+extension View {
+    /// Fondo de una tarjeta oscura (jornada, banda de actividad): superficie PLANA del token oscuro, radio
+    /// de tarjeta y sin sombra ni resplandor (SISTEMA-APPS: ningún degradado).
+    func nxDarkCard(padding: CGFloat = NxSpacing.screenH) -> some View {
+        self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(NxTokens.Dark.bg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+    }
+}
+
+// MARK: - Formatos de resumen
+
+extension NxFormat {
+    /// «$305,732.50 MXN»: los resúmenes de dinero dicen la moneda (SISTEMA-APPS).
+    static func mxnResumen(_ value: Double) -> String {
+        "\(mxn(value)) MXN"
+    }
+
+    /// «$305,733 MXN» sin centavos, para KPIs.
+    static func mxnResumenEntero(_ value: Double) -> String {
+        "\(mxnWhole(value)) MXN"
+    }
+}

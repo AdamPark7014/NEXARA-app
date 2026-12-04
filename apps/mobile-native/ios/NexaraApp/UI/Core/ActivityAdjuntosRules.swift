@@ -219,7 +219,7 @@ enum ActivityAdjuntosRules {
 
     /// Cuándo se subió, en hora de México y 24 h: «hoy 13:39», «ayer 18:05», «lun 5 oct»
     /// (de otro año: «lun 5 oct 2025», igual que `NxFormat.shortDay`). `nil` sin fecha legible.
-    static func cuando(_ iso: String?, ahora: Date = Date()) -> String? {
+    static func cuando(_ iso: String?, ahora: Date = NxClock.now) -> String? {
         guard let fecha = ActivityDetailFormat.parse(iso) else { return nil }
         let hora = ActivityDetailFormat.clock(fecha)
         let hoy = calendario.startOfDay(for: ahora)
@@ -232,7 +232,7 @@ enum ActivityAdjuntosRules {
 
     /// Tamaño, quién lo subió y la hora, en ese orden. Lo que falte no se escribe.
     /// La fila pinta cada elemento en su propio renglón.
-    static func lineas(_ adjunto: ActivityAdjunto, ahora: Date = Date()) -> [String] {
+    static func lineas(_ adjunto: ActivityAdjunto, ahora: Date = NxClock.now) -> [String] {
         let quien = CoreFormat.shortName(adjunto.subidoPor?.nombre)
         return [tamano(adjunto.sizeBytes), quien, cuando(adjunto.createdAt, ahora: ahora)]
             .compactMap { $0 }
@@ -240,7 +240,7 @@ enum ActivityAdjuntosRules {
     }
 
     /// Los mismos datos en una frase. La pantalla no la usa: va un dato por renglón.
-    static func meta(_ adjunto: ActivityAdjunto, ahora: Date = Date()) -> String {
+    static func meta(_ adjunto: ActivityAdjunto, ahora: Date = NxClock.now) -> String {
         lineas(adjunto, ahora: ahora).joined(separator: " · ")
     }
 }

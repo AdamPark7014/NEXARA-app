@@ -12,7 +12,7 @@ enum FormatosRules {
     ]
 
     /// Solo decide si se enseña el acceso; quien manda es la API.
-    static func visible(_ user: SessionUser?, ahora: Date = Date()) -> Bool {
+    static func visible(_ user: SessionUser?, ahora: Date = NxClock.now) -> Bool {
         guard ahora >= visiblesDesde, let user else { return false }
         return user.isSuperAdmin
             || user.permissions.contains("activities.manage")

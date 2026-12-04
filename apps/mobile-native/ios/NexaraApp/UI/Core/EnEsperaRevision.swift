@@ -8,7 +8,7 @@ enum EnEsperaRevision {
     static let maximo = 30
 
     /// Cuánto lleva esperando, en minutos (nil sin fecha o con fecha inválida).
-    static func minutosEsperando(_ iso: String?, ahora: Date = Date()) -> Int? {
+    static func minutosEsperando(_ iso: String?, ahora: Date = NxClock.now) -> Int? {
         guard let fecha = NxFormat.parseISO(iso) else { return nil }
         return max(0, Int(ahora.timeIntervalSince(fecha) / 60))
     }
@@ -42,7 +42,7 @@ enum EnEsperaRevision {
     }
 
     /// «Iván Pérez · enviada hace 3 h» (o «corrección reenviada…»).
-    static func detalle(_ r: RevisionPendiente, ahora: Date = Date()) -> String {
+    static func detalle(_ r: RevisionPendiente, ahora: Date = NxClock.now) -> String {
         let quien = ActividadesTexto.limpio(r.persona?.nombre).map { CoreFormat.shortName($0) }
         let cuando: String
         if let minutos = minutosEsperando(r.enviadaAt, ahora: ahora) {

@@ -30,7 +30,9 @@ enum CelebracionesTexto {
 /// Quien celebra se ve primero; «Cerrar» lo oculta hasta el día siguiente.
 ///
 /// Una tira de una línea (dos como máximo) en tinte suave de marca, con un ícono de línea:
-/// sin degradado, sin emojis y con la X en 44 pt de toque.
+/// sin degradado, sin emojis y con la X en 44 pt de toque. No lleva margen lateral ni de arriba: va
+/// como primer elemento DENTRO del desplazamiento de Mis actividades y Mi equipo (la cabecera fija
+/// es solo barra y pestañas) y trae su propio hueco de abajo cuando se ve.
 struct CelebracionesBanner: View {
     @ObservedObject private var session = SessionStore.shared
     @State private var hoy: CelebracionesHoy?
@@ -44,9 +46,7 @@ struct CelebracionesBanner: View {
         VStack(spacing: 0) {
             if let hoy, !cerrado, !lista.isEmpty {
                 card(fecha: hoy.fecha)
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.top, 8)
-                    .padding(.bottom, 4)
+                    .padding(.bottom, NxSpacing.listGap)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
@@ -65,10 +65,12 @@ struct CelebracionesBanner: View {
                 .background(NxColors.brandSoft2, in: Circle())
                 .accessibilityHidden(true)
 
-            Text(CelebracionesTexto.resumen(titulos: lista.map(\.titulo)))
-                .font(.system(size: 13, weight: .semibold))
+            // Sin palabra suelta al final: «Hernández Vega · y 1 más» se parte junto.
+            Text(CelebracionesTexto.resumen(titulos: lista.map(\.titulo)).nxSinHuerfano(palabras: 3))
+                .font(NxType.bodySmall.weight(.semibold))
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 

@@ -112,7 +112,7 @@ struct ImporteLabel: View {
     }
 }
 
-/// Un importe por renglón (Android `ParDeImportes`), separados 14.
+/// Dos importes lado a lado (Android `ParDeImportes`): cada uno con su etiqueta de 12 y su cifra de 22.
 struct ParDeImportes: View {
     let izquierda: String
     let izquierdaCentavos: Int
@@ -121,27 +121,21 @@ struct ParDeImportes: View {
     var derechaTono: NxTone = .neutral
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        HStack(alignment: .top, spacing: NxSpacing.screenH) {
             ImporteLabel(titulo: izquierda, centavos: izquierdaCentavos)
             ImporteLabel(titulo: derecha, centavos: derechaCentavos, tono: derechaTono)
         }
     }
 }
 
-/// Estado + liquidación + reparto en una fila de chips (Android `ChipsDeViatico`).
+/// El ÚNICO chip de estado de un viático (SISTEMA-APPS: una señal por tarjeta; antes eran hasta tres:
+/// estado + «Cuadrado» + «Repartido en 2»). Reúne el estado y, ya autorizado, cómo va la comprobación.
 struct ChipsDeViatico: View {
     let viatico: Viatico
 
     var body: some View {
-        CoreFlowLayout(spacing: 6) {
-            NxStatusChip(text: NxStatusText.label(viatico.estatus), tone: viatico.tonoEstatus)
-            if let resumen = viatico.liquidacion?.resumenCorto {
-                NxStatusChip(text: resumen, tone: viatico.liquidacion?.tono ?? .neutral)
-            }
-            if !viatico.repartos.isEmpty {
-                NxStatusChip(text: "Repartido en \(viatico.repartos.count)", tone: .info)
-            }
-        }
+        let estado = ViaticoTextos.estado(viatico)
+        NxStatusChip(text: estado.texto, tone: estado.tono)
     }
 }
 
@@ -154,16 +148,39 @@ enum ViaticoTextos {
 
     /// «2 dic» (y, solo si no es el año en curso, «12 abr 2025») a partir del texto del API, en la hora
     /// de México (`NxFormat.day`). `nil` si viene vacío; si no se entiende, el texto tal cual.
-    static func fecha(iso: String?, ahora: Date = Date()) -> String? {
+    static func fecha(iso: String?, ahora: Date? = nil) -> String? {
         let texto = (iso ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !texto.isEmpty, texto != "null" else { return nil }
         guard let leida = FechaMexico.leer(texto) else { return texto }
-        return NxFormat.day(leida.fecha, now: ahora)
+        return NxFormat.day(leida.fecha, now: ahora ?? NxClock.now)
+    }
+
+    /// El estado del viático en UNA frase corta y su tono: «Por aprobar» (en vez de «Pendiente»: mismo
+    /// vocabulario que Gastos y Aprobaciones) y, ya aprobado o pagado, cómo va la comprobación («Falta
+    /// comprobar», «Comprobado», «Por devolver $120.00», «Por reembolsar $80.00»). Esto reemplaza el texto
+    /// suelto del API («Cuadrado»).
+    static func estado(_ viatico: Viatico) -> (texto: String, tono: NxTone) {
+        if viatico.estaRechazado { return ("Rechazado", .danger) }
+        if viatico.estaPendiente { return ("Por aprobar", .warning) }
+        guard viatico.estaAprobado || viatico.estaPagado else {
+            return (NxStatusText.label(viatico.estatus), viatico.tonoEstatus)
+        }
+        let base = viatico.estaPagado ? "Pagado" : "Aprobado"
+        guard let liquidacion = viatico.liquidacion, let estado = liquidacion.estado else {
+            return (base, viatico.estaPagado ? .brand : .success)
+        }
+        let saldo = Dinero.pesos(abs(liquidacion.saldoCentavos ?? 0))
+        switch estado {
+        case .sinComprobar: return ("\(base) · falta comprobar", .warning)
+        case .cuadrado: return ("Comprobado", .success)
+        case .porDevolver: return ("Por devolver \(saldo)", .info)
+        case .porReembolsar: return ("Por reembolsar \(saldo)", .brand)
+        }
     }
 
     /// La línea de contexto de la tarjeta: «Javier Morales Ortega · Hospedaje · 2 dic · AN-0145». La
     /// persona solo se nombra cuando la lista es de otros (la del equipo).
-    static func meta(_ viatico: Viatico, mostrarPersona: Bool, ahora: Date = Date()) -> String {
+    static func meta(_ viatico: Viatico, mostrarPersona: Bool, ahora: Date? = nil) -> String {
         [
             mostrarPersona ? persona(viatico) : "",
             Viatico.etiquetaCategoria(viatico.categoria),
@@ -196,9 +213,9 @@ enum ViaticoTextos {
     }
 }
 
-/// Hoja inferior para elegir una actividad abierta (Android `ModalBottomSheet`
-/// de «¿A qué actividad se carga?» y «¿Qué actividad cubrió el viaje?»):
-/// título 16 Bold, una pista opcional, un divisor y la lista.
+/// Hoja para elegir una actividad abierta («¿A qué actividad se carga?», «¿Qué actividad cubrió el
+/// viaje?»). Es una `NxSheet`: «Cerrar» arriba a la izquierda, sin acción (elegir una fila ya la cierra) y
+/// la lista como `NxChoiceList` (filas con separador), no renglones de texto sueltos.
 struct HojaElegirActividadViatico: View {
     let titulo: String
     var pista: String? = nil
@@ -207,48 +224,65 @@ struct HojaElegirActividadViatico: View {
     let textoVacio: String
     let onElegir: (MyActivityItem) -> Void
 
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(titulo)
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 10)
-                .accessibilityAddTraits(.isHeader)
-            if let pista, !pista.isEmpty {
-                Text(pista)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Color.clear.frame(height: 8)
-            Rectangle().fill(NxColors.border).frame(height: 1)
+        NxSheet(title: "Elegir actividad", cancelLabel: "Cerrar", onCancel: { dismiss() }) {
             if actividades.isEmpty {
-                Text(textoVacio)
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.muted)
-                    .padding(NxSpacing.screenH)
+                NxFormGroup(header: titulo) {
+                    Text(textoVacio)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(NxSpacing.screenH)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(actividades) { item in
-                            OpcionDeHoja(
-                                titulo: ViaticoTextos.tituloOpcion(item),
-                                detalle: ViaticoTextos.detalle(item)
-                            ) {
-                                onElegir(item)
-                            }
-                        }
+                NxFormGroup(header: titulo, footer: pista) {
+                    NxChoiceList(
+                        opciones: actividades.map {
+                            NxOpcion(id: $0.id, titulo: ViaticoTextos.tituloOpcion($0), detalle: ViaticoTextos.detalle($0))
+                        },
+                        seleccion: nil as Int?
+                    ) { id in
+                        if let item = actividades.first(where: { $0.id == id }) { onElegir(item) }
                     }
                 }
             }
-            Spacer(minLength: 0)
         }
-        .padding(.top, 20)
-        .padding(.bottom, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .hojaMaterial(detents: [.medium, .large])
+    }
+}
+
+/// Un grupo con la foto de un ticket o comprobante: la miniatura si ya hay y la fila que abre la cámara en
+/// vivo de las evidencias (no hay galería: el servidor exige comprobante). Dentro de una `NxSheet`.
+struct GrupoDeFotoViatico: View {
+    let titulo: String
+    var pie: String? = nil
+    let foto: CapturedGeoPhoto?
+    let textoTomar: String
+    var habilitado: Bool = true
+    let onTomar: () -> Void
+
+    var body: some View {
+        NxFormGroup(header: titulo, footer: pie) {
+            if let foto {
+                Image(uiImage: foto.image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 160)
+                    .clipped()
+                    .accessibilityLabel("Foto tomada: \(titulo)")
+                NxInsetDivider()
+            }
+            NxFormRow(foto == nil ? textoTomar : "Tomar otra", onClick: onTomar) {
+                Image(systemName: "camera")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(NxColors.brandText)
+                    .accessibilityHidden(true)
+            }
+            .disabled(!habilitado)
+        }
     }
 }
 

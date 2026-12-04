@@ -1,0 +1,218 @@
+package mx.nexara.mobile.nativeapp.ui.console.asistente
+
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.data.api.PropuestaActividadDto
+import mx.nexara.mobile.nativeapp.data.api.RespuestaAsistenteIaDto
+import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsistenteIaRules.Creacion
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** «Asignar con IA y por voz»: la respuesta de la API, la propuesta editable, el cuerpo de `POST activities` y los gestos. */
+class AsistenteIaRulesTest {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private val json = """
+        {
+          "propuestas": [{
+            "tipo": "servicio", "tipoEtiqueta": "Servicio", "razonTipo": "Es una visita a un cliente",
+            "resumen": "Revisar las cámaras", "titulo": "Revisión de cámaras",
+            "textoResponsable": "Diego", "responsable": {"id": 7, "nombre": "Diego Ramírez"},
+            "responsableCandidatos": [], "textoCliente": "Santa Elena",
+            "cliente": {"id": 12, "nombre": "Clínica Santa Elena"}, "clienteCandidatos": [],
+            "agenda": {"dia": "2026-12-05", "hora": "09:00", "hasta": null, "horaDicha": true},
+            "duracionMin": 120, "duracionOrigen": "estimada", "duracionDetalle": "Servicio típico: 2 h",
+            "prioridad": "Alta", "complejidad": "estandar", "indicaciones": "Llevar escalera",
+            "herramientas": [{"descripcion": "Escalera", "cantidad": 1}],
+            "faltantes": [], "avisos": ["Revisa el horario"],
+            "payload": {"responsableId": 7, "clientId": 12, "titulo": "Revisión de cámaras", "ticketType": "CORRECTIVO", "coreKind": "servicio", "tiempoEstimadoMin": 120}
+          }],
+          "aclaracion": null,
+          "opciones": {"clientes": [{"id": 12, "nombre": "Clínica Santa Elena"}], "proyectos": []}
+        }
+    """.trimIndent()
+
+    private fun propuesta(): AsistenteIaRules.Propuesta {
+        val r = moshi.adapter(RespuestaAsistenteIaDto::class.java).fromJson(json)!!
+        return AsistenteIaRules.aPropuesta(r.propuestas!!.first(), 0)
+    }
+
+    @Test
+    fun laRespuestaDeLaApiSeLeeSinPerderCampos() {
+        val r = moshi.adapter(RespuestaAsistenteIaDto::class.java).fromJson(json)!!
+        assertEquals(1, r.propuestas!!.size)
+        assertEquals("Clínica Santa Elena", r.opciones!!.clientes!!.first().nombre)
+        val p = propuesta()
+        assertEquals("servicio", p.tipo)
+        assertEquals(7L, p.responsableId)
+        assertEquals(12L, p.clienteId)
+        assertEquals("2026-12-05", p.dia)
+        assertEquals("09:00", p.hora)
+        assertEquals(120, p.duracionMin)
+        assertTrue(p.duracionOrigenEstimada)
+        assertEquals("ESTANDAR", p.complejidad)
+        assertEquals(listOf("Escalera"), p.herramientas)
+        assertEquals("CORRECTIVO", p.subtipo)
+    }
+
+    @Test
+    fun unCampoQueLaApiNoMandaNoTumbaLaPropuesta() {
+        val vacia = moshi.adapter(PropuestaActividadDto::class.java).fromJson("{}")!!
+        val p = AsistenteIaRules.aPropuesta(vacia, 3)
+        assertEquals(3, p.indice)
+        assertEquals("tarea", p.tipo)
+        assertEquals("Media", p.prioridad)
+        assertNull(p.responsableId)
+        assertTrue(AsistenteIaRules.bloqueos(p).isNotEmpty())
+    }
+
+    @Test
+    fun unaPropuestaCompletaPuedeCrearse() {
+        assertEquals(emptyList<String>(), AsistenteIaRules.bloqueos(propuesta()))
+    }
+
+    @Test
+    fun elCuerpoFinalUsaLoQueSeCorrigio_yLaHoraDeMexicoEsUtc() {
+        val p = propuesta().copy(titulo = "  Revisar cámaras de la entrada ", duracionMin = 90, motivoCambioTiempo = "Solo son dos cámaras en el lobby", dia = "2026-12-05", hora = "09:00")
+        val body = AsistenteIaRules.payloadFinal(p)
+        assertEquals("Revisar cámaras de la entrada", body["titulo"])
+        assertEquals(90, body["tiempoEstimadoMin"])
+        assertEquals("Solo son dos cámaras en el lobby", body["estandarCambiadoMotivo"])
+        assertEquals(7L, body["responsableId"])
+        assertEquals("servicio", body["coreKind"])
+        assertEquals("INTERNAL", body["activityType"])
+        assertEquals("CORRECTIVO", body["ticketType"])
+        // 09:00 en México (UTC−6, sin horario de verano) = 15:00 UTC.
+        assertEquals("2026-12-05T15:00:00.000Z", body["fechaInicio"])
+        assertEquals(body["fechaInicio"], body["fechaMaxima"])
+        assertEquals("ESTANDAR", body["complejidad"])
+    }
+
+    @Test
+    fun cambiarElTipoReiniciaElSubtipoYMapeaCoincideConElFormulario() {
+        val tarea = AsistenteIaRules.conTipo(propuesta(), "tarea")
+        assertNull(tarea.subtipo)
+        assertTrue(AsistenteIaRules.bloqueos(tarea).contains("Elige qué tarea es."))
+        val ok = tarea.copy(subtipo = "Instalación")
+        assertEquals("Instalación", AsistenteIaRules.payloadFinal(ok)["ticketTypeCustom"])
+        assertEquals("OTRO", AsistenteIaRules.payloadFinal(ok)["ticketType"])
+        val obra = AsistenteIaRules.conTipo(propuesta(), "obra")
+        assertEquals("CLIENT", AsistenteIaRules.payloadFinal(obra)["activityType"])
+        assertEquals("INSTALACION", AsistenteIaRules.payloadFinal(obra)["ticketType"])
+        assertTrue(AsistenteIaRules.bloqueos(obra).any { it.startsWith("Elige el proyecto") })
+        assertEquals("COMERCIAL", AsistenteIaRules.payloadFinal(AsistenteIaRules.conTipo(propuesta(), "comercial"))["ticketTypeCustom"])
+    }
+
+    @Test
+    fun losBloqueosDicenQueFalta() {
+        val p = propuesta().copy(responsableId = null, clienteId = null, titulo = " ", duracionMin = null, dia = null)
+        val b = AsistenteIaRules.bloqueos(p)
+        assertTrue(b.contains("Elige a quién se le asigna."))
+        assertTrue(b.contains("Un servicio necesita un cliente registrado."))
+        assertTrue(b.contains("Indica el día del servicio."))
+        assertTrue(b.contains("Indica cuánto tiempo toma."))
+        assertTrue(b.contains("Escribe el título."))
+    }
+
+    @Test
+    fun cambiarUnTiempoEstimadoPideMotivo() {
+        val p = propuesta().copy(duracionMin = 60)
+        assertTrue(AsistenteIaRules.pideMotivoDeTiempo(p))
+        assertTrue(AsistenteIaRules.bloqueos(p).contains("Indica por qué cambias el tiempo estimado."))
+        assertFalse(AsistenteIaRules.bloqueos(p.copy(motivoCambioTiempo = "Es solo una revisión rápida")).any { it.startsWith("Indica por qué") })
+        assertFalse(AsistenteIaRules.pideMotivoDeTiempo(propuesta()))
+    }
+
+    @Test
+    fun elTiempoNoPasaDeDoceHoras() {
+        assertEquals(720, AsistenteIaRules.payloadFinal(propuesta().copy(duracionMin = 900))["tiempoEstimadoMin"])
+    }
+
+    @Test
+    fun esaPersonaNoPuedeRecibirEseTipo() {
+        val p = propuesta()
+        assertTrue(AsistenteIaRules.bloqueos(p, permitidos = listOf("tarea")).any { it.startsWith("Esa persona no puede recibir") })
+        assertFalse(AsistenteIaRules.bloqueos(p, permitidos = listOf("tarea", "servicio")).any { it.startsWith("Esa persona") })
+    }
+
+    @Test
+    fun elCuandoSeDiceEnPalabras() {
+        val hoy = LocalDate.of(2026, 12, 4)
+        assertEquals("Hoy, 09:00", AsistenteIaRules.textoCuando("2026-12-04", "09:00", hoy))
+        assertEquals("Mañana, 16:30", AsistenteIaRules.textoCuando("2026-12-05", "16:30", hoy))
+        assertEquals("lun 7 dic", AsistenteIaRules.textoCuando("2026-12-07", null, hoy))
+        assertEquals("Sin día", AsistenteIaRules.textoCuando(null, null, hoy))
+        assertEquals("1 h 30 min", AsistenteIaRules.textoDuracion(90))
+        assertEquals("2 h", AsistenteIaRules.textoDuracion(120))
+        assertEquals("45 min", AsistenteIaRules.textoDuracion(45))
+    }
+
+    // ── Voz ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun elGestoDelMicrofono() {
+        assertEquals(AsistenteIaRules.GestoMicrofono.MANTENER, AsistenteIaRules.gestoDeMicrofono(5f, -10f))
+        assertEquals(AsistenteIaRules.GestoMicrofono.BLOQUEAR, AsistenteIaRules.gestoDeMicrofono(5f, -90f))
+        assertEquals(AsistenteIaRules.GestoMicrofono.CANCELAR, AsistenteIaRules.gestoDeMicrofono(-90f, -10f))
+        // Diagonal: gana el eje que más se movió.
+        assertEquals(AsistenteIaRules.GestoMicrofono.BLOQUEAR, AsistenteIaRules.gestoDeMicrofono(-80f, -120f))
+    }
+
+    @Test
+    fun lasOndasSeNormalizanYNuncaDesaparecen() {
+        assertEquals(0.06f, AsistenteIaRules.nivelDeOnda(0), 0.0001f)
+        assertEquals(1f, AsistenteIaRules.nivelDeOnda(40_000), 0.0001f)
+        assertTrue(AsistenteIaRules.nivelDeOnda(8_000) in 0.3f..0.8f)
+    }
+
+    @Test
+    fun elTemporizadorYElMinimoDeGrabacion() {
+        assertEquals("0:07", AsistenteIaRules.temporizador(7_400))
+        assertEquals("1:32", AsistenteIaRules.temporizador(92_000))
+        assertFalse(AsistenteIaRules.grabacionUtil(300))
+        assertTrue(AsistenteIaRules.grabacionUtil(AsistenteIaRules.MIN_GRABACION_MS))
+    }
+
+    @Test
+    fun elDictadoSeSumaAlTextoYNoLoBorra() {
+        assertEquals("Asigna a Diego", AsistenteIaRules.unirDictado("", "Asigna a Diego"))
+        assertEquals("Hola mundo", AsistenteIaRules.unirDictado("Hola ", " mundo"))
+        assertEquals("Hola", AsistenteIaRules.unirDictado("Hola", " "))
+        assertNull(AsistenteIaRules.textoParaInterpretar("  a "))
+        assertEquals("a quién y cuándo", AsistenteIaRules.textoParaInterpretar("  a   quién  y cuándo "))
+    }
+
+    @Test
+    fun losMensajesDeErrorEstanEnEspanolYLaApiManda() {
+        assertEquals("Servicio en mantenimiento.", AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_IA, "Servicio en mantenimiento."))
+        assertTrue(AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_IA).contains("formulario normal"))
+        assertTrue(AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_MICROFONO).contains("Ajustes"))
+        assertTrue(AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_CONEXION).contains("Sin conexión"))
+    }
+
+    // ── Repositorio ─────────────────────────────────────────────────────────
+
+    @Test
+    fun elIdCreadoSeLeeDelPrimerNivel() {
+        assertEquals(123L, AsistenteIaRepository.idCreado("""{"id":123,"anNumber":"AN-1"}"""))
+        assertEquals(5L, AsistenteIaRepository.idCreado("""{"anNumber":"AN-1","id":5}"""))
+        assertNull(AsistenteIaRepository.idCreado("""{"queued":true}"""))
+        assertNull(AsistenteIaRepository.idCreado("""{"userId":9}"""))
+        assertNull(AsistenteIaRepository.idCreado("no es json"))
+    }
+
+    @Test
+    fun laCreacionTerminaEnCreadaOEnCola() {
+        assertTrue(propuesta().copy(creacion = Creacion.Creada(1)).yaCreada)
+        assertTrue(propuesta().copy(creacion = Creacion.EnCola).yaCreada)
+        assertFalse(propuesta().copy(creacion = Creacion.Fallo("x")).yaCreada)
+        assertNotNull(AsistenteIaRules.EJEMPLOS.firstOrNull())
+    }
+}

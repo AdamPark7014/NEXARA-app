@@ -8,6 +8,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -15,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxDarkNeutros
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDarkPalette
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLightPalette
 
@@ -70,33 +77,33 @@ private val DarkColors = darkColorScheme(
     onPrimaryContainer = NxTokens.Dark.BrandText,
     inversePrimary = NxTokens.Light.Brand,
     secondary = NxTokens.Dark.BrandText,
-    onSecondary = NxTokens.Dark.Bg,
+    onSecondary = NxDarkNeutros.Fondo,
     secondaryContainer = NxTokens.Dark.BrandSoft2,
     onSecondaryContainer = NxTokens.Dark.BrandText,
     tertiary = NxTokens.Dark.InfoText,
-    onTertiary = NxTokens.Dark.Bg,
+    onTertiary = NxDarkNeutros.Fondo,
     tertiaryContainer = NxTokens.Dark.InfoSoft,
     onTertiaryContainer = NxTokens.Dark.InfoText,
     surfaceTint = NxTokens.Dark.Brand,
-    background = NxTokens.Dark.Bg,
+    background = NxDarkNeutros.Fondo,
     onBackground = NxTokens.Dark.Fg,
-    surface = NxTokens.Dark.Surface,
+    surface = NxDarkNeutros.Superficie,
     onSurface = NxTokens.Dark.Fg,
-    surfaceVariant = NxTokens.Dark.Surface2,
+    surfaceVariant = NxDarkNeutros.Elevada,
     onSurfaceVariant = NxTokens.Dark.Fg3,
-    surfaceBright = NxTokens.Dark.Surface,
-    surfaceDim = NxTokens.Dark.Bg,
-    surfaceContainerLowest = NxTokens.Dark.Bg,
-    surfaceContainerLow = NxTokens.Dark.Surface2,
-    surfaceContainer = NxTokens.Dark.Surface,
-    surfaceContainerHigh = NxTokens.Dark.Surface,
-    surfaceContainerHighest = NxTokens.Dark.Surface,
+    surfaceBright = NxDarkNeutros.Elevada,
+    surfaceDim = NxDarkNeutros.Fondo,
+    surfaceContainerLowest = NxDarkNeutros.Fondo,
+    surfaceContainerLow = NxDarkNeutros.Superficie,
+    surfaceContainer = NxDarkNeutros.Superficie,
+    surfaceContainerHigh = NxDarkNeutros.Elevada,
+    surfaceContainerHighest = NxDarkNeutros.Elevada,
     inverseSurface = NxTokens.Dark.Fg,
-    inverseOnSurface = NxTokens.Dark.Bg,
-    outline = NxTokens.Dark.BorderStrong,
-    outlineVariant = NxTokens.Dark.Border,
+    inverseOnSurface = NxDarkNeutros.Fondo,
+    outline = NxDarkNeutros.BordeFuerte,
+    outlineVariant = NxDarkNeutros.Borde,
     error = NxTokens.Dark.DangerText,
-    onError = NxTokens.Dark.Bg,
+    onError = NxDarkNeutros.Fondo,
     errorContainer = NxTokens.Dark.DangerSoft,
     onErrorContainer = NxTokens.Dark.DangerText,
     scrim = Color.Black,
@@ -117,7 +124,7 @@ val NexaraShapes = Shapes(
  */
 @Composable
 fun NexaraTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = nxOscuroElegido(),
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current
@@ -130,7 +137,19 @@ fun NexaraTheme(
         }
     }
 
-    CompositionLocalProvider(LocalNxColors provides if (darkTheme) NxDarkPalette else NxLightPalette) {
+    val reducir = mx.nexara.mobile.nativeapp.ui.enterprise.rememberReducirMovimiento()
+    SideEffect { mx.nexara.mobile.nativeapp.ui.enterprise.NxMovimientoGlobal.reducir = reducir }
+    // Tamaño de letra: el del teléfono por el que la persona eligió en «Mi perfil».
+    NxPreferencias.asegurar(LocalContext.current)
+    val propia by NxPreferencias.escala.collectAsState()
+    val densidad = LocalDensity.current
+    val conEscala = remember(densidad, propia) {
+        Density(densidad.density, NxPreferencias.escalaTotal(densidad.fontScale, propia))
+    }
+    CompositionLocalProvider(
+        LocalNxColors provides if (darkTheme) NxDarkPalette else NxLightPalette,
+        LocalDensity provides conEscala,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = Typography,
@@ -138,4 +157,12 @@ fun NexaraTheme(
             content = content,
         )
     }
+}
+
+/** El tema que eligió la persona (automático = el del sistema). Es el valor por omisión de [NexaraTheme]. */
+@Composable
+fun nxOscuroElegido(): Boolean {
+    NxPreferencias.asegurar(LocalContext.current)
+    val tema by NxPreferencias.tema.collectAsState()
+    return NxPreferencias.esOscuro(tema, isSystemInDarkTheme())
 }

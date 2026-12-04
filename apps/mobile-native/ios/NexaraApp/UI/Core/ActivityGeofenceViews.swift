@@ -235,14 +235,13 @@ struct ActivityGeofenceCard: View {
                     try? await Task.sleep(nanoseconds: ActivityGeofenceCard.refreshSeconds * 1_000_000_000)
                 }
             }
-            .fullScreenCover(item: $justifying) { alert in
+            .sheet(item: $justifying) { alert in
                 ActivityGeofenceJustifySheet(
                     activityId: activityId,
                     alert: alert,
                     onDone: { _, _ in recargar += 1 },
                     onClose: { cerrarJustificacion() }
                 )
-                .presentationBackground(.clear)
             }
             .fullScreenCover(item: $photo) { item in
                 CorePhotoViewer(item: item)
@@ -384,14 +383,12 @@ struct ActivityGeofenceCard: View {
     }
 }
 
-// MARK: - Diálogo de justificación
+// MARK: - Hoja de justificación
 
 /// «¿Por qué saliste de la zona?» (Android `JustificarZonaDialog`): motivo (mínimo 5
-/// caracteres) y una foto opcional tomada con la cámara. Se pinta como el
-/// `AlertDialog` de Material 3: velo oscuro, tarjeta #EEF2F7 de radio 20 y los botones
-/// «Cancelar» / «Enviar» abajo a la derecha. Tocar fuera lo cierra (si no está enviando).
-///
-/// Quien lo presenta lo pone en un `fullScreenCover` con `.presentationBackground(.clear)`.
+/// caracteres) y una foto opcional tomada con la cámara. Hoja única (`NxSheet`, ronda 2): «Cancelar»
+/// arriba a la izquierda y «Enviar» arriba a la derecha, que si está apagado dice por qué. La cámara
+/// sí se abre a pantalla completa.
 struct ActivityGeofenceJustifySheet: View {
     let activityId: Int
     let alert: ActivityGeofenceAlert
@@ -406,35 +403,75 @@ struct ActivityGeofenceJustifySheet: View {
     @State private var showsCamera = false
     @State private var saving = false
     @State private var error: String?
-    @State private var visible = false
-    @FocusState private var motivoFocused: Bool
 
     private static let minMotivo = 5
-    /// Superficie del diálogo: la de las tarjetas.
-    private static let fondo = NxColors.card
 
     private var trimmed: String { motivo.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var listo: Bool { trimmed.count >= ActivityGeofenceJustifySheet.minMotivo }
 
     var body: some View {
-        GeometryReader { geo in
-            ScrollView {
-                dialogo
-                    .opacity(visible ? 1 : 0)
-                    .scaleEffect(visible ? 1 : 0.96)
-                    .padding(24)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                    .background(
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { if !saving { cerrar() } }
-                    )
+        NxSheet(
+            title: "¿Por qué saliste de la zona?",
+            actionLabel: "Enviar",
+            actionEnabled: listo && !saving,
+            actionLoading: saving,
+            disabledReason: "Escribe al menos \(ActivityGeofenceJustifySheet.minMotivo) caracteres de motivo.",
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { cerrar() },
+            onAction: { Task { await submit() } }
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Tu encargado y dirección verán tu explicación.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup {
+                    NxFormRow("Salida", trailing: {
+                        Text(ActivityGeofence.horaDe(alert.detectedAt))
+                            .font(NxType.bodyMedium)
+                            .monospacedDigit()
+                            .foregroundStyle(NxColors.fg)
+                    })
+                    NxInsetDivider()
+                    NxFormRow("Se alejó hasta", trailing: {
+                        Text(ActivityGeofenceUI.distance(alert.maxDistanciaM))
+                            .font(NxType.bodyMedium)
+                            .monospacedDigit()
+                            .foregroundStyle(NxColors.fg)
+                    })
+                }
+                ActivityOutlinedField(
+                    label: "Motivo *",
+                    text: $motivo,
+                    placeholder: "Ej. Fui por material a la ferretería de enfrente",
+                    minLines: 3,
+                    enabled: !saving
+                )
+                if let photo {
+                    Image(uiImage: photo.image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 120, height: 120)
+                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+                        .accessibilityLabel("Foto para comprobar")
+                }
+                NxSecondaryButton(
+                    photo == nil ? "Tomar foto para comprobarlo" : "Tomar otra foto",
+                    systemImage: "camera",
+                    enabled: !saving,
+                    fullWidth: true
+                ) {
+                    error = nil
+                    showsCamera = true
+                }
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-        }
-        .background(NxColors.fg.opacity(visible ? 0.32 : 0).ignoresSafeArea())
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.18)) { visible = true }
         }
         .fullScreenCover(isPresented: $showsCamera) {
             GeoPhotoCaptureView(
@@ -451,133 +488,7 @@ struct ActivityGeofenceJustifySheet: View {
         }
     }
 
-    private var dialogo: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("¿Por qué saliste de la zona?")
-                .font(NxType.headlineSmall)
-                .foregroundStyle(NxColors.fg)
-                .lineSpacing(1.6)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 16)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Tu encargado y dirección verán tu explicación.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.muted)
-                    .geoLinea(13, alto: 20)
-                    .fixedSize(horizontal: false, vertical: true)
-                datoDialogo("Salida", ActivityGeofence.horaDe(alert.detectedAt))
-                datoDialogo("Se alejó hasta", ActivityGeofenceUI.distance(alert.maxDistanciaM))
-                campoMotivo
-                if let photo {
-                    Image(uiImage: photo.image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 120, height: 120)
-                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                        .accessibilityLabel("Foto para comprobar")
-                }
-                Button {
-                    error = nil
-                    motivoFocused = false
-                    showsCamera = true
-                } label: {
-                    GeoIconText(
-                        systemName: "camera",
-                        text: photo == nil ? "Tomar foto para comprobarlo" : "Tomar otra foto",
-                        size: 15,
-                        weight: .semibold
-                    )
-                }
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
-                .disabled(saving)
-                if let error {
-                    Text(error)
-                        .font(.system(size: 12))
-                        .foregroundStyle(ActivityGeofenceUI.rojoTexto)
-                        .geoLinea(12, alto: 20)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            HStack(alignment: .center, spacing: 8) {
-                Spacer(minLength: 0)
-                Button("Cancelar") { cerrar() }
-                    .buttonStyle(GeoTextButtonStyle())
-                    .disabled(saving)
-                Button {
-                    Task { await submit() }
-                } label: {
-                    Text(saving ? "Enviando…" : "Enviar")
-                }
-                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
-                .disabled(saving || trimmed.count < ActivityGeofenceJustifySheet.minMotivo)
-            }
-            .padding(.top, 24)
-        }
-        .padding(24)
-        .frame(maxWidth: 560, alignment: .leading)
-        .background(ActivityGeofenceJustifySheet.fondo, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
-    }
-
-    private func datoDialogo(_ etiqueta: String, _ valor: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(etiqueta)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(NxColors.muted)
-            Text(valor)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
-        }
-    }
-
-    /// `OutlinedTextField` de Material 3: contorno #CBD5E1 (2 de marca con foco),
-    /// radio 6, etiqueta «Motivo» que sube al borde y el ejemplo cuando está vacío.
-    private var campoMotivo: some View {
-        let activa = motivoFocused || !motivo.isEmpty
-        return ZStack(alignment: .topLeading) {
-            TextEditor(text: $motivo)
-                .font(NxType.bodyLarge)
-                .foregroundStyle(NxColors.fg)
-                .tint(NxColors.brand)
-                .scrollContentBackground(.hidden)
-                .focused($motivoFocused)
-                .disabled(saving)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 8)
-                .frame(minHeight: 96)
-                .accessibilityLabel("Motivo")
-            if motivo.isEmpty {
-                Text(motivoFocused ? "Ej. Fui por material a la ferretería de enfrente" : "Motivo")
-                    .font(NxType.bodyLarge)
-                    .foregroundStyle(NxColors.muted)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 16)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                .strokeBorder(motivoFocused ? NxColors.brand : NxColors.borderStrong, lineWidth: motivoFocused ? 2 : 1)
-        )
-        .overlay(alignment: .topLeading) {
-            if activa {
-                Text("Motivo")
-                    .font(.system(size: 12))
-                    .foregroundStyle(motivoFocused ? NxColors.brandText : NxColors.muted)
-                    .padding(.horizontal, 4)
-                    .background(ActivityGeofenceJustifySheet.fondo)
-                    .offset(x: 12, y: -8)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
     private func cerrar() {
-        motivoFocused = false
         if let onClose {
             onClose()
         } else {
@@ -587,7 +498,7 @@ struct ActivityGeofenceJustifySheet: View {
 
     @MainActor
     private func submit() async {
-        guard trimmed.count >= ActivityGeofenceJustifySheet.minMotivo else { return }
+        guard listo else { return }
         saving = true
         error = nil
         defer { saving = false }

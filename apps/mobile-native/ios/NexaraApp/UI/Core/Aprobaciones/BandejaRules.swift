@@ -10,7 +10,7 @@ enum BandejaRules {
     static let topeLote = 50
     static let notaLote = "Revisado en lote: todo correcto."
     static let minNota = 5
-    /// Cuántas evidencias se enseñan en la tarjeta de arriba: con más, la lista de firmas se iba bajo el pliegue.
+    /// Cuántas evidencias se enseñan en su sección (al pie de la pantalla): con más, «Y N más».
     static let filasALaVista = 3
 
     struct Evidencias: Equatable {
@@ -26,12 +26,13 @@ enum BandejaRules {
         )
     }
 
-    /// «28 te tocan · 27 con sus jefes». Solo dice lo que no es cero.
+    /// «28 te tocan · 27 las revisan sus jefes». Solo dice lo que no es cero.
     static func resumen(_ e: Evidencias) -> String {
         var partes: [String] = []
         if e.teTocan.count == 1 { partes.append("1 te toca") }
-        if e.teTocan.count > 1 { partes.append("\(e.teTocan.count) te tocan") }
-        if !e.deOtros.isEmpty { partes.append("\(e.deOtros.count) con sus jefes") }
+        if e.teTocan.count > 1 { partes.append("\(NxFormat.integer(e.teTocan.count)) te tocan") }
+        if e.deOtros.count == 1 { partes.append("1 la revisa su jefe") }
+        if e.deOtros.count > 1 { partes.append("\(NxFormat.integer(e.deOtros.count)) las revisan sus jefes") }
         return partes.joined(separator: " · ")
     }
 
@@ -40,8 +41,19 @@ enum BandejaRules {
         Array(e.teTocan.compactMap { r in r.persona?.id.map { LoteItem(activityId: r.activityId, userId: $0) } }.prefix(topeLote))
     }
 
-    static func textoBotonLote(_ cuantas: Int) -> String {
-        cuantas == 1 ? "Aprobar 1" : "Aprobar \(cuantas) en lote"
+    /// La acción de la barra de Aprobaciones. No lleva número: el número va en el título de su hoja.
+    static let textoBotonLote = "Aprobar en lote"
+
+    /// Título de la hoja del lote: «Aprobar 1 evidencia» · «Aprobar 28 evidencias».
+    static func tituloHojaLote(_ cuantas: Int) -> String {
+        cuantas == 1 ? "Aprobar 1 evidencia" : "Aprobar \(NxFormat.integer(cuantas)) evidencias"
+    }
+
+    /// Por qué «Aprobar» está apagado en la hoja del lote.
+    static func faltaParaLote(estrellas: Int, nota: String) -> String? {
+        if !calificacionValida(estrellas) { return "Elige una calificación de 1 a 5 estrellas" }
+        if !notaValida(nota) { return "Escribe una nota de al menos \(minNota) letras" }
+        return nil
     }
 
     static func notaValida(_ nota: String) -> Bool {

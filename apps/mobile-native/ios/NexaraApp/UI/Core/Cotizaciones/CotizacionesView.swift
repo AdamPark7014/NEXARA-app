@@ -19,8 +19,9 @@ extension CotizacionesRules.Estado {
 ///
 /// La web trae una tabla de nueve columnas y el editor completo de la propuesta.
 /// Aquí no se cotiza: se consulta. Cada cotización es una tarjeta que contesta,
-/// en este orden, **de quién es y cuánto** (folio, cliente y monto), **en qué
-/// va** (el estado) y **si urge** (una enviada a punto de vencer).
+/// en este orden, **de quién es y cuánto** (cliente y monto), **en qué
+/// va** (el estado) y **si urge** (una enviada a punto de vencer). El folio es un dato
+/// secundario: va en 13 gris al pie, después del cliente, y sin letra monoespaciada.
 ///
 /// Un fallo al refrescar no borra lo que ya se veía: la primera carga fallida
 /// es un bloque de error; un refresco fallido deja los datos y avisa en una cinta.
@@ -71,7 +72,7 @@ struct CotizacionesView: View {
                 // Error y vacío nunca coinciden: el error solo existe cuando no
                 // hay nada cargado, y el vacío solo cuando la carga sí llegó.
                 if let error, !hayDatos {
-                    NxErrorBlock(message: error, onRetry: { Task { await cargar(refresco: hayDatos) } })
+                    NxErrorState(message: error, retry: { Task { await cargar(refresco: hayDatos) } })
                 }
 
                 if hayDatos {
@@ -86,10 +87,10 @@ struct CotizacionesView: View {
                     if visibles.isEmpty {
                         vacio(sinRegistros: todas.isEmpty)
                     } else {
+                        // Sin «· 8»: la cuenta ya la dice el chip del filtro.
                         MoreCabecera(
                             titulo: filtro.etiqueta,
-                            subtitulo: "De la más reciente a la más vieja",
-                            trailing: "\(visibles.count)"
+                            subtitulo: "De la más reciente a la más vieja"
                         )
                         ForEach(visibles, id: \.claveLista) { cotizacion in
                             TarjetaDeCotizacion(cotizacion: cotizacion, hoy: hoy) {
@@ -232,7 +233,8 @@ private struct FilaDePastillasDeCotizacion: View {
 // MARK: - Cifras
 
 /// Lo que está en la mesa y lo que ya se ganó, en UNA tira (dos celdas): cifra neutra en `fg`, que el
-/// color se reserva para lo que pide acción.
+/// color se reserva para lo que pide acción. Los importes llevan la moneda («$297,134.00 MXN»: resumen de
+/// dinero) y la pista NO repite cuántas son: eso ya lo dicen los chips de arriba.
 private struct CifrasDeCotizaciones: View {
     let cifras: CotizacionesRules.Cifras
 
@@ -241,14 +243,14 @@ private struct CifrasDeCotizaciones: View {
             NxMetric(
                 clave: "porCerrar",
                 etiqueta: "Por cerrar",
-                valor: Dinero.pesos(cifras.porCerrarCentavos),
-                pista: cifras.porCerrar == 1 ? "1 enviada" : "\(cifras.porCerrar) enviadas"
+                valor: "\(Dinero.pesos(cifras.porCerrarCentavos)) MXN",
+                pista: "Enviadas, esperan respuesta"
             ),
             NxMetric(
                 clave: "aprobadas",
                 etiqueta: "Aprobadas",
-                valor: Dinero.pesos(cifras.aprobadoCentavos),
-                pista: cifras.aprobadas == 1 ? "1 aprobada" : "\(cifras.aprobadas) aprobadas"
+                valor: "\(Dinero.pesos(cifras.aprobadoCentavos)) MXN",
+                pista: "Ya ganadas"
             ),
         ])
     }
@@ -256,12 +258,10 @@ private struct CifrasDeCotizaciones: View {
 
 // MARK: - Tarjeta
 
-/// Una cotización con jerarquía de lectura: folio y cliente (15 semibold) con el chip de estado, el
-/// concepto en 13 `muted`, el monto con su moneda («$51,063.20 MXN») y la fecha, y quién la elaboró en
-/// una línea. Sin siglas de iniciales: no dicen nada a quien no las conoce.
-///
-/// El folio va en monoespaciado porque es un código que se compara carácter a carácter contra un
-/// correo o un WhatsApp.
+/// Una cotización con jerarquía de lectura: cliente (15 seminegrita) con el chip de estado, el concepto en
+/// 13 `muted`, el monto con su moneda («$51,063.20 MXN») y la fecha, la alarma de vigencia si toca y, al pie,
+/// el folio con quién la elaboró en 13 secundario. Sin siglas de iniciales (no dicen nada a quien no las
+/// conoce) y sin letra monoespaciada: el folio ya no es el protagonista de la tarjeta.
 private struct TarjetaDeCotizacion: View {
     let cotizacion: CotizacionResumen
     let hoy: CotizacionesRules.Dia
@@ -271,16 +271,11 @@ private struct TarjetaDeCotizacion: View {
         let estado = CotizacionesRules.estadoDe(cotizacion)
         let vigencia = CotizacionesRules.vigenciaTexto(cotizacion, hoy: hoy)
         let vigenciaTono: NxTone = CotizacionesRules.vigenciaVencida(cotizacion, hoy: hoy) ? .danger : .warning
-        let autoria = CotizacionesRules.autoriaTexto(cotizacion)
         let monto = CotizacionesRules.montoPartes(cotizacion)
 
         MoreTarjeta(onClick: onAbrir) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(folio)
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(NxColors.fg2)
-                        .lineLimit(2)
                     // Empresa si hay; si no, el contacto. El contacto no se repite en la lista (está en el detalle).
                     Text(CotizacionesRules.clientePrincipal(cotizacion))
                         .font(NxType.titleSmall)
@@ -331,18 +326,14 @@ private struct TarjetaDeCotizacion: View {
                 .foregroundStyle(vigenciaTono.fg)
             }
 
-            if let autoria {
-                Text(autoria)
+            if let pie = CotizacionesRules.pieTexto(cotizacion) {
+                Text(pie)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityHint("Abre la cotización")
-    }
-
-    private var folio: String {
-        let texto = (cotizacion.folio ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return texto.isEmpty ? "Sin folio" : texto
     }
 }

@@ -1,0 +1,202 @@
+package mx.nexara.mobile.nativeapp.ui.enterprise
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Lista agrupada sin borde (dirección v2, decisión 2): superficie blanca sobre el fondo de página,
+ * separador fino con sangría y radio de 20. La tarjeta con borde queda solo para el protagonista de la
+ * pantalla; todo lo demás va en grupos como estos.
+ */
+object NxAgrupadaMedidas {
+    val Radio = 20.dp
+    val AltoFila = 56.dp
+    val SangriaSeparador = 16.dp
+}
+
+val NxFormaGrupo = RoundedCornerShape(NxAgrupadaMedidas.Radio)
+
+/** Un grupo de filas: encabezado opcional (13, mayúscula inicial) y pie opcional encima/debajo de la superficie. */
+@Composable
+fun NxGrupo(
+    modifier: Modifier = Modifier,
+    titulo: String? = null,
+    pie: String? = null,
+    color: androidx.compose.ui.graphics.Color = NxColors.Card,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxWidth()) {
+        if (titulo != null) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Fg2,
+                modifier = Modifier
+                    .padding(start = NxMedidas.MargenLateral, bottom = 8.dp)
+                    .semantics { heading() },
+            )
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(NxFormaGrupo)
+                .background(color),
+            content = contenido,
+        )
+        if (pie != null) {
+            Text(
+                pie,
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                modifier = Modifier.padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 8.dp),
+            )
+        }
+    }
+}
+
+/** Pinta [items] como filas de un mismo grupo: el separador fino va entre filas, no tras la última. */
+@Composable
+fun <T> NxGrupoLista(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    titulo: String? = null,
+    pie: String? = null,
+    fila: @Composable (item: T, esUltima: Boolean) -> Unit,
+) {
+    NxGrupo(modifier = modifier, titulo = titulo, pie = pie) {
+        items.forEachIndexed { i, item -> fila(item, i == items.lastIndex) }
+    }
+}
+
+/**
+ * Una fila de lista agrupada: [principal] arriba (16, seminegrita), [secundario] debajo (13–15 gris),
+ * algo a la izquierda ([inicio]) y a la derecha ([fin], por omisión la flecha cuando es tocable).
+ * Alto mínimo de 56 (no fijo: crece con el texto grande). Una sola unidad para TalkBack.
+ */
+@Composable
+fun NxFila(
+    principal: String,
+    modifier: Modifier = Modifier,
+    secundario: String? = null,
+    inicio: (@Composable () -> Unit)? = null,
+    fin: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    separador: Boolean = true,
+    /** Sangría del separador: por omisión alineado con el texto (16 + el ancho de [inicio]). */
+    sangriaSeparador: Dp? = null,
+    flecha: Boolean = onClick != null && fin == null,
+    maxLineasSecundario: Int = 2,
+    negrita: Boolean = true,
+) {
+    val fuente = remember { MutableInteractionSource() }
+    val sangria = sangriaSeparador ?: if (inicio != null) 68.dp else NxAgrupadaMedidas.SangriaSeparador
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null) {
+                        Modifier
+                            .nxPresion(fuente)
+                            .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+                .heightIn(min = NxAgrupadaMedidas.AltoFila)
+                .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            inicio?.invoke()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    principal,
+                    style = if (negrita) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
+                    color = NxColors.Slate,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!secundario.isNullOrBlank()) {
+                    Text(
+                        secundario,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NxColors.Muted,
+                        maxLines = maxLineasSecundario,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            fin?.invoke()
+            if (flecha) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = NxColors.Muted,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        if (separador) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = sangria),
+                color = NxColors.BorderSubtle,
+                thickness = 0.5.dp,
+            )
+        }
+    }
+}
+
+/** El mosaico de color de un módulo: fondo de la tinta, glifo blanco, radio ≈ 25 % (continuo) y tamaño [lado]. */
+@Composable
+fun NxMosaico(
+    tinta: NxTinta,
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    lado: Dp = 56.dp,
+) {
+    Box(
+        modifier
+            .size(lado)
+            .clip(RoundedCornerShape(lado * 0.25f))
+            .background(tinta.relleno),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icono, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(lado * 0.5f))
+    }
+}
+
+/** Espacio fijo a la izquierda para alinear texto sin ícono con filas que sí lo traen. */
+@Composable
+fun NxHueco(ancho: Dp) {
+    androidx.compose.foundation.layout.Spacer(Modifier.width(ancho))
+}

@@ -225,7 +225,7 @@ enum ControlRules {
         )
     }
 
-    // MARK: Lo que espera decisión
+    // MARK: Lo que espera tu aprobación
 
     private static let nombres: [String: (String, String)] = [
         "evidencia": ("Una evidencia espera revisión", "evidencias esperan revisión"),
@@ -391,9 +391,9 @@ enum ControlRules {
             if let a, a.total > 0 {
                 detalle = "\(a.total) \(a.total == 1 ? "atorada" : "atoradas") en aprobaciones · la más vieja, \(horasTexto(a.masVieja))"
             } else if let p, p > 0 {
-                detalle = "\(p) \(p == 1 ? "decisión pide" : "decisiones piden") tu sí"
+                detalle = "\(p) \(p == 1 ? "espera" : "esperan") tu aprobación"
             } else {
-                detalle = "Nada espera tu decisión"
+                detalle = "Nada espera tu aprobación"
             }
             espera = Respuesta(
                 cifra: "\(totalEspera)",
@@ -418,7 +418,7 @@ enum ControlRules {
         }
     }
 
-    /// Fecha de un «pide tu sí» (AAAA-MM-DD).
+    /// Fecha de un pendiente que espera tu aprobación (AAAA-MM-DD).
     static func desdeDia(_ s: String?) -> String {
         guard let d = dia(s, zona: zonaMexico) else { return "" }
         let c = calendario(zonaMexico).dateComponents([.month, .day], from: d)

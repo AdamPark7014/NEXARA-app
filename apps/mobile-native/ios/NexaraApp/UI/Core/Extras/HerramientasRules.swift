@@ -114,8 +114,9 @@ enum HerramientasReglas {
             return cal
         }()
 
-        /// Qué día es hoy en México, no donde está el servidor ni el teléfono.
-        static func hoy(_ ahora: Date = Date()) -> Dia {
+        /// Qué día es hoy en México, no donde está el servidor ni el teléfono. Con el reloj de la app
+        /// (`NxClock`): en el demo es la mañana fija de las 09:41.
+        static func hoy(_ ahora: Date = NxClock.now) -> Dia {
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = HerramientasReglas.zona
             let c = cal.dateComponents([.year, .month, .day], from: ahora)
@@ -211,6 +212,18 @@ enum HerramientasReglas {
         case "RETIRED": return .peligro
         default: return .neutro
         }
+    }
+
+    /// El chip de una pieza del inventario: lo que está pasando con ella, dicho en una palabra. Una
+    /// pieza asignada que trae alguien por un préstamo es «En préstamo»; la que vive en un kit, «En kit».
+    static func chipDePieza(_ pieza: PiezaDeInventario, quien: String?) -> (texto: String, tono: Tono) {
+        if clave(pieza.status) == "ASSIGNED" {
+            if let quien, quien.hasPrefix("En el kit") { return ("En kit", .marca) }
+            return ("En préstamo", .marca)
+        }
+        // Libre en el inventario pero ya prometida a alguien (préstamo aprobado, todavía sin recoger).
+        if clave(pieza.status) == "AVAILABLE", let quien, quien.hasPrefix("Reservada") { return ("Reservada", .info) }
+        return (etiquetaEstadoPieza(pieza.status), tonoEstadoPieza(pieza.status))
     }
 
     /// En «Mi kit» todo está asignado: «Asignada» en cada tarjeta sería repetir lo obvio. Solo se
@@ -318,7 +331,7 @@ enum HerramientasReglas {
         guard prestamo.pickupCode?.nilSiVacio != nil else { return false }
         if prestamo.pickedUpAt != nil { return false }
         guard let caduca = instante(prestamo.pickupExpiresAt) else { return true }
-        return ahora < caduca
+        return NxClock.resolve(ahora) < caduca
     }
 
     // MARK: - Kit
@@ -440,16 +453,28 @@ enum HerramientasReglas {
 
     // MARK: - Resúmenes
 
-    /// «2 vencidas · 3 abiertas», o `nil` cuando no hay nada abierto que contar.
+    /// «5 abiertos · 1 vencido», o `nil` cuando no hay nada abierto que contar. Es LA cuenta de
+    /// préstamos de la pantalla: sale de la misma lista que el filtro «Abiertos» y que el Inicio.
     static func resumenPrestamos(_ prestamos: [PrestamoHerramienta], hoy: Dia) -> String? {
         let abiertos = prestamos.filter { estaAbierto($0) }
         guard !abiertos.isEmpty else { return nil }
         let vencidos = abiertos.filter { estaVencido($0, hoy: hoy) }.count
-        var partes: [String] = []
-        if vencidos > 0 { partes.append(vencidos == 1 ? "1 vencida" : "\(vencidos) vencidas") }
-        let resto = abiertos.count - vencidos
-        if resto > 0 { partes.append(resto == 1 ? "1 abierta" : "\(resto) abiertas") }
+        var partes = [abiertos.count == 1 ? "1 abierto" : "\(abiertos.count) abiertos"]
+        if vencidos > 0 { partes.append(vencidos == 1 ? "1 vencido" : "\(vencidos) vencidos") }
         return partes.joined(separator: " · ")
+    }
+
+    /// Cuántos préstamos abiertos hay (por aprobar, listos para recoger y en uso).
+    static func totalAbiertos(_ prestamos: [PrestamoHerramienta]) -> Int {
+        prestamos.filter { estaAbierto($0) }.count
+    }
+
+    /// «2 préstamos y 1 prórroga» — de qué se compone lo «Por aprobar».
+    static func composicionPorAprobar(prestamos: Int, prorrogas: Int) -> String {
+        var partes: [String] = []
+        if prestamos > 0 { partes.append(prestamos == 1 ? "1 préstamo" : "\(prestamos) préstamos") }
+        if prorrogas > 0 { partes.append(prorrogas == 1 ? "1 prórroga" : "\(prorrogas) prórrogas") }
+        return partes.joined(separator: " y ")
     }
 
     /// Lo que el kit reclama: daños sin cerrar y revisiones pasadas de fecha.
@@ -482,7 +507,8 @@ enum HerramientasReglas {
     static func vistas(_ perfil: Perfil) -> [Vista] {
         switch perfil {
         case .direccion: return [.prestamosEmpresa, .inventario]
-        case .administra: return [.porAprobar, .prestamosEmpresa, .inventario, .kit, .prestamos]
+        // «Por aprobar» ya no es una pestaña: vive arriba de «Préstamos» (cuatro pestañas como máximo).
+        case .administra: return [.prestamosEmpresa, .inventario, .kit, .prestamos]
         case .personal: return [.kit, .prestamos]
         }
     }
@@ -507,11 +533,11 @@ enum HerramientasReglas {
     static func limite(_ perfil: Perfil) -> String {
         switch perfil {
         case .direccion:
-            return "Aquí solo consultas: toda la empresa. Aprobar, entregar y dar de alta lo hace quien lleva el inventario."
+            return "Aquí solo consultas: toda la empresa. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
         case .administra:
             return "Asignar kits, dictaminar daños y dar de baja piezas se hacen desde la computadora."
         case .personal:
-            return "Tú pides y reportas. Aprobar, entregar y recibir lo hace quien lleva el inventario."
+            return "Tú pides y reportas. Aprobar, entregar y recibir lo hace quien opera el almacén."
         }
     }
 
@@ -542,19 +568,26 @@ enum HerramientasReglas {
         renovaciones.filter { clave($0.status) == "PENDING" }
     }
 
-    /// Lo que se ve en «Préstamos». Quien administra ya tiene lo pendiente en «Por aprobar».
+    /// Lo que se ve en «Préstamos»: los mismos préstamos para dirección y para quien administra (la
+    /// cuenta es una sola). Quien administra ve lo pendiente arriba, en «Por aprobar», y la vista lo
+    /// quita de la lista de abajo con `sinPorAprobar`.
     static func prestamosDeEmpresa(
         _ prestamos: [PrestamoHerramienta],
         perfil: Perfil,
         filtro: FiltroEmpresa,
         hoy: Dia
     ) -> [PrestamoHerramienta] {
-        let base = perfil == .administra ? prestamos.filter { clave($0.status) != "PENDING" } : prestamos
+        let base = prestamos
         switch filtro {
         case .abiertos: return base.filter { estaAbierto($0) }
         case .vencidos: return base.filter { estaVencido($0, hoy: hoy) }
         case .historial: return base
         }
+    }
+
+    /// Sin los que esperan aprobación (esos van arriba, en «Por aprobar»).
+    static func sinPorAprobar(_ prestamos: [PrestamoHerramienta]) -> [PrestamoHerramienta] {
+        prestamos.filter { clave($0.status) != "PENDING" }
     }
 
     /// `APPROVED` se entrega y `IN_USE` se recibe. Lo demás ya no es de la ventanilla.
@@ -606,7 +639,7 @@ enum HerramientasReglas {
             return "La trae \(nombreDe(enUso))"
         }
         if let apartada = suyos.first(where: { clave($0.status) == "APPROVED" }) {
-            return "Apartada para \(nombreDe(apartada))"
+            return "Reservada para \(nombreDe(apartada))"
         }
         let kit = kits.first { $0.inventoryItemId == pieza.id && $0.isActive != false && $0.returnedAt == nil }
         if let nombre = kit?.user?.nombre?.nilSiVacio {
@@ -672,7 +705,7 @@ enum HerramientasReglas {
     static func vacioBusquedaTexto(consulta: String) -> String {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines)
         return "Con «\(q)» no encontramos ninguna disponible. Prueba con otra palabra o pregunta a quien "
-            + "lleva el inventario: ahí se dan de alta, y la que buscas puede estar prestada."
+            + "opera el almacén: ahí se dan de alta, y la que buscas puede estar prestada."
     }
 
     static func etiquetaActividad(_ actividad: ActividadDeSolicitud) -> String {

@@ -161,7 +161,9 @@ enum ChecklistVehiculoRules {
     ///   - odometroKm: lo tecleado; `nil` si está vacío o no es número.
     ///   - combustible: nivel marcado; `nil` si no se ha tocado.
     ///   - kmInicio: en la devolución, el km con el que salió (piso del km final).
-    ///   - ahora: inyectable para no depender del reloj real.
+    ///   - ahora: inyectable para no depender del reloj real. Se queda en el reloj REAL a propósito: la
+    ///     hora de cada foto (`capturedAt`) la toma la cámara con `Date()` y la ventana de 12 h del API se
+    ///     mide contra ese mismo reloj; mezclarla con el reloj fijo del demo daría fotos «vencidas».
     static func validar(
         capturas: [SlotChecklist: Date],
         odometroKm: Int?,

@@ -7,9 +7,12 @@ private struct PendingMove: Identifiable {
     let to: Int
 }
 
-/// Mis actividades (GET me/activities), Android `MisActividadesContent`: cola
-/// numerada con «Empieza por aquí», un solo botón lleno (la #1), reordenar con
-/// motivo (encargados), auto-asignarse, repartir despachos, seguimiento y hechas hoy.
+/// Mis actividades (GET me/activities), Android `MisActividadesContent`: cola numerada con
+/// «Empieza por aquí», UNA sola acción llena (la de la #1), reordenar con motivo (encargados), tomar
+/// una actividad, repartir despachos, seguimiento y hechas hoy.
+///
+/// Ronda 2 (T3): cada tarjeta es tocable entera (abre el detalle) y lleva su chip de estado y un
+/// chevron; el botón lleno ya no se repite en todas.
 struct MisActividadesView: View {
     /// Abre el detalle en la pestaña indicada (nil = Detalle).
     let onOpenActivity: (Int, String?) -> Void
@@ -49,19 +52,23 @@ struct MisActividadesView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                encabezado
-                // Regla 7: sin nada que contar, la tira no se pinta.
-                if !metricas.isEmpty {
-                    NxMetricStrip(items: metricas)
+            VStack(spacing: 0) {
+                // Los cumpleaños y aniversarios se desplazan con la lista (la cabecera fija es barra + pestañas).
+                CelebracionesBanner()
+                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    encabezado
+                    // Regla 7: sin nada que contar, la tira no se pinta.
+                    if !metricas.isEmpty {
+                        NxMetricStrip(items: metricas)
+                    }
+                    // Cola vacía pero hay hechas hoy o seguimiento: la pantalla no está
+                    // «vacía», así que el botón del estado vacío no sale. Este sí.
+                    if ActividadesUx.autoasignarProminente(canSelfAssign, porHacer: open.count) && estado == .contenido {
+                        NxPrimaryButton("Tomar una actividad") { showSelfAssign = true }
+                    }
+                    cuerpo
+                    Color.clear.frame(height: NxSpacing.sectionGap)
                 }
-                // Cola vacía pero hay hechas hoy o seguimiento: la pantalla no está
-                // «vacía», así que el botón del estado vacío no sale. Este sí.
-                if ActividadesUx.autoasignarProminente(canSelfAssign, porHacer: open.count) && estado == .contenido {
-                    NxPrimaryButton("Auto-asignarme una actividad") { showSelfAssign = true }
-                }
-                cuerpo
-                Color.clear.frame(height: NxSpacing.sectionGap)
             }
             .padding(NxSpacing.screenH)
         }
@@ -89,23 +96,25 @@ struct MisActividadesView: View {
 
     // MARK: Encabezado
 
-    /// Dos renglones: saludo y qué hacer ahora. Lo primero que se tiene que ver
-    /// es la actividad, no la bienvenida.
+    /// Saludo (17) y qué hacer ahora (13), sin repetir la cifra de la tira. Lo primero que se tiene
+    /// que ver es la actividad, no la bienvenida.
     private var encabezado: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(firstName.isEmpty ? "Tu día" : "Hola, \(firstName)")
-                    .font(NxType.titleLarge)
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
                 Text(ActividadesUx.instruccionDia(porHacer: open.count, cargando: loading && data == nil))
                     .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg2)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // Siempre visible: con cola es secundario (el primario es la #1), con forma de botón
-            // de contorno y no como texto suelto.
+            // Siempre visible: con cola es secundario (la acción llena es la de la #1), con forma de
+            // botón de contorno y no como texto suelto.
             if ActividadesUx.muestraAutoasignar(canSelfAssign) {
-                Button("Auto-asignarme") { showSelfAssign = true }
+                Button("Tomar actividad") { showSelfAssign = true }
                     .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
         }
@@ -124,19 +133,20 @@ struct MisActividadesView: View {
             NxEmptyState(
                 title: "Todo al día",
                 subtitle: "Cuando te asignen algo aparecerá aquí.",
-                systemImage: "checkmark.seal",
-                actionLabel: canSelfAssign ? "Auto-asignarme una actividad" : nil,
+                systemImage: "checklist",
+                actionLabel: canSelfAssign ? "Tomar una actividad" : nil,
                 onAction: accionVacia
             )
         case .contenido:
             notaDeOrden
             cola
             if !seguimiento.isEmpty {
+                // Sin la cuenta: ya está en la tira de cifras («En seguimiento 1»).
                 NxDenseSectionHeader(
-                    title: "En seguimiento · \(seguimiento.count)",
+                    title: "En seguimiento",
                     hint: seguimiento.count == 1
                         ? "Ya la repartiste: aquí ves a quién y cómo va quien la ejecuta."
-                        : "Ya las repartiste: aquí ves a quién y cómo va quien las ejecuta."
+                        : "Ya las repartiste: aquí ves a quién y cómo van quienes las ejecutan."
                 )
                 .padding(.top, NxSpacing.listGap)
                 ForEach(seguimiento) { s in
@@ -148,9 +158,11 @@ struct MisActividadesView: View {
                 }
             }
             if !done.isEmpty {
-                NxDenseSectionHeader(title: "Hechas hoy · \(done.count)") {
+                NxDenseSectionHeader(title: "Hechas hoy") {
                     Button(showDone ? "Ocultar" : "Ver") { showDone.toggle() }
-                        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+                        .font(NxType.labelLarge)
+                        .foregroundStyle(NxColors.brandText)
+                        .nxTapTarget()
                 }
                 .padding(.top, NxSpacing.listGap)
                 if showDone {
@@ -171,10 +183,12 @@ struct MisActividadesView: View {
             Text("Puedes cambiar el orden con «Subir» y «Bajar»; te pediremos un motivo corto.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         } else if open.count > 1 {
             Text("El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -200,13 +214,11 @@ struct MisActividadesView: View {
         }
     }
 
-    /// Una sola superficie con filas separadas por una línea.
+    /// Una sola superficie con filas separadas por una línea (el mismo sangrado de 16 en todas).
     private var hechas: some View {
         VStack(spacing: 0) {
             ForEach(Array(done.enumerated()), id: \.element.id) { i, a in
-                if i > 0 {
-                    Rectangle().fill(NxColors.borderSubtle).frame(height: 1)
-                }
+                if i > 0 { NxInsetDivider() }
                 Button { onOpenActivity(a.id, nil) } label: {
                     HStack(alignment: .center, spacing: 10) {
                         ActLineaIcono(
@@ -222,7 +234,7 @@ struct MisActividadesView: View {
                         Text(a.fechaFinalizacion != nil
                              ? ActividadesTexto.hora(a.fechaFinalizacion)
                              : CoreStatusUI.estatus(a.estatus).label)
-                            .font(.system(size: 13))
+                            .font(NxType.bodySmall)
                             .monospacedDigit()
                             .foregroundStyle(NxColors.muted)
                         Image(systemName: "chevron.right")
@@ -230,7 +242,7 @@ struct MisActividadesView: View {
                             .foregroundStyle(NxColors.muted)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, NxSpacing.screenH)
                     .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
                 }
@@ -285,12 +297,10 @@ struct MisActividadesView: View {
 
 // MARK: - Una actividad de la cola
 
-/// El orden de lectura es el del técnico: número y título arriba y grandes,
-/// enseguida el botón que dice el siguiente paso, y solo después el estado y los
-/// datos. Los estados van como chips con el vocabulario único; el color, solo si pide acción.
-///
-/// UNA sola señal por tarjeta: el chip «Urgente» (nada de franja de color + borde de color +
-/// punto). El borde es siempre el neutro; solo la tarjeta recién movida de lugar lo lleva de marca.
+/// Tarjeta tocable entera: número y título arriba, «cliente · folio» y cuándo/cuánto debajo, chips de
+/// estado y chevron. UNA sola señal de estado (el chip; nada de franja + borde + punto). La acción
+/// llena («Iniciar actividad», «Continuar evidencias»…) es solo la de la #1; en las demás el toque abre
+/// el detalle, donde el dock lleva la acción. Solo «Repartir» conserva su botón, de contorno.
 private struct OpenActivityCard: View {
     let a: MyActivityItem
     let index: Int
@@ -306,19 +316,24 @@ private struct OpenActivityCard: View {
 
     private var first: Bool { index == 0 }
     private var accion: ActividadesUx.PrimaryAction { ActividadesUx.primaryAction(a) }
-    private var etiqueta: String { iniciando ? "Iniciando…" : accion.label }
     private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
 
-    private var tipoFolio: String {
-        let folio = ActividadesTexto.limpio(a.anNumber).map { "Folio \($0)" }
-        return [CoreStatusUI.kind(a.coreKind, ticketTypeCustom: a.ticketTypeCustom), folio]
-            .compactMap { $0 }
-            .joined(separator: " · ")
+    private var lugar: String? {
+        ActividadesTexto.limpio(a.cliente) ?? ActividadesTexto.limpio(a.proyecto)
     }
 
-    /// Varios días: «Día 3 de 10 · termina vie 25 sep» en vez de la hora del primer día.
+    /// «Clínica Santa Elena · AN-0156»: el folio va DESPUÉS del cliente, secundario.
+    private var clienteYFolio: String {
+        [lugar, ActividadesTexto.limpio(a.anNumber)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Varios días: «Día 3 de 10 · termina vie 25 sep»; si no, cuándo empieza en palabras de hoy/ayer.
     private var cuando: String {
-        a.periodo?.texto ?? ActividadesTexto.cuando(a.fechaInicio ?? a.fechaMaxima) ?? "Sin fecha"
+        if let periodo = a.periodo?.texto { return periodo }
+        let inicio = ActividadesTexto.cuandoMx(a.fechaInicio)
+        if !inicio.isEmpty { return "Inicia \(inicio)" }
+        let limite = ActividadesTexto.cuandoMx(a.fechaMaxima)
+        return limite.isEmpty ? "Sin fecha" : "Entrega \(limite)"
     }
 
     private var tiempo: String? {
@@ -333,36 +348,37 @@ private struct OpenActivityCard: View {
         return ActividadesTexto.minutos(Double(est)) + tope
     }
 
-    private var lugar: String? {
-        ActividadesTexto.limpio(a.cliente) ?? ActividadesTexto.limpio(a.proyecto)
-    }
-
     /// Quién la mandó: dato de contexto, no otro chip de colores.
     private var quien: String? {
-        if a.autoAsignada == true { return "Auto-asignada" }
+        if a.autoAsignada == true { return "La tomaste tú" }
         return ActividadesSemaforo.asignadaPorTexto(a.quienAsigno?.nombre)
     }
 
+    /// «hoy 11:15 · Plan 2 h · real 27 min».
+    private var cuandoYTiempo: String {
+        [cuando, tiempo].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// ¿Hay un botón en la tarjeta? La #1 lleva la acción llena; «Repartir» va de contorno en cualquiera.
+    private var llevaBoton: Bool { first || accion.kind == .repartir }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            cabecera
-            estados
-            meta
-            if let quien {
-                ActLineaIcono(systemName: "person", text: quien)
+        VStack(alignment: .leading, spacing: 12) {
+            Button { onOpen(nil) } label: {
+                contenido
             }
-            // Nota con una línea de margen en vez de un recuadro relleno.
-            if let indicaciones = ActividadesTexto.limpio(a.indicaciones) {
-                ActNotaConMargen(text: indicaciones)
+            .buttonStyle(NxPressableStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Abre el detalle de la actividad")
+            .accessibilityIdentifier("actividad-detalle")
+            if llevaBoton {
+                boton
             }
-            if let porQue = ActividadesTexto.limpio(a.ordenJustificacion) {
-                ActLineaIcono(systemName: "doc.text", text: "Por qué va aquí: \(porQue)")
-            }
-            botones
             if let iniciarError {
                 Text(iniciarError)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if canReorder, hayMovimientos {
                 NxRowDivider()
@@ -372,56 +388,79 @@ private struct OpenActivityCard: View {
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.card, in: forma)
-        .overlay(forma.strokeBorder(highlighted ? NxColors.brand : NxColors.border, lineWidth: highlighted ? 1.5 : 1))
+        .overlay(forma.strokeBorder(highlighted ? NxColors.brand : NxColors.border, lineWidth: 1))
     }
 
-    private var cabecera: some View {
-        HStack(alignment: .top, spacing: 10) {
+    private var contenido: some View {
+        HStack(alignment: .top, spacing: 12) {
             Text("\(index + 1)")
                 .font(NxType.titleSmall)
                 .foregroundStyle(first ? Color.white : NxColors.brandText)
                 .frame(width: 28, height: 28)
                 .background(first ? NxColors.brand : NxColors.brandSoft, in: Circle())
-            VStack(alignment: .leading, spacing: 1) {
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
                 if first {
                     Text("Empieza por aquí")
                         .font(NxType.labelMedium)
                         .foregroundStyle(NxColors.brandText)
                 }
                 Text(a.titulo ?? "")
-                    .font(NxType.titleMedium)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-                // El tipo, con su ícono: distingue una obra de un trámite de un vistazo.
-                ActLineaIcono(
-                    systemName: CoreStatusUI.kindSymbol(a.coreKind),
-                    text: tipoFolio,
-                    fontSize: 13,
-                    lineLimit: 1
-                )
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    /// La acción principal (solo la #1 va llena) y «Detalle» como botón de contorno: ninguno
-    /// queda como texto suelto. Nunca dos botones primarios en la misma tarjeta.
-    private var botones: some View {
-        HStack(alignment: .center, spacing: 8) {
-            Group {
-                if first {
-                    Button(etiqueta, action: alPulsar)
-                        .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white, fullWidth: true))
-                } else {
-                    Button(etiqueta, action: alPulsar)
-                        .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong, fullWidth: true))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !clienteYFolio.isEmpty {
+                    Text(clienteYFolio)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(cuandoYTiempo)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(a.excedida == true && (tiempo ?? "").hasPrefix("Plan") ? NxColors.dangerText : NxColors.muted)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                estados
+                    .padding(.top, 2)
+                if let indicaciones = ActividadesTexto.limpio(a.indicaciones) {
+                    Text(indicaciones)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                if let porQue = ActividadesTexto.limpio(a.ordenJustificacion) {
+                    Text("Por qué va aquí: \(porQue)")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let quien {
+                    Text(quien)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                 }
             }
-            .disabled(iniciando)
-            if accion.kind != .abrir {
-                Button("Detalle") { onOpen(nil) }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.fg2, border: NxColors.borderStrong))
-                    .accessibilityIdentifier("actividad-detalle")
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .frame(width: 20, height: 28)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// La acción de la pantalla (solo la #1, llena) o «Repartir» (contorno) en las demás.
+    @ViewBuilder
+    private var boton: some View {
+        if first {
+            NxPrimaryButton(accion.label, loading: iniciando, enabled: !iniciando, action: alPulsar)
+        } else {
+            NxSecondaryButton(accion.label, fullWidth: true, action: alPulsar)
         }
     }
 
@@ -437,35 +476,19 @@ private struct OpenActivityCard: View {
         }
     }
 
-    /// Estados como chips con el vocabulario único: «En curso» (no «En Proceso»), el semáforo
-    /// solo si pide acción («En tiempo» es lo normal y no se repite) y la prioridad (rojo solo
-    /// «Urgente»; las demás en neutro).
+    /// UN chip de estado con el vocabulario único («En curso», no «En Proceso») y, solo si hay alerta,
+    /// una segunda señal: el semáforo que pide acción («Atrasada», «Por vencer») o, si no, «Urgente».
+    /// «En tiempo» es lo normal y no se dice.
     private var estados: some View {
         ActividadesFlow(horizontal: 6, vertical: 6) {
             if a.porRepartir == true {
-                NxStatusChip(text: "Te toca repartirla", tone: .warning)
-            }
-            if let luz = ActividadesSemaforo.luz(a.semaforo), luz.pideAccion {
-                NxStatusChip(text: luz.etiqueta, tone: luz.tono)
+                NxStatusChip(text: "Por repartir", tone: .warning)
             }
             NxStatusChip(text: CoreStatusUI.estatus(a.estatus).label, tone: ActividadesUx.tonoEstatus(a.estatus))
-            NxStatusChip(text: CoreStatusUI.priority(a.prioridad).label, tone: ActividadesUx.tonoPrioridad(a.prioridad))
-        }
-    }
-
-    /// Cuándo, cuánto y dónde: tres datos con su ícono, en una sola línea si caben.
-    private var meta: some View {
-        ActividadesFlow {
-            ActLineaIcono(systemName: "calendar", text: cuando)
-            if let tiempo {
-                ActLineaIcono(
-                    systemName: "clock",
-                    text: tiempo,
-                    color: tiempo.hasPrefix("Plan") && a.excedida == true ? NxColors.dangerText : NxColors.muted
-                )
-            }
-            if let lugar {
-                ActLineaIcono(systemName: "mappin", text: lugar)
+            if let luz = ActividadesSemaforo.luz(a.semaforo), luz.pideAccion {
+                NxStatusChip(text: luz.etiqueta, tone: luz.tono)
+            } else if ActividadesUx.esUrgente(a.prioridad) {
+                NxStatusChip(text: CoreStatusUI.priority(a.prioridad).label, tone: .danger)
             }
         }
     }
@@ -495,7 +518,7 @@ private struct OpenActivityCard: View {
                     .font(.system(size: 13, weight: .semibold))
                     .accessibilityHidden(true)
                 Text(texto)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(NxType.bodySmall.weight(.medium))
             }
             .foregroundStyle(NxColors.fg2)
             .padding(.horizontal, 8)
@@ -519,17 +542,20 @@ private struct SeguimientoCard: View {
         pasadas.last { ($0.rol ?? "").uppercased() != "LEAD" }
     }
 
-    private var tipoFolio: String {
-        let folio = ActividadesTexto.limpio(s.anNumber).map { "Folio \($0)" }
-        return [CoreStatusUI.kind(s.coreKind, ticketTypeCustom: s.ticketTypeCustom), folio]
-            .compactMap { $0 }
-            .joined(separator: " · ")
+    /// «Clínica Santa Elena · AN-0156» (folio secundario, después del cliente).
+    private var clienteYFolio: String {
+        [
+            ActividadesTexto.limpio(s.cliente) ?? ActividadesTexto.limpio(s.proyecto),
+            ActividadesTexto.limpio(s.anNumber),
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
     }
 
     private var enviada: String {
         let cadena = pasadas.map { CoreFormat.shortName($0.nombre) }.joined(separator: " → ")
-        let cuando = ActividadesTexto.cuando(pasadas.first?.at).map { " · \($0)" } ?? ""
-        return "Enviada a \(cadena)\(cuando)"
+        let cuando = ActividadesTexto.cuandoMx(pasadas.first?.at)
+        return cuando.isEmpty ? "Enviada a \(cadena)" : "Enviada a \(cadena) · \(cuando)"
     }
 
     var body: some View {
@@ -538,12 +564,13 @@ private struct SeguimientoCard: View {
                 Text(s.titulo ?? "")
                     .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-                ActLineaIcono(
-                    systemName: CoreStatusUI.kindSymbol(s.coreKind),
-                    text: tipoFolio,
-                    fontSize: 13,
-                    lineLimit: 1
-                )
+                    .fixedSize(horizontal: false, vertical: true)
+                if !clienteYFolio.isEmpty {
+                    Text(clienteYFolio)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ActividadesFlow(horizontal: 6, vertical: 6) {
@@ -564,13 +591,12 @@ private struct SeguimientoCard: View {
                 let por = CoreFormat.shortName(r.por)
                 ActLineaIcono(
                     systemName: "clock",
-                    text: "Reprogramada por \(por.isEmpty ? "alguien" : por) · \(ActividadesTexto.cuando(r.at) ?? "")"
+                    text: "Reprogramada por \(por.isEmpty ? "alguien" : por) · \(ActividadesTexto.cuandoMx(r.at))"
                 )
             }
             ReprogramarDespachoInline(activityId: s.id, fechaActual: s.fechaInicio, onDone: onReprogramado)
             // «Ver registro» con forma de botón (contorno), no como texto suelto.
-            Button("Ver registro", action: onOpenHistory)
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+            NxSecondaryButton("Ver registro", fullWidth: true, action: onOpenHistory)
         }
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -580,7 +606,8 @@ private struct SeguimientoCard: View {
 
 // MARK: - Reordenar (PATCH me/activities/order)
 
-/// Android `ReorderDialog`: motivo obligatorio de al menos 10 caracteres.
+/// Android `ReorderDialog`: motivo obligatorio de al menos 10 caracteres. Hoja única (`NxSheet`):
+/// «Cancelar» a la izquierda y «Guardar» a la derecha, y si está apagada dice por qué.
 private struct ReorderReasonSheet: View {
     static let minimo = 10
 
@@ -601,55 +628,44 @@ private struct ReorderReasonSheet: View {
     private var puedeGuardar: Bool { !saving && trimmedCount >= Self.minimo }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Cambiar el orden")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                Text("«\(move.item.titulo ?? "")» pasa del lugar #\(move.from + 1) al #\(move.to + 1)")
-                    .font(NxType.titleMedium)
+        NxSheet(
+            title: "Cambiar el orden",
+            actionLabel: "Guardar",
+            actionEnabled: puedeGuardar,
+            actionLoading: saving,
+            disabledReason: "Escribe al menos \(Self.minimo) caracteres: por qué la harás en ese lugar.",
+            size: .corta,
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await save() } }
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("«\(move.item.titulo ?? "")» pasa del lugar \(move.from + 1) al \(move.to + 1)")
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("¿Por qué la harás en ese lugar?")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.fg2)
-                TextField(
-                    "Ej. El cliente la necesita antes de las 12; la otra puede esperar a la tarde.",
-                    text: Binding(get: { reason }, set: { reason = String($0.prefix(500)) }),
-                    axis: .vertical
-                )
-                .lineLimit(3...6)
-                .font(.system(size: 15))
-                .padding(12)
-                .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(error != nil ? NxColors.danger : NxColors.borderStrong, lineWidth: 1)
-                )
-                .disabled(saving)
-                // La duda se resuelve bajo el control, al capturar, no después del error.
-                Text(error ?? "Mínimo \(Self.minimo) caracteres · queda guardado junto a la actividad.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.muted)
-            }
-            HStack(spacing: 8) {
-                Button("Cancelar") { dismiss() }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.fg2, border: NxColors.borderStrong, fullWidth: true))
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup(
+                    header: "¿Por qué la harás en ese lugar?",
+                    footer: "Mínimo \(Self.minimo) caracteres · queda guardado junto a la actividad."
+                ) {
+                    TextField(
+                        "Ej. El cliente la necesita antes de las 12; la otra puede esperar a la tarde.",
+                        text: Binding(get: { reason }, set: { reason = String($0.prefix(500)) }),
+                        axis: .vertical
+                    )
+                    .lineLimit(3...6)
+                    .font(NxType.bodyMedium)
+                    .padding(NxSpacing.screenH)
                     .disabled(saving)
-                Button { Task { await save() } } label: {
-                    Text(saving ? "Guardando…" : "Guardar orden")
                 }
-                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white, fullWidth: true))
-                .disabled(!puedeGuardar)
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Spacer(minLength: 0)
         }
-        .padding(NxSpacing.screenH)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.surface)
-        .presentationDetents([.medium, .large])
-        .interactiveDismissDisabled(saving)
     }
 
     @MainActor

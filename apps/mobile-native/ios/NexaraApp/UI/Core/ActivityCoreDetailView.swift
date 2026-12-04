@@ -306,10 +306,11 @@ struct ActivityCoreDetailView: View {
         let entregaRaw = text("fechaEntregaEsperada").trimmingCharacters(in: .whitespaces)
         let maximaRaw = text("fechaMaxima").trimmingCharacters(in: .whitespaces)
         // Con hora compromiso («Entregar a más tardar»), la hora es lo que importa en el día.
+        // «hoy 17:00» / «ayer 21:59» (palabras de hoy y ayer; nunca «jue 3 dic, 17:…» cortado).
         let entrega: String? = horaCompromiso.map { "Antes de \($0)" }
             ?? (!entregaRaw.isEmpty
                 ? ActivityDetailFormat.date(entregaRaw)
-                : (!maximaRaw.isEmpty ? ActivityDetailFormat.when(maximaRaw) : nil))
+                : (!maximaRaw.isEmpty ? ActividadesTexto.cuandoMx(maximaRaw) : nil))
         let desdeRaw = ActivityDetailFormat.clock(sesion?.sesionAbiertaDesde)
         let desde: String? = desdeRaw == "—" ? nil : desdeRaw
         let corriendo = sesion?.enCurso == true && desde != nil
@@ -681,7 +682,7 @@ struct ActivityCoreDetailView: View {
                     }
                     NxPanelShell(spacing: 8) {
                         Text("Evidencias del equipo")
-                            .font(NxType.titleSmall)
+                            .font(NxType.titleMedium)
                             .foregroundStyle(NxColors.fg)
                             .accessibilityAddTraits(.isHeader)
                         TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
@@ -721,7 +722,7 @@ struct ActivityCoreDetailView: View {
             .map { ActivityParse.nestedName($0["user"]) }
             .filter { !$0.isEmpty }
         return VStack(alignment: .leading, spacing: 8) {
-            ActivityDetailRow(label: "AN / Folio", value: folio)
+            ActivityDetailRow(label: "Folio", value: folio)
             ActivityDetailRow(label: "Responsable", value: nested("responsable", "nombre"))
             ActivityDetailRow(label: "Creador", value: nested("creador", "nombre"))
             ActivityDetailRow(label: "Cliente", value: nested("client", "name"))
@@ -910,8 +911,8 @@ struct ActivityCoreDetailView: View {
                     NxErrorBlock(message: eventsError) { Task { await loadTimeline() } }
                 } else if events.isEmpty {
                     NxEmptyState(
-                        title: "Sin eventos",
-                        subtitle: "Aún no hay movimientos registrados en esta actividad.",
+                        title: "Sin movimientos",
+                        subtitle: "Aún no hay cambios registrados en esta actividad.",
                         systemImage: "clock.arrow.circlepath"
                     )
                 }
@@ -929,31 +930,30 @@ struct ActivityCoreDetailView: View {
 
     /// En Evidencias el dock lo manda el flujo de captura, salvo «Iniciar» y
     /// «Reanudar», sin los que el reloj no corre (entonces la captura queda como secundaria).
+    ///
+    /// Ronda 2 (T11): el dock mide LO MISMO en las tres pestañas y nunca desaparece: sin acción posible
+    /// queda el mismo botón apagado y diciendo por qué (`dockSinAccion`).
     @ViewBuilder
     private var dockView: some View {
         if !raw.isEmpty {
             let detalle = dockDetalle
             let dockSesion: ActivityDockRules.Dock? = (detalle?.kind == .iniciar || detalle?.kind == .reanudar) ? detalle : nil
-            if tab == .evidencias && dockSesion == nil {
-                if let accion = dockEvidencias {
-                    // La ayuda del paso ya está como subtítulo del paso (en la lista de Evidencias):
-                    // el dock queda en una fila, sin texto flotante al pie.
-                    ActivityDockBar(
-                        label: accion.label,
-                        systemImage: accion.systemImage,
-                        enabled: accion.enabled,
-                        hint: nil,
-                        secondary: secundariasEvidencias(accion),
-                        onPrimary: accion.onPrimary
-                    )
-                }
+            if tab == .evidencias && dockSesion == nil, let accion = dockEvidencias {
+                // La ayuda del paso ya está como subtítulo del paso (en la lista de Evidencias).
+                ActivityDockBar(
+                    label: accion.label,
+                    systemImage: accion.systemImage,
+                    enabled: accion.enabled,
+                    hint: accion.hint,
+                    secondary: secundariasEvidencias(accion),
+                    onPrimary: accion.onPrimary
+                )
             } else if let d = detalle {
                 ActivityDockBar(
                     label: d.label,
                     systemImage: d.systemImage,
                     loading: iniciando || reanudando,
                     hint: d.hint,
-                    error: dockError,
                     secondary: secundariasDetalle(d),
                     onPrimary: { primaria(d) }
                 )
@@ -966,8 +966,18 @@ struct ActivityCoreDetailView: View {
                     hint: textoCorriendo,
                     onPrimary: { pedirPausa() }
                 )
+            } else {
+                ActivityDockBar(label: dockSinAccion, enabled: false, onPrimary: {})
             }
         }
+    }
+
+    /// Por qué no hay acción en el dock (se pinta en el mismo botón, apagado).
+    private var dockSinAccion: String {
+        if cancelAviso != nil { return "Actividad cancelada" }
+        if SesionActividad.cerrada(estatus) { return "Actividad cerrada" }
+        if despachador { return "Tú la repartes: sin evidencias" }
+        return "Aquí solo consultas"
     }
 
     private var pausarSecundaria: ActivityDockSecondary {
@@ -1023,7 +1033,10 @@ struct ActivityCoreDetailView: View {
             tab = .evidencias
             snack = "Actividad iniciada"
         } catch {
-            dockError = error.toUserMessage(fallback: "No se pudo iniciar la actividad")
+            // El error sale en el aviso de abajo: el dock ya no cambia de altura para decirlo.
+            let mensaje = error.toUserMessage(fallback: "No se pudo iniciar la actividad")
+            dockError = mensaje
+            snack = mensaje
         }
     }
 
@@ -1037,7 +1050,9 @@ struct ActivityCoreDetailView: View {
             recarga += 1
             snack = "Tu reloj volvió a correr"
         } catch {
-            dockError = error.toUserMessage(fallback: "No se pudo reanudar la actividad")
+            let mensaje = error.toUserMessage(fallback: "No se pudo reanudar la actividad")
+            dockError = mensaje
+            snack = mensaje
         }
     }
 
@@ -1255,7 +1270,7 @@ private struct ActivityDateField: View {
 
     /// Hoy en México (a las 9:00 si lleva hora, como Android).
     private var porOmision: Date {
-        let hoy = calendar.startOfDay(for: Date())
+        let hoy = calendar.startOfDay(for: NxClock.now)
         return conHora ? (calendar.date(bySettingHour: 9, minute: 0, second: 0, of: hoy) ?? hoy) : hoy
     }
 

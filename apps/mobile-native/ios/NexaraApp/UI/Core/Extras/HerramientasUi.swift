@@ -322,7 +322,7 @@ struct TarjetaKit: View {
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(titulo)
-                    .font(NxType.titleMedium)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 // Código, modelo y serie en una línea (si no cabe, baja a la segunda).
@@ -336,20 +336,22 @@ struct TarjetaKit: View {
                         .foregroundStyle(NxColors.muted)
                 }
 
-                if mostrarEstado || abiertos > 0 || revisionVencida {
-                    HerrChips {
-                        if mostrarEstado {
-                            NxStatusChip(text: estadoPieza, tone: HerramientasReglas.tonoEstadoPieza(estatus).nx)
-                        }
-                        if abiertos > 0 {
-                            NxStatusChip(text: abiertos == 1 ? "1 daño sin cerrar" : "\(abiertos) daños sin cerrar", tone: .warning)
-                        }
-                        if revisionVencida {
-                            NxStatusChip(text: "Revisión vencida", tone: .danger)
-                        }
+                // Toda tarjeta con estado lleva su chip: lo que pide atención o, si no hay nada, «Sin pendientes».
+                HerrChips {
+                    if mostrarEstado {
+                        NxStatusChip(text: estadoPieza, tone: HerramientasReglas.tonoEstadoPieza(estatus).nx)
                     }
-                    .padding(.top, NxSpacing.xs)
+                    if abiertos > 0 {
+                        NxStatusChip(text: abiertos == 1 ? "1 daño sin cerrar" : "\(abiertos) daños sin cerrar", tone: .warning)
+                    }
+                    if revisionVencida {
+                        NxStatusChip(text: "Revisión vencida", tone: .danger)
+                    }
+                    if !mostrarEstado && abiertos == 0 && !revisionVencida {
+                        NxStatusChip(text: "Sin pendientes", tone: .success)
+                    }
                 }
+                .padding(.top, NxSpacing.xs)
 
                 // El plazo de revisión solo se enseña cuando hay revisión programada:
                 // recordar una fecha que nadie fijó sería inventarse una obligación.
@@ -433,7 +435,7 @@ struct TarjetaPrestamo: View {
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 Text(titulo)
-                    .font(NxType.titleMedium)
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                 // Modelo y serie en una línea (si no cabe, baja a la segunda).
@@ -556,13 +558,13 @@ struct CodigoDeRecoleccion: View {
     }
 }
 
-// MARK: - Diálogo «Pedir más plazo»
+// MARK: - Hoja «Pedir más plazo»
 
-/// Pedir más plazo (Android `DialogoRenovar`, un `AlertDialog`).
+/// Pedir más plazo (Android `DialogoRenovar`, un `AlertDialog`; en iPhone es la hoja única de la app).
 ///
-/// Sin selector de calendario a propósito: en campo se piensa en «una semana más».
-/// Las tres opciones salen de `HerramientasReglas.fechasSugeridas` y debajo se enseña
-/// la fecha exacta que se va a mandar.
+/// Sin selector de calendario a propósito: en campo se piensa en «una semana más». Las tres opciones
+/// salen de `HerramientasReglas.fechasSugeridas` y cada una dice la fecha exacta que se va a mandar.
+/// «Cancelar» arriba a la izquierda y «Pedir» arriba a la derecha, apagado con su motivo.
 struct DialogoRenovar: View {
     let prestamo: PrestamoHerramienta
     let hoy: HerramientasReglas.Dia
@@ -583,82 +585,59 @@ struct DialogoRenovar: View {
     }
 
     var body: some View {
-        ZStack {
-            // Velo detrás del diálogo, con el color de texto de la app (no un negro suelto).
-            NxColors.fg.opacity(0.4)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-
-            // Centrado cuando cabe; con el teclado arriba (o letra grande) se desplaza.
-            GeometryReader { geo in
-                ScrollView {
-                    tarjeta
-                        .padding(NxSpacing.screenH)
-                        .frame(maxWidth: 560)
-                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                        // Tocar fuera de la tarjeta la cierra (Android `onDismissRequest`).
-                        .background(
-                            Color.black.opacity(0.001)
-                                .onTapGesture { if !enviando { onCerrar() } }
-                                .accessibilityHidden(true)
-                        )
-                }
-                .scrollBounceBehavior(.basedOnSize)
+        NxSheet(
+            title: "Pedir más plazo",
+            actionLabel: enviando ? "Enviando…" : "Pedir",
+            actionEnabled: !enviando && fecha != nil,
+            actionLoading: enviando,
+            disabledReason: "Elige hasta cuándo necesitas la herramienta.",
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { onCerrar() } },
+            onAction: {
+                guard let fecha else { return }
+                onConfirmar(fecha, motivo.nilSiVacio)
             }
-        }
-    }
-
-    private var tarjeta: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Pedir más plazo")
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                Text(HerramientasReglas.tituloPrestamo(prestamo))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.bottom, 16)
-
-            VStack(alignment: .leading, spacing: 12) {
-                if let plazo = HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) {
-                    Text("Ahora la devuelves el \(HerramientasReglas.fechaCorta(prestamo.expectedReturnDate)) · \(plazo)")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: 8) {
-                    ForEach(Array(opciones.enumerated()), id: \.offset) { indice, opcion in
-                        NxFilterPill(
-                            label: opcion.etiqueta,
-                            selected: indice == elegida,
-                            onClick: { elegida = indice }
-                        )
-                        .disabled(enviando)
-                    }
-                }
-                if let fecha {
-                    Text("La pedirías hasta el \(HerramientasReglas.fechaCorta(fecha))")
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(HerramientasReglas.tituloPrestamo(prestamo))
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let plazo = HerramientasReglas.textoPlazo(prestamo.expectedReturnDate, hoy: hoy) {
+                        Text("Ahora la devuelves el \(HerramientasReglas.fechaCorta(prestamo.expectedReturnDate, hoy: hoy)) · \(plazo)")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                HerrCampoContorno(
+                .accessibilityElement(children: .combine)
+
+                NxFormGroup(header: "¿Hasta cuándo?") {
+                    NxChoiceList(
+                        opciones: opciones.enumerated().map { indice, opcion in
+                            NxOpcion(
+                                id: indice,
+                                titulo: opcion.etiqueta,
+                                detalle: "Hasta el \(HerramientasReglas.fechaCorta(opcion.fecha, hoy: hoy))"
+                            )
+                        },
+                        seleccion: elegida,
+                        habilitado: !enviando,
+                        onSelect: { elegida = $0 }
+                    )
+                }
+
+                CampoDelineado(
                     etiqueta: "¿Por qué? (opcional)",
                     texto: $motivo,
-                    placeholder: "Ej. La obra se alargó una semana.",
+                    ayuda: "Queda pendiente: quien opera el almacén tiene que aprobarla.",
                     multilinea: true,
-                    lineasMinimas: 2,
-                    limite: 500,
+                    minLineas: 2,
                     habilitado: !enviando,
-                    fondo: NxColors.card
+                    maxLargo: 500
                 )
-                Text("Queda pendiente: alguien de almacén tiene que autorizarla.")
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+
                 if let error {
                     Text(error)
                         .font(NxType.bodySmall)
@@ -666,32 +645,6 @@ struct DialogoRenovar: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.bottom, 20)
-
-            // Una sola primaria; la secundaria con forma de botón, a 8 pt.
-            VStack(spacing: 8) {
-                Button(enviando ? "Enviando…" : "Pedir prórroga") {
-                    guard let fecha else { return }
-                    onConfirmar(fecha, motivo.nilSiVacio)
-                }
-                .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
-                .disabled(enviando || fecha == nil)
-                Button("Mejor no", action: onCerrar)
-                    .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                    .disabled(enviando)
-            }
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: NxRadius.xl, style: .continuous)
-                .fill(NxColors.card)
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.xl, style: .continuous)
-                        .strokeBorder(NxColors.border, lineWidth: 1)
-                )
-                .nxElevation(6)
-        }
-        .accessibilityAddTraits(.isModal)
     }
 }

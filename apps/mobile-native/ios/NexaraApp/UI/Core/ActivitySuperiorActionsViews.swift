@@ -34,7 +34,7 @@ enum ActivitySuperiorUIRules {
     }
 
     /// «Reprogramar»: la nueva fecha tiene que ser posterior a ahora.
-    static func fechaReprogramadaOk(_ fecha: Date?, ahora: Date = Date()) -> Bool {
+    static func fechaReprogramadaOk(_ fecha: Date?, ahora: Date = NxClock.now) -> Bool {
         guard let fecha else { return false }
         return fecha > ahora
     }
@@ -63,7 +63,7 @@ struct CoreMotivoCounter: View {
 
     var body: some View {
         Text("\(count)/\(minimo) caracteres mínimo")
-            .font(.system(size: 12))
+            .font(NxType.labelMedium)
             .foregroundStyle(count >= minimo ? NxColors.muted : NxColors.dangerText)
     }
 }
@@ -71,9 +71,9 @@ struct CoreMotivoCounter: View {
 // MARK: - Botones del superior
 
 /// «Pasar a otro compañero», «Registrar incumplimiento», «Reprogramar» y «Cancelar
-/// actividad» (los de falla en rojo) como botones de contorno de Material, en una fila
-/// que se acomoda (Android `ActivitySuperiorActions`). Solo se pintan si el API dice que
-/// quien consulta puede (`acciones.hayAlgo`); cerrada como «No cumplida» queda «Reprogramar».
+/// actividad» en UN solo menú «Acciones» (antes eran hasta cuatro botones de contorno que se
+/// amontonaban bajo la cabecera). La cancelación va marcada como destructiva. Solo se pinta si el API
+/// dice que quien consulta puede (`acciones.hayAlgo`); cerrada como «No cumplida» queda «Reprogramar».
 struct ActivitySuperiorActionsBar: View {
     let acciones: ActivitySuperiorActions
     let onPasar: () -> Void
@@ -83,51 +83,59 @@ struct ActivitySuperiorActionsBar: View {
 
     var body: some View {
         if acciones.hayAlgo {
-            CoreFlowLayout(spacing: 8) {
+            Menu {
                 if acciones.muestraPasar {
                     Button(action: onPasar) {
-                        boton("Pasar a otro compañero", systemImage: "arrow.left.arrow.right")
+                        Label("Pasar a otro compañero", systemImage: "arrow.left.arrow.right")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                 }
                 if acciones.muestraNoCumplida {
                     Button(action: onNoCumplida) {
-                        boton("Registrar incumplimiento", systemImage: "calendar.badge.exclamationmark")
+                        Label("Registrar incumplimiento", systemImage: "calendar.badge.exclamationmark")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
                 }
                 if acciones.muestraReprogramar {
                     Button(action: onReprogramar) {
-                        boton("Reprogramar", systemImage: "calendar.badge.clock")
+                        Label("Reprogramar", systemImage: "calendar.badge.clock")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
                 }
                 if acciones.muestraCancelar {
-                    Button(action: onCancelar) {
-                        boton("Cancelar actividad", systemImage: "nosign")
+                    Button(role: .destructive, action: onCancelar) {
+                        Label("Cancelar actividad", systemImage: "nosign")
                     }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong))
                 }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: 18, height: 18)
+                        .accessibilityHidden(true)
+                    Text("Acciones")
+                        .font(NxType.labelLarge)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(NxColors.brandText)
+                .padding(.horizontal, 16)
+                .frame(minHeight: NxMetrics.minTap)
+                .overlay(
+                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                        .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func boton(_ texto: String, systemImage: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .font(.system(size: 15, weight: .medium))
-                .frame(width: 18, height: 18)
-                .accessibilityHidden(true)
-            Text(texto).font(.system(size: 13, weight: .medium))
+            .accessibilityLabel("Acciones de la actividad")
         }
     }
 }
 
 // MARK: - Cancelar actividad
 
-/// «Cancelar actividad» con motivo (`POST activities/:id/cancelar`). Diálogo como el
-/// de Android: queda «Cancelada» con el motivo en el historial.
+/// «Cancelar actividad» con motivo (`POST activities/:id/cancelar`). Hoja única (`NxSheet`): «Volver»
+/// arriba a la izquierda y, abajo, la acción destructiva en rojo (no hay un segundo botón lleno).
+/// Queda «Cancelada» con el motivo en el historial.
 struct ActivityCancelSheet: View {
     let target: ActivitySuperiorTarget
     let onDone: (String) -> Void
@@ -142,37 +150,51 @@ struct ActivityCancelSheet: View {
     private var motivoOk: Bool { ActivitySuperiorUIRules.motivoOk(motivo, minimo: minimo) }
 
     var body: some View {
-        ActivityDialogSheet(title: "Cancelar actividad", titleWeight: .bold) {
-            Text("La actividad quedará como «Cancelada» con tu motivo en el historial y se avisa a quienes la ejecutan, "
-                + "al responsable, a sus jefes y a dirección general.")
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            ActivityOutlinedField(
-                label: "Motivo *",
-                text: $motivo,
-                placeholder: "Ej. El cliente pospuso el servicio hasta nuevo aviso.",
-                minLines: 3,
-                enabled: !saving
-            )
-            CoreMotivoCounter(count: limpio.count, minimo: minimo)
-            if let error {
-                Text(error)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.dangerText)
+        NxSheet(
+            title: "Cancelar actividad",
+            cancelLabel: "Volver",
+            size: .corta,
+            dismissDisabled: saving,
+            onCancel: { dismiss() }
+        ) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("La actividad quedará como «Cancelada» con tu motivo en el historial y se avisa a quienes la ejecutan, "
+                    + "al responsable, a sus jefes y a dirección general.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                ActivityOutlinedField(
+                    label: "Motivo *",
+                    text: $motivo,
+                    placeholder: "Ej. El cliente pospuso el servicio hasta nuevo aviso.",
+                    minLines: 3,
+                    enabled: !saving
+                )
+                CoreMotivoCounter(count: limpio.count, minimo: minimo)
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                NxSecondaryButton(
+                    saving ? "Cancelando…" : "Cancelar actividad",
+                    systemImage: "nosign",
+                    loading: saving,
+                    enabled: motivoOk && !saving,
+                    fullWidth: true,
+                    tint: NxColors.dangerText
+                ) {
+                    Task { await save() }
+                }
+                if !motivoOk {
+                    Text("Escribe al menos \(minimo) caracteres de motivo para poder cancelarla.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } actions: {
-            Button("Volver") { dismiss() }
-                .buttonStyle(ActivityDialogTextButtonStyle())
-                .disabled(saving)
-            Button(saving ? "Cancelando…" : "Cancelar actividad") {
-                Task { await save() }
-            }
-            .buttonStyle(NxPillButtonStyle(fill: NxColors.danger, foreground: .white))
-            .disabled(saving || !motivoOk)
         }
-        .interactiveDismissDisabled(saving)
         .onChange(of: motivo) { _, value in
             if value.count > ActivitySuperiorUIRules.motivoMaximo {
                 motivo = String(value.prefix(ActivitySuperiorUIRules.motivoMaximo))
@@ -199,8 +221,8 @@ struct ActivityCancelSheet: View {
 // MARK: - Registrar incumplimiento
 
 /// «Registrar incumplimiento» (`POST activities/:id/no-cumplida { causa, observaciones }`):
-/// causa del catálogo y observaciones con el mismo mínimo que cancelar. Diálogo como el de
-/// Android: la actividad se cierra como «No cumplida» y después se puede reprogramar.
+/// causa del catálogo (lista con selección visible) y observaciones con el mismo mínimo que cancelar.
+/// Hoja única (`NxSheet`): la actividad se cierra como «No cumplida» y después se puede reprogramar.
 struct ActivityNoCumplidaSheet: View {
     let target: ActivitySuperiorTarget
     let onDone: (String) -> Void
@@ -217,85 +239,62 @@ struct ActivityNoCumplidaSheet: View {
         ActivitySuperiorUIRules.incumplimientoListo(causa: causa, observaciones: observaciones, minimo: minimo)
     }
 
+    /// Qué falta, en palabras (se ve bajo la barra mientras «Registrar» está apagado).
+    private var motivoApagado: String {
+        if (causa ?? "").isEmpty { return "Elige la causa." }
+        return "Escribe al menos \(minimo) caracteres en observaciones."
+    }
+
     var body: some View {
-        ActivityDialogSheet(title: "Registrar incumplimiento", titleWeight: .bold) {
-            Text("La actividad se cierra como «No cumplida»: ya no admite evidencia ni se puede iniciar, "
-                + "y cuenta en los KPI de quienes no la entregaron.")
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text("Causa *")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
-            ForEach(target.acciones.causasIncumplimiento) { opcion in
-                filaCausa(opcion)
-            }
-
-            ActivityOutlinedField(
-                label: "Observaciones *",
-                text: $observaciones,
-                placeholder: "Ej. El cliente no dio acceso al sitio y no hubo forma de reagendar hoy.",
-                minLines: 3,
-                enabled: !saving
-            )
-            CoreMotivoCounter(count: limpio.count, minimo: minimo)
-            if let error {
-                Text(error)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.dangerText)
+        NxSheet(
+            title: "Registrar incumplimiento",
+            actionLabel: "Registrar",
+            actionEnabled: listo && !saving,
+            actionLoading: saving,
+            disabledReason: motivoApagado,
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await save() } }
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("La actividad se cierra como «No cumplida»: ya no admite evidencia ni se puede iniciar, "
+                    + "y cuenta en los KPI de quienes no la entregaron.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+
+                NxFormGroup(header: "Causa *") {
+                    NxChoiceList(
+                        opciones: target.acciones.causasIncumplimiento.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                        seleccion: causa,
+                        habilitado: !saving
+                    ) { causa = $0 }
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    ActivityOutlinedField(
+                        label: "Observaciones *",
+                        text: $observaciones,
+                        placeholder: "Ej. El cliente no dio acceso al sitio y no hubo forma de reagendar hoy.",
+                        minLines: 3,
+                        enabled: !saving
+                    )
+                    CoreMotivoCounter(count: limpio.count, minimo: minimo)
+                }
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } actions: {
-            Button("Volver") { dismiss() }
-                .buttonStyle(ActivityDialogTextButtonStyle())
-                .disabled(saving)
-            Button(saving ? "Registrando…" : "Registrar") {
-                Task { await save() }
-            }
-            .buttonStyle(NxPillButtonStyle(fill: NxColors.danger, foreground: .white))
-            .disabled(saving || !listo)
         }
-        .interactiveDismissDisabled(saving)
         .onChange(of: observaciones) { _, value in
             if value.count > ActivitySuperiorUIRules.motivoMaximo {
                 observaciones = String(value.prefix(ActivitySuperiorUIRules.motivoMaximo))
             }
         }
-    }
-
-    /// Renglón con radio, en rojo al elegirlo (Android `NoCumplidaDialog`).
-    private func filaCausa(_ opcion: ActivityNonComplianceCause) -> some View {
-        let on = causa == opcion.clave
-        return Button {
-            causa = opcion.clave
-        } label: {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle().strokeBorder(on ? NxColors.danger : NxColors.muted, lineWidth: 2)
-                    if on { Circle().fill(NxColors.danger).frame(width: 10, height: 10) }
-                }
-                .frame(width: 20, height: 20)
-                .padding(.leading, 12)
-                Text(opcion.etiqueta)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 8)
-                    .padding(.trailing, 10)
-            }
-            .frame(minHeight: 44)
-            .background(on ? NxColors.dangerSoft : NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(on ? NxColors.danger : NxColors.border, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(saving)
-        .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
     }
 
     @MainActor
@@ -318,6 +317,7 @@ struct ActivityNoCumplidaSheet: View {
 
 /// «Reprogramar» una no cumplida (`POST activities/:id/reprogramar { fecha, motivo }`): nuevo
 /// día y hora de inicio, en hora de México, y por qué. La reabre; el incumplimiento se queda.
+/// Hoja única (`NxSheet`).
 struct ActivityReprogramarSheet: View {
     let target: ActivitySuperiorTarget
     let onDone: (String) -> Void
@@ -333,8 +333,13 @@ struct ActivityReprogramarSheet: View {
     private var fechaOk: Bool { ActivitySuperiorUIRules.fechaReprogramadaOk(fecha) }
     private var listo: Bool { fechaOk && ActivitySuperiorUIRules.motivoOk(motivo, minimo: minimo) }
 
+    private var motivoApagado: String {
+        if !fechaOk { return "Elige un día y una hora posteriores a este momento." }
+        return "Escribe al menos \(minimo) caracteres de motivo."
+    }
+
     /// Mañana a las 9:00 en México: un punto de partida razonable que siempre es futuro.
-    static func fechaInicial(ahora: Date = Date()) -> Date {
+    static func fechaInicial(ahora: Date = NxClock.now) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = CoreSchedule.mexico
         let manana = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: ahora)) ?? ahora
@@ -342,50 +347,53 @@ struct ActivityReprogramarSheet: View {
     }
 
     var body: some View {
-        ActivityDialogSheet(title: "Reprogramar", titleWeight: .bold) {
-            Text("La actividad se reabre con la nueva fecha y el equipo recibe el aviso, pero el incumplimiento "
-                + "no se borra y sigue contando en los KPI.")
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            DatePicker("Nuevo inicio *", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
-                .font(.system(size: 15))
-                .tint(NxColors.brand)
-                .environment(\.timeZone, CoreSchedule.mexico)
-                .environment(\.locale, Locale(identifier: "es_MX"))
-                .disabled(saving)
-            if !fechaOk {
-                Text("Elige un día y una hora posteriores a este momento.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(NxColors.dangerText)
-            }
-
-            ActivityOutlinedField(
-                label: "Motivo *",
-                text: $motivo,
-                placeholder: "Ej. El cliente confirmó acceso para el lunes temprano.",
-                minLines: 3,
-                enabled: !saving
-            )
-            CoreMotivoCounter(count: limpio.count, minimo: minimo)
-            if let error {
-                Text(error)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.dangerText)
+        NxSheet(
+            title: "Reprogramar",
+            actionLabel: "Reprogramar",
+            actionEnabled: listo && !saving,
+            actionLoading: saving,
+            disabledReason: motivoApagado,
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await save() } }
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("La actividad se reabre con la nueva fecha y el equipo recibe el aviso, pero el incumplimiento "
+                    + "no se borra y sigue contando en los KPI.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+
+                NxFormGroup(header: "Nuevo inicio *") {
+                    DatePicker("Nuevo inicio", selection: $fecha, displayedComponents: [.date, .hourAndMinute])
+                        .labelsHidden()
+                        .tint(NxColors.brand)
+                        .environment(\.timeZone, CoreSchedule.mexico)
+                        .environment(\.locale, Locale(identifier: "es_MX"))
+                        .disabled(saving)
+                        .padding(NxSpacing.screenH)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    ActivityOutlinedField(
+                        label: "Motivo *",
+                        text: $motivo,
+                        placeholder: "Ej. El cliente confirmó acceso para el lunes temprano.",
+                        minLines: 3,
+                        enabled: !saving
+                    )
+                    CoreMotivoCounter(count: limpio.count, minimo: minimo)
+                }
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } actions: {
-            Button("Volver") { dismiss() }
-                .buttonStyle(ActivityDialogTextButtonStyle())
-                .disabled(saving)
-            Button(saving ? "Reprogramando…" : "Reprogramar") {
-                Task { await save() }
-            }
-            .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
-            .disabled(saving || !listo)
         }
-        .interactiveDismissDisabled(saving)
         .onChange(of: motivo) { _, value in
             if value.count > ActivitySuperiorUIRules.motivoMaximo {
                 motivo = String(value.prefix(ActivitySuperiorUIRules.motivoMaximo))
@@ -415,6 +423,7 @@ struct ActivityReprogramarSheet: View {
 /// «Pasar a otro compañero» (`POST activities/:id/reasignar`): quien la deja sale con su
 /// avance guardado y quien entra continúa con sus propias fotos de entrada y salida.
 /// Los compañeros salen del mismo tablero con el que se asignan actividades (`GET me/board`).
+/// Hoja única (`NxSheet`, alta): las dos elecciones son listas con selección visible.
 struct ActivityReassignSheet: View {
     let target: ActivitySuperiorTarget
     let onDone: (String) -> Void
@@ -438,61 +447,60 @@ struct ActivityReassignSheet: View {
         deUsuarioId != nil && para != nil && ActivitySuperiorUIRules.motivoOk(motivo, minimo: minimo)
     }
 
+    /// Qué falta, en palabras (se ve bajo la barra mientras «Pasar» está apagado).
+    private var motivoApagado: String {
+        if deUsuarioId == nil { return "Elige quién la deja." }
+        if para == nil { return "Elige al compañero que la continúa." }
+        return "Escribe al menos \(minimo) caracteres de motivo."
+    }
+
     var body: some View {
-        ActivityDialogSheet(title: "Pasar a otro compañero", titleWeight: .bold) {
-            Text("Quien la recibe continúa donde se quedó, ve el avance anterior y toma sus propias fotos "
-                + "de entrada y salida, y el avance de quien sale queda guardado.")
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text("Quién la deja *")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
-            ForEach(salen) { persona in
-                filaQuienSale(persona)
-            }
-
-            Text("Compañero que la continúa *")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(NxColors.muted)
-            companeroPicker
-            if let equipoError {
-                Text(equipoError)
-                    .font(.system(size: 12))
-                    .foregroundStyle(NxColors.dangerText)
-            }
-            if equipo != nil && equipoError == nil && entran.isEmpty {
-                Text("No encontramos compañeros disponibles para ti.")
-                    .font(.system(size: 12))
+        NxSheet(
+            title: "Pasar a otro compañero",
+            actionLabel: "Pasar",
+            actionEnabled: listo && !saving,
+            actionLoading: saving,
+            disabledReason: motivoApagado,
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await save() } }
+        ) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Quien la recibe continúa donde se quedó, ve el avance anterior y toma sus propias fotos "
+                    + "de entrada y salida, y el avance de quien sale queda guardado.")
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-            }
-
-            ActivityOutlinedField(
-                label: "Motivo *",
-                text: $motivo,
-                placeholder: "Ej. Se enfermó y no puede terminar hoy.",
-                minLines: 3,
-                enabled: !saving
-            )
-            CoreMotivoCounter(count: limpio.count, minimo: minimo)
-            if let error {
-                Text(error)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
+
+                NxFormGroup(header: "Quién la deja *") {
+                    NxChoiceList(
+                        opciones: salen.map { NxOpcion(id: $0.userId, titulo: $0.etiqueta) },
+                        seleccion: deUsuarioId,
+                        habilitado: !saving
+                    ) { deUsuarioId = $0 }
+                }
+
+                companeros
+
+                VStack(alignment: .leading, spacing: 6) {
+                    ActivityOutlinedField(
+                        label: "Motivo *",
+                        text: $motivo,
+                        placeholder: "Ej. Se enfermó y no puede terminar hoy.",
+                        minLines: 3,
+                        enabled: !saving
+                    )
+                    CoreMotivoCounter(count: limpio.count, minimo: minimo)
+                }
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } actions: {
-            Button("Volver") { dismiss() }
-                .buttonStyle(ActivityDialogTextButtonStyle())
-                .disabled(saving)
-            Button(saving ? "Pasando…" : "Pasar actividad") {
-                Task { await save() }
-            }
-            .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
-            .disabled(saving || !listo)
         }
-        .interactiveDismissDisabled(saving)
         .onChange(of: motivo) { _, value in
             if value.count > ActivitySuperiorUIRules.motivoMaximo {
                 motivo = String(value.prefix(ActivitySuperiorUIRules.motivoMaximo))
@@ -501,78 +509,35 @@ struct ActivityReassignSheet: View {
         .task { await loadEquipo() }
     }
 
-    /// Renglón con radio (Android `RadioButton` en una caja de radio 10).
-    private func filaQuienSale(_ persona: ActivitySuperiorPerson) -> some View {
-        let on = deUsuarioId == persona.userId
-        return Button {
-            deUsuarioId = persona.userId
-        } label: {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle().strokeBorder(on ? NxColors.brand : NxColors.muted, lineWidth: 2)
-                    if on { Circle().fill(NxColors.brand).frame(width: 10, height: 10) }
-                }
-                .frame(width: 20, height: 20)
-                .padding(.leading, 12)
-                Text(persona.etiqueta)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(minHeight: 44)
-            .background(on ? NxColors.brandSoft.opacity(0.5) : NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(on ? NxColors.brand : NxColors.border, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(saving)
-        .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
-    }
-
-    /// Botón de contorno que abre la lista de compañeros (Android `CompaneroPicker`).
-    private var companeroPicker: some View {
-        let cargando = equipo == nil
-        let etiqueta: String
-        if cargando {
-            etiqueta = "Cargando compañeros…"
-        } else if let para {
-            etiqueta = para.nombre.isEmpty ? "Sin nombre" : para.nombre
+    /// Quién la continúa: cargando (esqueleto), error, vacío o la lista con la elegida marcada.
+    @ViewBuilder
+    private var companeros: some View {
+        if equipo == nil {
+            NxSkeletonList(itemCount: 2, itemHeight: 52)
+        } else if let equipoError {
+            Text(equipoError)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.dangerText)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if entran.isEmpty {
+            Text("No encontramos compañeros disponibles para ti.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
         } else {
-            etiqueta = "Elige al compañero"
-        }
-        return Menu {
-            ForEach(entran) { user in
-                Button {
-                    para = user
-                } label: {
-                    Text(user.nombre.isEmpty ? "Sin nombre" : user.nombre)
-                    if let puesto = user.puesto, !puesto.isEmpty {
-                        Text(puesto)
-                    }
-                }
+            NxFormGroup(header: "Compañero que la continúa *") {
+                NxChoiceList(
+                    opciones: entran.map { user in
+                        NxOpcion(
+                            id: user.id,
+                            titulo: user.nombre.isEmpty ? "Sin nombre" : user.nombre,
+                            detalle: ActividadesTexto.limpio(user.puesto)
+                        )
+                    },
+                    seleccion: para?.id,
+                    habilitado: !saving
+                ) { id in para = entran.first { $0.id == id } }
             }
-        } label: {
-            HStack(spacing: 8) {
-                Text(etiqueta)
-                    .font(.system(size: 13))
-                    .foregroundStyle(para != nil ? NxColors.fg : NxColors.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-            }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
         }
-        .disabled(saving || cargando || entran.isEmpty)
     }
 
     @MainActor

@@ -1,11 +1,13 @@
 import Foundation
 
-// La salida de la jornada y «Asignar con formato» de la demostración (Programa Velocidad Core, Ola 3).
+// La salida de la jornada y «Asignar actividad» con formato de la demostración (Programa Velocidad Core, Ola 3).
 
 extension DemoStore {
     // MARK: Salida de la jornada
 
-    /// `GET attendance/salida/riesgo`: el reloj que corre y lo ya empezado que vence hoy.
+    /// `GET attendance/salida/riesgo`: el reloj que corre y lo ya empezado que vence hoy. Con el mundo del demo
+    /// (hoy 09:41) corre AN-0156, que va en tiempo: salir detiene su reloj, pero ninguna actividad ha pasado de su
+    /// hora límite, así que nada queda «No cumplida». Solo entra en `porCerrar` lo que ya venció hoy.
     func fxRiesgoSalida(now: Date) -> DemoJSON {
         let hoy = DemoClock.day(now)
         let abiertas = openOrder.compactMap { activity($0) }.filter { !isClosed($0) }
@@ -17,7 +19,8 @@ extension DemoStore {
         for a in abiertas {
             if (sesionJSON(a)["enCurso"] as? Bool) == true {
                 corriendo.append(fila(a))
-                if DemoClock.day(at(a.maxMin)) == hoy { porCerrar.append(fila(a)) }
+                let tope = at(topeMin(a))
+                if DemoClock.day(tope) == hoy && tope <= now { porCerrar.append(fila(a)) }
             }
         }
         return dj(["corriendo": corriendo, "porCerrar": porCerrar])
@@ -33,10 +36,17 @@ extension DemoStore {
         }
         myExit = nil
         myExitPhoto = ""
+        // Vuelven a correr los relojes que la salida había detenido.
+        let reabiertos = pausadasPorSalida.filter { pausas[$0] != nil }
+        for id in reabiertos {
+            pausas[id] = nil
+            sesionDesde[id] = now
+        }
+        pausadasPorSalida = []
         return (200, dj([
             "message": "Salida deshecha",
             "noCumplidasRegresadas": [String](),
-            "relojesReabiertos": 1,
+            "relojesReabiertos": reabiertos.count,
         ]))
     }
 

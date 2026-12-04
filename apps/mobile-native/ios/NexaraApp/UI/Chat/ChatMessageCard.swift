@@ -426,44 +426,38 @@ struct ChatReactorsSheet: View {
         return (match?.users ?? []).map { (user: $0, emoji: active) }
     }
 
+    @Environment(\.dismiss) private var dismiss
+
+    /// Hoja única (`NxSheet`): «Cerrar» arriba a la izquierda, los emojis como chips de filtro y la lista de
+    /// quienes reaccionaron en un grupo de filas con el mismo sangrado.
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Reacciones")
-                .font(NxType.titleMedium.weight(.bold))
-                .foregroundStyle(NxColors.fg)
-            NxFilterBar(horizontalPadding: 0) {
-                NxFilterPill(label: "Todas", count: total, selected: active == Self.all) {
-                    active = Self.all
-                }
-                ForEach(reactions) { reaction in
-                    NxFilterPill(label: reaction.emoji, count: reaction.count, selected: active == reaction.emoji) {
-                        active = reaction.emoji
+        NxSheet(title: "Reacciones", cancelLabel: "Cerrar", size: .corta, onCancel: { dismiss() }) {
+            VStack(alignment: .leading, spacing: 12) {
+                NxFilterBar(horizontalPadding: 0) {
+                    NxFilterPill(label: "Todas", count: total, selected: active == Self.all) {
+                        active = Self.all
+                    }
+                    ForEach(reactions) { reaction in
+                        NxFilterPill(label: reaction.emoji, count: reaction.count, selected: active == reaction.emoji) {
+                            active = reaction.emoji
+                        }
                     }
                 }
-            }
-            if reactors.isEmpty {
-                Text("Sin reacciones")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .padding(.vertical, 16)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(reactors.enumerated()), id: \.offset) { _, item in
+                if reactors.isEmpty {
+                    Text("Sin reacciones")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .padding(.vertical, 16)
+                } else {
+                    NxFormGroup {
+                        ForEach(Array(reactors.enumerated()), id: \.offset) { indice, item in
+                            if indice > 0 { NxInsetDivider() }
                             reactorRow(item.user, emoji: item.emoji)
                         }
                     }
                 }
             }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 20)
-        .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private func reactorRow(_ user: ChatReactionUserRow, emoji: String) -> some View {
@@ -471,7 +465,7 @@ struct ChatReactorsSheet: View {
             NxAvatar(nombre: user.nombre, url: user.avatarUrl.nilIfEmpty, size: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(user.nombre)
-                    .font(NxType.bodyMedium.weight(.semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                 Text(ChatTime.relativeReaction(user.reactedAt).nilIfEmpty ?? "—")
                     .font(NxType.labelSmall)
@@ -483,6 +477,8 @@ struct ChatReactorsSheet: View {
                     .font(.system(size: 17))
             }
         }
-        .padding(.vertical, 6)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
     }
 }

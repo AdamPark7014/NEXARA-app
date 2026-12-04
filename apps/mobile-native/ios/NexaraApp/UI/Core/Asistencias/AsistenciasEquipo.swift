@@ -8,9 +8,10 @@ private struct AttendanceJustifyTarget: Identifiable {
     var id: Int { userId }
 }
 
-/// Pestaña «Equipo» / «Mi jornada» (Android `EquipoTab`): mi jornada si checo, y si administro gente la tira
-/// de cifras, una sola barra de filtros y la lista densa del equipo —una fila por persona, separadas por una
-/// línea— cuyo detalle se abre al tocarla. Un solo encabezado por nivel: pestañas, día, cifras, filtros y lista.
+/// Pestaña «Equipo» / «Mi jornada» (Android `EquipoTab`): mi jornada si registro, y si administro gente UNA sola
+/// barra de filtros (con las cuentas: «Todos 10», «En jornada 9», «Sin entrada 1») y la lista densa del equipo
+/// —una fila por persona, con su chip de estado, separadas por una línea— cuyo detalle se abre al tocarla. Un
+/// solo encabezado por nivel; la misma cifra no se repite en tira, chips y título.
 struct AsistenciasEquipoTab: View {
     @ObservedObject var vm: AttendanceVM
     @ObservedObject private var tracker = ShiftGpsTracker.shared
@@ -35,6 +36,9 @@ struct AsistenciasEquipoTab: View {
             }
 
             if vm.canManageTeam {
+                // Bandeja del jefe (hilo de avisos insistentes): arriba de la lista del equipo; sin pendientes
+                // o sin permiso no se pinta nada.
+                MotivosEquipoCard()
                 equipo
             } else if !vm.canRegisterSelf {
                 NxEmptyState(
@@ -82,18 +86,10 @@ struct AsistenciasEquipoTab: View {
     @ViewBuilder
     private func contenido(_ rows: [AttendanceDayRow]) -> some View {
         let visibles = vm.filter.map { f in rows.filter { $0.estado == f } } ?? rows
-        // La tira solo aparece cuando hay gente que contar; cada celda filtra.
-        NxMetricStrip(
-            items: AttendanceUx.metricas(rows),
-            seleccion: AttendanceUx.metricaDeEstado(vm.filter),
-            onSelect: { clave in
-                let estado = AttendanceUx.estadoDeMetrica(clave)
-                vm.filter = (estado == nil || vm.filter == estado) ? nil : estado
-            }
-        )
-        // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde.
+        // Una sola fila de filtros, a todo lo ancho: el primer chip a 16 y el último se desvanece al borde. Las
+        // cuentas salen de las MISMAS filas que la lista, así que siempre cuadran con ella.
         NxFilterBar {
-            ForEach(AttendanceUx.filtros(rows)) { f in
+            ForEach(AttendanceUx.filtros(rows, seleccion: vm.filter)) { f in
                 NxFilterPill(
                     label: f.etiqueta,
                     count: f.conteo,
@@ -105,7 +101,6 @@ struct AsistenciasEquipoTab: View {
         }
         .nxSangradoHorizontal()
         NxSectionHeader(title: AttendanceUx.tituloLista(vm.filter, visibles: visibles.count))
-            .padding(.top, NxSpacing.listGap)
         if visibles.isEmpty {
             NxEmptyState(
                 title: "Nadie en este filtro",
@@ -216,7 +211,8 @@ private struct PersonaRow: View {
     /// si no caben, en vez de cortarse. El tiempo corrido se refresca cada 30 s.
     private var estadoYHoras: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            let ahora = context.date
+            // Contra el reloj de la app (en el demo, las 09:41 fijas), no el del teléfono.
+            let ahora = NxClock.resolve(context.date)
             let chip = AttendanceUx.chip(estado: row.estado, entrada: row.checkIn, ahora: ahora)
             let horas = textoHoras(ahora: ahora)
             AsisFlowLayout(horizontal: 8, vertical: 4) {
@@ -379,7 +375,8 @@ private struct PersonaRow: View {
 
 /// «Justificar falta» (solo Christian): motivo de al menos 10 caracteres; el día
 /// queda como «Falta justificada» y no se crea ninguna checada (Android
-/// `JustificarFaltaDialog`).
+/// `JustificarFaltaDialog`). Hoja única: «Cancelar» a la izquierda, «Justificar» a la derecha y, mientras falte
+/// el motivo, la razón por la que no se puede avanzar.
 private struct JustificarFaltaSheet: View {
     let nombre: String
     let dia: String
@@ -394,58 +391,32 @@ private struct JustificarFaltaSheet: View {
     private var ok: Bool { FaltasJustificadas.motivoOk(motivo) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Justificar falta")
-                .font(NxType.headlineSmall)
-                .foregroundStyle(NxColors.fg)
-            Text("\(nombre) · \(AsistenciasEquipoTab.minuscula(dia)). El día quedará como «Falta justificada» con tu motivo; no se crea ninguna checada.")
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Motivo")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.fg2)
-                TextField("Ej. Incapacidad del IMSS por tres días.", text: $motivo, axis: .vertical)
-                    .font(.system(size: 15))
-                    .lineLimit(3...6)
-                    .disabled(saving)
-                    .padding(12)
-                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                            .strokeBorder(error != nil ? NxColors.danger : NxColors.borderStrong, lineWidth: 1)
-                    )
-                // La ayuda vive bajo el campo y el error la reemplaza mientras dure.
-                Text(error ?? "Mínimo \(FaltasJustificadas.motivoMinimo) caracteres: queda en el expediente del día.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.muted)
+        NxSheet(
+            title: "Justificar falta",
+            actionLabel: "Justificar",
+            actionEnabled: ok && !saving,
+            actionLoading: saving,
+            disabledReason: "Escribe el motivo: mínimo \(FaltasJustificadas.motivoMinimo) caracteres.",
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await save() } }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                Text("\(nombre) · \(AsistenciasEquipoTab.minuscula(dia)). El día quedará como «Falta justificada» con tu motivo; no se registra ninguna entrada ni salida.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: NxSpacing.s) {
-                Spacer()
-                Button("Cancelar") { dismiss() }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-                    .disabled(saving)
-                Button(saving ? "Guardando…" : "Justificar falta") {
-                    Task { await save() }
-                }
-                .buttonStyle(NxPillButtonStyle(fill: NxColors.brand, foreground: .white))
-                .disabled(!ok || saving)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(saving)
-        .onChange(of: motivo) { _, value in
-            if value.count > FaltasJustificadas.motivoMaximo {
-                motivo = String(value.prefix(FaltasJustificadas.motivoMaximo))
+                // La ayuda vive bajo el campo y el error la reemplaza mientras dure.
+                CampoDelineado(
+                    etiqueta: "Motivo",
+                    texto: $motivo,
+                    error: error,
+                    ayuda: "Ej. Incapacidad del IMSS por tres días. Queda en el expediente del día.",
+                    multilinea: true,
+                    minLineas: 3,
+                    habilitado: !saving,
+                    maxLargo: FaltasJustificadas.motivoMaximo
+                )
             }
         }
     }

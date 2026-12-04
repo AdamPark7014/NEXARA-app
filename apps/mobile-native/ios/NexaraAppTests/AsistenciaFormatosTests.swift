@@ -97,9 +97,42 @@ final class AsistenciaFormatosTests: XCTestCase {
         XCTAssertTrue(AttendanceUx.metricas([]).isEmpty)
     }
 
-    func testElTituloDeLaListaLlevaLaCuentaDentro() {
-        XCTAssertEqual(AttendanceUx.tituloLista(nil, visibles: 10), "Equipo · 10")
-        XCTAssertEqual(AttendanceUx.tituloLista(.ausente, visibles: 1), "Sin entrada · 1")
+    func testElTituloDeLaListaNoRepiteLaCuentaDelFiltro() {
+        // La cuenta ya está en el chip («Todos 10»): el encabezado solo dice de qué lista se trata.
+        XCTAssertEqual(AttendanceUx.tituloLista(nil, visibles: 10), "Equipo")
+        XCTAssertEqual(AttendanceUx.tituloLista(.ausente, visibles: 1), "Sin entrada")
+    }
+
+    func testLosFiltrosSinNadieSeCallanSalvoElElegido() {
+        // 9 en jornada y 1 sin entrada: «Completó» y «Falta justificada» no informan.
+        var filas = (1...9).map { fila(.presente, id: $0) }
+        filas.append(fila(.ausente, id: 10))
+        XCTAssertEqual(AttendanceUx.filtros(filas).map(\.etiqueta), ["Todos", "En jornada", "Sin entrada"])
+        XCTAssertEqual(AttendanceUx.filtros(filas).map(\.conteo), [10, 9, 1])
+        // El que está elegido se queda aunque ya no tenga a nadie.
+        let conElegido = AttendanceUx.filtros(filas, seleccion: .completo)
+        XCTAssertEqual(conElegido.map(\.etiqueta), ["Todos", "En jornada", "Completó", "Sin entrada"])
+    }
+
+    func testUnaJornadaAbiertaDeMasDeUnDiaEsSinSalidaNoEnJornada() {
+        XCTAssertEqual(AttendanceEstado.sinSalida.label, "Sin salida")
+        XCTAssertEqual(AttendanceEstado.sinSalida.tone, .warning)
+        XCTAssertTrue(AttendanceUx.esSinSalida(entrada: "2026-12-01T20:05:00Z", ahora: ahora))
+        XCTAssertFalse(AttendanceUx.esSinSalida(entrada: entrada, ahora: ahora))
+        XCTAssertEqual(
+            AttendanceUx.horas(estado: .sinSalida, entrada: "2026-12-01T20:05:00Z", salida: nil, ahora: ahora),
+            "Sin salida desde el 1 dic"
+        )
+    }
+
+    // MARK: «hace cuánto» corto
+
+    func testHaceCuantoEsCortoYSinMinutosCompletos() {
+        let base = ISO8601DateFormatter().date(from: "2026-12-03T00:10:00Z")!
+        XCTAssertEqual(AttendanceClock.haceCuanto(base.addingTimeInterval(-20), ahora: base), "hace un momento")
+        XCTAssertEqual(AttendanceClock.haceCuanto(base.addingTimeInterval(-5 * 60), ahora: base), "hace 5 min")
+        XCTAssertEqual(AttendanceClock.haceCuanto(base.addingTimeInterval(-3 * 3600), ahora: base), "hace 3 h")
+        XCTAssertEqual(AttendanceClock.haceCuanto(base.addingTimeInterval(-2 * 86_400), ahora: base), "hace 2 días")
     }
 
     // MARK: Selector de día

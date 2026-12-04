@@ -97,7 +97,7 @@ enum CoreBoardText {
     }
 
     /// «Atrasado 1 h 20 min», «Sin actividad desde hace 2 h 05 min» o la etiqueta del estado.
-    static func estado(_ user: TeamBoardUser, now: Date = Date()) -> String {
+    static func estado(_ user: TeamBoardUser, now: Date = NxClock.now) -> String {
         if user.status == "atrasado", let late = user.currentLateMinutes, late > 0 {
             return "Atrasado \(minutes(late))"
         }

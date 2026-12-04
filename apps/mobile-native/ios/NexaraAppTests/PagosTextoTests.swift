@@ -120,11 +120,41 @@ final class PagosTextoTests: XCTestCase {
         XCTAssertEqual(PagosRules.horasTexto(p), "86 h")
     }
 
-    // MARK: Título de la lista
+    // MARK: Título y resumen de la lista
 
-    func testElTituloDeLaListaLlevaLaCuentaAdentro() {
-        XCTAssertEqual(PagosRules.tituloLista(.borradores, cuantos: 2), "Borradores · 2")
-        XCTAssertEqual(PagosRules.tituloLista(.todos, cuantos: 10), "Todos los pagos · 10")
+    /// Ronda 2 (04-12): el título ya no lleva la cuenta (el chip la dice); el resumen suma con MXN.
+    func testElTituloDeLaListaNoRepiteLaCuenta() {
+        XCTAssertEqual(PagosRules.tituloLista(.borradores), "Borradores")
+        XCTAssertEqual(PagosRules.tituloLista(.todos), "Todos los pagos")
+    }
+
+    private func pagoDe(_ id: Int, monto: String, estado: String) -> PagoEmpleado {
+        let json = """
+        {"id": \(id), "userId": \(100 + id), "amount": "\(monto)", "concepto": "Quincena", "status": "\(estado)"}
+        """
+        return try! JSONDecoder().decode(PagoEmpleado.self, from: Data(json.utf8))
+    }
+
+    func testElResumenSumaConMXNSinContarAnulados() {
+        let pagos = [
+            pagoDe(1, monto: "8125.00", estado: "Borrador"),
+            pagoDe(2, monto: "6388.50", estado: "Borrador"),
+            pagoDe(3, monto: "2500.00", estado: "Anulado"),
+        ]
+        XCTAssertEqual(PagosRules.sumaCentavos(pagos), 1_451_350)
+        XCTAssertEqual(
+            PagosRules.subtituloLista(.todos, visibles: pagos),
+            "Suman $14,513.50 MXN · sin contar 1 anulado"
+        )
+        XCTAssertEqual(
+            PagosRules.subtituloLista(.borradores, visibles: Array(pagos.prefix(2))),
+            "Suman $14,513.50 MXN"
+        )
+        XCTAssertEqual(PagosRules.subtituloLista(.borradores, visibles: [pagos[0]]), "Suma $8,125.00 MXN")
+        XCTAssertEqual(
+            PagosRules.subtituloLista(.anulados, visibles: [pagos[2]]),
+            "Los anulados no suman en ningún total."
+        )
     }
 
     func testElEstadoDeUnPagoTieneTono() {

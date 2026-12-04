@@ -2,7 +2,21 @@ package mx.nexara.mobile.nativeapp.ui.console
 
 import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.outlined.AutoAwesome
+import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
+import mx.nexara.mobile.nativeapp.ui.console.asistente.AsignarConIaSheet
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosScreen
+import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionCabecera
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraDestino
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -28,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -63,10 +78,12 @@ import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesScreen
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastosScreen
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasScreen
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioScreen
+import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioViewModel
+import mx.nexara.mobile.nativeapp.ui.console.inicio.MiniReproductor
+import mx.nexara.mobile.nativeapp.ui.console.activities.PausarPropiaDialog
 import mx.nexara.mobile.nativeapp.ui.console.more.AlmacenScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.KpisEquipoScreen
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
@@ -324,7 +341,7 @@ private data class ShellTab(
 
 /**
  * Las 5 pestañas del rediseño v2, en este orden: Inicio · Actividades · Chat ·
- * Asistencia · Más. Inicio y Más las tiene todo el personal; las otras tres
+ * Asistencia · Módulos. Inicio y Más las tiene todo el personal; las otras tres
  * solo si el rol abre ese módulo ([CoreMenu]). Clientes y Mi perfil dejan de
  * ser pestaña: viven en «Más» (sus rutas y deep links no cambian).
  */
@@ -339,7 +356,7 @@ private fun shellTabsFor(modules: List<CoreModule>): List<ShellTab> = buildList 
     if (CoreModule.ASISTENCIAS in modules) {
         add(ShellTab(ConsoleRoutes.Attendance, "Asistencia", Icons.Outlined.Schedule, Icons.Filled.Schedule))
     }
-    add(ShellTab(ConsoleRoutes.More, "Más", Icons.Outlined.GridView, Icons.Filled.GridView))
+    add(ShellTab(ConsoleRoutes.More, "Módulos", Icons.Outlined.GridView, Icons.Filled.GridView))
 }
 
 /** La web consulta el contador de la campana cada 45 s (AppShell.tsx). */
@@ -414,6 +431,18 @@ fun ConsoleNavHost(
             .onSuccess { if (it.debeAbrirBarrera()) barreraJornada = true }
     }
 
+
+    // «Asignar con IA y por voz»: el botón solo existe si la API dice que esta cuenta puede usarlo.
+    val asistenteRepo = remember(context) { AsistenteIaRepository(context) }
+    var asistenteDisponible by remember { mutableStateOf(false) }
+    var asistenteAbierto by remember { mutableStateOf(false) }
+    var asistenteTexto by remember { mutableStateOf("") }
+    var pausandoActividadId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(revisionSesion) {
+        asistenteDisponible = runCatching { asistenteRepo.estado().disponible }.getOrDefault(false)
+    }
+    val cabeceraEstado = rememberNxCabeceraEstado()
+    val cabeceraDestino = remember { NxCabeceraDestino() }
 
     val modules = remember(userAlDia) { CoreMenu.modulesFor(userAlDia) }
     /** «Más»: el resto de Core (cotizaciones, proyectos, KPIs, almacén, herramientas, vehículos). */
@@ -536,7 +565,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.ClientDetail -> "Cliente"
         ConsoleRoutes.NewClient -> "Nuevo cliente"
         ConsoleRoutes.MyProfile -> "Mi perfil"
-        ConsoleRoutes.More -> "Más"
+        ConsoleRoutes.More -> "Módulos"
         ConsoleRoutes.Vehiculos -> "Vehículos"
         ConsoleRoutes.KpisEquipo -> "Desempeño"
         ConsoleRoutes.Proyectos -> "Proyectos"
@@ -581,24 +610,42 @@ fun ConsoleNavHost(
     // estado se quedan oscuros en todas las pestañas.
     // Una sola barra de título para toda la app: título 22, flecha de volver en detalle y campana
     // (contorno + insignia numérica) solo en las pantallas raíz. Sin franja de colores debajo.
+    LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
+    // La cabecera grande (título de 34 que se encoge, avatar a la izquierda) es de las pestañas raíz; la
+    // campana vive solo en Inicio. El detalle sigue con la barra de siempre y su flecha de volver.
+    val conCabeceraGrande = esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
+    CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino) {
     Scaffold(
         containerColor = NxColors.Surface,
+        modifier = Modifier.nestedScroll(cabeceraEstado.conexion),
         topBar = {
-            if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
+            if (conCabeceraGrande) {
+                NxLargeTopBar(
+                    titulo = currentTitle,
+                    estado = cabeceraEstado,
+                    avatar = { NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 36.dp) },
+                    onAvatar = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
+                    acciones = cabeceraDestino.contenido,
+                )
+            } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
                 NxTopBar(
                     title = currentTitle,
                     onBack = if (showBack) ({ navController.popBackStack() }) else null,
-                    unreadCount = unreadCount,
-                    onBell = if (esRaiz) {
-                        { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }
-                    } else {
-                        null
-                    },
                 )
             }
         },
         bottomBar = {
             if (conBarraInferior && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
+              Column {
+                // Mini-reproductor persistente: la actividad corriendo, a un toque desde cualquier pestaña.
+                val enCurso = inicioState.actual?.takeIf { it.enCurso == true }
+                if (enCurso != null && InicioV2Rules.mostrarMiniReproductor(currentRoute, startRoute, true, false)) {
+                    MiniReproductor(
+                        a = enCurso,
+                        onAbrir = { openActivity(enCurso.id, null) },
+                        onPausar = { pausandoActividadId = enCurso.id },
+                    )
+                }
                 NxBottomTabBar(
                     tabs = tabs.map { tab ->
                         NxBottomTab(
@@ -616,6 +663,7 @@ fun ConsoleNavHost(
                     isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route },
                     onTabSelected = selectTab,
                 )
+              }
             }
         },
     ) { inner ->
@@ -658,9 +706,26 @@ fun ConsoleNavHost(
                         null
                     },
                     onOpenPersona = openPerson,
+                    extras = extras,
+                    onAbrirAcceso = { acceso ->
+                        val ruta = if (acceso == InicioV2Rules.Acceso.REGISTRAR_VIATICO) {
+                            ConsoleRoutes.NuevoViatico
+                        } else {
+                            ConsoleRoutes.forExtra(acceso.modulo)
+                        }
+                        navController.navigate(ruta) { launchSingleTop = true }
+                    },
+                    onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
+                    onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
                 )
             }
             nxComposable(ConsoleRoutes.Activities) {
+                // «Asignar con IA y por voz» en la cabecera, solo si la API lo permite a esta cuenta.
+                if (asistenteDisponible) {
+                    NxCabeceraAcciones {
+                        NxAccionCabecera(Icons.Outlined.AutoAwesome, "Asignar con IA y por voz", onClick = { asistenteAbierto = true })
+                    }
+                }
                 // Core (/erp/pizarra): CEO → pizarra; con equipo → pestañas; resto → lo suyo.
                 ActividadesScreen(
                     initialVista = actividadesVista,
@@ -719,6 +784,7 @@ fun ConsoleNavHost(
                     initialChannelId = chatChannelId,
                     initialMessageId = chatMessageId,
                     onConversacion = { chatEnConversacion = it },
+                    onCrearActividad = if (asistenteDisponible) ({ texto -> asistenteTexto = texto; asistenteAbierto = true }) else null,
                 )
             }
             // Clientes ya no es pestaña (v2): se abre desde «Más» o por enlace, con flecha de volver.
@@ -790,23 +856,19 @@ fun ConsoleNavHost(
                     onLogout = onLogout,
                 )
             }
-            // «Más» es la quinta pestaña (v2): perfil, Clientes si el rol lo ve y el resto de Core.
+            // «Módulos» (antes «Más») es la quinta pestaña: la lanzadera con búsqueda, favoritos y los módulos
+            // del rol por familia. La ruta conserva su texto (`console/more`) para no romper pilas guardadas.
             nxComposable(ConsoleRoutes.More) {
-                MoreHubScreen(
-                    modules = extras,
-                    onOpen = { module ->
-                        navController.navigate(ConsoleRoutes.forExtra(module)) {
-                            launchSingleTop = true
-                        }
+                ModulosScreen(
+                    extras = extras,
+                    tieneClientes = tieneClientes,
+                    onAbrir = { modulo ->
+                        val ruta = modulo.extra?.let { ConsoleRoutes.forExtra(it) } ?: ConsoleRoutes.Clients
+                        navController.navigate(ruta) { launchSingleTop = true }
                     },
-                    onOpenProfile = {
-                        navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true }
-                    },
-                    onOpenClientes = if (tieneClientes) {
-                        { navController.navigate(ConsoleRoutes.Clients) { launchSingleTop = true } }
-                    } else {
-                        null
-                    },
+                    onAbrirCotizacion = { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } },
+                    onAbrirPersona = openPerson,
+                    onAbrirCliente = { id -> navController.navigate(ConsoleRoutes.clientDetail(id)) { launchSingleTop = true } },
                 )
             }
             nxComposable(ConsoleRoutes.Vehiculos, style = NxNavAnimStyle.Push) {
@@ -1037,6 +1099,24 @@ fun ConsoleNavHost(
                 )
             }
         }
+    }
+    }
+    pausandoActividadId?.let { id ->
+        PausarPropiaDialog(
+            activityId = id,
+            onDismiss = { pausandoActividadId = null },
+            onDone = {
+                pausandoActividadId = null
+                inicioVm.load(initial = false)
+            },
+        )
+    }
+    if (asistenteAbierto) {
+        AsignarConIaSheet(
+            onDismiss = { asistenteAbierto = false; asistenteTexto = "" },
+            onFormularioNormal = { navController.navigate(ConsoleRoutes.Formatos) { launchSingleTop = true } },
+            textoInicial = asistenteTexto,
+        )
     }
     if (barreraJornada) {
         androidx.compose.material3.AlertDialog(

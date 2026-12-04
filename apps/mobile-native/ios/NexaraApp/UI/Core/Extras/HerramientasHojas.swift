@@ -1,36 +1,43 @@
 import SwiftUI
 
 /// Las hojas de Herramientas: pedir préstamo, dar de alta una pieza y las decisiones que
-/// piden una línea de texto (rechazar, reportar un daño, entregar y recibir).
+/// piden una línea de texto (revisar, reportar un daño, entregar y recibir).
+///
+/// Todas son `NxSheet` (la hoja única de las apps): «Cancelar» arriba a la izquierda, la acción arriba
+/// a la derecha —apagada con su motivo cuando falta algo— y margen de 16. Las cámaras siguen a
+/// pantalla completa.
 
 /// Qué hoja está abierta. Lleva el registro completo porque la hoja lo necesita entero.
 enum HojaDeHerramientas: Identifiable {
     case pedir
     case nueva
     case reportar(KitAsignacion)
-    case rechazar(PrestamoHerramienta)
-    case rechazarRenovacion(RenovacionHerramienta)
+    case revisar(PrestamoHerramienta)
+    case revisarRenovacion(RenovacionHerramienta)
     case entregar(PrestamoHerramienta)
     case recibir(PrestamoHerramienta)
+    case renovar(PrestamoHerramienta)
 
     var id: String {
         switch self {
         case .pedir: return "pedir"
         case .nueva: return "nueva"
         case .reportar(let asignacion): return "reportar-\(asignacion.id)"
-        case .rechazar(let prestamo): return "rechazar-\(prestamo.id)"
-        case .rechazarRenovacion(let renovacion): return "rechazar-renovacion-\(renovacion.id)"
+        case .revisar(let prestamo): return "revisar-\(prestamo.id)"
+        case .revisarRenovacion(let renovacion): return "revisar-renovacion-\(renovacion.id)"
         case .entregar(let prestamo): return "entregar-\(prestamo.id)"
         case .recibir(let prestamo): return "recibir-\(prestamo.id)"
+        case .renovar(let prestamo): return "renovar-\(prestamo.id)"
         }
     }
 }
 
 // MARK: - Hoja con un motivo
 
-/// Una decisión con una línea de texto: quién y qué arriba, el campo y el botón.
-/// La usan Herramientas y las solicitudes de Vehículos.
+/// Una decisión con una línea de texto: qué y de quién arriba, el campo y la acción en la barra.
+/// La usan Herramientas (reportar un daño) y las solicitudes de Vehículos.
 struct HojaConMotivo: View {
+    /// El título de la hoja, en minúsculas salvo la primera: «Reportar daño».
     let sobretitulo: String
     let titulo: String
     var explicacion: String? = nil
@@ -48,26 +55,30 @@ struct HojaConMotivo: View {
     private var listo: Bool { !obligatorio || texto.nilSiVacio != nil }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+        NxSheet(
+            title: sobretitulo,
+            actionLabel: enviando ? "Enviando…" : confirmar,
+            actionEnabled: listo && !enviando,
+            actionLoading: enviando,
+            disabledReason: "Escribe el motivo para continuar.",
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { onCerrar() } },
+            onAction: { onConfirmar(texto) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(sobretitulo)
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
                     Text(titulo)
-                        .font(NxType.titleMedium)
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let explicacion {
+                        Text(explicacion)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-
-                if let explicacion {
-                    Text(explicacion)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
 
                 CampoDelineado(
                     etiqueta: etiqueta,
@@ -84,22 +95,8 @@ struct HojaConMotivo: View {
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                // Una primaria y una secundaria con forma de botón, a 8 pt una de otra.
-                VStack(spacing: 8) {
-                    Button(enviando ? "Enviando…" : confirmar) { onConfirmar(texto) }
-                        .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
-                        .disabled(enviando || !listo)
-                    Button("Cancelar", action: onCerrar)
-                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                        .disabled(enviando)
-                }
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial(detents: [.medium, .large])
     }
 }
 
@@ -126,6 +123,110 @@ struct HojaDeHerramientaConMotivo: View {
             onCerrar: onCerrar,
             onConfirmar: onConfirmar
         )
+    }
+}
+
+// MARK: - Revisar una solicitud (aprobar o rechazar)
+
+/// Una solicitud por decidir —un préstamo, una prórroga, un vehículo—: los datos y la decisión.
+/// SISTEMA-APPS: la tarjeta de la lista solo lleva «Revisar ›»; Aprobar y Rechazar viven AQUÍ.
+/// «Aprobar» es la acción de la barra; «Rechazar» abre, en la misma hoja, el campo del motivo.
+struct HojaRevisarSolicitud: View {
+    /// «Revisar préstamo», «Revisar prórroga», «Revisar solicitud».
+    let titulo: String
+    /// Qué se pide: la herramienta o el vehículo.
+    let pieza: String
+    /// Quién lo pide.
+    let persona: String
+    /// Los datos que ayudan a decidir, un renglón cada uno.
+    var datos: [String] = []
+    /// Para qué lo pide, con sus palabras.
+    var motivo: String? = nil
+    /// `false` = el rechazo se manda sin escribir nada.
+    var motivoDeRechazoObligatorio: Bool = true
+    let enviando: Bool
+    let error: String?
+    let onCerrar: () -> Void
+    let onAprobar: () -> Void
+    let onRechazar: (String) -> Void
+
+    @State private var rechazando = false
+    @State private var textoRechazo = ""
+
+    private var rechazoListo: Bool { !motivoDeRechazoObligatorio || textoRechazo.nilSiVacio != nil }
+
+    var body: some View {
+        NxSheet(
+            title: rechazando ? "Rechazar" : titulo,
+            cancelLabel: rechazando ? "Atrás" : "Cerrar",
+            actionLabel: enviando ? "Enviando…" : (rechazando ? "Rechazar" : "Aprobar"),
+            actionEnabled: !enviando && (!rechazando || rechazoListo),
+            actionLoading: enviando,
+            disabledReason: "Escribe por qué no, para que \(persona) lo sepa.",
+            dismissDisabled: enviando,
+            onCancel: {
+                if enviando { return }
+                if rechazando { rechazando = false } else { onCerrar() }
+            },
+            onAction: {
+                if rechazando { onRechazar(textoRechazo) } else { onAprobar() }
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pieza)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(persona)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg)
+                    ForEach(Array(datos.enumerated()), id: \.offset) { _, linea in
+                        Text(linea)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let motivo, !motivo.isEmpty {
+                        Text(motivo)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+
+                if rechazando {
+                    CampoDelineado(
+                        etiqueta: motivoDeRechazoObligatorio ? "¿Por qué no?" : "¿Por qué no? (opcional)",
+                        texto: $textoRechazo,
+                        ayuda: "\(persona) verá este motivo.",
+                        multilinea: true,
+                        minLineas: 3,
+                        habilitado: !enviando,
+                        maxLargo: 500
+                    )
+                } else {
+                    // Destructivo = texto `danger-text`; la primaria de la hoja es «Aprobar».
+                    Button("Rechazar…") { rechazando = true }
+                        .font(NxType.labelLarge)
+                        .foregroundStyle(NxColors.dangerText)
+                        .buttonStyle(.plain)
+                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .disabled(enviando)
+                }
+
+                if let error {
+                    Text(error)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 }
 
@@ -179,7 +280,51 @@ struct HojaRecibirHerramienta: View {
 
 // MARK: - Pedir préstamo
 
+/// Un resultado de la búsqueda: nombre y datos, con su flecha. El nombre es lo que lee VoiceOver.
+private struct FilaDeResultado: View {
+    let titulo: String
+    let detalle: String?
+    let onClick: () -> Void
+
+    var body: some View {
+        Button(action: onClick) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(titulo)
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let detalle, !detalle.isEmpty {
+                        Text(detalle)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(titulo)
+        .accessibilityHint(detalle ?? "")
+    }
+}
+
 /// «Pedir préstamo»: busca la pieza, di hasta cuándo y para qué. Queda por aprobar.
+///
+/// Una sola hoja: primero la búsqueda (un solo campo, resultados con separador); al elegir, el
+/// formulario. La acción es «Pedir» arriba a la derecha y dice por qué está apagada.
 struct PedirPrestamoView: View {
     let usuarioId: Int?
     let hoy: HerramientasReglas.Dia
@@ -209,14 +354,23 @@ struct PedirPrestamoView: View {
 
     private var escrito: String { consulta.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                Text("Pedir préstamo")
-                    .font(NxType.headlineSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
+    private var falta: String? {
+        HerramientasReglas.faltaParaPedir(tienePieza: pieza != nil, motivo: motivo)
+    }
 
+    var body: some View {
+        NxSheet(
+            title: "Pedir préstamo",
+            actionLabel: enviando ? "Enviando…" : "Pedir",
+            actionEnabled: falta == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { dismiss() } },
+            onAction: { pedir() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if let pieza {
                     elegida(pieza)
                     formulario
@@ -224,11 +378,7 @@ struct PedirPrestamoView: View {
                     busqueda
                 }
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial()
         .task(id: consulta) { await buscar() }
         .task { await cargarActividades() }
     }
@@ -251,71 +401,59 @@ struct PedirPrestamoView: View {
         } else if contesto && resultados.isEmpty {
             NxEmptyState(
                 title: HerramientasReglas.vacioBusquedaTitulo,
-                subtitle: HerramientasReglas.vacioBusquedaTexto(consulta: escrito)
+                subtitle: HerramientasReglas.vacioBusquedaTexto(consulta: escrito),
+                systemImage: "wrench.and.screwdriver"
             )
         } else {
-            ForEach(resultados) { opcion in
-                MoreTarjeta(onClick: { pieza = opcion }) {
-                    Text(HerramientasReglas.tituloPieza(opcion))
-                        .font(NxType.titleMedium)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                    let renglones = HerramientasReglas.renglonesPieza(opcion)
-                    if !renglones.isEmpty {
-                        Text(renglones.joined(separator: " · "))
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(2)
-                    }
+            NxFormGroup(header: resultados.count == 1 ? "1 herramienta libre" : "\(resultados.count) herramientas libres") {
+                ForEach(Array(resultados.enumerated()), id: \.element.id) { indice, opcion in
+                    if indice > 0 { NxInsetDivider() }
+                    FilaDeResultado(
+                        titulo: HerramientasReglas.tituloPieza(opcion),
+                        detalle: HerramientasReglas.renglonesPieza(opcion).joined(separator: " · "),
+                        onClick: { pieza = opcion }
+                    )
                 }
             }
         }
-
-        Button("Cancelar") { dismiss() }
-            .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
     }
 
     // MARK: Formulario
 
     private func elegida(_ opcion: PiezaDeInventario) -> some View {
-        MoreTarjeta {
-            Text(HerramientasReglas.tituloPieza(opcion))
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            let renglones = HerramientasReglas.renglonesPieza(opcion)
-            if !renglones.isEmpty {
-                Text(renglones.joined(separator: " · "))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Button("Cambiar de herramienta") { pieza = nil }
-                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                .disabled(enviando)
+        NxFormGroup {
+            NxFormRow(
+                HerramientasReglas.tituloPieza(opcion),
+                detalle: HerramientasReglas.renglonesPieza(opcion).joined(separator: " · "),
+                trailing: {
+                    Button("Cambiar") { pieza = nil }
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.brandText)
+                        .buttonStyle(.plain)
+                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                        .disabled(enviando)
+                        .accessibilityLabel("Cambiar de herramienta")
+                }
+            )
         }
     }
 
     @ViewBuilder
     private var formulario: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("¿Cuándo la regresas?")
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.fg)
-                .accessibilityAddTraits(.isHeader)
-            HerrFilaDePastillas(pastillas: plazos.enumerated().map { indice, opcion in
-                HerrPastilla(
-                    id: opcion.etiqueta,
-                    etiqueta: opcion.etiqueta,
-                    seleccionada: indice == plazo,
-                    onClick: { plazo = indice }
-                )
-            })
-            if let fecha {
-                Text("La regresarías el \(HerramientasReglas.fechaCorta(fecha))")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-            }
+        NxFormGroup(header: "¿Cuándo la regresas?") {
+            NxChoiceList(
+                opciones: plazos.enumerated().map { indice, opcion in
+                    NxOpcion(
+                        id: indice,
+                        titulo: opcion.etiqueta,
+                        detalle: "Hasta el \(HerramientasReglas.fechaCorta(opcion.fecha, hoy: hoy))"
+                    )
+                },
+                seleccion: plazo,
+                habilitado: !enviando,
+                onSelect: { plazo = $0 }
+            )
         }
 
         CampoDelineado(
@@ -336,32 +474,11 @@ struct PedirPrestamoView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
 
-        VStack(spacing: 8) {
-            Button {
-                pedir()
-            } label: {
-                HStack(spacing: 10) {
-                    if enviando {
-                        SpinnerDeBoton()
-                        Text("Enviando…")
-                    } else {
-                        Text("Pedir préstamo").fontWeight(.bold)
-                    }
-                }
-            }
-            .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
-            .disabled(enviando || HerramientasReglas.faltaParaPedir(tienePieza: pieza != nil, motivo: motivo) != nil)
-
-            Button("Cancelar") { dismiss() }
-                .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                .disabled(enviando)
-
-            Text("Queda por aprobar. Cuando te la aprueben, tu código para recogerla sale en «Mis préstamos».")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        Text("Queda por aprobar. Cuando te la aprueben, tu código para recogerla sale en «Mis préstamos».")
+            .font(NxType.bodySmall)
+            .foregroundStyle(NxColors.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Opcional: la actividad para la que se pide. Sin actividades abiertas no se ofrece.
@@ -369,18 +486,30 @@ struct PedirPrestamoView: View {
     private var selectorActividad: some View {
         if !actividades.isEmpty {
             let elegida = actividades.first { $0.id == actividadId }
-            Menu {
-                Button("Sin actividad") { actividadId = nil }
-                ForEach(actividades) { actividad in
-                    Button(HerramientasReglas.etiquetaActividad(actividad)) { actividadId = actividad.id }
-                }
-            } label: {
-                Text(elegida.map { HerramientasReglas.etiquetaActividad($0) } ?? "Para una actividad (opcional)")
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity)
+            NxFormGroup {
+                NxFormRow("Para una actividad", detalle: "Opcional", trailing: {
+                    Menu {
+                        Button("Sin actividad") { actividadId = nil }
+                        ForEach(actividades) { actividad in
+                            Button(HerramientasReglas.etiquetaActividad(actividad)) { actividadId = actividad.id }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(elegida.map { HerramientasReglas.etiquetaActividad($0) } ?? "Ninguna")
+                                .font(NxType.bodyMedium)
+                                .foregroundStyle(NxColors.brandText)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(NxColors.muted)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: 190, minHeight: NxMetrics.minTap, alignment: .trailing)
+                        .contentShape(Rectangle())
+                    }
+                    .disabled(enviando)
+                })
             }
-            .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-            .disabled(enviando)
         }
     }
 
@@ -492,13 +621,18 @@ struct NuevaHerramientaView: View {
     }
 
     var body: some View {
-        ScrollView {
+        NxSheet(
+            title: "Nueva herramienta",
+            actionLabel: enviando ? "Guardando…" : "Dar de alta",
+            actionEnabled: falta == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { if !enviando { dismiss() } },
+            onAction: { darDeAlta() }
+        ) {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                Text("Nueva herramienta")
-                    .font(NxType.headlineSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-
                 CampoDelineado(etiqueta: "Nombre", texto: $nombre, habilitado: !enviando, maxLargo: 200)
                 CampoDelineado(etiqueta: "Modelo", texto: $modelo, habilitado: !enviando, maxLargo: 200)
                 CampoDelineado(etiqueta: "Número de serie", texto: $serie, mayusculas: true, habilitado: !enviando, maxLargo: 200)
@@ -524,40 +658,8 @@ struct NuevaHerramientaView: View {
                         .foregroundStyle(NxColors.dangerText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-
-                VStack(spacing: 8) {
-                    Button {
-                        darDeAlta()
-                    } label: {
-                        HStack(spacing: 10) {
-                            if enviando {
-                                SpinnerDeBoton()
-                                Text("Guardando…")
-                            } else {
-                                Text("Dar de alta").fontWeight(.bold)
-                            }
-                        }
-                    }
-                    .buttonStyle(HerrBotonLlenoStyle(anchoCompleto: true))
-                    .disabled(enviando || falta != nil)
-
-                    Button("Cancelar") { dismiss() }
-                        .buttonStyle(HerrBotonContornoStyle(anchoCompleto: true))
-                        .disabled(enviando)
-
-                    if let falta {
-                        Text(falta)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .interactiveDismissDisabled(enviando)
-        .hojaMaterial()
         .fullScreenCover(item: $camara) { cual in
             GeoPhotoCaptureView(
                 title: cual.titulo,

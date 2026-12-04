@@ -5,33 +5,34 @@ import UIKit
 /// `AppRegreso` del 01-11-2026, artifact 2DNGd9xCSM7fG9zAfBPijs): tarjetas sin sombra, campos
 /// con la etiqueta arriba y las casillas oscuras de foto. Mismas medidas que `PiezasVehiculo.kt`.
 enum ColoresVehiculo {
-    static let fondoFoto = NxColors.rgb(0x0C1720)
-    static let iconoFoto = NxColors.rgb(0x7FE3CB)
-    static let pieFoto = NxColors.rgb(0xC9D6DC)
+    /// La casilla de foto vacía es una tarjeta clara con filo punteado (antes era casi negra).
+    static let fondoFoto = NxColors.card
+    static let iconoFoto = NxColors.brandText
+    static let pieFoto = NxColors.muted
 }
 
 /// Radios del sistema único: campos 8, tarjetas 16.
 private let radioCampo: CGFloat = NxRadius.s
 private let radioTarjeta: CGFloat = NxRadius.l
 
+/// Qué vehículo y para qué trabajo: las líneas bajo el título de la hoja (`NxSheet` ya lo pone). `titulo`
+/// se conserva por compatibilidad y solo lo lee VoiceOver.
 struct EncabezadoVehiculo: View {
     let titulo: String
     let lineas: [String]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(titulo)
-                .font(NxFont.display(size: 24, weight: .semibold))
-                .tracking(-0.36)
-                .foregroundStyle(NxColors.fg)
-                .padding(.bottom, 2)
-            ForEach(lineas, id: \.self) { linea in
+            ForEach(Array(lineas.enumerated()), id: \.offset) { indice, linea in
                 Text(linea)
-                    .font(.system(size: 15))
-                    .foregroundStyle(NxColors.fg2)
+                    .font(indice == 0 ? NxType.titleSmall : NxType.bodySmall)
+                    .foregroundStyle(indice == 0 ? NxColors.fg : NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(titulo). \(lineas.joined(separator: ". "))")
     }
 }
 
@@ -186,8 +187,8 @@ struct CampoNivelGasolina: View {
     }
 }
 
-/// Casilla oscura para tomar una foto. Con foto, la foto llena la casilla y el pie va encima de
-/// un degradado; así se lee igual sobre un tablero oscuro que sobre un ticket blanco.
+/// Casilla para tomar una foto: tarjeta clara con filo punteado, el icono de marca y el nombre. Con foto, la
+/// foto llena la casilla y el pie va en una cinta plana sobre ella (sin degradado).
 struct CasillaFotoVehiculo: View {
     let etiqueta: String
     /// Símbolo del sistema de la casilla vacía.
@@ -211,21 +212,18 @@ struct CasillaFotoVehiculo: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: alto)
                         .clipped()
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.45),
-                            .init(color: ColoresVehiculo.fondoFoto.opacity(0.92), location: 1),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    textos.padding(.horizontal, 10).padding(.vertical, 8)
+                    // Cinta plana con el nombre y el pie: se lee igual sobre un tablero oscuro que sobre un ticket blanco.
+                    textos(sobreFoto: true)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.black.opacity(0.6))
                 } else {
                     VStack(spacing: 4) {
                         Image(systemName: icono)
                             .font(.system(size: tamanoIcono, weight: .regular))
                             .foregroundStyle(ColoresVehiculo.iconoFoto)
-                        textos
+                        textos(sobreFoto: false)
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -237,11 +235,18 @@ struct CasillaFotoVehiculo: View {
                 if leyendo {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(ColoresVehiculo.iconoFoto)
+                        .tint(NxColors.brand)
                         .padding(10)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: radioTarjeta, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: radioTarjeta, style: .continuous)
+                    .strokeBorder(
+                        NxColors.borderStrong,
+                        style: StrokeStyle(lineWidth: 1, dash: foto == nil ? [5, 4] : [])
+                    )
+            }
             .contentShape(RoundedRectangle(cornerRadius: radioTarjeta, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
@@ -251,15 +256,15 @@ struct CasillaFotoVehiculo: View {
         .accessibilityIdentifier(etiqueta)
     }
 
-    private var textos: some View {
-        VStack(spacing: 4) {
+    private func textos(sobreFoto: Bool) -> some View {
+        VStack(spacing: 2) {
             Text(etiqueta)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Color.white)
+                .font(NxType.titleSmall)
+                .foregroundStyle(sobreFoto ? Color.white : NxColors.fg)
             if let pie {
                 Text(pie)
-                    .font(.system(size: 13))
-                    .foregroundStyle(ColoresVehiculo.pieFoto)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(sobreFoto ? Color.white.opacity(0.9) : NxColors.muted)
             }
         }
         .multilineTextAlignment(.center)

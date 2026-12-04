@@ -1,0 +1,305 @@
+package mx.nexara.mobile.nativeapp.ui.console.asistente
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.PersonaAsignableDto
+import mx.nexara.mobile.nativeapp.data.api.ReferenciaDto
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.AsistenteIaRepository
+import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import retrofit2.HttpException
+
+/** En qué punto está la hoja. Las fases se excluyen: nunca dos a la vez. */
+enum class FaseAsistente { VERIFICANDO, REPOSO, GRABANDO, TRANSCRIBIENDO, PENSANDO, PROPUESTAS, NO_DISPONIBLE }
+
+data class AsistenteUiState(
+    val fase: FaseAsistente = FaseAsistente.VERIFICANDO,
+    val texto: String = "",
+    /** Manos libres: la grabación sigue sin tener el dedo encima. */
+    val bloqueado: Boolean = false,
+    val ondas: List<Float> = List(AsistenteIaRules.BARRAS_ONDA) { 0.06f },
+    val msGrabados: Long = 0L,
+    val propuestas: List<AsistenteIaRules.Propuesta> = emptyList(),
+    val aclaracion: String? = null,
+    val personas: List<PersonaAsignableDto> = emptyList(),
+    val clientes: List<ReferenciaDto> = emptyList(),
+    val falla: AsistenteIaRules.Falla? = null,
+    val mensajeFalla: String? = null,
+    /** Mensaje de la API cuando la IA no está (se enseña tal cual). */
+    val mensajeNoDisponible: String? = null,
+    val microfonoNegado: Boolean = false,
+    val creadas: Int = 0,
+) {
+    val hayCreacionEnCurso: Boolean get() = propuestas.any { it.creacion is AsistenteIaRules.Creacion.Creando }
+    val todasCreadas: Boolean get() = propuestas.isNotEmpty() && propuestas.all { it.yaCreada }
+}
+
+/** Lo que la hoja necesita del ViewModel: la interfaz permite pintarla en la JVM con datos de ejemplo. */
+interface AsistenteControl {
+    fun escribir(texto: String)
+    fun interpretar()
+    fun empezarAGrabar(bloqueado: Boolean)
+    fun bloquearGrabacion()
+    fun terminarDeGrabar()
+    fun cancelarGrabacion()
+    fun microfonoNegado()
+    fun microfonoPermitido()
+    fun volverAEscribir()
+    fun editar(indice: Int, cambio: (AsistenteIaRules.Propuesta) -> AsistenteIaRules.Propuesta)
+    fun elegirPersona(indice: Int, persona: PersonaAsignableDto)
+    fun elegirCliente(indice: Int, cliente: ReferenciaDto?)
+    fun crear(indice: Int)
+    fun permitidosPara(p: AsistenteIaRules.Propuesta): List<String>?
+}
+
+/**
+ * «Asignar con IA y por voz»: dictar o escribir → transcribir → interpretar → propuestas editables → crear
+ * con `POST activities` (permisos de siempre). Todo pasa por NUESTRA API; nunca por Anthropic.
+ */
+class AsistenteIaViewModel(app: Application) : AndroidViewModel(app), AsistenteControl {
+    private val repo = AsistenteIaRepository(app.applicationContext)
+    private val grabador = GrabadorVoz(app.applicationContext)
+    private val sesion = AuthRepository(app.applicationContext).loadSession()
+
+    private val _state = MutableStateFlow(AsistenteUiState())
+    val state: StateFlow<AsistenteUiState> = _state
+
+    private var jobOndas: Job? = null
+    private var jobInterpretar: Job? = null
+
+    /** Cada vez que se abre la hoja: estado limpio y se pregunta si la cuenta puede usarla. */
+    fun abrir(textoInicial: String = "") {
+        jobInterpretar?.cancel()
+        detenerOndas()
+        grabador.cancelar()
+        _state.value = AsistenteUiState(texto = textoInicial)
+        viewModelScope.launch {
+            val estado = runCatching { repo.estado() }.getOrNull()
+            when {
+                estado == null -> _state.update { it.copy(fase = FaseAsistente.REPOSO) } // sin señal: se deja intentar
+                !estado.disponible -> _state.update {
+                    it.copy(fase = FaseAsistente.NO_DISPONIBLE, mensajeNoDisponible = estado.mensaje)
+                }
+                else -> _state.update { it.copy(fase = FaseAsistente.REPOSO) }
+            }
+            if (textoInicial.isNotBlank() && estado?.disponible != false) interpretar()
+        }
+        viewModelScope.launch {
+            runCatching { repo.personas() }.onSuccess { lista -> _state.update { it.copy(personas = lista.filter { p -> p.nombre.isNotBlank() }) } }
+        }
+    }
+
+    fun cerrar() {
+        jobInterpretar?.cancel()
+        detenerOndas()
+        grabador.cancelar()
+    }
+
+    override fun escribir(texto: String) = _state.update { it.copy(texto = texto.take(2000), falla = null, mensajeFalla = null) }
+
+    // ── Voz ─────────────────────────────────────────────────────────────────
+
+    override fun microfonoNegado() = _state.update {
+        it.copy(microfonoNegado = true, falla = AsistenteIaRules.Falla.SIN_MICROFONO, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_MICROFONO))
+    }
+
+    override fun microfonoPermitido() = _state.update { it.copy(microfonoNegado = false, falla = null, mensajeFalla = null) }
+
+    override fun empezarAGrabar(bloqueado: Boolean) {
+        if (_state.value.fase != FaseAsistente.REPOSO) return
+        val ok = grabador.iniciar(alLlegarAlTope = { terminarDeGrabar() })
+        if (!ok) {
+            _state.update { it.copy(falla = AsistenteIaRules.Falla.GRABACION, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.GRABACION)) }
+            return
+        }
+        _state.update {
+            it.copy(fase = FaseAsistente.GRABANDO, bloqueado = bloqueado, msGrabados = 0, falla = null, mensajeFalla = null,
+                ondas = List(AsistenteIaRules.BARRAS_ONDA) { 0.06f })
+        }
+        jobOndas?.cancel()
+        jobOndas = viewModelScope.launch {
+            while (true) {
+                delay(80)
+                val nivel = AsistenteIaRules.nivelDeOnda(grabador.amplitud())
+                _state.update { s -> s.copy(ondas = (s.ondas.drop(1) + nivel), msGrabados = grabador.transcurridoMs()) }
+            }
+        }
+    }
+
+    /** El dedo pasó el umbral hacia arriba: la grabación sigue sola. */
+    override fun bloquearGrabacion() = _state.update { if (it.fase == FaseAsistente.GRABANDO) it.copy(bloqueado = true) else it }
+
+    /** Soltó (o tocó «Terminar» en manos libres): se sube y se transcribe. */
+    override fun terminarDeGrabar() {
+        if (_state.value.fase != FaseAsistente.GRABANDO) return
+        val ms = grabador.transcurridoMs()
+        detenerOndas()
+        val archivo = grabador.detener()
+        if (archivo == null || !AsistenteIaRules.grabacionUtil(ms)) {
+            archivo?.delete()
+            _state.update { it.copy(fase = FaseAsistente.REPOSO, bloqueado = false) }
+            return
+        }
+        _state.update { it.copy(fase = FaseAsistente.TRANSCRIBIENDO, bloqueado = false) }
+        viewModelScope.launch {
+            try {
+                val dictado = repo.transcribir(archivo)
+                val total = AsistenteIaRules.unirDictado(_state.value.texto, dictado)
+                _state.update { it.copy(fase = FaseAsistente.REPOSO, texto = total) }
+                if (dictado.isBlank()) {
+                    _state.update { it.copy(falla = AsistenteIaRules.Falla.OTRA, mensajeFalla = "No se entendió el audio. Habla más cerca o escribe el encargo.") }
+                } else {
+                    interpretar()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val (falla, msg) = clasificar(e)
+                _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = falla, mensajeFalla = msg) }
+            }
+        }
+    }
+
+    /** Deslizó a un lado o tocó «Cancelar»: se tira el audio. */
+    override fun cancelarGrabacion() {
+        detenerOndas()
+        grabador.cancelar()
+        _state.update { it.copy(fase = FaseAsistente.REPOSO, bloqueado = false) }
+    }
+
+    private fun detenerOndas() {
+        jobOndas?.cancel()
+        jobOndas = null
+    }
+
+    // ── Interpretar ─────────────────────────────────────────────────────────
+
+    override fun interpretar() {
+        val texto = AsistenteIaRules.textoParaInterpretar(_state.value.texto) ?: return
+        if (_state.value.fase == FaseAsistente.PENSANDO) return
+        _state.update { it.copy(fase = FaseAsistente.PENSANDO, falla = null, mensajeFalla = null) }
+        jobInterpretar?.cancel()
+        jobInterpretar = viewModelScope.launch {
+            try {
+                val r = withTimeout(ESPERA_TOTAL_MS) { repo.interpretar(texto) }
+                val propuestas = r.propuestas.orEmpty().mapIndexed { i, dto -> AsistenteIaRules.aPropuesta(dto, i) }
+                _state.update {
+                    it.copy(
+                        fase = if (propuestas.isEmpty()) FaseAsistente.REPOSO else FaseAsistente.PROPUESTAS,
+                        propuestas = propuestas,
+                        aclaracion = r.aclaracion?.takeIf { a -> a.isNotBlank() },
+                        clientes = r.opciones?.clientes.orEmpty(),
+                        falla = if (propuestas.isEmpty()) AsistenteIaRules.Falla.OTRA else null,
+                        mensajeFalla = if (propuestas.isEmpty()) (r.aclaracion ?: "No entendí qué actividad asignar. Dime a quién, qué y cuándo.") else null,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = AsistenteIaRules.Falla.TARDO, mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.TARDO)) }
+            } catch (e: Exception) {
+                val (falla, msg) = clasificar(e)
+                if (falla == AsistenteIaRules.Falla.SIN_IA) {
+                    _state.update { it.copy(fase = FaseAsistente.NO_DISPONIBLE, mensajeNoDisponible = msg) }
+                } else {
+                    _state.update { it.copy(fase = FaseAsistente.REPOSO, falla = falla, mensajeFalla = msg) }
+                }
+            }
+        }
+    }
+
+    private fun clasificar(e: Exception): Pair<AsistenteIaRules.Falla, String> = when {
+        e is HttpException && (e.code() == 403 || e.code() == 503) ->
+            AsistenteIaRules.Falla.SIN_IA to AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_IA, e.toUserMessage(""))
+        e is java.io.IOException && (e is java.net.SocketTimeoutException) ->
+            AsistenteIaRules.Falla.TARDO to AsistenteIaRules.mensaje(AsistenteIaRules.Falla.TARDO)
+        e is java.io.IOException -> AsistenteIaRules.Falla.SIN_CONEXION to AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_CONEXION)
+        else -> AsistenteIaRules.Falla.OTRA to AsistenteIaRules.mensaje(AsistenteIaRules.Falla.OTRA, e.toUserMessage(""))
+    }
+
+    override fun volverAEscribir() = _state.update {
+        it.copy(fase = FaseAsistente.REPOSO, propuestas = emptyList(), aclaracion = null, falla = null, mensajeFalla = null)
+    }
+
+    // ── Editar una propuesta ────────────────────────────────────────────────
+
+    override fun editar(indice: Int, cambio: (AsistenteIaRules.Propuesta) -> AsistenteIaRules.Propuesta) = _state.update { s ->
+        s.copy(propuestas = s.propuestas.map { if (it.indice == indice && !it.yaCreada) cambio(it) else it })
+    }
+
+    override fun elegirPersona(indice: Int, persona: PersonaAsignableDto) = editar(indice) {
+        it.copy(responsableId = persona.id, responsableNombre = persona.nombre, textoResponsable = null,
+            hora = if (it.horaDicha) it.hora else null)
+    }
+
+    override fun elegirCliente(indice: Int, cliente: ReferenciaDto?) = editar(indice) {
+        it.copy(clienteId = cliente?.id, clienteNombre = cliente?.nombre, clienteNuevo = null)
+    }
+
+    // ── Crear ───────────────────────────────────────────────────────────────
+
+    /** El correo de quien recibe, para los tipos que puede recibir (mismo filtro del formulario normal). */
+    override fun permitidosPara(p: AsistenteIaRules.Propuesta): List<String>? {
+        val destino = _state.value.personas.firstOrNull { it.id == p.responsableId }?.email
+        val u = sesion ?: return null
+        return AsistenteIaRules.tiposPermitidos(u.email, destino, u.roleKey, u.isSuperAdmin)
+    }
+
+    override fun crear(indice: Int) {
+        val p = _state.value.propuestas.firstOrNull { it.indice == indice } ?: return
+        if (p.creacion is AsistenteIaRules.Creacion.Creando || p.yaCreada) return
+        if (AsistenteIaRules.bloqueos(p, permitidosPara(p)).isNotEmpty()) return
+        cambiarCreacion(indice, AsistenteIaRules.Creacion.Creando)
+        viewModelScope.launch {
+            try {
+                val entrada = _state.value.personas.firstOrNull { it.id == p.responsableId }?.horaEntrada
+                val id = repo.crear(AsistenteIaRules.payloadFinal(p, entrada))
+                cambiarCreacion(indice, if (id != null) AsistenteIaRules.Creacion.Creada(id) else AsistenteIaRules.Creacion.EnCola)
+                _state.update { it.copy(creadas = it.creadas + 1) }
+                // «Deshacer» de 5 s, el mismo de la asignación normal (la API decide si todavía se puede).
+                if (id != null) {
+                    Deshacer.ofrecer(
+                        mensaje = "Actividad asignada",
+                        tipo = Deshacer.TIPO_ACTIVIDAD,
+                        ids = listOf(id),
+                        detalle = AsistenteIaRules.textoCuando(p.dia, p.hora, NxFormat.hoyMexico()) + (p.responsableNombre?.let { " · $it" } ?: ""),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                cambiarCreacion(indice, AsistenteIaRules.Creacion.Fallo(e.toUserMessage("No se pudo crear la actividad")))
+            }
+        }
+    }
+
+    private fun cambiarCreacion(indice: Int, c: AsistenteIaRules.Creacion) = _state.update { s ->
+        s.copy(propuestas = s.propuestas.map { if (it.indice == indice) it.copy(creacion = c) else it })
+    }
+
+    override fun onCleared() {
+        detenerOndas()
+        grabador.cancelar()
+        super.onCleared()
+    }
+
+    @Suppress("unused")
+    private fun hoy(): LocalDate = NxFormat.hoyMexico()
+
+    private companion object {
+        /** La API corta a ~10 s con un reintento; la web espera 25 s. */
+        const val ESPERA_TOTAL_MS = 40_000L
+    }
+}

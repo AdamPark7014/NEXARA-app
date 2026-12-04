@@ -1,0 +1,153 @@
+package mx.nexara.mobile.nativeapp.ui.console.modulos
+
+import java.text.Normalizer
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
+
+/**
+ * La lanzadera «Módulos» (dirección v2, 04-12-2026). Sin Compose ni Android: se prueba en la JVM
+ * (`ModulosRulesTest`). Reglas:
+ *  - Solo salen los módulos que el rol puede abrir (los mismos de `CoreMenu`) más Clientes si el rol lo ve.
+ *  - Cinco familias: Clientes y obra · Equipo · Recursos · Dinero · Plataforma; cada una con un tono.
+ *  - Los favoritos suben con su dato vivo y NO se repiten abajo.
+ *  - Desde letra grande la cuadrícula pasa a lista.
+ */
+object ModulosRules {
+
+    const val CLAVE_CLIENTES = "clientes"
+
+    /** Máximo de favoritos: más de cuatro dejan de ser «lo que más uso». */
+    const val MAX_FAVORITOS = 4
+
+    /** Desde esta escala de letra (teléfono × propia) los mosaicos de 4 columnas no caben: lista. */
+    const val ESCALA_LISTA = 1.15f
+
+    data class Modulo(
+        val clave: String,
+        val etiqueta: String,
+        /** Etiqueta de una línea para el mosaico («Control», no «Centro de control»). */
+        val etiquetaCorta: String,
+        val familia: NxFamiliaModulo,
+        /** Grados de tono respecto a la familia, para que no sean todos idénticos. */
+        val variacion: Double,
+        val extra: CoreExtraModule?,
+    )
+
+    private fun extra(m: CoreExtraModule, familia: NxFamiliaModulo, variacion: Double, corta: String = m.label) =
+        Modulo(m.key, m.label, corta, familia, variacion, m)
+
+    /** Los doce módulos, en el orden en que se pintan dentro de su familia. */
+    val CATALOGO: List<Modulo> = listOf(
+        Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -10.0, null),
+        extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
+        extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 12.0),
+        extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -8.0),
+        extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 8.0),
+        extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, -4.0),
+        extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -14.0),
+        extra(CoreExtraModule.VEHICULOS, NxFamiliaModulo.RECURSOS, 8.0),
+        extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, -12.0),
+        extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, 0.0),
+        extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, 12.0),
+        extra(CoreExtraModule.CONTROL, NxFamiliaModulo.PLATAFORMA, 0.0, corta = "Control"),
+    )
+
+    fun porClave(clave: String): Modulo? = CATALOGO.firstOrNull { it.clave == clave }
+
+    /** Lo que el rol puede abrir: sus extras de `CoreMenu` y, si lo ve, Clientes. */
+    fun visibles(extras: List<CoreExtraModule>, tieneClientes: Boolean): List<Modulo> =
+        CATALOGO.filter { m -> if (m.extra == null) tieneClientes else m.extra in extras }
+
+    /** Agrupados por familia en el orden del enum; las familias sin módulos no salen. */
+    fun porFamilia(modulos: List<Modulo>): List<Pair<NxFamiliaModulo, List<Modulo>>> =
+        NxFamiliaModulo.entries.mapNotNull { f -> modulos.filter { it.familia == f }.takeIf { it.isNotEmpty() }?.let { f to it } }
+
+    /**
+     * Favoritos por omisión: lo que una persona con firma abre cada día (Aprobaciones y Cotizaciones); si no
+     * tiene esos, Herramientas y Viáticos, que tiene todo el personal.
+     */
+    fun favoritosPorOmision(visibles: List<Modulo>): List<String> {
+        val claves = visibles.map { it.clave }.toSet()
+        val firma = listOf(CoreExtraModule.APROBACIONES.key, CoreExtraModule.COTIZACIONES.key).filter { it in claves }
+        if (firma.isNotEmpty()) return firma
+        return listOf(CoreExtraModule.HERRAMIENTAS.key, CoreExtraModule.VIATICOS.key).filter { it in claves }
+    }
+
+    /** Los favoritos que se pintan: lo guardado (o lo de omisión) que el rol todavía puede abrir, sin repetir. */
+    fun favoritos(guardados: List<String>?, visibles: List<Modulo>): List<Modulo> {
+        val base = guardados ?: favoritosPorOmision(visibles)
+        val mapa = visibles.associateBy { it.clave }
+        return base.distinct().mapNotNull { mapa[it] }.take(MAX_FAVORITOS)
+    }
+
+    /** Los que quedan para las familias: fuera de edición no se repiten los favoritos. */
+    fun restantes(visibles: List<Modulo>, favoritos: List<Modulo>, editando: Boolean): List<Modulo> =
+        if (editando) visibles else visibles.filter { v -> favoritos.none { it.clave == v.clave } }
+
+    /** Marca o desmarca; no pasa de [MAX_FAVORITOS]. Devuelve la lista nueva y si cupo. */
+    fun alternarFavorito(actuales: List<String>, clave: String): Pair<List<String>, Boolean> =
+        when {
+            clave in actuales -> actuales.filterNot { it == clave } to true
+            actuales.size >= MAX_FAVORITOS -> actuales to false
+            else -> (actuales + clave) to true
+        }
+
+    fun usaLista(escalaTotal: Float): Boolean = escalaTotal >= ESCALA_LISTA
+
+    // ── Búsqueda ─────────────────────────────────────────────────────────────
+
+    fun normalizar(texto: String): String =
+        Normalizer.normalize(texto.trim().lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+
+    /** Nombre, familia o lo que hace el módulo; sin distinguir acentos ni mayúsculas. */
+    fun coincide(modulo: Modulo, consulta: String, resumen: String): Boolean {
+        val q = normalizar(consulta)
+        if (q.isEmpty()) return true
+        return listOf(modulo.etiqueta, modulo.familia.titulo, resumen).any { normalizar(it).contains(q) }
+    }
+
+    /** Menos de dos letras no consulta a la red: solo filtra módulos. */
+    fun consultaRemota(consulta: String): Boolean = consulta.trim().length >= 2
+
+    enum class TipoResultado(val titulo: String) {
+        MODULO("Módulos"),
+        PERSONA("Personas"),
+        CLIENTE("Clientes"),
+        COTIZACION("Cotizaciones"),
+    }
+
+    data class Resultado(
+        val tipo: TipoResultado,
+        /** Clave del módulo o id de la persona, cliente o cotización. */
+        val id: Long,
+        val clave: String,
+        val titulo: String,
+        val detalle: String?,
+    )
+
+    /** Agrupa los resultados en el orden de [TipoResultado] y con un máximo por grupo. */
+    fun agruparResultados(resultados: List<Resultado>, maxPorGrupo: Int = 5): List<Pair<TipoResultado, List<Resultado>>> =
+        TipoResultado.entries.mapNotNull { t -> resultados.filter { it.tipo == t }.take(maxPorGrupo).takeIf { it.isNotEmpty() }?.let { t to it } }
+
+    // ── Dato vivo de los favoritos ───────────────────────────────────────────
+
+    data class Cifra(val valor: String, val pie: String)
+
+    fun cifraAprobaciones(pendientes: Int): Cifra =
+        if (pendientes <= 0) Cifra("0", "por aprobar") else Cifra(pendientes.toString(), "por aprobar")
+
+    fun cifraCotizaciones(porCerrar: String): Cifra = Cifra(porCerrar, "por cerrar")
+
+    /** Lo que dice el favorito sin dato vivo: lo que la persona hace ahí. */
+    fun resumen(modulo: Modulo, rol: MoreHubRules.Rol): String =
+        modulo.extra?.let { MoreHubRules.resumen(it, rol) } ?: MoreHubRules.RESUMEN_CLIENTES
+
+    /** Texto para TalkBack de un mosaico: «Aprobaciones, 6 por aprobar» o «Almacén». */
+    fun descripcion(modulo: Modulo, cifra: Cifra?, favorito: Boolean = false): String =
+        buildString {
+            append(modulo.etiqueta)
+            if (cifra != null) append(", ${cifra.valor} ${cifra.pie}")
+            if (favorito) append(", favorito")
+        }
+}

@@ -368,7 +368,7 @@ extension DemoStore {
             "id": porRolSiguienteId(),
             "description": json["description"] as? String ?? "",
             "resolution": "PENDING",
-            "reportedAt": DemoClock.iso(Date()),
+            "reportedAt": DemoClock.iso(DemoClock.now),
             "resolvedAt": NSNull(),
         ])
         let estado = PorRolDemoEstado.shared
@@ -475,13 +475,14 @@ extension DemoStore {
             ])
         }
         return [
+            // Horas de oficina de hoy (09:41), ayer y los días de antes: nadie mueve almacén de madrugada.
             movimiento(4412, "DISPATCH", "2", producto: 0, de: 1, a: nil, quien: 109, hace: 95, nota: "Para el site de Corporativo Atlixco."),
-            movimiento(4411, "RECEIPT", "50", producto: 1, de: nil, a: 1, quien: 109, hace: 240),
-            movimiento(4410, "TRANSFER", "6", producto: 7, de: 1, a: 2, quien: 104, hace: 26 * 60, nota: "Se van a la obra de Atlixco."),
-            movimiento(4409, "DISPATCH", "12", producto: 3, de: 1, a: nil, quien: 109, hace: 30 * 60),
-            movimiento(4408, "ADJUSTMENT", "3", producto: 5, de: nil, a: 1, quien: 101, hace: 3 * 24 * 60, nota: "Conteo físico de fin de mes."),
+            movimiento(4411, "RECEIPT", "50", producto: 1, de: nil, a: 1, quien: 109, hace: 150),
+            movimiento(4410, "TRANSFER", "6", producto: 7, de: 1, a: 2, quien: 107, hace: 21 * 60, nota: "Se van a la obra de Atlixco."),
+            movimiento(4409, "DISPATCH", "12", producto: 3, de: 1, a: nil, quien: 109, hace: 25 * 60),
+            movimiento(4408, "ADJUSTMENT", "3", producto: 5, de: nil, a: 1, quien: 109, hace: 3 * 24 * 60, nota: "Conteo físico de fin de mes."),
             movimiento(4407, "RECEIPT", "20", producto: 9, de: nil, a: 2, quien: 109, hace: 4 * 24 * 60),
-            movimiento(4406, "DISPATCH", "4", producto: 4, de: 2, a: nil, quien: 106, hace: 5 * 24 * 60),
+            movimiento(4406, "DISPATCH", "4", producto: 4, de: 2, a: nil, quien: 107, hace: 5 * 24 * 60),
         ]
     }
 
@@ -506,7 +507,7 @@ extension DemoStore {
                 return porRolError(400, "No se puede pagar un registro anulado")
             }
             estado.pagos[indice]["status"] = "Pagado"
-            estado.pagos[indice]["paidAt"] = DemoClock.iso(Date())
+            estado.pagos[indice]["paidAt"] = DemoClock.iso(DemoClock.now)
             // El siguiente folio de la serie: el mayor que ya hay, más uno.
             let folios = estado.pagos.compactMap { ($0["contabilidadRef"] as? String).flatMap { Int($0.suffix(4)) } }
             estado.pagos[indice]["contabilidadRef"] = String(format: "PAG-2026-%04d", (folios.max() ?? 193) + 1)
@@ -538,7 +539,7 @@ extension DemoStore {
             "contabilidadRef": NSNull(),
             "journalEntryId": NSNull(),
             "evidenceUrls": [String](),
-            "createdAt": DemoClock.iso(Date()),
+            "createdAt": DemoClock.iso(DemoClock.now),
             "user": porRolPersona(userId),
             "createdBy": porRolPersona(DemoMode.meId),
         ])
@@ -553,7 +554,7 @@ extension DemoStore {
         let userId: Int
         /// Lo que sugiere el sistema por sus horas.
         let sugerido: Int
-        /// Ajuste manual (horas extra autorizadas, por ejemplo).
+        /// Ajuste manual (horas extra aprobadas, por ejemplo).
         let ajuste: Int
         /// 0 = nada pagado, 1 = una parte, 2 = todo.
         let avance: Int
@@ -588,12 +589,12 @@ extension DemoStore {
         let base = porRolSemanaBase()
         let semanas = PagosRules.dia(lunes).map { PagosRules.diasEntre(base, $0) / 7 } ?? 0
         let plantilla: [(id: Int, sugerido: Int, ajuste: Int, avance: Int, extra: Int, motivo: String)] = [
-            (102, 385_000, 30_000, 2, 0, "Horas extra autorizadas: cierre del tablero del hotel"),
+            (102, 385_000, 30_000, 2, 0, "Horas extra aprobadas: cierre del tablero del hotel"),
             (104, 321_000, 0, 1, 0, ""),
             (106, 345_000, 0, 0, 90, ""),
-            (109, 307_550, 18_000, 0, 0, "Horas extra autorizadas: visita de obra en Atlixco"),
+            (109, 307_550, 18_000, 0, 0, "Horas extra aprobadas: visita de obra en Atlixco"),
             (108, 298_000, 0, 2, 0, ""),
-            (101, 312_000, 24_000, 0, 0, "Horas extra autorizadas: junta de seguimiento"),
+            (101, 312_000, 24_000, 0, 0, "Horas extra aprobadas: junta de seguimiento"),
         ]
         return plantilla.map { fila -> PagoSemanaDemo in
             // Otra semana, otras horas: un vaivén de hasta 100 pesos, distinto por persona.
@@ -774,16 +775,18 @@ extension DemoStore {
         ])
     }
 
+    /// Las solicitudes caen en horas de oficina de los próximos días hábiles (lunes 7 y martes 8 dic, con
+    /// hoy viernes 09:41): nada de «5 dic, 01:23». Las horas son minutos después de la entrada al demo.
     private func porRolSembrarSolicitudes() -> [DemoJSON] {
         [
             porRolSolicitud(
                 9501, "Nissan NP300", "DEM-456-B", 12, de: 102, estatus: "Pendiente",
-                motivo: "Levantamiento y traslado de material a la obra.", inicio: 1500, fin: 1900,
+                motivo: "Levantamiento y traslado de material a la obra.", inicio: 4260, fin: 4560,
                 actividad: "Modernización eléctrica · Torre A"
             ),
             porRolSolicitud(
                 9502, "Chevrolet Aveo", "DEM-789-C", 13, de: 105, estatus: "Pendiente",
-                motivo: "Visita al cliente para revisar la propuesta.", inicio: 2900, fin: 3100,
+                motivo: "Visita al cliente para revisar la propuesta.", inicio: 5700, fin: 5940,
                 actividad: "Ampliación de aulas · Fase 2"
             ),
             porRolSolicitud(

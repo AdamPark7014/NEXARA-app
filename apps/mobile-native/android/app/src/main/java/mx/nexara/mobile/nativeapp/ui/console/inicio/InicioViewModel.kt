@@ -66,6 +66,8 @@ data class CeoInicio(
     val aprobaciones: List<AprobacionPendienteDto>? = null,
     val pagos: List<PagoEmpleadoDto>? = null,
     val kpis: KpisEquipoDto? = null,
+    /** Los 7 días anteriores a `kpis`, para la comparación «▲ 4 vs semana pasada». */
+    val kpisAnterior: KpisEquipoDto? = null,
 )
 
 /**
@@ -172,7 +174,9 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                     val aprobaciones = async { runCatching { aprobacionesRepo.pendientes() }.getOrNull() }
                     val pagos = async { runCatching { pagosRepo.lista() }.getOrNull() }
                     val kpis = async { runCatching { extrasRepo.kpisEquipo(desde, hasta) }.getOrNull() }
-                    CeoInicio(equipo.await(), revisiones.await(), aprobaciones.await(), pagos.await(), kpis.await())
+                    val (desdeAnt, hastaAnt) = InicioCeoRules.rangoSemanaAnterior()
+                    val kpisAnt = async { runCatching { extrasRepo.kpisEquipo(desdeAnt, hastaAnt) }.getOrNull() }
+                    CeoInicio(equipo.await(), revisiones.await(), aprobaciones.await(), pagos.await(), kpis.await(), kpisAnt.await())
                 }
             }
             val nada = ceo.equipo == null && ceo.revisiones == null && ceo.aprobaciones == null && ceo.kpis == null

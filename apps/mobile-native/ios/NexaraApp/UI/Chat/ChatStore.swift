@@ -82,7 +82,8 @@ enum ChatConversationItem: Identifiable {
         var lastDay: String?
         var dividerShown = false
         let boundary = unreadBoundaryAt.flatMap { ChatTime.parse($0) }
-        let now = Date()
+        // «Hoy» / «Ayer» de los divisores salen del reloj de la app (en el demo, la mañana fija).
+        let now = NxClock.now
         for msg in messages {
             let day = ChatTime.dayKey(msg.createdAt)
             if day != lastDay {
@@ -428,7 +429,7 @@ final class ChatStore: ObservableObject {
     }
 
     private func markChannelRead(_ channelId: Int64) {
-        let now = NxFormat.isoString(Date())
+        let now = NxFormat.isoString(NxClock.now)
         channels = channels.map { channel in
             guard channel.id == channelId else { return channel }
             var copy = channel

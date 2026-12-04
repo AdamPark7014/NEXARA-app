@@ -18,8 +18,37 @@ enum DemoBackend {
         query: [String: String],
         body: Data?
     ) async -> (status: Int, data: Data)? {
+        // Capturas de estados (`NEXARA_DEMO_LENTO` / `NEXARA_DEMO_VACIO`): solo lecturas de unas pocas listas.
+        if method.uppercased() == "GET" {
+            let ruta = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            if DemoMode.lento, listasDeEstados.contains(ruta) {
+                try? await Task.sleep(nanoseconds: 40_000_000_000)
+            }
+            if DemoMode.vacio, let cuerpo = cuerpoVacio(ruta) {
+                return (200, Data(cuerpo.utf8))
+            }
+        }
         let reply = DemoStore.shared.route(method: method, path: path, query: query, body: body)
         return (reply.status, reply.data)
+    }
+
+    /// Las lecturas que se atrasan o se vacían en los modos de captura de estados.
+    private static let listasDeEstados: Set<String> = [
+        "me/activities", "notifications", "workflow/my-pending", "ventas/clientes",
+    ]
+
+    /// Lo que contesta cada una cuando no hay nada.
+    private static func cuerpoVacio(_ ruta: String) -> String? {
+        switch ruta {
+        case "me/activities":
+            return #"{"canReorder":true,"canSelfAssign":false,"open":[],"seguimiento":[],"doneToday":[]}"#
+        case "notifications", "workflow/my-pending", "ventas/clientes":
+            return "[]"
+        case "notifications/count":
+            return #"{"unreadCount":0}"#
+        default:
+            return nil
+        }
     }
 }
 
@@ -40,7 +69,7 @@ extension DemoStore {
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             .split(separator: "/")
             .map { String($0) }
-        let now = Date()
+        let now = DemoClock.now
         let json = parseJSON(body)
         let payload = dispatch(method: method, parts: parts, query: query, json: json, body: body, now: now)
         return payload
@@ -297,7 +326,7 @@ extension DemoStore {
     private func routeActivities(method: String, parts: [String], json: DemoJSON) -> DemoReply {
         let isGet = method == "GET"
         if parts.count == 1 {
-            if method == "POST" { return createActivity(json, selfAssign: false, now: Date()) }
+            if method == "POST" { return createActivity(json, selfAssign: false, now: DemoClock.now) }
             return isGet ? reply([DemoJSON]()) : empty()
         }
         if parts[1] == "next-an" {
@@ -379,7 +408,7 @@ extension DemoStore {
             return failure(404, "Sin evidencia todavía")
         }
 
-        var state = evidence[id] ?? DemoEvidenceState()
+        var state = evidence[id] ?? seededEvidence(a) ?? DemoEvidenceState()
         switch action {
         case "entry-photo":
             state.entryPhoto = json["photoUrl"] as? String ?? DemoImages.dataURL(.entry)
@@ -470,8 +499,9 @@ extension DemoStore {
                 let respuesta = deshacerSalidaDemo(now: now)
                 return reply(respuesta.payload, status: respuesta.status)
             }
-            // El estado de la ubicación no es una checada: no debe abrir ni cerrar la jornada demo.
-            if sub == "justificaciones" || sub == "estado-ubicacion" { return empty() }
+            // El estado de la ubicación no es una checada: no debe abrir ni cerrar la jornada demo. Cambiar el
+            // horario de alguien (`attendance/horarios/extender|recortar`) tampoco.
+            if sub == "justificaciones" || sub == "estado-ubicacion" || sub == "horarios" { return empty() }
             return checkIn(json: json, now: now)
         }
         let today = DemoClock.day(now)
@@ -490,6 +520,13 @@ extension DemoStore {
             return reply(fxAttendanceRange(from: from, to: query["to"] ?? from))
         case "hybrid":
             return reply(fxAttendanceHybrid(now: now))
+        case "horarios":
+            // `attendance/horarios/mio` y `attendance/horarios` (`DemoFixtures+Horarios`).
+            let desde = query["from"] ?? today
+            if parts.count > 2, parts[2] == "mio" {
+                return reply(fxHorariosMio(desde: desde, hasta: query["to"] ?? desde))
+            }
+            return reply(fxHorariosEquipo(dia: desde))
         case "salida":
             // `attendance/salida/riesgo` (`DemoFixtures+Formatos`).
             return reply(fxRiesgoSalida(now: now))
@@ -517,6 +554,12 @@ extension DemoStore {
         myExitPhoto = photo.isEmpty ? DemoImages.dataURL(.exit) : photo
         // Al checar salida se cierra todo lo que siguiera en camino (como el API).
         cerrarTrayectos(motivo: "SALIDA", now: now)
+        // Y se detienen los relojes que corrían: quedan en pausa «por la salida» hasta que se deshaga.
+        for actividad in openActivities(for: DemoMode.meId)
+        where effectiveStatus(actividad) == "En Proceso" && pausas[actividad.id] == nil {
+            pausas[actividad.id] = DemoPausa(at: now, motivo: "Salida de la jornada", porId: DemoMode.meId)
+            pausadasPorSalida.append(actividad.id)
+        }
         return reply(dj(["id": 1, "type": "salida", "timestamp": DemoClock.iso(now), "message": "Salida registrada"]))
     }
 

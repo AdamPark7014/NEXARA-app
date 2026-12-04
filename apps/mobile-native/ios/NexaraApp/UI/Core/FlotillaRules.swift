@@ -22,7 +22,7 @@ enum FlotillaRules {
     }
 
     /// El mes en curso en hora de México, como `2026-11`.
-    static func mesDeHoy(_ ahora: Date = Date()) -> String {
+    static func mesDeHoy(_ ahora: Date = NxClock.now) -> String {
         let c = FechaMexico.calendario.dateComponents([.year, .month], from: ahora)
         return String(format: "%04d-%02d", c.year ?? 0, c.month ?? 1)
     }
@@ -46,15 +46,20 @@ enum FlotillaRules {
 
     // MARK: Textos
 
+    /// Dinero en renglones: SIEMPRE con centavos y un solo estilo en toda la pantalla («$2,988.00»).
     /// Sin dato es «—», no cero.
     static func pesos(_ valor: Double?) -> String {
         guard let valor else { return "—" }
-        return "$" + GasolinaRules.agrupado(String(format: "%.0f", valor))
+        return NxFormat.mxn(valor)
     }
 
-    static func pesos2(_ valor: Double?) -> String {
+    /// Lo mismo que `pesos` (se conserva el nombre para quien aún lo llama).
+    static func pesos2(_ valor: Double?) -> String { pesos(valor) }
+
+    /// Dinero en un resumen: con centavos y la moneda («$5,089.40 MXN»).
+    static func pesosResumen(_ valor: Double?) -> String {
         guard let valor else { return "—" }
-        return "$" + GasolinaRules.agrupado(String(format: "%.2f", valor))
+        return NxFormat.mxnResumen(valor)
     }
 
     static func km(_ valor: Double?) -> String {
@@ -104,7 +109,7 @@ enum FlotillaRules {
 
     /// Fecha y hora para una tarjeta: «2 dic, 18:41» (24 h, hora de México; con año solo si no es el
     /// actual). `nil` si no hay fecha.
-    static func fechaHora(iso: String?, ahora: Date = Date()) -> String? {
+    static func fechaHora(iso: String?, ahora: Date = NxClock.now) -> String? {
         let texto = (iso ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !texto.isEmpty, texto != "null" else { return nil }
         guard let leida = FechaMexico.leer(texto) else { return texto }
@@ -112,7 +117,7 @@ enum FlotillaRules {
     }
 
     /// «2 dic, 18:41 → 3 dic, 02:41»; con una sola punta, solo esa; `nil` si no hay ninguna.
-    static func rango(inicio: String?, fin: String?, ahora: Date = Date()) -> String? {
+    static func rango(inicio: String?, fin: String?, ahora: Date = NxClock.now) -> String? {
         let texto = [fechaHora(iso: inicio, ahora: ahora), fechaHora(iso: fin, ahora: ahora)]
             .compactMap { $0 }
             .joined(separator: " → ")
@@ -246,11 +251,11 @@ enum FlotillaRules {
     static func repartoDelMes(_ r: RepartoMes?) -> [RenglonGasto] {
         guard let r else { return [] }
         let crudos = [
-            RenglonGasto(nombre: "A proyectos", nota: "Costo directo del proyecto", km: r.proyectos?.km, importe: r.proyectos?.importe ?? 0),
-            RenglonGasto(nombre: "A cotizaciones sin proyecto", nota: "Pasa al proyecto si se gana; si no, es costo de venta", km: r.cotizaciones?.km, importe: r.cotizaciones?.importe ?? 0),
-            RenglonGasto(nombre: "Oficina", nota: "Trámites y compras: indirecto", km: r.oficina?.km, importe: r.oficina?.importe ?? 0),
+            RenglonGasto(nombre: "A proyectos", nota: "Se carga al proyecto", km: r.proyectos?.km, importe: r.proyectos?.importe ?? 0),
+            RenglonGasto(nombre: "A cotizaciones sin proyecto", nota: "Se carga al proyecto si se gana; si no, es gasto de venta", km: r.cotizaciones?.km, importe: r.cotizaciones?.importe ?? 0),
+            RenglonGasto(nombre: "Oficina", nota: "Trámites y compras: gasto general", km: r.oficina?.km, importe: r.oficina?.importe ?? 0),
             RenglonGasto(nombre: "Sin ligar", nota: "Falta decir a qué trabajo fue", km: r.sinLigar?.km, importe: r.sinLigar?.importe ?? 0),
-            RenglonGasto(nombre: "Parado", nota: "Seguro y dinero invertido aunque no salga: indirecto", km: nil, importe: r.parado ?? 0),
+            RenglonGasto(nombre: "Parado", nota: "Seguro y dinero invertido aunque no salga: gasto general", km: nil, importe: r.parado ?? 0),
         ]
         let total = crudos.reduce(0) { $0 + $1.importe }
         guard total > 0 else { return [] }

@@ -71,24 +71,24 @@ enum ActivityDetailFormat {
     }
 
     /// «2 dic» y, solo si no es el año en curso, «12 abr 1988» (`NxFormat.day`).
-    static func day(_ date: Date, now: Date = Date()) -> String {
+    static func day(_ date: Date, now: Date = NxClock.now) -> String {
         NxFormat.day(date, now: now)
     }
 
     /// «lun 14 sep, 09:30» (con año solo si no es el actual); `nil` sin fecha.
-    static func when(_ raw: String?, now: Date = Date()) -> String? {
+    static func when(_ raw: String?, now: Date = NxClock.now) -> String? {
         guard let date = parse(raw) else { return nil }
         return "\(NxFormat.shortDay(date, now: now)), \(NxFormat.time(date))"
     }
 
     /// «14 sep, 09:30» (con año solo si no es el actual); `nil` sin fecha.
-    static func full(_ raw: String?, now: Date = Date()) -> String? {
+    static func full(_ raw: String?, now: Date = NxClock.now) -> String? {
         guard let date = parse(raw) else { return nil }
         return NxFormat.dayTime(date, now: now)
     }
 
     /// «26 sep»: «—» sin fecha; lo que no se entiende, tal cual.
-    static func date(_ raw: String?, now: Date = Date()) -> String {
+    static func date(_ raw: String?, now: Date = NxClock.now) -> String {
         let text = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text != "null" else { return "—" }
         guard let fecha = parse(text) else { return text }
@@ -96,7 +96,7 @@ enum ActivityDetailFormat {
     }
 
     /// «26 sep, 14:30» (`NxFormat.dayTime`).
-    static func dateTime(_ raw: String?, now: Date = Date()) -> String {
+    static func dateTime(_ raw: String?, now: Date = NxClock.now) -> String {
         let text = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text != "null" else { return "—" }
         if text.count <= 10 { return date(text, now: now) }
@@ -117,7 +117,7 @@ enum ActivityDetailFormat {
 
     /// «ahora», «hace 12 min», «en 3 h», «hace 2 d» (con espacio antes de la unidad). Solo para
     /// donde aporte; los eventos del historial llevan la hora exacta.
-    static func relative(_ raw: String?, now: Date = Date()) -> String {
+    static func relative(_ raw: String?, now: Date = NxClock.now) -> String {
         guard let fecha = parse(raw) else { return "" }
         let diff = now.timeIntervalSince(fecha)
         let mins = Int((abs(diff) / 60).rounded())
@@ -161,6 +161,17 @@ enum ActivityDetailRules {
         if contains(estatus, "finalizada|completada|aprobada") { return ("Terminada", NxColors.successText) }
         if contains(estatus, "cancelada") { return ("Cancelada", NxColors.neutralText) }
         return ("Por empezar", NxColors.neutralText)
+    }
+
+    /// Tono del chip de estado de la cabecera, con el mismo vocabulario que las tarjetas de la lista.
+    static func estadoTono(_ label: String) -> NxTone {
+        switch label {
+        case "En pausa", "En revisión": return .warning
+        case "En curso": return .info
+        case "No cumplida", "Te la regresaron": return .danger
+        case "Terminada": return .success
+        default: return .neutral
+        }
     }
 
     /// Semáforo que calcula el servidor (`ActivitySemaforo.luz`); `nil` si no llega.
@@ -391,9 +402,9 @@ enum ActivityDetailRules {
 
 // MARK: - Cabecera
 
-/// Cabecera compacta (`ActivityHeaderV2`): una fila de chips pequeños (tipo · estado, y solo si
-/// importan semáforo en alerta, urgente y despacho) con el folio 13 `muted` en la misma fila, el
-/// título a 22 y, solo si hay, «Asignada por Y · Plan/Real». Antes ocupaba ~21 % de la pantalla.
+/// Cabecera compacta (`ActivityHeaderV2`): UN chip de estado (más una alerta solo si la hay: atrasada o
+/// urgente), el título a 22, «Servicio · AN-0156» en 13 `muted` (el folio va secundario, nunca como
+/// etiqueta suelta ni en mono) y, solo si hay, «Asignada por Y · Plan/Real».
 struct ActivityHeaderV2: View {
     let activityId: Int
     let titulo: String
@@ -431,46 +442,41 @@ struct ActivityHeaderV2: View {
         .joined(separator: " · ")
     }
 
+    /// «Servicio · AN-0156».
+    private var tipoYFolio: String {
+        [CoreStatusUI.kind(coreKind, ticketTypeCustom: ticketTypeCustom), folioTexto.isEmpty ? nil : folioTexto]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
     var body: some View {
         let estado = ActivityDetailRules.estado(estatus: estatus, sesion: sesion)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                CoreFlowLayout(spacing: 6) {
-                    // El tipo va neutro: la señal de la fila es el estado.
-                    NxChip(
-                        text: CoreStatusUI.kind(coreKind, ticketTypeCustom: ticketTypeCustom),
-                        color: NxColors.neutralText,
-                        systemImage: ActivityDetailRules.kindSymbol(coreKind)
-                    )
-                    NxChip(text: estado.label, color: estado.color, dot: true)
-                    if ActivityDetailRules.luzRelevante(semaforo), let luz = ActivityDetailRules.luz(semaforo) {
-                        NxChip(text: luz.etiqueta, color: luz.color)
-                    }
-                    if ActivityDetailRules.isUrgent(prioridad) {
-                        NxChip(text: "Urgente", color: NxColors.dangerText)
-                    }
-                    if isDespacho {
-                        NxChip(text: "Despacho", color: NxColors.infoText, systemImage: "paperplane")
-                    }
+            CoreFlowLayout(spacing: 6) {
+                NxStatusChip(text: estado.label, tone: ActivityDetailRules.estadoTono(estado.label))
+                // Una sola alerta: el semáforo en rojo o ámbar; si no, «Urgente».
+                if ActivityDetailRules.luzRelevante(semaforo), let luz = ActivityDetailRules.luz(semaforo) {
+                    NxStatusChip(text: luz.etiqueta, tone: luz.etiqueta == "Atrasada" ? .danger : .warning)
+                } else if ActivityDetailRules.isUrgent(prioridad) {
+                    NxStatusChip(text: "Urgente", tone: .danger)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !folioTexto.isEmpty {
-                    Text(folioTexto)
-                        .font(NxType.bodySmall)
-                        .monospacedDigit()
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.top, 3)
-                        .accessibilityLabel("Folio \(folioTexto)")
+                if isDespacho {
+                    NxStatusChip(text: "Despacho", tone: .info, systemImage: "paperplane")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(tituloMostrado)
                 .font(NxType.titleLarge)
                 .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
+                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+            if !tipoYFolio.isEmpty {
+                Text(tipoYFolio)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+            }
             if !meta.isEmpty {
                 Text(meta)
                     .font(NxType.bodySmall)
@@ -563,15 +569,16 @@ struct ActivityFactsStrip: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(celda.etiqueta)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
+                        // Hasta dos renglones: nunca «17:…» cortado (ronda 2, T10).
                         Text(celda.valor)
                             .font(NxType.titleSmall)
                             .monospacedDigit()
                             .foregroundStyle(celda.valor == "—" ? NxColors.muted : NxColors.fg)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -731,27 +738,20 @@ struct ActivityStepsCard: View {
             let hechos = ActivityDockRules.hechos(pasos)
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Pasos de evidencia · \(hechos) de \(pasos.count)")
+                    // El avance se dice una sola vez, en la barra («40 %»); el encabezado no repite la cuenta.
+                    Text("Pasos de evidencia")
                         .font(NxType.titleMedium)
                         .foregroundStyle(NxColors.fg)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isHeader)
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(NxColors.sunken)
-                            Capsule()
-                                .fill(NxColors.brand)
-                                .frame(width: geo.size.width * CGFloat(hechos) / CGFloat(max(pasos.count, 1)))
-                        }
-                    }
-                    .frame(height: 8)
-                    .accessibilityHidden(true)
+                    NxProgressBar(valor: Double(hechos) / Double(max(pasos.count, 1)))
+                        .accessibilityValue("\(hechos) de \(pasos.count) pasos")
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, 14)
                 .padding(.bottom, 8)
                 ForEach(Array(pasos.enumerated()), id: \.element.id) { index, paso in
-                    if index > 0 { NxRowDivider() }
+                    if index > 0 { NxInsetDivider() }
                     fila(paso, numero: index + 1)
                 }
             }
@@ -786,7 +786,7 @@ struct ActivityStepsCard: View {
                     .foregroundStyle(NxColors.muted)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, 10)
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
@@ -840,11 +840,13 @@ struct EvidenceDockAction {
     }
 }
 
-/// Dock inferior fijo (`ActivityDock`): superficie de tarjeta con un hilo arriba, UN botón primario
-/// (50, radio 12, 15 SemiBold) y, a su lado y en la misma fila, las acciones secundarias compactas
-/// de contorno (Pausar, Adjuntar, Tomar otra…). Si no caben juntas pasan a una segunda fila. La
-/// ayuda es una sola línea de 13 `muted` y solo la lleva quien la necesita; en la captura la ayuda
-/// vive como subtítulo de cada paso, no aquí. Va en `safeAreaInset(edge: .bottom)`.
+/// Dock inferior fijo (`ActivityDock`): superficie de tarjeta con un divisor de 1 px arriba (sin sombra),
+/// UN botón primario (50, radio 12, 15 SemiBold) y, a su lado y en la misma fila, las acciones
+/// secundarias compactas de contorno (Pausar, Adjuntar, Tomar otra…); si no caben con texto pasan a
+/// solo icono, nunca a una segunda fila. ALTURA CONSTANTE (ronda 2, T11): ya no lleva línea de ayuda ni
+/// de error (cambiaban la altura entre pestañas); la ayuda va como `accessibilityHint` y el error sale
+/// en el aviso de abajo. Sin acción posible, el botón sigue ahí, apagado y diciendo por qué. Va en
+/// `safeAreaInset(edge: .bottom)`.
 struct ActivityDockBar: View {
     let label: String
     var systemImage: String? = nil
@@ -858,11 +860,11 @@ struct ActivityDockBar: View {
     private var on: Bool { enabled && !loading }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        Group {
             if secondary.isEmpty {
                 primario
             } else {
-                // 1) todo en una fila; 2) las secundarias solo con icono; 3) en dos filas.
+                // 1) todo en una fila; 2) las secundarias solo con icono.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         primario
@@ -872,18 +874,7 @@ struct ActivityDockBar: View {
                         primario
                         secundarias(soloIcono: true)
                     }
-                    VStack(spacing: 8) {
-                        primario
-                        HStack(spacing: 8) { secundarias(soloIcono: false) }
-                    }
                 }
-            }
-            if let nota = error ?? hint, !nota.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(nota)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(error != nil ? NxColors.dangerText : NxColors.muted)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.horizontal, NxSpacing.screenH)
@@ -892,7 +883,9 @@ struct ActivityDockBar: View {
         .frame(maxWidth: .infinity)
         .background {
             NxColors.card
-                .overlay(alignment: .top) { NxRowDivider() }
+                .overlay(alignment: .top) {
+                    Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
+                }
                 .ignoresSafeArea(edges: .bottom)
         }
     }
@@ -930,6 +923,7 @@ struct ActivityDockBar: View {
         }
         .buttonStyle(NxPressableStyle())
         .disabled(!on)
+        .accessibilityHint(error ?? hint ?? "")
     }
 
     /// Acciones secundarias de contorno, compactas. `soloIcono` las reduce a un cuadro de 50 con
@@ -991,7 +985,6 @@ struct ActivitySnackbar: View {
             .background {
                 RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                     .fill(NxColors.fg)
-                    .nxElevation(6)
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
@@ -1010,7 +1003,6 @@ struct ActivitySnackbar: View {
         ActivityDockBar(
             label: "Tomar foto de entrada",
             systemImage: "camera",
-            hint: "Paso 1 de 5",
             secondary: [ActivityDockSecondary(label: "Pausar", systemImage: "pause", action: {})],
             onPrimary: {}
         )

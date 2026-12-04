@@ -6,7 +6,7 @@ enum CoreSchedule {
 
     /// Hoy a la hora de inicio por omisión (México) o, si ya pasó, mañana a esa hora. La hora es la
     /// entrada de quien ejecuta cuando se conoce (`CoreActivityRules.horaDeEntrada`); si no, 10:00.
-    static func defaultStart(now: Date = Date(), hhmm: String = CoreActivityRules.horaPorOmision) -> Date {
+    static func defaultStart(now: Date = NxClock.now, hhmm: String = CoreActivityRules.horaPorOmision) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = mexico
         let today = at(day: now, hhmm: hhmm) ?? now
@@ -286,7 +286,7 @@ struct CoreActivityFormView: View {
     var body: some View {
         Group {
             Section {
-                LabeledContent("AN sugerido", value: nextAn.isEmpty ? (loaded ? "Se asigna al guardar" : "Calculando…") : nextAn)
+                LabeledContent("Folio sugerido", value: nextAn.isEmpty ? (loaded ? "Se asigna al guardar" : "Calculando…") : nextAn)
                 // La complejidad se dispara desde vistas sueltas, no desde el `Group`: un
                 // modificador en el `Group` se repite en cada sección.
                 TextField("Título de la actividad", text: $titulo)
@@ -301,7 +301,7 @@ struct CoreActivityFormView: View {
             }
 
             if fueraDeFechasProyecto {
-                Section { Label("La actividad queda fuera de las fechas planeadas del proyecto. Puedes continuar.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
+                Section { Label("La actividad queda fuera de las fechas planeadas del proyecto. Puedes continuar.", systemImage: "exclamationmark.triangle").foregroundStyle(NxColors.warningText) }
             }
             if kind == .servicio && !proyectosCliente.isEmpty {
                 Section("¿De qué proyecto es?") {
@@ -327,8 +327,8 @@ struct CoreActivityFormView: View {
                     LabeledContent("Cliente", value: selectedProject.map { $0.clientName.isEmpty ? "—" : $0.clientName } ?? "Automático")
                     if loaded && activeProjects.isEmpty {
                         Text("No hay proyectos activos de tus clientes.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
             }
@@ -339,8 +339,8 @@ struct CoreActivityFormView: View {
                     ForEach(CoreFamiliaTarea.allCases) { familia in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(familia.label)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .font(NxType.labelMedium.weight(.semibold))
+                                .foregroundStyle(NxColors.muted)
                             CoreFlowLayout(spacing: 8) {
                                 ForEach(CoreTareaTipo.deFamilia(familia)) { tipo in
                                     tareaChip(tipo)
@@ -355,12 +355,12 @@ struct CoreActivityFormView: View {
                             tareaTipoId = "otro"
                         } label: {
                             Text("Otro…")
-                                .font(.subheadline.weight(on ? .semibold : .regular))
+                                .font(NxType.bodyMedium.weight(on ? .semibold : .regular))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .background(on ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08), in: Capsule())
+                                .background(on ? NxColors.brandSoft : NxColors.sunken, in: Capsule())
                                 .clipShape(Capsule())
-                                .overlay(Capsule().stroke(on ? Color.accentColor : Color.secondary.opacity(0.35), lineWidth: on ? 2 : 1))
+                                .overlay(Capsule().stroke(on ? NxColors.brand : NxColors.borderStrong, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Otro…")
@@ -371,7 +371,7 @@ struct CoreActivityFormView: View {
                             .accessibilityLabel("¿Qué tarea es?")
                         if let existe = subtipoExistente(nombre: tareaOtroNombre) {
                             Text("Ya existe \"\(existe.label)\": elígela de la lista")
-                                .font(.footnote)
+                                .font(NxType.bodySmall)
                                 .foregroundStyle(CorePalette.red)
                             Button("Usar \(existe.label)") {
                                 tareaTipoId = existe.id
@@ -379,13 +379,13 @@ struct CoreActivityFormView: View {
                             }
                         } else if intentado && coreClean(tareaOtroNombre).count < 3 {
                             Text("Escribe al menos 3 caracteres")
-                                .font(.footnote)
+                                .font(NxType.bodySmall)
                                 .foregroundStyle(CorePalette.red)
                         }
                     }
                     if intentado && tareaTipo == nil && !esTareaOtro {
                         Text("Elige el tipo de tarea")
-                            .font(.footnote)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(CorePalette.red)
                     }
                 } header: {
@@ -403,8 +403,8 @@ struct CoreActivityFormView: View {
                     }
                     if loaded && sectorClients.isEmpty {
                         Text("No tienes clientes de este padrón.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
             }
@@ -462,8 +462,8 @@ struct CoreActivityFormView: View {
                         DatePicker("Día", selection: $fecha, displayedComponents: .date)
                         DatePicker("Hora", selection: $fecha, displayedComponents: .hourAndMinute)
                         Text("Las actividades son de un solo día. Si el trabajo toma varios días, crea una actividad por día.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     }
                     // Autoasignación: la entrega y los tiempos los fija el sistema (tarjeta de abajo).
                     if scheduled && !autoasignacion {
@@ -473,14 +473,14 @@ struct CoreActivityFormView: View {
                                     if prendido { compromiso = CoreSchedule.compromisoPorOmision(inicio: fecha) }
                                 }
                             Text("Sin hora, el límite es el fin del día. Con hora, la entrega cuenta a tiempo solo si llega antes.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .font(NxType.bodySmall)
+                                .foregroundStyle(NxColors.muted)
                         }
                         if conCompromiso {
                             DatePicker("Hora límite", selection: $compromiso, displayedComponents: .hourAndMinute)
                             if !compromisoOk {
                                 Text("Tiene que ser después de la hora de inicio.")
-                                    .font(.footnote)
+                                    .font(NxType.bodySmall)
                                     .foregroundStyle(CorePalette.red)
                             }
                         }
@@ -494,8 +494,8 @@ struct CoreActivityFormView: View {
                                 Text(CoreComplejidad.formatoMinutos(fijo))
                                     .font(.title3.weight(.bold))
                                 Text("Lo da el tiempo estándar. Para poner otro, usa «Cambiar el tiempo» arriba (pide motivo).")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .font(NxType.bodySmall)
+                                    .foregroundStyle(NxColors.muted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             .accessibilityElement(children: .combine)
@@ -504,8 +504,8 @@ struct CoreActivityFormView: View {
                                 Text("¿Cuánto tiempo toma?")
                                     .font(.subheadline.weight(.semibold))
                                 Text(Self.durationLabel(horas: estimadoHoras, minutos: estimadoMinutos))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .font(NxType.bodySmall)
+                                    .foregroundStyle(NxColors.muted)
                                 HStack {
                                     Picker("Horas", selection: $estimadoHoras) {
                                         ForEach(0...24, id: \.self) { Text("\($0) h").tag($0) }
@@ -529,8 +529,8 @@ struct CoreActivityFormView: View {
                             Text("Tope máximo (opcional)")
                                 .font(.subheadline.weight(.semibold))
                             Text(Self.durationLabel(horas: maximoHoras, minutos: maximoMinutos))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .font(NxType.bodySmall)
+                                .foregroundStyle(NxColors.muted)
                             HStack {
                                 Picker("Horas máx.", selection: $maximoHoras) {
                                     ForEach(0...24, id: \.self) { Text("\($0) h").tag($0) }
@@ -571,7 +571,7 @@ struct CoreActivityFormView: View {
 
             if let error {
                 Section {
-                    Text(error).foregroundStyle(CorePalette.red)
+                    Text(error).foregroundStyle(NxColors.dangerText)
                 }
             }
 
@@ -616,11 +616,11 @@ struct CoreActivityFormView: View {
         } label: {
             Label(tipo.label, systemImage: tipo.symbol)
                 .symbolRenderingMode(.hierarchical)
-                .font(.subheadline.weight(on ? .bold : .regular))
+                .font(NxType.bodyMedium.weight(on ? .semibold : .regular))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .foregroundStyle(on ? Color.accentColor : Color.primary)
-                .background(on ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08), in: Capsule())
+                .foregroundStyle(on ? NxColors.brandText : NxColors.fg)
+                .background(on ? NxColors.brandSoft : NxColors.sunken, in: Capsule())
         }
         .buttonStyle(.borderless)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -650,17 +650,17 @@ struct CoreActivityFormView: View {
             if sugerencia != nil || pensandoSugerencia {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "sparkles")
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(NxColors.brand)
                         .accessibilityHidden(true)
                     if let sugerencia {
                         (Text("Sugerencia: \(sugerencia.complejidad.label).").bold()
                             + Text(" " + CoreComplejidad.textoSugerencia(sugerencia, elegida: complejidad)))
-                            .font(.footnote)
+                            .font(NxType.bodySmall)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
                         Text("Revisando el título para sugerir la complejidad…")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -669,25 +669,25 @@ struct CoreActivityFormView: View {
             if let texto, let tipico {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(texto + (!tipico.delNivel && complejidad != nil ? " Aún no hay suficientes de este nivel." : ""))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     let minutos = CoreComplejidad.minutosParaEstimado(tipico.minutos)
                     if estandarFijo != nil {
                         // El tiempo estándar ya fija el tiempo: lo típico queda solo como referencia.
                         Text("Referencia: el tiempo lo da el estándar.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
                     } else if minutos != estimadoTotal {
                         Button("Usar \(CoreComplejidad.formatoMinutos(minutos)) como tiempo estimado") {
                             estimadoHoras = minutos / 60
                             estimadoMinutos = minutos % 60
                         }
                         .buttonStyle(.borderless)
-                        .font(.footnote.weight(.semibold))
+                        .font(NxType.bodySmall.weight(.semibold))
                     } else {
                         Text("Es el tiempo estimado.")
-                            .font(.footnote)
+                            .font(NxType.bodySmall)
                             .foregroundStyle(CorePalette.green)
                     }
                 }
@@ -714,8 +714,8 @@ struct CoreActivityFormView: View {
             Section {
                 if regla.agenda {
                     Text("\(regla.nombre): dura lo que dure la agenda, así que no hay tiempo estándar. Pon su duración en «¿Cuánto tiempo toma?».")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     estandarEntradas(regla)
@@ -735,11 +735,11 @@ struct CoreActivityFormView: View {
         if cantidadDeIA, n > 0, let unidad {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "sparkles")
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(NxColors.brand)
                     .accessibilityHidden(true)
                 (Text("La IA leyó el título:").bold()
                     + Text(" \(n) \(n == 1 ? unidad.singular : unidad.plural). Confírmalo o corrige la cantidad; el tiempo lo calcula la tabla, no la IA."))
-                    .font(.footnote)
+                    .font(NxType.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
@@ -765,15 +765,15 @@ struct CoreActivityFormView: View {
                         .labelsHidden()
                 }
                 Text("\(unidad.porUnidadMin) min por \(unidad.singular)\(regla.baseMin > 0 ? " + \(regla.baseMin) min de base" : "").")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(NxColors.muted)
             }
             .padding(.vertical, 2)
         }
         if let texto = CoreTiempoEstandar.textoPorComplejidad(regla) {
             Text(texto)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         if regla.destino {
@@ -781,8 +781,8 @@ struct CoreActivityFormView: View {
             let leido: String = destinoIA.isEmpty ? "" : "La IA leyó el destino: «\(destinoIA)». "
             let nota: String = leido + "En el teléfono no se marca en el mapa: al guardar, el sistema completa el estándar con la ida y la vuelta."
             Text(nota)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -793,8 +793,8 @@ struct CoreActivityFormView: View {
         let total = resultado?.totalMin
         VStack(alignment: .leading, spacing: 6) {
             Text("Tiempo estándar")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
+                .font(NxType.labelMedium.weight(.semibold))
+                .foregroundStyle(NxColors.brand)
             Text(total.map { CoreComplejidad.formatoMinutos($0) } ?? "—")
                 .font(.title2.weight(.bold))
             ForEach(Array((resultado?.desglose ?? []).enumerated()), id: \.offset) { _, renglon in
@@ -804,17 +804,17 @@ struct CoreActivityFormView: View {
                     Spacer(minLength: 0)
                     Text(CoreComplejidad.formatoMinutos(renglon.minutos)).monospacedDigit()
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.muted)
             }
             if let faltan = CoreTiempoEstandar.textoFaltan(resultado?.faltan ?? [], regla: regla) {
                 Text(faltan)
-                    .font(.footnote)
+                    .font(NxType.bodySmall)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if resultado?.topado == true {
                 Text("Pasa de 12 h: queda en el tope de 12 h.")
-                    .font(.footnote)
+                    .font(NxType.bodySmall)
             }
         }
         .padding(.vertical, 4)
@@ -828,8 +828,8 @@ struct CoreActivityFormView: View {
                     Text(valido
                          ? "Ahora el tiempo lo pones tú en «¿Cuánto tiempo toma?»; el estándar queda guardado con este motivo."
                          : "Escribe el motivo (mínimo \(CoreTiempoEstandar.motivoMinimo) letras) y luego ajusta «¿Cuánto tiempo toma?».")
-                        .font(.caption)
-                        .foregroundStyle(!motivoEstandar.isEmpty && !valido ? CorePalette.red : Color.secondary)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(!motivoEstandar.isEmpty && !valido ? CorePalette.red : NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Usar el estándar") {
@@ -838,7 +838,7 @@ struct CoreActivityFormView: View {
                     fijarEstimado(total)
                 }
                 .buttonStyle(.borderless)
-                .font(.footnote.weight(.semibold))
+                .font(NxType.bodySmall.weight(.semibold))
             } else {
                 Button("Cambiar el tiempo (pide motivo)") {
                     // Las ruedas arrancan en el estándar para ajustarlo desde ahí.
@@ -846,7 +846,7 @@ struct CoreActivityFormView: View {
                     cambiandoEstandar = true
                 }
                 .buttonStyle(.borderless)
-                .font(.footnote.weight(.semibold))
+                .font(NxType.bodySmall.weight(.semibold))
             }
         }
     }
@@ -909,17 +909,17 @@ struct CoreActivityFormView: View {
                 Text(nivel.label)
                     .font(.subheadline.weight(.bold))
                 Text(mediana.map { CoreComplejidad.formatoMinutos($0) } ?? nivel.ayuda)
-                    .font(.caption)
-                    .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                    .font(NxType.labelMedium)
+                    .foregroundStyle(on ? NxColors.brand : NxColors.muted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .foregroundStyle(on ? Color.accentColor : Color.primary)
+            .foregroundStyle(on ? NxColors.brandText : NxColors.fg)
             .background(
-                on ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08),
+                on ? NxColors.brandSoft : NxColors.sunken,
                 in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
             )
         }
@@ -1185,8 +1185,8 @@ struct CoreTiempoCalculadoSection: View {
             VStack(alignment: .leading, spacing: 6) {
                 if pedido == nil {
                     Text("Escribe el título y elige el tipo: con eso se calculan el tiempo, la complejidad y la entrega.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let dato {
                     if let resumen = dato.resumen {
@@ -1195,7 +1195,7 @@ struct CoreTiempoCalculadoSection: View {
                     }
                     if let entrega = dato.entrega(inicio: inicio) {
                         Text(entrega)
-                            .font(.footnote)
+                            .font(NxType.bodySmall)
                     }
                     ForEach(Array(dato.lineas.enumerated()), id: \.offset) { _, linea in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -1206,23 +1206,23 @@ struct CoreTiempoCalculadoSection: View {
                                 Text(minutos).monospacedDigit()
                             }
                         }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.muted)
                     }
                     ForEach(Array(dato.supuestosTexto.enumerated()), id: \.offset) { _, supuesto in
                         Text(supuesto)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(NxType.labelMedium)
+                            .foregroundStyle(NxColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Text("Solo tu jefe puede ajustarlo al asignarte una actividad.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.muted)
                         .padding(.top, 2)
                 } else {
                     Text(pensando ? "Calculando con el título…" : "Se calculan al guardar con el título y el tipo.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                 }
             }
             .padding(.vertical, 4)
@@ -1257,8 +1257,9 @@ struct CoreTiempoCalculadoSection: View {
     }
 }
 
-/// Auto-asignarse (`/erp/mis-actividades/nueva`): el encargado elige el tipo que
-/// puede crear y recibir, y la actividad queda a su nombre como ejecución directa.
+/// Tomar una actividad (`/erp/mis-actividades/nueva`): el encargado elige el tipo que
+/// puede crear y recibir, y la actividad queda a su nombre como ejecución directa. Hoja única
+/// (`NxSheet`, alta): «Cancelar» arriba a la izquierda; la acción de guardar vive al pie del formulario.
 struct CoreSelfAssignSheet: View {
     let onCreated: (Int) -> Void
 
@@ -1272,46 +1273,46 @@ struct CoreSelfAssignSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text("Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; después la acomodas en tu cola.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Section("1 · ¿Qué tipo de actividad es?") {
-                    ForEach(allowedKinds) { option in
-                        CoreKindRow(kind: option, selected: kind == option) { kind = option }
-                    }
-                }
-                if let kind, let myId = me.flatMap({ Int($0.id) }) {
-                    CoreActivityFormView(
-                        kind: kind,
-                        charge: .ejecucion,
-                        responsableId: myId,
-                        selfAssign: true,
-                        submitLabel: "Crear actividad",
-                        onCreated: { id in
-                            onCreated(id)
-                            dismiss()
-                        }
-                    )
-                    .id(kind)
-                } else {
+        NxSheet(title: "Tomar actividad", size: .alta, scrolls: false, onCancel: { dismiss() }) {
+            // El `NavigationStack` se queda (los selectores del formulario empujan pantallas) con su
+            // barra oculta: el título y «Cancelar» son los de la hoja.
+            NavigationStack {
+                Form {
                     Section {
-                        Text("Elige un tipo para continuar.").foregroundStyle(.secondary)
+                        Text("Queda solo a tu nombre, como ejecución directa. Ponle día, hora y cuánto te va a tomar; después la acomodas en tu cola.")
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                    }
+                    Section("1 · ¿Qué tipo de actividad es?") {
+                        ForEach(allowedKinds) { option in
+                            CoreKindRow(kind: option, selected: kind == option) { kind = option }
+                        }
+                    }
+                    if let kind, let myId = me.flatMap({ Int($0.id) }) {
+                        CoreActivityFormView(
+                            kind: kind,
+                            charge: .ejecucion,
+                            responsableId: myId,
+                            selfAssign: true,
+                            submitLabel: "Crear actividad",
+                            onCreated: { id in
+                                onCreated(id)
+                                dismiss()
+                            }
+                        )
+                        .id(kind)
+                    } else {
+                        Section {
+                            Text("Elige un tipo para continuar.").foregroundStyle(NxColors.muted)
+                        }
                     }
                 }
-            }
-            .navigationTitle("Auto-asignarme")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
+                .scrollContentBackground(.hidden)
+                .background(NxColors.surface)
+                .toolbar(.hidden, for: .navigationBar)
+                .onAppear {
+                    if allowedKinds.count == 1 { kind = allowedKinds[0] }
                 }
-            }
-            .onAppear {
-                if allowedKinds.count == 1 { kind = allowedKinds[0] }
             }
         }
     }
@@ -1328,12 +1329,15 @@ struct CoreKindRow: View {
             HStack(alignment: .top, spacing: 12) {
                 NxIconBadge(systemName: kind.symbol, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(kind.title).font(.body.weight(.bold)).foregroundStyle(Color.primary)
-                    Text(kind.help).font(.caption).foregroundStyle(.secondary)
+                    Text(kind.title).font(NxType.titleSmall).foregroundStyle(NxColors.fg)
+                    Text(kind.help)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(selected ? NxColors.brand : NxColors.muted)
             }
         }
     }

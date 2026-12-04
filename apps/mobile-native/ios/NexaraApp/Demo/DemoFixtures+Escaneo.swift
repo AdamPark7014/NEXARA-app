@@ -55,7 +55,7 @@ extension DemoStore {
         guard let a = activity(id) else { return dj(["ok": true]) }
         var json = sesionJSON(a)
         json["ok"] = true
-        json["minutosReales"] = DemoClock.minutes(from: inicioDeSesion(a) ?? at(a.startMin), to: Date())
+        json["minutosReales"] = DemoClock.minutes(from: inicioDeSesion(a) ?? at(a.startMin), to: DemoClock.now)
         return json
     }
 
@@ -348,7 +348,7 @@ extension DemoStore {
         HerramientaDemo(codigo: "TAL-0001", nombre: "Taladro inalámbrico", modelo: "DCD771 18 V",
                         serie: "TL-88213", prestamoId: 610, prestamo: "IN_USE", personaId: 101),
         HerramientaDemo(codigo: "MUL-0002", nombre: "Multímetro digital", modelo: "Fluke 117",
-                        serie: "FK-30117", prestamoId: 611, prestamo: "APPROVED", personaId: 102),
+                        serie: "FK-30117", prestamoId: 611, prestamo: "APPROVED", personaId: 104),
         HerramientaDemo(codigo: "ESC-0003", nombre: "Escalera de tijera", modelo: "Fibra de vidrio 6 peldaños",
                         serie: "ES-6001", prestamoId: nil, prestamo: nil, personaId: nil),
     ]
@@ -371,7 +371,9 @@ extension DemoStore {
             json["prestamo"] = dj([
                 "id": prestamoId, "status": estado,
                 "usuario": dj(["id": persona.id, "nombre": persona.nombre, "email": persona.email]),
-                "expectedReturnDate": iso(600),
+                // Los mismos préstamos que ve «Préstamos» (6304: el taladro venció hace 2 días; 6303: el
+                // multímetro se devuelve en 6 días), contados con el reloj fijo del demo.
+                "expectedReturnDate": iso(enUso ? -2 * 24 * 60 : 6 * 24 * 60),
                 "pickupCode": "K7Q2", "pickupExpiresAt": iso(240), "vencido": false,
             ])
         }

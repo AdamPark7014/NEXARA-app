@@ -11,7 +11,9 @@ import SwiftUI
 /// porque un multipart no lleva listas anidadas y porque a menudo se sabe qué
 /// visitas cubrió el viaje solo al volver.
 ///
-/// Se apila sobre la lista; la barra teal «Pedir viático» la pone quien la abre.
+/// Es una `NxSheet` (SISTEMA-APPS, ronda 2): «Cancelar» arriba a la izquierda y «Pedir» arriba a la derecha,
+/// que dice por qué está apagado. «¿En qué?» es una `NxChoiceList` (selección visible) y la actividad, una
+/// fila que abre su propia hoja.
 struct NuevoViaticoView: View {
     /// Recibe el mensaje que hay que enseñar (enviado, o en cola sin conexión).
     let onCreado: (String) -> Void
@@ -28,103 +30,80 @@ struct NuevoViaticoView: View {
     @State private var eligiendoActividad = false
     @State private var enviando = false
     @State private var error: String?
-    @State private var intentado = false
 
     private var centavos: Int { Dinero.parsearCentavos(importe) ?? 0 }
-
-    private var errorImporte: String? {
-        guard intentado else { return nil }
-        if importe.trimmingCharacters(in: .whitespaces).isEmpty { return "Captura cuánto gastaste" }
-        if centavos <= 0 { return "El importe tiene que ser mayor que cero" }
-        return nil
-    }
-
-    private var errorMotivo: String? {
-        intentado && motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Di en qué se gastó" : nil
-    }
 
     private var completo: Bool {
         centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ticket != nil
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                CampoImporte(
-                    titulo: "¿Cuánto?",
-                    crudo: $importe,
-                    ayuda: "Lo que pusiste de tu bolsa, con centavos.",
-                    error: errorImporte,
-                    habilitado: !enviando
-                )
+    /// Lo primero que falta, en una frase: es lo que dice «Pedir» mientras esté apagado.
+    private var falta: String? {
+        if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto gastaste" }
+        if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Di en qué se gastó" }
+        if ticket == nil { return "Falta la foto del ticket" }
+        return nil
+    }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    NxSectionHeader(title: "¿En qué?")
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Viatico.categorias, id: \.clave) { item in
-                            ChipDeFiltroMaterial(
-                                texto: item.etiqueta,
-                                seleccionado: categoria == item.clave,
-                                // `FilterChip` sin colores propios: secondaryContainer del tema.
-                                fondoActivo: NxColors.brandSoft2,
-                                textoActivo: NxColors.brandDeep,
-                                alto: viaticoAlturaToque,
-                                llenaAncho: true,
-                                habilitado: !enviando
-                            ) {
-                                categoria = item.clave
-                            }
-                        }
-                    }
+    var body: some View {
+        NxSheet(
+            title: "Pedir viático",
+            actionLabel: "Pedir",
+            actionEnabled: completo && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: { dismiss() },
+            onAction: { pedir() }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                VStack(alignment: .leading, spacing: NxSpacing.m) {
+                    CampoImporte(
+                        titulo: "¿Cuánto?",
+                        crudo: $importe,
+                        ayuda: "Lo que pusiste de tu bolsa, con centavos.",
+                        error: nil,
+                        habilitado: !enviando
+                    )
+                    CampoDelineado(
+                        etiqueta: "Concepto",
+                        texto: $motivo,
+                        multilinea: true,
+                        minLineas: 2,
+                        habilitado: !enviando
+                    )
                 }
 
-                CampoDelineado(
-                    etiqueta: "Concepto",
-                    texto: $motivo,
-                    error: errorMotivo,
-                    multilinea: true,
-                    minLineas: 2,
-                    habilitado: !enviando
-                )
+                NxFormGroup(header: "¿En qué?") {
+                    NxChoiceList(
+                        opciones: Viatico.categorias.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                        seleccion: categoria,
+                        habilitado: !enviando
+                    ) { categoria = $0 }
+                }
 
                 selectorActividad
 
-                fotoDelTicket
+                GrupoDeFotoViatico(
+                    titulo: "Foto del ticket",
+                    pie: "Obligatoria: es el comprobante del gasto.",
+                    foto: ticket,
+                    textoTomar: "Tomar foto del ticket",
+                    habilitado: !enviando,
+                    onTomar: { camara = true }
+                )
 
                 if let error {
                     NxErrorBlock(message: error)
                 }
 
-                VStack(spacing: 10) {
-                    Button {
-                        pedir()
-                    } label: {
-                        HStack(spacing: 10) {
-                            if enviando {
-                                SpinnerDeBoton()
-                                Text("Enviando…")
-                            } else {
-                                Text("Pedir viático").fontWeight(.bold)
-                            }
-                        }
-                    }
-                    .buttonStyle(BotonMaterialStyle(tipo: .lleno(NxColors.brand), alto: NxMetrics.primaryButtonHeight, llenaAncho: true))
-                    .disabled(enviando)
-
-                    Button("Cancelar") { dismiss() }
-                        .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
-                        .disabled(enviando)
-
-                    Text("Sin señal se guarda en la cola con su foto y sale solo al volver la red.")
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                Text("Sin señal se guarda en la cola con su foto y sale solo al volver la red.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(NxSpacing.screenH)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .nxScreenBackground()
         .task { await cargarActividades() }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
@@ -156,71 +135,28 @@ struct NuevoViaticoView: View {
 
     // MARK: Piezas
 
-    /// Qué actividad carga el gasto (Android `SelectorActividad`). Opcional:
-    /// hay viáticos que no son de ninguna.
+    /// Qué actividad carga el gasto (Android `SelectorActividad`). Opcional: hay viáticos que no son de
+    /// ninguna. Una fila con la actividad (o «Sin actividad») y, si hay una elegida, «Quitar».
     private var selectorActividad: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Button {
-                eligiendoActividad = true
-            } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Actividad")
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.muted)
-                    Text(actividad.map { ViaticoTextos.etiqueta($0) } ?? "Sin actividad (opcional)")
-                        .font(NxType.bodyLarge)
-                        .foregroundStyle(actividad == nil ? NxColors.muted : NxColors.fg)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-                .frame(maxWidth: .infinity, minHeight: viaticoAlturaToque, alignment: .leading)
-                .contentShape(Rectangle())
+        NxFormGroup(header: "Actividad (opcional)") {
+            NxFormRow(
+                actividad.map { ViaticoTextos.etiqueta($0) } ?? "Sin actividad",
+                onClick: { eligiendoActividad = true }
+            ) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(NxPressableStyle())
             .disabled(enviando)
-
             if actividad != nil {
-                Button("Quitar") { actividad = nil }
-                    .buttonStyle(BotonMaterialStyle(tipo: .texto(NxColors.brand)))
-                    .disabled(enviando)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface()
-    }
-
-    /// La evidencia (Android `FotoDelTicket`). Sin ella el servidor rechaza el
-    /// alta, así que se pide de frente.
-    private var fotoDelTicket: some View {
-        NxPanelShell {
-            VStack(alignment: .leading, spacing: 10) {
-                NxSectionHeader(title: "Foto del ticket", subtitle: "Obligatoria: es el comprobante del gasto.")
-                if let ticket {
-                    Color.clear
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 180)
-                        .overlay {
-                            Image(uiImage: ticket.image)
-                                .resizable()
-                                .scaledToFill()
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                        .accessibilityElement()
-                        .accessibilityLabel("Ticket fotografiado")
+                NxInsetDivider()
+                NxFormRow("Quitar la actividad", onClick: { actividad = nil }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.dangerText)
+                        .accessibilityHidden(true)
                 }
-                Button {
-                    camara = true
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(width: 18, height: 18)
-                            .accessibilityHidden(true)
-                        Text(ticket == nil ? "Tomar foto del ticket" : "Tomar otra")
-                    }
-                }
-                .buttonStyle(BotonMaterialStyle(tipo: .contorno(NxColors.brand), alto: viaticoAlturaToque, llenaAncho: true))
                 .disabled(enviando)
             }
         }
@@ -237,7 +173,6 @@ struct NuevoViaticoView: View {
 
     /// Mientras falle, la pantalla se queda con lo que la persona tecleó.
     private func pedir() {
-        intentado = true
         guard completo, let ticket, !enviando else { return }
         enviando = true
         error = nil

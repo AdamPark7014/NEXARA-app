@@ -44,6 +44,12 @@ enum LunchUI {
     }
 }
 
+/// Textos de las comidas que no dependen de la API.
+private enum ComidasTextos {
+    /// Las ventanas que ve un jefe en su equipo (oficina y campo), en 24 h y sin jerga de cuadrilla.
+    static let ventanasDelEquipo = "Oficina de 15:00 a 16:00; en campo, una hora libre entre 13:00 y 17:00."
+}
+
 /// Antes de la cámara se pregunta dónde está: en oficina, foto del escritorio; fuera, la personal con su motivo.
 private struct LunchLugarRequest: Identifiable {
     let id = UUID()
@@ -106,10 +112,10 @@ struct ComidasView: View {
     @State private var team: LunchTeamResponse?
     @State private var teamError: String?
     @State private var loading = true
-    @State private var fecha = Date()
+    @State private var fecha = NxClock.now
     @State private var filter = "todos"
     @State private var notice: String?
-    @State private var now = Date()
+    @State private var now = NxClock.now
     @State private var camera: LunchCameraRequest?
     @State private var lugar: LunchLugarRequest?
     /// Elegido el lugar, la cámara abre al cerrarse esa hoja: dos pantallas a la vez no se pueden presentar.
@@ -123,9 +129,14 @@ struct ComidasView: View {
     /// `mi-dia.ahora` menos el reloj del teléfono.
     @State private var clockOffset: TimeInterval = 0
 
-    init(fecha: Date? = nil) {
+    /// El día que se ve y, opcional, lo que va arriba del contenido dentro del mismo desplazamiento (el navegador de
+    /// día de Asistencias: se mueve con la lista, no queda fijo bajo las pestañas).
+    let encabezado: AnyView?
+
+    init(fecha: Date? = nil, encabezado: AnyView? = nil) {
         externalFecha = fecha
-        _fecha = State(initialValue: fecha ?? Date())
+        self.encabezado = encabezado
+        _fecha = State(initialValue: fecha ?? NxClock.now)
     }
 
     /// En demo la persona sí registra su comida (y ve la de su equipo).
@@ -134,12 +145,16 @@ struct ComidasView: View {
     private var isToday: Bool { AttendanceClock.isToday(effectiveFecha) }
 
     /// Hora del **servidor**: el reloj del teléfono puede ir adelantado y una
-    /// comida a tiempo acababa pidiendo justificación por esos minutos.
-    private func serverNow() -> Date { Date().addingTimeInterval(clockOffset) }
+    /// comida a tiempo acababa pidiendo justificación por esos minutos. En el demo manda el reloj de la app
+    /// (`NxClock`: las 09:41 fijas), que es el de los datos.
+    private func serverNow() -> Date {
+        DemoMode.isActive ? NxClock.now : Date().addingTimeInterval(clockOffset)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if let encabezado { encabezado }
                 if let notice {
                     Text(notice)
                         .font(NxType.titleSmall)
@@ -432,13 +447,15 @@ struct ComidasView: View {
 
     private func filterOptions(_ team: LunchTeamResponse) -> [LunchFilterOption] {
         let resumen = team.resumen
-        return [
+        let todas = [
             LunchFilterOption(key: "todos", label: "Todos", count: resumen?.total),
             LunchFilterOption(key: "pendientes", label: "Por aprobar", count: resumen?.pendientes),
-            LunchFilterOption(key: "destiempo", label: "A destiempo", count: resumen?.aDestiempo),
+            LunchFilterOption(key: "destiempo", label: "Fuera de horario", count: resumen?.aDestiempo),
             LunchFilterOption(key: "comiendo", label: "En comida", count: resumen?.enComida),
             LunchFilterOption(key: "sin", label: "Sin registrar", count: resumen.map { $0.total - $0.registraron }),
         ]
+        // Un filtro sin nadie no informa («En comida 0»): se calla, salvo el que está elegido.
+        return todas.filter { $0.key == "todos" || $0.key == filter || ($0.count ?? 1) > 0 }
     }
 
     private func filteredRows(_ team: LunchTeamResponse) -> [LunchTeamRow] {
@@ -453,51 +470,57 @@ struct ComidasView: View {
 
     private func teamSection(_ team: LunchTeamResponse) -> some View {
         let rows = filteredRows(team)
+        let nadieComio = (team.resumen?.registraron ?? 0) == 0
         return VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             NxSectionHeader(
                 title: "Comidas de tu equipo",
-                subtitle: "\(LunchVentanas.delEquipo) Aprueba o rechaza las que fueron fuera de su ventana."
+                subtitle: "\(ComidasTextos.ventanasDelEquipo) Aprueba o rechaza las que fueron fuera de su horario."
             )
             .padding(.top, NxSpacing.listGap)
-            if let pendientes = team.resumen?.pendientes, pendientes > 0 {
-                NxAlertBanner(alert: NxAlert(
-                    id: "comidas-por-aprobar",
-                    title: "Tienes \(pendientes) comida\(pendientes == 1 ? "" : "s") a destiempo por aprobar.",
-                    tone: .warning
-                ))
-            }
             // Dentro de Asistencias manda el día de esa pantalla; suelta, el suyo.
             if externalFecha == nil {
-                DatePicker("Día", selection: $fecha, in: ...Date(), displayedComponents: .date)
+                DatePicker("Día", selection: $fecha, in: ...NxClock.now, displayedComponents: .date)
                     .font(NxType.bodyMedium)
             }
-            // Carrusel único de filtros, de borde a borde: primer chip a 16 y último desvanecido.
-            NxFilterBar {
-                ForEach(filterOptions(team)) { option in
-                    NxFilterPill(label: option.label, count: option.count, selected: filter == option.key) {
-                        filter = option.key
-                    }
-                }
-            }
-            .nxSangradoHorizontal()
             if let teamError {
                 NxStaleBanner(message: teamError) { Task { await loadTeam() } }
             }
-            if rows.isEmpty {
-                Text("Nadie en este filtro.")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, NxSpacing.l)
-            }
-            ForEach(rows) { row in
-                LunchTeamRowCard(
-                    row: row,
-                    onReview: { record, decision in
-                        review = LunchReviewRequest(row: row, record: record, decision: decision)
-                    },
-                    onPhoto: { photo = $0 }
+            if nadieComio {
+                // Nadie ha salido a comer (a media mañana, o un día sin registros): una frase, no diez tarjetas
+                // «Sin registrar».
+                NxEmptyState(
+                    title: isToday ? "Nadie ha salido a comer" : "Nadie registró su comida",
+                    subtitle: isToday
+                        ? "Aquí aparece la comida de cada persona cuando registre su salida."
+                        : "Ese día no hay comidas registradas en tu equipo.",
+                    systemImage: "fork.knife"
                 )
+            } else {
+                // Carrusel único de filtros, de borde a borde: primer chip a 16 y último desvanecido.
+                NxFilterBar {
+                    ForEach(filterOptions(team)) { option in
+                        NxFilterPill(label: option.label, count: option.count, selected: filter == option.key) {
+                            filter = option.key
+                        }
+                    }
+                }
+                .nxSangradoHorizontal()
+                if rows.isEmpty {
+                    Text("Nadie en este filtro.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, NxSpacing.l)
+                }
+                ForEach(rows) { row in
+                    LunchTeamRowCard(
+                        row: row,
+                        onReview: { record, decision in
+                            review = LunchReviewRequest(row: row, record: record, decision: decision)
+                        },
+                        onPhoto: { photo = $0 }
+                    )
+                }
             }
         }
     }
@@ -685,41 +708,90 @@ private struct LunchTeamRowCard: View {
 
 /// Antes de la cámara: todos toman foto de su escritorio, y quien no está en oficina se toma la personal
 /// diciendo por qué (Adam, 04-11). No cuenta en KPI ni en nómina: lo ve quien revisa comidas.
+///
+/// Hoja única (`NxSheet`): las dos opciones son una lista con la elegida marcada, y «Continuar» dice por qué está
+/// apagado mientras no se pueda avanzar.
 private struct LunchLugarSheet: View {
     let onElegir: (_ enOficina: Bool, _ motivo: String?) -> Void
 
+    private enum Lugar: Hashable {
+        case oficina, fuera
+    }
+
     @Environment(\.dismiss) private var dismiss
-    @State private var fuera = false
+    @State private var lugar: Lugar?
     @State private var motivo = ""
 
+    private var puedeContinuar: Bool {
+        switch lugar {
+        case .oficina?: return true
+        case .fuera?: return ComidasFotoRules.motivoValido(motivo)
+        case nil: return false
+        }
+    }
+
+    /// Por qué «Continuar» está apagado.
+    private var razon: String {
+        lugar == .fuera
+            ? "Elige o escribe por qué no estás en oficina para continuar."
+            : "Elige dónde estás para continuar."
+    }
+
+    private var pie: String {
+        lugar == .fuera
+            ? "Te tomas la foto personal. Lo ve quien revisa comidas."
+            : "En oficina, la foto es de tu escritorio limpio y en orden."
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
-                if fuera {
-                    Section("Te tomas la foto personal. Di por qué no estás en oficina: lo ve quien revisa comidas.") {
-                        ForEach(ComidasFotoRules.motivosFuera, id: \.self) { opcion in
-                            Button(opcion) { motivo = opcion }
+        NxSheet(
+            title: "¿Dónde estás?",
+            actionLabel: "Continuar",
+            actionEnabled: puedeContinuar,
+            disabledReason: razon,
+            onCancel: { dismiss() },
+            onAction: continuar
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxFormGroup(footer: pie) {
+                    NxChoiceList(
+                        opciones: [
+                            NxOpcion(id: Lugar.oficina, titulo: "Estoy en oficina", systemImage: "building.2"),
+                            NxOpcion(id: Lugar.fuera, titulo: "No estoy en oficina", systemImage: "mappin.and.ellipse"),
+                        ],
+                        seleccion: lugar,
+                        onSelect: { elegido in
+                            lugar = elegido
+                            if elegido == .oficina { motivo = "" }
                         }
-                        TextField("¿Por qué?", text: $motivo)
+                    )
+                }
+                if lugar == .fuera {
+                    NxFormGroup(header: "¿Por qué no estás en oficina?") {
+                        NxChoiceList(
+                            opciones: ComidasFotoRules.motivosFuera.map { NxOpcion(id: $0, titulo: $0) },
+                            seleccion: ComidasFotoRules.motivosFuera.contains(motivo) ? motivo : nil,
+                            onSelect: { motivo = $0 }
+                        )
                     }
-                    Section {
-                        Button("Tomar foto personal") { onElegir(false, motivo) }
-                            .disabled(!ComidasFotoRules.motivoValido(motivo))
-                    }
-                } else {
-                    Section("En oficina, la foto es de tu escritorio limpio y en orden.") {
-                        Button("Estoy en oficina") { onElegir(true, nil) }
-                        Button("No estoy en oficina") { fuera = true }
-                    }
+                    CampoDelineado(
+                        etiqueta: "Otro motivo",
+                        texto: $motivo,
+                        ayuda: "Si no es ninguno de los de arriba, escríbelo.",
+                        maxLargo: 80
+                    )
                 }
             }
-            .navigationTitle("¿Dónde estás?")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-            }
+        }
+    }
+
+    private func continuar() {
+        guard puedeContinuar, let lugar else { return }
+        switch lugar {
+        case .oficina:
+            onElegir(true, nil)
+        case .fuera:
+            onElegir(false, motivo.trimmingCharacters(in: .whitespacesAndNewlines))
         }
     }
 }
@@ -738,49 +810,48 @@ private struct LunchReasonSheet: View {
     @State private var error: String?
     @State private var saving = false
 
+    private var motivoOk: Bool {
+        reason.trimmingCharacters(in: .whitespacesAndNewlines).count >= LunchCoreRepository.minReason
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(uiImage: pending.photo.image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 72, height: 72)
-                            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m))
-                        Text(pending.serverMessage ?? (pending.checkIn
-                            ? "Estás fuera de tu horario de comida (\(windowText)). Escribe por qué; tu jefe lo aprobará o rechazará."
-                            : "\(lateReturnText). Escribe por qué; tu jefe lo aprobará o rechazará."))
-                            .font(.footnote)
-                    }
-                } footer: {
-                    Text("Tu foto ya está tomada: no hay que repetirla.")
+        NxSheet(
+            title: pending.checkIn ? "Salir a comer" : "Ya regresé",
+            actionLabel: "Registrar",
+            actionEnabled: motivoOk && !saving,
+            actionLoading: saving,
+            disabledReason: "Escribe por qué (al menos \(LunchCoreRepository.minReason) letras): tu jefe lo revisará.",
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await submit() } }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(uiImage: pending.photo.image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 72, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+                        .accessibilityLabel("Tu foto ya tomada")
+                    Text(pending.serverMessage ?? (pending.checkIn
+                        ? "Estás fuera de tu horario de comida (\(windowText)). Escribe por qué; tu jefe lo aprobará o rechazará."
+                        : "\(lateReturnText). Escribe por qué; tu jefe lo aprobará o rechazará."))
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Section("¿Por qué?") {
-                    TextField("Motivo", text: $reason, axis: .vertical)
-                        .lineLimit(2...6)
-                }
-                if let error {
-                    Section {
-                        Text(error).foregroundStyle(NxColors.dangerText)
-                    }
-                }
+                CampoDelineado(
+                    etiqueta: "Motivo",
+                    texto: $reason,
+                    error: error,
+                    ayuda: "Tu foto ya está tomada: no hay que repetirla.",
+                    multilinea: true,
+                    minLineas: 3,
+                    habilitado: !saving,
+                    maxLargo: 300
+                )
             }
-            .navigationTitle(pending.checkIn ? "Salir a comer" : "Ya regresé")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                        .disabled(saving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Registrando…" : "Registrar") {
-                        Task { await submit() }
-                    }
-                    .disabled(saving)
-                }
-            }
-            .interactiveDismissDisabled(saving)
         }
     }
 
@@ -788,7 +859,7 @@ private struct LunchReasonSheet: View {
     private func submit() async {
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= LunchCoreRepository.minReason else {
-            error = "Escribe por qué (al menos 5 letras): tu jefe lo revisará."
+            error = "Escribe por qué (al menos \(LunchCoreRepository.minReason) letras): tu jefe lo revisará."
             return
         }
         saving = true
@@ -803,6 +874,8 @@ private struct LunchReasonSheet: View {
     }
 }
 
+/// Aprobar o rechazar una comida fuera de horario. Hoja única: la decisión es un segmentado, lo que escribió la
+/// persona va en un grupo y las notas del jefe en su campo; rechazar pide el porqué y lo dice si falta.
 private struct LunchReviewSheet: View {
     let request: LunchReviewRequest
     let onDone: (String) -> Void
@@ -816,73 +889,82 @@ private struct LunchReviewSheet: View {
 
     private var short: String { CoreFormat.shortName(request.row.nombre) }
 
+    private var notasOk: Bool {
+        notes.trimmingCharacters(in: .whitespacesAndNewlines).count >= LunchCoreRepository.minReason
+    }
+
+    private var puedeGuardar: Bool { !saving && (decision == "aprobar" || notasOk) }
+
+    private var sinJustificacion: Bool {
+        (request.record.checkinJustificacion ?? "").isEmpty && (request.record.checkoutJustificacion ?? "").isEmpty
+    }
+
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker("Decisión", selection: $decision) {
-                        Text("Aprobar").tag("aprobar")
-                        Text("Rechazar").tag("rechazar")
-                    }
-                    .pickerStyle(.segmented)
-                } footer: {
-                    Text("Solo se revisan las comidas fuera de su ventana (\(LunchVentanas.delEquipo))")
-                }
-                Section("Lo que escribió") {
+        NxSheet(
+            title: "Comida de \(short)",
+            actionLabel: "Guardar",
+            actionEnabled: puedeGuardar,
+            actionLoading: saving,
+            disabledReason: "Escribe por qué la rechazas (al menos \(LunchCoreRepository.minReason) letras).",
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await submit() } }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                NxSegmented(
+                    options: ["Aprobar", "Rechazar"],
+                    selectedIndex: decision == "rechazar" ? 1 : 0,
+                    onSelect: { decision = $0 == 1 ? "rechazar" : "aprobar" }
+                )
+                Text("Solo se revisan las comidas fuera de su horario (\(ComidasTextos.ventanasDelEquipo))")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup(header: "Lo que escribió") {
                     if let text = request.record.checkinJustificacion, !text.isEmpty {
-                        NxIconText(systemName: "text.bubble", text: "Salida a las \(LunchUI.hour(request.record.checkinTime)): «\(text)»").font(.footnote)
+                        fila("Salida a las \(LunchUI.hour(request.record.checkinTime)): «\(text)»")
                     }
                     if let text = request.record.checkoutJustificacion, !text.isEmpty {
-                        NxIconText(systemName: "text.bubble", text: "Regreso a las \(LunchUI.hour(request.record.checkoutTime)): «\(text)»").font(.footnote)
+                        if !(request.record.checkinJustificacion ?? "").isEmpty { NxInsetDivider() }
+                        fila("Regreso a las \(LunchUI.hour(request.record.checkoutTime)): «\(text)»")
                     }
-                    if (request.record.checkinJustificacion ?? "").isEmpty && (request.record.checkoutJustificacion ?? "").isEmpty {
-                        Text("Sin justificación escrita.").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                Section {
-                    TextField(decision == "rechazar" ? "Por qué la rechazas" : "Notas (opcional)", text: $notes, axis: .vertical)
-                        .lineLimit(2...6)
-                } header: {
-                    Text("Notas")
-                } footer: {
-                    if decision == "rechazar" {
-                        Text("Obligatorias al rechazar (al menos 5 letras).")
+                    if sinJustificacion {
+                        fila("Sin justificación escrita.")
                     }
                 }
-                if let error {
-                    Section {
-                        Text(error).foregroundStyle(NxColors.dangerText)
-                    }
-                }
-            }
-            .navigationTitle("Comida de \(short)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                        .disabled(saving)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(saving ? "Guardando…" : "Guardar") {
-                        Task { await submit() }
-                    }
-                    .disabled(saving)
-                }
-            }
-            .interactiveDismissDisabled(saving)
-            .onAppear {
-                guard !didSetup else { return }
-                didSetup = true
-                decision = request.decision == "rechazar" ? "rechazar" : "aprobar"
+                CampoDelineado(
+                    etiqueta: decision == "rechazar" ? "Por qué la rechazas" : "Notas (opcional)",
+                    texto: $notes,
+                    error: error,
+                    ayuda: decision == "rechazar" ? "Obligatorias al rechazar (al menos \(LunchCoreRepository.minReason) letras)." : nil,
+                    multilinea: true,
+                    minLineas: 2,
+                    habilitado: !saving,
+                    maxLargo: 300
+                )
             }
         }
+        .onAppear {
+            guard !didSetup else { return }
+            didSetup = true
+            decision = request.decision == "rechazar" ? "rechazar" : "aprobar"
+        }
+    }
+
+    private func fila(_ texto: String) -> some View {
+        Text(texto)
+            .font(NxType.bodyMedium)
+            .foregroundStyle(NxColors.fg)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(NxSpacing.screenH)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @MainActor
     private func submit() async {
         let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if decision == "rechazar" && trimmed.count < LunchCoreRepository.minReason {
-            error = "Escribe por qué la rechazas (al menos 5 letras)."
+            error = "Escribe por qué la rechazas (al menos \(LunchCoreRepository.minReason) letras)."
             return
         }
         saving = true
@@ -891,8 +973,8 @@ private struct LunchReviewSheet: View {
         do {
             try await LunchCoreRepository.shared.review(id: request.record.id, decision: decision, notas: trimmed)
             onDone(decision == "aprobar"
-                ? "Aprobaste la comida a destiempo de \(short)."
-                : "Rechazaste la comida a destiempo de \(short).")
+                ? "Aprobaste la comida fuera de horario de \(short)."
+                : "Rechazaste la comida fuera de horario de \(short).")
             dismiss()
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo guardar la revisión")

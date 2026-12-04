@@ -138,12 +138,25 @@ struct QueSigueSection: View {
             Text("Mis pendientes")
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
+            // Campo de 50 (como los botones) con el contorno del sistema, y «Agregar» como botón de contorno legible:
+            // apagado se lee gris con su borde, no gris sobre gris.
             HStack(spacing: 8) {
                 TextField("Anota un pendiente…", text: $texto)
-                    .textFieldStyle(.roundedBorder)
-                Button("Agregar") { agregar() }
-                    .disabled(ocupado || !QueSigueRules.pendienteValido(texto))
-                    .tint(NxColors.brandText)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .tint(NxColors.brand)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: NxMetrics.primaryButtonHeight)
+                    .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                            .strokeBorder(NxColors.borderStrong, lineWidth: 1)
+                    )
+                    .accessibilityLabel("Anota un pendiente")
+                NxSecondaryButton(
+                    "Agregar",
+                    enabled: !(ocupado || !QueSigueRules.pendienteValido(texto))
+                ) { agregar() }
             }
             if pendientes.isEmpty {
                 Text("Lo que anotes aquí solo lo ves tú. Palomea lo que ya hiciste, o hazlo actividad con un toque.")
@@ -174,7 +187,8 @@ struct QueSigueSection: View {
                 correr(porDefecto: "No se pudo palomear") { try await QueSigueRepository.shared.palomear(id: p.id) }
             } label: {
                 Image(systemName: "square")
-                    .foregroundStyle(NxColors.muted)
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(NxColors.fg2)
                     .nxTapTarget()
             }
             .buttonStyle(.plain)

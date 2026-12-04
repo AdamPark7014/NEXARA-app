@@ -2,9 +2,12 @@ import SwiftUI
 import MapKit
 
 /// «Trayectoria» (Android `TrayectoriaTab`): «GPS del equipo» —quién comparte su ubicación ahora, con
-/// cuánto hace que se actualizó y «Ver mapa»— y «Mi trayecto» con el recorrido dibujado y «Ver recorrido en
-/// Maps». Solo dirección (el API contesta 403 a los demás). Nunca se escriben coordenadas crudas: el lugar
-/// se ve en el mapa.
+/// cuánto hace que se actualizó— y «Mi trayecto» con el recorrido dibujado y «Ver recorrido en Maps». Solo
+/// dirección (el API contesta 403 a los demás). Nunca se escriben coordenadas crudas: el lugar se ve en el mapa.
+///
+/// Cada persona es UNA fila tocable (abre su ubicación en Maps), no una fila con su botón «Ver mapa»: cinco
+/// botones iguales apilados eran ruido. El mapa del recorrido solo se dibuja si hay un recorrido que trazar; sin él
+/// va el estado vacío «Sin recorrido hoy», no un mapa en blanco.
 struct AsistenciasTrayectoriaSection: View {
     @ObservedObject var vm: AttendanceVM
     @Environment(\.openURL) private var openURL
@@ -30,7 +33,8 @@ struct AsistenciasTrayectoriaSection: View {
                     subtitle: "Tu recorrido del día que estás viendo."
                 )
                 .padding(.top, NxSpacing.listGap)
-                if vm.trajectory.isEmpty {
+                let puntos = vm.routePoints
+                if vm.trajectory.isEmpty || puntos.count < 2 {
                     NxEmptyState(
                         title: vm.isToday ? "Sin recorrido hoy" : "Sin recorrido ese día",
                         subtitle: vm.isToday
@@ -39,11 +43,8 @@ struct AsistenciasTrayectoriaSection: View {
                         systemImage: "location.slash"
                     )
                 } else {
-                    let puntos = vm.routePoints
-                    if puntos.count > 1 {
-                        // El recorrido dibujado, como la vista previa de la web.
-                        TrajectoryMap(points: puntos)
-                    }
+                    // El recorrido dibujado, como la vista previa de la web.
+                    TrajectoryMap(points: puntos)
                     if let url = AttendanceClock.routeUrl(vm.trajectoryRoute) {
                         NxSecondaryButton("Ver recorrido en Maps", systemImage: "map", fullWidth: true) {
                             openURL(url)
@@ -55,7 +56,7 @@ struct AsistenciasTrayectoriaSection: View {
         }
     }
 
-    /// Una superficie con filas separadas por una línea: nombre, hace cuánto se actualizó y «Ver mapa».
+    /// Una superficie con filas separadas por una línea: nombre, hace cuánto se actualizó y, al tocarla, su mapa.
     private var equipo: some View {
         VStack(spacing: 0) {
             ForEach(Array(vm.teamGps.enumerated()), id: \.offset) { index, punto in
@@ -87,6 +88,7 @@ private struct SinGpsEquipo: View {
     }
 }
 
+/// Una persona con ubicación compartida. Toda la fila se toca y abre su lugar en Maps (sin «Ver mapa» por fila).
 private struct GpsEquipoRow: View {
     let punto: GpsTeamLocation
     let onAbrir: (URL) -> Void
@@ -94,6 +96,16 @@ private struct GpsEquipoRow: View {
     private var url: URL? { AttendanceClock.mapUrl(lat: punto.latitude, lng: punto.longitude) }
 
     var body: some View {
+        if let url {
+            Button { onAbrir(url) } label: { contenido(conMapa: true) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Abre su ubicación en el mapa")
+        } else {
+            contenido(conMapa: false)
+        }
+    }
+
+    private func contenido(conMapa: Bool) -> some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(punto.nombre.isEmpty ? "Usuario #\(punto.usuarioId)" : punto.nombre)
@@ -106,22 +118,24 @@ private struct GpsEquipoRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let url {
-                Button { onAbrir(url) } label: {
-                    Label("Ver mapa", systemImage: "map")
-                }
-                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+            if conMapa {
+                Image(systemName: "map")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(NxColors.brandText)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
-    /// «Actualizó hace 5 minutos · en movimiento (28 km/h)» o «… · sin moverse». Sin coordenadas.
+    /// «Actualizó hace 5 min · en movimiento (28 km/h)» o «… · sin moverse». Sin coordenadas.
     private var detalle: String {
         var partes: [String] = []
         if let cuando = AttendanceClock.parse(punto.updatedAt) {
-            partes.append("Actualizó \(NxFormat.relative(cuando))")
+            partes.append("Actualizó \(AttendanceClock.haceCuanto(cuando))")
         }
         if let kmh = punto.speedKmh, kmh.isFinite {
             partes.append(kmh >= 5 ? "en movimiento (\(Int(kmh.rounded())) km/h)" : "sin moverse")
@@ -131,13 +145,22 @@ private struct GpsEquipoRow: View {
     }
 }
 
-/// Mapa del recorrido: línea del día con inicio y fin marcados.
+/// El recorrido del día. En el modo demostración (sin red, el mapa no baja sus losetas y quedaba un cuadro beige)
+/// se dibuja el trazo esquemático; con la sesión real, el mapa de Apple con la línea del día.
 private struct TrajectoryMap: View {
     let points: [(lat: Double, lng: Double)]
 
     var body: some View {
+        if DemoMode.isActive {
+            TrazoDelRecorrido(points: points)
+        } else {
+            mapa
+        }
+    }
+
+    private var mapa: some View {
         let coords = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
-        Map(initialPosition: .automatic) {
+        return Map(initialPosition: .automatic) {
             if coords.count > 1 {
                 MapPolyline(coordinates: coords)
                     .stroke(NxColors.info, lineWidth: 4)
@@ -157,6 +180,63 @@ private struct TrajectoryMap: View {
         )
         // `initialPosition` solo encuadra al construirse: si cambia el día, el
         // mapa se rehace para que el encuadre siga al recorrido nuevo.
-        .id(coords.count)
+        .id(points.count)
+    }
+}
+
+/// Trazo del recorrido sin mapa de fondo: la línea del día en una tarjeta lisa, con el inicio (verde) y el fin
+/// (rojo). Se escala al área disponible, con el norte arriba como en el mapa.
+private struct TrazoDelRecorrido: View {
+    let points: [(lat: Double, lng: Double)]
+
+    private static let alto: CGFloat = 160
+    private static let margen: CGFloat = 20
+
+    /// Cada punto llevado al área 0…1 (x hacia el este, y hacia el sur), con el mismo factor en los dos ejes.
+    private var normalizados: [CGPoint] {
+        let lats = points.map { $0.lat }
+        let lngs = points.map { $0.lng }
+        guard let minLat = lats.min(), let maxLat = lats.max(),
+              let minLng = lngs.min(), let maxLng = lngs.max() else { return [] }
+        let ancho = max(maxLng - minLng, 0.0001)
+        let alto = max(maxLat - minLat, 0.0001)
+        let lado = max(ancho, alto)
+        return points.map { punto in
+            CGPoint(
+                x: 0.5 + (punto.lng - (minLng + maxLng) / 2) / lado,
+                y: 0.5 - (punto.lat - (minLat + maxLat) / 2) / lado
+            )
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let lado = min(geo.size.width, geo.size.height) - Self.margen * 2
+            let origen = CGPoint(x: (geo.size.width - lado) / 2, y: (geo.size.height - lado) / 2)
+            let coords = normalizados.map { CGPoint(x: origen.x + $0.x * lado, y: origen.y + $0.y * lado) }
+            ZStack {
+                Path { ruta in
+                    guard let primero = coords.first else { return }
+                    ruta.move(to: primero)
+                    for punto in coords.dropFirst() { ruta.addLine(to: punto) }
+                }
+                .stroke(NxColors.info, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                if let primero = coords.first {
+                    Circle().fill(NxColors.success).frame(width: 14, height: 14).position(primero)
+                }
+                if coords.count > 1, let ultimo = coords.last {
+                    Circle().fill(NxColors.danger).frame(width: 14, height: 14).position(ultimo)
+                }
+            }
+        }
+        .frame(height: Self.alto)
+        .frame(maxWidth: .infinity)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                .strokeBorder(NxColors.border, lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Recorrido de hoy: \(points.count) puntos, del inicio al último punto")
     }
 }

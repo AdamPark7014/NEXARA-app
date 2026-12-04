@@ -115,7 +115,13 @@ struct ChatView: View {
     private var filterRow: some View {
         NxFilterBar {
             ForEach(ChatListFilter.allCases) { filter in
-                let count = ChatListFiltering.count(store.channels, filter, store.favoriteIds)
+                // «No leídos» cuenta MENSAJES sin leer, igual que la insignia de la pestaña Chat (suma de
+                // `unreadCount` de los canales): una sola regla en todas partes (ronda 2, T13). Si solo hay
+                // conversaciones marcadas como no leídas, cuenta esas.
+                let mensajesSinLeer = store.channels.reduce(0) { $0 + max(0, $1.unreadCount) }
+                let count = filter == .noLeidos && mensajesSinLeer > 0
+                    ? mensajesSinLeer
+                    : ChatListFiltering.count(store.channels, filter, store.favoriteIds)
                 NxFilterPill(
                     label: filter.label,
                     count: count == 0 ? nil : count,
@@ -377,13 +383,10 @@ struct ChatChannelListRow: View {
                     .lineLimit(1)
             }
             if hasUnread {
-                Text(channel.unreadCount > 99 ? "99+" : "\(channel.unreadCount)")
-                    .font(.system(size: 12, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, 6)
-                    .frame(minWidth: 20, minHeight: 20)
-                    .background(NxColors.brand, in: Capsule())
+                // Insignia roja solo para no leídos: la misma de la pestaña y de la campana.
+                NxCountBadge(count: channel.unreadCount)
+                    .fixedSize()
+                    .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(channel.unreadCount) sin leer")
             }
         }

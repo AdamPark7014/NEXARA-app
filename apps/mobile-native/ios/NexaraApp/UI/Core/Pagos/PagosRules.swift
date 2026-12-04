@@ -158,7 +158,7 @@ enum PagosRules {
     ///
     /// Dentro del mismo mes solo se escribe una vez el mes. Si falta cualquiera de las dos fechas
     /// devuelve `nil`: media línea de periodo se lee como el periodo entero y sería mentira.
-    static func periodoTexto(_ row: PagoEmpleado, ahora: Date = Date()) -> String? {
+    static func periodoTexto(_ row: PagoEmpleado, ahora: Date? = nil) -> String? {
         guard let desde = dia(row.periodFrom), let hasta = dia(row.periodTo) else { return nil }
         let actual = anioActual(ahora)
         if desde == hasta { return diaConAnio(desde, actual: actual) }
@@ -173,14 +173,14 @@ enum PagosRules {
 
     /// Cuándo salió el dinero: «Pagado el 20 sep». Solo para los pagados que traen el instante: un
     /// `Pagado` sin `paidAt` no se inventa la fecha de captura.
-    static func pagadoElTexto(_ row: PagoEmpleado, ahora: Date = Date()) -> String? {
+    static func pagadoElTexto(_ row: PagoEmpleado, ahora: Date? = nil) -> String? {
         guard estadoDe(row) == .pagado, let dia = diaDeInstante(row.paidAt) else { return nil }
         return "Pagado el \(diaConAnio(dia, actual: anioActual(ahora)))"
     }
 
     /// El año en curso, en la hora de México.
-    static func anioActual(_ ahora: Date = Date()) -> Int {
-        calendario.component(.year, from: ahora)
+    static func anioActual(_ ahora: Date? = nil) -> Int {
+        calendario.component(.year, from: ahora ?? NxClock.now)
     }
 
     // MARK: - La semana (control semanal)
@@ -303,7 +303,7 @@ enum PagosRules {
     }
 
     /// La línea secundaria de la fila: periodo, horas y comprobantes.
-    static func contextoTexto(_ row: PagoEmpleado, ahora: Date = Date()) -> String? {
+    static func contextoTexto(_ row: PagoEmpleado, ahora: Date? = nil) -> String? {
         let partes = [periodoTexto(row, ahora: ahora), horasTexto(row), comprobantesTexto(row)].compactMap { $0 }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
@@ -331,16 +331,6 @@ enum PagosRules {
         case .pagados: return estadoDe(row) == .pagado
         case .borradores: return estadoDe(row) == .borrador
         case .anulados: return estadoDe(row) == .anulado
-        }
-    }
-
-    /// El punto de color del chip de filtro: relleno fuerte (`NxTone.solid`), nunca letra.
-    static func colorDeFiltro(_ filtro: Filtro) -> Color? {
-        switch filtro {
-        case .todos: return nil
-        case .pagados: return NxTone.success.solid
-        case .borradores: return NxTone.warning.solid
-        case .anulados: return NxTone.neutral.solid
         }
     }
 
@@ -379,7 +369,7 @@ enum PagosRules {
         return resultado
     }
 
-    // MARK: - La tira de cifras
+    // MARK: - Resumen de la lista
 
     /// Lo que suman los pagos, contando **solo los importes legibles**.
     struct Cifras: Equatable {
@@ -409,77 +399,27 @@ enum PagosRules {
         )
     }
 
-    static let metricaPagado = "pagado"
-    static let metricaBorrador = "borrador"
-    static let metricaEmpleados = "empleados"
-    static let metricaAnulados = "anulados"
-
-    /// La tira de cifras. **Sin una sola fila no se pinta nada** (cuatro celdas
-    /// en `$0` encima de un vacío no ayudan); un periodo que de verdad cerró en
-    /// cero sí se enseña. El color solo aparece donde pide acción.
-    static func metricas(_ pagos: [PagoEmpleado]) -> [NxMetric] {
-        if pagos.isEmpty { return [] }
-        let c = cifras(pagos)
-        let pistaPagado: String
-        switch c.pagados {
-        case 0: pistaPagado = "nada liquidado"
-        case 1: pistaPagado = "1 pago"
-        default: pistaPagado = "\(c.pagados) pagos"
-        }
-        let pistaBorrador: String
-        switch c.borradores {
-        case 0: pistaBorrador = "nada pendiente"
-        case 1: pistaBorrador = "1 por autorizar"
-        default: pistaBorrador = "\(c.borradores) por autorizar"
-        }
-        return [
-            NxMetric(
-                clave: metricaPagado,
-                etiqueta: "Pagado",
-                valor: Dinero.pesos(c.pagadoCentavos),
-                pista: pistaPagado
-            ),
-            NxMetric(
-                clave: metricaBorrador,
-                etiqueta: "En borrador",
-                valor: Dinero.pesos(c.borradorCentavos),
-                pista: pistaBorrador,
-                // Solo se tiñe si hay algo esperando.
-                color: c.borradores > 0 ? ambar : nil
-            ),
-            NxMetric(
-                clave: metricaEmpleados,
-                etiqueta: "Empleados",
-                valor: NxFormat.integer(c.empleados),
-                pista: "con registro"
-            ),
-            NxMetric(
-                clave: metricaAnulados,
-                etiqueta: "Anulados",
-                valor: NxFormat.integer(c.anulados),
-                pista: c.anulados == 0 ? "ninguno" : "no suman"
-            ),
-        ]
+    /// Lo que suman los pagos que se ven, en centavos. Los anulados no suman y un importe ilegible tampoco.
+    static func sumaCentavos(_ pagos: [PagoEmpleado]) -> Int {
+        pagos.filter { estadoDe($0) != .anulado }.reduce(0) { $0 + (centavosDe($1) ?? 0) }
     }
 
-    /// Qué filtro corresponde a cada celda de la tira, para que tocarla filtre.
-    static func filtroDeMetrica(_ clave: String) -> Filtro? {
-        switch clave {
-        case metricaPagado: return .pagados
-        case metricaBorrador: return .borradores
-        case metricaAnulados: return .anulados
-        default: return nil
-        }
+    /// El título de la lista: el nombre del filtro, SIN número. El recuento ya vive en el chip; repetirlo aquí
+    /// y en una tira de cuatro cifras era el triple conteo que marcó el revisor (04-12).
+    static func tituloLista(_ filtro: Filtro) -> String {
+        filtro == .todos ? "Todos los pagos" : filtro.etiqueta
     }
 
-    /// Y al revés: qué celda queda marcada con el filtro puesto.
-    static func metricaDeFiltro(_ filtro: Filtro) -> String? {
-        switch filtro {
-        case .pagados: return metricaPagado
-        case .borradores: return metricaBorrador
-        case .anulados: return metricaAnulados
-        case .todos: return nil
+    /// Bajo el título: UNA línea con la suma de lo que se ve, dicha con MXN. «Suman $38,962.50 MXN».
+    static func subtituloLista(_ filtro: Filtro, visibles: [PagoEmpleado]) -> String {
+        if filtro == .anulados { return "Los anulados no suman en ningún total." }
+        let sumados = visibles.filter { estadoDe($0) != .anulado }.count
+        var texto = "\(sumados == 1 ? "Suma" : "Suman") \(Dinero.resumen(sumaCentavos(visibles)))"
+        let anulados = visibles.count - sumados
+        if anulados > 0 {
+            texto += " · sin contar \(anulados == 1 ? "1 anulado" : "\(anulados) anulados")"
         }
+        return texto
     }
 
     /// El aviso de los importes ilegibles, en palabras. `nil` cuando todo se
@@ -488,16 +428,9 @@ enum PagosRules {
         let sinImporte = cifras(pagos).sinImporte
         if sinImporte <= 0 { return nil }
         if sinImporte == 1 {
-            return "Un pago no trae un importe que se pueda leer: se enseña como «—» y no suma en las cifras de arriba."
+            return "Un pago no trae un importe que se pueda leer: se enseña como «—» y no suma en el total."
         }
-        return "\(sinImporte) pagos no traen un importe que se pueda leer: se enseñan como «—» y no suman en las cifras de arriba."
-    }
-
-    /// El título de la lista con la cuenta dentro («Borradores · 2»): qué se está viendo ahora mismo,
-    /// sin número suelto a la derecha.
-    static func tituloLista(_ filtro: Filtro, cuantos: Int) -> String {
-        let nombre = filtro == .todos ? "Todos los pagos" : filtro.etiqueta
-        return "\(nombre) · \(NxFormat.integer(cuantos))"
+        return "\(sinImporte) pagos no traen un importe que se pueda leer: se enseñan como «—» y no suman en el total."
     }
 
     // MARK: - Registrar y marcar pagado
@@ -513,8 +446,11 @@ enum PagosRules {
 
     /// A quién, cuánto y qué genera: lo que hay que saber antes de decir que sí.
     static func mensajeConfirmarPagado(_ row: PagoEmpleado) -> String {
-        "A \(empleadoTexto(row)): \(montoTexto(row)). Se genera la póliza contable de este pago."
+        "A \(empleadoTexto(row)): \(montoTexto(row)). Queda registrado en contabilidad."
     }
+
+    /// Lo que se dice cuando el servidor confirma que el pago ya quedó marcado.
+    static let avisoPagadoMarcado = "Pago marcado como pagado y registrado en contabilidad."
 
     /// Lo primero que falta para registrar un pago, en una frase. `nil` = se puede mandar.
     /// Son las mismas revisiones del servidor (`employee-payments.service.ts create`).

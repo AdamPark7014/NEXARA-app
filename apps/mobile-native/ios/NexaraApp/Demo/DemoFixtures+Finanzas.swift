@@ -141,6 +141,13 @@ extension DemoStore {
         iso(-(dias * 24 * 60 + horas * 60 + minutos))
     }
 
+    /// Un instante de un documento emitido HOY: relativo a las 09:41 y siempre después de las 08:52 (cuando
+    /// entra quien lo elaboró), no «hace 3 h» (06:41, antes de que nadie estuviera). Si no es de hoy, el
+    /// día y las horas de siempre.
+    private func finEmision(dias: Int, horas: Int) -> String {
+        dias == 0 ? finHace(minutos: max(5, horas * 10)) : finHace(dias: dias, horas: horas)
+    }
+
     private func finGente(_ id: Int) -> DemoPerson {
         DemoData.people.first { $0.id == id } ?? DemoData.people[0]
     }
@@ -354,7 +361,7 @@ extension DemoStore {
             dj([
                 "userId": autor.id, "nombre": autor.nombre, "puesto": autor.puesto, "avatarUrl": NSNull(),
                 "clave": "VM751\(autor.id % 100)", "siglas": finSiglas(autor.nombre),
-                "rol": "ELABORO", "rolEtiqueta": "Elaboró", "at": finHace(dias: s.emitidaHaceDias, horas: 3),
+                "rol": "ELABORO", "rolEtiqueta": "Elaboró", "at": finEmision(dias: s.emitidaHaceDias, horas: 3),
             ]),
         ]
         if let revisoId = s.revisoId {
@@ -362,7 +369,7 @@ extension DemoStore {
             lista.append(dj([
                 "userId": p.id, "nombre": p.nombre, "puesto": p.puesto, "avatarUrl": NSNull(),
                 "clave": "VM751\(p.id % 100)", "siglas": finSiglas(p.nombre),
-                "rol": "REVISO", "rolEtiqueta": "Revisó", "at": finHace(dias: s.emitidaHaceDias, horas: 1),
+                "rol": "REVISO", "rolEtiqueta": "Revisó", "at": finEmision(dias: s.emitidaHaceDias, horas: 1),
             ]))
         }
         return lista
@@ -384,8 +391,8 @@ extension DemoStore {
             "folioNomenclatura": folio,
             "folioConsecutivo": s.consecutivo,
             "projectName": s.proyecto,
-            "createdAt": finHace(dias: s.emitidaHaceDias, horas: 3),
-            "updatedAt": finHace(dias: s.enviadaHaceDias ?? s.emitidaHaceDias, horas: 1),
+            "createdAt": finEmision(dias: s.emitidaHaceDias, horas: 3),
+            "updatedAt": finEmision(dias: s.enviadaHaceDias ?? s.emitidaHaceDias, horas: 1),
             "clienteNombre": s.contacto,
             "clienteEmpresa": finNulo(cliente?.name),
             "segmento": s.segmento,
@@ -396,7 +403,7 @@ extension DemoStore {
             "currency": "MXN",
             "issueDate": finDia(-s.emitidaHaceDias),
             "validUntil": finDia(s.vigenciaDias - s.emitidaHaceDias),
-            "sentAt": finNulo(s.enviadaHaceDias.map { finHace(dias: $0, horas: 1) }),
+            "sentAt": finNulo(s.enviadaHaceDias.map { finEmision(dias: $0, horas: 1) }),
             "revision": s.revision,
             "elaboro": finElaboro(s),
             "intervinieron": finParticipantes(s),
@@ -571,7 +578,7 @@ extension DemoStore {
         // quien cobra ni quien marca pagado (dirección).
         return [
             pago(6214, 102, desde: -16, hasta: -2, minutos: 5_160, monto: "8125.00",
-                 concepto: "Quincena", nota: "Incluye 2 h extra autorizadas.", estatus: "Borrador"),
+                 concepto: "Quincena", nota: "Incluye 2 h extra aprobadas.", estatus: "Borrador"),
             pago(6213, 104, desde: -16, hasta: -2, minutos: 4_980, monto: "6388.50",
                  concepto: "Quincena", estatus: "Borrador"),
             pago(6212, 106, desde: -10, hasta: -5, minutos: 540, monto: "1350.00",
@@ -611,7 +618,8 @@ extension DemoStore {
             "montoSolicitado": monto,
             "estatusPago": estatus,
             "fechaGasto": finDia(-dias),
-            "fechaSolicitud": finHace(dias: dias, horas: 2),
+            // Un gasto de hoy se pidió hace minutos (09:06), no «hace 2 h» (07:41, antes de que entrara nadie).
+            "fechaSolicitud": dias == 0 ? finHace(minutos: 35) : finHace(dias: dias, horas: 2),
             "esRecurrente": recurrente,
             "isAdministrative": false,
             "ticketEvidenciaUrl": finNulo(ticket ? DemoImages.dataURL(.ticket) : nil),
@@ -662,7 +670,7 @@ extension DemoStore {
         case ("GET", ""):
             return finRespuesta(estado.gastos[indice])
         case ("PATCH", "approve"):
-            guard estatus == "Pendiente" else { return finFallo(400, "Solo se pueden autorizar gastos pendientes") }
+            guard estatus == "Pendiente" else { return finFallo(400, "Solo se pueden aprobar gastos pendientes") }
             let aprobar = (json["action"] as? String ?? "approve") == "approve"
             estado.gastos[indice]["estatusPago"] = aprobar ? "Aprobado" : "Rechazado"
             return finRespuesta(estado.gastos[indice])
@@ -691,7 +699,7 @@ extension DemoStore {
             recurrente: campos["esRecurrente"] == "true"
         )
         if let fecha = campos["fecha"], fecha.count >= 10 { gasto["fechaGasto"] = String(fecha.prefix(10)) + "T12:00:00.000Z" }
-        gasto["fechaSolicitud"] = DemoClock.iso(Date())
+        gasto["fechaSolicitud"] = DemoClock.iso(DemoClock.now)
         estado.gastos.insert(gasto, at: 0)
         return finRespuesta(gasto, status: 201)
     }
@@ -714,10 +722,16 @@ extension DemoStore {
 
     // MARK: Aprobaciones
 
+    /// Las firmas del flujo de aprobación (`workflow/my-pending`): documentos que pasan por una cadena de
+    /// pasos. Los viáticos y los gastos NO van aquí a propósito: se aprueban en su propia pantalla (Viáticos
+    /// y Gastos) con sus propios arreglos, y la bandeja los cuenta desde ahí, no los repite como firmas.
+    ///
+    /// Hoy es 09:41. Cuatro firmas: dos atrasadas (3 y 2 días), una de ayer por la tarde y una de hace 40 min;
+    /// dos de ellas cierran el flujo con tu firma (`miPaso` = último paso).
     private var finAprobaciones: [FinAprobacionSemilla] {
         [
             FinAprobacionSemilla(
-                id: 8802, entidad: "PURCHASE_ORDER", entidadId: 1187, flujo: "Autorización de órdenes de compra",
+                id: 8802, entidad: "PURCHASE_ORDER", entidadId: 1187, flujo: "Aprobación de órdenes de compra",
                 pasos: [("Compras", nil, "Compras"), ("Dirección de Operaciones", 1, nil), ("Finanzas", nil, "Finanzas")],
                 miPaso: 2, solicitanteId: 109, haceMinutos: 3 * 24 * 60 + 140,
                 titulo: "OC-1187 · Distribuidora Eléctrica del Valle", detalle: "Material para el tablero general",
@@ -730,28 +744,15 @@ extension DemoStore {
                 titulo: nil, detalle: nil, monto: nil, moneda: "MXN"
             ),
             FinAprobacionSemilla(
-                id: 8804, entidad: "VIATIC", entidadId: 9004, flujo: "Autorización de viáticos",
-                pasos: [("Jefe directo", 101, nil), ("Dirección de Operaciones", 1, nil), ("Contabilidad", nil, "Contabilidad")],
-                miPaso: 2, solicitanteId: 102, haceMinutos: 26 * 60 + 15,
-                titulo: "Viático · Diego Ramírez Soto", detalle: "Visita técnica a Atlixco",
-                monto: 1_850, moneda: "MXN"
-            ),
-            FinAprobacionSemilla(
-                id: 8806, entidad: "PURCHASE_ORDER", entidadId: 1192, flujo: "Autorización de órdenes de compra",
+                // Ayer a las 17:10: una OC de proveedor en dólares (no entra en la suma en pesos).
+                id: 8806, entidad: "PURCHASE_ORDER", entidadId: 1192, flujo: "Aprobación de órdenes de compra",
                 pasos: [("Dirección de Operaciones", 1, nil), ("Finanzas", nil, "Finanzas")],
-                miPaso: 1, solicitanteId: 108, haceMinutos: 7 * 60 + 20,
+                miPaso: 1, solicitanteId: 108, haceMinutos: 16 * 60 + 31,
                 titulo: "OC-1192 · Access points importados", detalle: "Proveedor en dólares",
                 monto: 2_340, moneda: "USD"
             ),
             FinAprobacionSemilla(
-                id: 8801, entidad: "EXPENSE", entidadId: 6399, flujo: "Aprobación de gasto operativo",
-                pasos: [("Jefe directo", 101, nil), ("Dirección de Operaciones", 1, nil)],
-                miPaso: 2, solicitanteId: 104, haceMinutos: 5 * 60 + 5,
-                titulo: "Compra de herramienta eléctrica", detalle: "Equipo",
-                monto: 7_850, moneda: "MXN"
-            ),
-            FinAprobacionSemilla(
-                id: 8803, entidad: "COTIZACION_MONTO", entidadId: 7309, flujo: "Autorización de dirección por monto · Cotización",
+                id: 8803, entidad: "COTIZACION_MONTO", entidadId: 7309, flujo: "Aprobación de dirección por monto · Cotización",
                 pasos: [("Dirección", 1, nil)],
                 miPaso: 1, solicitanteId: 103, haceMinutos: 40,
                 titulo: "Alumbrado perimetral LED", detalle: "Parque Industrial San José",

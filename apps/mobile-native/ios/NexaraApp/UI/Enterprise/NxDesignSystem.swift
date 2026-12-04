@@ -22,10 +22,11 @@ extension NxBrand {
             : UIColor(red: 0.031, green: 0.569, blue: 0.698, alpha: 1)
     })
     /// Encabezado de marca: navy en los dos modos, texto blanco encima.
+    /// Plano (SISTEMA-APPS, ronda 2: ningún degradado): los dos tonos son el mismo navy.
     static let headerGradient = LinearGradient(
         colors: [
             Color(red: 0.055, green: 0.102, blue: 0.188),
-            Color(red: 0.075, green: 0.137, blue: 0.251),
+            Color(red: 0.055, green: 0.102, blue: 0.188),
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
@@ -147,6 +148,8 @@ enum NxFormat {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
+        // En la zona de México, como todo lo demás: con la del teléfono el día «de hoy» podía correrse.
+        f.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
@@ -209,12 +212,12 @@ enum NxFormat {
     }
 
     /// «2 dic» y, solo si no es el año en curso, «12 abr 1988». Nunca ISO.
-    static func day(_ date: Date, now: Date = Date()) -> String {
+    static func day(_ date: Date, now: Date = NxClock.now) -> String {
         mismoAnio(date, now) ? dayNoYearFormatter.string(from: date) : dayFormatter.string(from: date)
     }
 
     /// «2 dic, 18:30» y, con otro año, «12 abr 1988, 09:00».
-    static func dayTime(_ date: Date, now: Date = Date()) -> String {
+    static func dayTime(_ date: Date, now: Date = NxClock.now) -> String {
         mismoAnio(date, now) ? dayTimeNoYearFormatter.string(from: date) : dayTimeFormatter.string(from: date)
     }
 
@@ -222,7 +225,7 @@ enum NxFormat {
     static func time(_ date: Date) -> String { timeFormatter.string(from: date) }
 
     /// «sáb 26 sep» y, con otro año, «sáb 26 sep 2025».
-    static func shortDay(_ date: Date, now: Date = Date()) -> String {
+    static func shortDay(_ date: Date, now: Date = NxClock.now) -> String {
         mismoAnio(date, now) ? shortDayFormatter.string(from: date) : shortDayYearFormatter.string(from: date)
     }
 
@@ -238,7 +241,7 @@ enum NxFormat {
     /// «1988-04-12» (fecha sin hora) → «12 abr 1988». Se arma con el calendario de México a
     /// mediodía, para que ninguna zona corra el día. Si el texto trae hora (ISO completo) se
     /// formatea como instante. Texto que no es fecha: se devuelve tal cual.
-    static func fechaLegible(_ raw: String?, now: Date = Date()) -> String {
+    static func fechaLegible(_ raw: String?, now: Date = NxClock.now) -> String {
         let texto = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !texto.isEmpty else { return "—" }
         let partes = texto.prefix(10).split(separator: "-")
@@ -271,14 +274,14 @@ enum NxFormat {
 
     /// Tiempo de una jornada abierta en una lista: «2 h 30 min»; si pasó de 24 h no es un
     /// cronómetro sino un olvido: «Sin salida desde el 3 dic».
-    static func jornadaAbierta(desde entrada: Date, ahora: Date = Date()) -> String {
+    static func jornadaAbierta(desde entrada: Date, ahora: Date = NxClock.now) -> String {
         let segundos = ahora.timeIntervalSince(entrada)
         if segundos >= 24 * 3600 { return "Sin salida desde el \(day(entrada, now: ahora))" }
         return duracion(segundos: segundos)
     }
 
     /// «Hoy, 18:30» · «Ayer, 09:10» · «sáb 26 sep, 18:30».
-    static func friendly(_ date: Date, now: Date = Date()) -> String {
+    static func friendly(_ date: Date, now: Date = NxClock.now) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return "Hoy, \(time(date))" }
         if let ayer = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: ayer) {
             return "Ayer, \(time(date))"
@@ -296,7 +299,7 @@ enum NxFormat {
     }
 
     /// «hace 5 minutos».
-    static func relative(_ date: Date, now: Date = Date()) -> String {
+    static func relative(_ date: Date, now: Date = NxClock.now) -> String {
         relativeFormatter.localizedString(for: date, relativeTo: now)
     }
 }
@@ -405,7 +408,7 @@ private struct NxCardModifier: ViewModifier {
 
 extension View {
     /// Tarjeta estándar: blanco, radio 16, borde 1 px, sin sombra difusa.
-    func nxCard(padding: CGFloat = NxSpacing.l, highlight: Color? = nil) -> some View {
+    func nxCard(padding: CGFloat = NxSpacing.screenH, highlight: Color? = nil) -> some View {
         modifier(NxCardModifier(padding: padding, highlight: highlight))
     }
 

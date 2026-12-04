@@ -8,6 +8,14 @@ import XCTest
 /// que toque `apps/mobile-native/ios/` y el bot las deja en
 /// `docs/ios-paridad/iphone-69/NN-nombre.png` para revisarlas sin Mac.
 ///
+/// Numeración (04-12, ronda 2): el recorrido principal numera solo, de 01 a ~32; cada prueba de abajo
+/// arranca en el número que dice su `numero = N` y sigue, SIN HUECOS ni repetidas:
+///   33-34 herramientas de dirección · 35-39 herramientas del personal y «Pedir préstamo» · 40 quien administra
+///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
+///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
+///   67-69 estados vacíos · 70-72 estados cargando.
+/// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
+///
 /// Identificadores que usa (los pone la app):
 ///   tab-inicio  tab-actividades  tab-chat  tab-asistencias  tab-mas
 ///   bell-button   more-profile  more-clientes  more-<clave del módulo>
@@ -30,17 +38,17 @@ final class ParityScreenshotsUITests: XCTestCase {
 
     /// Módulos de «Más» en el orden del hub de Android. Los que la app aún no
     /// muestre se anotan como omitidos.
-    private static let modulosDelHub: [(clave: String, etiqueta: String)] = [
-        ("erp-cotizaciones", "Cotizaciones"),
-        ("erp-proyectos", "Proyectos"),
-        ("kpis-equipo", "Desempeño"),
-        ("erp-aprobaciones", "Aprobaciones"),
-        ("erp-almacen", "Almacén"),
-        ("erp-herramientas", "Herramientas"),
-        ("erp-vehiculos", "Vehículos"),
-        ("erp-gastos", "Gastos"),
-        ("erp-pagos-empleados", "Nómina"),
-        ("viatics", "Viáticos")
+    private static let modulosDelHub: [(clave: String, etiqueta: String, archivo: String)] = [
+        ("erp-cotizaciones", "Cotizaciones", "cotizaciones"),
+        ("erp-proyectos", "Proyectos", "proyectos"),
+        ("kpis-equipo", "Desempeño", "desempeno"),
+        ("erp-aprobaciones", "Aprobaciones", "aprobaciones"),
+        ("erp-almacen", "Almacén", "almacen"),
+        ("erp-herramientas", "Herramientas", "herramientas"),
+        ("erp-vehiculos", "Vehículos", "vehiculos"),
+        ("erp-gastos", "Gastos", "gastos"),
+        ("erp-pagos-empleados", "Nómina", "nomina"),
+        ("viatics", "Viáticos", "viaticos")
     ]
 
     override func setUpWithError() throws {
@@ -54,6 +62,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         app.launchArguments = ["-NEXARA_DEMO", "1", "-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX"]
         app.launchEnvironment["NEXARA_DEMO"] = "1"
         app.launchEnvironment["TZ"] = "America/Mexico_City"
+        // Hoy a las 09:41, congelado: entradas 08:5x, juntas sin empalmar y cronómetros quietos (`DemoClock`).
+        app.launchEnvironment["NEXARA_DEMO_RELOJ"] = "fijo"
         app.launch()
     }
 
@@ -71,13 +81,13 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         Thread.sleep(forTimeInterval: 2)
-        numero = 90
+        numero = 57
         capturar("inicio-direccion")
         deslizarYCapturar("inicio-direccion-abajo")
     }
 
     /// «Cargar gasolina» y «Regreso del vehículo» (mockups `AppGasolina` y `AppRegreso`). Las fotos
-    /// las pone el modo demo y la lectura sale de `fxTicketLeido`/`fxTableroLeido`. Capturas 95 a 99.
+    /// las pone el modo demo y la lectura sale de `fxTicketLeido`/`fxTableroLeido`. Capturas 62 a 66.
     func testGasolinaYRegreso() throws {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
@@ -91,7 +101,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             XCTFail("No se abrió «Vehículos» desde «Más»")
             return
         }
-        numero = 94
+        numero = 61
 
         guard tocarSiExiste(textoTocable("Cargar gasolina"), timeout: 10) else {
             adjuntarJerarquia("dbg-sin-cargar-gasolina")
@@ -114,7 +124,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         tomarFotoDemo(app.buttons["Foto del tablero"], "tablero")
         Thread.sleep(forTimeInterval: 1.5)
         capturar("gasolina-leida")
-        _ = tocarSiExiste(textoTocable("Cerrar"), timeout: 3)
+        // La hoja única (`NxSheet`) cierra con «Cancelar» arriba a la izquierda; con datos pregunta antes de salir.
+        _ = tocarSiExiste(textoTocable("Cancelar"), timeout: 3)
         _ = tocarSiExiste(textoTocable("Salir sin guardar"), timeout: 3)
         Thread.sleep(forTimeInterval: 1)
 
@@ -145,8 +156,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("regreso-leido")
     }
 
-    /// Ola 3: «Mi día» con la jornada abierta, la hoja «¿Terminar tu jornada?» y «¿Fue un error?». Las
-    /// fotos las pone el modo demo. Capturas 84 a 86: el flujo de CI solo acepta nombres con dos cifras.
+    /// Ola 3: «Mi día» sin entrada, la hoja «¿Terminar tu jornada?» y «¿Fue un error?». Las fotos las pone el modo
+    /// demo. Capturas 52 a 54 (la jornada abierta es la misma pantalla de `01-inicio`: ya no se repite).
     func testTerminarJornada() throws {
         // El demo ya arranca con la jornada abierta (la persona entró hace unas horas): para ver y tocar
         // «Registrar entrada» se relanza SIN entrada (`NEXARA_DEMO_SIN_ENTRADA=1`).
@@ -161,7 +172,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         Thread.sleep(forTimeInterval: 1.5)
-        numero = 83
+        numero = 51
         capturar("mi-dia-sin-entrada")
 
         guard tocarSiExiste(textoTocable("Registrar entrada"), timeout: 8) else {
@@ -171,7 +182,6 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         registrarConFotoDemo("entrada")
         Thread.sleep(forTimeInterval: 1.5)
-        capturar("mi-dia-jornada-abierta")
 
         guard tocarSiExiste(textoTocable("Terminar mi jornada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-boton")
@@ -181,9 +191,10 @@ final class ParityScreenshotsUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         capturar("hoja-terminar-jornada")
 
-        guard tocarSiExiste(textoTocable("Sí, terminar mi jornada"), timeout: 8) else {
+        // La acción de la hoja única va arriba a la derecha y se llama «Terminar jornada».
+        guard tocarSiExiste(textoTocable("Terminar jornada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-confirmar")
-            XCTFail("No está «Sí, terminar mi jornada» en la hoja")
+            XCTFail("No está «Terminar jornada» en la hoja")
             return
         }
         registrarConFotoDemo("salida")
@@ -201,7 +212,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         tocar(registrar)
     }
 
-    /// «¿Qué sigue?», un proyecto abierto y la foto de la comida (Ola 6 y app por rol). Capturas 77 a 81.
+    /// «¿Qué sigue?», un proyecto abierto y la foto de la comida (Ola 6 y app por rol). Capturas 47 a 51.
     func testQueSigueProyectoYComida() throws {
         app.terminate()
         app.launchEnvironment["NEXARA_DEMO_QUE_SIGUE"] = "1"
@@ -214,7 +225,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         Thread.sleep(forTimeInterval: 2)
-        numero = 76
+        numero = 46
         let queSigue = app.staticTexts["¿Qué sigue?"]
         var vueltas = 0
         while !(queSigue.exists && queSigue.isHittable), vueltas < 6 {
@@ -227,7 +238,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             adjuntarJerarquia("dbg-sin-que-sigue")
             omitir("que-sigue: no aparece en «Mi día»")
-            numero = 77
+            numero = 47
         }
 
         guard irA("tab-mas", "Más") else {
@@ -252,7 +263,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("proyecto-detalle: no está en «Más»")
         }
 
-        numero = 79
+        numero = 49
         guard irA("tab-asistencias", "Asistencia") else {
             omitir("comida-lugar: no se llegó a Asistencia")
             return
@@ -271,7 +282,7 @@ final class ParityScreenshotsUITests: XCTestCase {
     }
 
     /// Vehículos del CEO (`NEXARA_DEMO_CEO=1`): la flotilla y la ficha, sin «Solicitar» ni «Salida».
-    /// Capturas 88 a 90: el flujo de CI solo acepta nombres con dos cifras.
+    /// Capturas 55 a 57.
     func testFlotillaDireccion() throws {
         app.terminate()
         app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
@@ -289,7 +300,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         Thread.sleep(forTimeInterval: 1.5)
-        numero = 87
+        numero = 54
         capturar("flotilla-direccion")
         XCTAssertFalse(app.buttons["Solicitar"].exists, "El CEO no debe ver «Solicitar»")
         XCTAssertFalse(app.buttons["Salida"].exists, "El CEO no debe ver «Salida»")
@@ -335,15 +346,15 @@ final class ParityScreenshotsUITests: XCTestCase {
     }
 
     /// Festivo de ley que no le toca (mockup de festivos, tablero «App · quien descansa»):
-    /// `NEXARA_DEMO_FESTIVO=descansa`. Captura 93.
+    /// `NEXARA_DEMO_FESTIVO=descansa`. Captura 60.
     func testFestivoDescansa() throws {
-        capturarFestivo("descansa", titulo: "Hoy descansas", numeroPrevio: 92)
+        capturarFestivo("descansa", titulo: "Hoy descansas", numeroPrevio: 59)
     }
 
     /// Festivo trabajado con horario propio (tablero «App · a quien le toca laborar»):
-    /// `NEXARA_DEMO_FESTIVO=labora`, sin entrada todavía (el botón «Checar entrada»). Captura 94.
+    /// `NEXARA_DEMO_FESTIVO=labora`, sin entrada todavía (el botón «Registrar entrada»). Captura 61.
     func testFestivoLabora() throws {
-        capturarFestivo("labora", titulo: "Hoy te toca de 10:00 a 14:00", numeroPrevio: 93)
+        capturarFestivo("labora", titulo: "Hoy te toca de 10:00 a 14:00", numeroPrevio: 60)
     }
 
     /// Relanza el demo con el festivo pedido, espera su título en «Mi día» y captura
@@ -448,7 +459,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         abrirDelHub("more-profile", "Mi perfil", nombre: "mi-perfil", raiz: raizMas, conScroll: true)
         abrirDelHub("more-clientes", "Clientes", nombre: "clientes", raiz: raizMas, conScroll: false)
         for modulo in Self.modulosDelHub {
-            abrirDelHub("more-\(modulo.clave)", modulo.etiqueta, nombre: modulo.clave, raiz: raizMas, conScroll: true)
+            abrirDelHub("more-\(modulo.clave)", modulo.etiqueta, nombre: modulo.archivo, raiz: raizMas, conScroll: true)
         }
 
         cerrarRecorrido()
@@ -459,7 +470,7 @@ final class ParityScreenshotsUITests: XCTestCase {
     /// Herramientas de dirección: préstamos de toda la empresa e inventario, sin escáner ni kit.
     func testHerramientasDireccion() throws {
         guard abrirModulo("erp-herramientas", "Herramientas", rol: nil) else { return }
-        numero = 59
+        numero = 32
         capturar("herramientas-direccion")
         XCTAssertFalse(escaner().exists, "Dirección no debe ver el escáner")
         XCTAssertFalse(pastilla("Mi kit").first?.exists ?? false, "Dirección no debe ver «Mi kit»")
@@ -474,7 +485,7 @@ final class ParityScreenshotsUITests: XCTestCase {
     /// Herramientas del personal: su kit, sus préstamos y «Pedir préstamo», sin escáner.
     func testHerramientasPersonalYPedirPrestamo() throws {
         guard abrirModulo("erp-herramientas", "Herramientas", rol: "personal") else { return }
-        numero = 61
+        numero = 34
         capturar("herramientas-personal")
         XCTAssertFalse(escaner().exists, "El personal no debe ver el escáner")
         guard tocarSiExiste(textoTocable("Pedir préstamo"), timeout: 8) else {
@@ -504,28 +515,20 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
     }
 
-    /// Herramientas de quien administra: escáner arriba, por aprobar, préstamos e inventario.
-    func testHerramientasIvan() throws {
+    /// Herramientas de quien administra: escáner arriba, por aprobar, préstamos e inventario. Sus pestañas de
+    /// préstamos e inventario son las mismas que las de dirección (33-34): aquí solo se captura la pantalla que
+    /// las distingue, la del escáner. Captura 40.
+    func testHerramientasAdministra() throws {
         guard abrirModulo("erp-herramientas", "Herramientas", rol: "ivan") else { return }
-        numero = 66
-        capturar("herramientas-ivan")
+        numero = 39
+        capturar("herramientas-administra")
         XCTAssertTrue(escaner().exists, "Quien administra debe ver el escáner")
-        if tocarSiExiste(pastilla("Préstamos"), timeout: 4) {
-            capturar("herramientas-ivan-prestamos")
-        } else {
-            omitir("herramientas-ivan-prestamos: no está la pastilla")
-        }
-        if tocarSiExiste(pastilla("Inventario"), timeout: 4) {
-            capturar("herramientas-ivan-inventario")
-        } else {
-            omitir("herramientas-ivan-inventario: no está la pastilla")
-        }
     }
 
     /// Almacén de dirección: existencias y movimientos con quién los hizo, sin escáner.
     func testAlmacenDireccion() throws {
         guard abrirModulo("erp-almacen", "Almacén", rol: nil) else { return }
-        numero = 69
+        numero = 40
         capturar("almacen-direccion")
         XCTAssertFalse(escaner().exists, "Dirección no debe ver el escáner")
         if tocarSiExiste(pastilla("Movimientos"), timeout: 4) {
@@ -535,17 +538,18 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
     }
 
-    /// Pagos: registrar, confirmar con a quién y cuánto, y la fila ya pagada.
+    /// Pagos: registrar, confirmar con a quién y cuánto, y la fila ya pagada. Capturas 43 a 46.
     func testPagosRegistrarYConfirmar() throws {
         guard abrirModulo("erp-pagos-empleados", "Nómina", rol: nil) else { return }
-        numero = 71
+        numero = 42
         // «Registrar pago» (el «+» de la barra) y «Marcar pagado» solo existen en «Lista de pagos».
         _ = tocarSiExiste(textoTocable("Lista de pagos"), timeout: 6)
         capturar("pagos")
         if tocarSiExiste(textoTocable("Registrar pago"), timeout: 6) {
             capturar("pagos-registrar")
-            // «Cancelar» queda al final del formulario, fuera de la pantalla: tocarlo sin subir no
-            // cierra la hoja, y el siguiente toque caería dentro de ella.
+            // La hoja única (`NxSheet`) trae «Cancelar» arriba a la izquierda: se toca sin subir. Si algún día
+            // quedara fuera de la pantalla, se sube hasta verlo: tocarlo sin subir no cierra la hoja y el
+            // siguiente toque caería dentro de ella.
             let cancelar = app.buttons["Cancelar"].firstMatch
             var subidas = 0
             while !(cancelar.exists && cancelar.isHittable), subidas < 4 {
@@ -614,6 +618,92 @@ final class ParityScreenshotsUITests: XCTestCase {
         [app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", texto)).firstMatch]
     }
 
+    // MARK: - Estados vacío y cargando (capturas 67 a 72)
+
+    /// Demo con las listas vacías (`NEXARA_DEMO_VACIO=1`): el estado vacío de Mis actividades, de las
+    /// notificaciones y de Clientes. Capturas 67 a 69.
+    func testEstadosVacios() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_VACIO"] = "1"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-vacios-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo vacío")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 66
+        if irA("tab-actividades", "Actividades") {
+            Thread.sleep(forTimeInterval: 1.5)
+            capturar("actividades-vacio")
+        } else {
+            omitir("actividades-vacio: no hay pestaña")
+        }
+        if irA("tab-mas", "Más") {
+            let raizMas = tituloActual()
+            if tocarSiExiste(notificaciones(), timeout: 4) {
+                Thread.sleep(forTimeInterval: 1.5)
+                capturar("notificaciones-vacio")
+                volver(a: raizMas)
+            } else {
+                omitir("notificaciones-vacio: no hay bell-button")
+            }
+            subirAlPrincipio()
+            if tocarRenglonDelHub("more-clientes", "Clientes") {
+                Thread.sleep(forTimeInterval: 1.5)
+                capturar("clientes-vacio")
+            } else {
+                omitir("clientes-vacio: no se abrió desde «Más»")
+            }
+        } else {
+            omitir("notificaciones-vacio y clientes-vacio: no hay «Más»")
+        }
+    }
+
+    /// Demo lento (`NEXARA_DEMO_LENTO=1`): las lecturas de esas listas tardan 40 s, así el esqueleto de carga
+    /// queda en pantalla. Capturas 70 a 72.
+    func testEstadosCargando() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_LENTO"] = "1"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-cargando-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo lento")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1)
+        numero = 69
+        if irA("tab-actividades", "Actividades") {
+            Thread.sleep(forTimeInterval: 1)
+            capturar("cargando-actividades")
+        } else {
+            omitir("cargando-actividades: no hay pestaña")
+        }
+        if irA("tab-mas", "Más") {
+            let raizMas = tituloActual()
+            if tocarSiExiste(notificaciones(), timeout: 4) {
+                Thread.sleep(forTimeInterval: 1)
+                capturar("cargando-notificaciones")
+                volver(a: raizMas)
+            } else {
+                omitir("cargando-notificaciones: no hay bell-button")
+            }
+            subirAlPrincipio()
+            if tocarRenglonDelHub("more-clientes", "Clientes") {
+                Thread.sleep(forTimeInterval: 1)
+                capturar("cargando-clientes")
+            } else {
+                omitir("cargando-clientes: no se abrió desde «Más»")
+            }
+        } else {
+            omitir("cargando-notificaciones y cargando-clientes: no hay «Más»")
+        }
+    }
+
     // MARK: - Recorrido
 
     private func cerrarRecorrido() {
@@ -680,6 +770,9 @@ final class ParityScreenshotsUITests: XCTestCase {
     private func deslizarYCapturar(_ nombre: String) {
         let antesY = posicionDeReferencia()
         let antes = XCUIScreen.main.screenshot().pngRepresentation
+        // Dos deslizadas: una sola dejaba la segunda captura casi igual a la primera (91 ≈ 92).
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 0.5)
         app.swipeUp()
         Thread.sleep(forTimeInterval: 0.8)
         let despuesY = posicionDeReferencia()
@@ -694,6 +787,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             omitir("\(nombre): no hay más contenido debajo")
         }
+        app.swipeDown()
         app.swipeDown()
         app.swipeDown()
         Thread.sleep(forTimeInterval: 0.5)

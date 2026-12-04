@@ -45,8 +45,9 @@ final class DemoStore: @unchecked Sendable {
 
     let lock = NSLock()
 
-    /// Instante de entrada al demo: las horas de los datos son relativas a él.
-    var epoch = Date()
+    /// Instante de referencia del demo (hoy 09:41 de México, ver `DemoClock`): las horas de los datos son
+    /// relativas a él y es también el «ahora» de toda la app mientras dura el demo.
+    var epoch = DemoClock.now
 
     // Asistencia propia
     var myEntry: Date?
@@ -80,6 +81,8 @@ final class DemoStore: @unchecked Sendable {
     /// Trayecto (ida al sitio y regreso a la oficina) de mis actividades, en orden de salida.
     var trayectos: [DemoTrayecto] = []
     var nextTrayectoId = 7700
+    /// Actividades cuyo reloj se detuvo al registrar la salida (se reabren si se deshace).
+    var pausadasPorSalida: [Int] = []
 
     // Escáner de almacén y herramientas
     var stockAjustes: [Int: Double] = [:]
@@ -129,7 +132,7 @@ final class DemoStore: @unchecked Sendable {
 
     /// Solo se llama con el candado tomado (o desde `init`).
     private func seed() {
-        epoch = Date()
+        epoch = DemoClock.reiniciar()
         // La persona de la demo ya entró hoy (jornada abierta): ver `entradaInicial()` en DemoFixtures+Attendance.
         myEntry = entradaInicial()
         myExit = nil
@@ -154,6 +157,7 @@ final class DemoStore: @unchecked Sendable {
         sesionDesde = [:]
         trayectos = []
         nextTrayectoId = 7700
+        pausadasPorSalida = []
         stockAjustes = [:]
         stockAltas = [:]
         prestamosHerramienta = [:]
@@ -206,7 +210,7 @@ final class DemoStore: @unchecked Sendable {
     /// demo salían actividades «para hoy» a las 19:46 o creadas a las 04:31.
     func atEnJornada(_ minutes: Int) -> Date {
         let fecha = at(minutes)
-        let calendario = Calendar.current
+        let calendario = NxFormat.calendar
         let inicioDelDia = calendario.startOfDay(for: fecha)
         let minuto = calendario.component(.hour, from: fecha) * 60 + calendario.component(.minute, from: fecha)
         if minuto >= 18 * 60 {
@@ -253,7 +257,7 @@ final class DemoStore: @unchecked Sendable {
 
     /// Hora de checada de un compañero HOY: nunca antes de las 00:01 ni después de «hace medio minuto».
     func todayTime(minutesAgo: Int) -> Date {
-        let startOfDay = Calendar.current.startOfDay(for: epoch)
+        let startOfDay = NxFormat.calendar.startOfDay(for: epoch)
         let wanted = epoch.addingTimeInterval(-TimeInterval(minutesAgo) * 60)
         let earliest = startOfDay.addingTimeInterval(120)
         let latest = epoch.addingTimeInterval(-30)

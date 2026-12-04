@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,6 +152,13 @@ fun InicioScreen(
     onOpenPagos: (() -> Unit)? = null,
     onOpenDesempeno: (() -> Unit)? = null,
     onOpenPersona: (Long) -> Unit = {},
+    /** Dirección v2: módulos que el rol abre (para los accesos rápidos) y a dónde lleva cada uno. */
+    extras: List<mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule> = emptyList(),
+    onAbrirAcceso: (InicioV2Rules.Acceso) -> Unit = {},
+    /** «Asignar con IA y por voz»: null si la API no se lo permite a esta cuenta. */
+    onAsignarConIa: (() -> Unit)? = null,
+    /** La foto del saludo abre «Mi perfil». */
+    onOpenPerfil: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -196,10 +204,13 @@ fun InicioScreen(
         ) {
             item(key = "header") {
                 InicioHeader(
-                    titulo = if (state.esDireccion) "Tu equipo hoy" else "Mi día",
+                    titulo = user?.nombre?.let { "Hola, ${CoreActivityRules.firstName(it)}" } ?: if (state.esDireccion) "Tu equipo hoy" else "Mi día",
                     fecha = InicioRules.fechaLarga(hoy),
                     unreadCount = unreadCount,
                     onOpenNotifications = onOpenNotifications,
+                    nombre = user?.nombre,
+                    fotoUrl = user?.avatarUrl,
+                    onAvatar = onOpenPerfil,
                 )
             }
 
@@ -223,6 +234,7 @@ fun InicioScreen(
                         JornadaHero(
                             vm = attendanceVm,
                             state = attendance,
+                            compacta = jornadaAbajo,
                             onComida = onOpenComidas,
                             onVerJornada = onOpenAsistencia,
                             onTerminarActividad = { id ->
@@ -237,7 +249,8 @@ fun InicioScreen(
                 }
             if (festivo == FestivoRules.Estado.DESCANSA && festivos != null) {
                 item(key = "festivo") { FestivoDescansaContenido(festivos) }
-            } else if (puedeChecar && attendanceVm != null && attendance != null && !jornadaAbajo) {
+            } else if (puedeChecar && attendanceVm != null && attendance != null) {
+                // Dirección v2: con una actividad abajo, la jornada es una línea bajo el saludo.
                 item(key = "jornada") { jornadaHero?.invoke() }
             } else if (festivo == FestivoRules.Estado.LABORA) {
                 festivos?.festivoHoy?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
@@ -274,6 +287,8 @@ fun InicioScreen(
                             },
                             onDesempeno = onOpenDesempeno,
                             onPersona = onOpenPersona,
+                            onAsignarConIa = onAsignarConIa,
+                            onDecidida = { vm.load(initial = false) },
                         )
                     }
                 }
@@ -292,7 +307,7 @@ fun InicioScreen(
                     }
                     else -> {
                         item(key = "ahora-${actual.id}") {
-                            ActualCard(
+                            AhoraTarjeta(
                                 a = actual,
                                 accionEnCurso = state.accionEnCurso == actual.id,
                                 accionError = state.accionError,
@@ -313,7 +328,6 @@ fun InicioScreen(
                                 onPausar = { pausandoId = actual.id },
                             )
                         }
-                        if (jornadaAbajo) item(key = "jornada") { jornadaHero?.invoke() }
                         if (state.error != null) {
                             item(key = "error-suave") {
                                 NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
@@ -333,6 +347,8 @@ fun InicioScreen(
                         }
                     }
                 }
+                // Dirección v2: verbos que se repiten cada día, a un toque.
+                if (!state.isLoading) item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
                 // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
                 if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {
                     item(key = "que-sigue") {
@@ -373,6 +389,10 @@ internal fun InicioHeader(
     titulo: String = "Mi día",
     unreadCount: Int,
     onOpenNotifications: () -> Unit,
+    /** Dirección v2: la cara de la persona a la izquierda (abre «Mi perfil»). */
+    nombre: String? = null,
+    fotoUrl: String? = null,
+    onAvatar: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     // Inicio puede usar el título grande (28), pero la campana es la MISMA de todas las pantallas
@@ -385,6 +405,18 @@ internal fun InicioHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (nombre != null) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .then(if (onAvatar != null) Modifier.clickable(onClick = onAvatar) else Modifier)
+                    .semantics { contentDescription = "Mi perfil" },
+                contentAlignment = Alignment.Center,
+            ) {
+                mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = fotoUrl?.let { toAbsoluteAssetUrl(it) }, lado = 44.dp)
+            }
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(fecha, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -395,6 +427,7 @@ internal fun InicioHeader(
                 fontWeight = FontWeight.Bold,
                 color = c.fg,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
             )
         }
@@ -446,6 +479,8 @@ private fun JornadaHero(
     onTerminarActividad: (Long) -> Unit,
     /** Festivo que le toca laborar: su horario arriba y, sin entrada, su botón la sustituye. */
     festivo: FestivoDto? = null,
+    /** Con una actividad en pantalla, la jornada baja a una línea (dirección v2). */
+    compacta: Boolean = false,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -557,6 +592,9 @@ private fun JornadaHero(
             onVerJornada = onVerJornada,
             minutosDeshacer = minutosDeshacer,
             onDeshacer = { vm.deshacerSalida() },
+            compacta = compacta,
+            lineaCompacta = InicioV2Rules.lineaJornada(true, fmtHoraCorta(inicioIso), state.gpsActivo),
+            trabajadoCompacto = InicioRules.horasMinutos(trabajadoMs),
         )
         state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
             Row(
@@ -595,8 +633,33 @@ internal fun JornadaTarjeta(
     /** Minutos que le quedan para deshacer su salida; null si ya no se puede. */
     minutosDeshacer: Int? = null,
     onDeshacer: () -> Unit = {},
+    /** Una línea («En jornada · entrada 08:52») con lo trabajado a la derecha y las dos acciones como texto. */
+    compacta: Boolean = false,
+    lineaCompacta: String? = null,
+    trabajadoCompacto: String? = null,
 ) {
     val c = NxTheme.colors
+    if (compacta && jornada == InicioRules.Jornada.EN_JORNADA && lineaCompacta != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            JornadaLinea(texto = lineaCompacta, trabajado = trabajadoCompacto, enJornada = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onComida, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Restaurant, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Comida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                }
+                TextButton(onClick = onSalida, enabled = !loading, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Terminar mi jornada", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            if (minutosDeshacer != null) {
+                TextButton(onClick = onDeshacer, enabled = !loading, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("¿Fue un error? Deshacer · quedan $minutosDeshacer min", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        return
+    }
     val shape = RoundedCornerShape(NxDimens.PanelRadius)
     Column(
         modifier = Modifier

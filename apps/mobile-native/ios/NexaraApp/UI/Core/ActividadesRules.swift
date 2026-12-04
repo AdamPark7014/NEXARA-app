@@ -55,7 +55,7 @@ enum ActividadesTexto {
 
     /// Web `cuandoMx`: «hoy 13:39», «ayer 18:11» o «lun 5 oct 18:11» (con el año solo
     /// si no es el de hoy). Hora de México, 24 h. Vacío sin fecha.
-    static func cuandoMx(_ iso: String?, ahora: Date = Date()) -> String {
+    static func cuandoMx(_ iso: String?, ahora: Date = NxClock.now) -> String {
         guard let fecha = CoreFormat.date(iso) else { return "" }
         let dias = diasEntre(fecha, ahora)
         let h = horaFormatter.string(from: fecha)
@@ -76,13 +76,13 @@ enum ActividadesTexto {
     }
 
     /// Minutos enteros de `iso` a `ahora` (nunca negativos); nil sin fecha válida.
-    static func minutosDesde(_ iso: String?, ahora: Date = Date()) -> Int? {
+    static func minutosDesde(_ iso: String?, ahora: Date = NxClock.now) -> Int? {
         guard let fecha = CoreFormat.date(iso) else { return nil }
         return max(0, Int(ahora.timeIntervalSince(fecha) / 60))
     }
 
     /// «hoy» · «hace 1 día» · «hace 3 días» (días de calendario en México); nil sin fecha.
-    static func haceDias(_ iso: String?, ahora: Date = Date()) -> String? {
+    static func haceDias(_ iso: String?, ahora: Date = NxClock.now) -> String? {
         guard let fecha = CoreFormat.date(iso) else { return nil }
         let dias = diasEntre(fecha, ahora)
         if dias <= 0 { return "hoy" }
@@ -159,7 +159,7 @@ enum ActividadesTexto {
     static func estadoPizarra(_ status: String?) -> String {
         switch status ?? "" {
         case "activo": return "Activo"
-        case "atrasado": return "Atrasado"
+        case "atrasado": return "Atrasada"
         case "libre": return "Terminó"
         case "inactivo": return "Inactivo"
         default: return "Sin actividad"
@@ -185,10 +185,10 @@ enum ActividadesTexto {
         }
     }
 
-    /// «Atrasado 1 h 20 min» · «Sin actividad desde hace 2 h 05 min» · o la etiqueta del estado.
-    static func estadoTexto(status: String?, lateMinutes: Int?, idleSinceAt: String?, now: Date = Date()) -> String {
+    /// «Atrasada · 1 h 20 min» · «Sin actividad desde hace 2 h 5 min» · o la etiqueta del estado.
+    static func estadoTexto(status: String?, lateMinutes: Int?, idleSinceAt: String?, now: Date = NxClock.now) -> String {
         if status == "atrasado", let late = lateMinutes, late > 0 {
-            return "Atrasado \(minutosPizarra(late))"
+            return "Atrasada · \(minutosPizarra(late))"
         }
         if status == "libre", let idle = CoreFormat.date(idleSinceAt) {
             let mins = max(0, Int(now.timeIntervalSince(idle) / 60))
@@ -199,7 +199,7 @@ enum ActividadesTexto {
         return estadoPizarra(status)
     }
 
-    static func estadoTexto(_ user: TeamBoardUser, now: Date = Date()) -> String {
+    static func estadoTexto(_ user: TeamBoardUser, now: Date = NxClock.now) -> String {
         estadoTexto(status: user.status, lateMinutes: user.currentLateMinutes, idleSinceAt: user.idleSinceAt, now: now)
     }
 
@@ -304,6 +304,15 @@ enum ActividadesSemaforo {
         case verde: return Luz(clave: verde, etiqueta: "En tiempo", color: NxColors.successText)
         default: return nil
         }
+    }
+
+    /// Como `luz(_:)`, pero «En tiempo» solo se dice si el plazo no ha pasado: una entrega de ayer o de
+    /// antes con la luz verde se contradice (ronda 2), así que en ese caso no se pinta nada. Las luces
+    /// ámbar y roja salen siempre. Sin plazo conocido se respeta la luz.
+    static func luz(_ semaforo: String?, fechaMaxima: String?, ahora: Date = NxClock.now) -> Luz? {
+        guard let luz = luz(semaforo) else { return nil }
+        guard luz.clave == verde, let limite = CoreFormat.date(fechaMaxima) else { return luz }
+        return ActividadesTexto.diasEntre(limite, ahora) > 0 ? nil : luz
     }
 
     /// «Plan 2 h · real 2 h 30 min»; nil sin plan ni tiempo real.
@@ -461,18 +470,19 @@ enum ActividadesUx {
         CoreStatusUI.priority(prioridad).label == "Urgente"
     }
 
-    /// Lo que dice el encabezado bajo el saludo: qué hacer ahora.
+    /// Lo que dice el encabezado bajo el saludo: qué hacer ahora. Dice «por atender» (glosario) y
+    /// concuerda en singular y plural.
     static func instruccionDia(porHacer: Int, cargando: Bool) -> String {
         if cargando { return "Cargando tus actividades…" }
-        if porHacer <= 0 { return "Nada pendiente por ahora." }
-        if porHacer == 1 { return "Tienes 1 actividad. Empieza por ella." }
-        return "Tienes \(porHacer) por hacer. Empieza por la #1."
+        if porHacer <= 0 { return "Nada por atender por ahora." }
+        if porHacer == 1 { return "Empieza por la que tienes." }
+        return "Empieza por la primera de la lista."
     }
 
-    /// «Auto-asignarme» del encabezado: siempre que se pueda, aunque haya cola.
+    /// «Tomar actividad» del encabezado: siempre que se pueda, aunque haya cola.
     static func muestraAutoasignar(_ puede: Bool) -> Bool { puede }
 
-    /// Botón lleno «Auto-asignarme una actividad»: solo con la cola vacía.
+    /// Botón lleno «Tomar una actividad»: solo con la cola vacía.
     static func autoasignarProminente(_ puede: Bool, porHacer: Int) -> Bool { puede && porHacer <= 0 }
 
     static let metricaPorHacer = "por_hacer"
@@ -498,7 +508,7 @@ enum ActividadesUx {
             // actividad urgente ya vive en su propia tarjeta (chip «Urgente»).
             NxMetric(
                 clave: metricaPorHacer,
-                etiqueta: "Por hacer",
+                etiqueta: "Por atender",
                 valor: "\(porHacer)",
                 pista: pista
             ),
@@ -514,7 +524,7 @@ enum ActividadesUx {
                 clave: metricaSeguimiento,
                 etiqueta: "En seguimiento",
                 valor: "\(seguimiento)",
-                pista: seguimiento == 1 ? "la repartiste" : "las repartiste"
+                pista: seguimiento == 1 ? "la repartiste tú" : "las repartiste tú"
             ))
         }
         return out
@@ -579,7 +589,7 @@ enum ActividadesRango: String, CaseIterable, Identifiable, Hashable {
     }()
 
     /// `desde` a `hasta` en `AAAA-MM-DD`.
-    static func fechas(_ rango: ActividadesRango, hoy: Date = Date()) -> (desde: String, hasta: String) {
+    static func fechas(_ rango: ActividadesRango, hoy: Date = NxClock.now) -> (desde: String, hasta: String) {
         let cal = calendario
         let inicio: Date
         switch rango {
@@ -597,7 +607,7 @@ enum ActividadesRango: String, CaseIterable, Identifiable, Hashable {
     }
 
     /// «Hoy» · «Del 14 al 17 de septiembre» — lo que se lee bajo los botones.
-    static func descripcion(_ rango: ActividadesRango, hoy: Date = Date()) -> String {
+    static func descripcion(_ rango: ActividadesRango, hoy: Date = NxClock.now) -> String {
         if rango == .hoy { return "Hoy" }
         let (desde, hasta) = fechas(rango, hoy: hoy)
         if desde == hasta { return "Hoy" }
@@ -692,7 +702,7 @@ enum ActividadesEquipo {
     /// («AN-1042», «Despacho», «Atrasado 1 h 20 min»). Sin nada abierto (07-10), su
     /// jornada de hoy: «Entró 10:05» y, abajo, «sin nada hace 2 h 15 min»; o «Salió 18:02»
     /// o «Sin entrada hoy»; con la API vieja (sin `entradaHoyAt`) se queda el rótulo del estado.
-    static func contexto(_ user: TeamBoardUser, now: Date = Date()) -> String {
+    static func contexto(_ user: TeamBoardUser, now: Date = NxClock.now) -> String {
         let abierta = user.openActivities?.first
         var partes: [String] = []
         if let folio = ActividadesTexto.limpio(abierta?.anNumber) { partes.append(folio) }
@@ -708,19 +718,19 @@ enum ActividadesEquipo {
 
     /// Web `jornadaSinNada`: «Entró 10:05» y, en el renglón de abajo, «sin nada hace
     /// 2 h 15 min»; «Salió 18:02» o «Sin entrada hoy».
-    static func jornadaSinNada(_ user: TeamBoardUser, ahora: Date = Date()) -> String {
+    static func jornadaSinNada(_ user: TeamBoardUser, ahora: Date = NxClock.now) -> String {
         guard CoreFormat.date(user.entradaHoyAt) != nil else { return "Sin entrada hoy" }
         if CoreFormat.date(user.salidaHoyAt) != nil { return "Salió \(ActividadesTexto.hora(user.salidaHoyAt))" }
         let entro = "Entró \(ActividadesTexto.hora(user.entradaHoyAt))"
         if let minutos = ActividadesTexto.minutosDesde(user.idleSinceAt, ahora: ahora), minutos >= 1 {
-            return renglones([entro, "sin nada hace \(ActividadesTexto.minutosPizarra(minutos))"])
+            return renglones([entro, "sin actividad hace \(ActividadesTexto.minutosPizarra(minutos))"])
         }
         return entro
     }
 
     /// Extra de la tarjeta sin nada abierto: folio y hora aparte («Última: AN-0091» y
     /// «ayer 18:11»). En «libre» no: el contexto ya dice cuándo terminó.
-    static func ultimaEnTarjeta(_ user: TeamBoardUser, ahora: Date = Date()) -> String? {
+    static func ultimaEnTarjeta(_ user: TeamBoardUser, ahora: Date = NxClock.now) -> String? {
         guard (user.openActivities ?? []).isEmpty, user.currentActivity == nil, estado(user) != "libre" else {
             return nil
         }
@@ -833,7 +843,17 @@ enum ActividadesEquipo {
 
     /// Qué dice la cifra de «Atrasados»: nadie, o que su actividad ya venció.
     static func pistaAtrasados(_ n: Int) -> String {
-        n == 0 ? "nadie va tarde" : "con actividad vencida"
+        n == 0 ? "nadie va tarde" : "con actividad atrasada"
+    }
+
+    /// Qué dice la cifra de «Sin actividad»: si todos están en jornada sin nada abierto, eso; si no,
+    /// cuántos están en jornada y cuántos fuera (sin entrada o ya salieron). Así la cifra cuadra con
+    /// la lista de «Por atender hoy», que solo muestra a quien está en jornada.
+    static func pistaSinActividad(_ r: Resumen) -> String {
+        if r.sinActividad == 0 { return "nadie sin actividad" }
+        let fuera = r.sinActividad - r.sinNada
+        if fuera <= 0 { return "con jornada abierta" }
+        return "\(r.sinNada) en jornada · \(fuera) fuera"
     }
 
     /// Qué dice la cifra de «Libres»: quien acaba de terminar y no tiene nada abierto. Con
@@ -873,7 +893,7 @@ enum ActividadesEquipo {
                 clave: ActividadesAro.sinActividad.clave,
                 etiqueta: ActividadesAro.sinActividad.etiqueta,
                 valor: "\(r.sinActividad)",
-                pista: "sin nada abierto hoy",
+                pista: pistaSinActividad(r),
                 color: (r.sinNada + r.sinEntrada) > 0 ? NxColors.warningText : nil,
                 pistaLineas: 2
             ),
@@ -911,13 +931,13 @@ enum ActividadesEquipo {
 
     /// «Última: AN-0085» y, abajo, «ayer 17:15, a tiempo» (o «…, con 40 min de atraso»);
     /// «Sin actividades terminadas».
-    static func ultimaActividad(_ user: TeamBoardUser, ahora: Date = Date()) -> String {
+    static func ultimaActividad(_ user: TeamBoardUser, ahora: Date = NxClock.now) -> String {
         guard let corta = ultimaActividadCorta(user, ahora: ahora) else { return "Sin actividades terminadas" }
         return "\(corta), \(comoEntrego(user.lastFinished?.lateMinutes))"
     }
 
     /// «Última: AN-0080» y «lun 5 oct 18:38», cada uno en su renglón; nil sin nada terminado.
-    static func ultimaActividadCorta(_ user: TeamBoardUser, ahora: Date = Date()) -> String? {
+    static func ultimaActividadCorta(_ user: TeamBoardUser, ahora: Date = NxClock.now) -> String? {
         guard let f = user.lastFinished else { return nil }
         let cuando = ActividadesTexto.cuandoMx(f.finishedAt, ahora: ahora)
         return renglones([ultimaCabeza(f), cuando])
@@ -967,12 +987,12 @@ enum ActividadesEquipo {
         var partes: [String] = []
         if let entrada = x.entrada { partes.append(entrada) }
         if let minutos = x.minutosSinNada {
-            partes.append(minutos < 1 ? "acaba de quedar sin nada" : "lleva \(NxFormat.duracion(minutos: minutos)) sin nada")
+            partes.append(minutos < 1 ? "acaba de quedar sin actividad" : "lleva \(NxFormat.duracion(minutos: minutos)) sin actividad")
         }
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
-    /// Alguien que hoy no ha checado entrada.
+    /// Alguien que hoy no ha registrado entrada.
     struct SinEntrada: Identifiable {
         let persona: TeamBoardUser
         /// «Última: AN-0080» y «lun 5 oct 18:38» · «Sin actividades terminadas».
@@ -998,7 +1018,7 @@ enum ActividadesEquipo {
     }
 
     /// Web `atencionEquipo`.
-    static func atencion(_ users: [TeamBoardUser], ahora: Date = Date()) -> Atencion {
+    static func atencion(_ users: [TeamBoardUser], ahora: Date = NxClock.now) -> Atencion {
         var a = Atencion()
         for user in users {
             if estado(user) == "atrasado" {
@@ -1067,8 +1087,8 @@ enum ActividadesEquipo {
         var sinNadaDesde: String?
         if let minutos {
             sinNadaDesde = desdeQueEntro
-                ? "sin nada desde que entró (\(ActividadesTexto.hace(minutos)))"
-                : "sin nada desde \(ActividadesTexto.hace(minutos))"
+                ? "sin actividad desde que entró (\(ActividadesTexto.hace(minutos)))"
+                : "sin actividad desde \(ActividadesTexto.hace(minutos))"
         }
         return SinNada(
             persona: user,

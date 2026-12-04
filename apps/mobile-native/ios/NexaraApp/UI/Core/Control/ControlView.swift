@@ -55,7 +55,6 @@ struct ControlView: View {
 
     private static let rojo = NxColors.dangerText
     private static let naranja = NxColors.warningText
-    private static let verde = NxColors.successText
     private static let escalaReloj = 40.0
 
     var body: some View {
@@ -72,10 +71,10 @@ struct ControlView: View {
                 } else if modelo.cargando {
                     NxSkeletonList(itemCount: 6)
                 } else {
-                    NxErrorBlock(message: modelo.error ?? "No pudimos leer el estado de Nexara.", onRetry: { modelo.reintentar() })
+                    NxErrorState(message: modelo.error ?? "No pudimos leer el estado de Nexara.", retry: { modelo.reintentar() })
                 }
             }
-            .padding(NxSpacing.l)
+            .padding(NxSpacing.screenH)
         }
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
@@ -87,14 +86,15 @@ struct ControlView: View {
 
     @ViewBuilder
     private func contenido(_ r: ResumenControl) -> some View {
-        let ahora = ControlRules.instante(r.generadoAt) ?? Date()
+        // El reloj de la app (en el demo, la mañana fija de las 09:41), no `Date()`.
+        let ahora = ControlRules.instante(r.generadoAt) ?? NxClock.now
         let tres = ControlRules.tres(r, ahora: ahora)
 
         VStack(alignment: .leading, spacing: 4) {
             Text("Lo que Nexara encontró, lo que hizo sola y lo que espera tu decisión.")
                 .font(.system(size: 15))
                 .foregroundStyle(NxColors.muted)
-            Text("Actualizado \(ControlRules.diaCorto(ahora, ahora: Date())), \(ControlRules.horaCorta(ahora))")
+            Text("Actualizado \(ControlRules.diaCorto(ahora, ahora: NxClock.now)), \(ControlRules.horaCorta(ahora))")
                 .font(.system(size: 12))
                 .foregroundStyle(NxColors.muted)
         }
@@ -102,19 +102,21 @@ struct ControlView: View {
             MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { modelo.avisoRefresco = nil })
         }
         if ControlRules.botonRojo(r) {
-            NxPanelShell {
-                NxStatusDot(text: "Las reglas nuevas están apagadas: el botón rojo está oprimido. Se suelta en la web.",
-                            color: Self.naranja, maxLines: 4)
-            }
+            NxAlertBanner(alert: NxAlert(
+                id: "boton-rojo",
+                title: "Las reglas nuevas están apagadas",
+                subtitle: "El botón rojo está oprimido. Se suelta en la web.",
+                tone: .warning
+            ))
         }
         NxMetricStrip(items: [
             metrica("encontro", "¿Qué encontró?", tres.encontro, colorAlerta: Self.rojo),
             metrica("hizo", "¿Qué hizo sola?", tres.hizo, colorAlerta: nil),
-            metrica("espera", "¿Qué espera tu decisión?", tres.espera, colorAlerta: Self.naranja),
+            metrica("espera", "¿Qué espera tu aprobación?", tres.espera, colorAlerta: Self.naranja),
         ])
 
-        // Lo que espera decisión va primero en el teléfono (como en la web a lo angosto).
-        NxDenseSectionHeader(title: "Espera tu decisión") { EmptyView() }
+        // Lo que espera tu aprobación va primero en el teléfono (como en la web a lo angosto).
+        NxDenseSectionHeader(title: "Espera tu aprobación") { EmptyView() }
         switch ControlRules.bloque(r.escalacion) {
         case .caido(let e):
             NxErrorBlock(message: e)
@@ -125,8 +127,9 @@ struct ControlView: View {
         case .caido(let e):
             NxErrorBlock(message: e)
         case .listo(let lista):
-            NxDenseSectionHeader(title: "Pide tu sí", hint: "\(lista.count)") { EmptyView() }
-            if lista.isEmpty { linea("Nada pide tu sí.") }
+            // Sin contador suelto: la cuenta va dentro del título.
+            NxDenseSectionHeader(title: "Esperan tu aprobación · \(lista.count)") { EmptyView() }
+            if lista.isEmpty { linea("Nada espera tu aprobación.") }
             ForEach(Array(lista.enumerated()), id: \.offset) { _, p in
                 NxPanelShell(spacing: 4) {
                     Text(p.titulo ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(NxColors.fg)
@@ -153,7 +156,7 @@ struct ControlView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        NxStatusDot(text: s.palabra, color: s.estado == "rojo" ? Self.rojo : (s.estado == "aviso" ? Self.naranja : Self.verde))
+                        NxStatusChip(text: s.palabra, tone: s.estado == "rojo" ? .danger : (s.estado == "aviso" ? .warning : .success))
                     }
                     .frame(minHeight: 44)
                     .padding(.horizontal, 14)
@@ -176,7 +179,7 @@ struct ControlView: View {
             ForEach(h.filas) { f in
                 NxPanelShell(spacing: 4) {
                     HStack(spacing: 8) {
-                        NxStatusDot(text: f.importante ? "Importante" : "Por revisar", color: f.importante ? Self.rojo : nil)
+                        NxStatusChip(text: f.importante ? "Importante" : "Por revisar", tone: f.importante ? .danger : .neutral)
                         Text("\(f.area) · \(f.regla)").font(.system(size: 12)).foregroundStyle(NxColors.muted)
                     }
                     Text(f.titulo).font(.system(size: 15, weight: .semibold)).foregroundStyle(NxColors.fg)
@@ -196,7 +199,7 @@ struct ControlView: View {
                 NxPanelShell(spacing: 4) {
                     Text(f.titulo).font(.system(size: 15, weight: .semibold)).foregroundStyle(NxColors.fg)
                     HStack(spacing: 8) {
-                        NxStatusDot(text: palabraRegla(f), color: colorRegla(f))
+                        NxStatusChip(text: palabraRegla(f), tone: tonoRegla(f))
                         if f.modo == "aprendizaje" {
                             Text(f.avance).font(.system(size: 12)).foregroundStyle(NxColors.muted)
                         }
@@ -220,7 +223,7 @@ struct ControlView: View {
                             Text(f.descripcion ?? "").font(.system(size: 12)).foregroundStyle(NxColors.muted)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        NxStatusDot(text: ControlRules.palabraPosicion(f.posicion), color: f.posicion == "activo" ? Self.verde : nil)
+                        NxStatusChip(text: ControlRules.palabraPosicion(f.posicion), tone: f.posicion == "activo" ? .success : .neutral)
                     }
                     .frame(minHeight: 44)
                     .padding(.horizontal, 14)
@@ -263,9 +266,9 @@ struct ControlView: View {
         return f.lista ? "Lista para decidir" : "Aprendiendo"
     }
 
-    private func colorRegla(_ f: ControlRules.Regla) -> Color? {
-        if f.modo == "activa" { return Self.verde }
-        return f.lista ? Self.naranja : nil
+    private func tonoRegla(_ f: ControlRules.Regla) -> NxTone {
+        if f.modo == "activa" { return .success }
+        return f.lista ? .warning : .neutral
     }
 
     @ViewBuilder

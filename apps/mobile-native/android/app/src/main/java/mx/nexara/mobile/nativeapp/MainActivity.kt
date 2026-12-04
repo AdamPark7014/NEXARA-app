@@ -65,7 +65,6 @@ class MainActivity : FragmentActivity() {
         mx.nexara.mobile.nativeapp.data.RememberMe.endSessionOnColdStartIfNeeded(applicationContext)
         SessionRefresher.install(applicationContext)
         handleDeepLink(intent)
-        askNotificationPermissionIfNeeded()
         refreshFcmToken()
         startSessionKeepAlive()
 
@@ -247,8 +246,23 @@ class MainActivity : FragmentActivity() {
         return NexaraNotifications.deepLinkDataFrom(result)
     }
 
+    private var notificationPermissionAsked = false
+
+    override fun onResume() {
+        super.onResume()
+        // Después de entrar (la primera vez que la app vuelve al frente con sesión) se pide el permiso.
+        askNotificationPermissionIfNeeded()
+    }
+
+    /**
+     * Pide el permiso de notificaciones solo con sesión: pedirlo en la pantalla de entrada, antes de saber quién es,
+     * es lo que Material y Apple piden evitar (capataz 03-12-2026). Una vez por proceso.
+     */
     private fun askNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (notificationPermissionAsked) return
+        if (AuthRepository(this).loadSession() == null) return
+        notificationPermissionAsked = true
         val granted = ContextCompat.checkSelfPermission(
             this, Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED

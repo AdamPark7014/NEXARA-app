@@ -40,7 +40,7 @@ enum DemoImages {
         let kind = kindFor(title: title)
         let image = render(kind)
         let jpeg = image.jpegData(compressionQuality: 0.6) ?? Data()
-        return CapturedGeoPhoto(image: image, jpeg: jpeg, coords: coords, capturedAt: Date())
+        return CapturedGeoPhoto(image: image, jpeg: jpeg, coords: coords, capturedAt: DemoClock.now)
     }
 
     private static func kindFor(title: String) -> Kind {

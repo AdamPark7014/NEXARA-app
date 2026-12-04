@@ -19,6 +19,9 @@ final class InicioStore: ObservableObject {
     /// Cuándo llegó `data`. `minutosReales` viene calculado a esa hora: el reloj de la banda
     /// de «Mi día» le suma lo que pasó desde entonces (Android `remember(a)` en `ActualCard`).
     @Published private(set) var cargadoEn = Date()
+    /// Lo mismo que `cargadoEn`, pero en el reloj de la app (`NxClock`: en el demo, las 09:41 fijas). Es la base que
+    /// se combina con `NxClock.now` para el cronómetro de la banda; `cargadoEn` queda en el reloj del teléfono.
+    @Published private(set) var cargadoEnReloj = NxClock.now
     @Published private(set) var loading = true
     @Published private(set) var error: String?
     /// Actividad sobre la que corre «Iniciar» o «Reanudar».
@@ -41,6 +44,7 @@ final class InicioStore: ObservableObject {
         do {
             let respuesta = try await CoreRepository.shared.myActivities()
             cargadoEn = Date()
+            cargadoEnReloj = NxClock.now
             data = respuesta
             error = nil
         } catch {

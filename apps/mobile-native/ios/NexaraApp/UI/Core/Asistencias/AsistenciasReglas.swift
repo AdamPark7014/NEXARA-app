@@ -417,13 +417,15 @@ enum AttendanceUx {
         var id: String { estado?.rawValue ?? "todos" }
     }
 
-    /// La única barra de filtros. «Falta justificada» solo si ese día hay alguna.
-    static func filtros(_ rows: [AttendanceDayRow]) -> [Filtro] {
+    /// La única barra de filtros (solo filtra: las vistas son las pestañas). Cada estado va con su cuenta y se
+    /// calla si nadie está en él («Falta justificada», «Sin salida», «Completó 0» no informan), salvo el que está
+    /// elegido en ese momento, para que el filtro no desaparezca de debajo del dedo.
+    static func filtros(_ rows: [AttendanceDayRow], seleccion: AttendanceEstado? = nil) -> [Filtro] {
         guard !rows.isEmpty else { return [] }
         var out = [Filtro(estado: nil, etiqueta: "Todos", conteo: rows.count, color: nil)]
         for estado in AttendanceEstado.allCases {
             let n = rows.filter { $0.estado == estado }.count
-            if estado != .justificada || n > 0 {
+            if n > 0 || estado == seleccion {
                 out.append(Filtro(estado: estado, etiqueta: estado.label, conteo: n, color: estado.color))
             }
         }
@@ -432,12 +434,13 @@ enum AttendanceUx {
 
     /// Mientras alguien tenga la jornada abierta, el reloj tiene que latir.
     static func hayJornadaAbierta(_ rows: [AttendanceDayRow], miJornadaAbierta: Bool) -> Bool {
-        miJornadaAbierta || rows.contains { $0.estado == .presente }
+        miJornadaAbierta || rows.contains { $0.estado == .presente || $0.estado == .sinSalida }
     }
 
-    /// «Equipo · 8» o «Sin entrada · 2» cuando hay filtro: la cuenta va dentro del título.
+    /// «Equipo» o «Sin entrada» cuando hay filtro. La cuenta NO va aquí: ya está en el filtro («Todos 10»), y la
+    /// misma cifra no se repite en el chip y en el encabezado (SISTEMA-APPS). `visibles` se conserva por la firma.
     static func tituloLista(_ filtro: AttendanceEstado?, visibles: Int) -> String {
-        "\(filtro?.label ?? "Equipo") · \(NxFormat.integer(visibles))"
+        filtro?.label ?? "Equipo"
     }
 
     /// Veinticuatro horas: pasado eso una jornada «abierta» no es un cronómetro, es un olvido de salida.
@@ -447,10 +450,16 @@ enum AttendanceUx {
     /// categoría). Una jornada abierta de más de 24 h no es «En jornada»: es «Sin salida».
     static func chip(estado: AttendanceEstado, entrada: String?, ahora: Date) -> (texto: String, tono: NxTone?) {
         if estado == .presente, let inicio = AttendanceClock.parse(entrada),
-           ahora.timeIntervalSince(inicio) >= jornadaOlvidada {
-            return ("Sin salida", .warning)
+           NxClock.resolve(ahora).timeIntervalSince(inicio) >= jornadaOlvidada {
+            return (AttendanceEstado.sinSalida.label, AttendanceEstado.sinSalida.tone)
         }
         return (estado.label, estado.tone)
+    }
+
+    /// ¿Esa jornada abierta ya es un olvido de salida? (más de 24 h desde la entrada, contra el reloj de la app).
+    static func esSinSalida(entrada: String?, ahora: Date = NxClock.now) -> Bool {
+        guard let inicio = AttendanceClock.parse(entrada) else { return false }
+        return NxClock.resolve(ahora).timeIntervalSince(inicio) >= jornadaOlvidada
     }
 
     /// Horas de una fila en texto claro y 24 h, sin flechas ni guiones sueltos:
@@ -458,14 +467,15 @@ enum AttendanceUx {
     /// «Sin salida desde el 3 dic» (abierta hace más de 24 h). `nil` si no hay horas que decir.
     static func horas(estado: AttendanceEstado, entrada: String?, salida: String?, ahora: Date) -> String? {
         let inicio = AttendanceClock.parse(entrada)
+        let reloj = NxClock.resolve(ahora)
         switch estado {
-        case .presente:
+        case .presente, .sinSalida:
             guard let inicio else { return nil }
-            let corrido = ahora.timeIntervalSince(inicio)
-            if corrido >= jornadaOlvidada { return NxFormat.jornadaAbierta(desde: inicio, ahora: ahora) }
+            let corrido = reloj.timeIntervalSince(inicio)
+            if corrido >= jornadaOlvidada { return NxFormat.jornadaAbierta(desde: inicio, ahora: reloj) }
             let hora = "Entrada \(AttendanceClock.shortTime(inicio))"
             if corrido < 60 { return hora }
-            return "\(hora) · \(NxFormat.jornadaAbierta(desde: inicio, ahora: ahora))"
+            return "\(hora) · \(NxFormat.jornadaAbierta(desde: inicio, ahora: reloj))"
         case .completo:
             var partes: [String] = []
             if let inicio { partes.append("Entrada \(AttendanceClock.shortTime(inicio))") }

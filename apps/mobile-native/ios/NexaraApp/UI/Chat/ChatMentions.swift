@@ -80,7 +80,7 @@ enum ChatTime {
 
     /// Lista de conversaciones (SISTEMA-APPS): hoy «16:42», ayer «ayer», antes «2 dic»
     /// (con año solo si no es el actual: «12 abr 2025»).
-    static func channelTime(_ iso: String, now: Date = Date()) -> String {
+    static func channelTime(_ iso: String, now: Date = NxClock.now) -> String {
         guard let date = parse(iso) else { return "" }
         if calendar.isDate(date, inSameDayAs: now) { return hourFormatter.string(from: date) }
         if let ayer = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: ayer) {
@@ -95,7 +95,7 @@ enum ChatTime {
     }
 
     /// Divisor de fecha: «Hoy», «Ayer» o «mié 2 dic» (con año solo si no es el actual).
-    static func dayLabel(_ iso: String, now: Date = Date()) -> String {
+    static func dayLabel(_ iso: String, now: Date = NxClock.now) -> String {
         guard let date = parse(iso) else { return "Sin fecha" }
         if calendar.isDate(date, inSameDayAs: now) { return "Hoy" }
         if let ayer = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: ayer) {
@@ -105,7 +105,7 @@ enum ChatTime {
     }
 
     /// Hoja de reacciones: «ahora», «hace 5 min», «hace 2 h», «hace 3 días» o la fecha («2 dic»).
-    static func relativeReaction(_ iso: String, now: Date = Date()) -> String {
+    static func relativeReaction(_ iso: String, now: Date = NxClock.now) -> String {
         guard let date = parse(iso) else { return "" }
         let seconds = max(0, now.timeIntervalSince(date))
         let minutes = Int(seconds / 60)

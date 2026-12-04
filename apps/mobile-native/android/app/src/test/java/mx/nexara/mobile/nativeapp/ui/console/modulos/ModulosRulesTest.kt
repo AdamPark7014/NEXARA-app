@@ -1,0 +1,115 @@
+package mx.nexara.mobile.nativeapp.ui.console.modulos
+
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** La lanzadera «Módulos»: doce módulos, cinco familias, favoritos sin repetirse y búsqueda sin acentos. */
+class ModulosRulesTest {
+    private val todos = ModulosRules.visibles(CoreExtraModule.entries.toList(), tieneClientes = true)
+
+    @Test
+    fun haceDoceModulosYSusClavesNoSeRepiten() {
+        assertEquals(12, ModulosRules.CATALOGO.size)
+        assertEquals(12, ModulosRules.CATALOGO.map { it.clave }.toSet().size)
+        CoreExtraModule.entries.forEach { assertNotNull("${it.label} no está en la lanzadera", ModulosRules.porClave(it.key)) }
+    }
+
+    @Test
+    fun cincoFamiliasEnOrden() {
+        val fam = ModulosRules.porFamilia(todos).map { it.first }
+        assertEquals(
+            listOf(NxFamiliaModulo.CLIENTES_OBRA, NxFamiliaModulo.EQUIPO, NxFamiliaModulo.RECURSOS, NxFamiliaModulo.DINERO, NxFamiliaModulo.PLATAFORMA),
+            fam,
+        )
+        assertEquals(listOf("Clientes y obra", "Equipo", "Recursos", "Dinero", "Plataforma"), fam.map { it.titulo })
+    }
+
+    @Test
+    fun soloSalenLosModulosQueElRolAbre() {
+        val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.VIATICOS), tieneClientes = false)
+        assertEquals(listOf("herramientas", "vehiculos", "viaticos").size, tecnico.size)
+        assertFalse(tecnico.any { it.clave == ModulosRules.CLAVE_CLIENTES })
+        assertTrue(ModulosRules.porFamilia(tecnico).none { it.first == NxFamiliaModulo.PLATAFORMA })
+        assertTrue(ModulosRules.visibles(emptyList(), false).isEmpty())
+    }
+
+    @Test
+    fun losFavoritosPorOmisionSonLosQueFirma() {
+        assertEquals(listOf(CoreExtraModule.APROBACIONES.key, CoreExtraModule.COTIZACIONES.key), ModulosRules.favoritosPorOmision(todos))
+        val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS), false)
+        assertEquals(listOf(CoreExtraModule.HERRAMIENTAS.key, CoreExtraModule.VIATICOS.key), ModulosRules.favoritosPorOmision(tecnico))
+    }
+
+    @Test
+    fun losFavoritosNoSeRepitenAbajoSalvoEditando() {
+        val fav = ModulosRules.favoritos(null, todos)
+        val abajo = ModulosRules.restantes(todos, fav, editando = false)
+        assertEquals(todos.size - fav.size, abajo.size)
+        assertTrue(abajo.none { a -> fav.any { it.clave == a.clave } })
+        assertEquals(todos.size, ModulosRules.restantes(todos, fav, editando = true).size)
+    }
+
+    @Test
+    fun unFavoritoQueElRolPerdioDejaDeSalir() {
+        val sinCotizaciones = ModulosRules.visibles(CoreExtraModule.entries.filter { it != CoreExtraModule.COTIZACIONES }, true)
+        val cot = CoreExtraModule.COTIZACIONES.key
+        val apr = CoreExtraModule.APROBACIONES.key
+        val fav = ModulosRules.favoritos(listOf(cot, apr, apr), sinCotizaciones)
+        assertEquals(listOf(apr), fav.map { it.clave })
+    }
+
+    @Test
+    fun noPasaDeCuatroFavoritos() {
+        var lista = emptyList<String>()
+        val cuatro = listOf(ModulosRules.CLAVE_CLIENTES, CoreExtraModule.COTIZACIONES.key, CoreExtraModule.PROYECTOS.key, CoreExtraModule.APROBACIONES.key)
+        cuatro.forEach { lista = ModulosRules.alternarFavorito(lista, it).first }
+        val (igual, cupo) = ModulosRules.alternarFavorito(lista, CoreExtraModule.ALMACEN.key)
+        assertFalse(cupo)
+        assertEquals(lista, igual)
+        assertEquals(3, ModulosRules.alternarFavorito(lista, ModulosRules.CLAVE_CLIENTES).first.size)
+    }
+
+    @Test
+    fun laBusquedaNoDistingueAcentosNiMayusculas() {
+        val m = ModulosRules.porClave(CoreExtraModule.ALMACEN.key)!!
+        assertTrue(ModulosRules.coincide(m, "ALMACEN", ""))
+        assertTrue(ModulosRules.coincide(m, "almacén", ""))
+        assertTrue(ModulosRules.coincide(m, "recursos", ""))
+        assertFalse(ModulosRules.coincide(m, "nomina", MoreHubRules.resumen(CoreExtraModule.ALMACEN)))
+        assertFalse(ModulosRules.consultaRemota("a"))
+        assertTrue(ModulosRules.consultaRemota("sa"))
+    }
+
+    @Test
+    fun conLetraGrandeLaCuadriculaPasaALista() {
+        assertFalse(ModulosRules.usaLista(1.0f))
+        assertTrue(ModulosRules.usaLista(1.3f))
+    }
+
+    @Test
+    fun losResultadosSeAgrupanEnOrdenYConTope() {
+        val r = (1..9).map { ModulosRules.Resultado(ModulosRules.TipoResultado.PERSONA, it.toLong(), "p$it", "Persona $it", null) } +
+            ModulosRules.Resultado(ModulosRules.TipoResultado.MODULO, 0, "almacen", "Almacén", "Recursos")
+        val g = ModulosRules.agruparResultados(r, maxPorGrupo = 5)
+        assertEquals(listOf(ModulosRules.TipoResultado.MODULO, ModulosRules.TipoResultado.PERSONA), g.map { it.first })
+        assertEquals(5, g[1].second.size)
+    }
+
+    @Test
+    fun elControlSeEscribeEnUnaLinea() {
+        assertEquals("Control", ModulosRules.porClave(CoreExtraModule.CONTROL.key)!!.etiquetaCorta)
+        ModulosRules.CATALOGO.forEach { assertTrue("«${it.etiquetaCorta}» es larga para el mosaico", it.etiquetaCorta.length <= 12) }
+    }
+
+    @Test
+    fun laDescripcionDeTalkBackDiceLaCifra() {
+        val m = ModulosRules.porClave(CoreExtraModule.APROBACIONES.key)!!
+        assertEquals("Aprobaciones, 6 por aprobar, favorito", ModulosRules.descripcion(m, ModulosRules.cifraAprobaciones(6), favorito = true))
+    }
+}

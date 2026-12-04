@@ -84,6 +84,8 @@ enum AsistenciasAccess {
 /// Estado de la persona en el día. Se dice SIEMPRE con palabras (chip); el color solo acompaña.
 enum AttendanceEstado: String, CaseIterable {
     case presente = "PRESENTE"
+    /// Jornada abierta de hace más de 24 h: no es «En jornada», es una salida que se quedó sin registrar.
+    case sinSalida = "SIN_SALIDA"
     case completo = "COMPLETO"
     /// Sin checada, pero Christian justificó el día.
     case justificada = "JUSTIFICADA"
@@ -92,17 +94,20 @@ enum AttendanceEstado: String, CaseIterable {
     var label: String {
         switch self {
         case .presente: return "En jornada"
+        case .sinSalida: return "Sin salida"
         case .completo: return "Completó"
         case .justificada: return FaltasJustificadas.etiqueta
         case .ausente: return "Sin entrada"
         }
     }
 
-    /// Tono del chip de estado. «Sin entrada» es aviso (ámbar), no alarma: el rojo se queda para lo urgente.
-    /// La falta justificada no tiene tono semántico propio: se pinta con el magenta de categoría (`textColor`).
+    /// Tono del chip de estado. «Sin entrada» y «Sin salida» son aviso (ámbar), no alarma: el rojo se queda para
+    /// lo urgente. La falta justificada no tiene tono semántico propio: se pinta con el magenta de categoría
+    /// (`textColor`).
     var tone: NxTone? {
         switch self {
         case .presente: return .success
+        case .sinSalida: return .warning
         case .completo: return .info
         case .justificada: return nil
         case .ausente: return .warning
@@ -124,7 +129,8 @@ enum AttendanceEstado: String, CaseIterable {
         case .presente: return 0
         case .completo: return 1
         case .justificada: return 2
-        case .ausente: return 3
+        case .sinSalida: return 3
+        case .ausente: return 4
         }
     }
 }
@@ -198,10 +204,11 @@ enum AttendanceClock {
         shortFormatter.string(from: date)
     }
 
-    /// Tiempo de jornada: hasta la salida, o hasta ahora si sigue abierta.
+    /// Tiempo de jornada: hasta la salida, o hasta ahora si sigue abierta. «Ahora» pasa por `NxClock`: quien llama
+    /// trae el del `TimelineView` (el del teléfono) y en el demo manda el reloj fijo de las 09:41.
     static func elapsed(from checkIn: String?, to checkOut: String?, now: Date) -> TimeInterval {
         guard let start = parse(checkIn) else { return 0 }
-        let end = parse(checkOut) ?? now
+        let end = parse(checkOut) ?? NxClock.resolve(now)
         return max(0, end.timeIntervalSince(start))
     }
 
@@ -210,9 +217,9 @@ enum AttendanceClock {
         dayFormatter.string(from: date)
     }
 
-    /// Hoy en México.
+    /// Hoy en México. Lee el reloj de la app (`NxClock`): en el demo es la mañana fija de las 09:41.
     static func today() -> String {
-        dayString(Date())
+        dayString(NxClock.now)
     }
 
     static func isToday(_ date: Date) -> Bool {
@@ -227,8 +234,21 @@ enum AttendanceClock {
 
     /// «Hoy · mié 2 dic» · «mar 1 dic» (con otro año, «sáb 26 sep 2025»): el texto del selector de día.
     static func etiquetaCorta(_ fecha: String, esHoy: Bool) -> String {
-        let dia = date(fromDay: fecha).map { NxFormat.shortDay($0) } ?? fecha
+        let dia = date(fromDay: fecha).map { NxFormat.shortDay($0, now: NxClock.now) } ?? fecha
         return esHoy ? "Hoy · \(dia)" : dia
+    }
+
+    /// «hace un momento» · «hace 5 min» · «hace 2 h» · «hace 3 días»: corto y sin «minutos» completos, contra el
+    /// reloj de la app (`NxClock`).
+    static func haceCuanto(_ date: Date, ahora: Date = NxClock.now) -> String {
+        let segundos = max(0, NxClock.resolve(ahora).timeIntervalSince(date))
+        let minutos = Int(segundos / 60)
+        if minutos < 1 { return "hace un momento" }
+        if minutos < 60 { return "hace \(minutos) min" }
+        let horas = minutos / 60
+        if horas < 24 { return "hace \(horas) h" }
+        let dias = horas / 24
+        return dias == 1 ? "hace 1 día" : "hace \(dias) días"
     }
 
     /// «Hoy, jueves 17 de septiembre» · «Lunes 14 de septiembre» (`etiquetaDia`): para frases, no para el selector.

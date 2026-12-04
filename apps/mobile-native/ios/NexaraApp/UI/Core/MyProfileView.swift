@@ -131,7 +131,8 @@ struct MyProfileView: View {
         let candidatos = [puestoPerfil, rolSesion]
             .compactMap { $0?.recortado }
             .filter { !$0.isEmpty && !esRolTecnico($0) }
-        if let puesto = candidatos.first { return puesto }
+        // Minúscula salvo la primera letra («Directora de operaciones», no «Directora de Operaciones»).
+        if let puesto = candidatos.first { return AprobacionesRules.oracion(puesto) }
         return esSuperAdmin ? "Dirección general" : "Colaborador"
     }
 
@@ -148,7 +149,7 @@ struct MyProfileView: View {
             ("fecha de nacimiento", campos.fechaNacimiento),
             ("CURP", campos.curp),
             ("RFC", campos.rfc),
-            ("NSS", campos.nss),
+            ("número de seguro social", campos.nss),
             ("ciudad", campos.ciudad),
             ("estado", campos.estado),
         ]
@@ -214,11 +215,11 @@ struct MyProfileView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            NxChip(text: puesto, color: NxColors.brandText)
+            NxStatusChip(text: puesto, tone: .brand)
         }
         .padding(NxSpacing.l)
         .frame(maxWidth: .infinity)
-        .nxCardSurface(elevation: 1)
+        .nxCardSurface(elevation: 0)
         .accessibilityElement(children: .combine)
     }
 
@@ -229,7 +230,7 @@ struct MyProfileView: View {
         if loading {
             NxSkeletonList(itemCount: 2, itemHeight: 96)
         } else if let error {
-            NxErrorBlock(message: error) { Task { await load() } }
+            NxErrorState(message: error, retry: { Task { await load() } })
         } else {
             let direccion = Self.cuentaDireccion(user)
             if !direccion { progreso }
@@ -246,13 +247,12 @@ struct MyProfileView: View {
         let pct = form.completeness
         let faltan = Self.camposFaltantes(form)
         return VStack(alignment: .leading, spacing: NxSpacing.s) {
-            Text("Perfil completo al \(NxFormat.percent(pct))")
+            // El título no repite la cifra: la dice la barra («86 %»).
+            Text("Perfil completo")
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
                 .accessibilityAddTraits(.isHeader)
-            CoreProgressBar(percent: Double(pct), showsLabel: false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Perfil completo al \(pct) por ciento")
+            NxProgressBar(valor: Double(pct) / 100)
             Text(faltan.isEmpty ? "No te falta ningún dato." : "Falta: \(Self.listaNatural(faltan)).")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
@@ -273,7 +273,7 @@ struct MyProfileView: View {
         }
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(elevation: 1)
+        .nxCardSurface(elevation: 0)
     }
 
     /// Entrada a la edición cuando no hay «Completar perfil» (perfil al 100 % o cuenta de dirección).
@@ -315,13 +315,11 @@ struct MyProfileView: View {
             NxSectionHeader(title: "Datos personales")
             if editando {
                 tarjetaDeCampos {
-                    NxFechaCampo(label: "Fecha de nacimiento", value: $form.fechaNacimiento, hasta: Date())
+                    NxFechaCampo(label: "Fecha de nacimiento", value: $form.fechaNacimiento, hasta: NxClock.now)
                     NxOutlinedCampo(label: "CURP", text: $form.curp, capitalization: .characters, autocorrect: false)
-                    HStack(alignment: .top, spacing: 12) {
-                        NxOutlinedCampo(label: "RFC", text: $form.rfc, capitalization: .characters, autocorrect: false)
-                        NxOutlinedCampo(label: "NSS", text: $form.nss, keyboard: .numberPad, autocorrect: false)
-                    }
-                    NxOutlinedCampo(label: "Número de INE", text: $form.ineNumero, autocorrect: false)
+                    NxOutlinedCampo(label: "RFC", text: $form.rfc, capitalization: .characters, autocorrect: false)
+                    NxOutlinedCampo(label: "Número de seguro social", text: $form.nss, keyboard: .numberPad, autocorrect: false)
+                    NxOutlinedCampo(label: "Identificación oficial (número de INE)", text: $form.ineNumero, autocorrect: false)
                     NxOutlinedCampo(label: "Dirección", text: $form.direccion, contentType: .streetAddressLine1, multiline: true)
                     NxOutlinedCampo(label: "Colonia", text: $form.colonia)
                     HStack(alignment: .top, spacing: 12) {
@@ -334,34 +332,32 @@ struct MyProfileView: View {
                     }
                 }
             } else {
+                // Fecha como «12 abr 1988» (nunca ISO) y cada sigla con su nombre: nadie tiene que adivinar qué es NSS.
                 tarjetaDeFilas([
-                    ("Nacimiento", form.fechaNacimiento.recortado.isEmpty ? "" : NxFormat.fechaLegible(form.fechaNacimiento)),
+                    (
+                        "Fecha de nacimiento",
+                        form.fechaNacimiento.recortado.isEmpty ? "" : NxFormat.fechaLegible(form.fechaNacimiento, now: NxClock.now)
+                    ),
                     ("Domicilio", Self.domicilio(form)),
                     ("CURP", form.curp),
                     ("RFC", form.rfc),
-                    ("NSS", form.nss),
-                    ("INE", form.ineNumero),
+                    ("Número de seguro social", form.nss),
+                    ("Identificación oficial", form.ineNumero),
                 ])
             }
         }
     }
 
+    /// El puesto NO se repite aquí: ya está en el chip de la cabecera. «Registrado como» solo sale si el
+    /// control de acceso te tiene con un nombre distinto al de tu cuenta (si es el mismo, repetiría el título).
     private func seccionTrabajo(_ user: SessionUser, direccion: Bool) -> some View {
         var filas: [(etiqueta: String, valor: String)] = [("Departamento", departamento(user))]
+        var chips: [String: NxTone] = [:]
         if !direccion {
-            filas.append((
-                "Puesto",
-                Self.rolLegible(
-                    esSuperAdmin: user.isSuperAdmin,
-                    esCliente: user.isClient,
-                    esSucursal: user.isBranchUser,
-                    puestoPerfil: profile?.roleName,
-                    rolSesion: user.role
-                )
-            ))
-            filas.append(("Nº de empleado", numeroDeEmpleado))
+            filas.append(("Número de empleado", numeroDeEmpleado))
             filas.append(("Control de acceso", estadoIntegra))
-            if let registrado = nombreVinculado {
+            chips["Control de acceso"] = (identity?.status == "linked") ? NxTone.success : NxTone.warning
+            if let registrado = nombreVinculado, !Self.mismoNombre(registrado, user.nombre) {
                 filas.append(("Registrado como", registrado))
             }
             if let estatus = profile?.estatus, !estatus.recortado.isEmpty {
@@ -370,14 +366,23 @@ struct MyProfileView: View {
         }
         return VStack(alignment: .leading, spacing: 8) {
             NxSectionHeader(title: "Trabajo")
-            tarjetaDeFilas(filas)
+            tarjetaDeFilas(filas, chips: chips)
         }
+    }
+
+    /// ¿Es el mismo nombre, sin importar mayúsculas, acentos ni espacios de más?
+    static func mismoNombre(_ a: String, _ b: String) -> Bool {
+        func limpio(_ texto: String) -> String {
+            texto.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+        }
+        return limpio(a) == limpio(b)
     }
 
     private var seccionAsistencia: some View {
         var filas: [(etiqueta: String, valor: String)] = filasChecador
         filas.append(contentsOf: filasPuertas)
-        var nota = "El checador de la app es el que cuenta para tu nómina."
+        var nota = "Para tu nómina cuenta lo que registras en la app: tu entrada y tu salida."
         if identity?.status != "linked" {
             // El texto de la API es para administradores (Integra, employeeNo); aquí va el del empleado.
             nota += " Pide a RH que vincule tu número de empleado con el control de acceso."
@@ -432,19 +437,19 @@ struct MyProfileView: View {
         return [("Entrada", "Sin registrar hoy")]
     }
 
-    /// Pases, puerta y hora en renglones distintos. Sin primer pase: «Sin pases hoy».
+    /// Accesos, puerta y hora en renglones distintos. Sin primer acceso: «Sin accesos hoy».
     private var filasPuertas: [(etiqueta: String, valor: String)] {
         if let hybrid, !hybrid.acsFirstAt.isEmpty {
             return [
-                ("Pases en puertas", "\(hybrid.acsPasses) pases"),
+                ("Accesos por puerta", hybrid.acsPasses == 1 ? "1 acceso" : "\(hybrid.acsPasses) accesos"),
                 ("Primera puerta", hybrid.acsFirstDoor.isEmpty ? "Puerta" : hybrid.acsFirstDoor),
-                ("Primer pase", NxHoraMexico.hhmm(hybrid.acsFirstAt) ?? ""),
+                ("Primer acceso", NxHoraMexico.hhmm(hybrid.acsFirstAt) ?? ""),
             ]
         }
         if identity?.status == "linked" {
-            return [("Pases en puertas", "Sin pases hoy")]
+            return [("Accesos por puerta", "Sin accesos hoy")]
         }
-        return [("Pases en puertas", "Sin vincular")]
+        return [("Accesos por puerta", "Sin vincular")]
     }
 
     // MARK: Edición
@@ -493,14 +498,14 @@ struct MyProfileView: View {
             NxSectionHeader(title: "Ajustes")
             VStack(spacing: 0) {
                 filaBloqueo
-                NxRowDivider()
+                NxInsetDivider()
                 filaCambiosPorEnviar
                 if lecturaIaPermitida {
-                    NxRowDivider()
+                    NxInsetDivider()
                     filaLecturaIa
                 }
             }
-            .nxCardSurface(elevation: 1)
+            .nxCardSurface(elevation: 0)
         }
     }
 
@@ -613,27 +618,29 @@ struct MyProfileView: View {
     // MARK: Piezas
 
     /// Tarjeta de filas etiqueta/valor, con un hilo entre filas y, opcional, una nota al pie.
+    /// `chips`: filas (por su etiqueta) cuyo valor es un ESTADO y se dibuja como chip de estado.
     private func tarjetaDeFilas(
         _ filas: [(etiqueta: String, valor: String)],
-        nota: String? = nil
+        nota: String? = nil,
+        chips: [String: NxTone] = [:]
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(filas.enumerated()), id: \.offset) { indice, par in
-                if indice > 0 { NxRowDivider() }
-                fila(par.etiqueta, par.valor)
+                if indice > 0 { NxInsetDivider() }
+                fila(par.etiqueta, par.valor, tono: chips[par.etiqueta])
             }
             if let nota {
-                NxRowDivider()
+                NxInsetDivider()
                 Text(nota)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, NxSpacing.screenH)
                     .padding(.vertical, 12)
             }
         }
-        .padding(.horizontal, NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(elevation: 1)
+        .nxCardSurface(elevation: 0)
     }
 
     /// Tarjeta con los campos de edición, con 12 entre campos.
@@ -641,24 +648,32 @@ struct MyProfileView: View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) { contenido() }
             .padding(NxSpacing.screenH)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCardSurface(elevation: 1)
+            .nxCardSurface(elevation: 0)
     }
 
     /// Fila etiqueta (13 `fg-3`) / valor (15 seminegrita). Un dato vacío se dice con palabras, no con
     /// una raya: «Sin capturar».
-    private func fila(_ etiqueta: String, _ valor: String, vacio: String = "Sin capturar") -> some View {
+    /// Con `tono`, el valor es un estado y va en un chip (no en letra suelta).
+    private func fila(_ etiqueta: String, _ valor: String, vacio: String = "Sin capturar", tono: NxTone? = nil) -> some View {
         let texto = valor.recortado
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(etiqueta)
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
-                .frame(width: 120, alignment: .leading)
-            Text(texto.isEmpty ? vacio : texto)
-                .font(.system(size: 15, weight: texto.isEmpty ? .regular : .semibold))
-                .foregroundStyle(texto.isEmpty ? NxColors.muted : NxColors.fg)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(width: 128, alignment: .leading)
+            if let tono, !texto.isEmpty {
+                NxStatusChip(text: texto, tone: tono)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(texto.isEmpty ? vacio : texto)
+                    .font(.system(size: 15, weight: texto.isEmpty ? .regular : .semibold))
+                    .foregroundStyle(texto.isEmpty ? NxColors.muted : NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
     }

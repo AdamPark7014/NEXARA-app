@@ -32,9 +32,9 @@ final class AprobacionesModelo: ObservableObject {
     @Published private(set) var filtro: AprobacionesRules.Filtro = .todas
     /// Evidencias en espera: lo que más le llega a dirección y a los encargados.
     @Published private(set) var evidencias = BandejaRules.Evidencias()
-    /// Viáticos del equipo por autorizar; abren su pantalla.
+    /// Viáticos del equipo por aprobar; abren su pantalla.
     @Published private(set) var viaticos = 0
-    /// Gastos por autorizar; abren su pantalla.
+    /// Gastos por aprobar; abren su pantalla.
     @Published private(set) var gastos = 0
     /// Va en camino un lote. Bloquea también las decisiones sueltas.
     @Published private(set) var aprobandoLote = false
@@ -65,6 +65,11 @@ final class AprobacionesModelo: ObservableObject {
     }
 
     func descartarAvisoRefresco() { avisoRefresco = nil }
+
+    /// La firma viva con ese id (`nil` si ya no está: alguien la decidió).
+    func fila(_ aprobacionId: Int) -> AprobacionesRules.Pendiente? {
+        filas.first { $0.aprobacionId == aprobacionId }
+    }
 
     func descartarAvisoDecision() {
         avisoDecision = nil
@@ -187,88 +192,95 @@ final class AprobacionesModelo: ObservableObject {
     }
 }
 
-// MARK: - Evidencias y lo que vive en otra pantalla
+// MARK: - Lo que se revisa en otra parte (al pie, después de las firmas)
 
-/// Lo que espera revisión, en una tarjeta baja: cuántas te tocan, el botón del lote (secundario: la
-/// acción primaria de la pantalla es «Aprobar» de cada firma) y las más viejas a la vista. Compacta a
-/// propósito: con la tarjeta alta la lista de firmas quedaba bajo el pliegue.
+/// Las evidencias que esperan revisión, en su propia sección y DESPUÉS de las firmas: el encabezado dice
+/// qué son y cuántas te tocan, y cada fila abre su actividad. «Aprobar en lote» ya no vive aquí: es la
+/// acción de la barra (la única acción primaria de la pantalla).
 private struct SeccionEvidencias: View {
     let evidencias: BandejaRules.Evidencias
-    let bloqueada: Bool
-    let enviando: Bool
-    let onLote: () -> Void
 
     var body: some View {
-        let cuantas = BandejaRules.loteDe(evidencias).count
         let aLaVista = Array((evidencias.teTocan + evidencias.deOtros).prefix(BandejaRules.filasALaVista))
-        let ahora = Date()
-        VStack(alignment: .leading, spacing: NxSpacing.s) {
-            HStack(alignment: .center, spacing: NxSpacing.s) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Evidencias")
-                        .font(NxType.titleMedium)
-                        .foregroundStyle(NxColors.fg)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(BandejaRules.resumen(evidencias))
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if cuantas > 0 {
-                    Button(action: onLote) {
-                        if enviando {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Text(BandejaRules.textoBotonLote(cuantas))
-                        }
-                    }
-                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
-                    .disabled(bloqueada)
-                }
-            }
-            ForEach(aLaVista) { r in
-                NxRowDivider()
+        let ahora = NxClock.now
+        let faltan = evidencias.total - aLaVista.count
+
+        NxSectionHeader(title: "Evidencias por revisar", subtitle: BandejaRules.resumen(evidencias))
+            .padding(.top, NxSpacing.sectionGap - NxSpacing.listGap)
+
+        VStack(spacing: 0) {
+            ForEach(Array(aLaVista.enumerated()), id: \.element.id) { indice, r in
+                if indice > 0 { NxInsetDivider() }
                 NavigationLink {
                     ActivityCoreDetailView(activityId: r.activityId, initialTab: "evidencias")
                         .nxBrandNavBar(title: "Actividad")
                 } label: {
-                    HStack(spacing: NxSpacing.s) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(BandejaRules.titulo(r))
-                                .font(NxType.titleSmall)
-                                .foregroundStyle(NxColors.fg)
-                                .lineLimit(2)
-                            Text(BandejaRules.detalle(r, ahora: ahora))
-                                .font(NxType.bodySmall)
-                                .foregroundStyle(NxColors.muted)
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.muted)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: NxMetrics.minTap)
-                    .contentShape(Rectangle())
+                    FilaQueNavega(
+                        titulo: BandejaRules.titulo(r),
+                        detalle: BandejaRules.detalle(r, ahora: ahora)
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Abre la actividad para revisar su evidencia")
             }
-            let faltan = evidencias.total - aLaVista.count
             if faltan > 0 {
-                Text("Y \(faltan) más. Las más viejas salen primero.")
+                NxInsetDivider()
+                Text("Y \(NxFormat.integer(faltan)) más. Las más viejas salen primero.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, NxSpacing.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .nxCard(padding: NxSpacing.screenH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .nxCardSurface()
     }
 }
 
-/// Lo que se autoriza en su propia pantalla: aquí solo se avisa cuántos esperan. Fila que navega:
-/// chevron a la derecha y 44 de alto como mínimo.
-private struct FilaDeOtraPantalla: View {
+/// Viáticos y gastos: se aprueban en su propia pantalla; aquí solo se avisa cuántos esperan. Una tarjeta con
+/// una fila por pantalla, con los conteos que salen de los mismos datos que esas pantallas.
+private struct SeccionViaticosYGastos: View {
+    let viaticos: Int
+    let gastos: Int
+
+    var body: some View {
+        NxSectionHeader(title: "Viáticos y gastos", subtitle: "Se aprueban en su propia pantalla.")
+            .padding(.top, NxSpacing.sectionGap - NxSpacing.listGap)
+
+        VStack(spacing: 0) {
+            if viaticos > 0 {
+                NavigationLink {
+                    ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title)
+                } label: {
+                    FilaQueNavega(titulo: "Viáticos del equipo", detalle: Self.espera(viaticos))
+                }
+                .buttonStyle(.plain)
+            }
+            if viaticos > 0 && gastos > 0 { NxInsetDivider() }
+            if gastos > 0 {
+                NavigationLink {
+                    GastosView().nxBrandNavBar(title: CoreExtraModule.gastos.title)
+                } label: {
+                    FilaQueNavega(titulo: "Gastos", detalle: Self.espera(gastos))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .nxCardSurface()
+    }
+
+    /// «1 espera tu aprobación» · «3 esperan tu aprobación».
+    private static func espera(_ cuantos: Int) -> String {
+        cuantos == 1 ? "1 espera tu aprobación" : "\(NxFormat.integer(cuantos)) esperan tu aprobación"
+    }
+}
+
+/// Una fila que navega: título 15 seminegrita, detalle 13 secundario, chevron y 44 de alto como mínimo.
+private struct FilaQueNavega: View {
     let titulo: String
     let detalle: String
 
@@ -278,9 +290,14 @@ private struct FilaDeOtraPantalla: View {
                 Text(titulo)
                     .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
-                Text(detalle)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                if !detalle.isEmpty {
+                    Text(detalle)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right")
@@ -290,27 +307,41 @@ private struct FilaDeOtraPantalla: View {
         }
         .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, NxSpacing.s)
-        .frame(minHeight: NxMetrics.minTap)
+        .frame(minHeight: 52)
         .contentShape(Rectangle())
     }
 }
 
-/// Las estrellas se eligen, como al revisar una sola; la nota se puede editar. Igual que en la web.
+// MARK: - Hoja del lote
+
+/// Las estrellas se eligen, como al revisar una sola; la nota se puede editar. Igual que en la web. Es una
+/// `NxSheet`: «Cancelar» arriba a la izquierda, «Aprobar» arriba a la derecha y, mientras esté apagado, la
+/// hoja dice por qué.
 private struct HojaDeLote: View {
     let cuantas: Int
+    let onCancelar: () -> Void
     let onConfirmar: (Int, String) -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var estrellas = 0
     @State private var nota = BandejaRules.notaLote
 
-    private var valido: Bool { BandejaRules.calificacionValida(estrellas) && BandejaRules.notaValida(nota) }
+    private var falta: String? { BandejaRules.faltaParaLote(estrellas: estrellas, nota: nota) }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack(spacing: 8) {
+        NxSheet(
+            title: BandejaRules.tituloHojaLote(cuantas),
+            actionLabel: "Aprobar",
+            actionEnabled: falta == nil,
+            disabledReason: falta,
+            onCancel: onCancelar,
+            onAction: { onConfirmar(estrellas, nota) }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                NxFormGroup(
+                    header: "Calificación",
+                    footer: "Cada persona recibe su aviso, con la misma calificación y la misma nota."
+                ) {
+                    HStack(spacing: 4) {
                         ForEach(1...5, id: \.self) { n in
                             Button {
                                 estrellas = n
@@ -324,23 +355,18 @@ private struct HojaDeLote: View {
                             .accessibilityLabel("\(n) de 5 estrellas")
                         }
                     }
-                } footer: {
-                    Text("Cada persona recibe su aviso, con la misma calificación y la misma nota.")
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
                 }
-                Section("Nota") {
+                NxFormGroup(header: "Nota") {
                     TextField("Nota", text: $nota, axis: .vertical)
+                        .font(NxType.bodyLarge)
+                        .foregroundStyle(NxColors.fg)
+                        .tint(NxColors.brand)
                         .lineLimit(2...5)
-                }
-            }
-            .navigationTitle(BandejaRules.textoBotonLote(cuantas))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Aprobar") { onConfirmar(estrellas, nota) }
-                        .disabled(!valido)
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .padding(.vertical, 14)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .topLeading)
                 }
             }
         }
@@ -351,23 +377,24 @@ private struct HojaDeLote: View {
 
 /// Aprobaciones (`/erp/approvals`) en el teléfono (`AprobacionesScreen.kt`).
 ///
-///  · **Qué es, de quién y cuánto, antes de los botones**, con la cadena de firmas.
-///  · **Un solo botón primario por tarjeta**: «Aprobar» (relleno de marca) y «Rechazar» (contorno),
-///    los dos del mismo alto y ancho (`NxDecisionButtons`).
-///  · **Difícil por accidente, fácil a propósito**: aprobar es un toque; rechazar
-///    abre un diálogo y pide motivo.
+/// Una sola cosa antes de la lista: los chips que filtran (Todas · Atrasadas · Tu firma es la última, con
+/// su recuento y nada más). Después, el encabezado «Esperan tu aprobación» con UNA línea de suma en MXN y
+/// las tarjetas. Cada tarjeta dice QUÉ es, de QUIÉN, CUÁNTO y su único chip de estado, y lleva «Revisar ›»
+/// (secundario): Aprobar y Rechazar viven en el DETALLE (`AprobacionDetalleView`), donde se ve toda la
+/// cadena de firmas. «Aprobar en lote» (evidencias) es la acción de la barra.
+///
+/// Evidencias, viáticos y gastos que esperan firma se avisan al pie, después de las firmas.
 ///
 /// Va dentro del `NavigationStack` del hub «Más»: aquí no se crea otro.
 struct AprobacionesView: View {
     @StateObject private var modelo = AprobacionesModelo()
 
-    /// Qué se está rechazando. El motivo se pide en un diálogo y no en la
-    /// tarjeta: un campo entre los dos botones hace que se toque el que no era.
-    @State private var rechazando: AprobacionesRules.Pendiente?
     @State private var pidiendoLote = false
+    @State private var abierta: AprobacionDestino?
+
+    @MainActor private var hayLote: Bool { !BandejaRules.loteDe(modelo.evidencias).isEmpty }
 
     var body: some View {
-        let todas = modelo.filas
         let estado = modelo.estadoPantalla
 
         ScrollView {
@@ -386,22 +413,18 @@ struct AprobacionesView: View {
 
                 switch estado {
                 case .cargando:
-                    NxSkeletonList(itemCount: 3, itemHeight: 196)
+                    NxSkeletonList(itemCount: 3, itemHeight: 140)
                 case .error:
                     NxErrorBlock(message: modelo.error, onRetry: { modelo.reintentar() })
                 case .vacio:
-                    // El vacío aquí es una buena noticia y se dice como tal.
+                    // El vacío aquí es una buena noticia y se dice como tal; sin botón: se actualiza jalando.
                     NxEmptyState(
-                        title: "No hay nada esperándote",
-                        subtitle: "Ninguna solicitud está detenida en tu firma. "
-                            + "Cuando alguien te necesite, aparece aquí y te llega el aviso.",
-                        systemImage: CoreExtraModule.aprobaciones.systemImage,
-                        actionLabel: "Volver a revisar",
-                        accionPrimaria: false,
-                        onAction: { Task { await modelo.refrescar() } }
+                        title: "Nada por aprobar",
+                        subtitle: "Cuando alguien necesite tu firma, aparece aquí y te llega un aviso.",
+                        systemImage: CoreExtraModule.aprobaciones.systemImage
                     )
                 case .contenido:
-                    contenido(todas)
+                    contenido(modelo.filas)
                 }
             }
             .padding(NxSpacing.screenH)
@@ -409,61 +432,50 @@ struct AprobacionesView: View {
         .refreshable { await modelo.refrescar() }
         .nxScreenBackground()
         .task { await modelo.arrancar() }
-        .sheet(isPresented: $pidiendoLote) {
-            HojaDeLote(cuantas: BandejaRules.loteDe(modelo.evidencias).count) { estrellas, nota in
-                pidiendoLote = false
-                modelo.aprobarLote(estrellas: estrellas, nota: nota)
+        // La acción de la barra: aprobar de un jalón las evidencias que te tocan.
+        .toolbar {
+            if hayLote {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if modelo.aprobandoLote {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button(BandejaRules.textoBotonLote) { pidiendoLote = true }
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(modelo.decidiendo == nil ? NxColors.brandText : NxColors.muted)
+                            .disabled(modelo.decidiendo != nil)
+                    }
+                }
             }
         }
-        .fullScreenCover(item: $rechazando) { fila in
-            DialogoDeRechazo(
-                fila: fila,
-                onCancelar: { cerrarDialogo() },
-                onConfirmar: { motivo in
-                    cerrarDialogo()
-                    modelo.rechazar(fila.aprobacionId, motivo: motivo)
+        .sheet(isPresented: $pidiendoLote) {
+            HojaDeLote(
+                cuantas: BandejaRules.loteDe(modelo.evidencias).count,
+                onCancelar: { pidiendoLote = false },
+                onConfirmar: { estrellas, nota in
+                    pidiendoLote = false
+                    modelo.aprobarLote(estrellas: estrellas, nota: nota)
                 }
             )
-            .presentationBackground(.clear)
+        }
+        .navigationDestination(item: $abierta) { destino in
+            AprobacionDetalleView(modelo: modelo, aprobacionId: destino.id)
+                .nxBrandNavBar(title: "Aprobación")
         }
     }
 
     @ViewBuilder
     private func contenido(_ todas: [AprobacionesRules.Pendiente]) -> some View {
-        if modelo.evidencias.total > 0 {
-            SeccionEvidencias(
-                evidencias: modelo.evidencias,
-                bloqueada: modelo.aprobandoLote || modelo.decidiendo != nil,
-                enviando: modelo.aprobandoLote,
-                onLote: { pidiendoLote = true }
-            )
-        }
-        if modelo.viaticos > 0 || modelo.gastos > 0 {
-            // Una sola tarjeta con una fila por pantalla (antes, dos tarjetas altas que empujaban la lista).
-            NxPanelShell(padding: 0) {
-                if modelo.viaticos > 0 {
-                    NavigationLink {
-                        ViaticosView().nxBrandNavBar(title: CoreExtraModule.viaticos.title)
-                    } label: {
-                        FilaDeOtraPantalla(titulo: "Viáticos", detalle: "\(modelo.viaticos) por autorizar")
-                    }
-                    .buttonStyle(.plain)
-                }
-                if modelo.viaticos > 0 && modelo.gastos > 0 {
-                    NxRowDivider().padding(.horizontal, NxSpacing.screenH)
-                }
-                if modelo.gastos > 0 {
-                    NavigationLink {
-                        GastosView().nxBrandNavBar(title: CoreExtraModule.gastos.title)
-                    } label: {
-                        FilaDeOtraPantalla(titulo: "Gastos", detalle: "\(modelo.gastos) por autorizar")
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
         if !todas.isEmpty {
             bandejaDeFirmas(todas)
+        }
+        // Con un filtro puesto solo se habla de firmas; lo demás vuelve con «Todas».
+        if todas.isEmpty || modelo.filtro == .todas {
+            if modelo.evidencias.total > 0 {
+                SeccionEvidencias(evidencias: modelo.evidencias)
+            }
+            if modelo.viaticos > 0 || modelo.gastos > 0 {
+                SeccionViaticosYGastos(viaticos: modelo.viaticos, gastos: modelo.gastos)
+            }
         }
     }
 
@@ -473,17 +485,13 @@ struct AprobacionesView: View {
         let visibles = AprobacionesRules.aplicar(todas, filtro)
         let conteos = AprobacionesRules.conteos(todas)
 
-        // La tira, en una sola fila baja: cuántas esperan y de cuánto es todo. Filtrar se hace en los chips.
-        NxMetricStrip(items: AprobacionesRules.metricas(todas))
-
-        // Una sola fila de filtros, sin caja y sin fondo, de borde a borde (el último chip se desvanece).
+        // Chips que SOLO filtran (el recuento va sin paréntesis y sin repetirse en otro lado).
         NxFilterBar {
             ForEach(AprobacionesRules.Filtro.allCases) { opcion in
                 NxFilterPill(
                     label: opcion.etiqueta,
                     count: conteos[opcion],
                     selected: opcion == filtro,
-                    color: AprobacionesRules.colorDeFiltro(opcion),
                     onClick: { modelo.alternarFiltro(opcion) }
                 )
             }
@@ -491,218 +499,115 @@ struct AprobacionesView: View {
         .nxSangradoHorizontal()
 
         if visibles.isEmpty {
-            NxEmptyState(
-                title: "Nada en «\(filtro.etiqueta.lowercased())»",
-                subtitle: Self.subtituloVacio(filtro),
-                systemImage: CoreExtraModule.aprobaciones.systemImage,
-                actionLabel: "Ver todas",
-                accionPrimaria: false,
-                onAction: { modelo.alternarFiltro(.todas) }
-            )
+            vacioDelFiltro(filtro)
         } else {
-            // El número va dentro del título («Esperan tu aprobación · 6»), no suelto a la derecha.
-            MoreCabecera(
-                titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
-                subtitulo: "Lo que lleva más tiempo sin resolver, primero.",
-                trailing: "\(visibles.count)"
+            NxSectionHeader(
+                title: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
+                subtitle: AprobacionesRules.resumenImporte(visibles) ?? "Las que llevan más tiempo, primero."
             )
             ForEach(visibles) { fila in
-                TarjetaDeAprobacion(
-                    fila: fila,
-                    enviando: modelo.decidiendo == fila.aprobacionId,
-                    bloqueada: modelo.decidiendo != nil,
-                    onAprobar: { modelo.aprobar(fila.aprobacionId) },
-                    onRechazar: { abrirDialogo(fila) }
-                )
+                TarjetaDeAprobacion(fila: fila, onRevisar: { abierta = AprobacionDestino(id: fila.aprobacionId) })
             }
         }
     }
 
-    private static func subtituloVacio(_ filtro: AprobacionesRules.Filtro) -> String {
+    @ViewBuilder
+    private func vacioDelFiltro(_ filtro: AprobacionesRules.Filtro) -> some View {
         switch filtro {
-        case .atrasadas: return "Ninguna lleva más de dos días sin resolver. Vas al día."
-        case .cierran: return "Tu firma no es la última de ninguna: todas pasan a otra persona después de ti."
-        case .todas: return "No hay nada en este filtro."
+        case .atrasadas:
+            NxEmptyState(
+                title: "Ninguna atrasada",
+                subtitle: "Ninguna lleva más de dos días sin resolver. Vas al día.",
+                systemImage: CoreExtraModule.aprobaciones.systemImage,
+                actionLabel: "Ver todas",
+                onAction: { modelo.alternarFiltro(.todas) }
+            )
+        case .cierran:
+            NxEmptyState(
+                title: "Tu firma no es la última",
+                subtitle: "En todas, después de ti firma otra persona.",
+                systemImage: CoreExtraModule.aprobaciones.systemImage,
+                actionLabel: "Ver todas",
+                onAction: { modelo.alternarFiltro(.todas) }
+            )
+        case .todas:
+            NxEmptyState(
+                title: "Nada en este filtro",
+                subtitle: "Prueba con otro filtro.",
+                systemImage: CoreExtraModule.aprobaciones.systemImage
+            )
         }
     }
+}
 
-    /// El diálogo aparece encima de todo (barra y pestañas incluidas), como el
-    /// `AlertDialog` de Android, sin la animación de hoja que sube.
-    private func abrirDialogo(_ fila: AprobacionesRules.Pendiente) {
-        var sinAnimacion = Transaction()
-        sinAnimacion.disablesAnimations = true
-        withTransaction(sinAnimacion) { rechazando = fila }
-    }
-
-    private func cerrarDialogo() {
-        var sinAnimacion = Transaction()
-        sinAnimacion.disablesAnimations = true
-        withTransaction(sinAnimacion) { rechazando = nil }
-    }
+/// `Int` no es `Hashable` con nombre propio para `navigationDestination(item:)`: la firma que se abre.
+struct AprobacionDestino: Hashable, Identifiable {
+    let id: Int
 }
 
 // MARK: - Una pendiente
 
-/// Una solicitud esperando tu firma: una sola tarjeta (radio 16, borde 1 px). Arriba, QUÉ es y UN chip
-/// con cuánto lleva sin resolver; en medio, DE QUIÉN y CUÁNTO en una cuadrícula alineada de 2 × 2
-/// (etiqueta arriba, valor abajo); luego la cadena de firmas y, al final, Aprobar / Rechazar del mismo
-/// alto y ancho.
+/// Una solicitud esperando tu firma: una sola tarjeta (radio 16, borde 1 px, relleno 16). Arriba, QUÉ es
+/// (título 15 seminegrita) con su ÚNICO chip de estado («Atrasada · 3 días»); debajo, de qué se trata y DE
+/// QUIÉN, con el folio en 13 secundario al final de esa línea; abajo, CUÁNTO y «Revisar ›» (secundario).
 private struct TarjetaDeAprobacion: View {
     let fila: AprobacionesRules.Pendiente
-    let enviando: Bool
-    let bloqueada: Bool
-    let onAprobar: () -> Void
-    let onRechazar: () -> Void
+    let onRevisar: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-            // QUÉ es
+        let chip = fila.chipEspera
+
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(fila.titulo)
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
-                    if !fila.subtitulo.isEmpty {
-                        Text(fila.subtitulo)
+                    if let concepto = fila.concepto {
+                        Text(concepto)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.muted)
+                            .lineLimit(2)
+                    }
+                    if !fila.solicitaYFolio.isEmpty {
+                        Text(fila.solicitaYFolio)
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                // La única señal de estado de la tarjeta: cuánto lleva sin resolver (rojo solo si es alarma).
-                NxStatusChip(text: fila.esperaTexto, tone: fila.atrasada ? .danger : .neutral)
+                // La única señal de estado de la tarjeta (rojo solo si es alarma).
+                NxStatusChip(text: chip.texto, tone: chip.tono)
                     .fixedSize()
             }
+            .contentShape(Rectangle())
+            .onTapGesture { onRevisar() }
 
-            // DE QUIÉN y CUÁNTO: dos columnas iguales, dos renglones.
-            VStack(alignment: .leading, spacing: NxSpacing.s) {
-                HStack(alignment: .top, spacing: NxSpacing.screenH) {
-                    DatoDeAprobacion(etiqueta: "Solicita", valor: fila.solicita, pie: fila.solicitaRol)
-                    // El importe es el dato por el que se abre esta pantalla: más grande.
-                    DatoDeAprobacion(etiqueta: "Importe", valor: fila.importe, destacado: true)
+            HStack(alignment: .center, spacing: NxSpacing.s) {
+                if fila.traeImporte {
+                    Text(fila.importe)
+                        .font(.system(size: 17, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                } else {
+                    Text(AprobacionesRules.sinImporte)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
                 }
-                HStack(alignment: .top, spacing: NxSpacing.screenH) {
-                    DatoDeAprobacion(etiqueta: "Recibida", valor: fila.recibida)
-                    DatoDeAprobacion(
-                        etiqueta: "Paso",
-                        valor: fila.pasoNumeros ?? AprobacionesRules.sinDato,
-                        pie: fila.pasoNombre
-                    )
+                Spacer(minLength: NxSpacing.s)
+                Button(action: onRevisar) {
+                    Text("Revisar ›")
                 }
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+                .accessibilityLabel("Revisar \(fila.tituloCompleto)")
             }
-
-            if !fila.cadena.isEmpty {
-                NxRowDivider()
-                CadenaDeFirmas(pasos: fila.cadena)
-            }
-
-            if fila.cierraElFlujo {
-                NxStatusDot(
-                    text: "Tu firma es la última: después de ti no queda nadie.",
-                    color: AprobacionesRules.ambar,
-                    maxLines: 2
-                )
-            }
-
-            // Aprobar (relleno de marca) y Rechazar (contorno): mismo alto y mismo ancho.
-            NxDecisionButtons(
-                approveLabel: enviando ? "Enviando…" : "Aprobar",
-                acting: bloqueada,
-                onApprove: onAprobar,
-                onReject: onRechazar
-            )
         }
         .nxCard(padding: NxSpacing.screenH)
         .accessibilityElement(children: .contain)
-    }
-}
-
-/// Celda etiqueta/valor de la ficha. Sin caja: la caja ya es la tarjeta.
-private struct DatoDeAprobacion: View {
-    let etiqueta: String
-    let valor: String
-    var pie: String? = nil
-    var destacado: Bool = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(etiqueta)
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(1)
-            Text(valor)
-                .font(destacado ? NxType.titleMedium : NxType.bodyMedium)
-                .monospacedDigit()
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
-                .minimumScaleFactor(destacado ? 0.75 : 1)
-            if let pie, !pie.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(pie)
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // Se lee como una frase, no como tres palabras sueltas.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([ "\(etiqueta): \(valor)", pie ].compactMap { $0 }.joined(separator: ", "))
-    }
-}
-
-/// Quién ya firmó, dónde estás tú y quién falta. El punto hueco marca los pasos
-/// que ni siquiera han empezado.
-private struct CadenaDeFirmas: View {
-    let pasos: [AprobacionesRules.PasoCadena]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(pasos.enumerated()), id: \.offset) { _, paso in
-                let texto = "\(paso.numero). \(paso.aprobador) · \(Self.situacion(paso))"
-                if paso.estado == .enEspera {
-                    HStack(alignment: .center, spacing: 6) {
-                        Circle()
-                            .strokeBorder(NxColors.borderStrong, lineWidth: 1)
-                            .frame(width: 6, height: 6)
-                        Text(texto)
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(2)
-                    }
-                    .accessibilityElement(children: .combine)
-                } else {
-                    NxStatusDot(
-                        text: texto,
-                        color: Self.color(paso),
-                        fontWeight: paso.esElTuyo ? .bold : .medium,
-                        maxLines: 2
-                    )
-                }
-            }
-        }
-    }
-
-    /// El tuyo se distingue por el texto, no por el color.
-    private static func color(_ paso: AprobacionesRules.PasoCadena) -> Color? {
-        if paso.esElTuyo { return nil }
-        switch paso.estado {
-        case .aprobado: return AprobacionesRules.verde
-        case .rechazado: return AprobacionesRules.rojo
-        case .pendiente: return AprobacionesRules.ambar
-        case .enEspera: return AprobacionesRules.gris
-        }
-    }
-
-    private static func situacion(_ paso: AprobacionesRules.PasoCadena) -> String {
-        if paso.esElTuyo { return "te toca a ti" }
-        switch paso.estado {
-        case .aprobado: return paso.decidioNombre.map { "aprobó \($0)" } ?? "aprobado"
-        case .rechazado: return "rechazado"
-        case .pendiente: return "pendiente"
-        case .enEspera: return "aún no le toca"
-        }
     }
 }
 
@@ -710,7 +615,7 @@ private struct CadenaDeFirmas: View {
 
 /// Qué pasó con lo último que se firmó. Cuando el servidor dice que no, su texto
 /// se enseña tal cual: es la única pista de por qué no pasó nada al pulsar.
-private struct CintaDeDecision: View {
+struct CintaDeDecision: View {
     let texto: String
     let fallo: Bool
     let onCerrar: () -> Void
@@ -745,85 +650,5 @@ private struct CintaDeDecision: View {
             in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
         )
         .accessibilityElement(children: .contain)
-    }
-}
-
-// MARK: - Diálogo de rechazo
-
-/// Rechazar cancela la instancia entera y avisa al solicitante con el motivo:
-/// confirmación aparte del botón y motivo obligatorio. El diálogo repite qué y
-/// de quién es (`AlertDialog` de Android: radio 20, relleno 24, velo del 32 %).
-private struct DialogoDeRechazo: View {
-    let fila: AprobacionesRules.Pendiente
-    let onCancelar: () -> Void
-    let onConfirmar: (String) -> Void
-
-    @State private var motivo = ""
-    @State private var visible = false
-
-    private var valido: Bool { AprobacionesRules.motivoValido(motivo) }
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(visible ? 0.32 : 0)
-                .ignoresSafeArea()
-                .onTapGesture { onCancelar() }
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 0) {
-                Text("¿Rechazar \(fila.tituloCompleto)?")
-                    .font(NxType.headlineSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.bottom, 16)
-                    .accessibilityAddTraits(.isHeader)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("La solicitud de \(fila.solicita) queda cancelada —no pasa al siguiente paso— "
-                        + "y se le avisa con el motivo que escribas.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if fila.importeCentavos != nil {
-                        Text("Importe: \(fila.importe)")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.fg)
-                    }
-                    FinanzasCampoContorno(
-                        etiqueta: "Motivo",
-                        texto: $motivo,
-                        placeholder: "Ej. falta la factura del proveedor",
-                        multilinea: true,
-                        lineasMinimas: 2,
-                        fondo: NxColors.card
-                    )
-                    .padding(.top, 6)
-                }
-
-                // Dos botones con forma (contorno) del mismo ancho; el destructivo en `danger-text`.
-                HStack(spacing: NxSpacing.s) {
-                    NxSecondaryButton("Cancelar", fullWidth: true, tint: NxColors.fg2, action: onCancelar)
-                    NxSecondaryButton(
-                        "Rechazar",
-                        enabled: valido,
-                        fullWidth: true,
-                        tint: NxColors.dangerText
-                    ) {
-                        onConfirmar(motivo.trimmingCharacters(in: .whitespacesAndNewlines))
-                    }
-                }
-                .padding(.top, 24)
-            }
-            .padding(24)
-            .frame(maxWidth: 560)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.xl, style: .continuous))
-            .nxElevation(6)
-            .padding(.horizontal, 24)
-            .opacity(visible ? 1 : 0)
-            .scaleEffect(visible ? 1 : 0.96)
-        }
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.18)) { visible = true }
-        }
     }
 }

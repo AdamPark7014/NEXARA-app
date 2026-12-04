@@ -5,8 +5,8 @@ import SwiftUI
 /// `AprobacionesRules.kt` de Android (probado en `AprobacionesRulesTest.kt`).
 ///
 /// **La regla que manda:** una aprobación se presenta con **qué es, de quién y
-/// cuánto** antes de enseñar los botones. Y lo que no se sabe se dice: un
-/// importe ilegible sale como «—», nunca como $0.00.
+/// cuánto** antes de decidir. Y lo que no se sabe se dice con palabras: sin
+/// importe sale «Sin importe», nunca «—» ni $0.00.
 ///
 /// Diferencia deliberada con Android: el importe se lee además de `resumen.monto`,
 /// el campo con el que `listMyPending` ya manda de cuánto es cada solicitud
@@ -21,6 +21,9 @@ enum AprobacionesRules {
 
     /// Lo que se escribe cuando el dato no se puede leer. Nunca un cero fingido.
     static let sinDato = "—"
+
+    /// Lo que dice la tarjeta cuando la solicitud no trae importe (SISTEMA-APPS: nada de «Importe —»).
+    static let sinImporte = "Sin importe"
 
     // MARK: Dinero
 
@@ -40,15 +43,15 @@ enum AprobacionesRules {
         return centavos(resumen.monto)
     }
 
-    /// El importe listo para leer. Un resumen en dólares se enseña como tal
-    /// («US$…») y no entra en la suma de pesos de la tira.
+    /// El importe listo para leer, con centavos. Un resumen en dólares se enseña como tal («US$…») y no
+    /// entra en la suma en pesos del encabezado. Sin cifra: «Sin importe».
     static func importeTexto(_ dto: AprobacionPendiente) -> String {
         if let pesos = centavosDe(dto) { return Dinero.pesos(pesos) }
         if let resumen = dto.resumen, !esPeso(resumen.moneda), let c = centavos(resumen.monto) {
             let moneda = (resumen.moneda ?? "").trimmingCharacters(in: .whitespaces).uppercased()
             return moneda == "USD" ? "US" + Dinero.pesos(c) : "\(Dinero.pesos(c)) \(moneda)"
         }
-        return sinDato
+        return sinImporte
     }
 
     private static func esPeso(_ moneda: String?) -> Bool {
@@ -90,13 +93,35 @@ enum AprobacionesRules {
         return String(minusculas.prefix(1)).uppercased(with: espanol) + String(minusculas.dropFirst())
     }
 
-    /// La persona si el paso nombra una; si no, el rol; si no, el nombre del paso.
+    /// La persona si el paso nombra una; si no, el rol; si no, el nombre del paso. El nombre de una persona
+    /// va tal cual; un rol o un paso va en minúscula salvo la primera letra («Dirección de operaciones»).
     static func etiquetaAprobador(_ paso: WfPaso?) -> String {
         guard let paso else { return "Aprobador" }
         return noVacio(paso.approverUser?.nombre)
-            ?? noVacio(paso.approverRole?.nombre)
-            ?? noVacio(paso.name)
+            ?? noVacio(paso.approverRole?.nombre).map(oracion)
+            ?? noVacio(paso.name).map(oracion)
             ?? "Aprobador"
+    }
+
+    /// Puestos, roles y pasos en minúscula salvo la primera letra (SISTEMA-APPS: «Ingeniero de campo», no
+    /// «Ingeniero de Campo»). Las siglas en mayúsculas se respetan («Técnico de CCTV»).
+    static func oracion(_ texto: String) -> String {
+        let palabras = texto.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        var salida: [String] = []
+        for (indice, palabra) in palabras.enumerated() {
+            let esSigla = palabra.count >= 2 && palabra == palabra.uppercased() && palabra.contains { $0.isLetter }
+            if esSigla {
+                salida.append(palabra)
+                continue
+            }
+            let minusculas = palabra.lowercased(with: espanol)
+            if indice == 0 {
+                salida.append(String(minusculas.prefix(1)).uppercased(with: espanol) + String(minusculas.dropFirst()))
+            } else {
+                salida.append(minusculas)
+            }
+        }
+        return salida.joined(separator: " ")
     }
 
     // MARK: Fechas
@@ -128,7 +153,8 @@ enum AprobacionesRules {
 
     /// Cuándo llegó: «Hoy, 18:30», «Ayer, 09:05», «29 nov, 19:21» (con año solo si no es el actual). Hora de
     /// 24 h y siempre en la zona de México: medianoche en Greenwich es el día anterior aquí.
-    static func recibidaTexto(_ iso: String?, ahora: Date = Date()) -> String {
+    static func recibidaTexto(_ iso: String?, ahora: Date? = nil) -> String {
+        let ahora = ahora ?? NxClock.now
         guard let momento = instante(iso) else { return sinDato }
         let cal = calendario
         let hoy = cal.startOfDay(for: ahora)
@@ -141,10 +167,15 @@ enum AprobacionesRules {
     }
 
     /// Horas completas que lleva parada la solicitud. `nil` si no trae fecha.
-    static func horasEsperando(_ iso: String?, ahora: Date = Date()) -> Int? {
+    static func horasEsperando(_ iso: String?, ahora: Date? = nil) -> Int? {
+        guard let minutos = minutosEsperando(iso, ahora: ahora) else { return nil }
+        return minutos / 60
+    }
+
+    /// Minutos que lleva parada la solicitud. `nil` si no trae fecha.
+    static func minutosEsperando(_ iso: String?, ahora: Date? = nil) -> Int? {
         guard let momento = instante(iso) else { return nil }
-        let horas = Int(ahora.timeIntervalSince(momento) / 3600)
-        return max(horas, 0)
+        return max(Int((ahora ?? NxClock.now).timeIntervalSince(momento) / 60), 0)
     }
 
     /// Dos días: el `timeout` más corto de `workflow-seed.service.ts` es de 48 h.
@@ -152,7 +183,21 @@ enum AprobacionesRules {
 
     static func estaAtrasada(_ horas: Int?) -> Bool { (horas ?? -1) >= horasAtrasada }
 
-    /// «Llegó hace un momento» · «Lleva 5 h sin resolver» · «Lleva 3 días sin resolver».
+    /// Lo que dice el ÚNICO chip de estado de la tarjeta (SISTEMA-APPS: una señal por tarjeta): si ya pasó
+    /// el plazo, «Atrasada · 3 días» en rojo (la alarma); si no, cuánto lleva en gris («Hace 40 min»,
+    /// «Hace 16 h», «Hace 1 día»).
+    static func chipEspera(minutos: Int?, atrasada: Bool) -> (texto: String, tono: NxTone) {
+        guard let minutos else { return ("Sin fecha", .neutral) }
+        let horas = minutos / 60
+        if atrasada { return ("Atrasada · \(horas / 24) días", .danger) }
+        if minutos < 1 { return ("Recién llegó", .neutral) }
+        if minutos < 60 { return ("Hace \(minutos) min", .neutral) }
+        if horas < 24 { return ("Hace \(horas) h", .neutral) }
+        return ("Hace \(horas / 24) día\(horas / 24 == 1 ? "" : "s")", .neutral)
+    }
+
+    /// «Llegó hace un momento» · «Lleva 5 h sin resolver» · «Lleva 3 días sin resolver». Es la frase
+    /// completa (para VoiceOver); en la tarjeta va el chip corto (`chipEspera`).
     static func esperaTexto(_ horas: Int?) -> String {
         guard let horas else { return "Sin fecha de solicitud" }
         if horas < 1 { return "Llegó hace un momento" }
@@ -199,7 +244,7 @@ enum AprobacionesRules {
             }
             return PasoCadena(
                 numero: paso.stepNumber ?? (indice + 1),
-                nombre: noVacio(paso.name) ?? "Paso \(indice + 1)",
+                nombre: noVacio(paso.name).map(oracion) ?? "Paso \(indice + 1)",
                 aprobador: etiquetaAprobador(paso),
                 estado: estado,
                 esElTuyo: aprobacion != nil && aprobacion?.id == dto.id,
@@ -232,7 +277,7 @@ enum AprobacionesRules {
         /// DE QUIÉN.
         let solicita: String
         let solicitaRol: String
-        /// CUÁNTO, ya formateado. «—» cuando no hay importe.
+        /// CUÁNTO, ya formateado con centavos. «Sin importe» cuando no hay.
         let importe: String
         let importeCentavos: Int?
         let recibida: String
@@ -240,9 +285,27 @@ enum AprobacionesRules {
         let atrasada: Bool
         let esperaTexto: String
         let cadena: [PasoCadena]
+        /// De qué es en concreto (`resumen.titulo` del API): «OC-1187 · Distribuidora Eléctrica del Valle».
+        var concepto: String? = nil
+        /// Minutos que lleva parada, para el chip («Hace 40 min»).
+        var minutosEsperando: Int? = nil
 
         /// Clave estable de lista: la aprobación es única por paso e instancia.
         var id: String { "aprobacion-\(aprobacionId)" }
+
+        /// El chip único de la tarjeta (ver `AprobacionesRules.chipEspera`).
+        var chipEspera: (texto: String, tono: NxTone) {
+            AprobacionesRules.chipEspera(minutos: minutosEsperando ?? horasEsperando.map { $0 * 60 }, atrasada: atrasada)
+        }
+
+        /// La línea de abajo del título: de quién y el folio, secundarios y sin monoespaciada:
+        /// «Andrea Salgado Núñez · Folio 1187».
+        var solicitaYFolio: String {
+            [solicita == "Sin solicitante" ? nil : solicita, folio].compactMap { $0 }.joined(separator: " · ")
+        }
+
+        /// ¿Trae un importe que se pueda decir? (`false` = «Sin importe»).
+        var traeImporte: Bool { importe != AprobacionesRules.sinImporte }
 
         /// «Orden de compra · Folio 1187»: lo que se lee en el diálogo de rechazo y en VoiceOver.
         var tituloCompleto: String { folio.map { "\(titulo) · \($0)" } ?? titulo }
@@ -253,14 +316,15 @@ enum AprobacionesRules {
         }
     }
 
-    static func aPendiente(_ dto: AprobacionPendiente, ahora: Date = Date()) -> Pendiente {
+    static func aPendiente(_ dto: AprobacionPendiente, ahora: Date? = nil) -> Pendiente {
+        let ahora = ahora ?? NxClock.now
         let instancia = dto.instance
         let tipo = etiquetaTipo(instancia?.entityType ?? instancia?.workflow?.entityType)
         let laCadena = Self.cadena(dto)
 
         let miPaso = dto.step?.stepNumber ?? instancia?.currentStep
         let total = laCadena.isEmpty ? (instancia?.workflow?.steps?.count ?? 0) : laCadena.count
-        let nombrePaso = noVacio(dto.step?.name) ?? etiquetaAprobador(dto.step)
+        let nombrePaso = noVacio(dto.step?.name).map(oracion) ?? etiquetaAprobador(dto.step)
         let horas = horasEsperando(dto.createdAt, ahora: ahora)
 
         let paso: String
@@ -289,20 +353,23 @@ enum AprobacionesRules {
             // Sin saber cuántos pasos hay no se puede afirmar que cierras el flujo.
             cierraElFlujo: total > 0 && miPaso != nil && (miPaso ?? 0) >= total,
             solicita: noVacio(instancia?.startedBy?.nombre) ?? "Sin solicitante",
-            solicitaRol: noVacio(instancia?.startedBy?.role?.nombre) ?? sinDato,
+            solicitaRol: noVacio(instancia?.startedBy?.role?.nombre).map(oracion) ?? sinDato,
             importe: importeTexto(dto),
             importeCentavos: centavosDe(dto),
             recibida: recibidaTexto(dto.createdAt, ahora: ahora),
             horasEsperando: horas,
             atrasada: estaAtrasada(horas),
             esperaTexto: esperaTexto(horas),
-            cadena: laCadena
+            cadena: laCadena,
+            concepto: noVacio(dto.resumen?.titulo),
+            minutosEsperando: minutosEsperando(dto.createdAt, ahora: ahora)
         )
     }
 
     /// Lo que lleva más tiempo parado, primero; lo que no trae fecha, al final.
-    static func ordenadas(_ dtos: [AprobacionPendiente], ahora: Date = Date()) -> [Pendiente] {
-        dtos.map { aPendiente($0, ahora: ahora) }
+    static func ordenadas(_ dtos: [AprobacionPendiente], ahora: Date? = nil) -> [Pendiente] {
+        let ahora = ahora ?? NxClock.now
+        return dtos.map { aPendiente($0, ahora: ahora) }
             .sorted { a, b in
                 let ha = a.horasEsperando ?? -1
                 let hb = b.horasEsperando ?? -1
@@ -347,16 +414,7 @@ enum AprobacionesRules {
         return resultado
     }
 
-    /// El punto del chip es un RELLENO (no letra): el color fuerte del tono.
-    static func colorDeFiltro(_ filtro: Filtro) -> Color? {
-        switch filtro {
-        case .atrasadas: return NxTone.danger.solid
-        case .cierran: return NxTone.warning.solid
-        case .todas: return nil
-        }
-    }
-
-    // MARK: Tira de cifras
+    // MARK: Resumen del encabezado
 
     struct Cifras {
         let pendientes: Int
@@ -365,6 +423,10 @@ enum AprobacionesRules {
         /// Suma de lo que SÍ trae importe en pesos.
         let importeCentavos: Int
         let conImporte: Int
+        /// Con importe, pero en otra moneda (no entra en la suma en pesos).
+        let otraMoneda: Int
+        /// Sin importe.
+        let sinImporte: Int
     }
 
     static func cifras(_ filas: [Pendiente]) -> Cifras {
@@ -374,54 +436,24 @@ enum AprobacionesRules {
             cierranContigo: filas.filter(\.cierraElFlujo).count,
             atrasadas: filas.filter(\.atrasada).count,
             importeCentavos: importes.reduce(0, +),
-            conImporte: importes.count
+            conImporte: importes.count,
+            otraMoneda: filas.filter { $0.importeCentavos == nil && $0.traeImporte }.count,
+            sinImporte: filas.filter { !$0.traeImporte }.count
         )
     }
 
-    /// La tira de arriba, en UNA fila baja (dos celdas): cuántas esperan tu aprobación y de cuánto es todo.
-    /// Atrasadas y las que cierran contigo ya son los filtros de abajo, con su conteo: no se repiten aquí.
-    /// Vacía = no se pinta la tira (por el conteo de filas, no porque las cifras den cero). La de importe
-    /// solo si alguna fila trae cifra.
-    static func metricas(_ filas: [Pendiente]) -> [NxMetric] {
-        if filas.isEmpty { return [] }
+    /// La ÚNICA línea de resumen de la pantalla, bajo «Esperan tu aprobación»: cuánto suma lo que trae
+    /// importe en pesos, dicho con MXN y con lo que se quedó fuera: «Suman $296,032.50 MXN (sin contar 1 en
+    /// otra moneda y 1 sin importe)». No repite cuántas son: eso ya lo dicen los chips. `nil` si ninguna
+    /// trae importe en pesos.
+    static func resumenImporte(_ filas: [Pendiente]) -> String? {
         let c = cifras(filas)
-        var celdas: [NxMetric] = [
-            NxMetric(
-                clave: metricaPendientes,
-                etiqueta: "Pendientes",
-                valor: String(c.pendientes),
-                pista: c.pendientes == 1 ? "espera tu aprobación" : "esperan tu aprobación"
-            ),
-        ]
-        if c.conImporte > 0 {
-            celdas.append(
-                NxMetric(
-                    clave: metricaImporte,
-                    etiqueta: "Importe",
-                    valor: Dinero.pesos(c.importeCentavos),
-                    pista: c.conImporte == c.pendientes ? "suma de todas" : "\(c.conImporte) de \(c.pendientes) con importe"
-                )
-            )
-        }
-        return celdas
-    }
-
-    /// Qué filtro pone cada celda de la tira.
-    static func filtroDeMetrica(_ clave: String) -> Filtro? {
-        switch clave {
-        case metricaAtrasadas: return .atrasadas
-        case metricaCierran: return .cierran
-        default: return nil
-        }
-    }
-
-    /// Y al revés: qué celda queda marcada con el filtro puesto.
-    static func metricaDeFiltro(_ filtro: Filtro) -> String? {
-        switch filtro {
-        case .atrasadas: return metricaAtrasadas
-        case .cierran: return metricaCierran
-        case .todas: return nil
-        }
+        guard c.conImporte > 0 else { return nil }
+        var fuera: [String] = []
+        if c.otraMoneda > 0 { fuera.append("\(c.otraMoneda) en otra moneda") }
+        if c.sinImporte > 0 { fuera.append("\(c.sinImporte) sin importe") }
+        let suma = "Suman \(Dinero.resumen(c.importeCentavos))"
+        return fuera.isEmpty ? suma : "\(suma) (sin contar \(fuera.joined(separator: " y ")))"
     }
 
     // MARK: Decidir
@@ -447,11 +479,6 @@ enum AprobacionesRules {
     }
 
     // MARK: Constantes
-
-    static let metricaPendientes = "pendientes"
-    static let metricaCierran = "cierran"
-    static let metricaAtrasadas = "atrasadas"
-    static let metricaImporte = "importe"
 
     /// Los colores de `AprobacionesRules.kt` (ARGB) en el tema de la app.
     static let ambar = NxColors.naranja   // #D97706

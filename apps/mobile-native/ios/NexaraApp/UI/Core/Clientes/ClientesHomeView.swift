@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Textos e iconos del padrón como en Android (`ClientSector.shortLabel` y su
-/// glifo): «Proyecto», «Corporativos», «Comerciales»; carpeta, edificio y maletín.
+/// glifo): «Proyectos», «Corporativos», «Comerciales» (los tres en plural); carpeta, edificio y maletín.
 extension ClientSector {
     var padronEtiqueta: String {
         switch self {
-        case .proyecto: return "Proyecto"
+        case .proyecto: return "Proyectos"
         case .corporativo: return "Corporativos"
         case .comercial: return "Comerciales"
         }
@@ -21,9 +21,10 @@ extension ClientSector {
 }
 
 /// Clientes de Core (`/erp/clientes`) — como `ClientsListScreen` de Android, con el sistema de las apps
-/// (ronda 1 del capataz): buscador arriba, chips de sector (si ves más de uno), «Clientes · N» con la
-/// ayuda del sector, filas-tarjeta con su RFC rotulado y el encargado (o «Inactivo») y el «+» de la barra
-/// («Nuevo cliente») solo con `puedeAgregar`.
+/// (rondas 1 y 2 del capataz): cabecera fija con la barra y los sectores como PESTAÑAS con subrayado (si ves
+/// más de uno: cada sector es otra lista, no un filtro), buscador, «Clientes · N» con la ayuda del sector,
+/// filas-tarjeta con su RFC rotulado y SIEMPRE su chip de estado («Activo» / «Inactivo»; el encargado ya no
+/// se disfraza de chip, va en su renglón) y el «+» de la barra («Nuevo cliente») solo con `puedeAgregar`.
 ///
 /// La barra teal con «Clientes» la pone quien abre la pantalla; la ficha
 /// («Cliente») y el alta («Nuevo cliente») llevan la suya desde aquí.
@@ -76,7 +77,16 @@ struct ClientesHomeView: View {
                     )
                 }
             } else {
-                lista
+                VStack(spacing: 0) {
+                    // Cabecera fija: solo los sectores (el buscador, el encabezado y la lista se desplazan).
+                    if allowed.count > 1 {
+                        NxUnderlineTabs(
+                            tabs: allowed.map { NxUnderlineTab(id: $0, title: $0.padronEtiqueta) },
+                            selection: sectorElegido
+                        )
+                    }
+                    lista
+                }
             }
         }
         .nxScreenBackground()
@@ -121,6 +131,16 @@ struct ClientesHomeView: View {
         }
     }
 
+    /// El sector de la pestaña elegida (`sector` es opcional hasta que se aplica el enlace inicial).
+    private var sectorElegido: Binding<ClientSector> {
+        Binding(
+            get: { sector ?? allowed.first ?? .proyecto },
+            set: { nuevo in
+                if sector != nuevo { sector = nuevo }
+            }
+        )
+    }
+
     private func loadPermisos() async {
         // Un fallo aquí no tumba la lista: se queda lo que ya había.
         if let fresh = try? await ClientesRepository.shared.permissions() {
@@ -135,18 +155,6 @@ struct ClientesHomeView: View {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxSearchField(text: $query, placeholder: "Buscar nombre, RFC o razón social")
 
-                if allowed.count > 1 {
-                    // Carrusel único del sistema, de borde a borde: primer chip a 16 y el último se desvanece.
-                    NxFilterBar {
-                        ForEach(allowed) { s in
-                            NxFilterPill(label: s.padronEtiqueta, selected: sector == s) {
-                                if sector != s { sector = s }
-                            }
-                        }
-                    }
-                    .nxSangradoHorizontal()
-                }
-
                 if let sector {
                     // La cuenta va dentro del título («Clientes · 4»), no suelta a la derecha.
                     NxSectionHeader(title: loading ? "Clientes" : "Clientes · \(visible.count)", subtitle: sector.help)
@@ -154,7 +162,7 @@ struct ClientesHomeView: View {
 
                 if let error {
                     if items.isEmpty {
-                        NxErrorBlock(message: error) { Task { await load() } }
+                        NxErrorState(message: error, retry: { Task { await load() } })
                     } else {
                         NxRefreshErrorBanner(message: error, onRetry: { Task { await load(refresh: true) } })
                     }
@@ -224,19 +232,21 @@ struct ClientesHomeView: View {
             .prefix(2)
             .joined(separator: " ")
         let encargado = ownerName.isEmpty ? "Sin encargado" : ownerName
-        let sectores = c.clientSectors.map(\.padronEtiqueta).joined(separator: " · ")
-        // El chip dice «Inactivo»: el encargado baja a su propio renglón.
-        let meta = [sectores, (c.isInactive && showOwner) ? encargado : ""]
+        // Los sectores que el cliente tiene ADEMÁS del de la pestaña (repetir el de la pestaña en cada fila
+        // no dice nada) y, para quien ve de quién es, su encargado.
+        let tambien = c.clientSectors.filter { $0 != sector }.map(\.padronEtiqueta)
+        let meta = [
+            tambien.isEmpty ? "" : "También en \(tambien.joined(separator: " y ").lowercased())",
+            showOwner ? "Encargado: \(encargado)" : "",
+        ]
             .filter { !$0.isEmpty }
             .joined(separator: "\n")
-        // Sin chip para quien no ve de quién es: la fila entera se toca y el chevron lo dice.
-        let chip: String? = c.isInactive ? "Inactivo" : (showOwner ? encargado : nil)
         return NxListRow(
             title: nombre.isEmpty ? "Sin nombre" : nombre,
             subtitle: fiscal.isEmpty ? "Sin datos fiscales" : fiscal.joined(separator: "\n"),
             meta: meta.isEmpty ? nil : meta,
-            chipText: chip,
-            chipTone: c.isInactive ? .warning : .neutral,
+            chipText: c.isInactive ? "Inactivo" : "Activo",
+            chipTone: c.isInactive ? .warning : .success,
             onClick: { openClientId = c.id }
         ) {
             Image(systemName: "chevron.right")

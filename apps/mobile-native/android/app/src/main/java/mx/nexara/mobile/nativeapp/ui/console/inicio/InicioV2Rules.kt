@@ -1,0 +1,206 @@
+package mx.nexara.mobile.nativeapp.ui.console.inicio
+
+import java.time.Instant
+import java.time.LocalTime
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
+import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.activities.EnEsperaRevision
+import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesRules
+import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
+
+/**
+ * Reglas de presentación del Inicio v2 (dirección v2, 04-12-2026). Sin Android: `InicioV2RulesTest`.
+ * La regla de negocio vive en la API; aquí solo se decide qué se enseña y qué gesto se permite.
+ */
+object InicioV2Rules {
+
+    /** Deslizar para aprobar solo bajo $5,000 (en centavos). Lo de dinero grande siempre pasa por la hoja. */
+    const val UMBRAL_DESLIZAR_CENTAVOS = 5_000_00L
+
+    /** El tiempo que se tiene para deshacer lo aprobado deslizando. */
+    const val PLAZO_DESHACER_MS = 5_000L
+
+    // ── Esperan tu aprobación ───────────────────────────────────────────────
+
+    enum class Origen { WORKFLOW, EVIDENCIAS, PAGOS }
+
+    data class Espera(
+        val clave: String,
+        val origen: Origen,
+        val titulo: String,
+        val detalle: String,
+        val importeCentavos: Long?,
+        /** Id de la aprobación del workflow (solo [Origen.WORKFLOW]). */
+        val aprobacionId: Long? = null,
+        val atrasada: Boolean = false,
+        val pendiente: AprobacionesRules.Pendiente? = null,
+    ) {
+        /** Aprobar deslizando: solo workflow, con importe CONOCIDO y bajo el umbral. Sin importe, siempre la hoja. */
+        val sePuedeDeslizar: Boolean
+            get() = origen == Origen.WORKFLOW && aprobacionId != null && importeCentavos != null && importeCentavos < UMBRAL_DESLIZAR_CENTAVOS
+    }
+
+    /** Todo lo que espera la firma, lo más viejo primero dentro del workflow. */
+    fun esperas(
+        aprobaciones: List<AprobacionPendienteDto>?,
+        revisiones: List<RevisionPendienteDto>?,
+        pagos: List<PagoEmpleadoDto>?,
+        ahora: Instant = Instant.now(),
+    ): List<Espera> = buildList {
+        AprobacionesRules.ordenadas(aprobaciones.orEmpty(), ahora).forEach { p ->
+            add(
+                Espera(
+                    clave = "aprobacion-${p.aprobacionId}",
+                    origen = Origen.WORKFLOW,
+                    titulo = p.titulo,
+                    detalle = "${p.solicita} · ${p.esperaTexto}",
+                    importeCentavos = p.importeCentavos,
+                    aprobacionId = p.aprobacionId,
+                    atrasada = p.atrasada,
+                    pendiente = p,
+                ),
+            )
+        }
+        revisiones?.takeIf { it.isNotEmpty() }?.let { lista ->
+            val vieja = EnEsperaRevision.ordenar(lista).firstOrNull()
+            val espera = EnEsperaRevision.minutosEsperando(vieja?.enviadaAt, ahora)?.let { "La más vieja, de ${EnEsperaRevision.textoEspera(it)}" } ?: "Lo que tu equipo envió"
+            add(Espera("evidencias", Origen.EVIDENCIAS, "Evidencias por validar · ${lista.size}", espera, null))
+        }
+        val borradores = pagos.orEmpty().filter { PagosRules.estadoDe(it) == PagosRules.Estado.BORRADOR }
+        if (borradores.isNotEmpty()) {
+            val total = borradores.sumOf { PagosRules.centavosDe(it) ?: 0L }
+            add(Espera("pagos", Origen.PAGOS, "Pagos por aprobar · ${borradores.size}", "En borrador", total.takeIf { it > 0 }))
+        }
+    }
+
+    /** «6 aprobaciones esperan · $305,732.50», «1 aprobación espera» o «Nada espera tu aprobación». */
+    fun resumenDelDia(esperas: List<Espera>): String {
+        val n = esperas.size
+        if (n == 0) return "Nada espera tu aprobación"
+        val verbo = if (n == 1) "aprobación espera" else "aprobaciones esperan"
+        val conImporte = esperas.mapNotNull { it.importeCentavos }
+        // Solo se suma si TODAS traen importe: una suma parcial sería una cifra falsa.
+        val total = if (conImporte.size == n) " · ${Dinero.pesos(conImporte.sum())}" else ""
+        return "$n $verbo$total"
+    }
+
+    // ── Cifras con comparación ──────────────────────────────────────────────
+
+    data class Comparacion(val texto: String, val sube: Boolean?)
+
+    /** «▲ 4 vs semana pasada» / «▼ 2 vs semana pasada» / «= vs semana pasada»; sin dato anterior, no hay comparación. */
+    fun comparar(actual: Int?, anterior: Int?, contra: String = "semana pasada"): Comparacion? {
+        if (actual == null || anterior == null) return null
+        val d = actual - anterior
+        return when {
+            d > 0 -> Comparacion("▲ $d vs $contra", true)
+            d < 0 -> Comparacion("▼ ${abs(d)} vs $contra", false)
+            else -> Comparacion("Igual que la $contra", null)
+        }
+    }
+
+    fun compararPorcentaje(actual: Double?, anterior: Double?, contra: String = "semana pasada"): Comparacion? {
+        if (actual == null || anterior == null || anterior == 0.0) return null
+        val pct = ((actual - anterior) / anterior * 100).roundToInt()
+        return when {
+            pct > 0 -> Comparacion("▲ $pct % vs $contra", true)
+            pct < 0 -> Comparacion("▼ ${abs(pct)} % vs $contra", false)
+            else -> Comparacion("Igual que la $contra", null)
+        }
+    }
+
+    // ── Equipo por excepción ────────────────────────────────────────────────
+
+    enum class MotivoExcepcion(val etiqueta: String) {
+        ATRASADA("Atrasada"),
+        SIN_ACTIVIDAD("Sin actividad"),
+        SIN_ENTRADA("Sin entrada"),
+    }
+
+    data class Excepcion(val persona: TeamBoardUserDto, val motivo: MotivoExcepcion, val detalle: String?)
+
+    data class EquipoExcepcion(val excepciones: List<Excepcion>, val vanBien: List<TeamBoardUserDto>, val total: Int)
+
+    /** Solo quien necesita algo (sin entrada, sin actividad, atrasado); el resto se cuenta aparte con caras. */
+    fun equipoPorExcepcion(users: List<TeamBoardUserDto>, ahora: Instant = Instant.now()): EquipoExcepcion {
+        val grupos = EquipoEstado.gruposAtencion(users, ahora)
+        val excepciones = grupos.flatMap { g ->
+            val motivo = when (g.clave) {
+                "atrasados" -> MotivoExcepcion.ATRASADA
+                "sin-nada" -> MotivoExcepcion.SIN_ACTIVIDAD
+                "sin-entrada" -> MotivoExcepcion.SIN_ENTRADA
+                else -> return@flatMap emptyList()
+            }
+            g.renglones.map { Excepcion(it.persona, motivo, it.secundaria ?: it.principal) }
+        }
+        val ids = excepciones.map { it.persona.id }.toSet()
+        val vanBien = users.filter { it.id !in ids && EquipoEstado.motivoSinActividad(it) != EquipoEstado.MotivoSinActividad.YA_SALIO }
+        return EquipoExcepcion(excepciones, vanBien, users.size)
+    }
+
+    fun encabezadoEquipo(e: EquipoExcepcion): String = when (e.excepciones.size) {
+        0 -> "Todo el equipo va bien"
+        1 -> "1 necesita atención"
+        else -> "${e.excepciones.size} necesitan atención"
+    }
+
+    fun presenciaDe(m: MotivoExcepcion): NxPresencia = when (m) {
+        MotivoExcepcion.ATRASADA -> NxPresencia.Atrasada
+        MotivoExcepcion.SIN_ACTIVIDAD -> NxPresencia.SinActividad
+        MotivoExcepcion.SIN_ENTRADA -> NxPresencia.SinEntrada
+    }
+
+    fun nombreCorto(nombre: String?): String =
+        nombre?.trim()?.split(Regex("\\s+"))?.take(2)?.joinToString(" ").orEmpty().ifBlank { "Sin nombre" }
+
+    // ── Accesos rápidos del técnico ─────────────────────────────────────────
+
+    /** Verbos, no sustantivos: lo que la persona viene a HACER. */
+    enum class Acceso(val clave: String, val etiqueta: String, val modulo: CoreExtraModule) {
+        PEDIR_MATERIAL("pedir-material", "Pedir material", CoreExtraModule.ALMACEN),
+        PEDIR_HERRAMIENTA("pedir-herramienta", "Pedir herramienta", CoreExtraModule.HERRAMIENTAS),
+        REGISTRAR_VIATICO("registrar-viatico", "Registrar viático", CoreExtraModule.VIATICOS),
+        CARGAR_GASOLINA("cargar-gasolina", "Cargar gasolina", CoreExtraModule.VEHICULOS),
+        SACAR_VEHICULO("sacar-vehiculo", "Sacar vehículo", CoreExtraModule.VEHICULOS),
+        REGISTRAR_GASTO("registrar-gasto", "Registrar gasto", CoreExtraModule.GASTOS),
+    }
+
+    const val MAX_ACCESOS = 4
+
+    /** Los accesos que el rol puede abrir (su módulo está en «Módulos»). */
+    fun accesosDisponibles(extras: List<CoreExtraModule>): List<Acceso> = Acceso.entries.filter { it.modulo in extras }
+
+    /** Los elegidos (o los de omisión: los cuatro primeros) que siguen disponibles. */
+    fun accesosEfectivos(guardados: List<String>?, extras: List<CoreExtraModule>): List<Acceso> {
+        val disp = accesosDisponibles(extras)
+        val base = guardados?.mapNotNull { c -> disp.firstOrNull { it.clave == c } } ?: disp
+        return base.distinct().take(MAX_ACCESOS)
+    }
+
+    // ── Jornada en una línea ────────────────────────────────────────────────
+
+    /** «En jornada · entrada 08:52» (sin segundos y sin segundo reloj: la hora trabajada va a la derecha). */
+    fun lineaJornada(enJornada: Boolean, entrada: String?, gpsActivo: Boolean): String = when {
+        !enJornada -> "Sin entrada registrada"
+        entrada != null && gpsActivo -> "En jornada · entrada $entrada · GPS activo"
+        entrada != null -> "En jornada · entrada $entrada"
+        else -> "En jornada"
+    }
+
+    // ── Mini-reproductor ────────────────────────────────────────────────────
+
+    /** Visible en cualquier pestaña distinta de Inicio mientras haya una actividad con el reloj corriendo. */
+    fun mostrarMiniReproductor(ruta: String?, rutaInicio: String, hayEnCurso: Boolean, enDetalle: Boolean): Boolean =
+        hayEnCurso && !enDetalle && ruta != null && ruta != rutaInicio
+
+    @Suppress("unused")
+    private val HORA: LocalTime = LocalTime.MIDNIGHT
+}

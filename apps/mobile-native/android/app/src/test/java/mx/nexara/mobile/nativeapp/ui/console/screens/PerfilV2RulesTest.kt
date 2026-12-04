@@ -1,0 +1,81 @@
+package mx.nexara.mobile.nativeapp.ui.console.screens
+
+import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
+import mx.nexara.mobile.nativeapp.ui.theme.NxPreferencias
+import mx.nexara.mobile.nativeapp.ui.theme.NxTema
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Perfil v2: la semana L–V, el deslizador de letra y el tema. */
+class PerfilV2RulesTest {
+    private val viernes = LocalDate.of(2026, 12, 4)
+
+    @Test
+    fun laSemanaVaDeLunesAViernesConHoyMarcado() {
+        val dias = listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 450), AttendanceDayDto("2026-12-04T00:00:00Z", 60))
+        val s = PerfilV2Rules.semana(dias, viernes)
+        assertEquals(listOf("L", "M", "M", "J", "V"), s.map { it.letra })
+        assertEquals(listOf(480, 450, 0, 0, 60), s.map { it.minutos })
+        assertEquals(listOf(false, false, false, false, true), s.map { it.esHoy })
+        assertTrue(s.none { it.futuro })
+        assertEquals(LocalDate.of(2026, 11, 30), PerfilV2Rules.lunesDe(viernes))
+    }
+
+    @Test
+    fun ElMartesLosDiasQueVienenSonFuturo() {
+        val s = PerfilV2Rules.semana(null, LocalDate.of(2026, 12, 1))
+        assertEquals(listOf(false, false, true, true, true), s.map { it.futuro })
+    }
+
+    @Test
+    fun elTotalSeDiceEnHorasYMinutos() {
+        assertEquals("Aún sin horas esta semana", PerfilV2Rules.textoTotal(0))
+        assertEquals("32 h esta semana", PerfilV2Rules.textoTotal(1920))
+        assertEquals("5 h 30 min esta semana", PerfilV2Rules.textoTotal(330))
+        assertEquals("40 min esta semana", PerfilV2Rules.textoTotal(40))
+    }
+
+    @Test
+    fun lasBarrasNuncaDejanInvisibleUnDiaConHoras() {
+        assertEquals(0f, PerfilV2Rules.alturaBarra(0, 480), 0f)
+        assertEquals(1f, PerfilV2Rules.alturaBarra(480, 480), 0f)
+        assertTrue(PerfilV2Rules.alturaBarra(5, 480) >= 0.08f)
+    }
+
+    @Test
+    fun elDeslizadorDeLetraTieneCincoPasosYElPrimeroEsLoQueYaTienenTodos() {
+        assertEquals(5, NxPreferencias.ESCALAS.size)
+        assertEquals(1f, NxPreferencias.ESCALAS[1], 0f)
+        assertEquals(1, PerfilV2Rules.pasoDeEscala(1f))
+        assertEquals(1, PerfilV2Rules.pasoDeEscala(1.01f))
+        assertEquals(4, PerfilV2Rules.pasoDeEscala(1.6f))
+        assertEquals(NxPreferencias.ESCALAS.size, NxPreferencias.ETIQUETAS_ESCALA.size)
+    }
+
+    @Test
+    fun laLetraSeSumaALaDelTelefonoConTopes() {
+        assertEquals(1.3f, NxPreferencias.escalaTotal(1.3f, 1f), 0.001f)
+        assertEquals(1.5f, NxPreferencias.escalaTotal(1f, 1.5f), 0.001f)
+        assertEquals(2.0f, NxPreferencias.escalaTotal(1.8f, 1.5f), 0.001f)
+        assertEquals(0.85f, NxPreferencias.escalaTotal(0.8f, 0.9f), 0.001f)
+    }
+
+    @Test
+    fun elTemaAutomaticoSigueAlSistema() {
+        assertTrue(NxPreferencias.esOscuro(NxTema.AUTO, true))
+        assertFalse(NxPreferencias.esOscuro(NxTema.AUTO, false))
+        assertFalse(NxPreferencias.esOscuro(NxTema.CLARO, true))
+        assertTrue(NxPreferencias.esOscuro(NxTema.OSCURO, false))
+        assertEquals(NxTema.AUTO, NxTema.deClave("raro"))
+        assertEquals(NxTema.OSCURO, NxTema.deClave("oscuro"))
+    }
+
+    @Test
+    fun elPuestoYElEquipoSinRelleno() {
+        assertEquals("Directora general" to "NEXARA", PerfilV2Rules.puestoYEquipo("Directora general", "NEXARA"))
+        assertEquals("Equipo NEXARA" to null, PerfilV2Rules.puestoYEquipo("", " "))
+    }
+}

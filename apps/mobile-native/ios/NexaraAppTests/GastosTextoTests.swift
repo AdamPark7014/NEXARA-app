@@ -30,51 +30,60 @@ final class GastosTextoTests: XCTestCase {
         )
     }
 
-    private func pistaDeSinComprobante(_ gastos: [Gasto]) -> String? {
-        let celda = GastosRules.cifras(gastos).first { $0.clave == GastosRules.Filtro.sinComprobante.clave }
-        return celda?.pista
-    }
+    // MARK: Resumen de la lista (ronda 2: sin tira de cifras; la suma va en el encabezado, con MXN)
 
-    func testLaTiraDiceBloqueaConUnoYBloqueanConVarios() {
-        let uno = [gasto(1, estatus: "Pendiente", ticket: nil), gasto(2, estatus: "Pendiente", ticket: "https://x/t.jpg")]
-        XCTAssertEqual(pistaDeSinComprobante(uno), "bloquea el cierre")
+    func testElResumenSumaConMXNYConcuerdaEnSingularYPlural() {
+        let uno = [gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg")]
+        XCTAssertEqual(
+            GastosRules.subtituloLista(.porAutorizar, visibles: uno, puedeDecidir: true),
+            "Suma $100.00 MXN · toca uno para ver su comprobante y aprobarlo."
+        )
 
-        let dos = [gasto(1, estatus: "Pendiente", ticket: nil), gasto(2, estatus: "Aprobado", ticket: nil)]
-        XCTAssertEqual(pistaDeSinComprobante(dos), "bloquean el cierre")
-
-        let ninguno = [gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg")]
-        XCTAssertEqual(pistaDeSinComprobante(ninguno), "todo comprobado")
-    }
-
-    func testUnRechazadoSinTicketNoBloqueaElCierre() {
-        let lista = [gasto(1, estatus: "Rechazado", ticket: nil), gasto(2, estatus: "Pendiente", ticket: "https://x/t.jpg")]
-        XCTAssertEqual(pistaDeSinComprobante(lista), "todo comprobado")
-    }
-
-    func testLaCifraDeSinComprobanteEsUnConteoNeutro() {
-        let lista = [gasto(1, estatus: "Pendiente", ticket: nil)]
-        let celda = GastosRules.cifras(lista).first { $0.clave == GastosRules.Filtro.sinComprobante.clave }
-        XCTAssertEqual(celda?.valor, "1")
-        // El rojo es solo para alarma: un conteo va en la tinta normal.
-        XCTAssertNil(celda?.color)
-    }
-
-    func testLasPistasDeDineroConcuerdanEnSingularYPlural() {
-        let una = GastosRules.cifras([gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg")])
-        XCTAssertEqual(una.first { $0.clave == GastosRules.Filtro.porAutorizar.clave }?.pista, "1 gasto esperando")
-
-        let dos = GastosRules.cifras([
+        let dos = [
             gasto(1, estatus: "Pendiente", ticket: "https://x/t.jpg"),
             gasto(2, estatus: "Pendiente", ticket: "https://x/u.jpg"),
-        ])
-        XCTAssertEqual(dos.first { $0.clave == GastosRules.Filtro.porAutorizar.clave }?.pista, "2 gastos esperando")
+        ]
+        XCTAssertEqual(
+            GastosRules.subtituloLista(.porAutorizar, visibles: dos, puedeDecidir: false),
+            "Suman $200.00 MXN · toca uno para ver su comprobante."
+        )
+    }
+
+    func testLaListaSinComprobanteConcuerdaConLaCuenta() {
+        let uno = [gasto(1, estatus: "Pendiente", ticket: nil)]
+        XCTAssertEqual(
+            GastosRules.subtituloLista(.sinComprobante, visibles: uno, puedeDecidir: true),
+            "Suma $100.00 MXN · bloquea el cierre"
+        )
+        let dos = [gasto(1, estatus: "Pendiente", ticket: nil), gasto(2, estatus: "Aprobado", ticket: nil)]
+        XCTAssertEqual(
+            GastosRules.subtituloLista(.sinComprobante, visibles: dos, puedeDecidir: true),
+            "Suman $200.00 MXN · bloquean el cierre"
+        )
+    }
+
+    func testUnRechazadoSinTicketNoBloqueaElCierreNiSuma() {
+        let lista = [gasto(1, estatus: "Rechazado", ticket: nil), gasto(2, estatus: "Pendiente", ticket: "https://x/t.jpg")]
+        XCTAssertFalse(GastosRules.sinComprobante(lista[0]))
+        // Los rechazados no suman: ya no van a contabilidad.
+        XCTAssertEqual(GastosRules.sumaCentavos(lista), 10_000)
+        XCTAssertEqual(
+            GastosRules.subtituloLista(.rechazados, visibles: [lista[0]], puedeDecidir: true),
+            "Los rechazados no suman: ya no van a contabilidad."
+        )
+    }
+
+    func testLosEstadosUsanElVocabularioDeAprobar() {
+        XCTAssertEqual(GastosRules.Estado.pendiente.etiqueta, "Por aprobar")
+        XCTAssertEqual(GastosRules.Estado.aprobado.etiqueta, "Aprobado")
+        XCTAssertEqual(GastosRules.Filtro.porAutorizar.etiqueta, "Por aprobar")
     }
 
     // MARK: Título de la lista
 
-    func testElTituloLlevaLaCuentaAdentro() {
-        XCTAssertEqual(GastosRules.tituloLista(.porAutorizar, cuantos: 3), "Por autorizar · 3")
-        XCTAssertEqual(GastosRules.tituloLista(.todos, cuantos: 9), "Todos · 9")
+    func testElTituloNoRepiteLaCuenta() {
+        XCTAssertEqual(GastosRules.tituloLista(.porAutorizar), "Por aprobar")
+        XCTAssertEqual(GastosRules.tituloLista(.todos), "Todos los gastos")
     }
 
     // MARK: Fechas

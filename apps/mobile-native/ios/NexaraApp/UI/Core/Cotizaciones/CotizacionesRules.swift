@@ -272,6 +272,13 @@ enum CotizacionesRules {
         return partes.isEmpty ? nil : partes.joined(separator: " · ")
     }
 
+    /// El pie de la tarjeta de la lista: el folio (dato secundario, después del cliente) y quién la elaboró:
+    /// «NEX-VM75100126-0010 · Elaboró Ana López · revisión 2». `nil` si no hay ni folio ni autoría.
+    static func pieTexto(_ row: CotizacionResumen) -> String? {
+        let partes = [limpio(row.folio), autoriaTexto(row)].compactMap { $0 }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
     // MARK: - Vigencia
 
     /// A partir de cuántos días antes se avisa de una vigencia que se acaba.
@@ -322,9 +329,10 @@ enum CotizacionesRules {
         return calendario
     }()
 
-    /// Hoy en la Ciudad de México, no en el huso del teléfono.
-    static func hoyEnMexico(_ ahora: Date = Date()) -> Dia {
-        diaEnMexico(ahora)
+    /// Hoy en la Ciudad de México, no en el huso del teléfono. Sin `ahora`, el reloj de la app (`NxClock.now`:
+    /// en el demo, la mañana fija de las 09:41).
+    static func hoyEnMexico(_ ahora: Date? = nil) -> Dia {
+        diaEnMexico(ahora ?? NxClock.now)
     }
 
     /// Fecha del API como día del calendario.

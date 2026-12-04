@@ -45,7 +45,7 @@ struct ProyectosView: View {
                 }
 
                 if let error = estado.error, !estado.hayDatos {
-                    NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
+                    NxErrorState(message: error, retry: { Task { await cargar() } })
                 }
 
                 if estado.hayDatos {
@@ -55,10 +55,8 @@ struct ProyectosView: View {
                     if visibles.isEmpty {
                         vacio
                     } else {
-                        MoreCabecera(
-                            titulo: filtro.etiqueta,
-                            trailing: "\(visibles.count)"
-                        )
+                        // Sin «· 4»: la cuenta ya la dice el chip del filtro.
+                        MoreCabecera(titulo: filtro.etiqueta)
                         ForEach(visibles) { proyecto in
                             NavigationLink {
                                 ProyectoDetalleView(proyectoId: proyecto.id)
@@ -119,9 +117,10 @@ struct ProyectosView: View {
     }
 }
 
-/// Un proyecto en una tarjeta compacta: nombre con UN chip de estado, cliente y responsable, barra de
-/// avance con su porcentaje y una línea con el plazo y el próximo hito. El porcentaje desconocido no se
-/// pinta como cero. Si el aviso abrió este proyecto, la tarjeta ES la señal: borde de marca.
+/// Un proyecto en una tarjeta compacta: nombre con UN chip de estado (todos lo llevan), cliente y
+/// responsable, barra de avance PLANA de un color con su número («33 %») y una línea con el plazo y el
+/// próximo hito. El porcentaje desconocido no se pinta como cero. Si el aviso abrió este proyecto, la
+/// tarjeta ES la señal: borde de marca.
 private struct TarjetaDeProyecto: View {
     let proyecto: ProyectoResumenFila
     var resaltado = false
@@ -146,7 +145,7 @@ private struct TarjetaDeProyecto: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let avance {
-                CoreProgressBar(percent: Double(avance))
+                NxProgressBar(valor: Double(avance) / 100)
             } else {
                 Text(proyecto.resumen?.avance?.texto ?? "Sin avance que calcular")
                     .font(NxType.bodySmall)
@@ -331,6 +330,15 @@ enum ProyectosRules {
         guard let hito = proyecto.proximoHito, let nombre = hito.name.nilSiVacio else { return nil }
         guard let fecha = fechaCorta(hito.plannedDate) else { return "Próximo: \(nombre)" }
         return "Próximo: \(nombre) · \(fecha)"
+    }
+
+    /// La fecha como en todas partes: «7 dic» y, solo si no es el año en curso, «7 dic 2025»; nunca ISO. El día
+    /// de calendario del API (los 10 primeros caracteres, sin mover de zona) contra el reloj de la app
+    /// (`NxClock.now`); `nil` si no se puede leer.
+    static func fechaLegible(_ iso: String?) -> String? {
+        let texto = (iso ?? "").trimmingCharacters(in: .whitespaces)
+        guard texto.count >= 10, let leida = FechaMexico.leer(String(texto.prefix(10))) else { return nil }
+        return NxFormat.day(leida.fecha, now: NxClock.now)
     }
 
     /// «25 sept» del día de calendario del API (los 10 primeros caracteres, sin

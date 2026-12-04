@@ -210,6 +210,10 @@ enum Dinero {
     /// `123456` → `"$1,234.56"`. Para leer, no para teclear.
     static func pesos(_ centavos: Int) -> String { "$" + formatear(centavos) }
 
+    /// `123456` → `"$1,234.56 MXN"`: los resúmenes de dinero dicen la moneda (SISTEMA-APPS); los renglones
+    /// llevan `pesos` a secas, con sus centavos.
+    static func resumen(_ centavos: Int) -> String { pesos(centavos) + " MXN" }
+
     /// Importe del servidor → centavos, redondeando igual que `aCentavos` del
     /// servidor (`Math.round(n * 100)`), para que los dos lados cuenten lo mismo.
     static func deApi(_ monto: Double?) -> Int {

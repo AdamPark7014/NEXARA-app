@@ -52,52 +52,37 @@ struct PagosEmpleadosView: View {
         // primero, no una barra de filtros en ceros.
         let estado = Self.estadoPantalla(cargando: cargando, error: error, hayDatos: !todos.isEmpty)
 
-        VStack(spacing: 0) {
-            // Una sola fila de filtros, sin caja y sin fondo, arriba y fija (igual que en Gastos).
-            if estado == .contenido {
-                let conteos = PagosRules.conteos(todos)
-                NxFilterBar {
-                    ForEach(PagosRules.Filtro.allCases, id: \.self) { opcion in
-                        NxFilterPill(
-                            label: opcion.etiqueta,
-                            count: conteos[opcion],
-                            selected: opcion == filtro,
-                            color: PagosRules.colorDeFiltro(opcion),
-                            onClick: { alternarFiltro(opcion) }
-                        )
-                    }
+        // La cabecera fija (barra + «Semana | Lista de pagos») la pone `PagosEmpleadosConSemana`; los chips
+        // y el resto se desplazan con la lista (SISTEMA-APPS).
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                // La cinta de «esto es de hace un momento» convive con el contenido.
+                if let aviso = avisoRefresco {
+                    MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
                 }
-                .padding(.vertical, 4)
-            }
 
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    // La cinta de «esto es de hace un momento» convive con el contenido.
-                    if let aviso = avisoRefresco {
-                        MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
-                    }
-
-                    switch estado {
-                    case .cargando:
-                        NxSkeletonList(itemCount: 5, itemHeight: 72)
-                    case .error:
-                        NxErrorBlock(message: error ?? "", onRetry: { Task { await cargar(refresco: datos != nil) } })
-                    case .vacio:
-                        NxEmptyState(
-                            title: "Sin pagos registrados",
-                            subtitle: PagosRules.vacioSinPagos,
-                            systemImage: PagosRules.iconoVacio,
-                            actionLabel: "Registrar pago",
-                            onAction: { registrando = true }
-                        )
-                    case .contenido:
-                        contenido(todos: todos, visibles: visibles)
-                    }
+                switch estado {
+                case .cargando:
+                    NxSkeletonList(itemCount: 5, itemHeight: 72)
+                case .error:
+                    NxErrorBlock(message: error ?? "", onRetry: { Task { await cargar(refresco: datos != nil) } })
+                case .vacio:
+                    // El «+» de la barra se esconde: aquí el botón es LA acción de la pantalla (uno solo).
+                    NxEmptyState(
+                        title: "Sin pagos registrados",
+                        subtitle: PagosRules.vacioSinPagos,
+                        systemImage: PagosRules.iconoVacio,
+                        actionLabel: "Registrar pago",
+                        accionPrimaria: true,
+                        onAction: { registrando = true }
+                    )
+                case .contenido:
+                    contenido(todos: todos, visibles: visibles)
                 }
-                .padding(NxSpacing.screenH)
             }
-            .refreshable { await cargar(refresco: true) }
+            .padding(NxSpacing.screenH)
         }
+        .refreshable { await cargar(refresco: true) }
         .nxScreenBackground()
         // Registrar es la acción de la pantalla: un «+» en la barra, sin botón flotante que tape la última
         // fila. En el vacío el botón ya está en el mensaje: uno solo por pantalla.
@@ -124,16 +109,23 @@ struct PagosEmpleadosView: View {
 
     @ViewBuilder
     private func contenido(todos: [PagoEmpleado], visibles: [PagoEmpleado]) -> some View {
-        // La tira solo aparece cuando hay filas que contar; tocar una celda filtra.
-        NxMetricStrip(
-            items: PagosRules.metricas(todos),
-            seleccion: PagosRules.metricaDeFiltro(filtro),
-            onSelect: { clave in
-                if let elegido = PagosRules.filtroDeMetrica(clave) { alternarFiltro(elegido) }
-            }
-        )
+        let conteos = PagosRules.conteos(todos)
 
-        // Lo único que puede hacer que una cifra de arriba esté mal.
+        // Chips que SOLO filtran: el recuento va sin paréntesis, sin punto de color y sin repetirse en otra
+        // tira de cifras ni en el encabezado.
+        NxFilterBar {
+            ForEach(PagosRules.Filtro.allCases, id: \.self) { opcion in
+                NxFilterPill(
+                    label: opcion.etiqueta,
+                    count: conteos[opcion],
+                    selected: opcion == filtro,
+                    onClick: { alternarFiltro(opcion) }
+                )
+            }
+        }
+        .nxSangradoHorizontal()
+
+        // Lo único que puede hacer que el total de abajo esté mal.
         if let texto = PagosRules.avisoImportesTexto(todos) {
             AvisoDeImportes(texto: texto)
         }
@@ -145,16 +137,16 @@ struct PagosEmpleadosView: View {
         if visibles.isEmpty {
             sinCoincidencias
         } else {
-            // La cuenta va dentro del título («Borradores · 2»): sin número suelto a la derecha.
+            // El encabezado dice qué se ve y cuánto suma (MXN), sin número de filas.
             NxSectionHeader(
-                title: PagosRules.tituloLista(filtro, cuantos: visibles.count),
-                subtitle: "Del más reciente al más viejo"
+                title: PagosRules.tituloLista(filtro),
+                subtitle: PagosRules.subtituloLista(filtro, visibles: visibles)
             )
             // UNA tarjeta (radio 16, borde de 1 px) con las filas separadas por una línea, no una
             // tarjeta por pago dentro de otra caja.
             VStack(spacing: 0) {
                 ForEach(Array(visibles.enumerated()), id: \.element.claveLista) { indice, pago in
-                    if indice > 0 { NxRowDivider() }
+                    if indice > 0 { NxInsetDivider() }
                     FilaDePago(
                         pago: pago,
                         marcando: pago.id != nil && marcando == pago.id,
@@ -166,10 +158,8 @@ struct PagosEmpleadosView: View {
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .nxCardSurface()
 
-            // Una línea y listo: lo que no se hace aquí.
-            Text(PagosRules.limite)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+            // Lo que no se hace aquí, en una tarjeta informativa al pie.
+            MoreNotaDeAlcance(texto: PagosRules.limite)
         }
     }
 
@@ -199,7 +189,7 @@ struct PagosEmpleadosView: View {
     private static func subtituloVacio(_ filtro: PagosRules.Filtro) -> String {
         switch filtro {
         case .pagados: return "Todavía no se ha liquidado ningún pago."
-        case .borradores: return "No queda ningún pago esperando autorización."
+        case .borradores: return "No queda ningún pago por marcar como pagado."
         case .anulados: return "No se ha anulado ningún pago. Buena señal."
         case .todos: return "No hay pagos en este filtro."
         }
@@ -227,7 +217,7 @@ struct PagosEmpleadosView: View {
                 try await PagosEmpleadosRepository.shared.marcarPagado(id: id)
                 await cargar(refresco: true)
                 marcando = nil
-                aviso = "Pago marcado como pagado: se generó su póliza."
+                aviso = PagosRules.avisoPagadoMarcado
             } catch {
                 marcando = nil
                 // Su mensaje tal cual: un 403 o un «ya estaba anulado» los decide el servidor.

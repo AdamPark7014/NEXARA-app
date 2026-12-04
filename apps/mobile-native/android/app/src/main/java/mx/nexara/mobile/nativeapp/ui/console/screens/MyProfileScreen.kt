@@ -306,56 +306,39 @@ fun MyProfileScreen(
             return@LazyColumn
         }
 
-        // ── Avatar + nombre: tarjeta plana; la foto o las iniciales, nunca el logotipo como avatar ──
+        // ── Foto grande, nombre, puesto y equipo (dirección v2): sin tarjeta, sin banda ni insignias ──
         item {
-            NxCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (!user.avatarUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = toAbsoluteAssetUrl(user.avatarUrl),
-                            contentDescription = user.nombre,
-                            modifier = Modifier.size(80.dp).clip(CircleShape).border(1.dp, NxColors.Border, CircleShape),
-                            contentScale = ContentScale.Crop,
-                        )
-                    } else {
-                        val initials = user.nombre.split(" ").take(2).map { it.firstOrNull()?.uppercaseChar() ?: '?' }.joinToString("")
-                        Box(
-                            modifier = Modifier.size(80.dp).clip(CircleShape).background(NxColors.BrandSoft),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(initials, style = MaterialTheme.typography.headlineMedium, color = NxColors.BrandDark)
-                        }
-                    }
-
-                    Text(
-                        user.nombre.ifBlank { "Usuario" },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Slate,
-                    )
-                    Text(
-                        user.email,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NxColors.Fg2,
-                    )
-                    // El puesto en palabras de campo, no «Super Administrador».
-                    val roleBadge = when {
-                        isSuperAdmin -> "Administrador"
-                        user.isClient -> "Portal de clientes"
-                        user.isBranchUser -> "Portal de sucursal"
-                        else -> user.role.ifBlank { "Usuario" }
-                    }
-                    NxStatusChip(roleBadge, NxTone.Brand)
-                }
-            }
+            val (puesto, equipo) = PerfilV2Rules.puestoYEquipo(
+                when {
+                    isSuperAdmin -> "Administrador"
+                    user.isClient -> "Portal de clientes"
+                    user.isBranchUser -> "Portal de sucursal"
+                    else -> user.role
+                },
+                user.department,
+            )
+            PerfilHero(nombre = user.nombre, fotoUrl = user.avatarUrl?.let { toAbsoluteAssetUrl(it) }, puesto = puesto, equipo = equipo)
         }
 
         // Dirección (Christian, Claudia) y cuentas de sistema no llevan expediente de RH ni checador.
         val cuentaDireccion = PlatformAccounts.isCeoEquivalentEmail(user.email) ||
             PlatformAccounts.isNonEmployeeEmail(user.email)
+
+        // ── Tu semana (quien checa) · Tu firma (dirección; sin dato de la API no se pinta) ──
+        if (!cuentaDireccion && !user.isClient && !user.isBranchUser) {
+            item(key = "semana") {
+                val hoy = remember { java.time.LocalDate.now(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+                val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
+                    value = runCatching {
+                        val lunes = PerfilV2Rules.lunesDe(hoy)
+                        val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
+                        (rango.users?.firstOrNull { it.userId == user.id } ?: rango.users?.firstOrNull())?.days
+                    }.getOrNull()
+                }
+                if (dias != null) PerfilSemana(PerfilV2Rules.semana(dias, hoy))
+            }
+        }
+        if (cuentaDireccion) item(key = "firma") { PerfilFirma(resumen = null) }
 
         // ── Completitud, identidad ACS y asistencia de hoy ────────────────
         if (!profileState.loading && profileState.error == null && !cuentaDireccion) {
@@ -441,6 +424,8 @@ fun MyProfileScreen(
                 }
             }
         }
+
+        item(key = "ajustes") { PerfilAjustes() }
 
         item {
             NxCard(contentPadding = PaddingValues(0.dp)) {

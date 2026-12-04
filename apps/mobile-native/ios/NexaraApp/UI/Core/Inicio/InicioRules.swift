@@ -190,6 +190,12 @@ enum InicioRules {
         return "\(total / 60):" + String(format: "%02d", total % 60)
     }
 
+    /// El tiempo de la jornada en palabras de campo: «49 min», «1 h 30 min», «13 h». Sustituye a «0:49 h» y
+    /// «6:41 h» (SISTEMA-APPS: nunca «0:27 h»). Sin segundos.
+    static func tiempoJornada(_ seconds: TimeInterval) -> String {
+        NxFormat.duracion(segundos: seconds)
+    }
+
     /// «Hola, Fernanda» · sin nombre, «Hola».
     static func saludo(_ nombre: String?) -> String {
         let first = ActividadesTexto.primerNombre(nombre)
@@ -204,9 +210,9 @@ enum InicioRules {
         return f
     }()
 
-    /// «Viernes 2 de octubre».
+    /// «Viernes 2 de octubre». Contra el reloj de la app: quien llama pasa `Date()` y en el demo manda el día fijo.
     static func fechaLarga(_ date: Date) -> String {
-        let texto = fechaLargaFormatter.string(from: date).replacingOccurrences(of: ".", with: "")
+        let texto = fechaLargaFormatter.string(from: NxClock.resolve(date)).replacingOccurrences(of: ".", with: "")
         return texto.prefix(1).uppercased() + texto.dropFirst()
     }
 

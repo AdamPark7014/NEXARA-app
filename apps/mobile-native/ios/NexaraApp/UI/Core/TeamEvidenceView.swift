@@ -565,9 +565,7 @@ private struct TeButtonLabel: View {
 /// «Cargando evidencias del equipo…» (primera carga).
 private struct TeamLoadingText: View {
     var body: some View {
-        Text("Cargando evidencias del equipo…")
-            .font(.system(size: 13))
-            .foregroundStyle(NxColors.muted)
+        NxSkeletonList(itemCount: 2, itemHeight: 88)
     }
 }
 
@@ -677,9 +675,11 @@ struct TeamEvidenceView: View {
                 TeIconText(text: error, icon: TeGlyph.error, size: 13, color: TeamEvidenceUI.errorRed)
             }
             if data.members.isEmpty {
-                Text("Nadie en el equipo todavía.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.muted)
+                NxEmptyState(
+                    title: "Sin evidencias del equipo",
+                    subtitle: "Cuando alguien del equipo suba fotos o formularios aparecerán aquí.",
+                    systemImage: "camera.on.rectangle"
+                )
             }
             ForEach(data.members) { member in
                 TeamMemberCard(
@@ -717,7 +717,7 @@ struct TeamEvidenceView: View {
         return HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Evidencias del equipo")
-                    .font(.system(size: 17, weight: .heavy))
+                    .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if cadena.count > 1 {
@@ -733,15 +733,17 @@ struct TeamEvidenceView: View {
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                CoreFlowLayout(spacing: 6) {
-                    TeToneChip(tone: estado)
-                    if resumen.ejecutores > 0 {
-                        CoreChip(text: "Enviaron \(resumen.terminaron) de \(resumen.ejecutores)")
-                        CoreChip(text: "Aprobadas \(resumen.aprobadas) de \(resumen.ejecutores)")
-                    }
-                    if let cerrada {
-                        CoreChip(text: "Cerrada \(cerrada)")
-                    }
+                // UN chip de estado y una sola línea con las cuentas (antes eran tres chips con «0 de 1» dos veces).
+                TeToneChip(tone: estado)
+                if resumen.ejecutores > 0 {
+                    Text(
+                        "Enviaron \(resumen.terminaron) de \(resumen.ejecutores) · "
+                            + "aprobadas \(resumen.aprobadas) de \(resumen.ejecutores)"
+                            + (cerrada.map { " · cerrada \($0)" } ?? "")
+                    )
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -749,9 +751,12 @@ struct TeamEvidenceView: View {
                 reload += 1
             } label: {
                 Text(loading ? "Actualizando…" : "Actualizar")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(NxType.labelLarge)
+                    .foregroundStyle(loading ? NxColors.muted : NxColors.brandText)
+                    .frame(minHeight: NxMetrics.minTap)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(TePillStyle(horizontalPadding: 16))
+            .buttonStyle(.plain)
             .disabled(loading)
         }
     }
@@ -828,7 +833,7 @@ struct TeamEvidenceCompactView: View {
             }
             if data.members.isEmpty {
                 Text("Nadie en el equipo todavía.")
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
             ForEach(data.members) { member in
@@ -903,10 +908,10 @@ private struct TeamCompactMemberRow: View {
                 }
             }
             if !member.splits {
-                CoreProgressBar(percent: member.progressPct ?? 0)
+                NxProgressBar(valor: min(max(member.progressPct ?? 0, 0), 100) / 100)
             }
         }
-        .padding(10)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
         .overlay(
@@ -955,7 +960,7 @@ private struct TeamMemberCard: View {
         VStack(alignment: .leading, spacing: 10) {
             header
             if !member.splits {
-                CoreProgressBar(percent: member.progressPct ?? 0)
+                NxProgressBar(valor: min(max(member.progressPct ?? 0, 0), 100) / 100)
             }
             meta
             if porRevisar {
@@ -981,16 +986,13 @@ private struct TeamMemberCard: View {
                 detail
             }
         }
-        .padding(14)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .fill(NxColors.card)
-                .nxElevation(1)
-        }
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        // Borde neutro siempre: la señal de «por revisar» es su recuadro y su chip, no otro borde de color.
         .overlay(
             RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(porRevisar ? CorePalette.orange.opacity(0.45) : NxColors.border, lineWidth: 1)
+                .strokeBorder(NxColors.border, lineWidth: 1)
         )
         // Quien salió del equipo se ve atenuado, como en la web.
         .opacity(member.retiradoAt != nil ? 0.75 : 1)
@@ -1001,10 +1003,13 @@ private struct TeamMemberCard: View {
             CoreAvatar(name: member.nombre, url: member.avatarUrl, size: 44)
             VStack(alignment: .leading, spacing: 4) {
                 Text(teHasText(member.nombre) ? member.nombre : "—")
-                    .font(.system(size: 15, weight: .heavy))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
+                // El papel en la cadena es dato secundario («La ejecuta»); el chip es solo el estado.
+                Text(TeamEvidenceUI.rol(member).label)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                 CoreFlowLayout(spacing: 6) {
-                    TeToneChip(tone: TeamEvidenceUI.rol(member))
                     if !member.splits, let estado = TeamEvidenceUI.estado(member.evidence) {
                         TeToneChip(tone: estado)
                     }
@@ -1074,15 +1079,12 @@ private struct TeamMemberCard: View {
                     TeButtonLabel(title: "Devolver", icon: TeGlyph.returned)
                 }
                 .buttonStyle(TePillStyle(fill: .clear, foreground: NxColors.dangerText, border: NxColors.borderStrong, minHeight: 48, fullWidth: true))
+                .accessibilityHint("Devuelve la evidencia para que la corrijan")
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CorePalette.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                .strokeBorder(CorePalette.orange.opacity(0.35), lineWidth: 1)
-        )
+        .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 
     private func approvedRow(_ ev: TeamEvidenceData) -> some View {
@@ -1688,8 +1690,6 @@ private struct TeamEvidenceReviewSheet: View {
     @State private var observaciones = ""
     @State private var saving = false
     @State private var error: String?
-    @FocusState private var focused: Bool
-
     private static let maxObservaciones = 2000
 
     init(
@@ -1711,17 +1711,43 @@ private struct TeamEvidenceReviewSheet: View {
     /// Marcados en el orden de los pasos del tipo.
     private var elegidos: [String] { pasos.filter { marcados.contains($0) } }
 
+    /// Qué falta, en las palabras de la web (`revisionFaltantes`).
+    private var faltan: [String] {
+        TeamEvidenceUI.revisionFaltantes(
+            aprobar: aprobar,
+            todo: todo,
+            pasosMarcados: elegidos.count,
+            calificacion: calificacion,
+            observaciones: observaciones
+        )
+    }
+
+    /// Lo que dice la acción de la barra: «Aprobar», «Devolver todo» o «Devolver 2 pasos».
+    private var confirmar: String {
+        let n = elegidos.count
+        if aprobar { return "Aprobar" }
+        if todo { return "Devolver todo" }
+        return n > 0 ? "Devolver \(n) paso\(n == 1 ? "" : "s")" : "Devolver"
+    }
+
+    /// Hoja única (`NxSheet`, alta): «Cancelar» a la izquierda y la decisión a la derecha; mientras
+    /// falte algo, la barra dice qué.
     var body: some View {
-        ScrollView {
+        NxSheet(
+            title: "Revisar a \(nombre)",
+            actionLabel: confirmar,
+            actionEnabled: faltan.isEmpty && !saving,
+            actionLoading: saving,
+            disabledReason: faltan.isEmpty ? nil : "Falta: \(faltan.joined(separator: ", ")).",
+            size: .alta,
+            dismissDisabled: saving,
+            onCancel: { dismiss() },
+            onAction: { Task { await enviar() } }
+        ) {
             VStack(alignment: .leading, spacing: 16) {
                 cabecera
-                HStack(spacing: 8) {
-                    TeamDecisionToggle(label: "Aprobar", selected: aprobar, color: CorePalette.green, icon: TeGlyph.approved) {
-                        aprobar = true
-                    }
-                    TeamDecisionToggle(label: "Devolver", selected: !aprobar, color: CorePalette.orange, icon: TeGlyph.returned) {
-                        aprobar = false
-                    }
+                NxSegmented(options: ["Aprobar", "Devolver"], selectedIndex: aprobar ? 0 : 1) { indice in
+                    aprobar = indice == 0
                 }
                 if !aprobar {
                     alcance
@@ -1730,71 +1756,55 @@ private struct TeamEvidenceReviewSheet: View {
                 campoObservaciones
                 if let error {
                     Text(error)
-                        .font(.system(size: 13))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(TeamEvidenceUI.errorRed)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                botones
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 28)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(NxColors.card)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(NxColors.card)
-        .presentationCornerRadius(20)
-        .interactiveDismissDisabled(saving)
     }
 
     private var cabecera: some View {
         HStack(alignment: .center, spacing: 12) {
             CoreAvatar(name: request.member.nombre, url: request.member.avatarUrl, size: 40)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Revisar a \(nombre)")
-                    .font(.system(size: 17, weight: .heavy))
-                    .foregroundStyle(NxColors.fg)
-                Text("Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text("Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    /// ¿Qué debe rehacer? Lista con selección visible y, si son pasos, la lista de pasos a marcar.
     private var alcance: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("¿Qué debe rehacer?")
-                .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(NxColors.fg)
-            TeamScopeOption(
-                selected: !todo,
-                color: CorePalette.orange,
-                title: "Solo algunos pasos",
-                subtitle: "Corrige únicamente lo que marques; lo demás se queda."
-            ) {
-                todo = false
+        VStack(alignment: .leading, spacing: 12) {
+            NxFormGroup(header: "¿Qué debe rehacer?") {
+                NxChoiceList(
+                    opciones: [
+                        NxOpcion(
+                            id: false,
+                            titulo: "Solo algunos pasos",
+                            detalle: "Corrige únicamente lo que marques; lo demás se queda."
+                        ),
+                        NxOpcion(
+                            id: true,
+                            titulo: "Toda la actividad",
+                            detalle: "Sus evidencias se vacían y las vuelve a subir desde cero. Lo que había queda guardado en el historial."
+                        ),
+                    ],
+                    seleccion: todo,
+                    habilitado: !saving
+                ) { todo = $0 }
             }
             if !todo {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(pasos, id: \.self) { step in
+                NxFormGroup(header: "Pasos a rehacer") {
+                    ForEach(Array(pasos.enumerated()), id: \.element) { indice, step in
+                        if indice > 0 { NxInsetDivider() }
                         TeamCheckRow(label: CoreEvidence.label(step, coreKind: coreKind), checked: marcados.contains(step)) {
                             alternar(step)
                         }
                     }
                 }
-                .padding(.leading, 12)
-            }
-            TeamScopeOption(
-                selected: todo,
-                color: CorePalette.red,
-                title: "Toda la actividad",
-                subtitle: "Sus evidencias se vacían y las vuelve a subir desde cero. Lo que había queda guardado en el historial."
-            ) {
-                todo = true
             }
         }
     }
@@ -1802,7 +1812,7 @@ private struct TeamEvidenceReviewSheet: View {
     private var eficiencia: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Eficiencia de \(nombre)")
-                .font(.system(size: 13, weight: .heavy))
+                .font(NxType.bodySmall.weight(.semibold))
                 .foregroundStyle(NxColors.fg)
             HStack(alignment: .center, spacing: 0) {
                 ForEach(1...5, id: \.self) { n in
@@ -1820,87 +1830,28 @@ private struct TeamEvidenceReviewSheet: View {
                 }
                 Spacer().frame(width: 6)
                 Text(calificacion > 0 ? TeamEvidenceUI.califLabel(calificacion) : "Toca una estrella")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(NxType.bodySmall.weight(.semibold))
                     .foregroundStyle(calificacion > 0 ? NxColors.fg : NxColors.muted)
             }
         }
     }
 
-    /// `OutlinedTextField` de Android: etiqueta en el filo, ejemplo dentro, 4 renglones mínimo.
     private var campoObservaciones: some View {
         let etiqueta = aprobar ? "¿Por qué la apruebas?" : "¿Qué debe corregir y por qué?"
         let ejemplo = aprobar
             ? "Ej. Fotos claras, hoja firmada por el gerente y dejó el sitio limpio."
             : "Ej. La foto de salida no muestra el equipo instalado; tómala de frente."
-        return TextField("", text: $observaciones, prompt: Text(ejemplo).foregroundColor(NxColors.muted), axis: .vertical)
-            .font(NxType.bodyLarge)
-            .foregroundStyle(NxColors.fg)
-            .tint(NxColors.brand)
-            .lineLimit(4...10)
-            .focused($focused)
-            .disabled(saving)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                    .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
-            )
-            .overlay(alignment: .topLeading) {
-                Text(etiqueta)
-                    .font(.system(size: 12))
-                    .foregroundStyle(focused ? NxColors.brandText : NxColors.muted)
-                    .padding(.horizontal, 4)
-                    .background(NxColors.card)
-                    .offset(x: 12, y: -8)
-                    .accessibilityHidden(true)
+        return ActivityOutlinedField(
+            label: etiqueta,
+            text: $observaciones,
+            placeholder: ejemplo,
+            minLines: 4,
+            enabled: !saving
+        )
+        .onChange(of: observaciones) { _, nuevo in
+            if nuevo.count > Self.maxObservaciones {
+                observaciones = String(nuevo.prefix(Self.maxObservaciones))
             }
-            .padding(.top, 8)
-            .accessibilityLabel(etiqueta)
-            .onChange(of: observaciones) { _, nuevo in
-                if nuevo.count > Self.maxObservaciones {
-                    observaciones = String(nuevo.prefix(Self.maxObservaciones))
-                }
-            }
-    }
-
-    private var botones: some View {
-        let n = elegidos.count
-        let numero = n > 0 ? " \(n)" : ""
-        let plural = n == 1 ? "" : "s"
-        let confirmar: String
-        if aprobar {
-            confirmar = "Aprobar"
-        } else if todo {
-            confirmar = "Devolver todo"
-        } else {
-            confirmar = "Devolver\(numero) paso\(plural)"
-        }
-        let color = aprobar ? NxColors.brand : (todo ? NxColors.danger : CorePalette.orange)
-        let icono = aprobar ? TeGlyph.approved : TeGlyph.returned
-        return HStack(spacing: 8) {
-            Button {
-                dismiss()
-            } label: {
-                Text("Cancelar")
-            }
-            .buttonStyle(TePillStyle(minHeight: 48, fullWidth: true))
-            .disabled(saving)
-            Button {
-                Task { await enviar() }
-            } label: {
-                HStack(alignment: .center, spacing: 6) {
-                    if !saving {
-                        Image(systemName: icono)
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(width: 18, height: 18)
-                            .accessibilityHidden(true)
-                    }
-                    Text(saving ? "Guardando…" : confirmar)
-                        .font(.system(size: 15, weight: .bold))
-                }
-            }
-            .buttonStyle(TePillStyle(fill: color, foreground: .white, border: nil, minHeight: 48, fullWidth: true))
-            .disabled(saving)
         }
     }
 
@@ -1959,93 +1910,6 @@ private struct TeamEvidenceReviewSheet: View {
     }
 }
 
-/// «Aprobar» / «Devolver» de la hoja (Android `DecisionToggle`).
-private struct TeamDecisionToggle: View {
-    let label: String
-    let selected: Bool
-    let color: Color
-    let icon: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            TeIconText(text: label, icon: icon, size: 15, weight: .bold, color: selected ? color : NxColors.fg)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(
-                    selected ? color.opacity(0.12) : NxColors.card,
-                    in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(selected ? color : NxColors.border, lineWidth: 2)
-                )
-                .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
-    }
-}
-
-/// «Solo algunos pasos» / «Toda la actividad» (Android `ScopeOption`).
-private struct TeamScopeOption: View {
-    let selected: Bool
-    let color: Color
-    let title: String
-    let subtitle: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 0) {
-                TeamRadio(selected: selected)
-                    .frame(width: 48, height: 48)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(title)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(NxColors.fg)
-                    Text(subtitle)
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(8)
-            .background(
-                selected ? color.opacity(0.08) : NxColors.card,
-                in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(selected ? color : NxColors.border, lineWidth: 1.5)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : [])
-    }
-}
-
-/// `RadioButton` de Material 3: aro de 20 y punto de 10 en el color de marca.
-private struct TeamRadio: View {
-    let selected: Bool
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .strokeBorder(selected ? NxColors.brand : NxColors.muted, lineWidth: 2)
-                .frame(width: 20, height: 20)
-            if selected {
-                Circle()
-                    .fill(NxColors.brand)
-                    .frame(width: 10, height: 10)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 /// Paso a marcar (Android `Checkbox` + etiqueta, 44 de alto).
 private struct TeamCheckRow: View {
     let label: String
@@ -2070,11 +1934,13 @@ private struct TeamCheckRow: View {
                 .frame(width: 48, height: 48)
                 .accessibilityHidden(true)
                 Text(label)
-                    .font(.system(size: 15))
+                    .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: 44)
+            .padding(.leading, 4)
+            .padding(.trailing, NxSpacing.screenH)
+            .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

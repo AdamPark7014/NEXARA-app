@@ -14,18 +14,17 @@ extension DemoStore {
     /// Despachos que se reparten a otra persona: no cuentan como «abiertas» de nadie en la pizarra.
     static let dispatchedIds: Set<Int> = [5154]
 
-    /// Minutos atrás (respecto a la entrada al demo) a los que entró cada compañero hoy. Las entradas se
-    /// reparten (de 1 h 38 a 5 h 22 de jornada) para que los tiempos corridos de Asistencia no salgan casi
-    /// iguales; quien ya tuvo su comida (Mariana, Diego, Javier) entró antes de salir a comer.
-    /// La persona de la demo (id 1) también entró hoy: `DemoStore.miEntradaHaceMin` (Asistencia).
-    /// Fernanda (103) no ha checado: hizo el soporte remoto sin entrada y sale en
-    /// «Sin entrada hoy» de la pizarra (07-10).
+    /// Minutos atrás (respecto a las 09:41 del demo) a los que entró cada compañero hoy: entre las 08:45 (56 min)
+    /// y las 09:05 (36 min); nadie antes de las 08:45 ni después de las 09:30, y todo el que trae una actividad en
+    /// curso ya entró. La persona de la demo (id 1) entró a las 08:52: `DemoStore.miEntradaHaceMin` (Asistencia).
+    /// Ricardo (106) es el único que aún no registra entrada y no tiene ninguna actividad asignada hoy: así
+    /// «Sin entrada» y «Sin actividad» salen de los mismos datos en Inicio, Asistencia y la pizarra.
     static let clockInAgo: [Int: Int] = [
-        101: 188, 102: 216, 104: 267, 105: 98, 106: 171, 107: 238, 108: 134, 109: 322,
+        101: 54, 102: 51, 103: 55, 104: 46, 105: 36, 107: 56, 108: 43, 109: 41,
     ]
 
-    /// Quién ya salió hoy y hace cuánto.
-    static let clockOutAgo: [Int: Int] = [107: 20]
+    /// Quién ya salió hoy y hace cuánto: a las 09:41 nadie (la jornada empezó hace menos de una hora).
+    static let clockOutAgo: [Int: Int] = [:]
 
     /// Como el API (`LIBRE_TRAS_TERMINAR_MS`): quien terminó hace 15 min o menos y no
     /// tiene nada abierto está «libre»; pasado ese margen queda «sin nada asignado».
@@ -145,21 +144,23 @@ extension DemoStore {
         let index = order.firstIndex(of: a.evidencia) ?? 0
         var state = DemoEvidenceState()
         state.status = a.evidencia
+        // Los pasos caen entre el inicio y el fin de la actividad, en orden y nunca después de «ahora» (09:41).
+        let span = max((a.finMin ?? (a.startMin + 60)) - a.startMin, 4)
         if index >= 1 {
             state.entryPhoto = DemoImages.dataURL(.entry)
-            state.entryAt = at(a.startMin + 6)
+            state.entryAt = at(a.startMin)
         }
         if index >= 2 {
             state.photos = [DemoImages.dataURL(.work1), DemoImages.dataURL(.work2), DemoImages.dataURL(.work3)]
-            state.photosAt = at(a.startMin + 45)
+            state.photosAt = at(a.startMin + max(1, span * 35 / 100))
         }
         if index >= 4 {
             state.sheet = sampleSheet(a)
-            state.sheetAt = at(a.startMin + 70)
+            state.sheetAt = at(a.startMin + max(2, span * 65 / 100))
         }
         if index >= 5 {
             state.exitPhoto = DemoImages.dataURL(.exit)
-            state.exitAt = at(a.finMin ?? (a.startMin + 100))
+            state.exitAt = at(a.finMin ?? (a.startMin + span))
             state.reviewStatus = a.estatus == "Finalizada" ? "APPROVED" : ""
         }
         return state
@@ -486,22 +487,23 @@ extension DemoStore {
             json["inicioRealAt"] = iso(a.startMin)
             json["aceptacion"] = "ACEPTADA"
         }
-        if let state = effectiveEvidence(a), evidence[a.id] != nil { json["evidenceStatus"] = state.status }
+        if let state = effectiveEvidence(a) { json["evidenceStatus"] = state.status }
         if let note = reorderNote[a.id] {
             json["ordenJustificacion"] = note
             json["ordenActualizadoAt"] = iso(-1)
         }
         if let fin = a.finMin { json["fechaFinalizacion"] = iso(fin) }
         json.merge(sesionJSON(a)) { _, sesion in sesion }
-        json.merge(semaforoJSON(a, now: Date())) { _, nuevo in nuevo }
+        json.merge(semaforoJSON(a, now: DemoClock.now)) { _, nuevo in nuevo }
         return json
     }
 
     func fxMyActivities() -> DemoJSON {
         let open = openOrder.compactMap { activity($0) }.filter { !isClosed($0) }
         var done: [DemoJSON] = []
+        // «Hechas hoy»: lo que cerró desde la medianoche (el reporte de ayer no cuenta).
         for a in allActivities where a.ownerId == DemoMode.meId
-            && a.id != 5154 && isClosed(a) {
+            && a.id != 5154 && isClosed(a) && (a.finMin ?? Int.min) >= DemoData.hora(0, 0) {
             done.append(myItemJSON(a, index: done.count))
         }
 
@@ -514,9 +516,8 @@ extension DemoStore {
             dj([
                 "nombre": DemoData.person(101).nombre,
                 "rol": "EJECUTOR",
-                "at": iso(-110),
+                "at": iso(-30),
                 "por": DemoData.me.nombre,
-                "evidenceStatus": "EVIDENCE_PHOTOS",
             ]),
         ]
         follow.removeValue(forKey: "aceptacion")
@@ -840,7 +841,7 @@ extension DemoStore {
                 "subtitle": a.indicaciones, "icon": "👤"]),
         ]
         if DemoStore.dispatchedIds.contains(a.id) {
-            events.append(dj(["id": "\(id)-d", "at": iso(-110), "kind": "despacho", "title": "Despachada al equipo",
+            events.append(dj(["id": "\(id)-d", "at": iso(-30), "kind": "despacho", "title": "Despachada al equipo",
                               "subtitle": "\(DemoData.me.corto) → \(executor.corto)", "icon": "📤"]))
         }
         if let state = effectiveEvidence(a) {
@@ -962,7 +963,8 @@ extension DemoStore {
     // MARK: Captura del ejecutor (`activity-evidence/:id`)
 
     func fxEvidenceFlow(_ id: Int) -> DemoJSON? {
-        guard let a = activity(id), let state = evidence[id] else { return nil }
+        // La captura del ejecutor parte de lo ya hecho: lo de esta sesión o, si la actividad venía en curso, lo sembrado.
+        guard let a = activity(id), let state = effectiveEvidence(a) else { return nil }
         return evidenceFlowJSON(a, state: state)
     }
 

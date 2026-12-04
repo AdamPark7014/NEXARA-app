@@ -1,26 +1,29 @@
 import Foundation
 
 // Días festivos de la demostración (`GET festivos/mio`). Por omisión no hay festivo hoy: la ruta
-// contesta `null` y «Mi día» se ve normal. Con `NEXARA_DEMO_FESTIVO=descansa|labora` hoy es el
-// Día de la Revolución del tipo pedido, con los datos de las capturas de Android
-// (`CapturasMiDiaTest`: horario 10:00–14:00, pago doble y la nota de dirección), y Navidad y
-// Año Nuevo en los próximos.
+// contesta `null` y «Mi día» se ve normal. Con `NEXARA_DEMO_FESTIVO=descansa|labora` hoy es un
+// «Descanso obligatorio» del tipo pedido (el día de hoy es el real de México: no se le pone el nombre
+// de una fiesta que no cae hoy), con los datos de las capturas de Android (`CapturasMiDiaTest`:
+// horario 10:00–14:00, pago doble y la nota de dirección), y Navidad y Año Nuevo en los próximos.
 
 extension DemoStore {
+    /// Nombre del festivo de hoy en el demo: no afirma una fecha (hoy es el día real de México, no una fecha fija).
+    static let nombreFestivoDeHoy = "Descanso obligatorio"
+
     /// El festivo de hoy pedido por `DemoMode.festivoHoy`; nil = la ruta contesta `null`.
     func fxFestivosMio() -> DemoJSON? {
         guard let modo = DemoMode.festivoHoy else { return nil }
         // El mismo «hoy» de México con el que la pantalla decide si la respuesta cuenta.
         let hoy = AttendanceClock.today()
         let labora = modo == "labora"
-        var festivoHoy = festivoDemo(hoy, nombre: "Día de la Revolución", trabaja: labora)
+        var festivoHoy = festivoDemo(hoy, nombre: Self.nombreFestivoDeHoy, trabaja: labora)
         if labora {
             festivoHoy["como"] = dj([
                 "trabaja": true,
                 "horario": dj(["entrada": "10:00", "salida": "14:00"]),
                 "pagoDoble": true,
             ])
-            festivoHoy["nota"] = "Cerramos la entrega del corporativo; Iván abre la bodega a las 9:45."
+            festivoHoy["nota"] = "Cerramos la entrega del corporativo. Quien abre la bodega llega a las 09:45."
         }
         return dj([
             "hoy": hoy,

@@ -50,13 +50,14 @@ final class HerramientasViewModel: ObservableObject {
     /// Aviso pasajero al pie (Android `Snackbar`).
     @Published private(set) var mensaje: String?
 
-    /// Qué día es hoy donde está la persona, no donde está el servidor.
-    let hoy = HerramientasReglas.Dia.hoy()
+    /// Qué día es hoy donde está la persona, no donde está el servidor. Lee el reloj de la app
+    /// (`NxClock`): en el demo es la mañana fija de las 09:41, igual que los datos.
+    let hoy = HerramientasReglas.Dia.hoy(NxClock.now)
 
     /// Un solo instante para toda la lista: dos lecturas del reloj podrían dar por
     /// caducado un código en una tarjeta y por vigente el mismo en otra. Se
     /// renueva cada vez que llegan préstamos nuevos.
-    @Published private(set) var ahora = Date()
+    @Published private(set) var ahora = NxClock.now
 
     private var arrancado = false
     /// Cada carga lleva su número: si una vieja contesta después de una nueva, se ignora.
@@ -79,15 +80,20 @@ final class HerramientasViewModel: ObservableObject {
         )
     }
 
-    /// «Préstamos» de toda la empresa: primero lo vencido y lo que vence antes.
+    /// «Préstamos» de toda la empresa: primero lo vencido y lo que vence antes. Quien administra ve
+    /// lo que espera aprobación arriba, en «Por aprobar», y no se repite en esta lista.
     var empresaVisibles: [PrestamoHerramienta] {
-        HerramientasReglas.ordenarPrestamos(
-            HerramientasReglas.buscarPrestamos(
-                HerramientasReglas.prestamosDeEmpresa(estado.empresa, perfil: perfil, filtro: filtroEmpresa, hoy: hoy),
-                consulta: consulta
-            ),
+        let base = HerramientasReglas.prestamosDeEmpresa(estado.empresa, perfil: perfil, filtro: filtroEmpresa, hoy: hoy)
+        let lista = perfil == .administra ? HerramientasReglas.sinPorAprobar(base) : base
+        return HerramientasReglas.ordenarPrestamos(
+            HerramientasReglas.buscarPrestamos(lista, consulta: consulta),
             hoy: hoy
         )
+    }
+
+    /// De dónde sale LA cuenta de préstamos: una sola para dirección y para quien administra.
+    var resumenEmpresa: String? {
+        HerramientasReglas.resumenPrestamos(estado.empresa, hoy: hoy)
     }
 
     var pendientes: [PrestamoHerramienta] { HerramientasReglas.pendientes(estado.empresa) }
@@ -180,7 +186,7 @@ final class HerramientasViewModel: ObservableObject {
         estado.inventario = datos.inventario
         estado.kitsEmpresa = datos.kitsEmpresa
         estado.cargado = true
-        ahora = Date()
+        ahora = NxClock.now
     }
 
     /// Qué parte no llegó, en una línea. `nil` cuando llegaron todas.
@@ -232,6 +238,24 @@ final class HerramientasViewModel: ObservableObject {
             fallo: "No se pudo aprobar el préstamo"
         ) { try await HerramientasRepository.shared.aprobar(prestamoId: id) }
         contarError()
+    }
+
+    /// Aprobar desde la hoja de revisión: devuelve `true` si salió, para cerrar la hoja; si falla,
+    /// el error se queda dentro de la hoja.
+    func aprobarDesdeHoja(_ prestamo: PrestamoHerramienta) async -> Bool {
+        let id = prestamo.id
+        return await ejecutar(
+            hecho: "Préstamo aprobado: ya tiene su código para recoger.",
+            fallo: "No se pudo aprobar el préstamo"
+        ) { try await HerramientasRepository.shared.aprobar(prestamoId: id) }
+    }
+
+    func aprobarRenovacionDesdeHoja(_ renovacion: RenovacionHerramienta) async -> Bool {
+        let id = renovacion.id
+        return await ejecutar(
+            hecho: "Prórroga aprobada.",
+            fallo: "No se pudo aprobar la prórroga"
+        ) { try await HerramientasRepository.shared.aprobarRenovacion(id: id) }
     }
 
     func rechazar(_ prestamo: PrestamoHerramienta, motivo: String) async -> Bool {
@@ -322,7 +346,7 @@ final class HerramientasViewModel: ObservableObject {
     ///
     /// Sigue siendo lo mismo: ya se pidió y queda pendiente de que la autoricen.
     static func avisoProrrogaSolicitada() -> String {
-        "Prórroga solicitada: queda pendiente de que la autoricen."
+        "Prórroga solicitada: queda pendiente de que la aprueben."
     }
 
     /// Pide más plazo. Devuelve `true` si salió (o si quedó en cola): mientras falle,

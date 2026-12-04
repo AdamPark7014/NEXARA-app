@@ -34,7 +34,7 @@ enum NxHoraMexico {
     }()
 
     /// «2026-10-05» de hoy en México.
-    static func hoy(_ ahora: Date = Date()) -> String { formatoDia.string(from: ahora) }
+    static func hoy(_ ahora: Date = NxClock.now) -> String { formatoDia.string(from: ahora) }
 
     /// «yyyy-MM-dd» de una fecha, contada en México.
     static func dia(_ fecha: Date) -> String { formatoDia.string(from: fecha) }

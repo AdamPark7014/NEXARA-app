@@ -105,7 +105,21 @@ val NxLightPalette = NxPalette(
     isDark = false,
 )
 
-/** Oscuro = fondo marino del panel web (`body.dark`) con el teal aclarado para que contraste. */
+/**
+ * Una sola familia neutra en oscuro (dirección v2, decisión 7): fondo #0b0f14, superficie #131a22 y
+ * elevada #1a222c en TODAS las pantallas; ya no hay panel verde azulado, fondo marino y tarjetas azules a
+ * la vez. Los tokens generados (`NxTokens.Dark`) no se tocan: la familia vive aquí y en el tema Material.
+ */
+object NxDarkNeutros {
+    val Fondo = Color(0xFF0B0F14)
+    val Superficie = Color(0xFF131A22)
+    val Elevada = Color(0xFF1A222C)
+    val Borde = Color(0xFF232C37)
+    val BordeSutil = Color(0xFF1B232D)
+    val BordeFuerte = Color(0xFF2A3441)
+}
+
+/** Oscuro = la familia neutra de [NxDarkNeutros] con el teal aclarado de los tokens para que contraste. */
 val NxDarkPalette = NxPalette(
     brand = NxTokens.Dark.Brand,
     brandText = NxTokens.Dark.BrandText,
@@ -117,12 +131,12 @@ val NxDarkPalette = NxPalette(
     fg = NxTokens.Dark.Fg,
     fg2 = NxTokens.Dark.Fg2,
     muted = NxTokens.Dark.Fg3,
-    surface = NxTokens.Dark.Bg,
-    card = NxTokens.Dark.Surface,
-    sunken = NxTokens.Dark.Surface2,
-    border = NxTokens.Dark.Border,
-    borderSubtle = NxTokens.Dark.BorderSubtle,
-    borderStrong = NxTokens.Dark.BorderStrong,
+    surface = NxDarkNeutros.Fondo,
+    card = NxDarkNeutros.Superficie,
+    sunken = NxDarkNeutros.Elevada,
+    border = NxDarkNeutros.Borde,
+    borderSubtle = NxDarkNeutros.BordeSutil,
+    borderStrong = NxDarkNeutros.BordeFuerte,
     success = NxTokens.Dark.Success,
     successSoft = NxTokens.Dark.SuccessSoft,
     successText = NxTokens.Dark.SuccessText,

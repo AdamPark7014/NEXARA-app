@@ -31,8 +31,8 @@ enum GastosRules {
 
         var etiqueta: String {
             switch self {
-            case .pendiente: return "Por autorizar"
-            case .aprobado: return "Autorizado"
+            case .pendiente: return "Por aprobar"
+            case .aprobado: return "Aprobado"
             case .pagado: return "Pagado"
             case .rechazado: return "Rechazado"
             case .desconocido: return "Sin estado"
@@ -58,18 +58,7 @@ enum GastosRules {
 
     static func etiquetaEstado(_ gasto: Gasto) -> String { estadoDe(gasto).etiqueta }
 
-    /// Color del punto de estado: solo cuando el renglón pide acción o algo
-    /// salió mal. «Autorizado» va en gris: es el flujo normal.
-    static func colorEstado(_ estado: Estado) -> Color? {
-        switch estado {
-        case .pendiente: return NxColors.naranja
-        case .pagado: return NxColors.verde
-        case .rechazado: return NxColors.rojo
-        case .aprobado, .desconocido: return nil
-        }
-    }
-
-    /// Tono del chip de estado (SISTEMA-APPS: una sola señal de estado por fila). «Autorizado» va
+    /// Tono del chip de estado (SISTEMA-APPS: una sola señal de estado por fila). «Aprobado» va
     /// en `info`: ya pasó la firma y solo espera el pago.
     static func tonoEstado(_ estado: Estado) -> NxTone {
         switch estado {
@@ -87,10 +76,10 @@ enum GastosRules {
         return url.isEmpty && estadoDe(gasto) != .rechazado
     }
 
-    /// Solo un pendiente se autoriza o se rechaza (`approveOrReject` lo exige).
+    /// Solo un pendiente se aprueba o se rechaza (`approveOrReject` lo exige).
     static func puedeAutorizar(_ gasto: Gasto) -> Bool { estadoDe(gasto) == .pendiente }
 
-    /// Solo un autorizado se marca pagado (`markPagado` lo exige).
+    /// Solo un aprobado se marca pagado (`markPagado` lo exige).
     static func puedePagar(_ gasto: Gasto) -> Bool { estadoDe(gasto) == .aprobado }
 
     // MARK: Filtros
@@ -111,7 +100,7 @@ enum GastosRules {
         var etiqueta: String {
             switch self {
             case .todos: return "Todos"
-            case .porAutorizar: return "Por autorizar"
+            case .porAutorizar: return "Por aprobar"
             case .porPagar: return "Por pagar"
             case .sinComprobante: return "Sin comprobante"
             case .pagados: return "Pagados"
@@ -197,49 +186,30 @@ enum GastosRules {
 
     static func montoTexto(_ gasto: Gasto) -> String { pesos(gasto.montoSolicitado) }
 
-    // MARK: Tira de cifras
+    // MARK: Resumen de la lista
 
-    /// Las cuatro cifras de arriba, en el orden de la web: por autorizar, por
-    /// pagar, pagado y qué bloquea el cierre. Sobre la lista completa (la tira es
-    /// el mando del filtro). Sin filas no se dibuja; los importes ilegibles no suman.
-    static func cifras(_ gastos: [Gasto]) -> [NxMetric] {
-        if gastos.isEmpty { return [] }
+    /// Lo que suma lo que se ve, dicho con MXN (los resúmenes de dinero dicen la moneda; las filas, solo con
+    /// centavos). Los rechazados no suman (ya no van a ninguna póliza) y un importe ilegible tampoco.
+    static func sumaCentavos(_ gastos: [Gasto]) -> Int {
+        gastos.filter { estadoDe($0) != .rechazado }.reduce(0) { $0 + (centavos($1.montoSolicitado) ?? 0) }
+    }
 
-        func suma(_ filas: [Gasto]) -> Int { filas.reduce(0) { $0 + (centavos($1.montoSolicitado) ?? 0) } }
-        let porAutorizar = gastos.filter { estadoDe($0) == .pendiente }
-        let porPagar = gastos.filter { estadoDe($0) == .aprobado }
-        let pagados = gastos.filter { estadoDe($0) == .pagado }
-        let sinTicket = gastos.filter { sinComprobante($0) }
+    /// Título de la lista: el nombre del filtro, SIN número (el recuento ya vive en el chip; repetirlo aquí y
+    /// en una tira de cifras era el triple conteo que marcó el revisor).
+    static func tituloLista(_ filtro: Filtro) -> String {
+        filtro == .todos ? "Todos los gastos" : filtro.etiqueta
+    }
 
-        return [
-            NxMetric(
-                clave: Filtro.porAutorizar.clave,
-                etiqueta: "Por autorizar",
-                valor: Dinero.pesos(suma(porAutorizar)),
-                pista: plural(porAutorizar.count, "gasto esperando", "gastos esperando"),
-                color: porAutorizar.isEmpty ? nil : NxColors.naranja
-            ),
-            NxMetric(
-                clave: Filtro.porPagar.clave,
-                etiqueta: "Por pagar",
-                valor: Dinero.pesos(suma(porPagar)),
-                pista: plural(porPagar.count, "autorizado sin pagar", "autorizados sin pagar")
-            ),
-            NxMetric(
-                clave: Filtro.pagados.clave,
-                etiqueta: "Pagado",
-                valor: Dinero.pesos(suma(pagados)),
-                pista: plural(pagados.count, "gasto liquidado", "gastos liquidados")
-            ),
-            NxMetric(
-                clave: Filtro.sinComprobante.clave,
-                etiqueta: "Sin comprobante",
-                // Un conteo, no dinero: lo que bloquea el cierre son los papeles. Cifra neutra en `fg`:
-                // el rojo es solo para alarma (SISTEMA-APPS) y la pista ya dice qué pasa.
-                valor: NxFormat.integer(sinTicket.count),
-                pista: pistaSinComprobante(sinTicket.count)
-            ),
-        ]
+    /// Bajo el título: UNA línea con la suma de lo que se ve (MXN) y qué pasa al tocar un gasto.
+    /// «Suman $2,775.50 MXN · toca uno para ver su comprobante y aprobarlo.»
+    static func subtituloLista(_ filtro: Filtro, visibles: [Gasto], puedeDecidir: Bool) -> String {
+        if filtro == .rechazados { return "Los rechazados no suman: ya no van a contabilidad." }
+        let sumados = visibles.filter { estadoDe($0) != .rechazado }.count
+        let suma = "\(sumados == 1 ? "Suma" : "Suman") \(Dinero.resumen(sumaCentavos(visibles)))"
+        if filtro == .sinComprobante {
+            return "\(suma) · \(pistaSinComprobante(visibles.count))"
+        }
+        return "\(suma) · \(pistaLista(puedeDecidir: puedeDecidir))"
     }
 
     /// La pista de la celda «Sin comprobante», con su concordancia: «todo comprobado», «bloquea el
@@ -288,23 +258,24 @@ enum GastosRules {
     }
 
     /// «18 sep» y, solo si no es el año en curso, «18 sep 2025» (`NxFormat.day`). `nil` si no se puede leer.
-    static func fechaCorta(_ iso: String?, ahora: Date = Date()) -> String? {
+    static func fechaCorta(_ iso: String?, ahora: Date? = nil) -> String? {
         fecha(iso).map { corta($0, ahora: ahora) }
     }
 
     /// La fecha de la ficha. Misma regla que la fila: el año solo aparece cuando no es el actual.
-    static func fechaLarga(_ iso: String?, ahora: Date = Date()) -> String? {
+    static func fechaLarga(_ iso: String?, ahora: Date? = nil) -> String? {
         fecha(iso).map { corta($0, ahora: ahora) }
     }
 
     /// La fecha de la fila, ya corta. `"—"` cuando no hay ninguna legible.
-    static func fechaTexto(_ gasto: Gasto, ahora: Date = Date()) -> String {
+    static func fechaTexto(_ gasto: Gasto, ahora: Date? = nil) -> String {
         fechaDelGasto(gasto).map { corta($0, ahora: ahora) } ?? "—"
     }
 
     /// Un día de calendario → «2 dic» con el formato único de la app. Se arma a mediodía en la hora
     /// de México para que ninguna zona corra el día.
-    static func corta(_ dia: Dia, ahora: Date = Date()) -> String {
+    static func corta(_ dia: Dia, ahora: Date? = nil) -> String {
+        let ahora = ahora ?? NxClock.now
         var partes = DateComponents()
         partes.year = dia.anio
         partes.month = dia.mes
@@ -332,8 +303,9 @@ enum GastosRules {
 
     /// Los días que ofrece el alta, del más reciente al más viejo: «Hoy», «Ayer»
     /// y dos fechas. «Hoy» es el de la Ciudad de México, la zona de la operación.
-    static func opcionesDeFecha(hoy: Date = Date()) -> [OpcionFecha] {
-        (0..<diasDeAlta).compactMap { atras -> OpcionFecha? in
+    static func opcionesDeFecha(hoy: Date? = nil) -> [OpcionFecha] {
+        let hoy = hoy ?? NxClock.now
+        return (0..<diasDeAlta).compactMap { atras -> OpcionFecha? in
             guard let fecha = calendarioMx.date(byAdding: .day, value: -atras, to: hoy) else { return nil }
             let c = calendarioMx.dateComponents([.year, .month, .day], from: fecha)
             guard let anio = c.year, let mes = c.month, let dia = c.day else { return nil }
@@ -418,7 +390,7 @@ enum GastosRules {
 
     // MARK: Por rol
 
-    /// Con qué filtro abre: dirección va directo a lo que falta autorizar, si hay algo.
+    /// Con qué filtro abre: dirección va directo a lo que falta aprobar, si hay algo.
     /// Sin pendientes abre en «Todos»: un filtro vacío parecería que no hay gastos.
     static func filtroInicial(_ gastos: [Gasto], esDireccion: Bool) -> Filtro {
         guard esDireccion, gastos.contains(where: { estadoDe($0) == .pendiente }) else { return .todos }
@@ -426,7 +398,7 @@ enum GastosRules {
     }
 
     /// El vacío de una empresa sin gastos, dicho a dirección: ella no los captura.
-    static let vacioDireccion = "Cuando el equipo registre el primero, aquí lo autorizas."
+    static let vacioDireccion = "Cuando el equipo registre el primero, aquí lo apruebas."
 
     /// Lo mismo, dicho a quien sí captura.
     static let vacioCaptura = "Registra el primero con la foto de su ticket."
@@ -434,14 +406,9 @@ enum GastosRules {
     /// El icono propio del módulo en sus estados vacíos (no la bandeja de siempre).
     static let iconoVacio = "creditcard"
 
-    /// Una línea bajo el título de la lista: qué pasa al tocar un gasto.
+    /// Qué pasa al tocar un gasto.
     static func pistaLista(puedeDecidir: Bool) -> String {
-        puedeDecidir ? "Toca uno para ver su comprobante y decidir." : "Toca uno para ver su comprobante."
-    }
-
-    /// Título de la lista con la cuenta dentro: «Por autorizar · 3» (sin contador suelto a la derecha).
-    static func tituloLista(_ filtro: Filtro, cuantos: Int) -> String {
-        "\(filtro.etiqueta) · \(NxFormat.integer(cuantos))"
+        puedeDecidir ? "toca uno para ver su comprobante y aprobarlo." : "toca uno para ver su comprobante."
     }
 
     // MARK: Utilidades

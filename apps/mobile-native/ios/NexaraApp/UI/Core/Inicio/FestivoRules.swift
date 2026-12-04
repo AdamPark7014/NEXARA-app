@@ -28,7 +28,7 @@ enum FestivoRules {
 
     static let tituloDescansa = "Hoy descansas"
     static let textoDescansa =
-        "Es descanso pagado. No necesitas checar entrada ni salida, y este día no cuenta en tu desempeño."
+        "Es descanso pagado. No necesitas registrar entrada ni salida, y este día no cuenta en tu desempeño."
     static let noSeLabora = "No se labora"
 
     // MARK: Estado y textos
@@ -40,7 +40,7 @@ enum FestivoRules {
         return hoy.como?.trabaja == true ? .labora : .descansa
     }
 
-    /// «Día de la Revolución · festivo de ley» / «· lo da la empresa» / «· festivo trabajado».
+    /// «Descanso obligatorio · festivo de ley» / «· lo da la empresa» / «· festivo trabajado».
     static func chip(_ f: Festivo, estado: Estado) -> String {
         let nombre = limpio(f.nombre) ?? "Día festivo"
         let tipo: String
@@ -61,7 +61,7 @@ enum FestivoRules {
     }
 
     static func textoLabora(_ f: Festivo) -> String? {
-        f.como?.pagoDoble == true ? "Se paga como festivo trabajado (doble)." : nil
+        f.como?.pagoDoble == true ? "Se paga doble, como festivo trabajado." : nil
     }
 
     /// Entrada, salida y jornada; vacío si le toca la jornada completa (no hay horario propio).

@@ -377,9 +377,9 @@ struct EvidenceCaptureFlowView: View {
                         .foregroundStyle(NxColors.dangerText)
                 }
                 statusBanner
-                // El avance lo calcula el API; aquí solo se pinta.
+                // El avance lo calcula el API; aquí solo se pinta, con la barra plana de un color.
                 if let pct = flow?.progressPct {
-                    CoreProgressBar(percent: pct)
+                    NxProgressBar(valor: min(max(pct, 0), 100) / 100)
                 }
                 if porCampos {
                     camposCard
@@ -434,13 +434,9 @@ struct EvidenceCaptureFlowView: View {
             )
         } else if isLocked {
             bannerText("Enviada a revisión: tu superior la aprueba o te la devuelve.", icon: "paperplane.fill", color: NxColors.infoText)
-        } else {
-            let index = (steps.firstIndex(of: currentStep) ?? 0) + 1
-            Text("Paso \(min(index, steps.count)) de \(steps.count)")
-                .font(NxType.bodySmall)
-                .monospacedDigit()
-                .foregroundStyle(NxColors.muted)
         }
+        // Sin «Paso 1 de 5» suelto: el paso actual ya lo marca su indicador y el avance va en la
+        // lista de pasos del Detalle (una sola vez).
     }
 
     private func bannerText(_ text: String, icon: String, color: Color) -> some View {
@@ -483,7 +479,7 @@ struct EvidenceCaptureFlowView: View {
                 campoRow(campo)
             }
         }
-        .coreCard(highlight: faltan == 0 ? nil : NxColors.warning)
+        .nxCard()
     }
 
     @ViewBuilder
@@ -602,7 +598,6 @@ struct EvidenceCaptureFlowView: View {
         let toFix = isCorrection && rejected.contains(step)
         let active = canAct(on: step)
         let estado: ActivityStepIndicator.Estado = toFix ? .corregir : (done ? .hecho : (active ? .actual : .pendiente))
-        let highlight: Color? = active ? (toFix ? NxColors.warning : NxColors.brand) : nil
         let valor = toFix ? "Por corregir" : (done ? "Hecho" : (active ? "Paso actual" : "Pendiente"))
 
         return VStack(alignment: .leading, spacing: 8) {
@@ -628,7 +623,8 @@ struct EvidenceCaptureFlowView: View {
                     .padding(.leading, 40)
             }
         }
-        .nxCard(padding: 12, highlight: highlight)
+        // Una sola señal por paso: el indicador. Sin borde de color (ronda 2: «borde de 2 px fuera»).
+        .nxCard(padding: NxSpacing.screenH)
     }
 
     // MARK: Acciones por paso
@@ -846,13 +842,12 @@ struct EvidenceCaptureFlowView: View {
     private var formAction: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(CoreEvidence.formFields(for: coreKind)) { field in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(field.label).font(.system(size: 12, weight: .semibold))
-                    TextField(field.label, text: binding(for: field.key), axis: .vertical)
-                        .lineLimit(questionKeys.contains(field.key) || field.key == "observaciones" ? 2...6 : 1...3)
-                        .textFieldStyle(.roundedBorder)
-                        .disabled(busy)
-                }
+                ActivityOutlinedField(
+                    label: field.label,
+                    text: binding(for: field.key),
+                    minLines: questionKeys.contains(field.key) || field.key == "observaciones" ? 2 : 1,
+                    enabled: !busy
+                )
             }
             if dockHost == nil {
                 Button {

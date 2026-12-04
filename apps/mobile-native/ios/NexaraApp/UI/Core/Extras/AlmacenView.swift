@@ -62,53 +62,56 @@ struct AlmacenView: View {
         estado.datos?.bajoMinimo.filter(\.agotado).count ?? 0
     }
 
+    private var vistaSeleccionada: Binding<AlmacenReglas.Vista> {
+        Binding(get: { vista }, set: { cambiarVista($0) })
+    }
+
+    private var pestanas: [NxUnderlineTab<AlmacenReglas.Vista>] {
+        AlmacenReglas.vistas(perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
-                if AlmacenReglas.muestraEscaner(perfil) {
-                    EscanerDeAlmacen(onMovimiento: { Task { await cargar() } })
+        VStack(spacing: 0) {
+            // Cabecera fija: solo las pestañas (vistas). La cuenta de cada una va en su encabezado.
+            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    // El escáner es una tarjeta más, arriba de todo (Android `item(key = "escaner")`).
+                    if AlmacenReglas.muestraEscaner(perfil) {
+                        EscanerDeAlmacen(onMovimiento: { Task { await cargar() } })
+                    }
+
+                    if vista == .movimientos {
+                        seccionMovimientos
+                    } else {
+                        if let aviso = estado.avisoDesactualizado {
+                            MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
+                        }
+
+                        if estado.mostrandoEsqueleto {
+                            NxSkeletonList(itemCount: 6, itemHeight: 72)
+                        }
+
+                        if let error = estado.error, !estado.hayDatos {
+                            NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
+                        }
+
+                        if let datos = estado.datos {
+                            contenido(datos)
+                        }
+                    }
+
+                    MoreNotaDeAlcance(texto: AlmacenReglas.limite(perfil))
                 }
-
-                HerrFilaDePastillas(pastillas: AlmacenReglas.vistas(perfil).map { opcion in
-                    HerrPastilla(
-                        id: opcion.etiqueta,
-                        etiqueta: opcion.etiqueta,
-                        conteo: conteo(de: opcion),
-                        seleccionada: opcion == vista,
-                        onClick: { cambiarVista(opcion) }
-                    )
-                })
-
-                if vista == .movimientos {
-                    seccionMovimientos
-                } else {
-                    if let aviso = estado.avisoDesactualizado {
-                        MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
-                    }
-
-                    if estado.mostrandoEsqueleto {
-                        NxSkeletonList(itemCount: 6, itemHeight: 72)
-                    }
-
-                    if let error = estado.error, !estado.hayDatos {
-                        NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
-                    }
-
-                    if let datos = estado.datos {
-                        contenido(datos)
-                    }
-                }
-
-                MoreNotaDeAlcance(texto: AlmacenReglas.limite(perfil))
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, NxSpacing.listGap)
+                .padding(.bottom, NxSpacing.screenH)
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, NxSpacing.listGap)
-            .padding(.bottom, NxSpacing.screenH)
+            // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await cargar() }
         }
-        // El teclado de la cantidad (decimal) no trae «Listo»: se baja al deslizar.
-        .scrollDismissesKeyboard(.interactively)
-        .refreshable { await cargar() }
         .nxScreenBackground()
         .task { if !estado.hayDatos { await cargar() } }
     }
@@ -137,10 +140,11 @@ struct AlmacenView: View {
         if filas.isEmpty {
             vacio(total: datos.niveles.count)
         } else {
-            // El filtro de arriba ya dice cuántos son: aquí solo, el orden.
-            Text(AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0))
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+            // La cuenta va en el encabezado (una sola vez) y debajo, el orden.
+            MoreCabecera(
+                titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
+                subtitulo: AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
+            )
             LazyVStack(spacing: NxSpacing.listGap) {
                 ForEach(filas) { FilaDeExistencia(nivel: $0) }
             }
@@ -208,9 +212,10 @@ struct AlmacenView: View {
                     onAction: { consulta = "" }
                 )
             } else {
-                Text(AlmacenReglas.subtituloLista(.movimientos, agotados: 0))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+                MoreCabecera(
+                    titulo: AlmacenReglas.tituloLista(.movimientos, total: filas.count),
+                    subtitulo: AlmacenReglas.subtituloLista(.movimientos, agotados: 0)
+                )
                 LazyVStack(spacing: NxSpacing.listGap) {
                     ForEach(filas) { FilaDeMovimiento(movimiento: $0) }
                 }
@@ -242,34 +247,15 @@ struct AlmacenView: View {
     }
 }
 
-/// Barra de nivel: cuánto hay contra el punto de reorden. Mismo trazo que `MoreBarra`, sin su
-/// texto (la fila ya dice los números una vez).
-private struct BarraDeNivel: View {
-    let progreso: Double
-    let tono: NxTone
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(tono.bg)
-                Capsule()
-                    .fill(tono.solid)
-                    .frame(width: geo.size.width * CGFloat(min(max(progreso, 0), 1)))
-            }
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Una existencia en dos renglones —el nombre y «Quedan 2 · mínimo 5 · Bodega central»— y, si
-/// hay punto de reorden, la barra de nivel. El estado no se repite con un chip en cada fila:
-/// lo dice el filtro de arriba; solo «Agotado» se marca, porque es lo que hay que pedir ya.
+/// Una existencia en dos renglones —el nombre y «Quedan 2 · mínimo 5 · Bodega central»— con su chip de
+/// estado («Agotado», «Bajo mínimo», «En existencia») y, si hay punto de reorden, la barra de nivel de un
+/// solo color con su número.
 private struct FilaDeExistencia: View {
     let nivel: StockNivel
 
     var body: some View {
         let tono: NxTone = nivel.agotado ? .danger : (nivel.bajoMinimo ? .warning : .success)
+        let estado = nivel.agotado ? "Agotado" : (nivel.bajoMinimo ? "Bajo mínimo" : "En existencia")
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
@@ -278,16 +264,14 @@ private struct FilaDeExistencia: View {
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if nivel.agotado {
-                        NxStatusChip(text: "Agotado", tone: .danger)
-                    }
+                    NxStatusChip(text: estado, tone: tono)
                 }
                 Text(AlmacenReglas.detalleExistencia(nivel))
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
                 if let progreso = nivel.progreso {
-                    BarraDeNivel(progreso: progreso, tono: tono)
+                    NxProgressBar(valor: progreso, tint: tono.solid)
                         .padding(.top, NxSpacing.xxs)
                 }
             }

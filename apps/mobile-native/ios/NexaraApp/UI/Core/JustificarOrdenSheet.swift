@@ -7,6 +7,8 @@ import SwiftUI
 /// escriba viaja como `justificacionOrden` junto con la foto de entrada; el
 /// servidor marca `saltoPrioridad` y avisa a los jefes, pero no bloquea a nadie —
 /// quien está en campo sabrá por qué lo hace.
+///
+/// Hoja única (`NxSheet`, ronda 2): «Mejor no» arriba a la izquierda y «Continuar» arriba a la derecha.
 struct JustificarOrdenSheet: View {
     let aviso: String
     /// «Mejor no»: ni foto ni justificación. Se queda donde estaba por si prefiere
@@ -20,45 +22,43 @@ struct JustificarOrdenSheet: View {
     @State private var justificacion = ""
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(aviso)
-                        .font(.subheadline)
-                    Text("Puedes seguir sin escribir nada: si dices por qué, queda guardado junto a la actividad y tus jefes lo ven.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } header: {
-                    Text("Orden de tus actividades")
-                }
-
-                Section("¿Por qué ésta primero? (opcional)") {
-                    TextField(
-                        "Ej. Ya estoy en el sitio y la otra es hasta la tarde.",
-                        text: $justificacion,
-                        axis: .vertical
-                    )
-                    .lineLimit(2...5)
-                    .onChange(of: justificacion) { _, nuevo in
-                        if nuevo.count > Self.maximo {
-                            justificacion = String(nuevo.prefix(Self.maximo))
-                        }
-                    }
-                }
+        NxSheet(
+            title: "¿Empiezas ésta?",
+            cancelLabel: "Mejor no",
+            actionLabel: "Continuar",
+            size: .corta,
+            onCancel: { onCancelar() },
+            onAction: {
+                let texto = justificacion.trimmingCharacters(in: .whitespacesAndNewlines)
+                onContinuar(texto.isEmpty ? nil : texto)
             }
-            .navigationTitle("¿Empiezas ésta?")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Mejor no") { onCancelar() }
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Orden de tus actividades")
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(aviso)
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Puedes seguir sin escribir nada: si dices por qué, queda guardado junto a la actividad y tus jefes lo ven.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Continuar") {
-                        let texto = justificacion.trimmingCharacters(in: .whitespacesAndNewlines)
-                        onContinuar(texto.isEmpty ? nil : texto)
-                    }
-                    .fontWeight(.semibold)
-                }
+                ActivityOutlinedField(
+                    label: "¿Por qué ésta primero? (opcional)",
+                    text: $justificacion,
+                    placeholder: "Ej. Ya estoy en el sitio y la otra es hasta la tarde.",
+                    minLines: 3
+                )
+            }
+        }
+        .onChange(of: justificacion) { _, nuevo in
+            if nuevo.count > Self.maximo {
+                justificacion = String(nuevo.prefix(Self.maximo))
             }
         }
     }

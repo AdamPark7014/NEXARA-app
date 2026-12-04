@@ -8,7 +8,7 @@ import Foundation
 /// El «sí» se guarda por persona en el teléfono y se quita en Mi perfil. El «a mano» vale solo
 /// para esa pantalla: como no hay ajuste que lo revierta, la siguiente vez se vuelve a preguntar.
 enum PermisoLecturaIa {
-    static let titulo = "¿Leemos la foto con IA?"
+    static let titulo = "¿Leemos la foto con inteligencia artificial?"
     static let mensaje = """
         Para llenar los datos por ti, NEXARA manda la foto a Anthropic, un servicio de inteligencia \
         artificial que lee los números. Tú los confirmas antes de guardar.

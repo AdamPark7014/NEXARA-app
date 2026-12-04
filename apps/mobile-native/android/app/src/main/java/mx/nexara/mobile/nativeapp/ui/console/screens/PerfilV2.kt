@@ -1,0 +1,241 @@
+package mx.nexara.mobile.nativeapp.ui.console.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.fillMaxWidth
+import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
+import mx.nexara.mobile.nativeapp.ui.theme.NxPreferencias
+import mx.nexara.mobile.nativeapp.ui.theme.NxTema
+
+/**
+ * Reglas del Perfil v2 (dirección v2, punto 6). Sin Android: `PerfilV2RulesTest`.
+ */
+object PerfilV2Rules {
+    data class DiaSemana(val letra: String, val minutos: Int, val esHoy: Boolean, val futuro: Boolean)
+
+    private val LETRAS = listOf("L", "M", "M", "J", "V")
+
+    /** Lunes de la semana de [hoy]. */
+    fun lunesDe(hoy: LocalDate): LocalDate = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong())
+
+    /** Las barras L–V: lo que checó cada día (de `attendance/range`), con hoy marcado y lo que viene vacío. */
+    fun semana(dias: List<AttendanceDayDto>?, hoy: LocalDate): List<DiaSemana> {
+        val lunes = lunesDe(hoy)
+        val porFecha = dias.orEmpty().associate { it.date.take(10) to it.totalMinutes }
+        return LETRAS.mapIndexed { i, letra ->
+            val d = lunes.plusDays(i.toLong())
+            DiaSemana(letra, porFecha[d.toString()] ?: 0, esHoy = d == hoy, futuro = d.isAfter(hoy))
+        }
+    }
+
+    fun totalMinutos(semana: List<DiaSemana>): Int = semana.sumOf { it.minutos }
+
+    /** «32 h esta semana» · «5 h 30 min esta semana» · «Aún sin horas esta semana». */
+    fun textoTotal(minutos: Int): String = when {
+        minutos <= 0 -> "Aún sin horas esta semana"
+        minutos < 60 -> "$minutos min esta semana"
+        minutos % 60 == 0 -> "${minutos / 60} h esta semana"
+        else -> "${minutos / 60} h ${minutos % 60} min esta semana"
+    }
+
+    /** Altura de una barra (0–1) respecto al día más largo; un día con horas nunca queda invisible. */
+    fun alturaBarra(minutos: Int, maximo: Int): Float =
+        if (minutos <= 0 || maximo <= 0) 0f else (minutos.toFloat() / maximo).coerceIn(0.08f, 1f)
+
+    /** Índice del deslizador de letra (0…4) para una escala guardada. */
+    fun pasoDeEscala(escala: Float): Int = NxPreferencias.ESCALAS.indexOf(NxPreferencias.escalaValida(escala)).coerceAtLeast(0)
+
+    fun puestoYEquipo(role: String?, department: String?): Pair<String, String?> =
+        (role?.takeIf { it.isNotBlank() } ?: "Equipo NEXARA") to department?.takeIf { it.isNotBlank() }
+}
+
+/** Foto grande (iniciales de respaldo), nombre, puesto y equipo. Sin banda, sin hexágonos, sin insignias. */
+@Composable
+fun PerfilHero(nombre: String, fotoUrl: String?, puesto: String, equipo: String?, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        NxAvatar(nombre, fotoUrl = fotoUrl, lado = 112.dp)
+        Text(
+            nombre.ifBlank { "Usuario" },
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = NxColors.Slate,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(puesto, style = MaterialTheme.typography.bodyLarge, color = NxColors.Fg2, textAlign = TextAlign.Center)
+        if (equipo != null) Text(equipo, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, textAlign = TextAlign.Center)
+    }
+}
+
+/** La semana en barras L–V de 40: cuántas horas checó cada día, hoy en la tinta de marca. */
+@Composable
+fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    val maximo = semana.maxOfOrNull { it.minutos } ?: 0
+    val total = PerfilV2Rules.totalMinutos(semana)
+    val descripcion = PerfilV2Rules.textoTotal(total) + ": " + semana.joinToString(", ") { "${it.letra} ${it.minutos / 60} h" }
+    NxGrupo(modifier = modifier, titulo = "Tu semana") {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) { contentDescription = descripcion },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                semana.forEach { d ->
+                    Box(Modifier.weight(1f).height(40.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border))
+                        val h = PerfilV2Rules.alturaBarra(d.minutos, maximo)
+                        if (h > 0f) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height((40 * h).dp.coerceAtLeast(6.dp))
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(if (d.esHoy) c.brand else c.brandSoft2),
+                            )
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                semana.forEach { d ->
+                    Text(
+                        d.letra,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (d.esHoy) c.brandText else c.muted,
+                        fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
+                    )
+                }
+            }
+            Text(PerfilV2Rules.textoTotal(total), style = MaterialTheme.typography.titleSmall, color = c.fg)
+        }
+    }
+}
+
+/**
+ * «Tu firma» (solo dirección): qué destrabó esta semana y en cuánto tiempo respondió. Se pinta solo cuando
+ * la API traiga el resumen (`workflow` aún no cuenta lo decidido por semana): sin dato no se inventa una frase.
+ */
+data class FirmaSemana(val destrabo: Int, val maxEsperaHoras: Int?, val aprobaciones: Int, val importeTexto: String?, val minutosPromedio: Int?)
+
+@Composable
+fun PerfilFirma(resumen: FirmaSemana?, modifier: Modifier = Modifier) {
+    if (resumen == null) return
+    NxGrupo(modifier = modifier, titulo = "Tu firma") {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "Esta semana destrabaste a ${resumen.destrabo} ${if (resumen.destrabo == 1) "persona" else "personas"}." +
+                    (resumen.maxEsperaHoras?.let { " Nadie esperó más de $it h." } ?: ""),
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+            )
+            Text(
+                listOfNotNull(
+                    "${resumen.aprobaciones} aprobaciones" + (resumen.importeTexto?.let { " · $it" } ?: ""),
+                    resumen.minutosPromedio?.let { "$it min de respuesta promedio" },
+                ).joinToString("\n"),
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Fg2,
+            )
+        }
+    }
+}
+
+/**
+ * Ajustes de apariencia: «Tamaño de letra» con deslizador y vista previa viva, y el tema. Lo elegido vale
+ * para toda la app y se suma al tamaño de letra del teléfono.
+ */
+@Composable
+fun PerfilAjustes(modifier: Modifier = Modifier) {
+    val haptics = rememberNxHaptics()
+    val escala by NxPreferencias.escala.collectAsState()
+    val tema by NxPreferencias.tema.collectAsState()
+    val paso = PerfilV2Rules.pasoDeEscala(escala)
+    val etiqueta = NxPreferencias.ETIQUETAS_ESCALA[paso]
+    val c = NxTheme.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+        NxGrupo(titulo = "Tamaño de letra") {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("A", fontSize = 13.sp, color = c.fg2)
+                    Slider(
+                        value = paso.toFloat(),
+                        onValueChange = { v ->
+                            val nuevo = v.toInt().coerceIn(0, NxPreferencias.ESCALAS.lastIndex)
+                            if (nuevo != paso) {
+                                haptics.tick()
+                                NxPreferencias.cambiarEscala(NxPreferencias.ESCALAS[nuevo])
+                            }
+                        },
+                        valueRange = 0f..NxPreferencias.ESCALAS.lastIndex.toFloat(),
+                        steps = NxPreferencias.ESCALAS.size - 2,
+                        colors = SliderDefaults.colors(thumbColor = c.brand, activeTrackColor = c.brand),
+                        modifier = Modifier.weight(1f).semantics { stateDescription = etiqueta },
+                    )
+                    Text("A", fontSize = 22.sp, color = c.fg)
+                }
+                Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                // La vista previa usa los estilos de la app: se ve exactamente cómo quedará.
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surface).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("Revisión de cámaras", style = MaterialTheme.typography.titleSmall, color = c.fg)
+                    Text("Clínica Santa Elena · hoy, 09:00", style = MaterialTheme.typography.bodyMedium, color = c.fg2)
+                    Text("Así se leerá toda la aplicación.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+            }
+        }
+        NxGrupo(titulo = "Tema") {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                NxSegmented(
+                    options = NxTema.entries.map { it.etiqueta },
+                    selectedIndex = NxTema.entries.indexOf(tema),
+                    onSelect = { i ->
+                        haptics.tick()
+                        NxPreferencias.cambiarTema(NxTema.entries[i])
+                    },
+                )
+            }
+        }
+    }
+}

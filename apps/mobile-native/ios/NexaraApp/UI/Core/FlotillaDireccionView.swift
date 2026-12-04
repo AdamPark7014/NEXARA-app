@@ -23,35 +23,26 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     @State private var errorSolicitudes: String?
     @State private var decidiendo = false
     @State private var errorDecision: String?
-    @State private var rechazando: SolicitudPorAprobar?
+    /// La solicitud que se está revisando (aprobar o rechazar vive en la hoja, no en la tarjeta).
+    @State private var revisando: SolicitudPorAprobar?
     @State private var aviso: String?
 
-    private var puedeAvanzar: Bool { mes < FlotillaRules.mesDeHoy() }
+    private var puedeAvanzar: Bool { mes < FlotillaRules.mesDeHoy(NxClock.now) }
     private var ocupados: Int { vehiculos.filter { !($0.conductor?.nombre ?? "").isEmpty }.count }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSectionHeader(title: FlotillaRules.nombreMes(mes), subtitle: "Lo que cuesta la flotilla y a dónde se fue") {
-                    // Flechas de mes: 44 × 44 de toque y 8 pt entre ellas.
-                    HStack(spacing: 8) {
-                        Button { cambiar(a: FlotillaRules.mesAnterior(mes)) } label: {
-                            Image(systemName: "chevron.left")
-                                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("Mes anterior")
-                        Button { cambiar(a: FlotillaRules.mesSiguiente(mes)) } label: {
-                            Image(systemName: "chevron.right")
-                                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                                .contentShape(Rectangle())
-                        }
-                        .disabled(!puedeAvanzar)
-                        .opacity(puedeAvanzar ? 1 : 0.3)
-                        .accessibilityLabel("Mes siguiente")
-                    }
-                    .foregroundStyle(NxColors.fg)
-                }
+                // Navegador de periodo único: «‹ mes ›» centrado; la flecha apagada se queda a la vista con su motivo.
+                NxPeriodNavigator(
+                    titulo: FlotillaRules.nombreMes(mes),
+                    subtitulo: "Lo que cuesta la flotilla y a dónde se fue",
+                    puedeIrAtras: true,
+                    puedeIrAdelante: puedeAvanzar,
+                    motivoAdelante: "Es el mes más reciente",
+                    onAtras: { cambiar(a: FlotillaRules.mesAnterior(mes)) },
+                    onAdelante: { cambiar(a: FlotillaRules.mesSiguiente(mes)) }
+                )
                 encabezado
                 seccionSolicitudes
                 if cargando && vehiculos.isEmpty {
@@ -110,20 +101,31 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             FichaDireccionView(vehiculo: vehiculo)
         }
         .avisoSnackbar($aviso)
-        .sheet(item: $rechazando, onDismiss: { errorDecision = nil }) { solicitud in
-            HojaConMotivo(
-                sobretitulo: "RECHAZAR SOLICITUD",
-                titulo: FlotillaRules.vehiculoDe(solicitud),
-                explicacion: "La pidió \(FlotillaRules.quienPide(solicitud)).",
-                etiqueta: "¿Por qué no? (opcional)",
-                confirmar: "Rechazar",
-                obligatorio: false,
+        .sheet(item: $revisando, onDismiss: { errorDecision = nil }) { solicitud in
+            HojaRevisarSolicitud(
+                titulo: "Revisar solicitud",
+                pieza: FlotillaRules.vehiculoDe(solicitud),
+                persona: FlotillaRules.quienPide(solicitud),
+                datos: datosDeRevision(solicitud),
+                motivo: solicitud.motivoUso?.nilSiVacio,
+                motivoDeRechazoObligatorio: false,
                 enviando: decidiendo,
                 error: errorDecision,
-                onCerrar: { rechazando = nil },
-                onConfirmar: { texto in decidir(solicitud, aprobar: false, nota: texto) }
+                onCerrar: { revisando = nil },
+                onAprobar: { decidir(solicitud, aprobar: true, nota: nil) },
+                onRechazar: { texto in decidir(solicitud, aprobar: false, nota: texto) }
             )
         }
+    }
+
+    /// Lo que ayuda a decidir una solicitud: cuándo y para qué actividad.
+    private func datosDeRevision(_ solicitud: SolicitudPorAprobar) -> [String] {
+        var datos: [String] = []
+        if let fechas = FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada) {
+            datos.append(fechas)
+        }
+        if let actividad = solicitud.actividad?.titulo?.nilSiVacio { datos.append(actividad) }
+        return datos
     }
 
     // MARK: Solicitudes por aprobar
@@ -140,7 +142,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             NxSectionHeader(title: "Solicitudes por aprobar · \(pendientes.count)", subtitle: "Quién pide qué y para cuándo")
                 .padding(.top, NxSpacing.listGap)
             // Un error sin hoja abierta se cuenta aquí, junto a lo que se intentó decidir.
-            if rechazando == nil, let errorDecision {
+            if revisando == nil, let errorDecision {
                 Text(errorDecision)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
@@ -150,10 +152,9 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 TarjetaSolicitudVehiculo(
                     solicitud: solicitud,
                     decidiendo: decidiendo,
-                    onAprobar: { decidir(solicitud, aprobar: true, nota: nil) },
-                    onRechazar: {
+                    onRevisar: {
                         errorDecision = nil
-                        rechazando = solicitud
+                        revisando = solicitud
                     }
                 )
             }
@@ -171,7 +172,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 try await VehiculosRepository.shared.decidirSolicitud(id: id, aprobar: aprobar, nota: nota)
                 await cargarSolicitudes()
                 decidiendo = false
-                rechazando = nil
+                revisando = nil
                 aviso = aprobar ? "Solicitud aprobada." : "Solicitud rechazada."
             } catch {
                 decidiendo = false
@@ -191,16 +192,20 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         }
     }
 
+    /// Las cifras del mes. El dinero va con centavos y, en los resúmenes, con la moneda.
     private func cifras(_ r: ResumenMes) -> some View {
         VStack(spacing: NxSpacing.listGap) {
+            NxKpiCard(kpi: NxKpi(label: "Costo del mes", value: FlotillaRules.pesosResumen(r.costoMes)))
             HStack(spacing: NxSpacing.listGap) {
-                NxKpiCard(kpi: NxKpi(label: "Costo del mes", value: FlotillaRules.pesos(r.costoMes)))
                 NxKpiCard(kpi: NxKpi(label: "Recorridos", value: FlotillaRules.km(r.km)))
+                NxKpiCard(kpi: NxKpi(label: "Por kilómetro", value: FlotillaRules.pesos(r.porKm)))
             }
-            HStack(spacing: NxSpacing.listGap) {
-                NxKpiCard(kpi: NxKpi(label: "Por kilómetro", value: FlotillaRules.pesos2(r.porKm)))
-                NxKpiCard(kpi: NxKpi(label: "A indirectos", value: FlotillaRules.pesos(r.aIndirectos), tone: .warning))
-            }
+            NxKpiCard(kpi: NxKpi(
+                label: "Gastos generales",
+                value: FlotillaRules.pesosResumen(r.aIndirectos),
+                hint: "La parte del costo que no es de un proyecto: oficina y vehículos parados.",
+                tone: .warning
+            ))
         }
     }
 
@@ -209,19 +214,28 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         return "\(FlotillaRules.km(km)) · \(r.pct) %"
     }
 
+    /// Una fila de la flotilla con SU chip: el servicio si pide atención; si no, quién la trae o que está libre.
     private func fila(_ v: VehiculoFlota) -> some View {
         let delMes = datos?.vehiculos.first(where: { $0.id == v.id })
         let estado = delMes?.proximoServicio?.estado
         var partes: [String] = []
         if let km = delMes?.kmDelMes, km > 0 { partes.append("\(FlotillaRules.km(km)) este mes") }
-        if let porKm = delMes?.porKm { partes.append("\(FlotillaRules.pesos2(porKm)) por km") }
-        var chip: String?
+        if let porKm = delMes?.porKm { partes.append("\(FlotillaRules.pesos(porKm)) por km") }
+        let chip: String
+        let tono: NxTone
         if estado == "VENCIDO" {
             chip = "Servicio vencido"
+            tono = .danger
         } else if estado == "PRONTO" {
             chip = "Servicio pronto"
+            tono = .warning
+        } else if !(v.conductor?.nombre ?? "").isEmpty {
+            chip = "En uso"
+            tono = .info
+        } else {
+            chip = v.disponible ? "Libre" : (v.estatus.isEmpty ? "Sin asignar" : NxStatusText.label(v.estatus))
+            tono = v.disponible ? .success : .neutral
         }
-        let tono: NxTone = estado == "VENCIDO" ? .danger : .warning
         return NxListRow(
             title: v.titulo,
             subtitle: FlotillaRules.quienLoTrae(v),
@@ -260,12 +274,12 @@ struct FlotillaDireccionView<Encabezado: View>: View {
     }
 }
 
-/// Una solicitud de otra persona: quién, qué vehículo, para qué y cuándo, con aprobar y rechazar.
+/// Una solicitud de otra persona: quién, qué vehículo, para qué y cuándo. La tarjeta solo lleva «Revisar ›»;
+/// aprobar y rechazar viven en la hoja de revisión.
 private struct TarjetaSolicitudVehiculo: View {
     let solicitud: SolicitudPorAprobar
     let decidiendo: Bool
-    let onAprobar: () -> Void
-    let onRechazar: () -> Void
+    let onRevisar: () -> Void
 
     private var fechas: String? {
         FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada)
@@ -274,12 +288,16 @@ private struct TarjetaSolicitudVehiculo: View {
     var body: some View {
         MoreTarjeta {
             VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                Text(FlotillaRules.vehiculoDe(solicitud))
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+                    Text(FlotillaRules.vehiculoDe(solicitud))
+                        .font(NxType.titleSmall)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NxStatusChip(text: "Por aprobar", tone: .warning)
+                }
                 Text(FlotillaRules.quienPide(solicitud))
-                    .font(NxType.titleSmall)
+                    .font(NxType.bodyMedium)
                     .foregroundStyle(NxColors.fg)
                 if let fechas {
                     Text(fechas)
@@ -296,13 +314,14 @@ private struct TarjetaSolicitudVehiculo: View {
                     Text(motivo)
                         .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                        .lineLimit(3)
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            NxDecisionButtons(acting: decidiendo, onApprove: onAprobar, onReject: onRechazar)
+            NxSecondaryButton("Revisar ›", enabled: !decidiendo, fullWidth: true, action: onRevisar)
+                .accessibilityLabel("Revisar la solicitud de \(FlotillaRules.quienPide(solicitud))")
         }
     }
 }
@@ -332,8 +351,8 @@ struct FichaDireccionView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .navigationTitle("Ficha")
-        .navigationBarTitleDisplayMode(.inline)
+        // Volver = solo la flecha, sin el nombre de la pantalla anterior (`toolbarRole(.editor)` de la barra única).
+        .nxBrandNavBar(title: "Ficha")
         .refreshable { await cargar() }
         .task { await cargar() }
     }
@@ -383,7 +402,7 @@ struct FichaDireccionView: View {
         NxPanelShell {
             TituloPanel(texto: "Mantenimiento")
             if let m = f.costos?.mantenimiento {
-                FilaImporte(titulo: "Gastado", detalle: "Apartado \(FlotillaRules.pesos(m.apartado))", importe: FlotillaRules.pesos(m.gastado))
+                FilaImporte(titulo: "Gastado", detalle: "Reservado: \(FlotillaRules.pesos(m.apartado))", importe: FlotillaRules.pesos(m.gastado))
             }
             if f.servicios.isEmpty { TextoVacio(texto: "Sin servicios registrados.") }
             ForEach(f.servicios, id: \.self) { s in
@@ -396,7 +415,7 @@ struct FichaDireccionView: View {
         }
         if f.costos == nil {
             Text("Falta llenar su ficha de costos: se hace en la web, en Vehículos.")
-                .font(.system(size: 13))
+                .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
         }
         // «Quién cambió qué» del vehículo: cambios con su antes y su después, notas y lo que Nexara hace sola.
@@ -461,7 +480,7 @@ private struct TextoVacio: View {
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 13))
+            .font(NxType.bodySmall)
             .foregroundStyle(NxColors.muted)
     }
 }

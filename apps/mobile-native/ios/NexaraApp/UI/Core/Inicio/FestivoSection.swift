@@ -2,7 +2,8 @@ import SwiftUI
 
 // Días festivos en «Mi día» (mockup aprobado el 29-10). Espejo de `FestivoSection.kt` de
 // Android: `FestivoDescansaContenido` (quien descansa) y `FestivoLaboraTarjeta` (a quien le
-// toca laborar). Los textos salen de `FestivoRules`.
+// toca laborar). Los textos salen de `FestivoRules`. Superficies planas (SISTEMA-APPS: ningún degradado ni
+// sombra): la banda es la tarjeta oscura del token (`nxDarkCard`).
 
 /// Colores del mockup de festivos.
 private enum FestivoColor {
@@ -35,8 +36,8 @@ struct FestivoDescansaContenido: View {
 }
 
 /// «Hoy te toca de 10:00 a 14:00»: el festivo trabajado con su horario y, mientras no haya
-/// entrada, el botón de checar (la misma checada con foto y ubicación de la tarjeta de la
-/// jornada: quien la usa le pasa el mismo `onMark("entrada")`).
+/// entrada, el botón «Registrar entrada» (la misma checada con foto y ubicación de la tarjeta de la
+/// jornada: quien la usa le pasa el mismo `onMark("entrada")`). Es el ÚNICO primario de la pantalla.
 struct FestivoLaboraTarjeta: View {
     let festivo: Festivo
     /// nil = sin botón (ya checó entrada, o su rol no checa).
@@ -47,11 +48,7 @@ struct FestivoLaboraTarjeta: View {
         VStack(alignment: .leading, spacing: 12) {
             FestivoTarjeta(radio: NxRadius.xl, relleno: 20) {
                 VStack(alignment: .leading, spacing: 14) {
-                    FestivoChip(
-                        texto: FestivoRules.chip(festivo, estado: .labora),
-                        fondo: FestivoColor.trabajadoFondo,
-                        color: FestivoColor.trabajadoTexto
-                    )
+                    NxStatusChip(text: FestivoRules.chip(festivo, estado: .labora), tone: .warning)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(FestivoRules.tituloLabora(festivo))
                             .font(NxFont.display(size: 28))
@@ -110,15 +107,12 @@ struct FestivoLaboraTarjeta: View {
 
 // MARK: - Piezas
 
-/// La banda oscura de «Hoy descansas»: chip blanco translúcido, el título en Inter Tight 30 y
-/// el texto del descanso pagado, sobre #0D0F12 con su aurora.
+/// La banda oscura de «Hoy descansas»: chip blanco translúcido, el título en Inter Tight 28 y el texto del descanso
+/// pagado, sobre la superficie plana del token oscuro (sin resplandor ni sombra).
 private struct FestivoDescansaBanda: View {
     let festivo: Festivo
 
-    private static let radio: CGFloat = NxRadius.l
-
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: Self.radio, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
             FestivoChip(
                 texto: FestivoRules.chip(festivo, estado: .descansa),
@@ -126,55 +120,18 @@ private struct FestivoDescansaBanda: View {
                 color: Color.white
             )
             Text(FestivoRules.tituloDescansa)
-                .font(NxFont.display(size: 30))
-                .tracking(-0.5)
+                .font(NxFont.display(size: 28))
+                .tracking(-0.4)
                 .foregroundStyle(Color.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Text(FestivoRules.textoDescansa)
-                .font(.system(size: 15))
+                .font(NxType.bodyMedium)
                 .lineSpacing(4)
                 .foregroundStyle(FestivoColor.tenue)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { FestivoResplandor() }
-        .clipShape(forma)
-        // La sombra va fuera del recorte (si no, la corta la forma), como la banda de «Mi día».
-        .background {
-            forma
-                .fill(FestivoColor.banda)
-                .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
-        }
-    }
-}
-
-/// Fondo de la banda con su aurora (Android `drawBehind` de `FestivoDescansaBanda`): verde de
-/// marca arriba a la derecha y azul abajo a la izquierda.
-private struct FestivoResplandor: View {
-    var body: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack {
-                FestivoColor.banda
-                RadialGradient(
-                    colors: [NxTokens.Light.brand.opacity(0.6), NxTokens.Light.brand.opacity(0)],
-                    center: .topTrailing,
-                    startRadius: 0,
-                    endRadius: ancho * 0.85
-                )
-                RadialGradient(
-                    colors: [NxTokens.Light.info.opacity(0.45), NxTokens.Light.info.opacity(0)],
-                    center: UnitPoint(x: 0, y: 1.2),
-                    startRadius: 0,
-                    endRadius: ancho * 0.75
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .nxDarkCard(padding: NxSpacing.l)
     }
 }
 
@@ -191,7 +148,7 @@ private struct FestivoSiguienteDiaTarjeta: View {
                     Text(FestivoRules.mesCorto(siguiente))
                         .font(.system(size: 12, weight: .bold))
                     Text(verbatim: String(FestivoRules.diaDelMes(siguiente)))
-                        .font(NxFont.display(size: 19))
+                        .font(NxType.titleMedium)
                         .monospacedDigit()
                     Text(FestivoRules.diaSemanaCorto(siguiente))
                         .font(.system(size: 12))
@@ -241,13 +198,8 @@ private struct FestivoProximosTarjeta: View {
                                 .foregroundStyle(NxColors.fg)
                                 .lineLimit(2)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            FestivoChip(
-                                texto: p.como,
-                                fondo: p.labora ? FestivoColor.trabajadoFondo : NxColors.sunken,
-                                color: p.labora ? FestivoColor.trabajadoTexto : NxColors.fg2,
-                                chico: true
-                            )
-                            .fixedSize()
+                            NxStatusChip(text: p.como, tone: p.labora ? .warning : .neutral)
+                                .fixedSize()
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -269,7 +221,7 @@ private struct FestivoCifraBaldosa: View {
                 .foregroundStyle(NxColors.muted)
                 .lineLimit(1)
             Text(cifra.valor)
-                .font(NxFont.display(size: 18))
+                .font(NxType.titleMedium)
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
@@ -283,39 +235,19 @@ private struct FestivoCifraBaldosa: View {
     }
 }
 
-/// «Checar entrada»: botón verde de 52 y radio 16 al ancho de la tarjeta.
+/// «Registrar entrada»: el botón primario del sistema (50, radio 12, relleno `brand`) al ancho de la tarjeta.
 private struct FestivoBotonEntrada: View {
     let loading: Bool
     let action: () -> Void
 
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
-
     var body: some View {
-        Button(action: action) {
-            HStack(alignment: .center, spacing: 10) {
-                if loading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(Color.white)
-                        .frame(width: 20, height: 20)
-                } else {
-                    Image(systemName: "rectangle.portrait.and.arrow.forward")
-                        .font(.system(size: 17, weight: .medium))
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                    Text("Checar entrada")
-                        .font(.system(size: 17, weight: .semibold))
-                        .lineLimit(1)
-                }
-            }
-            .foregroundStyle(Color.white)
-            .frame(maxWidth: .infinity, minHeight: NxMetrics.primaryButtonHeight)
-            .background(NxColors.brand.opacity(loading ? 0.7 : 1), in: forma)
-            .contentShape(forma)
-        }
-        .buttonStyle(NxPressableStyle())
-        .disabled(loading)
-        .accessibilityLabel(loading ? "Registrando" : "Checar entrada")
+        NxPrimaryButton(
+            "Registrar entrada",
+            systemImage: "rectangle.portrait.and.arrow.forward",
+            loading: loading,
+            action: action
+        )
+        // El identificador de las pruebas de interfaz se conserva (`festivo-checar-entrada`).
         .accessibilityIdentifier("festivo-checar-entrada")
     }
 }

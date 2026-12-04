@@ -77,6 +77,18 @@ enum DemoMode {
         return valor == "descansa" || valor == "labora" ? valor : nil
     }
 
+    /// Demo con las listas vacías (`NEXARA_DEMO_VACIO=1`): solo para capturar los estados vacíos. Las lecturas de
+    /// actividades, notificaciones, aprobaciones y clientes contestan «nada» (ver `DemoBackend.cuerpoVacio`).
+    static var vacio: Bool {
+        ProcessInfo.processInfo.environment["NEXARA_DEMO_VACIO"] == "1"
+    }
+
+    /// Demo lento (`NEXARA_DEMO_LENTO=1`): las lecturas de esas mismas listas tardan 40 s, así el esqueleto de
+    /// carga se queda en pantalla para la captura de «cargando».
+    static var lento: Bool {
+        ProcessInfo.processInfo.environment["NEXARA_DEMO_LENTO"] == "1"
+    }
+
     /// El proceso se lanzó pidiendo el demo (`-NEXARA_DEMO 1` o `NEXARA_DEMO=1`).
     static var launchRequested: Bool {
         let args = ProcessInfo.processInfo.arguments

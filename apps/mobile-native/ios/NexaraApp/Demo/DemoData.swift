@@ -70,25 +70,25 @@ enum DemoData {
 
     static let people: [DemoPerson] = [
         DemoPerson(id: 1, nombre: "Valeria Montes Rivera", email: "valeria.montes@aurora.example",
-                   puesto: "Directora de Operaciones", departamento: "Operaciones", managerId: nil),
+                   puesto: "Directora de operaciones", departamento: "Operaciones", managerId: nil),
         DemoPerson(id: 101, nombre: "Mariana López Herrera", email: "mariana.lopez@aurora.example",
-                   puesto: "Coordinadora de Proyectos", departamento: "Proyectos", managerId: 1),
+                   puesto: "Coordinadora de proyectos", departamento: "Proyectos", managerId: 1),
         DemoPerson(id: 102, nombre: "Diego Ramírez Soto", email: "diego.ramirez@aurora.example",
-                   puesto: "Ingeniero de Campo", departamento: "Ingeniería", managerId: 101),
+                   puesto: "Ingeniero de campo", departamento: "Ingeniería", managerId: 101),
         DemoPerson(id: 103, nombre: "Fernanda Cruz Molina", email: "fernanda.cruz@aurora.example",
-                   puesto: "Ingeniera de Soporte", departamento: "Ingeniería", managerId: 1),
+                   puesto: "Ingeniera de soporte", departamento: "Ingeniería", managerId: 1),
         DemoPerson(id: 104, nombre: "Javier Morales Ortega", email: "javier.morales@aurora.example",
-                   puesto: "Técnico Instalador", departamento: "Operaciones", managerId: 101),
+                   puesto: "Técnico instalador", departamento: "Operaciones", managerId: 101),
         DemoPerson(id: 105, nombre: "Sofía Martínez Ruiz", email: "sofia.martinez@aurora.example",
-                   puesto: "Diseñadora de Proyectos", departamento: "Diseño", managerId: 101),
+                   puesto: "Diseñadora de proyectos", departamento: "Diseño", managerId: 101),
         DemoPerson(id: 106, nombre: "Ricardo Hernández Vega", email: "ricardo.hernandez@aurora.example",
-                   puesto: "Técnico de Servicio", departamento: "Operaciones", managerId: 103),
+                   puesto: "Técnico de servicio", departamento: "Operaciones", managerId: 103),
         DemoPerson(id: 107, nombre: "Paola Jiménez Castro", email: "paola.jimenez@aurora.example",
-                   puesto: "Coordinadora Administrativa", departamento: "Administración", managerId: 1),
+                   puesto: "Coordinadora administrativa", departamento: "Administración", managerId: 1),
         DemoPerson(id: 108, nombre: "Luis Fernando Torres", email: "luis.torres@aurora.example",
-                   puesto: "Ingeniero de Redes", departamento: "Ingeniería", managerId: 103),
+                   puesto: "Ingeniero de redes", departamento: "Ingeniería", managerId: 103),
         DemoPerson(id: 109, nombre: "Andrea Salgado Núñez", email: "andrea.salgado@aurora.example",
-                   puesto: "Encargada de Almacén", departamento: "Administración", managerId: 107),
+                   puesto: "Encargada de almacén", departamento: "Administración", managerId: 107),
     ]
 
     static var me: DemoPerson { people[0] }
@@ -155,103 +155,146 @@ enum DemoData {
 
     // MARK: Actividades
 
-    static let activities: [DemoActivity] = [
+    /// Minutos respecto al instante del demo (hoy 09:41) de una hora de reloj de HOY: `hora(11, 15)` = +94,
+    /// `hora(8, 52)` = -49. Con esto las horas de las actividades se escriben como se leen.
+    static func hora(_ h: Int, _ m: Int) -> Int {
+        h * 60 + m - (9 * 60 + 41)
+    }
+
+    /// Hoy 09:41. Entradas de hoy (Asistencia): Paola 08:45 · Fernanda 08:46 · Mariana 08:47 · Diego 08:50 · Valeria (yo)
+    /// 08:52 · Javier 08:55 · Luis 08:58 · Andrea 09:00 · Sofía 09:05 · Ricardo (106) aún sin entrada y sin actividades.
+    /// Ninguna actividad arranca antes de la entrada de quien la ejecuta; las mías no se empalman: AN-0156 corre
+    /// ahora (plan hasta 11:04), después AN-0150 11:15, AN-0152 13:30 y AN-0151 16:30. La atrasada de hoy es la de
+    /// Javier (AN-0145): su límite fue a las 09:30.
+    private static let actividadesDelDia: [DemoActivity] = [
         DemoActivity(id: 5142, folio: "AN-0142", titulo: "Instalación de tablero eléctrico · Corporativo Atlixco",
                      kind: "obra", clientServiceId: 4101, projectId: 7001, ownerId: 101, creatorId: 1,
-                     prioridad: "alta", estatus: "En Proceso", startMin: -140, maxMin: 180, finMin: nil,
-                     avance: 65, evidencia: "EVIDENCE_PHOTOS",
+                     prioridad: "alta", estatus: "En Proceso", startMin: hora(8, 52), maxMin: hora(14, 30), finMin: nil,
+                     avance: 25, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Tomar fotos de cada circuito conectado y del tablero terminado.",
                      estimadoMin: 300, descripcion: "Montaje y conexión del tablero principal de la Torre A."),
         DemoActivity(id: 5143, folio: "AN-0143", titulo: "Mantenimiento preventivo de clima · Hotel Casa Azul",
                      kind: "servicio", clientServiceId: 4102, projectId: nil, ownerId: 102, creatorId: 1,
-                     prioridad: "media", estatus: "En Proceso", startMin: -95, maxMin: 120, finMin: nil,
-                     avance: 40, evidencia: "EVIDENCE_PHOTOS",
+                     prioridad: "media", estatus: "En Proceso", startMin: hora(8, 58), maxMin: hora(12, 30), finMin: nil,
+                     avance: 20, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Revisar filtros y presión de gas en las 12 habitaciones del piso 3.",
                      estimadoMin: 210, descripcion: "Servicio mensual de aires acondicionados."),
         DemoActivity(id: 5144, folio: "AN-0144", titulo: "Soporte remoto de red · Parque Industrial San José",
                      kind: "servicio", clientServiceId: 4105, projectId: nil, ownerId: 103, creatorId: 1,
-                     prioridad: "media", estatus: "Por Validar", startMin: -230, maxMin: -20, finMin: -40,
+                     prioridad: "media", estatus: "Por Validar", startMin: hora(8, 50), maxMin: hora(10, 50), finMin: hora(9, 1),
                      avance: 100, evidencia: "COMPLETED",
                      indicaciones: "Diagnosticar la intermitencia del enlace y dejar reporte.",
-                     estimadoMin: 120, descripcion: "Falla intermitente en el enlace de la caseta de vigilancia."),
+                     estimadoMin: 30, descripcion: "Falla intermitente en el enlace de la caseta de vigilancia."),
         DemoActivity(id: 5145, folio: "AN-0145", titulo: "Cableado estructurado · Bodega Norte",
                      kind: "obra", clientServiceId: 4104, projectId: 7004, ownerId: 104, creatorId: 101,
-                     prioridad: "alta", estatus: "En Proceso", startMin: -230, maxMin: -45, finMin: nil,
-                     avance: 80, evidencia: "SERVICE_SHEET_DATA",
-                     indicaciones: "Etiquetar cada salida y probar continuidad de los 24 puntos.",
-                     estimadoMin: 240, descripcion: "Tendido y certificación de 24 puntos de red."),
+                     prioridad: "alta", estatus: "En Proceso", startMin: hora(8, 58), maxMin: hora(9, 30), finMin: nil,
+                     avance: 35, evidencia: "EVIDENCE_PHOTOS",
+                     indicaciones: "Etiquetar cada salida y probar continuidad de los 24 puntos antes de las 9:30, cuando abre la bodega.",
+                     estimadoMin: 120, descripcion: "Tendido y certificación de 24 puntos de red."),
         DemoActivity(id: 5146, folio: "AN-0146", titulo: "Levantamiento de sitio · Colegio Montebello",
                      kind: "proyecto", clientServiceId: 4103, projectId: 7003, ownerId: 105, creatorId: 101,
-                     prioridad: "media", estatus: "En Proceso", startMin: -55, maxMin: 240, finMin: nil,
-                     avance: 25, evidencia: "EVIDENCE_PHOTOS",
+                     prioridad: "media", estatus: "En Proceso", startMin: hora(9, 10), maxMin: hora(13, 0), finMin: nil,
+                     avance: 10, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Medir aulas nuevas y fotografiar accesos y ductos.",
                      estimadoMin: 180, descripcion: "Levantamiento previo a la ampliación de aulas."),
         DemoActivity(id: 5147, folio: "AN-0147", titulo: "Alta de expediente · Colegio Montebello",
                      kind: "tarea", clientServiceId: 4103, projectId: nil, ownerId: 107, creatorId: 1,
-                     prioridad: "baja", estatus: "Por Validar", startMin: -200, maxMin: 60, finMin: -75,
+                     prioridad: "baja", estatus: "Por Validar", startMin: hora(8, 49), maxMin: hora(11, 0), finMin: hora(9, 11),
                      avance: 100, evidencia: "COMPLETED",
                      indicaciones: "Capturar contrato, garantías y contactos del cliente.",
-                     estimadoMin: 90, descripcion: "Captura administrativa del nuevo cliente."),
+                     estimadoMin: 30, descripcion: "Captura administrativa del nuevo cliente."),
         DemoActivity(id: 5148, folio: "AN-0148", titulo: "Configuración de red y NVR · Grupo Textil del Valle",
                      kind: "proyecto", clientServiceId: 4104, projectId: 7004, ownerId: 108, creatorId: 103,
-                     prioridad: "media", estatus: "En Proceso", startMin: -65, maxMin: 300, finMin: nil,
-                     avance: 50, evidencia: "SERVICE_SHEET_DATA",
+                     prioridad: "media", estatus: "En Proceso", startMin: hora(9, 3), maxMin: hora(13, 30), finMin: nil,
+                     avance: 15, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Configurar VLAN de cámaras y respaldar la configuración.",
                      estimadoMin: 200, descripcion: "Puesta en marcha del NVR de la planta."),
         DemoActivity(id: 5149, folio: "AN-0149", titulo: "Inventario mensual de almacén",
                      kind: "tarea", clientServiceId: 0, projectId: nil, ownerId: 109, creatorId: 107,
-                     prioridad: "baja", estatus: "En Proceso", startMin: -40, maxMin: 200, finMin: nil,
-                     avance: 60, evidencia: "EVIDENCE_PHOTOS",
+                     prioridad: "baja", estatus: "En Proceso", startMin: hora(9, 5), maxMin: hora(12, 0), finMin: nil,
+                     avance: 20, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Contar existencias por pasillo y reportar diferencias.",
                      estimadoMin: 150, descripcion: "Conteo cíclico de materiales y herramienta."),
-        // Comercial: trae «Archivos de evidencia» (`DemoFixtures+Adjuntos`).
+        // Comercial: trae «Archivos de evidencia» (`DemoFixtures+Adjuntos`). La presenta Mariana a las 15:00, antes de
+        // la junta de seguimiento (16:30) en el mismo hotel.
         DemoActivity(id: 5155, folio: "AN-0155", titulo: "Presentación de propuesta · Hotel Casa Azul",
                      kind: "comercial", clientServiceId: 4102, projectId: nil, ownerId: 101, creatorId: 1,
-                     prioridad: "alta", estatus: "Asignada", startMin: 90, maxMin: 210, finMin: nil,
+                     prioridad: "alta", estatus: "Asignada", startMin: hora(15, 0), maxMin: hora(16, 30), finMin: nil,
                      avance: 0, evidencia: "",
-                     indicaciones: "Presentar la póliza anual de climas y dejar firmada la minuta.",
+                     indicaciones: "Presentar la propuesta anual de mantenimiento de climas y dejar firmada la minuta.",
                      estimadoMin: 90, descripcion: "Propuesta de mantenimiento anual para el hotel."),
         // Las mías (id 1): las que se ven en «Mis actividades».
         DemoActivity(id: 5150, folio: "AN-0150", titulo: "Visita de supervisión · Corporativo Atlixco",
                      kind: "proyecto", clientServiceId: 4101, projectId: 7001, ownerId: 1, creatorId: 1,
-                     prioridad: "alta", estatus: "Asignada", startMin: 15, maxMin: 240, finMin: nil,
+                     prioridad: "alta", estatus: "Asignada", startMin: hora(11, 15), maxMin: hora(12, 45), finMin: nil,
                      avance: 0, evidencia: "",
                      indicaciones: "Revisar el avance del tablero con Mariana y tomar fotos de cada punto.",
                      estimadoMin: 90, descripcion: "Recorrido de supervisión de la obra eléctrica."),
         DemoActivity(id: 5151, folio: "AN-0151", titulo: "Junta de seguimiento · Hotel Casa Azul",
                      kind: "tarea", clientServiceId: 4102, projectId: nil, ownerId: 1, creatorId: 1,
-                     prioridad: "media", estatus: "Asignada", startMin: 200, maxMin: 320, finMin: nil,
+                     prioridad: "media", estatus: "Asignada", startMin: hora(16, 30), maxMin: hora(17, 30), finMin: nil,
                      avance: 0, evidencia: "",
                      indicaciones: "Presentar el avance del mantenimiento y acordar la siguiente visita.",
                      estimadoMin: 60, descripcion: "Reunión con la gerencia del hotel."),
         DemoActivity(id: 5152, folio: "AN-0152", titulo: "Revisión de presupuesto trimestral",
                      kind: "tarea", clientServiceId: 0, projectId: nil, ownerId: 1, creatorId: 1,
-                     prioridad: "baja", estatus: "Asignada", startMin: 330, maxMin: 480, finMin: nil,
+                     prioridad: "baja", estatus: "Asignada", startMin: hora(13, 30), maxMin: hora(14, 45), finMin: nil,
                      avance: 0, evidencia: "",
                      indicaciones: "Validar con Administración las partidas de obra del trimestre.",
                      estimadoMin: 75, descripcion: "Cierre presupuestal del trimestre."),
-        // La de «ahora» en Inicio: en curso con plan (4 h), fecha máxima el mismo día (la hora
-        // compromiso) y semáforo en verde, para que la banda oscura de «Mi día» salga completa
-        // en las capturas (`01-inicio`), como el artboard del canvas.
+        // La de «ahora» en Inicio: en curso desde las 09:04 (justo al terminar el reporte de las 09:03), con plan
+        // de 2 h (hasta las 11:04) y límite a las 11:30, y la foto de inicio ya tomada; semáforo en verde, para que la
+        // banda oscura de «Mi día» salga completa en las capturas (`01-inicio`).
         DemoActivity(id: 5156, folio: "AN-0156", titulo: "Cableado de nodos, planta baja",
                      kind: "servicio", clientServiceId: 4106, projectId: nil, ownerId: 1, creatorId: 1,
-                     prioridad: "alta", estatus: "En Proceso", startMin: -150, maxMin: 105, finMin: nil,
-                     avance: 40, evidencia: "EVIDENCE_PHOTOS",
+                     prioridad: "alta", estatus: "En Proceso", startMin: hora(9, 4), maxMin: hora(11, 30), finMin: nil,
+                     avance: 30, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Tender y etiquetar los 12 nodos de la planta baja y probar cada salida.",
-                     estimadoMin: 240, descripcion: "Cableado de red del área de consultorios."),
+                     estimadoMin: 120, descripcion: "Cableado de red del área de consultorios."),
         DemoActivity(id: 5153, folio: "AN-0153", titulo: "Reporte semanal de indicadores",
                      kind: "tarea", clientServiceId: 0, projectId: nil, ownerId: 1, creatorId: 1,
-                     prioridad: "media", estatus: "Finalizada", startMin: -300, maxMin: -150, finMin: -120,
+                     prioridad: "media", estatus: "Finalizada", startMin: hora(8, 53), maxMin: hora(10, 0), finMin: hora(9, 3),
                      avance: 100, evidencia: "COMPLETED",
                      indicaciones: "Consolidar asistencia, actividades y viáticos de la semana.",
-                     estimadoMin: 60, descripcion: "Indicadores de la operación."),
+                     estimadoMin: 30, descripcion: "Indicadores de la operación."),
+        // Despachada a Mariana hace 30 min (09:11): ella la hará después de su tablero, por eso aún no corre.
         DemoActivity(id: 5154, folio: "AN-0154", titulo: "Instalación de luminarias · Bodega Norte",
                      kind: "obra", clientServiceId: 4104, projectId: 7004, ownerId: 1, creatorId: 1,
-                     prioridad: "media", estatus: "En Proceso", startMin: -120, maxMin: 260, finMin: nil,
-                     avance: 35, evidencia: "EVIDENCE_PHOTOS",
+                     prioridad: "media", estatus: "Asignada", startMin: hora(14, 45), maxMin: hora(17, 30), finMin: nil,
+                     avance: 0, evidencia: "",
                      indicaciones: "Repartir al equipo de instalación y dar seguimiento.",
-                     estimadoMin: 240, descripcion: "Cambio de luminarias por LED en la bodega."),
+                     estimadoMin: 150, descripcion: "Cambio de luminarias por LED en la bodega."),
     ]
+
+    /// Las actividades del demo. Con el demo sin entrada propia (`DemoStore.demoSinEntrada`: capturas de «Registrar
+    /// entrada» y festivos) la jornada aún no empezó: la actividad de «ahora» (AN-0156) queda asignada para las 10:00,
+    /// sin reloj ni evidencia, y el reporte que se cerró a las 09:03 pasa a ser de ayer.
+    static let activities: [DemoActivity] = actividadesDelDia.map { actividad in
+        guard DemoStore.demoSinEntrada else { return actividad }
+        switch actividad.id {
+        case 5156:
+            return DemoActivity(
+                id: actividad.id, folio: actividad.folio, titulo: actividad.titulo, kind: actividad.kind,
+                clientServiceId: actividad.clientServiceId, projectId: actividad.projectId,
+                ownerId: actividad.ownerId, creatorId: actividad.creatorId, prioridad: actividad.prioridad,
+                estatus: "Asignada", startMin: DemoData.hora(10, 0), maxMin: DemoData.hora(12, 30), finMin: nil, avance: 0,
+                evidencia: "", indicaciones: actividad.indicaciones, estimadoMin: actividad.estimadoMin,
+                descripcion: actividad.descripcion
+            )
+        case 5153:
+            return DemoActivity(
+                id: actividad.id, folio: actividad.folio, titulo: actividad.titulo, kind: actividad.kind,
+                clientServiceId: actividad.clientServiceId, projectId: actividad.projectId,
+                ownerId: actividad.ownerId, creatorId: actividad.creatorId, prioridad: actividad.prioridad,
+                estatus: actividad.estatus, startMin: DemoData.hora(16, 0) - 1440, maxMin: DemoData.hora(17, 0) - 1440,
+                finMin: DemoData.hora(16, 30) - 1440, avance: actividad.avance, evidencia: actividad.evidencia,
+                indicaciones: actividad.indicaciones, estimadoMin: actividad.estimadoMin,
+                descripcion: actividad.descripcion
+            )
+        default:
+            return actividad
+        }
+    }
 
     static func activity(_ id: Int) -> DemoActivity? {
         activities.first { $0.id == id }
@@ -259,7 +302,7 @@ enum DemoData {
 
     /// Actividades mías que aparecen abiertas en «Mis actividades», en el orden de la cola.
     /// 5156 va primero: es la que tiene el reloj corriendo (la «de ahora» de Inicio).
-    static let myOpenIds: [Int] = [5156, 5150, 5151, 5152]
+    static let myOpenIds: [Int] = [5156, 5150, 5152, 5151]
 
     /// Actividades más viejas (ya finalizadas) para el historial de cada persona.
     static let olderWork: [DemoOlderWork] = [
@@ -274,11 +317,11 @@ enum DemoData {
     static let chatChannels: [DemoChannelSeed] = [
         DemoChannelSeed(id: 201, kind: "PUBLIC", name: "operaciones", topic: "Coordinación del trabajo en campo",
                         peer: nil, members: 10, unread: 3),
-        DemoChannelSeed(id: 202, kind: "DIRECT", name: "Diego Ramírez Soto", topic: "Ingeniero de Campo",
+        DemoChannelSeed(id: 202, kind: "DIRECT", name: "Diego Ramírez Soto", topic: "Ingeniero de campo",
                         peer: 102, members: 2, unread: 1),
         DemoChannelSeed(id: 203, kind: "PUBLIC", name: "general", topic: "Conversación del equipo",
                         peer: nil, members: 10, unread: 0),
-        DemoChannelSeed(id: 204, kind: "DIRECT", name: "Fernanda Cruz Molina", topic: "Ingeniera de Soporte",
+        DemoChannelSeed(id: 204, kind: "DIRECT", name: "Fernanda Cruz Molina", topic: "Ingeniera de soporte",
                         peer: 103, members: 2, unread: 0),
         DemoChannelSeed(id: 205, kind: "PUBLIC", name: "anuncios", topic: "Avisos importantes del equipo",
                         peer: nil, members: 10, unread: 0),
@@ -286,57 +329,59 @@ enum DemoData {
                         peer: nil, members: 3, unread: 0),
     ]
 
-    /// Mensajes iniciales de cada canal (minutos atrás respecto al instante de entrada).
+    /// Mensajes iniciales de cada canal (minutos atrás respecto a las 09:41 del demo). Todos de hoy, después de la
+    /// entrada de quien escribe (nadie entró antes de las 08:45) y en orden; lo de ayer solo en «anuncios».
     static func chatSeed(_ channelId: Int) -> [DemoMessageSeed] {
         switch channelId {
         case 201:
             return [
-                DemoMessageSeed(id: 7001, author: 1, ago: 185,
+                DemoMessageSeed(id: 7001, author: 1, ago: 45,
                                 body: "Buenos días equipo. Hoy la prioridad es el Corporativo Atlixco y la Bodega Norte."),
-                DemoMessageSeed(id: 7002, author: 101, ago: 178,
-                                body: "Enterada. Ya estoy en sitio con Diego, empezamos por el estacionamiento."),
-                DemoMessageSeed(id: 7003, author: 104, ago: 80,
-                                body: "Voy retrasado con el cableado de la bodega, falta material para el rack. ¿Alguien tiene 2 patch panel?"),
-                DemoMessageSeed(id: 7004, author: 108, ago: 72,
+                DemoMessageSeed(id: 7002, author: 101, ago: 41,
+                                body: "Enterada. Ya estoy en sitio con Diego, empezamos por el tablero del acceso principal."),
+                DemoMessageSeed(id: 7003, author: 105, ago: 28,
+                                body: "Ya estoy en el Colegio Montebello, empiezo a medir las aulas nuevas."),
+                DemoMessageSeed(id: 7004, author: 104, ago: 24,
+                                body: "Voy con el etiquetado de la bodega, falta material para el rack. ¿Alguien tiene 2 patch panel?"),
+                DemoMessageSeed(id: 7005, author: 108, ago: 20,
                                 body: "Yo llevo dos en la camioneta, te los paso a las 12."),
-                DemoMessageSeed(id: 7005, author: 105, ago: 30,
-                                body: "Terminé el levantamiento del Colegio Montebello, subo fotos en un momento."),
                 DemoMessageSeed(id: 7006, author: 101, ago: 6,
-                                body: "Listo, ya quedó el tablero del acceso principal. Van 5 de 8 circuitos."),
+                                body: "Listo, ya quedó la acometida del tablero. Van 2 de 8 circuitos."),
             ]
         case 202:
             return [
-                DemoMessageSeed(id: 7101, author: 102, ago: 130,
+                DemoMessageSeed(id: 7101, author: 102, ago: 38,
                                 body: "Buen día Valeria, ¿me confirmas la hora de la junta con el hotel?"),
-                DemoMessageSeed(id: 7102, author: 1, ago: 122, body: "A las 16:30 en su sala de juntas."),
+                DemoMessageSeed(id: 7102, author: 1, ago: 30, body: "A las 16:30 en su sala de juntas."),
                 DemoMessageSeed(id: 7103, author: 102, ago: 22,
                                 body: "Perfecto. Te comparto la hoja de servicio del mantenimiento de clima."),
             ]
         case 203:
             return [
-                DemoMessageSeed(id: 7201, author: 107, ago: 70,
-                                body: "Recuerden subir sus comprobantes de viáticos antes del viernes."),
-                DemoMessageSeed(id: 7202, author: 106, ago: 64, body: "Gracias por el aviso, ya subí los míos."),
-                DemoMessageSeed(id: 7203, author: 109, ago: 42,
+                DemoMessageSeed(id: 7201, author: 107, ago: 52,
+                                body: "Recuerden subir sus comprobantes de viáticos antes de las 18:00 de hoy."),
+                DemoMessageSeed(id: 7202, author: 104, ago: 40, body: "Gracias por el aviso, ya subí los míos."),
+                DemoMessageSeed(id: 7203, author: 109, ago: 34,
                                 body: "El inventario mensual empieza hoy, avisen si necesitan material."),
             ]
         case 204:
             return [
-                DemoMessageSeed(id: 7301, author: 1, ago: 95, body: "Fernanda, ¿cómo quedó el enlace del parque industrial?"),
-                DemoMessageSeed(id: 7302, author: 103, ago: 48, body: "Quedó estable. Ya subí la evidencia para tu revisión."),
-                DemoMessageSeed(id: 7303, author: 1, ago: 44, body: "Gracias, ya lo reviso."),
+                DemoMessageSeed(id: 7301, author: 1, ago: 30, body: "Fernanda, ¿cómo quedó el enlace del parque industrial?"),
+                DemoMessageSeed(id: 7302, author: 103, ago: 28, body: "Quedó estable. Ya subí la evidencia para tu revisión."),
+                DemoMessageSeed(id: 7303, author: 1, ago: 24, body: "Gracias, ya lo reviso."),
             ]
         case 205:
             return [
+                // Ayer a las 13:41: el único mensaje que no es de hoy.
                 DemoMessageSeed(id: 7401, author: 1, ago: 1200,
                                 body: "Nueva política de evidencias a partir del lunes: mínimo 2 fotos por actividad."),
-                DemoMessageSeed(id: 7402, author: 107, ago: 300, body: "Se actualizó el calendario de pagos de viáticos."),
+                DemoMessageSeed(id: 7402, author: 107, ago: 50, body: "Se actualizó el calendario de pagos de viáticos."),
             ]
         case 206:
             return [
-                DemoMessageSeed(id: 7501, author: 101, ago: 210,
+                DemoMessageSeed(id: 7501, author: 101, ago: 44,
                                 body: "Adelanté la propuesta de la Clínica Santa Elena, la comparto hoy."),
-                DemoMessageSeed(id: 7502, author: 1, ago: 205, body: "Excelente, la reviso en cuanto llegue."),
+                DemoMessageSeed(id: 7502, author: 1, ago: 40, body: "Excelente, la reviso en cuanto llegue."),
             ]
         default:
             return []

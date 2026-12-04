@@ -40,7 +40,23 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
          "product":{"id":2,"name":"Caja","sku":"CAJ"},
          "warehouse":{"id":1,"code":"ALM-01","name":"Bodega central"}}
         """)
-        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 1,200 · mínimo 100 · 40 apartado · Bodega central")
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 1,200 · mínimo 100 · 40 reservados · Bodega central")
+    }
+
+    func testDetalleExistencia_unoReservadoVaEnSingular() throws {
+        let n = try nivel("""
+        {"id":6,"quantity":9,"reservedQty":1,"reorderPoint":4,
+         "product":{"id":6,"name":"Caja","sku":"CAJ"},
+         "warehouse":{"id":1,"code":"ALM-01","name":"Bodega central"}}
+        """)
+        XCTAssertEqual(AlmacenReglas.detalleExistencia(n), "Hay 9 · mínimo 4 · 1 reservado · Bodega central")
+    }
+
+    func testTituloDeLaLista_diceLaCuentaUnaSolaVez() {
+        XCTAssertEqual(AlmacenReglas.tituloLista(.bajoMinimo, total: 3), "3 productos bajo mínimo")
+        XCTAssertEqual(AlmacenReglas.tituloLista(.bajoMinimo, total: 1), "1 producto bajo mínimo")
+        XCTAssertEqual(AlmacenReglas.tituloLista(.todo, total: 10), "10 productos")
+        XCTAssertEqual(AlmacenReglas.tituloLista(.movimientos, total: 7), "7 movimientos")
     }
 
     func testDetalleExistencia_agotadoYSinMinimoNiAlmacen() throws {
@@ -104,6 +120,22 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         XCTAssertEqual(HerramientasReglas.Vista.kit.etiqueta, "Mi kit")
         XCTAssertEqual(HerramientasReglas.Vista.prestamos.etiqueta, "Mis préstamos")
         XCTAssertEqual(HerramientasReglas.Vista.inventario.etiqueta, "Inventario")
+    }
+
+    func testHerramientas_laCuentaDePrestamosEsUnaSolaParaDireccionYQuienAdministra() {
+        // Quien administra ve las mismas cuatro pestañas (el «Por aprobar» vive arriba de «Préstamos»).
+        XCTAssertEqual(
+            HerramientasReglas.vistas(.administra),
+            [.prestamosEmpresa, .inventario, .kit, .prestamos]
+        )
+        XCTAssertEqual(HerramientasReglas.vistas(.direccion), [.prestamosEmpresa, .inventario])
+        XCTAssertEqual(HerramientasReglas.vistas(.personal), [.kit, .prestamos])
+    }
+
+    func testHerramientas_composicionDePorAprobar() {
+        XCTAssertEqual(HerramientasReglas.composicionPorAprobar(prestamos: 2, prorrogas: 1), "2 préstamos y 1 prórroga")
+        XCTAssertEqual(HerramientasReglas.composicionPorAprobar(prestamos: 1, prorrogas: 0), "1 préstamo")
+        XCTAssertEqual(HerramientasReglas.composicionPorAprobar(prestamos: 0, prorrogas: 3), "3 prórrogas")
     }
 
     func testEnMiKitNoSeRepiteAsignada() {

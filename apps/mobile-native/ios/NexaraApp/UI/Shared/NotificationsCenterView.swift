@@ -4,8 +4,11 @@ import SwiftUI
 /// Bandeja de notificaciones — igual que `NotificationsScreen` de Android (y el
 /// centro web `/erp/notifications-center`).
 ///
-/// - Una sola fila de chips que se desliza (`NxFilterBar`): «Nuevos» · Todas / Actividades /
-///   Asistencia / Chat / Otras con su conteo (las vacías no salen) · «Actividad reciente».
+/// - Cabecera fija: SOLO la barra y las dos vistas, «Avisos» y «Actividad reciente», como pestañas con
+///   subrayado (antes «Actividad reciente» era un chip más en la fila de filtros).
+/// - Los chips solo FILTRAN dentro de «Avisos» y se desplazan con la lista: «Todas 9» · «Sin leer 6» ·
+///   Actividades / Asistencia / Chat / Otras (las vacías no salen). Elegir uno deshace el anterior.
+///   El recuento de sin leer vive en ese chip (y en la campana): ya no se repite en un renglón aparte.
 /// - Abrir la bandeja la da por vista: un solo «leer todo» al cargar (y al deslizar para
 ///   actualizar). Lo que llegó sin leer se queda marcado «nuevo» mientras sigas aquí, con UNA sola
 ///   señal: un punto de marca en la esquina del icono y el título en seminegrita (antes eran tres:
@@ -57,10 +60,14 @@ struct NotificationsCenterView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            filtros
-            if !verFeed && !isLoading && nuevos > 0 {
-                resumenNuevos
-            }
+            // Cabecera fija: barra (la pone el shell) + las dos vistas.
+            NxUnderlineTabs(
+                tabs: [
+                    NxUnderlineTab(id: false, title: "Avisos"),
+                    NxUnderlineTab(id: true, title: "Actividad reciente"),
+                ],
+                selection: $verFeed
+            )
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     if verFeed {
@@ -70,7 +77,7 @@ struct NotificationsCenterView: View {
                     }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, NxSpacing.xs)
+                .padding(.top, NxSpacing.m)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
             .refreshable {
@@ -83,6 +90,9 @@ struct NotificationsCenterView: View {
         // La flecha de cerrar la pone el shell (`closeItem`), como en las demás cubiertas:
         // con una propia aquí salían dos flechas en la barra.
         .task { await refresh(inicial: true, marcarVisto: true) }
+        .onChange(of: verFeed) { _, ahora in
+            if ahora && feedItems.isEmpty { Task { await loadFeed() } }
+        }
         .onReceive(RealtimeBus.shared.events.receive(on: DispatchQueue.main)) { event in
             let model = (event.model ?? "").trimmingCharacters(in: .whitespaces).lowercased()
             guard model.isEmpty || model == "notification" else { return }
@@ -94,39 +104,37 @@ struct NotificationsCenterView: View {
         }
     }
 
-    // MARK: Fila de filtros
+    // MARK: Filtros
 
+    /// Chips que FILTRAN la bandeja (nunca pestañas): «Todas» primero, «Sin leer» solo si esta visita trajo
+    /// algo nuevo (o si ya está elegido) y las categorías con avisos. Uno a la vez.
     private var filtros: some View {
-        // Categorías vacías no ocupan lugar; la elegida se queda aunque ya no tenga avisos.
-        let categorias = NotifCategoria.allCases.filter { $0 == .todas || conteo($0) > 0 || $0 == categoria }
+        let categorias = NotifCategoria.allCases.filter { $0 != .todas && (conteo($0) > 0 || $0 == categoria) }
         return NxFilterBar {
-            // «Nuevos» solo existe si esta visita trajo algo nuevo (o si ya está elegido).
+            NxFilterPill(label: NotifCategoria.todas.titulo, count: conteo(.todas), selected: !soloNuevos && categoria == .todas) {
+                soloNuevos = false
+                categoria = .todas
+            }
             if nuevos > 0 || soloNuevos {
-                NxFilterPill(label: "Nuevos", count: nuevos, selected: !verFeed && soloNuevos) {
-                    verFeed = false
-                    soloNuevos.toggle()
+                NxFilterPill(label: "Sin leer", count: nuevos, selected: soloNuevos) {
+                    soloNuevos = true
+                    categoria = .todas
                 }
             }
             ForEach(categorias) { cat in
-                NxFilterPill(label: cat.titulo, count: conteo(cat), selected: !verFeed && categoria == cat) {
-                    verFeed = false
+                NxFilterPill(label: cat.titulo, count: conteo(cat), selected: !soloNuevos && categoria == cat) {
+                    soloNuevos = false
                     categoria = cat
                 }
             }
-            NxFilterPill(label: "Actividad reciente", selected: verFeed) {
-                verFeed.toggle()
-                if verFeed && feedItems.isEmpty { Task { await loadFeed() } }
-            }
         }
+        .nxSangradoHorizontal()
     }
 
-    /// «6 sin leer» a la izquierda y, a la derecha, la acción de texto «Marcar todas como leídas»
-    /// (con 44 pt de toque). Solo aparece mientras haya avisos marcados como nuevos.
-    private var resumenNuevos: some View {
-        HStack(alignment: .center, spacing: NxSpacing.s) {
-            Text("\(nuevos) sin leer")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+    /// La acción de texto «Marcar todas como leídas» (44 pt de toque), a la derecha. Solo aparece mientras
+    /// haya avisos marcados como nuevos: el recuento ya lo dice el chip «Sin leer».
+    private var marcarTodas: some View {
+        HStack(spacing: 0) {
             Spacer(minLength: 0)
             Button {
                 Task { await marcarTodasLeidas() }
@@ -141,7 +149,6 @@ struct NotificationsCenterView: View {
             .disabled(saving)
             .accessibilityIdentifier("notif-mark-all-read")
         }
-        .padding(.horizontal, NxSpacing.screenH)
     }
 
     // MARK: Bandeja
@@ -150,31 +157,35 @@ struct NotificationsCenterView: View {
     private var bandeja: some View {
         if isLoading && rows.isEmpty {
             NxSkeletonList()
+        } else if let error, rows.isEmpty {
+            NxErrorState(message: error, retry: { Task { await refresh(inicial: true, marcarVisto: true) } })
         } else {
+            if !nucleo.isEmpty {
+                filtros
+                if nuevos > 0 { marcarTodas }
+            }
             if let error {
-                NxErrorBlock(message: error) { Task { await refresh(inicial: true, marcarVisto: true) } }
+                NxRefreshErrorBanner(message: error, onRetry: { Task { await refresh(inicial: false, marcarVisto: false) } })
             }
             let lista = visibles
             if lista.isEmpty {
-                if error == nil {
-                    if soloNuevos || categoria != .todas {
-                        NxEmptyState(
-                            title: "Nada con este filtro",
-                            subtitle: "No hay avisos que coincidan.",
-                            systemImage: "line.3.horizontal.decrease.circle",
-                            actionLabel: "Ver todos",
-                            onAction: {
-                                soloNuevos = false
-                                categoria = .todas
-                            }
-                        )
-                    } else {
-                        NxEmptyState(
-                            title: "Todo al día",
-                            subtitle: "Cuando algo necesite tu atención aparecerá aquí.",
-                            systemImage: "bell.slash"
-                        )
-                    }
+                if soloNuevos || categoria != .todas {
+                    NxEmptyState(
+                        title: "Nada con este filtro",
+                        subtitle: "No hay avisos que coincidan.",
+                        systemImage: "line.3.horizontal.decrease.circle",
+                        actionLabel: "Ver todos",
+                        onAction: {
+                            soloNuevos = false
+                            categoria = .todas
+                        }
+                    )
+                } else {
+                    NxEmptyState(
+                        title: "Todo al día",
+                        subtitle: "Cuando algo necesite tu atención aparecerá aquí.",
+                        systemImage: "bell.slash"
+                    )
                 }
             } else {
                 ForEach(lista.indices, id: \.self) { i in
@@ -254,7 +265,7 @@ struct NotificationsCenterView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // Tarjeta única (borde 1 px, radio 16). Lo «nuevo» ya no tiñe el fondo: lo dice el punto.
-        .nxCardSurface(elevation: 1)
+        .nxCardSurface(elevation: 0)
     }
 
     /// Icono del tipo de aviso en su baldosa. Si es nuevo, un punto de marca en la esquina: la
@@ -281,7 +292,7 @@ struct NotificationsCenterView: View {
         if feedLoading && feedItems.isEmpty {
             NxSkeletonList()
         } else if let feedError, feedItems.isEmpty {
-            NxErrorBlock(message: feedError) { Task { await loadFeed() } }
+            NxErrorState(message: feedError, retry: { Task { await loadFeed() } })
         } else if feedItems.isEmpty {
             NxEmptyState(
                 title: "Sin actividad reciente",
@@ -293,7 +304,7 @@ struct NotificationsCenterView: View {
                 let item = feedItems[i]
                 let titulo = ConsoleHelpers.mapStr(item, "title")
                 let sub = ConsoleHelpers.mapStr(item, "subtitle")
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(titulo.isEmpty ? "Evento" : titulo)
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
@@ -303,9 +314,9 @@ struct NotificationsCenterView: View {
                             .foregroundStyle(NxColors.muted)
                     }
                 }
-                .padding(NxSpacing.m)
+                .padding(NxSpacing.screenH)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .nxCardSurface(elevation: 1)
+                .nxCardSurface(elevation: 0)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -383,7 +394,7 @@ struct NotificationsCenterView: View {
         do {
             feedItems = try await NotificationsRepository.shared.activityFeed(limit: 40)
         } catch {
-            feedError = error.toUserMessage(fallback: "No se pudo cargar el feed")
+            feedError = error.toUserMessage(fallback: "No se pudo cargar la actividad reciente")
         }
         feedLoading = false
     }
@@ -430,10 +441,12 @@ struct NotificationsCenterView: View {
     }
 
     /// Hora relativa en español de campo, con espacio y en minúsculas (va después de «Evidencias ·»):
-    /// «justo ahora», «hace 5 min», «hace 2 h» (mismo día en México), «ayer 16:42» y, más atrás,
+    /// «justo ahora», «hace 5 min», «hace 2 h» (mismo día en México), «Ayer, 16:42» y, más atrás,
     /// «29 nov, 16:42». Nunca «Hace 3h», «p. m.» ni segundos. Texto que no es fecha: «».
-    static func haceCuanto(_ iso: String, ahora: Date = Date()) -> String {
+    /// `ahora` es el reloj de la app (`NxClock.now`: en el demo, la mañana fija de las 09:41).
+    static func haceCuanto(_ iso: String, ahora: Date? = nil) -> String {
         guard let date = NxFormat.parseISO(iso) else { return "" }
+        let ahora = ahora ?? NxClock.now
         let segundos = ahora.timeIntervalSince(date)
         let mins = Int(abs(segundos) / 60)
         if mins < 2 { return "justo ahora" }
@@ -448,7 +461,7 @@ struct NotificationsCenterView: View {
         if calendario.isDate(date, inSameDayAs: ahora) { return "hace \(mins / 60) h" }
         if let ayer = calendario.date(byAdding: .day, value: -1, to: ahora),
            calendario.isDate(date, inSameDayAs: ayer) {
-            return "ayer \(NxFormat.time(date))"
+            return "Ayer, \(NxFormat.time(date))"
         }
         return NxFormat.dayTime(date, now: ahora)
     }

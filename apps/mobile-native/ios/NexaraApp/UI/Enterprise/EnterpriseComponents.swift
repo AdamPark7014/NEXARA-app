@@ -148,7 +148,7 @@ struct NxKpiCard: View {
                 }
             }
         }
-        .padding(14)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .nxCardSurface()
         .accessibilityElement(children: .combine)
@@ -245,7 +245,7 @@ struct NxAlertBanner: View {
                 .nxTapTarget()
             }
         }
-        .padding(14)
+        .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alert.tone.bg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .combine)

@@ -232,6 +232,34 @@ object CotizacionesRules {
         )
     }
 
+    // ── Secciones por semana (dirección v2) ──────────────────────────────────
+
+    enum class Seccion(val titulo: String) { ESTA_SEMANA("Esta semana"), ANTES("Antes") }
+
+    /**
+     * «Esta semana» (de lunes a hoy, en México) o «Antes». Se usa la fecha que dice en qué va: cuándo salió
+     * si ya se envió; cuándo se creó si sigue en borrador. Sin fecha legible cae en «Antes».
+     */
+    fun seccionDe(row: CotizacionResumenDto, hoy: LocalDate = NxFormat.hoyMexico()): Seccion {
+        val dia = (if (estadoDe(row) == Estado.BORRADOR) fecha(row.createdAt) else fecha(row.sentAt) ?: fecha(row.createdAt))
+            ?: return Seccion.ANTES
+        val lunes = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong())
+        return if (!dia.isBefore(lunes)) Seccion.ESTA_SEMANA else Seccion.ANTES
+    }
+
+    /** Las secciones en orden, sin las vacías; dentro de cada una se respeta el orden recibido. */
+    fun porSemana(filas: List<CotizacionResumenDto>, hoy: LocalDate = NxFormat.hoyMexico()): List<Pair<Seccion, List<CotizacionResumenDto>>> {
+        val g = filas.groupBy { seccionDe(it, hoy) }
+        return Seccion.entries.mapNotNull { sec -> g[sec]?.takeIf { it.isNotEmpty() }?.let { sec to it } }
+    }
+
+    /** El monto SIN moneda: «MXN» se dice una vez arriba de la lista, no en cada fila. Otra moneda sí se nombra. */
+    fun montoDeFila(row: CotizacionResumenDto): String = montoTexto(row)
+
+    /** ¿Todas están en pesos? Entonces la lista dice «Montos en MXN» una sola vez. */
+    fun todasEnPesos(filas: List<CotizacionResumenDto>): Boolean =
+        filas.all { f -> f.currency?.trim()?.uppercase(ESPANOL).let { it.isNullOrEmpty() || it == "MXN" } }
+
     // ── Textos de la tarjeta ─────────────────────────────────────────────────
 
     /**

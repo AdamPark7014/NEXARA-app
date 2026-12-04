@@ -63,7 +63,7 @@ final class HistorialStore: ObservableObject {
         return nombre.isEmpty ? "Tú" : nombre
     }
 
-    func secciones(ahora: Date = Date()) -> [HistorialSeccion] {
+    func secciones(ahora: Date = NxClock.now) -> [HistorialSeccion] {
         HistorialReglas.secciones(
             entradas: entradas,
             enCola: enCola,

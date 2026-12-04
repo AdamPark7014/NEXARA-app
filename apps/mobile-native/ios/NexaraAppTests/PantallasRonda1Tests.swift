@@ -51,6 +51,20 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertNil(CotizacionesRules.conceptoTexto(soloContacto))
     }
 
+    func testElPieDeLaTarjetaLlevaElFolioDespuesDelClienteYSinSiglas() throws {
+        let conTodo = try cotizacion(
+            #"{"id": 7, "folio": "NEX-VM75100126-0010", "revision": 2,"#
+                + #""elaboro": {"id": 3, "nombre": "Mariana López Herrera", "siglas": "MLH"}}"#
+        )
+        XCTAssertEqual(
+            CotizacionesRules.pieTexto(conTodo),
+            "NEX-VM75100126-0010 · Elaboró Mariana López Herrera · revisión 2"
+        )
+        let sinFolio = try cotizacion(#"{"id": 8, "elaboro": {"id": 3, "nombre": "Mariana López Herrera"}}"#)
+        XCTAssertEqual(CotizacionesRules.pieTexto(sinFolio), "Elaboró Mariana López Herrera")
+        XCTAssertNil(CotizacionesRules.pieTexto(try cotizacion(#"{"id": 9}"#)))
+    }
+
     func testLaFechaCortaLlevaAnioSoloSiNoEsElActual() {
         let hoy = CotizacionesRules.Dia(anio: 2026, mes: 12, dia: 3)
         XCTAssertEqual(CotizacionesRules.fechaCorta("2026-12-02", hoy: hoy), "2 dic")
@@ -84,6 +98,23 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertEqual(ProyectosRules.lineaDeFechas(p), "Quedan 9 días · Próximo: Entrega de acabados · 5 dic")
     }
 
+    func testLasFechasDelProyectoSonLegiblesYNuncaISO() throws {
+        // Un año que nunca es el actual: lleva año; y nunca sale «2020-05-07».
+        XCTAssertEqual(ProyectosRules.fechaLegible("2020-05-07"), "7 may 2020")
+        XCTAssertNil(ProyectosRules.fechaLegible("no es fecha"))
+        XCTAssertNil(ProyectosRules.fechaLegible(nil))
+
+        func etapa(_ json: String) throws -> ProyectoEtapa {
+            try JSONDecoder().decode(ProyectoEtapa.self, from: Data(json.utf8))
+        }
+        let cumplida = try etapa(#"{"id": 1, "name": "Levantamiento", "status": "CUMPLIDO", "plannedDate": "2020-05-01", "actualDate": "2020-05-07"}"#)
+        XCTAssertEqual(ProyectoDetalleRules.fechaDeEtapa(cumplida), "Terminó el 7 may 2020")
+        let pendiente = try etapa(#"{"id": 2, "name": "Entrega", "status": "PENDIENTE", "plannedDate": "2020-05-01"}"#)
+        XCTAssertEqual(ProyectoDetalleRules.fechaDeEtapa(pendiente), "Prevista el 1 may 2020")
+        XCTAssertEqual(ProyectoDetalleRules.tonoEtapa("CUMPLIDO"), .success)
+        XCTAssertEqual(ProyectoDetalleRules.tonoEstado("ACTIVE"), .brand)
+    }
+
     func testUnProyectoTerminadoNoCuentaPlazo() throws {
         let p = try proyecto(#"{"id": 7004, "title": "Cableado de planta textil", "resumen": {"salud": "TERMINADO", "etiqueta": "Terminado"}}"#)
         XCTAssertEqual(ProyectosRules.etiquetaChip(p), "Terminado")
@@ -94,8 +125,82 @@ final class PantallasRonda1Tests: XCTestCase {
 
     func testLaConfianzaBajaSeLlamaPocosDatos() {
         XCTAssertEqual(KpisEquipoRules.Confianza.baja.etiqueta, "pocos datos")
-        XCTAssertEqual(KpisEquipoRules.Confianza.media.etiqueta, "confianza media")
-        XCTAssertEqual(KpisEquipoRules.Confianza.alta.etiqueta, "confianza alta")
+        // Ronda 2: nada de «confianza alta/media»; con datos suficientes se dice así.
+        XCTAssertEqual(KpisEquipoRules.Confianza.media.etiqueta, "con datos suficientes")
+        XCTAssertEqual(KpisEquipoRules.Confianza.alta.etiqueta, "con datos suficientes")
+    }
+
+    func testLasHorasDelDesempenoUsanMinYNuncaM() {
+        XCTAssertEqual(KpisEquipoRules.horas(27), "27 min")
+        XCTAssertEqual(KpisEquipoRules.horas(90), "1 h 30 min")
+        XCTAssertEqual(KpisEquipoRules.horas(780), "13 h")
+        XCTAssertEqual(KpisEquipoRules.horas(nil), "—")
+    }
+
+    func testElIndiceNoDiceProvisionalNiConfianza() {
+        // Sin totales no hay nada que decir; con un índice, «pocos datos» o «con datos suficientes».
+        XCTAssertEqual(KpisEquipoRules.indicePie(nil), "Sin datos que medir")
+    }
+
+    func testLaFraseDelEquipoEsUnaSolaYUsaElPrimerMotivo() {
+        XCTAssertEqual(
+            KpisEquipoRules.fraseDelEquipo(["10 retardos (140 min tarde)", "74 de 93 entregas a tiempo"]),
+            "Lo que más pesa: 10 retardos (140 min tarde)."
+        )
+        XCTAssertEqual(KpisEquipoRules.fraseDelEquipo(["Uniforme 80 %"]), "Lo que más pesa: uniforme 80 %.")
+        XCTAssertNil(KpisEquipoRules.fraseDelEquipo([]))
+    }
+
+    func testLaNotaDelPieEsUnaSola() {
+        XCTAssertEqual(KpisEquipoRules.notaAlPie(porCumplimiento: false), KpisEquipoRules.limite)
+        XCTAssertTrue(KpisEquipoRules.notaAlPie(porCumplimiento: true).hasPrefix(KpisEquipoRules.limite))
+    }
+
+    // MARK: Periodo de Desempeño
+
+    /// Viernes 4 dic 2026, 09:41 en México.
+    private var viernes: Date { ISO8601DateFormatter().date(from: "2026-12-04T15:41:00Z")! }
+
+    func testElPeriodoEnCursoLlegaHastaHoyYNoDejaIrAdelante() {
+        let semana = DesempenoPeriodo(rango: .semana, atras: 0)
+        XCTAssertEqual(semana.fechasApi(hoy: viernes).desde, "2026-11-30")
+        XCTAssertEqual(semana.fechasApi(hoy: viernes).hasta, "2026-12-04")
+        XCTAssertEqual(semana.titulo(hoy: viernes), "Esta semana")
+        XCTAssertEqual(semana.subtitulo(hoy: viernes), "30 nov – 4 dic")
+        XCTAssertFalse(semana.puedeIrAdelante)
+        XCTAssertEqual(semana.motivoAdelante, "Es la semana más reciente")
+
+        let mes = DesempenoPeriodo(rango: .mes, atras: 0)
+        XCTAssertEqual(mes.fechasApi(hoy: viernes).desde, "2026-12-01")
+        XCTAssertEqual(mes.fechasApi(hoy: viernes).hasta, "2026-12-04")
+        XCTAssertEqual(mes.subtitulo(hoy: viernes), "1 – 4 dic")
+
+        let hoy = DesempenoPeriodo(rango: .hoy, atras: 0)
+        XCTAssertEqual(hoy.fechasApi(hoy: viernes).desde, "2026-12-04")
+        XCTAssertEqual(hoy.fechasApi(hoy: viernes).hasta, "2026-12-04")
+        XCTAssertEqual(hoy.titulo(hoy: viernes), "Hoy")
+    }
+
+    func testLosPeriodosAnterioresVanCompletos() {
+        let semanaPasada = DesempenoPeriodo(rango: .semana, atras: 1)
+        XCTAssertEqual(semanaPasada.fechasApi(hoy: viernes).desde, "2026-11-23")
+        XCTAssertEqual(semanaPasada.fechasApi(hoy: viernes).hasta, "2026-11-29")
+        XCTAssertEqual(semanaPasada.titulo(hoy: viernes), "Semana pasada")
+        XCTAssertTrue(semanaPasada.puedeIrAdelante)
+        XCTAssertNil(semanaPasada.motivoAdelante)
+
+        let mesPasado = DesempenoPeriodo(rango: .mes, atras: 1)
+        XCTAssertEqual(mesPasado.fechasApi(hoy: viernes).desde, "2026-11-01")
+        XCTAssertEqual(mesPasado.fechasApi(hoy: viernes).hasta, "2026-11-30")
+        XCTAssertEqual(mesPasado.titulo(hoy: viernes), "Mes pasado")
+        XCTAssertEqual(DesempenoPeriodo(rango: .mes, atras: 2).titulo(hoy: viernes), "Octubre")
+    }
+
+    func testLaFlechaDeAtrasTambienSeApagaConMotivo() {
+        let limite = DesempenoPeriodo(rango: .semana, atras: 12)
+        XCTAssertFalse(limite.puedeIrAtras)
+        XCTAssertNotNil(limite.motivoAtras)
+        XCTAssertTrue(DesempenoPeriodo(rango: .semana, atras: 11).puedeIrAtras)
     }
 
     func testPersonasEnElPeriodoConcuerda() {
@@ -159,14 +264,15 @@ final class PantallasRonda1Tests: XCTestCase {
     private func pendiente(
         titulo: String = "Orden de compra",
         folio: String? = "Folio 1187",
-        flujo: String = "Autorización de órdenes de compra",
+        flujo: String = "Aprobación de órdenes de compra",
+        importe: String = "$48,720.50",
         importeCentavos: Int? = 4_872_050
     ) -> AprobacionesRules.Pendiente {
         AprobacionesRules.Pendiente(
             aprobacionId: 1, instanciaId: 1, tipo: titulo, titulo: titulo, folio: folio, flujo: flujo,
             paso: "Paso 2 de 3 · Dirección de Operaciones", pasoNumeros: "2 de 3",
             pasoNombre: "Dirección de Operaciones", cierraElFlujo: false, solicita: "Andrea Salgado Núñez",
-            solicitaRol: "Encargada de Almacén", importe: "$48,720.50", importeCentavos: importeCentavos,
+            solicitaRol: "Encargada de Almacén", importe: importe, importeCentavos: importeCentavos,
             recibida: "Hoy, 11:42", horasEsperando: 3, atrasada: false, esperaTexto: "Lleva 3 h sin resolver",
             cadena: []
         )
@@ -176,24 +282,78 @@ final class PantallasRonda1Tests: XCTestCase {
         let p = pendiente()
         XCTAssertEqual(p.titulo, "Orden de compra")
         XCTAssertEqual(p.tituloCompleto, "Orden de compra · Folio 1187")
-        XCTAssertEqual(p.subtitulo, "Folio 1187 · Autorización de órdenes de compra")
+        XCTAssertEqual(p.subtitulo, "Folio 1187 · Aprobación de órdenes de compra")
 
         // Sin número y con el flujo llamándose igual que el tipo: nada que repetir.
         let sinFolio = pendiente(folio: nil, flujo: "Orden de compra")
         XCTAssertEqual(sinFolio.tituloCompleto, "Orden de compra")
         XCTAssertEqual(sinFolio.subtitulo, "")
+
+        // La línea de la tarjeta: de quién y el folio, sin monoespaciada ni siglas sueltas.
+        XCTAssertEqual(p.solicitaYFolio, "Andrea Salgado Núñez · Folio 1187")
+        XCTAssertEqual(sinFolio.solicitaYFolio, "Andrea Salgado Núñez")
     }
 
-    func testLaTiraEsDeUnaSolaFilaYLosFiltrosSeNombranSinJerga() {
-        let celdas = AprobacionesRules.metricas([pendiente(), pendiente()])
-        XCTAssertEqual(celdas.map(\.etiqueta), ["Pendientes", "Importe"])
-        XCTAssertEqual(celdas.first?.pista, "esperan tu aprobación")
-        XCTAssertEqual(celdas.last?.pista, "suma de todas")
+    func testElResumenSumaEnPesosConMXNYDiceLoQueDejoFuera() {
+        // Dos de $48,720.50: la suma lleva la moneda y no repite cuántas son (eso lo dicen los chips).
+        XCTAssertEqual(AprobacionesRules.resumenImporte([pendiente(), pendiente()]), "Suman $97,441.00 MXN")
 
-        let sinImporte = AprobacionesRules.metricas([pendiente(importeCentavos: nil)])
-        XCTAssertEqual(sinImporte.map(\.etiqueta), ["Pendientes"])
+        // Lo que está en otra moneda o no trae importe no entra en la suma, y se dice.
+        let mezcla = [
+            pendiente(),
+            pendiente(importe: "US$2,340.00", importeCentavos: nil),
+            pendiente(importe: AprobacionesRules.sinImporte, importeCentavos: nil),
+        ]
+        XCTAssertEqual(
+            AprobacionesRules.resumenImporte(mezcla),
+            "Suman $48,720.50 MXN (sin contar 1 en otra moneda y 1 sin importe)"
+        )
 
+        // Sin ningún importe en pesos no hay resumen que inventar; y nunca «Importe —».
+        XCTAssertNil(AprobacionesRules.resumenImporte([pendiente(importe: AprobacionesRules.sinImporte, importeCentavos: nil)]))
+        XCTAssertNil(AprobacionesRules.resumenImporte([]))
+        XCTAssertEqual(AprobacionesRules.sinImporte, "Sin importe")
+        XCTAssertFalse(pendiente(importe: AprobacionesRules.sinImporte, importeCentavos: nil).traeImporte)
+        XCTAssertTrue(pendiente().traeImporte)
+    }
+
+    func testLosPuestosVanEnMinusculaSalvoLaPrimeraLetra() {
+        XCTAssertEqual(AprobacionesRules.oracion("Encargada de Almacén"), "Encargada de almacén")
+        XCTAssertEqual(AprobacionesRules.oracion("Dirección de Operaciones"), "Dirección de operaciones")
+        XCTAssertEqual(AprobacionesRules.oracion("jefe directo"), "Jefe directo")
+        // Las siglas se respetan.
+        XCTAssertEqual(AprobacionesRules.oracion("Técnico de CCTV"), "Técnico de CCTV")
+    }
+
+    func testLosFiltrosSeNombranSinJerga() {
+        XCTAssertEqual(AprobacionesRules.Filtro.todas.etiqueta, "Todas")
+        XCTAssertEqual(AprobacionesRules.Filtro.atrasadas.etiqueta, "Atrasadas")
         XCTAssertEqual(AprobacionesRules.Filtro.cierran.etiqueta, "Tu firma es la última")
-        XCTAssertTrue(AprobacionesRules.metricas([]).isEmpty)
+    }
+
+    func testElChipDeEsperaEsUnoSoloYDiceAtrasadaSiPasoElPlazo() {
+        // 74 h = 3 días: la alarma, en rojo.
+        let tarde = AprobacionesRules.chipEspera(minutos: 4_440, atrasada: true)
+        XCTAssertEqual(tarde.texto, "Atrasada · 3 días")
+        XCTAssertEqual(tarde.tono, .danger)
+        // Lo que no pasó el plazo dice cuánto lleva, en gris.
+        XCTAssertEqual(AprobacionesRules.chipEspera(minutos: 40, atrasada: false).texto, "Hace 40 min")
+        XCTAssertEqual(AprobacionesRules.chipEspera(minutos: 16 * 60 + 31, atrasada: false).texto, "Hace 16 h")
+        XCTAssertEqual(AprobacionesRules.chipEspera(minutos: 26 * 60, atrasada: false).texto, "Hace 1 día")
+        XCTAssertEqual(AprobacionesRules.chipEspera(minutos: 0, atrasada: false).texto, "Recién llegó")
+        XCTAssertEqual(AprobacionesRules.chipEspera(minutos: nil, atrasada: false).texto, "Sin fecha")
+        XCTAssertEqual(AprobacionesRules.chipEspera(minutos: 40, atrasada: false).tono, .neutral)
+    }
+
+    func testLaHojaDelLoteDiceCuantasYPorQueEstaApagada() {
+        XCTAssertEqual(BandejaRules.textoBotonLote, "Aprobar en lote")
+        XCTAssertEqual(BandejaRules.tituloHojaLote(1), "Aprobar 1 evidencia")
+        XCTAssertEqual(BandejaRules.tituloHojaLote(28), "Aprobar 28 evidencias")
+        XCTAssertEqual(
+            BandejaRules.faltaParaLote(estrellas: 0, nota: BandejaRules.notaLote),
+            "Elige una calificación de 1 a 5 estrellas"
+        )
+        XCTAssertEqual(BandejaRules.faltaParaLote(estrellas: 4, nota: "ok"), "Escribe una nota de al menos 5 letras")
+        XCTAssertNil(BandejaRules.faltaParaLote(estrellas: 4, nota: BandejaRules.notaLote))
     }
 }

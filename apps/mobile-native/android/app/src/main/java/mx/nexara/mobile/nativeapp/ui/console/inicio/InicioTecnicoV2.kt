@@ -1,0 +1,413 @@
+package mx.nexara.mobile.nativeapp.ui.console.inicio
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.activities.SesionActividadRules
+import mx.nexara.mobile.nativeapp.ui.console.activities.sesion
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
+
+/*
+ * Inicio del técnico (dirección v2, punto 2): UN protagonista, la tarjeta «Ahora», con la acción principal
+ * adentro; la jornada baja a una línea; sin anillo ni segundo reloj; sin botón flotante. En otras pestañas, un
+ * mini-reproductor persistente sobre la barra. Lo que sigue hoy y accesos rápidos editables.
+ *
+ * Cómo se conecta (ya hecho en InicioScreen.kt y ConsoleNavHost.kt):
+ *   InicioScreen  → JornadaLinea(...) bajo el saludo, AhoraTarjeta(...) en lugar de ActualCard, AccesosRapidos(...) al pie.
+ *   ConsoleNavHost → MiniReproductor(...) encima de NxBottomTabBar, con inicioState.actual y PausarPropiaDialog.
+ */
+
+// ── Jornada en una línea ────────────────────────────────────────────────────
+
+/** «En jornada · entrada 08:52 · GPS activo» y a la derecha lo trabajado («0:49 h»). Sin tarjeta y sin segundo reloj. */
+@Composable
+fun JornadaLinea(
+    texto: String,
+    trabajado: String?,
+    enJornada: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val c = NxTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = NxMedidas.Tactil)
+            .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .semantics(mergeDescendants = true) {
+                contentDescription = texto + (trabajado?.let { ", llevas $it" } ?: "")
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(if (enJornada) c.success else c.muted))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (trabajado != null) {
+            Text(trabajado, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg)
+        }
+    }
+}
+
+// ── La tarjeta «Ahora» ──────────────────────────────────────────────────────
+
+/** Estado de la actividad en palabras y tono, sin folio (el técnico no lo usa). */
+internal fun estadoAhora(a: MyActivityItemDto): Pair<String, NxTone> = when {
+    a.enPausa == true -> "Ahora · En pausa" to NxTone.Warning
+    a.enCurso == true -> "Ahora · En curso" to NxTone.Brand
+    a.inicioRealAt.isNullOrBlank() && (a.minutosReales ?: 0.0) <= 0.0 -> "Ahora · Por iniciar" to NxTone.Neutral
+    else -> "Ahora · Sigue" to NxTone.Info
+}
+
+/**
+ * El protagonista: la actividad de ahora. Cliente y lugar, el tiempo en 34 negrita tabular, una barra lineal
+ * de 6 contra el plan y la acción principal de 56 a 2/3 del ancho con «Pausar» al otro tercio. «Cómo llegar»
+ * abre el mapa con el lugar. La evidencia faltante ("2/4") y el ETA necesitan datos que la API aún no manda.
+ */
+@Composable
+internal fun AhoraTarjeta(
+    a: MyActivityItemDto,
+    accionEnCurso: Boolean,
+    accionError: String?,
+    onPrimary: (InicioRules.Accion) -> Unit,
+    onDetalle: () -> Unit,
+    onPausar: () -> Unit,
+) {
+    val context = LocalContext.current
+    val c = NxTheme.colors
+    val accion = InicioRules.accion(a)
+    val lugar = InicioRules.lugar(a)
+    val pausable = a.despachador != true && SesionActividadRules.puedePausar(a.sesion(), a.estatus)
+    val cargadoMs = remember(a) { System.currentTimeMillis() }
+    var ahoraMs by remember(a) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(a, a.enCurso) {
+        while (a.enCurso == true) {
+            delay(1_000)
+            ahoraMs = System.currentTimeMillis()
+        }
+    }
+    val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
+    val avance = InicioRules.avancePlan(a, segundos)
+    val (estado, tono) = estadoAhora(a)
+    val pie = InicioRules.pieBanda(a) ?: if (segundos == null) "Programada para hoy" else null
+
+    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NxStatusChip(estado, tono)
+                Spacer(Modifier.weight(1f))
+                InicioRules.pastillaBanda(a)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.fg2) }
+            }
+            Text(
+                InicioRules.titulo(a),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = c.fg,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onDetalle),
+            )
+            if (lugar != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                    Text(lugar, style = MaterialTheme.typography.bodyLarge, color = c.fg2, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TextButton(
+                        onClick = { abrirMapa(context, lugar) },
+                        modifier = Modifier.heightIn(min = 44.dp),
+                    ) {
+                        Icon(Icons.Outlined.Navigation, contentDescription = null, tint = c.brandText, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Cómo llegar", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.clearAndSetSemantics {
+                    // Sin anunciar cada segundo: la lectura cambia por minuto.
+                    contentDescription = segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada"
+                },
+            ) {
+                Text(
+                    segundos?.let { InicioRules.reloj(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
+                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                    color = c.fg,
+                )
+                pie?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            }
+            if (avance != null) {
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.border)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(avance)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (a.excedida == true) c.warning else c.brand),
+                    )
+                }
+            }
+            accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                NxPrimaryButton(
+                    text = InicioRules.etiquetaCorta(accion),
+                    onClick = { onPrimary(accion) },
+                    loading = accionEnCurso,
+                    icon = when (accion.kind) {
+                        InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
+                        else -> null
+                    },
+                    modifier = Modifier.weight(if (pausable) 2f else 1f).heightIn(min = 56.dp),
+                )
+                if (pausable) {
+                    NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, modifier = Modifier.weight(1f).heightIn(min = 56.dp))
+                }
+            }
+            InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+        }
+    }
+}
+
+/** Abre la app de mapas con el lugar como búsqueda (sin coordenadas ni ETA: la API aún no los manda). */
+private fun abrirMapa(context: Context, lugar: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(lugar)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(intent) }
+}
+
+// ── Mini-reproductor ────────────────────────────────────────────────────────
+
+/**
+ * Barra de 56 sobre la barra inferior mientras haya una actividad corriendo y estés en otra pestaña:
+ * el título, el cronómetro y «Pausar». Tocarla abre la actividad. El cronómetro no se anuncia cada segundo.
+ */
+@Composable
+fun MiniReproductor(
+    a: MyActivityItemDto,
+    onAbrir: () -> Unit,
+    onPausar: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = NxTheme.colors
+    val cargadoMs = remember(a) { System.currentTimeMillis() }
+    var ahoraMs by remember(a) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(a) {
+        while (true) {
+            delay(1_000)
+            ahoraMs = System.currentTimeMillis()
+        }
+    }
+    val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
+    val pausable = a.despachador != true && SesionActividadRules.puedePausar(a.sesion(), a.estatus)
+    val fuente = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(c.card)
+            .nxPresion(fuente)
+            .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onAbrir)
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 4.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "En curso: ${InicioRules.titulo(a)}, llevas ${(segundos ?: 0L) / 60} minutos. Toca para abrir."
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(c.brand))
+        Column(Modifier.weight(1f)) {
+            Text(InicioRules.titulo(a), style = MaterialTheme.typography.titleSmall, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            InicioRules.lugar(a)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        Text(
+            segundos?.let { InicioRules.reloj(it) } ?: "",
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            color = c.fg,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
+        if (pausable) {
+            TextButton(onClick = onPausar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text("Pausar", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+            }
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
+    }
+}
+
+// ── Accesos rápidos ─────────────────────────────────────────────────────────
+
+internal fun InicioV2Rules.Acceso.icono() = when (this) {
+    InicioV2Rules.Acceso.PEDIR_MATERIAL -> IconosModulo.Almacen
+    InicioV2Rules.Acceso.PEDIR_HERRAMIENTA -> IconosModulo.Herramientas
+    InicioV2Rules.Acceso.REGISTRAR_VIATICO -> IconosModulo.Viaticos
+    InicioV2Rules.Acceso.CARGAR_GASOLINA -> Icons.Outlined.LocalGasStation
+    InicioV2Rules.Acceso.SACAR_VEHICULO -> Icons.Outlined.DirectionsCar
+    InicioV2Rules.Acceso.REGISTRAR_GASTO -> IconosModulo.Gastos
+}
+
+private fun InicioV2Rules.Acceso.tinta(oscuro: Boolean): NxTinta = when (modulo) {
+    CoreExtraModule.GASTOS, CoreExtraModule.VIATICOS -> NxTintas.deModulo(NxFamiliaModulo.DINERO, if (modulo == CoreExtraModule.GASTOS) -12.0 else 12.0, oscuro)
+    CoreExtraModule.ALMACEN -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, -4.0, oscuro)
+    CoreExtraModule.HERRAMIENTAS -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, -14.0, oscuro)
+    else -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, 8.0, oscuro)
+}
+
+/** Los accesos elegidos viven en el teléfono. `null` = nunca los tocó: rigen los de omisión. */
+class AccesosRapidosStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("nexara_accesos_rapidos", Context.MODE_PRIVATE)
+    fun leer(): List<String>? = prefs.getString("claves", null)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+    fun guardar(claves: List<String>) = prefs.edit().putString("claves", claves.joinToString(",")).apply()
+}
+
+/** Verbos en 2×2 de 56: «Pedir material», «Pedir herramienta», «Registrar viático»… Editables con «Editar». */
+@Composable
+fun AccesosRapidos(
+    extras: List<CoreExtraModule>,
+    onAbrir: (InicioV2Rules.Acceso) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val store = remember(context) { AccesosRapidosStore(context) }
+    var guardados by remember { mutableStateOf(store.leer()) }
+    var editando by remember { mutableStateOf(false) }
+    val oscuro = NxTheme.colors.isDark
+    val haptics = rememberNxHaptics()
+    val accesos = remember(guardados, extras) { InicioV2Rules.accesosEfectivos(guardados, extras) }
+    val disponibles = remember(extras) { InicioV2Rules.accesosDisponibles(extras) }
+    if (disponibles.isEmpty()) return
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NxSectionTitle(title = "Accesos rápidos", modifier = Modifier.weight(1f))
+            TextButton(onClick = { editando = true }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text("Editar", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        accesos.chunked(2).forEach { par ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                par.forEach { acceso ->
+                    val fuente = remember { MutableInteractionSource() }
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .nxPresion(fuente)
+                            .clip(NxFormaGrupo)
+                            .background(NxColors.Card)
+                            .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button) {
+                                haptics.tick()
+                                onAbrir(acceso)
+                            }
+                            .heightIn(min = 72.dp)
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp)
+                        Text(acceso.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    }
+                }
+                if (par.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+
+    if (editando) {
+        var elegidos by remember { mutableStateOf(accesos.map { it.clave }) }
+        NxSheet(
+            onDismiss = { editando = false },
+            titulo = "Accesos rápidos",
+            subtitulo = "Elige hasta ${InicioV2Rules.MAX_ACCESOS}",
+            etiquetaAccion = "Listo",
+            onAccion = {
+                store.guardar(elegidos)
+                guardados = elegidos
+                editando = false
+            },
+        ) {
+            disponibles.forEach { acceso ->
+                val marcado = acceso.clave in elegidos
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = NxMedidas.Tactil)
+                        .clickable(role = Role.Checkbox) {
+                            elegidos = when {
+                                marcado -> elegidos - acceso.clave
+                                elegidos.size < InicioV2Rules.MAX_ACCESOS -> elegidos + acceso.clave
+                                else -> elegidos
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp)
+                    Text(acceso.etiqueta, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate, modifier = Modifier.weight(1f))
+                    Checkbox(checked = marcado, onCheckedChange = null)
+                }
+            }
+        }
+    }
+}

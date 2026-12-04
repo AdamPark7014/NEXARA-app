@@ -59,7 +59,7 @@ enum ProyectoDetalleRules {
     }
 
     static func etiquetaRol(_ m: ProyectoMiembro) -> String {
-        if let e = m.rolEtiqueta?.trimmingCharacters(in: .whitespaces), !e.isEmpty { return e }
+        if let e = m.rolEtiqueta?.trimmingCharacters(in: .whitespaces), !e.isEmpty { return AprobacionesRules.oracion(e) }
         switch m.role {
         case "RESPONSABLE": return "Responsable"
         case "COORDINADOR": return "Coordinador"
@@ -107,9 +107,51 @@ enum ProyectoDetalleRules {
     static func unir(_ partes: String?...) -> String {
         partes.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
+
+    /// Tono del chip de estado del proyecto: un chip en TODO estado.
+    static func tonoEstado(_ status: String?) -> NxTone {
+        switch status {
+        case "PLANNED": return .info
+        case "ACTIVE": return .brand
+        case "ON_HOLD": return .warning
+        case "COMPLETED": return .success
+        case "CANCELLED": return .danger
+        default: return .neutral
+        }
+    }
+
+    static func tonoEtapa(_ status: String?) -> NxTone {
+        switch status {
+        case "CUMPLIDO": return .success
+        case "EN_CURSO": return .info
+        case "CANCELADO": return .danger
+        default: return .neutral
+        }
+    }
+
+    static func tonoRequerimiento(_ status: String?) -> NxTone {
+        switch status {
+        case "CUMPLIDO": return .success
+        case "EN_PROCESO": return .info
+        default: return .neutral
+        }
+    }
+
+    /// La fecha de una etapa con palabras: «Terminó el 25 oct» · «Prevista el 7 dic». `nil` sin fecha. Fecha como
+    /// en todas partes («2 dic»; el año solo si no es el actual), nunca ISO.
+    static func fechaDeEtapa(_ e: ProyectoEtapa) -> String? {
+        if e.status == "CUMPLIDO" {
+            return ProyectosRules.fechaLegible(e.actualDate ?? e.plannedDate).map { "Terminó el \($0)" }
+        }
+        return ProyectosRules.fechaLegible(e.plannedDate).map { "Prevista el \($0)" }
+    }
 }
 
 /// Un proyecto completo. Cada actividad abre su detalle. Va dentro del `NavigationStack` de quien la abre.
+///
+/// Cabecera fija: la barra y las secciones como PESTAÑAS con subrayado (antes eran chips, y los chips son solo
+/// para filtrar). El título del proyecto y su cliente abren el contenido, que se desplaza. El estado se dice
+/// SIEMPRE con chip y el avance con la barra plana de un color y su número.
 struct ProyectoDetalleView: View {
     let proyectoId: Int
 
@@ -128,26 +170,42 @@ struct ProyectoDetalleView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if let p = proyecto {
-                    contenido(p)
-                } else if cargando {
-                    NxSkeletonList(itemCount: 4, itemHeight: 96)
-                } else {
-                    NxErrorBlock(message: error ?? "No se pudo abrir el proyecto", onRetry: { Task { await cargar() } })
+        VStack(spacing: 0) {
+            if let p = proyecto {
+                let secciones = ProyectoDetalleRules.secciones(p)
+                if secciones.count > 1 {
+                    NxUnderlineTabs(
+                        tabs: secciones.map { NxUnderlineTab(id: $0, title: $0.rawValue) },
+                        selection: $seccion
+                    )
                 }
             }
-            .padding(NxSpacing.screenH)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    if let p = proyecto {
+                        contenido(p)
+                    } else if cargando {
+                        NxSkeletonList(itemCount: 4, itemHeight: 96)
+                    } else {
+                        NxErrorState(message: error ?? "No se pudo abrir el proyecto", retry: { Task { await cargar() } })
+                    }
+                }
+                .padding(NxSpacing.screenH)
+            }
+            .refreshable { await cargar() }
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
         .task { if proyecto == nil { await cargar() } }
+        // Hoja única del sistema: «Cancelar» a la izquierda, «Cambiar» a la derecha (apagada hasta elegir, y dice por qué).
         .sheet(isPresented: $cambiando) {
-            HojaCambiarEstado(actual: proyecto?.status) { estado, motivo in
-                cambiando = false
-                cambiar(estado, motivo)
-            }
+            HojaCambiarEstado(
+                actual: proyecto?.status,
+                onCancelar: { cambiando = false },
+                onConfirmar: { estado, motivo in
+                    cambiando = false
+                    cambiar(estado, motivo)
+                }
+            )
         }
     }
 
@@ -161,56 +219,54 @@ struct ProyectoDetalleView: View {
                 .foregroundStyle(NxColors.fg)
             if let cliente = p.client?.name, !cliente.isEmpty {
                 Text(cliente)
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
         }
-        if secciones.count > 1 {
-            // De borde a borde: el primer chip queda al margen de 16 y el último se desvanece, no se corta.
-            NxFilterBar {
-                ForEach(secciones) { s in
-                    NxFilterPill(label: s.rawValue, selected: s == actual, onClick: { seccion = s })
-                }
-            }
-            .nxSangradoHorizontal()
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         switch actual {
         case .resumen:
             resumen(p)
         case .cronograma:
+            NxSectionHeader(title: "Cronograma", subtitle: "Las etapas del proyecto y sus fechas")
             ForEach(ProyectoDetalleRules.etapasEnOrden(p.milestones)) { e in
                 Renglon(
                     titulo: e.name ?? "",
-                    detalle: ProyectoDetalleRules.unir(ProyectosRules.fechaCorta(e.actualDate ?? e.plannedDate), e.responsable?.nombre),
-                    estado: ProyectoDetalleRules.etiquetaEtapa(e.status)
+                    detalle: ProyectoDetalleRules.unir(ProyectoDetalleRules.fechaDeEtapa(e), e.responsable?.nombre),
+                    estado: ProyectoDetalleRules.etiquetaEtapa(e.status),
+                    tono: ProyectoDetalleRules.tonoEtapa(e.status)
                 )
             }
         case .alcance:
             ForEach(ProyectoDetalleRules.alcancePorTipo(p.scopeItems), id: \.titulo) { grupo in
-                Subtitulo(texto: grupo.titulo)
+                NxSectionHeader(title: grupo.titulo)
                 ForEach(grupo.renglones) { r in
                     Renglon(titulo: r.titulo ?? "", detalle: r.detalle ?? "")
                 }
             }
             if let requerimientos = p.requirements, !requerimientos.isEmpty {
-                Subtitulo(texto: "Requerimientos")
+                NxSectionHeader(title: "Requerimientos")
                 ForEach(requerimientos) { r in
                     Renglon(
                         titulo: r.titulo ?? "",
-                        detalle: ProyectoDetalleRules.unir(ProyectosRules.fechaCorta(r.dueDate), r.responsable?.nombre),
-                        estado: ProyectoDetalleRules.etiquetaRequerimiento(r.status)
+                        detalle: ProyectoDetalleRules.unir(ProyectosRules.fechaLegible(r.dueDate), r.responsable?.nombre),
+                        estado: ProyectoDetalleRules.etiquetaRequerimiento(r.status),
+                        tono: ProyectoDetalleRules.tonoRequerimiento(r.status)
                     )
                 }
             }
         case .equipo:
+            NxSectionHeader(title: "Equipo", subtitle: "Quién trabaja en este proyecto")
             ForEach(p.members ?? []) { m in
                 Renglon(titulo: m.user?.nombre ?? "", detalle: ProyectoDetalleRules.etiquetaRol(m))
             }
         case .documentos:
+            NxSectionHeader(title: "Documentos")
             ForEach(p.documents ?? []) { d in
                 Renglon(titulo: d.nombre ?? "", detalle: "Se abre desde la computadora")
             }
         case .actividades:
+            NxSectionHeader(title: "Actividades", subtitle: "Toca una para ver su detalle")
             ForEach(p.activities ?? []) { a in
                 NavigationLink {
                     ActivityCoreDetailView(activityId: a.id, initialTab: nil)
@@ -218,8 +274,15 @@ struct ProyectoDetalleView: View {
                 } label: {
                     Renglon(
                         titulo: (a.titulo ?? "").isEmpty ? (a.anNumber ?? "Actividad \(a.id)") : (a.titulo ?? ""),
-                        detalle: ProyectoDetalleRules.unir(a.responsable?.nombre, a.branchName, ProyectosRules.fechaCorta(a.fechaEntregaEsperada)),
-                        estado: a.estatus
+                        // El folio (AN-0146) va al final, como dato secundario.
+                        detalle: ProyectoDetalleRules.unir(
+                            a.responsable?.nombre,
+                            a.branchName,
+                            ProyectosRules.fechaLegible(a.fechaEntregaEsperada),
+                            (a.titulo ?? "").isEmpty ? nil : a.anNumber
+                        ),
+                        estado: a.estatus.map { NxStatusText.label($0) },
+                        tono: NxStatusText.tone(a.estatus)
                     )
                 }
                 .buttonStyle(.plain)
@@ -252,20 +315,29 @@ struct ProyectoDetalleView: View {
 
     private func resumenTarjeta(_ p: ProyectoDetalle) -> some View {
         MoreTarjeta {
-            Dato(etiqueta: "Estado", valor: ProyectoDetalleRules.etiquetaEstado(p.status))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Estado")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                NxStatusChip(
+                    text: ProyectoDetalleRules.etiquetaEstado(p.status),
+                    tone: ProyectoDetalleRules.tonoEstado(p.status)
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let avance = p.resumen?.avance?.porcentaje {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Avance")
-                        .font(.system(size: 13))
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
-                    CoreProgressBar(percent: Double(avance))
+                    NxProgressBar(valor: Double(avance) / 100)
                 }
             }
             Dato(etiqueta: "Etapas", valor: "\(p.milestones?.count ?? 0)")
-            if let inicio = ProyectosRules.fechaCorta(p.startDate) {
+            if let inicio = ProyectosRules.fechaLegible(p.startDate) {
                 Dato(etiqueta: "Inicio", valor: inicio)
             }
-            if let fin = ProyectosRules.fechaCorta(p.actualEndDate ?? p.endDate) {
+            if let fin = ProyectosRules.fechaLegible(p.actualEndDate ?? p.endDate) {
                 Dato(etiqueta: "Fin", valor: fin)
             }
             if let responsable = p.responsable?.nombre, !responsable.isEmpty {
@@ -282,7 +354,7 @@ struct ProyectoDetalleView: View {
             }
             if let errorCambio {
                 Text(errorCambio)
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
             }
             if puedeCambiarEstado {
@@ -316,110 +388,101 @@ struct ProyectoDetalleView: View {
     }
 }
 
-private struct Subtitulo: View {
-    let texto: String
-    var body: some View {
-        Text(texto)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(NxColors.muted)
-    }
-}
-
 private struct Dato: View {
     let etiqueta: String
     let valor: String
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(etiqueta)
-                .font(.system(size: 13))
+                .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
             Text(valor)
-                .font(.system(size: 15))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
+/// Una etapa, requerimiento, actividad o persona: título 15 seminegrita, detalle 13 gris y, si tiene estado,
+/// su CHIP de estado (antes el estado era letra gris suelta).
 private struct Renglon: View {
     let titulo: String
     var detalle: String = ""
     var estado: String? = nil
+    var tono: NxTone = .neutral
 
     var body: some View {
         MoreTarjeta {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                     if !detalle.isEmpty {
                         Text(detalle)
-                            .font(.system(size: 13))
+                            .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let estado, !estado.isEmpty {
-                    Text(estado)
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.muted)
+                    NxStatusChip(text: estado, tone: tono)
+                        .fixedSize()
                 }
             }
         }
     }
 }
 
+/// «Cambiar estado» en la hoja única: el estado nuevo se elige de una lista con selección visible y, solo al
+/// cancelar un proyecto, el motivo. «Cambiar» queda apagado hasta que haya con qué, y dice por qué.
 private struct HojaCambiarEstado: View {
     let actual: String?
+    let onCancelar: () -> Void
     let onConfirmar: (String, String) -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @State private var elegido: String?
     @State private var motivo = ""
 
-    private var valido: Bool {
-        guard let elegido else { return false }
-        return ProyectoDetalleRules.motivoValido(elegido, motivo)
+    /// Qué falta para poder cambiar; `nil` = ya se puede.
+    private var falta: String? {
+        guard let elegido else { return "Elige el nuevo estado del proyecto" }
+        if !ProyectoDetalleRules.motivoValido(elegido, motivo) {
+            return "Escribe por qué se cancela (mínimo 3 letras)"
+        }
+        return nil
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    ForEach(ProyectoDetalleRules.estadosPosibles(actual), id: \.self) { e in
-                        Button {
-                            elegido = e
-                        } label: {
-                            HStack {
-                                Text(ProyectoDetalleRules.etiquetaEstado(e))
-                                    .foregroundStyle(NxColors.fg)
-                                Spacer()
-                                if e == elegido {
-                                    Image(systemName: "checkmark").foregroundStyle(NxColors.brandText)
-                                }
-                            }
-                        }
-                    }
+        NxSheet(
+            title: "Cambiar estado",
+            actionLabel: "Cambiar",
+            actionEnabled: falta == nil,
+            disabledReason: falta,
+            onCancel: onCancelar,
+            onAction: {
+                if let elegido { onConfirmar(elegido, motivo) }
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                NxFormGroup(header: "Nuevo estado") {
+                    NxChoiceList(
+                        opciones: ProyectoDetalleRules.estadosPosibles(actual).map {
+                            NxOpcion(id: $0, titulo: ProyectoDetalleRules.etiquetaEstado($0))
+                        },
+                        seleccion: elegido,
+                        onSelect: { elegido = $0 }
+                    )
                 }
                 if let elegido, ProyectoDetalleRules.pideMotivo(elegido) {
-                    Section("Motivo") {
-                        TextField("Motivo", text: $motivo, axis: .vertical)
-                            .lineLimit(2...5)
-                    }
-                }
-            }
-            .navigationTitle("Cambiar estado")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Cambiar") {
-                        if let elegido { onConfirmar(elegido, motivo) }
-                    }
-                    .disabled(!valido)
+                    NxOutlinedCampo(
+                        label: "Motivo de la cancelación",
+                        text: $motivo,
+                        multiline: true,
+                        minLines: 2,
+                        fondoEtiqueta: NxColors.surface
+                    )
                 }
             }
         }

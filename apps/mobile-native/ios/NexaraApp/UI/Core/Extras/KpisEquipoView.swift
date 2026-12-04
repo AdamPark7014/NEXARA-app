@@ -1,116 +1,135 @@
 import SwiftUI
 
 /// Desempeño del equipo (`/erp/asistencias/indicadores`) en iPhone — Android
-/// `KpisEquipoScreen`, con el índice v2 (29-10).
+/// `KpisEquipoScreen`, con el índice v2 (29-10) y la ronda 2 del capataz (04-12).
 ///
-/// La web pone una banda con el índice del equipo, una tabla por persona con los
-/// cuatro pilares (Confiabilidad, Calidad, Rendimiento y Disciplina) y la lectura de
-/// quien se elija. Aquí arriba va el rango (Hoy · Semana · Mes, el mismo de la
-/// pizarra), luego la banda en datos (índice del equipo, entregas a tiempo, tiempo en
-/// actividades y extra por decidir) y después una tarjeta por persona con su semáforo
-/// y tres números (índice, entregas y disciplina); al tocarla sale la lectura: horas
-/// estándar ganadas, calificación, disciplina, «Su equipo» si coordina, de qué sale el
-/// índice pilar por pilar y el diagnóstico aparte. Las personas van por índice, del
-/// más alto al más bajo; con la API vieja, sin índice, se queda el orden de antes: de
-/// peor a mejor.
+/// Cabecera FIJA: solo la barra, el segmentado «Hoy · Semana · Mes» y UN navegador de periodo
+/// («‹ Esta semana ›»; la flecha de «adelante» se queda visible y gris en el periodo más reciente, con su
+/// motivo). Lo demás se desplaza: una tarjeta del equipo con UNA frase de lo que más pesa, cuatro datos en
+/// rejilla de MISMA altura (índice del equipo, entregas a tiempo, tiempo en actividades y horas extra por
+/// aprobar) y una tarjeta por persona con su semáforo y tres números (índice, entregas y puntualidad); al
+/// tocarla sale la lectura. Las personas van por índice, del más alto al más bajo. Ninguna cifra se
+/// repite entre la rejilla, el chip y los encabezados, y la aclaración («solo consultas…») va en UNA tarjeta
+/// de información al pie.
 struct KpisEquipoView: View {
     @State private var estado = CoreExtrasEstado<KpisEquipoResumen>()
     @State private var rango: ActividadesRango = .semana
+    /// 0 = el periodo en curso; 1 = el anterior; 2 = el de antes…
+    @State private var atras = 0
     @State private var consulta = ""
+
+    private var periodo: DesempenoPeriodo { DesempenoPeriodo(rango: rango, atras: atras) }
 
     var body: some View {
         let datos = estado.datos
         let personas = KpisEquipoRules.ordenar(KpisEquipoRules.filtrar(datos?.personas ?? [], consulta))
         let totalPersonas = datos?.personas.count ?? 0
         let porCumplimiento = KpisEquipoRules.ordenaPorCumplimiento(datos?.personas ?? [])
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                // Hoy · Semana · Mes: el segmentado ÚNICO, de igual ancho (no tres chips amontonados).
-                VStack(alignment: .leading, spacing: 6) {
-                    NxSegmented(
-                        options: ActividadesRango.allCases.map { $0.etiqueta },
-                        selectedIndex: ActividadesRango.allCases.firstIndex(of: rango) ?? 0,
-                        onSelect: { rango = ActividadesRango.allCases[$0] }
-                    )
-                    Text(ActividadesRango.descripcion(rango))
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .padding(.horizontal, 2)
-                }
-
-                if let aviso = estado.avisoDesactualizado {
-                    MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
-                }
-
-                if estado.mostrandoEsqueleto {
-                    NxSkeletonList(itemCount: 5, itemHeight: 104)
-                }
-
-                if let error = estado.error, !estado.hayDatos {
-                    NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
-                }
-
-                if let datos {
-                    ResumenDelEquipo(datos: datos)
-
-                    if totalPersonas > 6 {
-                        NxSearchField(text: $consulta, placeholder: "Buscar a alguien del equipo")
+        let periodoActual = periodo
+        VStack(spacing: 0) {
+            cabeceraFija(periodoActual)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    if let aviso = estado.avisoDesactualizado {
+                        MoreAvisoDesactualizado(mensaje: aviso) { estado.avisoDesactualizado = nil }
                     }
 
-                    MoreCabecera(
-                        titulo: "Persona por persona",
-                        subtitulo: KpisEquipoRules.ordenTexto(porCumplimiento: porCumplimiento),
-                        trailing: consulta.trimmingCharacters(in: .whitespaces).isEmpty
-                            ? "\(totalPersonas)"
-                            : "\(personas.count) de \(totalPersonas)"
-                    )
+                    if estado.mostrandoEsqueleto {
+                        NxSkeletonList(itemCount: 5, itemHeight: 104)
+                    }
 
-                    if personas.isEmpty {
-                        if consulta.trimmingCharacters(in: .whitespaces).isEmpty {
-                            NxEmptyState(
-                                title: "Nadie en tu alcance",
-                                subtitle: "En este periodo no hay personas de las que puedas ver indicadores.",
-                                systemImage: "person.2"
-                            )
-                        } else {
-                            NxEmptyState(
-                                title: "Sin coincidencias",
-                                subtitle: "Nadie del equipo coincide con «\(consulta)».",
-                                systemImage: "magnifyingglass",
-                                actionLabel: "Limpiar búsqueda",
-                                onAction: { consulta = "" }
-                            )
+                    if let error = estado.error, !estado.hayDatos {
+                        NxErrorState(message: error, retry: { Task { await cargar() } })
+                    }
+
+                    if let datos {
+                        ResumenDelEquipo(datos: datos)
+
+                        if totalPersonas > 6 {
+                            NxSearchField(text: $consulta, placeholder: "Buscar a alguien del equipo")
                         }
-                    } else {
-                        ForEach(personas) { TarjetaDePersonaKpi(fila: $0) }
+
+                        // Sin «· 9»: cuántas son ya lo dice la tarjeta del equipo.
+                        MoreCabecera(
+                            titulo: "Persona por persona",
+                            subtitulo: KpisEquipoRules.ordenTexto(porCumplimiento: porCumplimiento)
+                        )
+
+                        if personas.isEmpty {
+                            if consulta.trimmingCharacters(in: .whitespaces).isEmpty {
+                                NxEmptyState(
+                                    title: "Nadie en tu alcance",
+                                    subtitle: "En este periodo no hay personas de las que puedas ver indicadores.",
+                                    systemImage: "person.2"
+                                )
+                            } else {
+                                NxEmptyState(
+                                    title: "Sin coincidencias",
+                                    subtitle: "Nadie del equipo coincide con «\(consulta)».",
+                                    systemImage: "magnifyingglass",
+                                    actionLabel: "Limpiar búsqueda",
+                                    onAction: { consulta = "" }
+                                )
+                            }
+                        } else {
+                            ForEach(personas) { TarjetaDePersonaKpi(fila: $0) }
+                        }
+
+                        if !datos.supuestos.isEmpty {
+                            SupuestosKpi(supuestos: datos.supuestos)
+                        }
                     }
 
-                    if !datos.supuestos.isEmpty {
-                        SupuestosKpi(supuestos: datos.supuestos)
-                    }
-
-                    if porCumplimiento {
-                        MoreNotaDeAlcance(texto: KpisEquipoRules.notaIndice)
-                    }
+                    // UNA sola tarjeta de información al pie (antes eran dos).
+                    MoreNotaDeAlcance(texto: KpisEquipoRules.notaAlPie(porCumplimiento: porCumplimiento))
                 }
-
-                MoreNotaDeAlcance(texto: KpisEquipoRules.limite)
+                .padding(NxSpacing.screenH)
             }
-            .padding(NxSpacing.screenH)
+            .refreshable { await cargar() }
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
-        .task(id: rango) {
+        .task(id: "\(rango.rawValue)-\(atras)") {
             // Cambiar de periodo es pedir otra cosa, no refrescar la misma: se
             // descarta lo anterior para que no se lea como si fuera del nuevo.
             await cargar(descartando: true)
         }
     }
 
+    /// Barra (la pone el shell) + segmentado + navegador de periodo: lo único que no se desplaza.
+    private func cabeceraFija(_ periodoActual: DesempenoPeriodo) -> some View {
+        VStack(spacing: NxSpacing.s) {
+            // Hoy · Semana · Mes: el segmentado ÚNICO, de igual ancho. Cambiar de rango vuelve al periodo en curso.
+            NxSegmented(
+                options: ActividadesRango.allCases.map { $0.etiqueta },
+                selectedIndex: ActividadesRango.allCases.firstIndex(of: rango) ?? 0,
+                onSelect: { indice in
+                    let nuevo = ActividadesRango.allCases[indice]
+                    if nuevo != rango {
+                        rango = nuevo
+                        atras = 0
+                    }
+                }
+            )
+            NxPeriodNavigator(
+                titulo: periodoActual.titulo(),
+                subtitulo: periodoActual.subtitulo(),
+                puedeIrAtras: periodoActual.puedeIrAtras,
+                puedeIrAdelante: periodoActual.puedeIrAdelante,
+                motivoAtras: periodoActual.motivoAtras,
+                motivoAdelante: periodoActual.motivoAdelante,
+                onAtras: { if periodoActual.puedeIrAtras { atras += 1 } },
+                onAdelante: { if periodoActual.puedeIrAdelante { atras -= 1 } }
+            )
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s)
+        .background(NxColors.surface)
+    }
+
     private func cargar(descartando: Bool = false) async {
         if descartando { estado.datos = nil }
         estado.empezar()
-        let fechas = ActividadesRango.fechas(rango)
+        let fechas = periodo.fechasApi()
         do {
             let datos = try await CoreExtrasRepository.shared.kpisEquipo(desde: fechas.desde, hasta: fechas.hasta)
             estado.exito(datos)
@@ -120,15 +139,151 @@ struct KpisEquipoView: View {
     }
 }
 
+// MARK: - Periodo
+
+/// El periodo que se mira en Desempeño: hoy, la semana o el mes en curso, o el que esté `atras` periodos
+/// antes. El periodo en curso llega hasta hoy; los anteriores, completos (semana de lunes a domingo, mes
+/// entero). Todo en la zona y el reloj de la app (`NxClock.now`).
+struct DesempenoPeriodo: Equatable {
+    let rango: ActividadesRango
+    /// 0 = el periodo en curso.
+    let atras: Int
+
+    /// Cuántos periodos hacia atrás se puede mirar: dos semanas de días, tres meses de semanas y un año de meses.
+    var maximoAtras: Int {
+        switch rango {
+        case .hoy: return 14
+        case .semana: return 12
+        case .mes: return 12
+        }
+    }
+
+    var puedeIrAtras: Bool { atras < maximoAtras }
+    var puedeIrAdelante: Bool { atras > 0 }
+
+    var motivoAtras: String? {
+        puedeIrAtras ? nil : "Es lo más antiguo que se puede consultar"
+    }
+
+    var motivoAdelante: String? {
+        guard !puedeIrAdelante else { return nil }
+        switch rango {
+        case .hoy: return "Hoy es lo más reciente"
+        case .semana: return "Es la semana más reciente"
+        case .mes: return "Es el mes más reciente"
+        }
+    }
+
+    private static let calendario: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = NxFormat.zone
+        c.locale = Locale(identifier: "es_MX")
+        c.firstWeekday = 2
+        return c
+    }()
+
+    private static let diaApi: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = NxFormat.zone
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    private static let nombreDeMes: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = NxFormat.zone
+        f.dateFormat = "LLLL"
+        return f
+    }()
+
+    /// Primer y último día del periodo (el último, hoy si es el periodo en curso).
+    func limites(hoy: Date? = nil) -> (desde: Date, hasta: Date) {
+        let ahora = hoy ?? NxClock.now
+        let cal = Self.calendario
+        switch rango {
+        case .hoy:
+            let dia = cal.date(byAdding: .day, value: -atras, to: ahora) ?? ahora
+            return (dia, dia)
+        case .semana:
+            // domingo = 1 … sábado = 7: días desde el lunes.
+            let desdeLunes = (cal.component(.weekday, from: ahora) + 5) % 7
+            let lunesActual = cal.date(byAdding: .day, value: -desdeLunes, to: ahora) ?? ahora
+            let lunes = cal.date(byAdding: .day, value: -7 * atras, to: lunesActual) ?? lunesActual
+            if atras == 0 { return (lunes, ahora) }
+            return (lunes, cal.date(byAdding: .day, value: 6, to: lunes) ?? lunes)
+        case .mes:
+            let primero = cal.date(from: cal.dateComponents([.year, .month], from: ahora)) ?? ahora
+            let inicio = cal.date(byAdding: .month, value: -atras, to: primero) ?? primero
+            if atras == 0 { return (inicio, ahora) }
+            let siguiente = cal.date(byAdding: .month, value: 1, to: inicio) ?? inicio
+            return (inicio, cal.date(byAdding: .day, value: -1, to: siguiente) ?? inicio)
+        }
+    }
+
+    /// `desde` y `hasta` en `AAAA-MM-DD` para el API.
+    func fechasApi(hoy: Date? = nil) -> (desde: String, hasta: String) {
+        let l = limites(hoy: hoy)
+        return (Self.diaApi.string(from: l.desde), Self.diaApi.string(from: l.hasta))
+    }
+
+    /// «Esta semana» · «Semana pasada» · «Semana del 16 al 22 nov» · «Hoy» · «Ayer» · «mié 2 dic» · «Este mes» ·
+    /// «Mes pasado» · «Octubre».
+    func titulo(hoy: Date? = nil) -> String {
+        let ahora = hoy ?? NxClock.now
+        let l = limites(hoy: ahora)
+        switch rango {
+        case .hoy:
+            if atras == 0 { return "Hoy" }
+            if atras == 1 { return "Ayer" }
+            return NxFormat.shortDay(l.desde, now: ahora)
+        case .semana:
+            if atras == 0 { return "Esta semana" }
+            if atras == 1 { return "Semana pasada" }
+            return "Semana del \(Self.rangoCorto(l.desde, l.hasta, ahora: ahora))"
+        case .mes:
+            if atras == 0 { return "Este mes" }
+            if atras == 1 { return "Mes pasado" }
+            let nombre = Self.nombreDeMes.string(from: l.desde)
+            let anio = Self.calendario.component(.year, from: l.desde)
+            let delAnio = anio == Self.calendario.component(.year, from: ahora) ? "" : " \(anio)"
+            return nombre.prefix(1).uppercased() + nombre.dropFirst() + delAnio
+        }
+    }
+
+    /// Las fechas del periodo: «30 nov – 4 dic» · «vie 4 dic» · «1 – 4 dic». Fecha como en todas partes: el
+    /// año solo si no es el actual.
+    func subtitulo(hoy: Date? = nil) -> String {
+        let ahora = hoy ?? NxClock.now
+        let l = limites(hoy: ahora)
+        if rango == .hoy { return NxFormat.shortDay(l.desde, now: ahora) }
+        return Self.rangoCorto(l.desde, l.hasta, ahora: ahora)
+    }
+
+    /// «30 nov – 4 dic» · «1 – 4 dic» (mismo mes) · «4 dic» (un solo día).
+    private static func rangoCorto(_ desde: Date, _ hasta: Date, ahora: Date) -> String {
+        let cal = calendario
+        if cal.isDate(desde, inSameDayAs: hasta) { return NxFormat.day(hasta, now: ahora) }
+        let mismoMes = cal.component(.month, from: desde) == cal.component(.month, from: hasta)
+            && cal.component(.year, from: desde) == cal.component(.year, from: hasta)
+        if mismoMes {
+            return "\(cal.component(.day, from: desde)) – \(NxFormat.day(hasta, now: ahora))"
+        }
+        return "\(NxFormat.day(desde, now: ahora)) – \(NxFormat.day(hasta, now: ahora))"
+    }
+}
+
 // MARK: - Piezas
 
-/// Cómo va el equipo entero: el semáforo, cuatro números y por qué está así.
+/// Cómo va el equipo entero: el semáforo, UNA frase de lo que más pesa y cuatro datos en rejilla.
 private struct ResumenDelEquipo: View {
     let datos: KpisEquipoResumen
 
     var body: some View {
         let semaforo = CoreExtrasSemaforo(datos.equipo?.semaforo)
-        let motivos = datos.equipo?.motivos ?? []
         VStack(spacing: NxSpacing.listGap) {
             MoreTarjeta {
                 HStack(alignment: .center, spacing: 10) {
@@ -143,27 +298,82 @@ private struct ResumenDelEquipo: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     MoreChipSemaforo(semaforo: semaforo)
                 }
-                if !motivos.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(motivos, id: \.self) { motivo in
-                            Text(motivo)
-                                .font(NxType.bodySmall)
-                                .foregroundStyle(NxColors.fg2)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                // Antes eran cuatro renglones de motivos; ahora, el que más pesa, en una frase.
+                if let frase = KpisEquipoRules.fraseDelEquipo(datos.equipo?.motivos ?? []) {
+                    Text(frase)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            MoreRejillaDeDatos(datos: KpisEquipoRules.datosEquipo(datos))
+            RejillaDeDatosKpi(datos: KpisEquipoRules.datosEquipo(datos))
         }
     }
 }
 
-/// Una persona. Cerrada enseña nombre, puesto y confianza, semáforo y tres números
-/// (índice, entregas y disciplina; con la API vieja, puntualidad, productividad y
-/// horas); abierta, la lectura de la web, de qué sale su índice pilar por pilar, el
-/// diagnóstico que no pesa, el tiempo extra, las jornadas sin cerrar y por qué su
-/// semáforo está en ese color.
+/// Los datos del equipo en rejilla de dos columnas con tarjetas de la MISMA altura (las de una fila se
+/// igualan y todas miden al menos lo mismo): antes cada una tomaba la altura de su texto y la rejilla quedaba
+/// escalonada.
+private struct RejillaDeDatosKpi: View {
+    let datos: [MoreDato]
+
+    var body: some View {
+        let filas = stride(from: 0, to: datos.count, by: 2).map { Array(datos[$0..<min($0 + 2, datos.count)]) }
+        VStack(spacing: NxSpacing.listGap) {
+            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
+                HStack(alignment: .top, spacing: NxSpacing.listGap) {
+                    ForEach(Array(fila.enumerated()), id: \.offset) { _, dato in
+                        TarjetaDeDatoKpi(dato: dato)
+                    }
+                    if fila.count < 2 {
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+private struct TarjetaDeDatoKpi: View {
+    let dato: MoreDato
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(dato.etiqueta)
+                .font(NxType.labelMedium)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+            HStack(alignment: .center, spacing: 6) {
+                Circle()
+                    .fill(dato.tono.solid)
+                    .frame(width: 8, height: 8)
+                Text(dato.valor)
+                    .font(.system(size: 22, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            Text(dato.pie)
+                .font(NxType.labelSmall)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(NxSpacing.screenH)
+        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
+        .nxCardSurface()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(dato.etiqueta): \(dato.valor). \(dato.pie)")
+    }
+}
+
+/// Una persona. Cerrada enseña nombre, puesto (minúscula salvo la primera letra), semáforo y tres números
+/// (índice, entregas y puntualidad; con la API vieja, puntualidad, productividad y horas); abierta, la
+/// lectura de la web, de qué sale su índice, el diagnóstico que no pesa, el tiempo extra, las jornadas sin
+/// cerrar y por qué su semáforo está en ese color.
 private struct TarjetaDePersonaKpi: View {
     let fila: KpiPersonaFila
     @State private var abierta = false
@@ -178,7 +388,7 @@ private struct TarjetaDePersonaKpi: View {
                 NxAvatar(nombre: nombre, url: fila.persona?.avatarUrl, size: 40)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(nombre)
-                        .font(NxType.titleMedium)
+                        .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .lineLimit(2)
                     // El puesto completo: hasta dos renglones, nunca «Coordinadora de Pro…».
@@ -232,7 +442,7 @@ private struct TarjetaDePersonaKpi: View {
                         etiqueta: "Tiempo extra",
                         valor: "\(KpisEquipoRules.horas(totales?.minutosExtra)) · \(KpisEquipoRules.extraPie(totales))"
                     )
-                    DetalleLineaKpi(etiqueta: "Inactividad", valor: KpisEquipoRules.horas(totales?.minutosInactivos))
+                    DetalleLineaKpi(etiqueta: "Sin actividad", valor: KpisEquipoRules.horas(totales?.minutosInactivos))
                     if let jornadas = KpisEquipoRules.jornadasDetalle(totales) {
                         DetalleLineaKpi(etiqueta: "Jornadas", valor: jornadas)
                     }
@@ -256,9 +466,8 @@ private struct TarjetaDePersonaKpi: View {
     }
 }
 
-/// Los números de una persona en una fila plana (índice, entregas, disciplina): etiqueta, punto de
-/// semáforo con la cifra y pie, separados por hilos de 1 px. Sin caja propia: la caja es la tarjeta de
-/// la persona (MoreDatoCard dibuja su propia tarjeta y dentro de otra quedaba «tarjeta dentro de tarjeta»).
+/// Los números de una persona en una fila plana (índice, entregas, puntualidad): etiqueta, punto de
+/// semáforo con la cifra y pie, separados por hilos de 1 px. Las tres columnas miden lo mismo de alto.
 private struct FilaDeDatosPlanosKpi: View {
     let datos: [MoreDato]
 
@@ -300,16 +509,18 @@ private struct DatoPlanoKpi: View {
             Text(dato.pie)
                 .font(NxType.labelSmall)
                 .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(dato.etiqueta): \(dato.valor). \(dato.pie)")
     }
 }
 
-/// «De qué sale el 86»: los cuatro pilares, cada uno con su número, su barra y las
-/// partes que lo forman con lo que pesan. Un pilar sin dato no pesa y lo dice.
+/// «De qué sale el 86»: los cuatro pilares con nombres de campo, cada uno con su barra PLANA de un color con
+/// su número («91 %») y las partes que lo forman con lo que pesan. Un pilar sin dato no pesa y lo dice.
 private struct PilaresDelIndiceKpi: View {
     let totales: KpiTotales?
 
@@ -320,21 +531,14 @@ private struct PilaresDelIndiceKpi: View {
                 .foregroundStyle(NxColors.fg)
             ForEach(KpisEquipoRules.pilares(totales)) { pilar in
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Text(pilar.etiqueta)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(NxColors.fg)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(pilar.pct.map { "\($0)" } ?? "—")
-                            .font(.system(size: 13, weight: .bold))
-                            .monospacedDigit()
-                            .foregroundStyle(NxColors.fg)
-                    }
-                    MoreBarra(
-                        progreso: pilar.pct.map { Double($0) / 100 },
-                        etiqueta: KpisEquipoRules.partesDelPilar(pilar),
-                        tono: pilar.tono.tono
-                    )
+                    Text(KpisEquipoRules.nombreDeCampo(pilar))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.fg)
+                    NxProgressBar(valor: pilar.pct.map { Double($0) / 100 }, tint: pilar.tono.tono.solid)
+                    Text(KpisEquipoRules.partesDelPilar(pilar))
+                        .font(NxType.labelSmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -349,7 +553,7 @@ private struct DiagnosticoKpi: View {
     var body: some View {
         if !lineas.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text("No pesa, para leer")
+                Text("Solo para leer: no cuenta en el índice")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(NxColors.fg)
                 ForEach(Array(lineas.enumerated()), id: \.offset) { _, linea in
@@ -391,7 +595,7 @@ private struct SupuestosKpi: View {
         MoreTarjeta(onClick: { withAnimation(.easeInOut(duration: 0.2)) { abierto.toggle() } }) {
             HStack(alignment: .center, spacing: NxSpacing.s) {
                 Text("Cómo se calculan estos números")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxType.titleSmall)
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: abierto ? "chevron.up" : "chevron.down")
@@ -428,6 +632,32 @@ enum KpisEquipoRules {
     static let limite = "Aquí solo consultas el periodo. Aprobar horas extra y descargar el Excel se hacen desde la computadora."
     /// La nota de la web bajo la lectura: el índice ayuda, no decide.
     static let notaIndice = "El número lo calcula el sistema con reglas fijas. Es una ayuda para el jefe: ninguna decisión de pago o sanción sale sola de aquí."
+
+    /// UNA sola tarjeta de información al pie (antes eran dos: `limite` y `notaIndice`).
+    static func notaAlPie(porCumplimiento: Bool) -> String {
+        porCumplimiento ? "\(limite) El índice lo calcula el sistema con reglas fijas: es una ayuda, y ninguna decisión de pago o sanción sale sola de aquí." : limite
+    }
+
+    /// La frase de la tarjeta del equipo: lo que más pesa, que es el primer motivo del API (ya vienen del más
+    /// grave al más leve). «Lo que más pesa: 10 retardos (140 min tarde).» `nil` sin motivos.
+    static func fraseDelEquipo(_ motivos: [String]) -> String? {
+        guard let primero = motivos.first?.trimmingCharacters(in: .whitespacesAndNewlines), !primero.isEmpty else {
+            return nil
+        }
+        return "Lo que más pesa: " + primero.prefix(1).lowercased() + primero.dropFirst() + "."
+    }
+
+    /// Cómo se llama cada pilar del índice en palabras de campo (sin «Confiabilidad», «Calidad», «Rendimiento»
+    /// ni «Disciplina»). Se pinta por su clave, aunque el API mande otra etiqueta.
+    static func nombreDeCampo(_ pilar: Pilar) -> String {
+        switch pilar.id {
+        case "confiabilidad": return "Entregas a tiempo"
+        case "calidad": return "Aprobadas a la primera"
+        case "rendimiento": return "Horas ganadas"
+        case "disciplina": return "Puntualidad y registro"
+        default: return pilar.etiqueta
+        }
+    }
 
     private static func peso(_ s: CoreExtrasSemaforo) -> Int {
         switch s {
@@ -497,14 +727,11 @@ enum KpisEquipoRules {
             : "De peor a mejor, para no tener que buscarlo"
     }
 
-    /// Bajo el nombre, como la web: «Técnico · confianza alta». Con la API vieja, el
-    /// puesto o el horario, como antes.
+    /// Bajo el nombre: el puesto en minúscula salvo la primera letra («Ingeniero de redes», no «Ingeniero de
+    /// Redes»). Si no hay puesto, el horario. Que haya pocos datos lo dice el pie del índice, no aquí.
     static func subtituloPersona(_ fila: KpiPersonaFila) -> String? {
-        let area = fila.persona?.puesto?.nilSiVacio ?? fila.horario?.etiqueta.nilSiVacio
-        guard fila.totales?.traeCumplimiento == true else { return area }
-        let conf = confianza(fila).etiqueta
-        if let area { return "\(area) · \(conf)" }
-        return conf.prefix(1).uppercased() + conf.dropFirst()
+        if let puesto = fila.persona?.puesto?.nilSiVacio { return AprobacionesRules.oracion(puesto) }
+        return fila.horario?.etiqueta.nilSiVacio
     }
 
     // MARK: Semáforo del API y cortes del API
@@ -593,11 +820,11 @@ enum KpisEquipoRules {
     enum Confianza: String {
         case alta, media, baja
 
-        /// «pocos datos» en vez de «confianza baja» (SISTEMA-APPS §Copy): dice por qué el número es frágil.
+        /// «pocos datos» / «con datos suficientes» en vez de «confianza alta» y «confianza baja» (SISTEMA-APPS
+        /// §Copy): dice por qué el número es frágil, o que ya se puede leer.
         var etiqueta: String {
             switch self {
-            case .alta: return "confianza alta"
-            case .media: return "confianza media"
+            case .alta, .media: return "con datos suficientes"
             case .baja: return "pocos datos"
             }
         }
@@ -626,16 +853,13 @@ enum KpisEquipoRules {
         confianza(fila.totales, delApi: fila.confianza)
     }
 
-    /// Pie del índice: «Confianza alta» · «Confianza media» · «Provisional · 7 entregas»
-    /// (con menos de 10 entregas el índice es provisional y no se publica) · «Sin datos que medir».
+    /// Pie del índice: «Pocos datos» (con menos de 10 entregas medidas el índice es frágil) · «Con datos
+    /// suficientes» · «Sin datos que medir». Sin «Provisional» ni «confianza».
     static func indicePie(_ t: KpiTotales?, confianza conf: Confianza? = nil) -> String {
         guard let t, let pct = t.cumplimientoPct, pct.isFinite else { return "Sin datos que medir" }
         switch conf ?? confianza(t) {
-        case .baja:
-            let n = t.entregas?.medidas ?? 0
-            return n > 0 ? "Provisional · \(plural(n, "entrega", "entregas"))" : "Provisional · sin entregas"
-        case .media: return "Confianza media"
-        case .alta: return "Confianza alta"
+        case .baja: return "Pocos datos"
+        case .media, .alta: return "Con datos suficientes"
         }
     }
 
@@ -782,7 +1006,7 @@ enum KpisEquipoRules {
         return tarde > 0 ? "\(etiqueta) · \(horas(tarde)) tarde" : etiqueta
     }
 
-    /// Pie corto de la Disciplina: «2 retardos · registro 4/5», «3 retardos = 1 falta»,
+    /// Pie corto de la puntualidad: «2 retardos · registro 4 de 5», «3 retardos = 1 falta»,
     /// «Sin retardos». Sin el dato graduado, el de la puntualidad binaria.
     static func disciplinaPie(_ t: KpiTotales?) -> String {
         guard let d = t?.disciplina, d.esperados > 0 else { return puntualidadPieBinaria(t) }
@@ -794,7 +1018,7 @@ enum KpisEquipoRules {
             partes.append(plural(d.retardos, "retardo", "retardos") + faltas)
         }
         if d.jornadasRevisables > 0 && d.registroCompleto < d.jornadasRevisables {
-            partes.append("registro \(d.registroCompleto)/\(d.jornadasRevisables)")
+            partes.append("registro \(d.registroCompleto) de \(d.jornadasRevisables)")
         }
         return partes.joined(separator: " · ")
     }
@@ -895,17 +1119,16 @@ enum KpisEquipoRules {
         return e.pctATiempo ?? Double(e.aTiempo) * 100.0 / Double(e.medidas)
     }
 
-    /// «17/18» · «—» sin entregas que medir (no es un cero).
+    /// «17 de 18» · «—» sin entregas que medir (no es un cero).
     static func entregasValor(_ e: KpiEntregas?) -> String {
         guard let e, e.medidas > 0 else { return "—" }
-        return "\(e.aTiempo)/\(e.medidas)"
+        return "\(e.aTiempo) de \(e.medidas)"
     }
 
-    /// «a tiempo · 18/18 a la primera» · «a tiempo» sin revisiones · «Sin entregas».
+    /// «a tiempo» · «Sin entregas». Las aprobadas a la primera salen al abrir la tarjeta de la persona.
     static func entregasPie(_ e: KpiEntregas?) -> String {
         guard let e, e.medidas > 0 else { return "Sin entregas" }
-        guard e.revisadas > 0 else { return "a tiempo" }
-        return "a tiempo · \(e.aprobadasALaPrimera)/\(e.revisadas) a la primera"
+        return "a tiempo"
     }
 
     /// Un renglón de lo desplegado: etiqueta a la izquierda, lo que dice a la derecha.
@@ -949,16 +1172,12 @@ enum KpisEquipoRules {
         return "\(Int(valor.rounded())) %"
     }
 
-    /// «7 h 30 m» · «45 m» · «—». Minutos negativos se leen igual que positivos.
+    /// «7 h 30 min» · «45 min» · «13 h» · «—». Siempre `NxFormat.duracion` (nunca «7 h 30 m» ni «12 m»);
+    /// los minutos negativos llevan su signo.
     static func horas(_ minutos: Int?) -> String {
         guard let m = minutos else { return "—" }
-        let total = abs(m)
-        let h = total / 60
-        let resto = total % 60
-        let signo = m < 0 ? "-" : ""
-        if h == 0 { return "\(signo)\(resto) m" }
-        if resto == 0 { return "\(signo)\(h) h" }
-        return "\(signo)\(h) h \(resto) m"
+        let texto = NxFormat.duracion(minutos: abs(m))
+        return m < 0 ? "-\(texto)" : texto
     }
 
     /// «6 h 10 m de 7 h 45 m» — productivo contra laborado.
@@ -967,13 +1186,13 @@ enum KpisEquipoRules {
         return "\(horas(t.minutosProductivos)) de \(horas(t.minutosLaborados))"
     }
 
-    /// «5 días · 1 sin checar» — de qué se compone el total de horas.
+    /// «5 días · 1 sin entrada registrada» — de qué se compone el total de horas.
     static func jornadasPie(_ t: KpiTotales?) -> String {
         let dias = t?.diasConJornada ?? 0
         var partes = ["\(dias) \(dias == 1 ? "día" : "días")"]
         let sinChecar = t?.diasSinChecada ?? 0
         let justificadas = t?.faltasJustificadas ?? 0
-        if sinChecar > 0 { partes.append("\(sinChecar) sin checar") }
+        if sinChecar > 0 { partes.append("\(sinChecar) sin entrada registrada") }
         if justificadas > 0 { partes.append("\(justificadas) justificada\(justificadas == 1 ? "" : "s")") }
         return partes.joined(separator: " · ")
     }
@@ -1030,7 +1249,7 @@ enum KpisEquipoRules {
         let respaldo: Double? = (t?.disciplina?.esperados ?? 0) > 0 ? t?.disciplina?.pct : nil
         let valor = delPilar ?? respaldo
         let tono = (delPilar != nil ? pilar?.tono : nil) ?? tonoCumplimiento(valor)
-        return MoreDato(etiqueta: "Disciplina", valor: indice(valor), pie: disciplinaPie(t), tono: tono.tono)
+        return MoreDato(etiqueta: "Puntualidad", valor: indice(valor), pie: disciplinaPie(t), tono: tono.tono)
     }
 
     /// Los tres números que caben en una tarjeta de persona sin apretarla: índice (con su
@@ -1076,24 +1295,29 @@ enum KpisEquipoRules {
         }
         let e = t.entregas
         let medidas = e?.medidas ?? 0
-        let altas = datos.personas.filter { confianza($0) == .alta }.count
-        let entregasPieEquipo = medidas > 0
-            ? "\(pct(pctATiempo(e))) · \(e?.sinEntregar ?? 0) sin entregar"
-            : "Sin entregas que medir"
+        // Cuántas personas tienen pocos datos: la cuenta de personas ya va en la tarjeta del equipo.
+        let pocos = datos.personas.filter { confianza($0) == .baja }.count
+        let indicePieEquipo: String
+        if t.cumplimientoPct == nil {
+            indicePieEquipo = "Sin datos que medir"
+        } else if pocos == 0 {
+            indicePieEquipo = "Todos con datos suficientes"
+        } else {
+            indicePieEquipo = "\(pocos) con pocos datos"
+        }
         let porDecidir = t.diasExtraPendientes > 0
         return [
             MoreDato(etiqueta: "Índice del equipo", valor: indice(t.cumplimientoPct),
-                     pie: "\(plural(datos.personas.count, "persona", "personas")) · \(altas) con confianza alta",
-                     tono: tonoIndice(t).tono),
+                     pie: indicePieEquipo, tono: tonoIndice(t).tono),
             MoreDato(etiqueta: "Entregas a tiempo",
                      valor: medidas > 0 ? "\(e?.aTiempo ?? 0) de \(medidas)" : "—",
-                     pie: entregasPieEquipo,
+                     pie: medidas > 0 ? pct(pctATiempo(e)) : "Sin entregas que medir",
                      tono: tonoCumplimiento(pctATiempo(e)).tono),
             MoreDato(etiqueta: "Tiempo en actividades", valor: horas(t.minutosProductivos),
-                     pie: "de \(horas(t.minutosLaborados)) en jornada · \(pct(t.productividadPct))", tono: .neutral),
+                     pie: "\(pct(t.productividadPct)) de la jornada", tono: .neutral),
             MoreDato(etiqueta: "Horas extra por aprobar",
                      valor: porDecidir ? horas(t.minutosExtraPendientes) : "0 h",
-                     pie: porDecidir ? "en \(plural(t.diasExtraPendientes, "día", "días"))" : "Todo decidido",
+                     pie: porDecidir ? "en \(plural(t.diasExtraPendientes, "día", "días"))" : "Todo aprobado",
                      tono: porDecidir ? CoreExtrasSemaforo.amarillo.tono : CoreExtrasSemaforo.verde.tono),
         ]
     }

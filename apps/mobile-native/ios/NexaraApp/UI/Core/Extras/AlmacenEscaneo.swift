@@ -143,11 +143,11 @@ struct ProductoEscaneadoVista: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// «14 (4 apartado)» o solo «14».
+    /// «14 (4 reservados)» o solo «14».
     private func cantidadTexto(_ e: ExistenciaCodigo) -> String {
         let cantidad = AlmacenReglas.cantidad(e.cantidad)
         guard let reservado = e.reservado, reservado > 0 else { return cantidad }
-        return "\(cantidad) (\(AlmacenReglas.cantidad(reservado)) apartado)"
+        return "\(cantidad) (\(AlmacenReglas.cantidad(reservado)) reservado\(reservado == 1 ? "" : "s"))"
     }
 }
 

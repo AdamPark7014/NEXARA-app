@@ -8,10 +8,15 @@ import SwiftUI
 /// lo decide igual que el servidor:
 /// - **Dirección**: sin escáner ni kit. Préstamos de toda la empresa e inventario con
 ///   quién trae cada pieza. Solo lectura.
-/// - **Quien administra (almacén)**: escáner arriba, «Por aprobar», «Préstamos» (entregar y
-///   recibir), «Inventario» con «Nueva herramienta», y su propio kit y préstamos.
+/// - **Quien administra (almacén)**: escáner arriba y cuatro pestañas: «Préstamos» (con lo que espera
+///   aprobación hasta arriba, entregar y recibir), «Inventario» con «Nueva herramienta», y su propio
+///   «Mi kit» y «Mis préstamos».
 /// - **Personal**: sin escáner. «Mi kit» con «Reportar daño», «Mis préstamos» y el botón
 ///   principal «Pedir préstamo».
+///
+/// Las vistas son pestañas con subrayado (cabecera fija); los chips solo filtran dentro de una vista.
+/// La cuenta de préstamos sale de UNA sola lista (`vm.estado.empresa`) para dirección y para quien
+/// administra: no hay dos números para lo mismo.
 ///
 /// Error y vacío nunca salen juntos: mientras la primera carga esté fallando se ve el
 /// bloque de error y nada más, porque un «no tienes herramientas» sobre una lista que
@@ -22,67 +27,74 @@ import SwiftUI
 struct HerramientasView: View {
     @StateObject private var vm = HerramientasViewModel()
 
-    /// Préstamo al que se le está pidiendo prórroga; `nil` = sin diálogo abierto.
-    @State private var renovando: PrestamoHerramienta?
-    /// La hoja abierta: pedir, dar de alta, reportar, rechazar, entregar o recibir.
+    /// La hoja abierta: pedir, dar de alta, reportar, revisar, entregar, recibir o pedir más plazo.
     @State private var hoja: HojaDeHerramientas?
 
+    private var vistaSeleccionada: Binding<HerramientasReglas.Vista> {
+        Binding(get: { vm.vista }, set: { vm.cambiarVista($0) })
+    }
+
+    private var pestanas: [NxUnderlineTab<HerramientasReglas.Vista>] {
+        HerramientasReglas.vistas(vm.perfil).map { NxUnderlineTab(id: $0, title: $0.etiqueta) }
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                if HerramientasReglas.muestraEscaner(vm.perfil) {
-                    EscanerDeHerramientas(onMovimiento: { Task { await vm.refrescar() } })
-                }
+        VStack(spacing: 0) {
+            // Cabecera fija: solo las pestañas. Lo demás se desplaza con la lista.
+            NxUnderlineTabs(tabs: pestanas, selection: vistaSeleccionada)
 
-                pastillasDeVista
-
-                if let aviso = vm.estado.avisoRefresco {
-                    MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { vm.descartarAviso() })
-                }
-
-                if vm.estado.cargando && !vm.estado.cargado {
-                    NxSkeletonList(itemCount: 5, itemHeight: 104)
-                }
-
-                if vm.soloError {
-                    NxErrorBlock(message: vm.estado.error, onRetry: { Task { await vm.reintentar() } })
-                } else if vm.estado.cargado {
-                    // Una parte caída (normalmente un 403 en lo que el rol no tiene): se
-                    // dice arriba, pero no tapa lo que sí llegó.
-                    if let parcial = vm.estado.avisoParcial {
-                        NxAlertBanner(
-                            alert: NxAlert(
-                                id: "herramientas-parcial",
-                                title: parcial,
-                                subtitle: "Lo demás de esta pantalla sí se pudo leer.",
-                                tone: .warning
-                            ),
-                            actionLabel: "Reintentar",
-                            onAction: { Task { await vm.refrescar() } }
-                        )
+            ScrollView {
+                VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                    if HerramientasReglas.muestraEscaner(vm.perfil) {
+                        EscanerDeHerramientas(onMovimiento: { Task { await vm.refrescar() } })
                     }
 
-                    switch vm.vista {
-                    case .porAprobar:
-                        seccionPorAprobar
-                    case .prestamosEmpresa:
-                        seccionEmpresa
-                    case .inventario:
-                        seccionInventario
-                    case .kit:
-                        seccionKit
-                    case .prestamos:
-                        seccionPrestamos
+                    if let aviso = vm.estado.avisoRefresco {
+                        MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { vm.descartarAviso() })
                     }
-                }
 
-                MoreNotaDeAlcance(texto: HerramientasReglas.limite(vm.perfil))
+                    if vm.estado.cargando && !vm.estado.cargado {
+                        NxSkeletonList(itemCount: 5, itemHeight: 104)
+                    }
+
+                    if vm.soloError {
+                        NxErrorBlock(message: vm.estado.error, onRetry: { Task { await vm.reintentar() } })
+                    } else if vm.estado.cargado {
+                        // Una parte caída (normalmente un 403 en lo que el rol no tiene): se
+                        // dice arriba, pero no tapa lo que sí llegó.
+                        if let parcial = vm.estado.avisoParcial {
+                            NxAlertBanner(
+                                alert: NxAlert(
+                                    id: "herramientas-parcial",
+                                    title: parcial,
+                                    subtitle: "Lo demás de esta pantalla sí se pudo leer.",
+                                    tone: .warning
+                                ),
+                                actionLabel: "Reintentar",
+                                onAction: { Task { await vm.refrescar() } }
+                            )
+                        }
+
+                        switch vm.vista {
+                        case .porAprobar, .prestamosEmpresa:
+                            seccionEmpresa
+                        case .inventario:
+                            seccionInventario
+                        case .kit:
+                            seccionKit
+                        case .prestamos:
+                            seccionPrestamos
+                        }
+                    }
+
+                    MoreNotaDeAlcance(texto: HerramientasReglas.limite(vm.perfil))
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.top, NxSpacing.listGap)
+                .padding(.bottom, NxSpacing.screenH)
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, NxSpacing.listGap)
-            .padding(.bottom, NxSpacing.screenH)
+            .refreshable { await vm.refrescar() }
         }
-        .refreshable { await vm.refrescar() }
         .nxScreenBackground()
         // Crear: botón «+» en la barra superior, nunca uno flotante que tape la última fila.
         .nxAddButton(
@@ -102,10 +114,6 @@ struct HerramientasView: View {
             }
             .animation(.easeOut(duration: 0.2), value: vm.mensaje)
         }
-        .fullScreenCover(item: $renovando) { prestamo in
-            DialogoRenovarContenedor(vm: vm, prestamo: prestamo, onCerrar: { cerrarDialogo() })
-                .presentationBackground(.clear)
-        }
         .sheet(item: $hoja, onDismiss: { vm.limpiarAccionError() }) { cual in
             contenidoDeHoja(cual)
         }
@@ -121,95 +129,57 @@ struct HerramientasView: View {
         }
     }
 
-    // MARK: Pastillas
+    // MARK: «Préstamos» de toda la empresa
 
-    /// Una por pestaña de este perfil, con su cuenta cuando ya se sabe.
-    private var pastillasDeVista: some View {
-        let pastillas = HerramientasReglas.vistas(vm.perfil).map { opcion -> HerrPastilla in
-            HerrPastilla(
-                id: opcion.etiqueta,
-                etiqueta: opcion.etiqueta,
-                conteo: conteo(de: opcion),
-                seleccionada: opcion == vm.vista,
-                onClick: { vm.cambiarVista(opcion) }
-            )
-        }
-        return HerrFilaDePastillas(pastillas: pastillas)
-    }
-
-    private func conteo(de opcion: HerramientasReglas.Vista) -> Int? {
-        guard vm.estado.cargado else { return nil }
-        switch opcion {
-        case .porAprobar:
-            return vm.pendientes.count + vm.renovacionesPendientes.count
-        case .prestamosEmpresa:
-            return HerramientasReglas.prestamosDeEmpresa(
-                vm.estado.empresa, perfil: vm.perfil, filtro: .abiertos, hoy: vm.hoy
-            ).count
-        case .inventario:
-            return vm.estado.inventario.count
-        case .kit:
-            return HerramientasReglas.kitActivo(vm.estado.kit).count
-        case .prestamos:
-            return vm.estado.prestamos.filter { HerramientasReglas.estaAbierto($0) }.count
-        }
-    }
-
-    // MARK: «Por aprobar»
-
-    /// Préstamos pendientes y prórrogas: lo que espera la firma de quien administra.
+    /// Lo que espera la firma de quien administra, hasta arriba de «Préstamos»: solo con el filtro
+    /// «Abiertos» y sin búsqueda, para no estorbar cuando se mira otra cosa.
     @ViewBuilder
-    private var seccionPorAprobar: some View {
+    private var bloquePorAprobar: some View {
         let pendientes = vm.pendientes
         let renovaciones = vm.renovacionesPendientes
-
-        if pendientes.isEmpty && renovaciones.isEmpty {
-            NxEmptyState(
-                title: "Nada por aprobar",
-                subtitle: "Cuando alguien pida una herramienta o más plazo, aparece aquí para que lo decidas.",
-                systemImage: "checkmark.seal"
+        let buscando = !vm.consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if vm.perfil == .administra, vm.filtroEmpresa == .abiertos, !buscando,
+           !(pendientes.isEmpty && renovaciones.isEmpty) {
+            let composicion = HerramientasReglas.composicionPorAprobar(
+                prestamos: pendientes.count, prorrogas: renovaciones.count
             )
-        }
-        if !pendientes.isEmpty {
             MoreCabecera(
-                titulo: "Préstamos por aprobar",
-                subtitulo: "Primero el que lleva más tiempo esperando",
-                trailing: "\(pendientes.count)"
+                titulo: "Por aprobar",
+                subtitulo: "\(composicion). Primero el que lleva más tiempo esperando.",
+                trailing: "\(pendientes.count + renovaciones.count)"
             )
             ForEach(pendientes) { prestamo in
                 TarjetaPorAprobar(
                     prestamo: prestamo,
                     enviando: vm.estado.enviando,
-                    onAprobar: { Task { await vm.aprobar(prestamo) } },
-                    onRechazar: { abrir(.rechazar(prestamo)) }
+                    onRevisar: { abrir(.revisar(prestamo)) }
                 )
             }
-        }
-        if !renovaciones.isEmpty {
-            MoreCabecera(titulo: "Prórrogas por aprobar", subtitulo: "Más plazo para lo que ya se prestó", trailing: "\(renovaciones.count)")
             ForEach(renovaciones) { renovacion in
                 TarjetaRenovacion(
                     renovacion: renovacion,
                     enviando: vm.estado.enviando,
-                    onAprobar: { Task { await vm.aprobarRenovacion(renovacion) } },
-                    onRechazar: { abrir(.rechazarRenovacion(renovacion)) }
+                    onRevisar: { abrir(.revisarRenovacion(renovacion)) }
                 )
             }
         }
     }
-
-    // MARK: «Préstamos» de toda la empresa
 
     @ViewBuilder
     private var seccionEmpresa: some View {
         let prestamos = vm.empresaVisibles
         let total = vm.estado.empresa.count
         let consulta = vm.consulta
+        let porAprobarArriba = vm.perfil == .administra && vm.filtroEmpresa == .abiertos
+            && consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !(vm.pendientes.isEmpty && vm.renovacionesPendientes.isEmpty)
 
-        if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.empresa, hoy: vm.hoy) {
+        bloquePorAprobar
+
+        if let resumen = vm.resumenEmpresa {
             let hayVencidos = vm.estado.empresa.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
             MoreTarjeta {
-                Text("En toda la empresa")
+                Text("Préstamos de toda la empresa")
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
                 // Rojo solo si hay algo vencido: lo demás es una cuenta neutra.
@@ -219,14 +189,16 @@ struct HerramientasView: View {
             }
         }
 
-        HerrFilaDePastillas(pastillas: HerramientasReglas.FiltroEmpresa.allCases.map { opcion in
-            HerrPastilla(
-                id: opcion.etiqueta,
-                etiqueta: opcion.etiqueta,
-                seleccionada: opcion == vm.filtroEmpresa,
-                onClick: { vm.cambiarFiltroEmpresa(opcion) }
-            )
-        })
+        NxFilterBar {
+            ForEach(HerramientasReglas.FiltroEmpresa.allCases, id: \.self) { opcion in
+                NxFilterPill(
+                    label: opcion.etiqueta,
+                    selected: opcion == vm.filtroEmpresa,
+                    onClick: { vm.cambiarFiltroEmpresa(opcion) }
+                )
+            }
+        }
+        .nxSangradoHorizontal()
 
         if total > 6 {
             NxSearchField(text: $vm.consulta, placeholder: "Buscar por herramienta, serie o persona")
@@ -247,7 +219,7 @@ struct HerramientasView: View {
                     subtitle: vacioEmpresa,
                     systemImage: "wrench.and.screwdriver"
                 )
-            } else {
+            } else if !porAprobarArriba {
                 NxEmptyState(
                     title: "Nada en «\(vm.filtroEmpresa.etiqueta.lowercased())»",
                     subtitle: vm.filtroEmpresa == .vencidos
@@ -280,7 +252,7 @@ struct HerramientasView: View {
 
     private var vacioEmpresa: String {
         vm.perfil == .administra
-            ? "Cuando alguien pida una herramienta te llega a «Por aprobar». Aprobada, aquí la entregas y la recibes."
+            ? "Cuando alguien pida una herramienta te llega aquí, en «Por aprobar». Aprobada, aquí la entregas y la recibes."
             : "Cuando alguien del equipo pida una herramienta y se la aprueben, aquí ves quién la trae y para cuándo."
     }
 
@@ -315,9 +287,10 @@ struct HerramientasView: View {
                 )
             }
         } else {
-            Text("Cada pieza y quién la trae")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+            MoreCabecera(
+                titulo: piezas.count == 1 ? "1 herramienta" : "\(piezas.count) herramientas",
+                subtitulo: "Cada pieza y quién la trae"
+            )
             ForEach(piezas) { pieza in
                 TarjetaInventario(
                     pieza: pieza,
@@ -364,9 +337,10 @@ struct HerramientasView: View {
                 )
             }
         } else {
-            Text("Primero lo que reclama atención")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
+            MoreCabecera(
+                titulo: kit.count == 1 ? "1 herramienta asignada" : "\(kit.count) herramientas asignadas",
+                subtitulo: "Primero lo que reclama atención"
+            )
             ForEach(kit) { asignacion in
                 TarjetaKit(
                     asignacion: asignacion,
@@ -380,7 +354,7 @@ struct HerramientasView: View {
     // MARK: «Mis préstamos»
 
     /// Lo que pedí y todavía debo. Abre en «Abiertos» porque la pregunta de campo es
-    /// «¿qué tengo que devolver?»; el historial completo está a una pastilla.
+    /// «¿qué tengo que devolver?»; el historial completo está a un filtro.
     @ViewBuilder
     private var seccionPrestamos: some View {
         let prestamos = vm.prestamosVisibles
@@ -390,7 +364,7 @@ struct HerramientasView: View {
         if let resumen = HerramientasReglas.resumenPrestamos(vm.estado.prestamos, hoy: vm.hoy) {
             let hayVencidos = vm.estado.prestamos.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
             MoreTarjeta {
-                Text("Tienes prestado")
+                Text("Lo que tienes prestado")
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
                 // Rojo solo si hay algo vencido: lo demás es una cuenta neutra.
@@ -400,14 +374,16 @@ struct HerramientasView: View {
             }
         }
 
-        HerrFilaDePastillas(pastillas: HerramientasReglas.FiltroPrestamo.allCases.map { opcion in
-            HerrPastilla(
-                id: opcion.etiqueta,
-                etiqueta: opcion.etiqueta,
-                seleccionada: opcion == vm.filtro,
-                onClick: { vm.cambiarFiltro(opcion) }
-            )
-        })
+        NxFilterBar {
+            ForEach(HerramientasReglas.FiltroPrestamo.allCases, id: \.self) { opcion in
+                NxFilterPill(
+                    label: opcion.etiqueta,
+                    selected: opcion == vm.filtro,
+                    onClick: { vm.cambiarFiltro(opcion) }
+                )
+            }
+        }
+        .nxSangradoHorizontal()
 
         // El buscador solo cuando hay lista que valga la pena filtrar: con tres
         // renglones estorba más de lo que ayuda.
@@ -457,7 +433,7 @@ struct HerramientasView: View {
                     prestamo: prestamo,
                     hoy: vm.hoy,
                     ahora: vm.ahora,
-                    onRenovar: { abrirDialogo(prestamo) }
+                    onRenovar: { abrir(.renovar(prestamo)) }
                 )
             }
         }
@@ -468,6 +444,16 @@ struct HerramientasView: View {
     private func abrir(_ cual: HojaDeHerramientas) {
         vm.limpiarAccionError()
         hoja = cual
+    }
+
+    /// Los renglones que ayudan a decidir un préstamo por aprobar.
+    private func datosDeRevision(_ prestamo: PrestamoHerramienta) -> [String] {
+        var datos: [String] = []
+        let renglones = HerramientasReglas.renglonesPrestamo(prestamo)
+        if !renglones.isEmpty { datos.append(renglones.joined(separator: " · ")) }
+        let devolver = HerramientasReglas.fechaCorta(prestamo.expectedReturnDate, hoy: vm.hoy)
+        if !devolver.isEmpty { datos.append("La regresaría el \(devolver)") }
+        return datos
     }
 
     @ViewBuilder
@@ -484,39 +470,47 @@ struct HerramientasView: View {
         case .reportar(let asignacion):
             HojaDeHerramientaConMotivo(
                 vm: vm,
-                sobretitulo: "REPORTAR DAÑO",
+                sobretitulo: "Reportar daño",
                 titulo: HerramientasReglas.tituloPieza(asignacion),
                 explicacion: "Almacén lo revisa y decide si se repara o se cambia.",
                 etiqueta: "¿Qué le pasó?",
-                confirmar: "Reportar daño",
+                confirmar: "Reportar",
                 onCerrar: { hoja = nil },
                 onConfirmar: { texto in
                     Task { if await vm.reportarDanio(asignacion, descripcion: texto) { hoja = nil } }
                 }
             )
-        case .rechazar(let prestamo):
-            HojaDeHerramientaConMotivo(
-                vm: vm,
-                sobretitulo: "RECHAZAR PRÉSTAMO",
-                titulo: HerramientasReglas.tituloPrestamo(prestamo),
-                explicacion: "\(HerramientasReglas.nombreDe(prestamo)) verá este motivo.",
-                etiqueta: "¿Por qué no?",
-                confirmar: "Rechazar",
+        case .revisar(let prestamo):
+            HojaRevisarSolicitud(
+                titulo: "Revisar préstamo",
+                pieza: HerramientasReglas.tituloPrestamo(prestamo),
+                persona: HerramientasReglas.nombreDe(prestamo),
+                datos: datosDeRevision(prestamo),
+                motivo: prestamo.reason?.nilSiVacio,
+                enviando: vm.estado.enviando,
+                error: vm.estado.accionError,
                 onCerrar: { hoja = nil },
-                onConfirmar: { texto in
+                onAprobar: {
+                    Task { if await vm.aprobarDesdeHoja(prestamo) { hoja = nil } }
+                },
+                onRechazar: { texto in
                     Task { if await vm.rechazar(prestamo, motivo: texto) { hoja = nil } }
                 }
             )
-        case .rechazarRenovacion(let renovacion):
-            HojaDeHerramientaConMotivo(
-                vm: vm,
-                sobretitulo: "RECHAZAR PRÓRROGA",
-                titulo: HerramientasReglas.tituloRenovacion(renovacion),
-                explicacion: "\(HerramientasReglas.nombreDe(renovacion)) verá este motivo.",
-                etiqueta: "¿Por qué no?",
-                confirmar: "Rechazar",
+        case .revisarRenovacion(let renovacion):
+            HojaRevisarSolicitud(
+                titulo: "Revisar prórroga",
+                pieza: HerramientasReglas.tituloRenovacion(renovacion),
+                persona: HerramientasReglas.nombreDe(renovacion),
+                datos: datosDeRenovacion(renovacion),
+                motivo: renovacion.renewalReason?.nilSiVacio,
+                enviando: vm.estado.enviando,
+                error: vm.estado.accionError,
                 onCerrar: { hoja = nil },
-                onConfirmar: { texto in
+                onAprobar: {
+                    Task { if await vm.aprobarRenovacionDesdeHoja(renovacion) { hoja = nil } }
+                },
+                onRechazar: { texto in
                     Task { if await vm.rechazarRenovacion(renovacion, motivo: texto) { hoja = nil } }
                 }
             )
@@ -524,28 +518,20 @@ struct HerramientasView: View {
             HojaEntregarHerramienta(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
         case .recibir(let prestamo):
             HojaRecibirHerramienta(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
+        case .renovar(let prestamo):
+            DialogoRenovarContenedor(vm: vm, prestamo: prestamo, onCerrar: { hoja = nil })
         }
     }
 
-    // MARK: Diálogo
-
-    /// Sin la animación de hoja: el diálogo aparece en su sitio, como el de Android.
-    private func abrirDialogo(_ prestamo: PrestamoHerramienta) {
-        vm.limpiarAccionError()
-        var transaccion = Transaction()
-        transaccion.disablesAnimations = true
-        withTransaction(transaccion) { renovando = prestamo }
-    }
-
-    private func cerrarDialogo() {
-        var transaccion = Transaction()
-        transaccion.disablesAnimations = true
-        withTransaction(transaccion) { renovando = nil }
-        vm.limpiarAccionError()
+    private func datosDeRenovacion(_ renovacion: RenovacionHerramienta) -> [String] {
+        let antes = HerramientasReglas.fechaCorta(renovacion.previousReturnDate, hoy: vm.hoy)
+        let despues = HerramientasReglas.fechaCorta(renovacion.newReturnDate, hoy: vm.hoy)
+        if despues.isEmpty { return [] }
+        return [antes.isEmpty ? "Pide hasta el \(despues)" : "Del \(antes) al \(despues)"]
     }
 }
 
-/// Une el diálogo con el estado vivo del VM (enviando, error) mientras está abierto.
+/// Une la hoja de «Pedir más plazo» con el estado vivo del VM (enviando, error) mientras está abierta.
 private struct DialogoRenovarContenedor: View {
     @ObservedObject var vm: HerramientasViewModel
     let prestamo: PrestamoHerramienta

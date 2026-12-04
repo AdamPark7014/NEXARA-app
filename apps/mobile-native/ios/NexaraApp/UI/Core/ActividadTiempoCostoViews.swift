@@ -4,9 +4,9 @@ import PDFKit
 // MARK: - Tiempo
 
 /// Tarjeta «Tiempo» del detalle (web `TiempoActividad.tsx`, 28-10; Android `ActividadTiempoCard`):
-/// lo trabajado contra lo planeado y el tope, con un anillo que da la vuelta en el plan. Banda
-/// oscura con aurora verde como la de «Mi día». «En curso» si el reloj de cualquiera del equipo
-/// está corriendo. Sin plan y sin nada trabajado no se pinta.
+/// lo trabajado contra lo planeado y el tope, con un anillo que da la vuelta en el plan. Tarjeta
+/// oscura PLANA (ronda 2: ningún degradado ni sombra). «En curso» si el reloj de cualquiera del
+/// equipo está corriendo. Sin plan y sin nada trabajado no se pinta.
 /// «¿Te tomó…?» (Velocidad Core, Ola 4; web `TiempoDicho.tsx`): quien la ejecutó confirma el reloj o dice
 /// otro tiempo, una vez y si quiere. No toca reloj, KPI ni nómina: enseña a los tiempos que se sugieren.
 private struct TiempoDichoFila: View {
@@ -148,7 +148,6 @@ struct ActivityTiempoCard: View {
     }
 
     private var tarjeta: some View {
-        let forma = RoundedRectangle(cornerRadius: NxRadius.xl, style: .continuous)
         let colores = tono
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
@@ -210,17 +209,7 @@ struct ActivityTiempoCard: View {
                 )
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { ActivityTiempoResplandor() }
-        .clipShape(forma)
-        // La sombra va fuera del recorte (si no, la corta la forma), como la banda de «Mi día».
-        .background {
-            forma
-                .fill(Self.fondo)
-                .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
-        }
+        .nxDarkCard()
         // Con la pregunta hay botones: si se combina, VoiceOver no llega a ellos.
         .accessibilityElement(children: preguntar && soyQuienEjecuta ? .contain : .combine)
         .accessibilityLabel("Tiempo\(enCurso ? ", en curso" : ""). \(ActividadTiempoRules.etiquetaAccesible(medidor))")
@@ -248,31 +237,6 @@ private struct ActivityTiempoAnillo: View {
     }
 }
 
-/// Fondo casi negro con la aurora de «Mi día»: verde arriba a la derecha, azul abajo a la izquierda.
-private struct ActivityTiempoResplandor: View {
-    var body: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack {
-                ActivityTiempoCard.fondo
-                RadialGradient(
-                    colors: [NxTokens.Dark.brandText.opacity(0.5), NxTokens.Dark.brandText.opacity(0)],
-                    center: .topTrailing,
-                    startRadius: 0,
-                    endRadius: ancho * 0.75
-                )
-                RadialGradient(
-                    colors: [NxTokens.Light.info.opacity(0.42), NxTokens.Light.info.opacity(0)],
-                    center: UnitPoint(x: 0, y: 1.3),
-                    startRadius: 0,
-                    endRadius: ancho * 0.7
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
 
 // MARK: - Costo directo
 

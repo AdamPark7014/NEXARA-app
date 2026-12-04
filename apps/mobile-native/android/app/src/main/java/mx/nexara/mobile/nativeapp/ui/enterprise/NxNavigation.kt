@@ -6,8 +6,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
@@ -53,18 +53,31 @@ object NxNavTransitions {
     val noneExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? =
         { ExitTransition.None }
 
-    /** Horizontal slide for stack pushes (detail screens). */
+    /**
+     * Abrir un módulo o un detalle: el contenido crece desde el centro con un fundido (transición de
+     * contenedor, ≈ 0.32 s); al volver, se encoge y se va. Con «quitar animaciones» solo un fundido corto.
+     */
     val pushEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
-        slideInHorizontally(animationSpec = tween(NxNavAnimMs)) { fullWidth -> fullWidth }
+        if (NxMovimientoGlobal.reducir) {
+            fadeIn(animationSpec = tween(120))
+        } else {
+            fadeIn(animationSpec = tween(NxNavAnimMs)) +
+                scaleIn(initialScale = 0.94f, animationSpec = tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
     }
     val pushExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
-        slideOutHorizontally(animationSpec = tween(NxNavAnimMs)) { fullWidth -> -fullWidth / 4 }
+        fadeOut(animationSpec = tween(if (NxMovimientoGlobal.reducir) 100 else 160))
     }
     val pushPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition? = {
-        slideInHorizontally(animationSpec = tween(NxNavAnimMs)) { fullWidth -> -fullWidth / 4 }
+        fadeIn(animationSpec = tween(if (NxMovimientoGlobal.reducir) 120 else 200))
     }
     val pushPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition? = {
-        slideOutHorizontally(animationSpec = tween(NxNavAnimMs)) { fullWidth -> fullWidth }
+        if (NxMovimientoGlobal.reducir) {
+            fadeOut(animationSpec = tween(100))
+        } else {
+            fadeOut(animationSpec = tween(180)) +
+                scaleOut(targetScale = 0.94f, animationSpec = tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
     }
 
     /** Subtle fade for modal-style screens (forms, builders). */

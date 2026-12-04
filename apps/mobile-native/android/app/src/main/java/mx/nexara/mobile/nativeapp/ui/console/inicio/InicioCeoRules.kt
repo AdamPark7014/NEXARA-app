@@ -130,6 +130,10 @@ object InicioCeoRules {
     fun rangoSieteDias(hoy: LocalDate = LocalDate.now(ZoneId.of("America/Mexico_City"))): Pair<String, String> =
         hoy.minusDays(6).toString() to hoy.toString()
 
+    /** Los 7 días anteriores a [rangoSieteDias]: contra ellos se compara el índice. */
+    fun rangoSemanaAnterior(hoy: LocalDate = LocalDate.now(ZoneId.of("America/Mexico_City"))): Pair<String, String> =
+        hoy.minusDays(13).toString() to hoy.minusDays(7).toString()
+
     const val CLAVE_REVISION = "revision"
     const val CLAVE_APROBACIONES = "aprobaciones"
     const val CLAVE_PAGOS = "pagos"

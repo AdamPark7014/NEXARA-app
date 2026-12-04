@@ -4,19 +4,29 @@ import SwiftUI
 /// otro nuevo. Van en hojas porque ninguna es un sitio donde uno se quede: se
 /// abren, se resuelve una cosa y se cierran volviendo a la lista.
 ///
-/// Ninguna dibuja tarjetas por dentro: la hoja ya es una superficie (#F8FAFC,
-/// `surfaceContainerLow` del tema de Android), y meterle recuadros sería la caja
-/// dentro de la caja.
+/// Las dos son `NxSheet` (SISTEMA-APPS, ronda 2: una sola hoja modal): «Cancelar» o «Cerrar» arriba a la
+/// izquierda, la acción única arriba a la derecha y, si está apagada, la hoja dice por qué. Dentro, grupos
+/// blancos con filas separadas por una línea y selección visible; nada de recuadros dentro de recuadros ni
+/// chips para elegir.
 
 // MARK: - Ficha de un gasto
 
+/// Una acción de la barra de la hoja (la única primaria de la hoja).
+private struct AccionDeHoja {
+    let etiqueta: String
+    let habilitada: Bool
+    let motivo: String?
+    let ejecutar: () -> Void
+}
+
 /// La ficha de un gasto y lo que se puede decidir sobre él: **qué se compró y
 /// cuánto**, **en qué va**, **dónde está el papel** y **qué puedo hacer**. El
-/// comprobante se enseña aquí mismo: quien autoriza necesita mirar el ticket
+/// comprobante se enseña aquí mismo: quien aprueba necesita mirar el ticket
 /// antes de decir que sí.
 ///
-/// Los botones de decidir solo aparecen cuando el estado los permite y la
-/// sesión administra contabilidad; la autoridad sigue siendo el 403 del servidor.
+/// La acción de arriba a la derecha es la que el estado permite: «Aprobar» sobre un pendiente,
+/// «Marcar pagado» sobre uno aprobado, «Rechazar» cuando se está escribiendo el motivo. Rechazar es un
+/// botón secundario dentro de la ficha. La autoridad sigue siendo el 403 del servidor.
 struct HojaDeGasto: View {
     let clave: String
     @ObservedObject var modelo: GastosModelo
@@ -29,32 +39,65 @@ struct HojaDeGasto: View {
     var body: some View {
         Group {
             if let gasto = modelo.gasto(clave: clave) {
-                ScrollView {
-                    ficha(gasto)
-                        .padding(.horizontal, NxSpacing.screenH)
-                        .padding(.top, NxSpacing.xl)
-                        .padding(.bottom, NxSpacing.xl)
-                }
-                .scrollDismissesKeyboard(.interactively)
+                hoja(gasto)
             } else {
                 // El gasto ya no está en la lista (otro lo borró): nada que enseñar.
                 Color.clear.onAppear { onCerrar() }
             }
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(NxColors.surface)
-        .presentationCornerRadius(NxRadius.l)
-        .interactiveDismissDisabled(modelo.enviando)
+    }
+
+    private var motivoVacio: Bool {
+        motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// La acción de la barra según el estado y lo que se esté haciendo; `nil` = solo se puede cerrar.
+    private func accionPrincipal(_ gasto: Gasto) -> AccionDeHoja? {
+        guard let id = gasto.idServidor, modelo.puedeDecidir else { return nil }
+        if pidiendoMotivo {
+            return AccionDeHoja(
+                etiqueta: "Rechazar",
+                habilitada: !motivoVacio && !modelo.enviando,
+                motivo: "Escribe por qué se rechaza",
+                ejecutar: { modelo.rechazar(id, motivo: motivo) }
+            )
+        }
+        if GastosRules.puedeAutorizar(gasto) {
+            return AccionDeHoja(etiqueta: "Aprobar", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.autorizar(id) })
+        }
+        if GastosRules.puedePagar(gasto) {
+            return AccionDeHoja(etiqueta: "Marcar pagado", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.marcarPagado(id) })
+        }
+        return nil
+    }
+
+    @ViewBuilder
+    private func hoja(_ gasto: Gasto) -> some View {
+        let accion = accionPrincipal(gasto)
+        NxSheet(
+            title: pidiendoMotivo ? "Rechazar gasto" : "Gasto",
+            cancelLabel: accion == nil ? "Cerrar" : "Cancelar",
+            actionLabel: accion?.etiqueta,
+            actionEnabled: accion?.habilitada ?? false,
+            actionLoading: modelo.enviando,
+            disabledReason: accion?.motivo,
+            size: .alta,
+            dismissDisabled: modelo.enviando,
+            onCancel: onCerrar,
+            onAction: accion?.ejecutar
+        ) {
+            ficha(gasto)
+        }
     }
 
     @ViewBuilder
     private func ficha(_ gasto: Gasto) -> some View {
         let estado = GastosRules.estadoDe(gasto)
         let faltaTicket = GastosRules.sinComprobante(gasto)
+        let datos = Self.datos(gasto)
 
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxPanelShell(spacing: NxSpacing.s) {
                 Text(GastosRules.conceptoTexto(gasto))
                     .font(NxType.titleMedium)
                     .foregroundStyle(NxColors.fg)
@@ -71,29 +114,31 @@ struct HojaDeGasto: View {
                 }
             }
 
-            VStack(spacing: 0) {
-                DatoDeGasto(etiqueta: "Fecha del gasto", valor: GastosRules.fechaLarga(gasto.fechaGasto ?? gasto.fechaSolicitud))
-                DatoDeGasto(etiqueta: "Categoría", valor: GastosRules.categoriaTexto(gasto))
-                DatoDeGasto(etiqueta: "De quién", valor: GastosRules.solicitanteTexto(gasto))
-                DatoDeGasto(etiqueta: "Se repite cada mes", valor: gasto.esRecurrente == true ? "Sí" : nil)
-                // El folio de la póliza solo existe cuando el API ya lo escribió.
-                DatoDeGasto(etiqueta: "Folio contable", valor: gasto.contabilidadRef)
+            if !datos.isEmpty {
+                NxFormGroup {
+                    ForEach(Array(datos.enumerated()), id: \.offset) { indice, dato in
+                        if indice > 0 { NxInsetDivider() }
+                        NxFormRow(dato.etiqueta, trailing: {
+                            Text(dato.valor)
+                                .font(NxType.titleSmall)
+                                .foregroundStyle(NxColors.fg)
+                                .multilineTextAlignment(.trailing)
+                        })
+                    }
+                }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                NxDenseSectionHeader(
-                    title: "Comprobante",
-                    hint: faltaTicket ? "Sin él, el gasto no se puede deducir" : nil
-                )
-                if faltaTicket {
-                    NxStatusDot(
-                        text: "Este gasto no tiene comprobante",
-                        color: NxColors.dangerText,
-                        fontSize: 13,
-                        fontWeight: .semibold,
-                        maxLines: 2
-                    )
-                } else {
+            if faltaTicket {
+                NxFormGroup(header: "Comprobante", footer: "Sin él, el gasto no se puede deducir.") {
+                    NxFormRow("Este gasto no tiene comprobante", trailing: {
+                        Image(systemName: "exclamationmark.circle")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(NxColors.dangerText)
+                            .accessibilityHidden(true)
+                    })
+                }
+            } else {
+                NxFormGroup(header: "Comprobante") {
                     AuthenticatedImage(
                         url: gasto.ticketEvidenciaUrl,
                         contentMode: .fit,
@@ -101,80 +146,72 @@ struct HojaDeGasto: View {
                     )
                     .frame(maxWidth: .infinity)
                     .frame(height: 240)
-                    .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
                     .accessibilityLabel("Comprobante del gasto")
                 }
             }
 
-            if let id = gasto.idServidor {
+            if gasto.idServidor != nil {
                 if modelo.puedeDecidir {
-                    acciones(id: id, gasto: gasto)
+                    acciones(gasto)
                 } else {
-                    Text("Autorizar y pagar los hace contabilidad.")
-                        .font(NxType.labelMedium)
+                    Text("Aprobar y pagar los hace contabilidad.")
+                        .font(NxType.bodySmall)
                         .foregroundStyle(NxColors.muted)
                 }
             }
         }
     }
 
-    /// Un botón por lo que el estado permite ahora mismo: sobre un pendiente se
-    /// autoriza o se rechaza, sobre un autorizado se paga, y un pagado o un
-    /// rechazado ya no admite nada.
+    /// Los datos que sí existen, en orden; con valor vacío **no se dibuja nada**: una ficha llena de «—»
+    /// hace creer que faltan datos que no aplican.
+    private static func datos(_ gasto: Gasto) -> [(etiqueta: String, valor: String)] {
+        let candidatos: [(String, String?)] = [
+            ("Fecha del gasto", GastosRules.fechaLarga(gasto.fechaGasto ?? gasto.fechaSolicitud)),
+            ("Categoría", GastosRules.categoriaTexto(gasto)),
+            ("De quién", GastosRules.solicitanteTexto(gasto)),
+            ("Se repite cada mes", gasto.esRecurrente == true ? "Sí" : nil),
+            // El folio de la póliza solo existe cuando el API ya lo escribió.
+            ("Folio contable", gasto.contabilidadRef),
+        ]
+        return candidatos.compactMap { (par: (String, String?)) -> (etiqueta: String, valor: String)? in
+            guard let texto = par.1?.trimmingCharacters(in: .whitespacesAndNewlines), !texto.isEmpty else { return nil }
+            return (etiqueta: par.0, valor: texto)
+        }
+    }
+
+    /// Lo que se puede hacer ahora mismo con este gasto. La acción primaria vive en la barra de la hoja;
+    /// aquí solo va lo secundario (rechazar, el motivo) y las explicaciones.
     @ViewBuilder
-    private func acciones(id: Int, gasto: Gasto) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func acciones(_ gasto: Gasto) -> some View {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            errorDeAccion
             if pidiendoMotivo {
                 FinanzasCampoContorno(
                     etiqueta: "¿Por qué se rechaza?",
                     texto: $motivo,
-                    error: motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                        ? "Sin motivo, quien lo pidió tendrá que preguntarlo" : nil,
+                    ayuda: "Sin motivo, quien lo pidió tendrá que preguntarlo.",
                     multilinea: true,
                     lineasMinimas: 2,
                     habilitado: !modelo.enviando,
                     fondo: NxColors.surface
                 )
-                errorDeAccion
-                BotonDeAccionGasto(
-                    texto: "Rechazar el gasto",
-                    enviando: modelo.enviando,
-                    habilitado: !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                    accion: { modelo.rechazar(id, motivo: motivo) }
-                )
                 Button("Mejor no") {
                     pidiendoMotivo = false
                     motivo = ""
                 }
-                .font(NxType.labelLarge)
-                .buttonStyle(FinanzasBotonEstilo(tipo: .texto))
+                .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText))
                 .disabled(modelo.enviando)
             } else if GastosRules.puedeAutorizar(gasto) {
-                errorDeAccion
-                BotonDeAccionGasto(
-                    texto: "Autorizar",
-                    enviando: modelo.enviando,
-                    habilitado: true,
-                    accion: { modelo.autorizar(id) }
-                )
-                Button("Rechazar") { pidiendoMotivo = true }
-                    .font(NxType.labelLarge)
-                    .buttonStyle(FinanzasBotonEstilo(tipo: .contorno))
-                    .disabled(modelo.enviando)
+                NxSecondaryButton("Rechazar", enabled: !modelo.enviando, fullWidth: true, tint: NxColors.dangerText) {
+                    pidiendoMotivo = true
+                }
             } else if GastosRules.puedePagar(gasto) {
-                errorDeAccion
-                BotonDeAccionGasto(
-                    texto: "Marcar como pagado",
-                    enviando: modelo.enviando,
-                    habilitado: true,
-                    accion: { modelo.marcarPagado(id) }
-                )
-                Text("Al marcarlo, el sistema levanta la póliza contable con su folio.")
-                    .font(NxType.labelMedium)
+                Text("Al marcarlo, queda registrado en contabilidad con su folio.")
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             } else {
-                Text("Este gasto ya está cerrado; no queda nada por decidir.")
-                    .font(NxType.labelMedium)
+                Text("Este gasto ya está cerrado; no queda nada por aprobar.")
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
         }
@@ -190,62 +227,6 @@ struct HojaDeGasto: View {
     }
 }
 
-/// Una línea de la ficha: etiqueta a la izquierda, dato a la derecha. Con
-/// `valor` vacío **no se dibuja nada**: una ficha llena de «—» hace creer que
-/// faltan datos que no aplican.
-private struct DatoDeGasto: View {
-    let etiqueta: String
-    let valor: String?
-
-    var body: some View {
-        if let texto = valor?.trimmingCharacters(in: .whitespacesAndNewlines), !texto.isEmpty {
-            VStack(spacing: 0) {
-                FinanzasFilaPonderada(pesos: [1, 1.4], espacio: 12) {
-                    Text(etiqueta)
-                        .font(.system(size: 13))
-                        .foregroundStyle(NxColors.fg2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(texto)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .padding(.vertical, 9)
-                NxRowDivider()
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
-}
-
-/// El botón principal de una hoja (`BotonDeAccion`): píldora de marca de 56,
-/// con su «Enviando…» a la vista.
-private struct BotonDeAccionGasto: View {
-    let texto: String
-    let enviando: Bool
-    let habilitado: Bool
-    let accion: () -> Void
-
-    var body: some View {
-        Button(action: accion) {
-            if enviando {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(.white)
-                        .frame(width: 20, height: 20)
-                    Text("Enviando…").font(NxType.labelLarge)
-                }
-            } else {
-                Text(texto).font(.system(size: 15, weight: .bold))
-            }
-        }
-        .buttonStyle(FinanzasBotonEstilo(tipo: .lleno, alto: NxMetrics.primaryButtonHeight))
-        .disabled(!habilitado || enviando)
-    }
-}
-
 // MARK: - Alta
 
 /// El alta: cuánto, en qué, de cuándo y la foto del ticket. Es la razón de que
@@ -253,7 +234,7 @@ private struct BotonDeAccionGasto: View {
 /// cámara en vivo de las evidencias** (`GeoPhotoCaptureView`, como en Viáticos);
 /// no hay galería, porque el servidor exige comprobante.
 ///
-/// El botón dice qué falta en vez de quedarse gris y callado.
+/// «Registrar» (arriba a la derecha) dice qué falta mientras esté apagado, en vez de quedarse gris y callado.
 struct HojaDeAltaDeGasto: View {
     @ObservedObject var modelo: GastosModelo
     let onCerrar: () -> Void
@@ -283,120 +264,73 @@ struct HojaDeAltaDeGasto: View {
 
     var body: some View {
         let enviando = modelo.enviando
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Registrar un gasto")
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-
-                FinanzasCampoImporte(
-                    etiqueta: "¿Cuánto?",
-                    crudo: $importe,
-                    ayuda: "Pesos, con IVA incluido.",
-                    habilitado: !enviando,
-                    fondo: NxColors.surface
-                )
-
-                FinanzasCampoContorno(
-                    etiqueta: "¿En qué se gastó?",
-                    texto: $concepto,
-                    multilinea: true,
-                    lineasMinimas: 2,
-                    habilitado: !enviando,
-                    fondo: NxColors.surface
-                )
-
-                VStack(alignment: .leading, spacing: 8) {
-                    NxDenseSectionHeader(title: "Categoría")
-                    CoreFlowLayout(spacing: 8) {
-                        ForEach(GastosRules.categorias, id: \.self) { opcion in
-                            FinanzasChip(texto: opcion, elegido: categoria == opcion, habilitado: !enviando) {
-                                categoria = opcion
-                            }
-                        }
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    NxDenseSectionHeader(
-                        title: "¿Cuándo?",
-                        hint: "Un gasto de más atrás se captura en la computadora."
+        NxSheet(
+            title: "Registrar gasto",
+            actionLabel: "Registrar",
+            actionEnabled: falta == nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: falta,
+            size: .alta,
+            dismissDisabled: enviando,
+            onCancel: onCerrar,
+            onAction: registrar
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                VStack(alignment: .leading, spacing: NxSpacing.m) {
+                    FinanzasCampoImporte(
+                        etiqueta: "¿Cuánto?",
+                        crudo: $importe,
+                        ayuda: "Pesos, con IVA incluido.",
+                        habilitado: !enviando,
+                        fondo: NxColors.surface
                     )
-                    CoreFlowLayout(spacing: 8) {
-                        ForEach(dias) { opcion in
-                            FinanzasChip(texto: opcion.etiqueta, elegido: diaElegido == opcion.id, habilitado: !enviando) {
-                                diaElegido = opcion.id
-                            }
-                        }
-                    }
-                }
-
-                FinanzasChip(texto: "Se repite cada mes", elegido: recurrente, habilitado: !enviando) {
-                    recurrente.toggle()
-                }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    NxDenseSectionHeader(
-                        title: "Foto del ticket",
-                        hint: "Obligatoria: sin ella el gasto no se puede deducir."
+                    FinanzasCampoContorno(
+                        etiqueta: "¿En qué se gastó?",
+                        texto: $concepto,
+                        multilinea: true,
+                        lineasMinimas: 2,
+                        habilitado: !enviando,
+                        fondo: NxColors.surface
                     )
-                    if let ticket {
-                        Image(uiImage: ticket.image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 180)
-                            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-                            .accessibilityLabel("Ticket fotografiado")
-                    }
-                    Button {
-                        camaraAbierta = true
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: 15))
-                                .frame(width: 18, height: 18)
-                                .accessibilityHidden(true)
-                            Text(ticket == nil ? "Tomar foto del ticket" : "Tomar otra")
-                                .font(NxType.labelLarge)
-                        }
-                    }
-                    .buttonStyle(FinanzasBotonEstilo(tipo: .contorno))
-                    .disabled(enviando)
                 }
+
+                NxFormGroup(header: "Categoría") {
+                    NxChoiceList(
+                        opciones: GastosRules.categorias.map { NxOpcion(id: $0, titulo: $0) },
+                        seleccion: categoria,
+                        habilitado: !enviando
+                    ) { categoria = $0 }
+                }
+
+                NxFormGroup(header: "¿Cuándo?", footer: "Un gasto de más atrás se captura en la computadora.") {
+                    NxChoiceList(
+                        opciones: dias.map { NxOpcion(id: $0.id, titulo: $0.etiqueta) },
+                        seleccion: diaElegido,
+                        habilitado: !enviando
+                    ) { diaElegido = $0 }
+                }
+
+                NxFormGroup {
+                    NxFormRow("Se repite cada mes", trailing: {
+                        Toggle("Se repite cada mes", isOn: $recurrente)
+                            .labelsHidden()
+                            .tint(NxColors.brand)
+                            .disabled(enviando)
+                    })
+                }
+
+                fotoDelTicket(enviando: enviando)
 
                 if let error = modelo.errorAccion {
                     NxStatusDot(text: error, color: NxColors.dangerText, fontSize: 13, fontWeight: .semibold, maxLines: 4)
                 }
 
-                BotonDeAccionGasto(
-                    texto: "Registrar gasto",
-                    enviando: enviando,
-                    habilitado: falta == nil,
-                    accion: registrar
-                )
-                // Lo que falta, o lo que pasa si no hay señal. Nunca los dos.
-                Text(falta ?? "Sin señal se guarda en la cola con su foto y sale solo al volver la red.")
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(falta != nil ? NxColors.warningText : NxColors.muted)
+                Text("Sin señal se guarda en la cola con su foto y sale solo al volver la red.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
-
-                Button("Cancelar", action: onCerrar)
-                    .font(NxType.labelLarge)
-                    .buttonStyle(FinanzasBotonEstilo(tipo: .texto))
-                    .disabled(enviando)
             }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.top, NxSpacing.xl)
-            .padding(.bottom, NxSpacing.xl)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(NxColors.surface)
-        .presentationCornerRadius(NxRadius.l)
-        .interactiveDismissDisabled(enviando)
         .fullScreenCover(isPresented: $camaraAbierta) {
             GeoPhotoCaptureView(
                 title: "Foto del ticket",
@@ -411,6 +345,29 @@ struct HojaDeAltaDeGasto: View {
                 },
                 onCancel: { camaraAbierta = false }
             )
+        }
+    }
+
+    /// La foto, si ya hay, y la fila que abre la cámara (la misma de las evidencias).
+    private func fotoDelTicket(enviando: Bool) -> some View {
+        NxFormGroup(header: "Foto del ticket", footer: "Obligatoria: sin ella el gasto no se puede deducir.") {
+            if let ticket {
+                Image(uiImage: ticket.image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 180)
+                    .clipped()
+                    .accessibilityLabel("Ticket fotografiado")
+                NxInsetDivider()
+            }
+            NxFormRow(ticket == nil ? "Tomar foto del ticket" : "Tomar otra", onClick: { camaraAbierta = true }) {
+                Image(systemName: "camera")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(NxColors.brandText)
+                    .accessibilityHidden(true)
+            }
+            .disabled(enviando)
         }
     }
 

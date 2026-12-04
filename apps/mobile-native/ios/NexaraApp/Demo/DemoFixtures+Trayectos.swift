@@ -3,7 +3,9 @@ import Foundation
 // Trayecto de una actividad en la demostración (`me/activities/:id/trayectos`): la ida al sitio
 // y el regreso a la oficina, con las mismas reglas y los mismos mensajes que
 // apps/api/src/activities/trayectos/. Cada ruteo devuelve `DemoRespuesta`; `DemoBackend` la
-// serializa. Nada se siembra: el trayecto aparece cuando se toca «Iniciar trayecto».
+// serializa. Solo se siembra la ida de hoy a la actividad que ya va en curso (AN-0156): sale de la oficina
+// DESPUÉS de la entrada y llega antes de que arranque la actividad; lo demás aparece cuando se toca
+// «Iniciar trayecto».
 
 /// Un tramo del trayecto en la demo.
 struct DemoTrayecto {
@@ -21,12 +23,36 @@ struct DemoTrayecto {
 
 extension DemoStore {
     /// Lo que da la ruta desde la oficina en la demo (el servidor la pide a Google u OSRM).
-    private static let rutaIdaMin = 18
+    private static let rutaIdaMin = 12
     private static let rutaRegresoMin = 21
     /// Ruta + 25 % (`TOLERANCIA_TRAYECTO` del API).
     private static let toleranciaTrayecto = 1.25
     /// Un tramo abierto más de esto ya no es un traslado (`TOPE_TRAYECTO_MIN` del API).
     private static let topeTrayectoMin = 6 * 60
+    /// La actividad «de ahora» (la que trae el reloj corriendo en Inicio).
+    private static let actividadDeAhora = 5156
+
+    /// La ida de hoy a la actividad en curso, ya cerrada: sale 2 min después de la entrada y llega un minuto antes
+    /// de que arranque la actividad (nunca antes de la entrada ni después de «ahora»). Sin entrada hoy, o si los
+    /// horarios no dan, no hay trayecto sembrado.
+    private func trayectosSembrados() -> [DemoTrayecto] {
+        guard let entrada = myEntry, let actividad = activity(Self.actividadDeAhora) else { return [] }
+        let salida = entrada.addingTimeInterval(2 * 60)
+        let llegada = min(
+            salida.addingTimeInterval(TimeInterval(Self.rutaIdaMin - 3) * 60),
+            at(actividad.startMin).addingTimeInterval(-60)
+        )
+        guard llegada > salida, llegada <= epoch else { return [] }
+        return [DemoTrayecto(
+            id: 7600,
+            activityId: actividad.id,
+            tipo: "IDA",
+            startedAt: salida,
+            endedAt: llegada,
+            finMotivo: "INICIO",
+            estimadoMin: Self.rutaIdaMin
+        )]
+    }
 
     private func trayectoFallo(_ status: Int, _ mensaje: String) -> DemoRespuesta {
         (status, dj(["statusCode": status, "message": mensaje]))
@@ -37,7 +63,8 @@ extension DemoStore {
     func routeTrayectos(method: String, parts: [String], activityId: Int, json: DemoJSON, now: Date) -> DemoRespuesta {
         let sub = parts.count > 4 ? parts[4] : ""
         if method == "GET" {
-            let lista = trayectos.filter { $0.activityId == activityId }.map { trayectoJSON($0, now: now) }
+            let todos = trayectosSembrados() + trayectos
+            let lista = todos.filter { $0.activityId == activityId }.map { trayectoJSON($0, now: now) }
             return (200, lista)
         }
         guard method == "POST" else { return (200, DemoJSON()) }

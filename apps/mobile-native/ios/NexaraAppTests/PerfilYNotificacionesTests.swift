@@ -30,8 +30,8 @@ final class PerfilYNotificacionesTests: XCTestCase {
     }
 
     func testAyerDiceLaHoraEn24HorasDeMexico() {
-        // 22:42 UTC del 2 dic = 16:42 en México.
-        XCTAssertEqual(NotificationsCenterView.haceCuanto("2026-12-02T22:42:00Z", ahora: ahora), "ayer 16:42")
+        // 22:42 UTC del 2 dic = 16:42 en México. Ronda 2: «Ayer, 16:42» (con mayúscula y coma, como el resto de la app).
+        XCTAssertEqual(NotificationsCenterView.haceCuanto("2026-12-02T22:42:00Z", ahora: ahora), "Ayer, 16:42")
     }
 
     func testMasAtrasDiceDiaYHora() {
@@ -95,9 +95,10 @@ final class PerfilYNotificacionesTests: XCTestCase {
         var campos = perfilCompleto()
         XCTAssertEqual(MyProfileView.camposFaltantes(campos), [])
         campos.nss = "  "
-        XCTAssertEqual(MyProfileView.camposFaltantes(campos), ["NSS"])
+        // Ronda 2: nada de siglas sin explicar; «NSS» se dice «número de seguro social».
+        XCTAssertEqual(MyProfileView.camposFaltantes(campos), ["número de seguro social"])
         campos.telefono = ""
-        XCTAssertEqual(MyProfileView.camposFaltantes(campos), ["teléfono", "NSS"])
+        XCTAssertEqual(MyProfileView.camposFaltantes(campos), ["teléfono", "número de seguro social"])
     }
 
     func testCamposFaltantesCoincideConElPorcentaje() {
@@ -162,8 +163,27 @@ final class PerfilYNotificacionesTests: XCTestCase {
                 esSuperAdmin: true, esCliente: false, esSucursal: false,
                 puestoPerfil: "Directora de Operaciones", rolSesion: "Super Administrador"
             ),
-            "Directora de Operaciones"
+            // Puestos en minúscula salvo la primera letra.
+            "Directora de operaciones"
         )
+    }
+
+    func testRolLegibleRespetaLasSiglas() {
+        XCTAssertEqual(
+            MyProfileView.rolLegible(
+                esSuperAdmin: false, esCliente: false, esSucursal: false,
+                puestoPerfil: "Técnico de CCTV", rolSesion: nil
+            ),
+            "Técnico de CCTV"
+        )
+    }
+
+    // MARK: Nombre repetido
+
+    func testMismoNombreIgnoraMayusculasAcentosYEspacios() {
+        XCTAssertTrue(MyProfileView.mismoNombre("Valeria Montes Rivera", "valeria  montes rivera"))
+        XCTAssertTrue(MyProfileView.mismoNombre("José Pérez", "Jose Perez"))
+        XCTAssertFalse(MyProfileView.mismoNombre("Valeria Montes Rivera", "Valeria Montes"))
     }
 
     func testRolLegibleNuncaMuestraElRolTecnico() {

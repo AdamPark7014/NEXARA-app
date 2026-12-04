@@ -43,7 +43,8 @@ enum TerminarJornadaRules {
     /// Minutos que quedan para deshacerla (al menos 1), o nil si ya no se puede.
     static func minutosParaDeshacer(_ salidaIso: String?, ahora: Date) -> Int? {
         guard let salida = AttendanceClock.parse(salidaIso) else { return nil }
-        let pasados = ahora.timeIntervalSince(salida)
+        // Contra el reloj de la app: quien llama pasa el del `TimelineView` (el del teléfono); en el demo manda el fijo.
+        let pasados = NxClock.resolve(ahora).timeIntervalSince(salida)
         if pasados < 0 || pasados > ventanaDeshacer { return nil }
         return max(1, Int(((ventanaDeshacer - pasados) / 60).rounded(.up)))
     }
@@ -67,23 +68,19 @@ enum TerminarJornadaRules {
     }
 }
 
-/// La hoja del mockup, sin estado propio.
+/// Lo de dentro de la hoja, sin estado propio. «Terminar jornada» y «Cancelar» van en la barra de la hoja
+/// (`NxSheet`); aquí solo el texto, el aviso de lo que se detiene y, si aplica, «Mejor terminar la actividad»
+/// como acción SECUNDARIA (la jornada es la acción de la barra).
 struct TerminarJornadaContenido: View {
     let riesgo: RiesgoSalida?
     let cargando: Bool
     let onTerminarActividad: (() -> Void)?
-    let onConfirmar: () -> Void
-    let onCancelar: () -> Void
 
     var body: some View {
         let nota = TerminarJornadaRules.textoSiSigues(riesgo)
-        VStack(alignment: .leading, spacing: 12) {
-            Text("¿Terminar tu jornada?")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(NxColors.fg)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
             Text(nota != nil ? "Es tu salida del día. Tu actividad sigue abierta." : "Es tu salida del día.")
-                .font(.system(size: 15))
+                .font(NxType.bodyMedium)
                 .foregroundStyle(NxColors.fg2)
                 .fixedSize(horizontal: false, vertical: true)
             if cargando {
@@ -95,19 +92,15 @@ struct TerminarJornadaContenido: View {
             }
             if let nota {
                 Text(nota)
-                    .font(.system(size: 13))
+                    .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
+                    .padding(NxSpacing.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(NxColors.warningSoft, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }
             if nota != nil, let onTerminarActividad {
-                NxPrimaryButton("Mejor terminar la actividad", action: onTerminarActividad)
-                NxSecondaryButton("Sí, terminar mi jornada", fullWidth: true, tint: NxColors.fg, action: onConfirmar)
-            } else {
-                NxPrimaryButton("Sí, terminar mi jornada", enabled: !cargando, action: onConfirmar)
-                NxSecondaryButton("Cancelar", fullWidth: true, tint: NxColors.fg, action: onCancelar)
+                NxSecondaryButton("Mejor terminar la actividad", fullWidth: true, action: onTerminarActividad)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,7 +108,8 @@ struct TerminarJornadaContenido: View {
 }
 
 /// Lee qué se detiene y lo dice antes de abrir la cámara. Si no se puede leer (sin señal), se puede
-/// salir igual: lo capturado sin conexión no se frena.
+/// salir igual: lo capturado sin conexión no se frena. Hoja única (`NxSheet`): título centrado, «Cancelar» arriba a
+/// la izquierda y «Terminar jornada» arriba a la derecha.
 private struct TerminarJornadaHoja: View {
     @ObservedObject var vm: AttendanceVM
     let onTerminarActividad: ((Int) -> Void)?
@@ -133,23 +127,20 @@ private struct TerminarJornadaHoja: View {
     }
 
     var body: some View {
-        ScrollView {
+        NxSheet(
+            title: "¿Terminar tu jornada?",
+            actionLabel: "Terminar jornada",
+            actionEnabled: !cargando,
+            disabledReason: "Revisando qué se detiene…",
+            onCancel: onCerrar,
+            onAction: onConfirmar
+        ) {
             TerminarJornadaContenido(
                 riesgo: riesgo,
                 cargando: cargando,
-                onTerminarActividad: terminarActividad,
-                onConfirmar: onConfirmar,
-                onCancelar: onCerrar
+                onTerminarActividad: terminarActividad
             )
-            .padding(.horizontal, 20)
-            .padding(.top, 28)
-            .padding(.bottom, 24)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .background(NxColors.card.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(NxColors.card)
         .task {
             riesgo = await vm.riesgoSalida()
             cargando = false

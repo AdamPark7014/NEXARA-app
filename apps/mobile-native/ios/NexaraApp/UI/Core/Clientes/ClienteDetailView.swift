@@ -84,7 +84,7 @@ struct ClienteDetailView: View {
     @State private var error: String?
     @State private var busy = false
     @State private var projectTitle = ""
-    @State private var projectStart = NxHoraMexico.hoy()
+    @State private var projectStart = NxHoraMexico.hoy(NxClock.now)
 
     private var mySectors: [ClientSector] { ClientSector.sectors(for: session.currentUser?.email) }
 
@@ -101,23 +101,28 @@ struct ClienteDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 if loading && client == nil {
-                    NxLoadingState(text: "Cargando cliente…")
+                    NxSkeletonList(itemCount: 3, itemHeight: 120)
                 }
                 if let error {
-                    NxErrorBlock(message: error) { Task { await load() } }
+                    if client == nil {
+                        NxErrorState(message: error, retry: { Task { await load() } })
+                    } else {
+                        NxErrorBlock(message: error) { Task { await load() } }
+                    }
                 }
                 if let client {
                     encabezado(client)
-                    if client.isInactive || busy {
-                        HStack(spacing: NxSpacing.s) {
-                            if client.isInactive {
-                                NxStatusChip(text: "Inactivo", tone: .warning, systemImage: "nosign")
-                            }
-                            if busy {
-                                Text("Guardando…")
-                                    .font(NxType.bodySmall)
-                                    .foregroundStyle(NxColors.muted)
-                            }
+                    // El estado del cliente se dice siempre con su chip: «Activo» o «Inactivo».
+                    HStack(spacing: NxSpacing.s) {
+                        if client.isInactive {
+                            NxStatusChip(text: "Inactivo", tone: .warning, systemImage: "nosign")
+                        } else {
+                            NxStatusChip(text: "Activo", tone: .success)
+                        }
+                        if busy {
+                            Text("Guardando…")
+                                .font(NxType.bodySmall)
+                                .foregroundStyle(NxColors.muted)
                         }
                     }
                     fiscal(client)
@@ -214,7 +219,7 @@ struct ClienteDetailView: View {
             dato("RFC", client.taxId)
             dato("Dirección", client.fiscalAddress)
             dato("Código postal", client.fiscalZipCode)
-            dato("Régimen", client.fiscalRegime)
+            dato("Régimen", Self.regimen(client.fiscalRegime))
             dato("Correo", client.billingEmail)
             dato("Teléfono", client.billingPhone)
         }
@@ -269,7 +274,7 @@ struct ClienteDetailView: View {
 
     private func proyectos(_ client: CoreSalesClient) -> some View {
         NxPanelShell {
-            tituloPanel("Proyectos (\(projects.count))")
+            tituloPanel("Proyectos · \(projects.count)")
             Spacer().frame(height: 6)
             if client.serviceClientId == nil {
                 Text("Falta puente operativo.")
@@ -304,11 +309,13 @@ struct ClienteDetailView: View {
     private func filaProyecto(_ p: CoreOperationalProject) -> some View {
         let titulo = p.title.trimmingCharacters(in: .whitespaces)
         let nombre = titulo.isEmpty ? "Proyecto \(p.id)" : titulo
+        // El estado va SIEMPRE en su chip (antes, «Activo» era letra gris suelta y solo «Inactivo» tenía chip).
+        let estatus = p.isInactive ? "Inactivo" : Self.estatusProyecto(p.status)
+        let tono: NxTone = p.isInactive ? .warning : (estatus == "Terminado" ? .neutral : .success)
         return NxListRow(
             title: nombre,
-            subtitle: p.isInactive ? nil : Self.estatusProyecto(p.status),
-            chipText: p.isInactive ? "Inactivo" : nil,
-            chipTone: .warning,
+            chipText: estatus,
+            chipTone: tono,
             trailing: {
                 if showOwnerActions {
                     menuDueno(
@@ -346,6 +353,22 @@ struct ClienteDetailView: View {
     private static func nombre(_ value: String?) -> String { texto(value) ?? "Sin nombre" }
 
     private static func nombreProyecto(_ value: String?) -> String { texto(value) ?? "Proyecto sin nombre" }
+
+    /// El régimen fiscal con su nombre: «601» solo no le dice nada a quien no es contador.
+    private static func regimen(_ value: String?) -> String? {
+        guard let clave = texto(value) else { return nil }
+        let nombres: [String: String] = [
+            "601": "General de ley personas morales",
+            "603": "Personas morales sin fines de lucro",
+            "605": "Sueldos y salarios",
+            "606": "Arrendamiento",
+            "612": "Actividades empresariales y profesionales",
+            "621": "Incorporación fiscal",
+            "626": "Régimen simplificado de confianza",
+        ]
+        guard let nombre = nombres[clave] else { return clave }
+        return "\(clave) · \(nombre)"
+    }
 
     /// `projectStatusLabel`: ACTIVE → Activo, ON_HOLD → Inactivo, COMPLETED → Terminado.
     private static func estatusProyecto(_ status: String?) -> String {
@@ -461,7 +484,7 @@ struct ClienteDetailView: View {
                 title: title,
                 serviceClientId: serviceId,
                 vendorId: vendorId,
-                startDate: projectStart.isEmpty ? NxHoraMexico.hoy() : projectStart
+                startDate: projectStart.isEmpty ? NxHoraMexico.hoy(NxClock.now) : projectStart
             )
             projectTitle = ""
             busy = false

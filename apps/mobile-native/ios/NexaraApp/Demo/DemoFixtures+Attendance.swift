@@ -5,22 +5,24 @@ import Foundation
 extension DemoStore {
     static let deviceInfo = "Móvil · iPhone · NEXARA App"
 
-    /// Hace cuántos minutos (respecto a la entrada al demo) entró hoy la persona de la demo: su jornada ya está
-    /// abierta (entró hace ~4 h), así Inicio y Asistencia no dicen «Sin entrada registrada» teniendo una actividad
-    /// en curso. Los compañeros entraron antes y después (ver `clockInAgo`).
-    static let miEntradaHaceMin = 245
+    /// Hace cuántos minutos (respecto a la entrada al demo, hoy 09:41) entró hoy la persona de la demo: a las 08:52,
+    /// con la jornada ya abierta. Así Inicio y Asistencia no dicen «Sin entrada registrada» teniendo una actividad en
+    /// curso, y lo que cuenta el reloj («49 min») cuadra con las 09:41 del demo. Los compañeros entraron entre las
+    /// 08:45 y las 09:30 (ver `clockInAgo`): nadie antes ni después.
+    static let miEntradaHaceMin = 49
 
     /// Demo sin entrada registrada (`NEXARA_DEMO_SIN_ENTRADA=1`): para capturar o probar el flujo «Registrar
-    /// entrada» desde cero. El festivo que sí se labora (`NEXARA_DEMO_FESTIVO=labora`) también arranca así: su
-    /// tarjeta ofrece «Checar entrada».
+    /// entrada» desde cero. Los dos festivos (`NEXARA_DEMO_FESTIVO=labora|descansa`) también arrancan así: en el que se labora la
+    /// tarjeta ofrece «Registrar entrada» y en el que se descansa nadie trabaja.
     static var demoSinEntrada: Bool {
-        ProcessInfo.processInfo.environment["NEXARA_DEMO_SIN_ENTRADA"] == "1" || DemoMode.festivoHoy == "labora"
+        ProcessInfo.processInfo.environment["NEXARA_DEMO_SIN_ENTRADA"] == "1" || DemoMode.festivoHoy != nil
     }
 
-    /// Su entrada de hoy al abrir (o reiniciar) la demo; `nil` si la demo pide arrancar sin entrada. Como la de sus
-    /// compañeros, nunca antes de las 00:02.
+    /// Su entrada de hoy al abrir (o reiniciar) la demo; `nil` si la demo pide arrancar sin entrada. Es 08:52: hace
+    /// `miEntradaHaceMin` minutos del instante de referencia, sin piso de madrugada (el demo ya no cuelga de la hora
+    /// real del teléfono).
     func entradaInicial() -> Date? {
-        DemoStore.demoSinEntrada ? nil : todayTime(minutesAgo: DemoStore.miEntradaHaceMin)
+        DemoStore.demoSinEntrada ? nil : at(-DemoStore.miEntradaHaceMin)
     }
 
     /// La foto de su entrada: la que sacó al checar o, si la jornada ya venía abierta, la de muestra.
@@ -55,7 +57,7 @@ extension DemoStore {
     /// Jornada normal de NEXARA: entrada 10:00 y salida 18:00 (hay quien llega antes o se va después).
     func historicPunches(day: String, personId: Int) -> (entry: Date, exit: Date)? {
         guard let start = DemoClock.startOfDay(day) else { return nil }
-        let weekday = Calendar.current.component(.weekday, from: start)
+        let weekday = NxFormat.calendar.component(.weekday, from: start)
         if weekday == 1 || weekday == 7 { return nil }
         let dayNumber = Int(start.timeIntervalSince1970 / 86400)
         if (dayNumber + personId) % 11 == 0 { return nil }
@@ -206,7 +208,8 @@ extension DemoStore {
         if let entry = myEntry {
             erp["checkIn"] = DemoClock.iso(entry)
             if let exit = myExit { erp["checkOut"] = DemoClock.iso(exit) }
-            acs["firstAt"] = DemoClock.iso(entry.addingTimeInterval(-240))
+            // El primer pase en puerta es del minuto siguiente a la entrada: nunca antes de ella.
+            acs["firstAt"] = DemoClock.iso(entry.addingTimeInterval(60))
             acs["passes"] = myExit == nil ? 2 : 3
             acs["firstDoor"] = "Acceso principal"
         }
@@ -245,20 +248,30 @@ extension DemoStore {
         return json
     }
 
+    /// Una hora de HOY en México (zona de la empresa) como instante: la ventana de comida llega así de la API.
+    private func horaDeHoy(_ hora: Int, _ minuto: Int = 0) -> Date {
+        NxFormat.calendar.date(bySettingHour: hora, minute: minuto, second: 0, of: epoch) ?? epoch
+    }
+
+    /// La comida de oficina es de 15:00 a 16:00 (regreso hasta las 16:05). A las 09:41 todavía no es la hora: la
+    /// pantalla dice «Fuera de horario» y pide el motivo, en vez de «Es tu horario» con la ventana de la tarde.
     func fxLunchMyDay(now: Date) -> DemoJSON {
         var next = "salida"
         if lunchOut != nil { next = lunchIn == nil ? "regreso" : "listo" }
+        let inicio = horaDeHoy(15)
+        let fin = horaDeHoy(16)
+        let limite = horaDeHoy(16, 5)
         var json = dj([
             "debeRegistrar": true,
             "ahora": DemoClock.iso(now),
             "ventana": dj([
-                "inicio": "15:00",
-                "fin": "16:00",
-                "regresoLimite": "16:05",
+                "inicio": DemoClock.iso(inicio),
+                "fin": DemoClock.iso(fin),
+                "regresoLimite": DemoClock.iso(limite),
                 "texto": "15:00 a 16:00",
             ]),
-            "salidaADestiempo": false,
-            "regresoADestiempo": false,
+            "salidaADestiempo": now < inicio || now > fin,
+            "regresoADestiempo": now > limite,
             "siguiente": next,
         ])
         if let out = lunchOut {
@@ -275,6 +288,9 @@ extension DemoStore {
         lunchReviews[88104] ?? "PENDIENTE"
     }
 
+    /// La comida de cada quien en un día. HOY, a las 09:41, nadie ha salido a comer (la ventana es de 15:00 a 16:00):
+    /// solo aparece la mía si la registré en esta sesión. Los días que ya pasaron traen las comidas de quienes
+    /// tuvieron jornada, con la de Javier a destiempo esperando revisión: se ve con el selector de día.
     func fxLunchTeam(date: String, now: Date) -> DemoJSON {
         var rows: [DemoJSON] = []
         var registered = 0
@@ -282,6 +298,12 @@ extension DemoStore {
         var late = 0
         var pending = 0
         let isToday = date == DemoClock.day(now)
+        let isPast = date < DemoClock.day(now)
+        let cero = DemoClock.startOfDay(date)
+        /// Un instante de ese día a las `h`:`m` (México).
+        func hora(_ h: Int, _ m: Int) -> Date {
+            (cero ?? epoch).addingTimeInterval(TimeInterval(h * 60 + m) * 60)
+        }
         for p in DemoData.people {
             var row = dj([
                 "userId": p.id,
@@ -291,28 +313,30 @@ extension DemoStore {
             ])
             var record: DemoJSON?
             if isToday {
+                if p.id == DemoMode.meId, let out = lunchOut {
+                    record = lunchRecordJSON(
+                        id: 88001, userId: p.id, out: out, back: lunchIn,
+                        outPhoto: lunchOutPhoto, backPhoto: lunchInPhoto, late: false, revision: nil, reason: nil
+                    )
+                }
+            } else if isPast, cero != nil, p.id != DemoMode.meId,
+                      historicPunches(day: date, personId: p.id) != nil {
                 switch p.id {
-                case DemoMode.meId:
-                    if let out = lunchOut {
-                        record = lunchRecordJSON(
-                            id: 88001, userId: p.id, out: out, back: lunchIn,
-                            outPhoto: lunchOutPhoto, backPhoto: lunchInPhoto, late: false, revision: nil, reason: nil
-                        )
-                    }
                 case 101:
                     record = lunchRecordJSON(
-                        id: 88101, userId: p.id, out: at(-12), back: nil,
-                        outPhoto: DemoImages.dataURL(.selfie), backPhoto: "", late: false, revision: nil, reason: nil
+                        id: 88101, userId: p.id, out: hora(15, 0), back: hora(15, 50),
+                        outPhoto: DemoImages.dataURL(.selfie), backPhoto: DemoImages.dataURL(.selfie),
+                        late: false, revision: nil, reason: nil
                     )
                 case 102:
                     record = lunchRecordJSON(
-                        id: 88102, userId: p.id, out: at(-75), back: at(-15),
+                        id: 88102, userId: p.id, out: hora(15, 5), back: hora(16, 0),
                         outPhoto: DemoImages.dataURL(.selfie), backPhoto: DemoImages.dataURL(.selfie),
                         late: false, revision: nil, reason: nil
                     )
                 case 104:
                     record = lunchRecordJSON(
-                        id: 88104, userId: p.id, out: at(-110), back: at(-25),
+                        id: 88104, userId: p.id, out: hora(14, 10), back: hora(15, 45),
                         outPhoto: "", backPhoto: "", late: true, revision: javierLunchReview(),
                         reason: "Esperé al proveedor con el material del rack."
                     )
@@ -349,10 +373,13 @@ extension DemoStore {
         dj(["consent": gpsConsent, "location": NSNull()])
     }
 
+    /// Quién comparte su ubicación ahora: la gente de campo con la jornada abierta (entró y no ha salido), con su
+    /// última lectura de hace pocos minutos (nunca antes de su entrada, que fue hace 36 min o más).
     func fxGpsTeam(now: Date) -> [DemoJSON] {
         let coords = DemoImages.coords
         var rows: [DemoJSON] = []
-        for (index, id) in [101, 102, 104, 105, 108].enumerated() {
+        let enCampo = [101, 102, 104, 105, 108].filter { clockIn(for: $0) != nil && clockOut(for: $0) == nil }
+        for (index, id) in enCampo.enumerated() {
             let p = DemoData.person(id)
             rows.append(dj([
                 "id": 500 + index,
@@ -364,7 +391,7 @@ extension DemoStore {
                 ]),
                 "latitud": coords.latitude + Double(index) * 0.004 - 0.006,
                 "longitud": coords.longitude - Double(index) * 0.003 + 0.004,
-                "velocidadKmh": index == 2 ? 28.0 : 0.0,
+                "velocidadKmh": id == 104 ? 28.0 : 0.0,
                 "estaActivo": true,
                 "ultimaActualizacion": DemoClock.iso(now.addingTimeInterval(-TimeInterval(60 + index * 90))),
             ]))
@@ -372,23 +399,25 @@ extension DemoStore {
         return rows
     }
 
-    /// Recorrido de hoy: solo existe si ya checaste entrada.
+    /// Recorrido de hoy: solo existe si ya registraste entrada. Sale de la oficina (la entrada), llega a la obra y
+    /// de ahí un punto cada 30 min con la app abierta, como en `ShiftGpsTracker`; nunca antes de la entrada ni
+    /// después de «ahora».
     func fxGpsTrajectory(date: String, now: Date) -> [DemoJSON] {
         guard date == DemoClock.day(now), let entry = myEntry else { return [] }
         let end = myExit ?? now
         let coords = DemoImages.coords
-        let path: [(Double, Double)] = [
-            (0.0000, 0.0000), (0.0021, 0.0034), (0.0048, 0.0050), (0.0067, 0.0091), (0.0040, 0.0122), (0.0012, 0.0080),
+        let ruta: [(minutos: Int, lat: Double, lng: Double)] = [
+            (0, 0.0000, 0.0000), (30, 0.0048, 0.0050), (45, 0.0049, 0.0052),
         ]
         var points: [DemoJSON] = []
-        let span = max(end.timeIntervalSince(entry), 60)
-        for (index, offset) in path.enumerated() {
-            let when = entry.addingTimeInterval(span * Double(index) / Double(path.count - 1))
+        for (index, paso) in ruta.enumerated() {
+            let when = entry.addingTimeInterval(TimeInterval(paso.minutos) * 60)
+            if when > end { break }
             points.append(dj([
                 "id": 700 + index,
-                "latitud": coords.latitude + offset.0,
-                "longitud": coords.longitude + offset.1,
-                "velocidadKmh": index % 2 == 0 ? 0.0 : 24.0,
+                "latitud": coords.latitude + paso.lat,
+                "longitud": coords.longitude + paso.lng,
+                "velocidadKmh": index == 0 ? 24.0 : 0.0,
                 "ultimaActualizacion": DemoClock.iso(when),
             ]))
         }

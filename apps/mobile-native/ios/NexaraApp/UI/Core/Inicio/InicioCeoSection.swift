@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Inicio de dirección general (canvas «App · Inicio CEO», 29-10). Espejo de
-/// `InicioCeoSection.kt` de Android: la banda oscura con el equipo de hoy, «Requiere tu
-/// atención», el desempeño de 7 días y «Para atender». Lo que no llegue no se pinta. Mismo
-/// lenguaje que «Mi día»: banda #0D0F12 con resplandor, tarjetas blancas de radio 22 que
-/// flotan y cifras en Inter Tight.
+/// `InicioCeoSection.kt` de Android: la banda oscura con el equipo de hoy, «Esperan tu aprobación», el
+/// desempeño de 7 días y «Por atender». Lo que no llegue no se pinta. Superficies PLANAS (SISTEMA-APPS: ningún
+/// degradado ni sombra): la banda es la tarjeta oscura del token (`nxDarkCard`) y el resto, tarjetas de radio 16.
+/// Una sola acción por pantalla: toda la banda abre la pizarra; ningún botón lleno.
 struct InicioCeoContenido: View {
     let ceo: CeoInicio
     let onPizarra: () -> Void
@@ -14,7 +14,8 @@ struct InicioCeoContenido: View {
     let onPersona: (Int) -> Void
 
     var body: some View {
-        let ahora = Date()
+        // El reloj de la app (en el demo, las 09:41 fijas), no el del teléfono.
+        let ahora = NxClock.now
         let equipo = ceo.equipo ?? []
         let pendientes = InicioCeoRules.pendientes(
             revisiones: ceo.revisiones,
@@ -28,14 +29,14 @@ struct InicioCeoContenido: View {
                 InicioCeoBanda(equipo: hoy, onPizarra: onPizarra)
             }
             if !pendientes.isEmpty {
-                InicioCeoTitulo(texto: "Requiere tu atención")
+                InicioCeoTitulo(texto: "Esperan tu aprobación")
                 InicioCeoPendientesCard(pendientes: pendientes, onTap: onPendiente)
             }
             if let desempeno = InicioCeoRules.desempeno(ceo.kpis) {
                 InicioCeoDesempenoCard(desempeno: desempeno, onTap: onDesempeno)
             }
             if !atender.isEmpty {
-                InicioCeoTitulo(texto: "Para atender")
+                InicioCeoTitulo(texto: "Por atender")
                 InicioCeoAtenderCard(renglones: atender, onPersona: onPersona)
             }
         }
@@ -44,45 +45,41 @@ struct InicioCeoContenido: View {
 
 // MARK: - Piezas
 
-/// Título de sección del tablero (Android `Titulo`): 15 SemiBold.
+/// Título de sección del tablero: el encabezado único del sistema (17 seminegrita).
 private struct InicioCeoTitulo: View {
     let texto: String
 
     var body: some View {
         Text(texto)
-            .font(.system(size: 15, weight: .semibold))
+            .font(NxType.titleMedium)
             .foregroundStyle(NxColors.fg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 4)
-            .padding(.top, 2)
+            .padding(.top, 6)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// La banda oscura (Android `EquipoHoyBanda`): «EN JORNADA» y «Pizarra ›», cuántos checaron
-/// entrada en grande y tres cifras (Trabajando · Sin actividad · Atrasadas). Toda la banda
-/// abre la pizarra.
+/// La banda oscura (Android `EquipoHoyBanda`): «EN JORNADA» y «Ver equipo ›», cuántos registraron entrada en
+/// grande y tres cifras (Trabajando · Sin actividad · Atrasadas) que suman el equipo. Toda la banda abre la
+/// pizarra. Superficie plana del token oscuro: sin resplandor ni sombra.
 private struct InicioCeoBanda: View {
     let equipo: InicioCeoRules.EquipoHoy
     let onPizarra: () -> Void
 
-    private static let radio: CGFloat = NxRadius.l
-    private static let fondo = NxTokens.Dark.bg
     /// Texto secundario sobre la banda (#C9CED8).
     private static let tenue = NxTokens.Dark.fg2
 
     var body: some View {
-        let forma = RoundedRectangle(cornerRadius: Self.radio, style: .continuous)
         Button(action: onPizarra) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 8) {
                     Text("EN JORNADA")
                         .font(.system(size: 12, weight: .semibold))
                         .tracking(0.5)
-                        .foregroundStyle(NxTokens.Dark.fg2)
+                        .foregroundStyle(Self.tenue)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Pizarra ›")
+                    Text("Ver equipo ›")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
@@ -93,8 +90,8 @@ private struct InicioCeoBanda: View {
                         .monospacedDigit()
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
-                    Text("de \(equipo.total) checaron entrada")
-                        .font(.system(size: 15))
+                    Text("de \(equipo.total) registraron entrada")
+                        .font(NxType.bodyMedium)
                         .foregroundStyle(Self.tenue)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
@@ -110,21 +107,11 @@ private struct InicioCeoBanda: View {
                     )
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background { InicioCeoResplandor(fondo: Self.fondo) }
-            .clipShape(forma)
-            // La sombra va fuera del recorte (si no, la corta la forma), como la banda de «Mi día».
-            .background {
-                forma
-                    .fill(Self.fondo)
-                    .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
-            }
-            .contentShape(forma)
+            .nxDarkCard(padding: NxSpacing.l)
+            .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
-        .accessibilityHint("Abre la pizarra del equipo")
+        .accessibilityHint("Abre el equipo del día")
     }
 }
 
@@ -156,36 +143,7 @@ private struct InicioCeoCifra: View {
     }
 }
 
-/// Fondo casi negro de la banda con su resplandor (Android `drawBehind` de `EquipoHoyBanda`):
-/// verde arriba a la derecha y azul abajo a la izquierda.
-private struct InicioCeoResplandor: View {
-    let fondo: Color
-
-    var body: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack {
-                fondo
-                RadialGradient(
-                    colors: [NxTokens.Dark.brandText.opacity(0.55), NxTokens.Dark.brandText.opacity(0)],
-                    center: .topTrailing,
-                    startRadius: 0,
-                    endRadius: ancho * 0.85
-                )
-                RadialGradient(
-                    colors: [NxTokens.Light.info.opacity(0.45), NxTokens.Light.info.opacity(0)],
-                    center: UnitPoint(x: 0, y: 1.2),
-                    startRadius: 0,
-                    endRadius: ancho * 0.75
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// «Requiere tu atención»: un renglón por pendiente, con su número a la derecha.
+/// «Esperan tu aprobación»: un renglón por pendiente, con su número a la derecha.
 private struct InicioCeoPendientesCard: View {
     let pendientes: [InicioCeoRules.Pendiente]
     let onTap: (String) -> Void
@@ -209,7 +167,7 @@ private struct InicioCeoPendientesCard: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                         Text("\(p.cuenta)")
-                            .font(NxFont.display(size: 20))
+                            .font(NxType.titleMedium)
                             .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
                             .lineLimit(1)
@@ -221,7 +179,7 @@ private struct InicioCeoPendientesCard: View {
                 .buttonStyle(NxPressableStyle())
             }
         }
-        .nxCardSurface(radius: 22)
+        .nxCardSurface()
     }
 }
 
@@ -260,14 +218,14 @@ private struct InicioCeoDesempenoCard: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCardSurface(radius: 22)
+            .nxCardSurface()
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         }
         .buttonStyle(NxPressableStyle())
     }
 }
 
-/// Anillo de 76 con trazo de 8 (Android `Anillo`): pista #EEF0F4 y el avance desde las 12 en
+/// Anillo de 76 con trazo de 8 (Android `Anillo`; plano, sin degradado): pista #EEF0F4 y el avance desde las 12 en
 /// el color del semáforo del índice (`semaforoIndice` del API; sin él, el corte 90/75); el
 /// índice al centro (0–100, sin «%», como la web), o «—» sin nada que medir.
 private struct InicioCeoAnillo: View {
@@ -288,7 +246,7 @@ private struct InicioCeoAnillo: View {
                     .padding(4)
             }
             Text(pct.map { "\($0)" } ?? "—")
-                .font(NxFont.display(size: 18))
+                .font(NxType.titleMedium)
                 .monospacedDigit()
                 .foregroundStyle(NxColors.fg)
                 .lineLimit(1)
@@ -300,7 +258,7 @@ private struct InicioCeoAnillo: View {
     }
 }
 
-/// «Para atender»: hasta cuatro personas con el punto de su grupo; cada una abre su ficha.
+/// «Por atender»: hasta cuatro personas con el punto de su grupo; cada una abre su ficha.
 private struct InicioCeoAtenderCard: View {
     let renglones: [InicioCeoRules.Atender]
     let onPersona: (Int) -> Void
@@ -345,6 +303,6 @@ private struct InicioCeoAtenderCard: View {
                 .buttonStyle(NxPressableStyle())
             }
         }
-        .nxCardSurface(radius: 22)
+        .nxCardSurface()
     }
 }
