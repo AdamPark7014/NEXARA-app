@@ -81,6 +81,10 @@ struct ExpedienteEntrada: Equatable {
     let nota: String?
     /// Regla o función automática que lo hizo («R7»).
     let motor: String?
+    /// En la entrada que deshace otra: el id de la que deshizo.
+    var deshaceId: Int? = nil
+    /// En la entrada deshecha: el id de la que la deshizo. `nil` = sigue en pie.
+    var deshechaPorId: Int? = nil
 }
 
 /// El historial completo de un registro.
@@ -196,7 +200,7 @@ extension ExpedienteEntrada: Decodable {
     /// Marca de «esta entrada no trae id». No choca con ninguno real (los ids del API son positivos).
     static let sinId = Int.min
 
-    private enum Claves: String, CodingKey { case id, at, clase, origen, autor, titulo, campos, nota, motor }
+    private enum Claves: String, CodingKey { case id, at, clase, origen, autor, titulo, campos, nota, motor, deshaceId, deshechaPorId }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Claves.self)
@@ -212,6 +216,8 @@ extension ExpedienteEntrada: Decodable {
         campos = lista.compactMap { $0.valor }
         nota = limpio(c.textoTolerante(.nota))
         motor = limpio(c.textoTolerante(.motor))
+        deshaceId = c.enteroTolerante(.deshaceId).flatMap { $0 > 0 ? $0 : nil }
+        deshechaPorId = c.enteroTolerante(.deshechaPorId).flatMap { $0 > 0 ? $0 : nil }
     }
 }
 

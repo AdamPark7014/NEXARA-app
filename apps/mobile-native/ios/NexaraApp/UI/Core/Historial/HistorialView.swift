@@ -44,6 +44,8 @@ extension View {
 /// barra (`.nxBrandNavBar(title: "Historial")`).
 struct ExpedienteHistorialView: View {
     @StateObject private var store: HistorialStore
+    /// «Deshacer» de cada cambio (`DeshacerHistorial.swift`).
+    @StateObject private var deshacer: DeshacerHistorialModelo
     /// «AN-0407 · Instalar 14 cámaras»: lo que dice de qué registro es este historial.
     private let encabezado: String?
     /// «esta actividad»: para los textos del estado vacío.
@@ -58,6 +60,7 @@ struct ExpedienteHistorialView: View {
         etiquetaRegistro: String = "esta actividad"
     ) {
         _store = StateObject(wrappedValue: HistorialStore(tipo: tipo, registroId: registroId))
+        _deshacer = StateObject(wrappedValue: DeshacerHistorialModelo(tipo: tipo, registroId: registroId))
         self.encabezado = encabezado
         self.etiquetaRegistro = etiquetaRegistro
     }
@@ -97,6 +100,34 @@ struct ExpedienteHistorialView: View {
         .onChange(of: store.texto) { _, _ in
             store.textoCambio()
         }
+        .sheet(item: $deshacer.confirmando) { confirmacion in
+            HojaDeshacer(
+                entrada: confirmacion.entrada,
+                ocupado: deshacer.ocupadoId == confirmacion.id,
+                onConfirmar: {
+                    Task {
+                        if await deshacer.confirmar() { await store.cargar() }
+                    }
+                },
+                onCancelar: { deshacer.confirmando = nil }
+            )
+        }
+    }
+
+    /// «Deshacer», «Deshecho por…» y el mensaje del API debajo de una entrada del servidor (id «e<n>»).
+    @ViewBuilder
+    private func pieDeshacer(_ fila: HistorialFila) -> some View {
+        if fila.id.hasPrefix("e"), let id = Int(fila.id.dropFirst()),
+           let entrada = store.entradas.first(where: { $0.id == id }) {
+            DeshacerPie(
+                deshechaTexto: DeshacerReglas.textoDeshecha(entrada, todas: store.entradas),
+                ofrecer: deshacer.ofrece(entrada),
+                ocupado: deshacer.ocupadoId == id,
+                aviso: deshacer.avisos[id],
+                quien: fila.quien,
+                onDeshacer: { deshacer.pedir(entrada) }
+            )
+        }
     }
 
     private func avisarAVoiceOver(_ texto: String) {
@@ -121,6 +152,7 @@ struct ExpedienteHistorialView: View {
         .refreshable { await store.cargar() }
         .scrollDismissesKeyboard(.interactively)
         .avisoSnackbar($store.aviso)
+        .avisoSnackbar($deshacer.listo)
     }
 
     /// Franja blanca de arriba: de qué registro es, cuántos movimientos hay y los filtros.
@@ -175,6 +207,7 @@ struct ExpedienteHistorialView: View {
                     Section {
                         ForEach(Array(seccion.filas.enumerated()), id: \.element.id) { indice, fila in
                             HistorialEntradaView(fila: fila)
+                            pieDeshacer(fila)
                             if indice < seccion.filas.count - 1 {
                                 NxRowDivider()
                             }

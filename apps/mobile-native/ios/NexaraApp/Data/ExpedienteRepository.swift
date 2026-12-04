@@ -41,6 +41,16 @@ final class ExpedienteRepository {
         return ExpedienteHistorial.leerRespuestaDeNota(data)
     }
 
+    /// Devuelve los datos de una entrada a como estaban (`POST …/entradas/:id/deshacer`). Nunca va a la cola sin
+    /// conexión (`ApiClient.isOnlineOnly` cubre `/deshacer`): sin señal se dice, no se guarda para después.
+    func deshacer(tipo: String, registroId: Int, entradaId: Int) async throws {
+        struct Vacio: Encodable {}
+        _ = try await api.postJSON(
+            Self.ruta(tipo: tipo, registroId: registroId) + "/entradas/\(entradaId)/deshacer",
+            body: Vacio()
+        )
+    }
+
     /// `expediente/Activity/5`, sin barra al principio (el cliente ya trae `/api`).
     static func ruta(tipo: String, registroId: Int) -> String {
         "expediente/\(tipo)/\(registroId)"
