@@ -194,7 +194,9 @@ export default function RevisionVehiculosPage() {
       label: "Actividad",
       render: (i) =>
         i.control?.actividad ? (
-          <Link href={`/erp/actividades/${i.control.actividad.id}`}>{i.control.actividad.anNumber}</Link>
+          <Link href={`/erp/actividades/${i.control.actividad.id}`} className={s.sinCorte}>
+            {i.control.actividad.anNumber}
+          </Link>
         ) : (
           "—"
         ),
@@ -210,7 +212,7 @@ export default function RevisionVehiculosPage() {
       label: "Paga",
       render: (i) => (
         <span className={s.unidad}>
-          <span>{etiquetaPaga(i.quienPaga)}</span>
+          <span className={s.sinCorte}>{etiquetaPaga(i.quienPaga)}</span>
           {i.cobroEstatus === "PENDIENTE" ? <Tag variant="warning">Cobro por aprobar</Tag> : null}
           {i.cobroEstatus === "APROBADO" ? <Tag variant="positive">Cobro aprobado</Tag> : null}
         </span>
@@ -299,16 +301,14 @@ export default function RevisionVehiculosPage() {
               {danos.map((h) => (
                 <li key={h.id} className={s.dano}>
                   <div className={s.danoCabeza}>
-                    <div className={s.unidad}>
-                      <strong>{h.control.vehiculo?.nombre ?? h.control.nombreVehiculo ?? "Unidad"}</strong>
-                      <span className={s.tenue}>
-                        {[h.control.vehiculo?.placas ?? h.control.placasVehiculo, h.control.encargado?.nombre ?? h.control.solicitante?.nombre, fechaCorta(h.control.fechaFin ?? h.createdAt)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
+                    <strong className={s.unidad}>{h.control.vehiculo?.nombre ?? h.control.nombreVehiculo ?? "Unidad"}</strong>
                     <Tag variant={tonoSeveridad(h.severidad)}>{ETIQUETA_SEVERIDAD[h.severidad]}</Tag>
                   </div>
+                  <p className={s.meta}>
+                    {[h.control.vehiculo?.placas ?? h.control.placasVehiculo, fechaCorta(h.control.fechaFin ?? h.createdAt)].filter(Boolean).join(" · ")}
+                    <br />
+                    Responde: {h.control.encargado?.nombre ?? h.control.solicitante?.nombre ?? "—"}
+                  </p>
                   <div className={s.fotos}>
                     <figure className={s.foto}>
                       {h.fotoSalidaUrl ? <img src={h.fotoSalidaUrl} alt={`${h.etiquetaZona} al salir`} loading="lazy" /> : <div className={s.sinFoto}>Sin foto</div>}
