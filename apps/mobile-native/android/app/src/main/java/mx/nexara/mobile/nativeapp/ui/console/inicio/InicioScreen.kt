@@ -7,6 +7,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import androidx.compose.foundation.background
@@ -397,7 +398,7 @@ internal fun InicioHeader(
                 modifier = Modifier.semantics { heading() },
             )
         }
-        NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications)
+        NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications, modifier = Modifier.offset(x = 12.dp))
     }
 }
 

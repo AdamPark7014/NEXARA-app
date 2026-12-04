@@ -66,6 +66,8 @@ import mx.nexara.mobile.nativeapp.ui.common.rememberAsegurarUbicacion
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
@@ -77,7 +79,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -125,7 +126,7 @@ enum class AttendanceEstado(val etiqueta: String, val familia: NxFamilia) {
     COMPLETO("Completó", NxFamilia.AZUL),
     /** Sin checada, pero quien dirige la justificó: ni ausente ni asistió. */
     JUSTIFICADA(FaltasJustificadas.ETIQUETA, NxFamilia.MORADO),
-    AUSENTE("Sin checada", NxFamilia.GRIS),
+    AUSENTE("Sin entrada", NxFamilia.GRIS),
 }
 
 /** Color de texto del estado en el tema vigente. */
@@ -179,7 +180,7 @@ data class AttendanceUiState(
     val completos: Int get() = personas.count { it.estado == AttendanceEstado.COMPLETO }
     val ausentes: Int get() = personas.count { it.estado == AttendanceEstado.AUSENTE }
     val visibles: List<AttendancePersona>
-        get() = filtro?.let { f -> personas.filter { it.estado == f } } ?: personas
+        get() = filtro?.let { f -> val ahora = Instant.now(); personas.filter { AttendanceUx.coincide(it, f, ahora) } } ?: personas
 }
 
 // ── Fechas y formato ─────────────────────────────────────────────────────────
@@ -668,13 +669,11 @@ fun ConsoleAttendanceScreen(
 
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
         // Las pestañas primero: son la navegación. Un solo control segmentado, segmentos de igual ancho.
-        NxSegmented(
+        NxTabs(
             options = pestanas.map { it.second },
             selectedIndex = indice,
             onSelect = { tab = pestanas[it].first },
-            modifier = Modifier
-                .padding(horizontal = NxMedidas.MargenLateral)
-                .padding(top = 12.dp, bottom = 4.dp),
+            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
         )
 
         // El día vale para las pestañas de equipo, comidas y trayectoria, así que vive una sola vez y
@@ -793,24 +792,27 @@ private fun SelectorFecha(
     var abierto by remember { mutableStateOf(false) }
     val hoy = remember { NxFormat.hoyMexico() }
     val esHoy = fecha == hoy.format(ISO_FECHA)
+    val dia = runCatching { LocalDate.parse(fecha, ISO_FECHA) }.getOrDefault(hoy)
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        NxSecondaryButton(
-            text = etiquetaDia(fecha, esHoy),
-            onClick = { abierto = true },
-            icon = NxIcons.Calendar,
-            modifier = Modifier.weight(1f, fill = false),
+    Column(modifier = modifier.fillMaxWidth()) {
+        NxPeriodNavigator(
+            etiqueta = etiquetaDia(fecha, esHoy),
+            onAnterior = { onFecha(dia.minusDays(1).format(ISO_FECHA)) },
+            onSiguiente = { onFecha(dia.plusDays(1).format(ISO_FECHA)) },
+            siguienteHabilitado = !esHoy,
+            motivoSiguiente = "No hay asistencia del futuro",
         )
-        if (!esHoy) {
-            TextButton(
-                onClick = { onFecha(hoy.format(ISO_FECHA)) },
-                modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-            ) {
-                Text("Hoy", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text("Elegir fecha", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
+            }
+            if (!esHoy) {
+                TextButton(
+                    onClick = { onFecha(hoy.format(ISO_FECHA)) },
+                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                ) {
+                    Text("Hoy", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
+                }
             }
         }
     }
@@ -915,9 +917,19 @@ private fun EquipoTab(
                 )
             }
             item { MiJornadaCard(vm = vm, state = state, esHoy = esHoy, ahoraMs = ahoraMs, onTerminarActividad = onTerminarActividad) }
+            // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
+            MotivosAvisoRules.avisoDelDia(
+                esHoy = esHoy,
+                jornadaAbierta = state.current?.isOpen == true,
+                hayEntrada = state.misChecadas.any { it.type.equals("entrada", true) },
+            )?.let { aviso -> item(key = "motivo-$aviso") { MotivoAvisoFranja(aviso = aviso) } }
             if (state.gpsActivo) {
                 item { GpsJornadaAviso(onDetener = vm::detenerGpsManual) }
             }
+        }
+
+        if (vm.viewMode.canManageTeam && esHoy) {
+            item(key = "motivos-equipo") { MotivosEquipoCard() }
         }
 
         if (!vm.viewMode.canManageTeam) {

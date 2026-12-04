@@ -156,7 +156,7 @@ class AttendanceUxTest {
     fun elTituloDiceQueSeEstaViendoConElRecuentoAdentro() {
         // Un solo encabezado (capataz 03-12): el número va dentro, no entre paréntesis ni suelto.
         assertEquals("Equipo del día · 8", AttendanceUx.tituloLista(null, 8))
-        assertEquals("Sin checada · 2", AttendanceUx.tituloLista(AttendanceEstado.AUSENTE, 2))
+        assertEquals("Sin entrada · 2", AttendanceUx.tituloLista(AttendanceEstado.AUSENTE, 2))
         assertEquals("Completaron · 3", AttendanceUx.tituloLista(AttendanceEstado.COMPLETO, 3))
     }
 
@@ -217,7 +217,7 @@ class AttendanceUxTest {
         val p = persona(1, AttendanceEstado.AUSENTE)
         assertEquals("Aún sin entrada hoy", AttendanceUx.filaEstado(p, ahora, esHoy = true).detalle)
         assertEquals("No registró entrada", AttendanceUx.filaEstado(p, ahora, esHoy = false).detalle)
-        assertEquals("Sin checada", AttendanceUx.filaEstado(p, ahora, esHoy = true).etiqueta)
+        assertEquals("Sin entrada", AttendanceUx.filaEstado(p, ahora, esHoy = true).etiqueta)
     }
 
     @Test

@@ -1,0 +1,304 @@
+package mx.nexara.mobile.nativeapp.ui.console.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.CategoriaMotivoDto
+import mx.nexara.mobile.nativeapp.data.api.MotivoAvisoDto
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.MotivosAvisoRepository
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * Motivos de los avisos insistentes (Adam, 03-12-2026): la salida honesta ante «No has registrado tu entrada» o «No
+ * tienes actividad en curso». La regla vive en la API (`attendance/motivos-aviso.ts`); aquí solo lo que se pinta.
+ */
+object MotivosAvisoRules {
+    const val SIN_ENTRADA = "sin_entrada"
+    const val SIN_ACTIVIDAD = "sin_actividad"
+    const val DETALLE_MINIMO = 15
+
+    /** Qué aviso aplica hoy según su jornada: sin entrada; en jornada, sin actividad; ya salió, ninguno. */
+    fun avisoDelDia(esHoy: Boolean, jornadaAbierta: Boolean, hayEntrada: Boolean): String? = when {
+        !esHoy -> null
+        jornadaAbierta -> SIN_ACTIVIDAD
+        !hayEntrada -> SIN_ENTRADA
+        else -> null
+    }
+
+    /** El motivo de hoy que sigue callando ese aviso: pendiente o aceptado y sin vencer. */
+    fun vigente(mios: List<MotivoAvisoDto>, aviso: String, ahora: Instant = Instant.now()): MotivoAvisoDto? =
+        mios.firstOrNull { m ->
+            m.aviso == aviso &&
+                (m.estado == "pendiente" || m.estado == "aceptado") &&
+                (m.hasta == null || runCatching { Instant.parse(m.hasta) }.getOrNull()?.isAfter(ahora) != false)
+        }
+
+    fun boton(aviso: String): String =
+        if (aviso == SIN_ENTRADA) "Hoy no entro: dejar motivo" else "No puedo iniciar una actividad: dejar motivo"
+
+    fun titulo(aviso: String): String =
+        if (aviso == SIN_ENTRADA) "¿Por qué no registras entrada hoy?" else "¿Por qué no tienes una actividad en curso?"
+
+    fun textoVigente(m: MotivoAvisoDto, hora: (String) -> String): String {
+        val estado = if (m.estado == "aceptado") "aceptado por tu jefe" else "pendiente de que tu jefe lo revise"
+        val pausa = m.hasta?.let { " Los avisos se pausan hasta las ${hora(it)}." } ?: " Los avisos de hoy se pausan."
+        return "Motivo registrado: ${m.etiqueta} ($estado).$pausa"
+    }
+
+    fun minimo(c: CategoriaMotivoDto?): Int = c?.detalleMinimo ?: DETALLE_MINIMO
+}
+
+private val HORA = DateTimeFormatter.ofPattern("h:mm a", Locale.forLanguageTag("es-MX"))
+private fun horaCorta(iso: String): String =
+    runCatching { Instant.parse(iso).atZone(ZoneId.of("America/Mexico_City")).format(HORA) }.getOrDefault("")
+
+/** Franja de «Mi jornada»: dejar motivo, o el que ya dejó. Se carga sola; sin red, sigue ofreciendo el botón. */
+@Composable
+fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val repo = remember { MotivosAvisoRepository(context) }
+    val scope = rememberCoroutineScope()
+    var mios by remember { mutableStateOf<List<MotivoAvisoDto>>(emptyList()) }
+    var catalogo by remember { mutableStateOf<List<CategoriaMotivoDto>>(emptyList()) }
+    var abierta by remember { mutableStateOf(false) }
+    var categoria by remember { mutableStateOf<String?>(null) }
+    var detalle by remember { mutableStateOf("") }
+    var enviando by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(aviso) { runCatching { repo.mios() }.onSuccess { mios = it } }
+
+    val vigente = MotivosAvisoRules.vigente(mios, aviso)
+    val objetado = mios.firstOrNull { it.aviso == aviso && it.estado == "objetado" }
+
+    NxCard(modifier = modifier.padding(horizontal = NxMedidas.MargenLateral)) {
+        if (vigente != null) {
+            Text(MotivosAvisoRules.textoVigente(vigente, ::horaCorta), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+        } else {
+            Text(
+                when {
+                    objetado != null -> "Tu jefe objetó tu motivo${objetado.nota?.let { ": «$it»" } ?: ""}. Los avisos siguen."
+                    aviso == MotivosAvisoRules.SIN_ENTRADA -> "¿Hoy no te toca entrar? Deja el motivo para que tu jefe lo revise."
+                    else -> "¿En junta, en traslado o esperando material? Deja el motivo para que tu jefe lo revise."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Fg2,
+            )
+            NxSecondaryButton(
+                text = MotivosAvisoRules.boton(aviso),
+                onClick = {
+                    error = null
+                    abierta = true
+                    if (catalogo.isEmpty()) {
+                        scope.launch {
+                            runCatching { repo.catalogo()[aviso].orEmpty() }
+                                .onSuccess { catalogo = it }
+                                .onFailure { error = it.toUserMessage("No se pudo cargar la lista de motivos") }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            )
+        }
+    }
+
+    if (abierta) {
+        val elegida = catalogo.firstOrNull { it.clave == categoria }
+        val minimo = MotivosAvisoRules.minimo(elegida)
+        NxSheet(
+            onDismiss = { if (!enviando) abierta = false },
+            titulo = MotivosAvisoRules.titulo(aviso),
+            subtitulo = "Tu jefe directo lo revisa. Si lo objeta, los avisos vuelven.",
+            abrirCompleta = true,
+            etiquetaAccion = "Enviar motivo",
+            accionHabilitada = categoria != null && detalle.trim().length >= minimo,
+            accionCargando = enviando,
+            onAccion = onAccion@{
+                val clave = categoria ?: return@onAccion
+                enviando = true
+                error = null
+                scope.launch {
+                    runCatching { repo.registrar(aviso, clave, detalle.trim()) }
+                        .onSuccess {
+                            mios = listOf(it) + mios
+                            abierta = false
+                            categoria = null
+                            detalle = ""
+                        }
+                        .onFailure { error = it.toUserMessage("No se pudo registrar el motivo") }
+                    enviando = false
+                }
+            },
+        ) {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                catalogo.forEach { c ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = NxMedidas.Tactil)
+                            .selectable(selected = categoria == c.clave, onClick = { categoria = c.clave }, role = Role.RadioButton),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        RadioButton(selected = categoria == c.clave, onClick = null)
+                        Text(c.etiqueta, style = MaterialTheme.typography.bodyLarge, color = NxColors.Slate)
+                    }
+                }
+            }
+            if (elegida?.pideAutorizo == true) {
+                Text(
+                    "Queda a nombre de tu jefe directo como quien lo autorizó; él lo confirma o lo objeta.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                )
+            }
+            OutlinedTextField(
+                value = detalle,
+                onValueChange = { detalle = it.take(500) },
+                label = { Text("Explica el motivo") },
+                placeholder = {
+                    Text(
+                        if (aviso == MotivosAvisoRules.SIN_ENTRADA) "Ej. Luis me dio el día por cubrir el sábado en la obra."
+                        else "Ej. Junta con el cliente de la torre médica hasta las 12:00.",
+                    )
+                },
+                minLines = 3,
+                enabled = !enviando,
+                isError = error != null,
+                shape = NxShapes.Field,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                error ?: "Mínimo $minimo caracteres: qué, dónde y con quién.",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (error != null) NxColors.DangerText else NxColors.Muted,
+            )
+        }
+    }
+}
+
+/** Bandeja del jefe: aceptar u objetar los motivos de su gente. Sin pendientes (o sin permiso) no se pinta. */
+@Composable
+fun MotivosEquipoCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val repo = remember { MotivosAvisoRepository(context) }
+    val scope = rememberCoroutineScope()
+    var lista by remember { mutableStateOf<List<MotivoAvisoDto>>(emptyList()) }
+    var objetando by remember { mutableStateOf<MotivoAvisoDto?>(null) }
+    var nota by remember { mutableStateOf("") }
+    var enviando by remember { mutableStateOf<Long?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) { runCatching { repo.porDecidir() }.onSuccess { lista = it } }
+    if (lista.isEmpty()) return
+
+    fun decidir(m: MotivoAvisoDto, decision: String, texto: String? = null) {
+        enviando = m.id
+        error = null
+        scope.launch {
+            runCatching { repo.decidir(m.id, decision, texto) }
+                .onSuccess {
+                    lista = lista.filterNot { it.id == m.id }
+                    objetando = null
+                    nota = ""
+                }
+                .onFailure { error = it.toUserMessage("No se pudo guardar tu decisión") }
+            enviando = null
+        }
+    }
+
+    Column(modifier.padding(horizontal = NxMedidas.MargenLateral), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Motivos de tu equipo", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+        Text(
+            if (lista.size == 1) "1 espera tu decisión" else "${lista.size} esperan tu decisión",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
+        error?.takeIf { objetando == null }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
+        }
+        lista.forEach { m ->
+            NxCard {
+                Text(m.persona ?: "Alguien de tu equipo", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text(
+                    (if (m.aviso == MotivosAvisoRules.SIN_ENTRADA) "Sin entrada · " else "Sin actividad · ") + m.etiqueta +
+                        (m.hasta?.let { " · hasta las ${horaCorta(it)}" } ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Fg2,
+                )
+                Text("«${m.detalle}»", style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = { objetando = m },
+                        enabled = enviando != m.id,
+                        modifier = Modifier.weight(1f).heightIn(min = NxMedidas.Tactil),
+                    ) { Text("Objetar", color = NxColors.DangerText, style = MaterialTheme.typography.labelLarge) }
+                    NxPrimaryButton(
+                        text = "Aceptar",
+                        onClick = { decidir(m, "aceptar") },
+                        loading = enviando == m.id,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+
+    objetando?.let { m ->
+        NxSheet(
+            onDismiss = { if (enviando == null) objetando = null },
+            titulo = "Objetar motivo",
+            subtitulo = "A ${m.persona ?: "la persona"} le vuelven los avisos y recibe tu nota.",
+            etiquetaAccion = "Objetar",
+            accionHabilitada = nota.trim().length >= 5,
+            accionCargando = enviando != null,
+            onAccion = { decidir(m, "objetar", nota.trim()) },
+        ) {
+            Text("${m.etiqueta}: «${m.detalle}»", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+            OutlinedTextField(
+                value = nota,
+                onValueChange = { nota = it.take(500) },
+                label = { Text("Por qué lo objetas") },
+                minLines = 2,
+                isError = error != null,
+                shape = NxShapes.Field,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.DangerText) }
+        }
+    }
+}

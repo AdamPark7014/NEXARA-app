@@ -80,7 +80,7 @@ object AttendanceUx {
             ),
             NxMetric(
                 clave = METRICA_SIN_CHECADA,
-                etiqueta = "Sin checada",
+                etiqueta = "Sin entrada",
                 valor = sinChecada.toString(),
                 // Solo se tiñe si alguien falta: si no falta nadie, la tira va en gris y tranquila.
                 pista = if (sinChecada == 0) "todos registrados" else "sin entrada registrada",
