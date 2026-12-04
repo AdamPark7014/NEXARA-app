@@ -10,6 +10,10 @@
   min-width: 0;
 }
 
+.pagina[data-con-barra="true"] {
+  padding-bottom: 72px;
+}
+
 .avisos {
   display: grid;
   gap: var(--ui-s3);

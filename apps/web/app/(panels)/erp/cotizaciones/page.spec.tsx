@@ -404,3 +404,120 @@ describe("lista de cotizaciones", () => {
     await waitFor(() => expect(JSON.parse(window.sessionStorage.getItem("nexara.cotizaciones.orden") ?? "[]")).toEqual([7, 3]));
   });
 });
+
+describe("selección y acciones sobre varias filas", () => {
+  const LISTA = [
+    fila(21, { clienteNombre: "Borrador Uno", estado: "BORRADOR", estadoEtiqueta: "Borrador", sentAt: null, total: 100, createdAt: hace(0) }),
+    fila(22, { clienteNombre: "Borrador Dos", estado: "BORRADOR", estadoEtiqueta: "Borrador", sentAt: null, total: 250.5, createdAt: hace(0) }),
+    fila(23, { clienteNombre: "Ya enviada", estado: "ENVIADA", total: 40, createdAt: hace(0), sentAt: hace(1) }),
+  ];
+
+  /** Una API que contesta lo de siempre y deja ver a qué endpoints de acción se llamó. */
+  function apiConAcciones(respuestas: Record<string, () => Response> = {}) {
+    const llamadas: Array<{ url: string; metodo: string; cuerpo: unknown }> = [];
+    const fetchMock = vi.fn(async (entrada: unknown, init?: RequestInit) => {
+      const url = String(entrada);
+      const metodo = init?.method ?? "GET";
+      llamadas.push({ url, metodo, cuerpo: init?.body ? JSON.parse(String(init.body)) : null });
+      if (url.includes("cotizaciones/companeros")) return json([{ id: 9, nombre: "Ana Karen Ruiz", email: "ana@x.mx", puesto: "Ventas" }]);
+      for (const [fragmento, responder] of Object.entries(respuestas)) if (url.includes(fragmento)) return responder();
+      if (metodo === "POST") return json({ id: 1 });
+      return json(LISTA);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return { llamadas };
+  }
+
+  it("al marcar filas aparece la barra con cuántas son y cuánto suman", async () => {
+    apiConAcciones();
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await screen.findByText("Borrador Uno");
+    expect(screen.queryByRole("toolbar", { name: /marcadas/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar NEX-LJ75100126-0021" }));
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar NEX-LJ75100126-0022" }));
+    const barra = screen.getByRole("toolbar", { name: /marcadas/ });
+    expect(within(barra).getByText("2 seleccionadas")).toBeInTheDocument();
+    expect(within(barra).getByText("$350.50")).toBeInTheDocument();
+    // Solo las acciones que la API sabe hacer.
+    expect(within(barra).getByRole("button", { name: /Pasar a un compañero/ })).toBeInTheDocument();
+    expect(within(barra).getByRole("button", { name: /Marcar revisadas/ })).toBeInTheDocument();
+    expect(within(barra).getByRole("button", { name: /Descartar/ })).toBeInTheDocument();
+    expect(within(barra).queryByRole("button", { name: /Duplicar|Archivar|Enviar$/ })).not.toBeInTheDocument();
+
+    await user.click(within(barra).getByRole("button", { name: "Quitar selección" }));
+    expect(screen.queryByRole("toolbar", { name: /marcadas/ })).not.toBeInTheDocument();
+  });
+
+  it("la casilla de la cabecera marca todas las de la vista", async () => {
+    apiConAcciones();
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await screen.findByText("Borrador Uno");
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar todas" }));
+    expect(within(screen.getByRole("toolbar", { name: /marcadas/ })).getByText("3 seleccionadas")).toBeInTheDocument();
+  });
+
+  it("pasar a un compañero: a los borradores sí, a la enviada no (y dice por qué), una por una", async () => {
+    const { llamadas } = apiConAcciones();
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await screen.findByText("Borrador Uno");
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar todas" }));
+    await user.click(screen.getByRole("button", { name: /Pasar a un compañero/ }));
+
+    const dialogo = await screen.findByRole("dialog", { name: "Pasar a un compañero" });
+    expect(within(dialogo).getByText("Se aplica a 2 cotizaciones:")).toBeInTheDocument();
+    expect(within(dialogo).getByText(/1 se queda fuera/)).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Ya salió al cliente/)).toBeInTheDocument();
+
+    // Sin elegir a quién, no se puede.
+    expect(within(dialogo).getByRole("button", { name: "Pasar 2" })).toBeDisabled();
+    await waitFor(() => expect(within(dialogo).getByRole("option", { name: /Ana Karen Ruiz/ })).toBeInTheDocument());
+    await user.selectOptions(within(dialogo).getByRole("combobox"), "9");
+    await user.click(within(dialogo).getByRole("button", { name: "Pasar 2" }));
+
+    expect(await within(dialogo).findByText("2 cotizaciones pasadas a tu compañero.")).toBeInTheDocument();
+    const asignaciones = llamadas.filter((l) => l.url.includes("/asignar"));
+    expect(asignaciones.map((l) => l.url.match(/cotizaciones\/(\d+)\/asignar/)?.[1])).toEqual(["22", "21"]);
+    expect(asignaciones[0]!.cuerpo).toMatchObject({ destinatarioId: 9 });
+  });
+
+  it("si una falla, lo dice con el mensaje de la API y las demás siguen", async () => {
+    const { llamadas } = apiConAcciones({
+      "cotizaciones/21/revisar": () => json({ message: "La cotización ya fue enviada" }, 400),
+    });
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await screen.findByText("Borrador Uno");
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar NEX-LJ75100126-0021" }));
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar NEX-LJ75100126-0022" }));
+    await user.click(screen.getByRole("button", { name: /Marcar revisadas/ }));
+    const dialogo = await screen.findByRole("dialog", { name: "Marcar como revisadas" });
+    await user.click(within(dialogo).getByRole("button", { name: "Marcar revisadas" }));
+
+    expect(await within(dialogo).findByText("Quedaste registrado como «Revisó».")).toBeInTheDocument();
+    expect(within(dialogo).getByRole("alert")).toHaveTextContent("1 no se pudo");
+    expect(within(dialogo).getByRole("alert")).toHaveTextContent("NEX-LJ75100126-0021");
+    expect(within(dialogo).getByRole("alert")).toHaveTextContent("La cotización ya fue enviada");
+    expect(llamadas.filter((l) => l.url.includes("/revisar")).map((l) => l.url.match(/cotizaciones\/(\d+)\//)?.[1])).toEqual(["22", "21"]);
+  });
+
+  it("descartar pide el motivo (5 letras) y solo toca borradores", async () => {
+    const { llamadas } = apiConAcciones();
+    const user = userEvent.setup();
+    render(<CotizacionesPage />);
+    await screen.findByText("Borrador Uno");
+    await user.click(screen.getByRole("checkbox", { name: "Seleccionar NEX-LJ75100126-0021" }));
+    await user.click(screen.getByRole("button", { name: /^Descartar/ }));
+    const dialogo = await screen.findByRole("dialog", { name: "Descartar borradores" });
+    const confirmar = within(dialogo).getByRole("button", { name: "Descartar" });
+    expect(confirmar).toBeDisabled();
+    await user.type(within(dialogo).getByRole("textbox"), "ya no lo necesita");
+    await user.click(confirmar);
+    expect(await within(dialogo).findByText("Quedó descartada.")).toBeInTheDocument();
+    const rechazo = llamadas.find((l) => l.url.includes("/rechazar"));
+    expect(rechazo?.cuerpo).toEqual({ motivo: "ya no lo necesita" });
+  });
+});

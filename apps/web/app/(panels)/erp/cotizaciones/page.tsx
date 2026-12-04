@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, ButtonLink, InfoPopover, LinkButton, SkeletonRows } from "@/components/base";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
+import BarraMasiva from "@/components/cotizaciones/BarraMasiva";
 import { BarraDeBusqueda, FichasDeEstado, Paginador } from "@/components/cotizaciones/ControlesDeLista";
+import DialogoMasivo from "@/components/cotizaciones/DialogoMasivo";
 import { Ico } from "@/components/cotizaciones/iconos";
 import TablaCotizaciones from "@/components/cotizaciones/TablaCotizaciones";
 import {
@@ -37,6 +39,7 @@ import {
   type Orden,
 } from "@/lib/cotizaciones-lista";
 import { partesDelFolio } from "@/lib/cotizacion-folio";
+import type { AccionMasiva } from "@/lib/cotizaciones-masivo";
 import { triggerFileDownload } from "@/lib/file-download";
 import { formatApiError } from "@/lib/erp-api";
 import { DialogoGanada, DialogoPerdida } from "./_editor/ComoTermino";
@@ -59,6 +62,8 @@ export default function CotizacionesPage() {
   const [orden, setOrden] = useState<Orden>("recientes");
   const [pagina, setPagina] = useState(0);
   const [colapsados, setColapsados] = useState<ReadonlySet<string>>(new Set());
+  const [seleccion, setSeleccion] = useState<ReadonlySet<number>>(new Set());
+  const [masiva, setMasiva] = useState<AccionMasiva | null>(null);
   const [decision, setDecision] = useState<{ tipo: "ganada" | "perdida"; detalle: CotizacionDetalle } | null>(null);
   const buscador = useRef<HTMLInputElement>(null);
 
@@ -155,6 +160,9 @@ export default function CotizacionesPage() {
   const filasDePagina = useMemo(() => visibles.slice(paginaActual * POR_PAGINA, (paginaActual + 1) * POR_PAGINA), [visibles, paginaActual]);
   const grupos = useMemo(() => agrupar(filasDePagina, agrupa, ahora), [filasDePagina, agrupa, ahora]);
   const sumaVista = useMemo(() => sumarImportes(visibles), [visibles]);
+  /** Solo cuentan las marcadas que siguen a la vista: un filtro nuevo no deja marcadas escondidas. */
+  const marcadas = useMemo(() => visibles.filter((r) => seleccion.has(r.id)), [visibles, seleccion]);
+  const sumaMarcadas = useMemo(() => sumarImportes(marcadas), [marcadas]);
 
   // Otra vista: se vuelve a la primera página.
   const claveDeVista = JSON.stringify([filtros, estado, orden]);
@@ -198,7 +206,7 @@ export default function CotizacionesPage() {
   const cifraPorIniciar = resumen.porIniciar;
 
   return (
-    <div className={s.pagina}>
+    <div className={s.pagina} data-con-barra={marcadas.length ? "true" : undefined}>
       <header className={s.cabeza}>
         <h1 className={s.titulo}>
           Cotizaciones
@@ -348,6 +356,25 @@ export default function CotizacionesPage() {
               onOrden={setOrden}
               ahora={ahora}
               acciones={{ onDecidir: (row, tipo) => void abrirDecision(row, tipo), onPdf: (row) => void descargarPdf(row) }}
+              seleccion={seleccion}
+              onAlternar={(id) =>
+                setSeleccion((previa) => {
+                  const siguiente = new Set(previa);
+                  if (siguiente.has(id)) siguiente.delete(id);
+                  else siguiente.add(id);
+                  return siguiente;
+                })
+              }
+              onAlternarVarias={(ids, marcar) =>
+                setSeleccion((previa) => {
+                  const siguiente = new Set(previa);
+                  for (const id of ids) {
+                    if (marcar) siguiente.add(id);
+                    else siguiente.delete(id);
+                  }
+                  return siguiente;
+                })
+              }
               colapsados={colapsados}
               onColapsar={(clave) =>
                 setColapsados((previo) => {
@@ -373,6 +400,23 @@ export default function CotizacionesPage() {
         </>
       )}
 
+      {marcadas.length ? (
+        <BarraMasiva cuantas={marcadas.length} suma={textoDeSuma(sumaMarcadas)} onAccion={setMasiva} onQuitar={() => setSeleccion(new Set())} />
+      ) : null}
+      {masiva ? (
+        <DialogoMasivo
+          accion={masiva}
+          filas={marcadas}
+          onCerrar={() => setMasiva(null)}
+          onTerminar={(hechas) => {
+            setMasiva(null);
+            if (hechas.length) {
+              setSeleccion((previa) => new Set([...previa].filter((id) => !hechas.some((h) => h.id === id))));
+              void cargar();
+            }
+          }}
+        />
+      ) : null}
       {decision?.tipo === "ganada" ? (
         <DialogoGanada
           detalle={decision.detalle}
