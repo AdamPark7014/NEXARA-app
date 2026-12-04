@@ -217,6 +217,8 @@ dependencies {
     implementation("androidx.camera:camera-camera2:$cameraX")
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
+    // Captura guiada de vehículo (vuelta en video de 10 a 20 s, sin audio).
+    implementation("androidx.camera:camera-video:$cameraX")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
 
     // Image picker (Android Photo Picker - Android 13+, fallback a selector del sistema).

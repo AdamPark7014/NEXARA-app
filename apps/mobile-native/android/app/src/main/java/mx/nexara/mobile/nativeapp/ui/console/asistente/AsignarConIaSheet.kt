@@ -171,7 +171,14 @@ internal fun NoDisponible(mensaje: String, onFormularioNormal: () -> Unit, onRei
         Box(Modifier.size(56.dp).background(NxColors.WarningSoft, CircleShape), contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = NxColors.WarningText, modifier = Modifier.size(26.dp))
         }
-        Text("La IA no está disponible", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, textAlign = TextAlign.Center)
+        // La API a veces ya dice «La IA no está disponible…»: no se repite la frase como título y como cuerpo.
+        val repite = mensaje.trim().startsWith("La IA no está disponible", ignoreCase = true)
+        Text(
+            if (repite) "Sin IA por ahora" else "La IA no está disponible",
+            style = MaterialTheme.typography.titleMedium,
+            color = NxColors.Slate,
+            textAlign = TextAlign.Center,
+        )
         Text(mensaje, style = MaterialTheme.typography.bodyLarge, color = NxColors.Fg2, textAlign = TextAlign.Center)
         NxPrimaryButton(text = "Asignar con el formulario normal", onClick = onFormularioNormal)
         TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {

@@ -108,10 +108,10 @@ class CapturasV2Test {
 
     // ── Marco ───────────────────────────────────────────────────────────────
 
-    private val pestanas = listOf(
+    private val pestanas get() = listOf(
         NxBottomTab("inicio", Icons.Outlined.Home, "Inicio", selectedIcon = Icons.Filled.Home),
         NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox, badge = 3),
-        NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat, badge = 4),
+        NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat, badge = canales.count { it.unreadCount > 0 }),
         NxBottomTab("asis", Icons.Outlined.Schedule, "Asistencia", selectedIcon = Icons.Filled.Schedule),
         NxBottomTab("mas", Icons.Outlined.GridView, "Módulos", selectedIcon = Icons.Filled.GridView),
     )
@@ -152,9 +152,10 @@ class CapturasV2Test {
     // ── 1 · Módulos ─────────────────────────────────────────────────────────
 
     private val todosLosModulos = ModulosRules.visibles(CoreExtraModule.entries.toList(), tieneClientes = true)
-    private val cifras = mapOf(
+    // La misma cifra que muestra la pantalla de Cotizaciones (una sola fuente), no un número escrito a mano.
+    private val cifras get() = mapOf(
         CoreExtraModule.APROBACIONES.key to ModulosRules.cifraAprobaciones(6),
-        CoreExtraModule.COTIZACIONES.key to ModulosRules.cifraCotizaciones("$297,134"),
+        CoreExtraModule.COTIZACIONES.key to ModulosRules.cifraCotizaciones(mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero.pesos(CotizacionesRules.cifras(cotizaciones).porCerrarCentavos)),
     )
 
     @Composable
@@ -309,7 +310,7 @@ class CapturasV2Test {
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje")
             NxChipCarousel(modifier = Modifier.nxSangrado(NxMedidas.MargenLateral)) {
-                listOf("Todos 6", "No leídos 3", "Favoritos", "Directos").forEachIndexed { i, t -> NxFilterChip(selected = i == 0, onClick = {}, label = { androidx.compose.material3.Text(t) }) }
+                listOf("Todos ${canales.size}", "No leídos ${canales.count { it.unreadCount > 0 }}", "Favoritos", "Directos").forEachIndexed { i, t -> NxFilterChip(selected = i == 0, onClick = {}, label = { androidx.compose.material3.Text(t) }) }
             }
             NxGrupo {
                 canales.forEachIndexed { i, ch ->
@@ -360,7 +361,8 @@ class CapturasV2Test {
         val hoy = java.time.LocalDate.now()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
             CifrasDeCotizaciones(CotizacionesRules.cifras(cotizaciones), enPesos = true)
-            MoreFilaDePastillas(CotizacionesRules.Filtro.entries.mapIndexed { i, f -> MorePastilla(etiqueta = f.etiqueta, conteo = 1 + i, seleccionada = i == 0, onClick = {}) })
+            val conteos = CotizacionesRules.conteos(cotizaciones)
+            MoreFilaDePastillas(CotizacionesRules.Filtro.entries.mapIndexed { i, f -> MorePastilla(etiqueta = f.etiqueta, conteo = conteos[f], seleccionada = i == 0, onClick = {}) })
             CotizacionesRules.porSemana(cotizaciones, hoy).forEach { (seccion, filas) ->
                 NxGrupo(titulo = seccion.titulo) {
                     filas.forEachIndexed { i, c -> FilaDeCotizacion(c, hoy, separador = i < filas.lastIndex, onAbrir = {}) }

@@ -112,4 +112,11 @@ class ModulosRulesTest {
         val m = ModulosRules.porClave(CoreExtraModule.APROBACIONES.key)!!
         assertEquals("Aprobaciones, 6 por aprobar, favorito", ModulosRules.descripcion(m, ModulosRules.cifraAprobaciones(6), favorito = true))
     }
+
+    @Test
+    fun laCifraDeCotizacionesNoLlevaCentavosCerrados() {
+        assertEquals("$297,133", ModulosRules.cifraCotizaciones("$297,133.00").valor)
+        assertEquals("$297,133.50", ModulosRules.cifraCotizaciones("$297,133.50").valor)
+        assertEquals("por cerrar", ModulosRules.cifraCotizaciones("$1.00").pie)
+    }
 }

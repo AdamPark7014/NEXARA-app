@@ -45,4 +45,33 @@ class GastosPresentacionTest {
         assertEquals("18 sept", GastosRules.fechaTexto(GastoDto(fechaGasto = "2026-09-18T12:00:00.000Z"), hoy))
         assertEquals("—", GastosRules.fechaTexto(GastoDto(), hoy))
     }
+
+    // ── FIN-08: nadie autoriza lo suyo y lo de más de $5,000 lo autoriza dirección (espejo de la API) ──
+
+    @Test
+    fun `nadie aprueba un gasto suyo, ni lo que registro`() {
+        val mio = GastoDto(id = 1, estatusPago = "Pendiente", montoSolicitado = "100.00", usuarioId = 7)
+        val registrado = GastoDto(id = 2, estatusPago = "Pendiente", montoSolicitado = "100.00", usuarioId = 9, createdBy = mx.nexara.mobile.nativeapp.data.api.GastoPersonaDto(id = 7))
+        val ajeno = GastoDto(id = 3, estatusPago = "Pendiente", montoSolicitado = "100.00", usuarioId = 9)
+        assertEquals(true, GastosRules.motivoParaNoAutorizar(mio, 7, esDireccion = true) != null)
+        assertEquals(true, GastosRules.motivoParaNoAutorizar(registrado, 7, esDireccion = true) != null)
+        assertNull(GastosRules.motivoParaNoAutorizar(ajeno, 7, esDireccion = false))
+        assertNull("sin saber quién soy no se inventa un motivo", GastosRules.motivoParaNoAutorizar(mio, null, esDireccion = false))
+    }
+
+    @Test
+    fun `mas de cinco mil lo aprueba solo direccion`() {
+        val grande = GastoDto(id = 1, estatusPago = "Pendiente", montoSolicitado = "5000.01", usuarioId = 9)
+        val justo = GastoDto(id = 2, estatusPago = "Pendiente", montoSolicitado = "5000.00", usuarioId = 9)
+        assertEquals(true, GastosRules.motivoParaNoAutorizar(grande, 7, esDireccion = false) != null)
+        assertNull(GastosRules.motivoParaNoAutorizar(grande, 7, esDireccion = true))
+        assertNull("5,000 exactos todavía no pasan el tope", GastosRules.motivoParaNoAutorizar(justo, 7, esDireccion = false))
+    }
+
+    @Test
+    fun `la fila no ofrece Aprobar si el servidor lo negaria`() {
+        val pendiente = GastoDto(id = 1, estatusPago = "Pendiente")
+        assertEquals("Revisar", GastosRules.accionVisible(pendiente, puedeDecidir = true, motivoNoAutorizar = "x"))
+        assertEquals("Aprobar", GastosRules.accionVisible(pendiente, puedeDecidir = true, motivoNoAutorizar = null))
+    }
 }

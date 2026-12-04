@@ -312,14 +312,15 @@ internal fun FilaDeCotizacion(
         separador = separador,
         flecha = false,
         maxLineasSecundario = 1,
+        // La urgencia va DENTRO de su fila (tercera línea), antes del separador: debajo de él parecía de la fila siguiente.
+        extra = vigencia?.let {
+            {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = vigenciaTono.fg(),
+                )
+            }
+        },
     )
-    if (vigencia != null) {
-        // La urgencia va en su propia línea, bajo la fila, para que no se pierda en la columna del monto.
-        Text(
-            vigencia,
-            style = MaterialTheme.typography.labelMedium,
-            color = vigenciaTono.fg(),
-            modifier = Modifier.padding(start = 16.dp, bottom = 10.dp),
-        )
-    }
 }

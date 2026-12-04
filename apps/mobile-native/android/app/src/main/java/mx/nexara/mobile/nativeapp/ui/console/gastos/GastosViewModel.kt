@@ -69,6 +69,11 @@ class GastosViewModel(app: Application) : AndroidViewModel(app) {
 
     val esDireccion: Boolean = repo.esDireccion()
 
+    private val miUsuarioId: Long? = repo.miUsuarioId()
+
+    /** Por qué no puedo aprobar este gasto (propio o de más de $5,000 sin ser dirección); `null` si puedo. */
+    fun motivoNoAutorizar(gasto: GastoDto): String? = GastosRules.motivoParaNoAutorizar(gasto, miUsuarioId, esDireccion)
+
     private var arrancado = false
 
     /** El filtro de arranque se pone una vez: después manda lo que la persona elija. */

@@ -70,6 +70,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 fun VehiculosScreen(
     /** Abre el Historial de un vehículo desde su ficha (solo la de dirección); `null` = no se ofrece. */
     onOpenHistorial: ((Long, String?) -> Unit)? = null,
+    /** Abre la bandeja «Revisión» (daños de la IA e incidencias); solo se ofrece a quien tiene `vehicles.review`. */
+    onOpenRevision: (() -> Unit)? = null,
 ) {
     val vm: VehiculosViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -82,12 +84,50 @@ fun VehiculosScreen(
         } == true
     }
     val daDeAlta = remember(context) { PorRol.daDeAltaUnidades(AuthRepository(context).loadSession()) }
+    // Quien tiene `vehicles.review` (la gestora de vehículos y dirección) ve el acceso a «Revisión» con su recuento.
+    val puedeRevisar = remember(context) {
+        AuthRepository(context).loadSession()?.let { RevisionVehiculosRules.puedeRevisar(it.isSuperAdmin, it.permissions) } == true
+    }
+    val porRevisar by androidx.compose.runtime.produceState<Int?>(initialValue = null, puedeRevisar) {
+        if (puedeRevisar) {
+            value = runCatching {
+                mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository(context.applicationContext).danos("PROPUESTO").size
+            }.getOrNull()
+        }
+    }
+    val accesoRevision: (@Composable () -> Unit)? = if (puedeRevisar && onOpenRevision != null) {
+        { RevisionVehiculosAcceso(porRevisar = porRevisar, onClick = onOpenRevision) }
+    } else {
+        null
+    }
     var dandoDeAlta by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.mensaje) {
         val msg = state.mensaje ?: return@LaunchedEffect
         vm.limpiarMensaje()
         snackbar.showSnackbar(msg)
+    }
+
+    // Captura guiada de 5 pasos (solo con el interruptor prendido en la API): la vuelta en video, tres fotos y km/gasolina.
+    val guiado = state.guiado
+    if (guiado != null) {
+        val kmAnterior = state.guiadoInfo?.takeIf { it.esExigida }?.ultimoRegistro?.km
+        NxScreenScaffold {
+            CapturaGuiadaFlow(
+                titulo = guiado.titulo,
+                vehiculo = guiado.vehiculo,
+                info = state.guiadoInfo,
+                enviando = state.enviando,
+                error = state.accionError,
+                onCancelar = vm::cerrarChecklist,
+                onEnviar = vm::enviarCapturaGuiada,
+                kmAnterior = kmAnterior,
+                // Sacar una unidad del inventario pide actividad (lo exige la API con el interruptor prendido).
+                actividades = state.actividades.takeIf { guiado.inventario && !guiado.devolucion },
+                leerTablero = { foto -> vm.leerTablero(foto, kmAnterior ?: guiado.kmInicio) },
+            )
+        }
+        return
     }
 
     val flujo = state.flujo
@@ -142,8 +182,17 @@ fun VehiculosScreen(
     if (esDireccion) {
         NxScreenScaffold {
             FlotillaDireccionScreen(
-                encabezado = state.activa?.let { activa ->
-                    { AsignacionActivaCard(activa = activa, onAccion = vm::abrirChecklist, onGasolina = vm::abrirGasolina) }
+                encabezado = if (state.activa != null || accesoRevision != null) {
+                    {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            accesoRevision?.invoke()
+                            state.activa?.let { activa ->
+                                AsignacionActivaCard(activa = activa, onAccion = vm::abrirChecklist, onGasolina = vm::abrirGasolina)
+                            }
+                        }
+                    }
+                } else {
+                    null
                 },
                 onAviso = vm::avisar,
                 onAbrirHistorial = onOpenHistorial,
@@ -159,6 +208,7 @@ fun VehiculosScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            accesoRevision?.let { acceso -> item(key = "revision") { acceso() } }
             if (state.loading) {
                 item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
             }

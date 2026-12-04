@@ -1,6 +1,17 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.material3.Icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
@@ -296,6 +307,8 @@ fun MyProfileScreen(
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    // «Mis datos» vive plegado: un muro de campos entre la foto y los ajustes era la pantalla de escritorio apilada.
+    var datosAbiertos by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().padding(contentPadding),
@@ -323,6 +336,10 @@ fun MyProfileScreen(
         // Dirección (Christian, Claudia) y cuentas de sistema no llevan expediente de RH ni checador.
         val cuentaDireccion = PlatformAccounts.isCeoEquivalentEmail(user.email) ||
             PlatformAccounts.isNonEmployeeEmail(user.email)
+        // Posición del bloque «Mis datos» (hero + semana o firma + resumen), para llevar ahí a «Completar».
+        val conSemana = !cuentaDireccion && !user.isClient && !user.isBranchUser
+        val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
+        val indiceDatos = 1 + (if (conSemana) 1 else 0) + (if (cuentaDireccion) 1 else 0) + (if (conResumen) 1 else 0)
 
         // ── Tu semana (quien checa) · Tu firma (dirección; sin dato de la API no se pinta) ──
         if (!cuentaDireccion && !user.isClient && !user.isBranchUser) {
@@ -348,13 +365,42 @@ fun MyProfileScreen(
                     brand = Brand,
                     sub = Sub,
                     slate = Slate,
-                    onCompletar = { scope.launch { listState.animateScrollToItem(2) } },
+                    onCompletar = {
+                        datosAbiertos = true
+                        scope.launch { listState.animateScrollToItem(indiceDatos) }
+                    },
                 )
             }
         }
 
-        // ── Datos personales: agrupados (Contacto · Domicilio · Documentos), no un muro de campos ──
-        item {
+        // ── Mis datos: una fila que despliega Contacto · Domicilio · Documentos (ya no un muro de campos) ──
+        item(key = "datos") {
+            val abiertos = datosAbiertos || profileState.error != null
+            val faltan = profileState.camposQueFaltan
+            Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                NxGrupo {
+                    NxFila(
+                        principal = if (cuentaDireccion) "Contacto" else "Mis datos personales",
+                        secundario = when {
+                            profileState.loading -> "Cargando…"
+                            cuentaDireccion -> "Teléfono y contacto de emergencia"
+                            faltan.isEmpty() -> "Perfil completo"
+                            else -> "Faltan ${faltan.size}: " + faltan.take(3).joinToString(", ").lowercase().replaceFirstChar { it.uppercase() }
+                        },
+                        inicio = { NxMosaico(NxTintas.deModulo(NxFamiliaModulo.EQUIPO, 8.0, NxTheme.colors.isDark), Icons.Outlined.Badge, lado = 40.dp) },
+                        fin = {
+                            Icon(
+                                if (abiertos) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                contentDescription = if (abiertos) "Ocultar" else "Mostrar",
+                                tint = NxColors.Muted,
+                            )
+                        },
+                        flecha = false,
+                        separador = false,
+                        onClick = { datosAbiertos = !datosAbiertos },
+                    )
+                }
+                AnimatedVisibility(visible = abiertos) {
             NxCard {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     NxSectionTitle(
@@ -412,6 +458,9 @@ fun MyProfileScreen(
                             loading = profileState.saving,
                         )
                     }
+                }
+            }
+        
                 }
             }
         }

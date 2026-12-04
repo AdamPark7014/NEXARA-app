@@ -105,4 +105,38 @@ class InicioV2RulesTest {
         assertEquals(0, segunda)
         Deshacer.oferta.value?.let { Deshacer.descartar(it.clave) }
     }
+
+    // ── Filas de «Esperan tu aprobación» y equipo por excepción (pase de pulido del 04-12) ──
+
+    @Test
+    fun loQueLlevaEsperandoSeDiceCortoParaLaColumnaDerecha() {
+        assertNull(InicioV2Rules.esperaCorta(null))
+        assertEquals("ahora", InicioV2Rules.esperaCorta(0))
+        assertEquals("hace 5 h", InicioV2Rules.esperaCorta(5))
+        assertEquals("hace 1 día", InicioV2Rules.esperaCorta(30))
+        assertEquals("hace 3 días", InicioV2Rules.esperaCorta(24 * 3 + 2))
+    }
+
+    @Test
+    fun cadaCosaQueSeAutorizaTieneSuClase() {
+        assertEquals(InicioV2Rules.Clase.GASTO, InicioV2Rules.claseDe("Gasto"))
+        assertEquals(InicioV2Rules.Clase.VIATICO, InicioV2Rules.claseDe("Viático"))
+        assertEquals(InicioV2Rules.Clase.COMPRA, InicioV2Rules.claseDe("Orden de compra"))
+        assertEquals(InicioV2Rules.Clase.COTIZACION, InicioV2Rules.claseDe("Cotización"))
+        assertEquals(InicioV2Rules.Clase.GENERAL, InicioV2Rules.claseDe("Contratación"))
+        assertEquals(InicioV2Rules.Clase.GENERAL, InicioV2Rules.claseDe(null))
+    }
+
+    @Test
+    fun elMotivoDelEquipoSeDiceUnaSolaVez() {
+        val atrasada = InicioV2Rules.MotivoExcepcion.ATRASADA
+        assertEquals("Atrasada · 45 min", InicioV2Rules.detalleExcepcion(atrasada, "Atrasada · 45 min"))
+        assertEquals("Atrasada · 45 min", InicioV2Rules.detalleExcepcion(atrasada, "45 min"))
+        assertEquals("Atrasada", InicioV2Rules.detalleExcepcion(atrasada, null))
+        assertEquals("Atrasada", InicioV2Rules.detalleExcepcion(atrasada, "Atrasada"))
+        // Una palabra completa, no un pedazo: «Sin actividad» no se come «Sin actividades terminadas».
+        val sin = InicioV2Rules.MotivoExcepcion.SIN_ACTIVIDAD
+        assertEquals("Sin actividad · Sin actividades terminadas hoy", InicioV2Rules.detalleExcepcion(sin, "Sin actividades terminadas hoy"))
+        assertEquals("Sin actividad · desde las 10:10", InicioV2Rules.detalleExcepcion(sin, "Sin actividad · desde las 10:10"))
+    }
 }

@@ -89,6 +89,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceScreen
 import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
+import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculosScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.AsignarViaticoScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.NuevoViaticoScreen
@@ -141,6 +142,9 @@ internal object ConsoleRoutes {
 
     /** Vehículos: ya tiene pantalla nativa (solicitar, salida y regreso con fotos). */
     const val Vehiculos = "console/vehiculos"
+
+    /** Revisión de vehículos (`/erp/vehiculos/revision`): daños que vio la IA e incidencias; solo `vehicles.review`. */
+    const val VehiculosRevision = "console/vehiculos-revision"
 
     /** Cotizaciones (`/erp/cotizaciones`): lista, detalle, PDF, marcar como enviada y, a dirección, aprobar. */
     const val Cotizaciones = "console/cotizaciones"
@@ -417,7 +421,7 @@ fun ConsoleNavHost(
     var unreadCount by remember { mutableIntStateOf(0) }
     /** Con una conversación de Chat abierta, esa pantalla trae su propia barra: no se duplican las del shell. */
     var chatEnConversacion by remember { mutableStateOf(false) }
-    /** Mensajes de chat sin leer (suma de `unreadCount` de `chat/channels`), para la insignia. */
+    /** Conversaciones de chat con algo sin leer (cuenta de `unreadCount > 0` en `chat/channels`), para la insignia. */
     var chatUnread by remember { mutableIntStateOf(0) }
     /** 409 JORNADA_NO_ABIERTA o GET estado-jornada: barrera para ir a checar entrada. */
     var barreraJornada by remember { mutableStateOf(false) }
@@ -474,10 +478,11 @@ fun ConsoleNavHost(
         while (true) {
             runCatching { notificationsRepo.unreadCount() }
                 .onSuccess { unreadCount = it.unreadCount }
-            // Insignia de Chat: la misma lista de canales que ya pide la pantalla de Chat.
+            // Insignia de Chat: la misma lista de canales que ya pide la pantalla de Chat. Cuenta CONVERSACIONES
+            // con algo sin leer (como WhatsApp y como el filtro «No leídos»): la misma cifra en la pestaña y en el filtro.
             if (tieneChat) {
                 runCatching { chatRepo.channels() }
-                    .onSuccess { canales -> chatUnread = canales.sumOf { it.unreadCount.coerceAtLeast(0) } }
+                    .onSuccess { canales -> chatUnread = mx.nexara.mobile.nativeapp.ui.chat.ChatListFiltering.count(canales, mx.nexara.mobile.nativeapp.ui.chat.ChatListFilter.NO_LEIDOS, emptySet()) }
             }
             delay(UNREAD_POLL_MS)
         }
@@ -567,6 +572,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.MyProfile -> "Mi perfil"
         ConsoleRoutes.More -> "Módulos"
         ConsoleRoutes.Vehiculos -> "Vehículos"
+        ConsoleRoutes.VehiculosRevision -> "Revisión de vehículos"
         ConsoleRoutes.KpisEquipo -> "Desempeño"
         ConsoleRoutes.Proyectos -> "Proyectos"
         ConsoleRoutes.ProyectoDetalle -> "Proyecto"
@@ -876,7 +882,15 @@ fun ConsoleNavHost(
                     onOpenHistorial = { id, referencia ->
                         navController.navigate(ConsoleRoutes.vehiculoHistorial(id, referencia)) { launchSingleTop = true }
                     },
+                    onOpenRevision = {
+                        navController.navigate(ConsoleRoutes.VehiculosRevision) { launchSingleTop = true }
+                    },
                 )
+            }
+            // Revisión: la bandeja de la gestora de vehículos y de dirección. La pantalla comprueba `vehicles.review`;
+            // el servidor manda (su 403 se enseña tal cual).
+            nxComposable(ConsoleRoutes.VehiculosRevision, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.VEHICULOS in extras) RevisionVehiculosScreen()
             }
             nxComposable(ConsoleRoutes.VehiculoHistorial, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable

@@ -377,7 +377,9 @@ private fun formatLastMessagePreview(preview: String?): Pair<String, Boolean>? {
         ?.takeIf { it.isNotBlank() }
         ?: return null
     if (raw.startsWith("Archivo:", ignoreCase = true)) {
-        return raw.removePrefix("Archivo:").trim() to true
+        val nombre = raw.removePrefix("Archivo:").trim()
+        // Una nota de voz se lee «Nota de voz», no «nota-de-voz-1733….m4a».
+        return (if (NotaDeVozRules.esNotaDeVoz(nombre)) "Nota de voz" else nombre) to true
     }
     val normalized = if (raw.length > 72) "${raw.take(72).trimEnd()}…" else raw
     return normalized to false
@@ -1455,7 +1457,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null) {
+    /** Una nota de voz grabada: se sube como adjunto de audio y sale como mensaje; el archivo de la caché se borra. */
+    fun sendVoiceNote(file: java.io.File) {
+        uploadAndSend(Uri.fromFile(file), borrar = file)
+    }
+
+    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null, borrar: java.io.File? = null) {
         val ch = _state.value.selectedChannel ?: return
         val effectiveParentId = parentId
             ?: _state.value.threadRoot?.id
@@ -1493,6 +1500,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             }.onFailure { e ->
                 _state.update { it.copy(uploading = false, messagesError = e.toUserMessage()) }
             }
+            runCatching { borrar?.delete() }
         }
     }
 
@@ -2095,6 +2103,7 @@ fun ChatScreen(
                             onDismiss = { vm.setReplyTo(null) },
                         )
                     }
+                    val notaDeVoz = rememberNotaDeVoz { archivo -> vm.sendVoiceNote(archivo) }
                     ChatComposeBar(
                         draft = draft,
                         onDraftChange = {
@@ -2132,6 +2141,7 @@ fun ChatScreen(
                         },
                         sending = state.sending,
                         uploading = state.uploading,
+                        nota = notaDeVoz,
                     )
                 }
             },
@@ -2912,17 +2922,20 @@ internal fun FilaCanal(
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            ch.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
-                            color = c.fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (esFavorito) Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.weight(1f))
+                        // El nombre y su alfiler ocupan TODO el ancho que deja la hora: así la hora cae siempre en el
+                        // mismo borde derecho y el nombre no se corta a la mitad (antes compartía el hueco con un Spacer).
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                ch.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
+                                color = c.fg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (esFavorito) Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                        }
                         hora?.let {
                             Text(
                                 it,
@@ -3119,6 +3132,8 @@ private fun ChatComposeBar(
     placeholder: String,
     sending: Boolean,
     uploading: Boolean,
+    /** Nota de voz (mantener el micrófono); `null` = el compositor no la ofrece. */
+    nota: NotaDeVozEstado? = null,
 ) {
     val canSend = draft.isNotBlank() && !sending && !uploading
     val canAttach = !sending && !uploading
@@ -3131,10 +3146,23 @@ private fun ChatComposeBar(
         color = NxColors.Card,
         border = BorderStroke(1.dp, NxColors.BorderStrong),
     ) {
+        Column {
+        nota?.aviso?.let { aviso ->
+            Text(
+                aviso,
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
+        }
         Row(
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (nota != null && nota.grabando) {
+                // Grabando: la barra de la nota sustituye al campo; el micrófono se queda donde está el dedo.
+                BarraGrabandoNota(nota, Modifier.weight(1f))
+            } else {
             Box {
                 IconButton(
                     onClick = onAttachClick,
@@ -3176,6 +3204,12 @@ private fun ChatComposeBar(
                     inner()
                 },
             )
+            }
+            when {
+                nota != null && nota.fase == FaseNota.BLOQUEADA -> BotonEnviarNota(nota)
+                // Sin texto escrito, el botón de la derecha es el micrófono (como WhatsApp); con texto, enviar.
+                nota != null && draft.isBlank() -> BotonNotaDeVoz(nota, enabled = canAttach)
+                else ->
             // Enviar: 40 dp visibles dentro de 48 dp tocables.
             Box(
                 modifier = Modifier
@@ -3199,6 +3233,8 @@ private fun ChatComposeBar(
                     )
                 }
             }
+            }
+        }
         }
     }
 }
@@ -3549,7 +3585,9 @@ private fun ChatMessageCard(
             }
             msg.attachmentUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 val name = msg.attachmentName?.takeIf { it.isNotBlank() } ?: "Adjunto"
-                if (isImageAttachment(msg.attachmentName, url)) {
+                if (NotaDeVozRules.esNotaDeVoz(msg.attachmentName ?: url)) {
+                    NotaDeVozReproductor(url = url, nombre = msg.attachmentName, propia = isOwn)
+                } else if (isImageAttachment(msg.attachmentName, url)) {
                     NxAsyncImage(
                         model = toAbsoluteAssetUrl(url),
                         contentDescription = name,

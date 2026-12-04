@@ -32,6 +32,8 @@ data class ViaticoDetalleUiState(
     val viatico: ViaticoDto? = null,
     val miUsuarioId: Long? = null,
     val administraViaticos: Boolean = false,
+    /** `contabilidad.manage`: lo que la API pide para marcar un viático como pagado (genera la póliza). */
+    val administraContabilidad: Boolean = false,
     /** Actividades abiertas, para repartir el gasto entre ellas. */
     val actividades: List<MyActivityItemDto> = emptyList(),
     val cargandoActividades: Boolean = false,
@@ -69,10 +71,11 @@ data class ViaticoDetalleUiState(
             return administraViaticos && !esMio && v.estaPendiente()
         }
 
+    /** Pagar es de contabilidad, no de quien solo administra viáticos (VI-07): `contabilidad.manage` y ya aprobado. */
     val puedePagar: Boolean
         get() {
             val v = viatico ?: return false
-            return administraViaticos && v.estaAprobado()
+            return administraContabilidad && v.estaAprobado()
         }
 }
 
@@ -83,6 +86,7 @@ class ViaticoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         ViaticoDetalleUiState(
             miUsuarioId = repo.miUsuarioId(),
             administraViaticos = repo.administraViaticos(),
+            administraContabilidad = repo.administraContabilidad(),
         ),
     )
     val state: StateFlow<ViaticoDetalleUiState> = _state

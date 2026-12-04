@@ -576,6 +576,11 @@ fun ActivityDetailScreen(
                                     if (cotizacion != null && ActividadCotizacionRules.aplica(detail.coreKind, cotizacion)) {
                                         ActividadCotizacionCard(cotizacion = cotizacion)
                                     }
+                                    // Vehículo: la unidad que se usó, de la salida al regreso. Se esconde solo si no hubo unidad.
+                                    mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculoDeActividadBloque(
+                                        activityId = detail.id,
+                                        refreshKey = recarga,
+                                    )
                                     // Documentos en toda actividad (Adam, 29-10): PowerPoint, Excel, Word o PDF; las fotos van en Evidencias.
                                     if (ActividadAdjuntosRules.aplica(detail.coreKind)) {
                                         ActividadAdjuntosSection(

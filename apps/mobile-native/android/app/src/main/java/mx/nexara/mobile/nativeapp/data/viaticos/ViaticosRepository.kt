@@ -54,6 +54,19 @@ class ViaticosRepository(context: Context) {
         return user.permissions.any { it == "viatics.manage" || it == "CONSOLE_ADMIN" }
     }
 
+    /**
+     * ¿Le enseñamos «Pagar»? Pagar genera la póliza y la API pide `CONTABILIDAD_MANAGE` en
+     * `PATCH viatics/:id/pagado` (contabilidad, la gestora y dirección): administrar viáticos ya no basta
+     * (los coordinadores autorizan pero no pagan). Es una pista; el 403 del servidor manda y se enseña tal cual.
+     */
+    fun administraContabilidad(): Boolean {
+        val user = authRepo.loadSession() ?: return false
+        if (user.isSuperAdmin) return true
+        return user.permissions.any {
+            it == "contabilidad.manage" || it == "CONTABILIDAD_MANAGE" || it == "console.admin" || it == "CONSOLE_ADMIN"
+        }
+    }
+
     /** Dirección no pide viáticos: los asigna o los autoriza. El servidor tampoco la deja pedir. */
     fun pideViaticos(): Boolean {
         val user = authRepo.loadSession() ?: return true

@@ -105,6 +105,26 @@ object GastosRules {
     /** Solo un pendiente se autoriza o se rechaza (`approveOrReject` lo exige). */
     fun puedeAutorizar(row: GastoDto): Boolean = estadoDe(row) == Estado.PENDIENTE
 
+    /** Tope de lo que autoriza quien no es dirección (centavos). Espejo de `TOPE_GASTO_SIN_DIRECCION` de la API (5,000). */
+    const val TOPE_SIN_DIRECCION_CENTAVOS = 5_000_00L
+
+    /**
+     * Por qué ESTA persona no puede autorizar ESTE gasto a mano, o `null` si puede. Es el espejo de
+     * `motivoParaNoAutorizar` (`apps/api/src/expenses/autorizacion-gasto.ts`, FIN-08): nadie autoriza un
+     * gasto suyo (lo pidió o lo registró, dirección incluida) y lo de más de $5,000 lo autoriza dirección.
+     * Rechazar no se limita. Es una pista para no ofrecer lo que el servidor negaría; su 403 sigue mandando.
+     */
+    fun motivoParaNoAutorizar(row: GastoDto, miUsuarioId: Long?, esDireccion: Boolean): String? {
+        if (miUsuarioId != null && (miUsuarioId == row.usuarioId || miUsuarioId == row.createdBy?.id)) {
+            return "Nadie autoriza un gasto suyo: pídele a otra persona que lo apruebe."
+        }
+        val monto = centavos(row.montoSolicitado)
+        if (monto != null && monto > TOPE_SIN_DIRECCION_CENTAVOS && !esDireccion) {
+            return "Los gastos de más de $5,000 los aprueba dirección."
+        }
+        return null
+    }
+
     /** Solo un autorizado se marca pagado (`markPagado` lo exige). */
     fun puedePagar(row: GastoDto): Boolean = estadoDe(row) == Estado.APROBADO
 
@@ -331,9 +351,10 @@ object GastosRules {
      * La acción que ofrece una fila, a la vista: lo que se hace al abrirla (no cambia nada por sí
      * sola). `null` cuando la persona solo consulta o el gasto ya no pide nada.
      */
-    fun accionVisible(row: GastoDto, puedeDecidir: Boolean): String? = when {
+    fun accionVisible(row: GastoDto, puedeDecidir: Boolean, motivoNoAutorizar: String? = null): String? = when {
         !puedeDecidir -> null
-        estadoDe(row) == Estado.PENDIENTE -> "Aprobar"
+        // Sin permiso para aprobar ESTE gasto, la fila ofrece abrirlo (para rechazar), no «Aprobar».
+        estadoDe(row) == Estado.PENDIENTE -> if (motivoNoAutorizar != null) "Revisar" else "Aprobar"
         estadoDe(row) == Estado.APROBADO -> "Marcar pagado"
         else -> null
     }

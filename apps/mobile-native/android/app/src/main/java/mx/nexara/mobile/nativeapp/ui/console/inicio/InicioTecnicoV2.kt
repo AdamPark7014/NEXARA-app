@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -211,7 +212,9 @@ internal fun AhoraTarjeta(
                 }
             }
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            // Con letra grande los dos botones se apilan (ancho completo): «Pausar» nunca se corta.
+            val apilar = LocalDensity.current.fontScale >= 1.3f
+            val principal: @Composable (Modifier) -> Unit = { mod ->
                 NxPrimaryButton(
                     text = InicioRules.etiquetaCorta(accion),
                     onClick = { onPrimary(accion) },
@@ -220,10 +223,22 @@ internal fun AhoraTarjeta(
                         InicioRules.AccionKind.INICIAR, InicioRules.AccionKind.REANUDAR -> Icons.Outlined.PlayArrow
                         else -> null
                     },
-                    modifier = Modifier.weight(if (pausable) 2f else 1f).heightIn(min = 56.dp),
+                    modifier = mod.heightIn(min = 56.dp),
                 )
-                if (pausable) {
-                    NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, modifier = Modifier.weight(1f).heightIn(min = 56.dp))
+            }
+            val pausar: @Composable (Modifier) -> Unit = { mod ->
+                NxSecondaryButton(text = "Pausar", onClick = onPausar, icon = Icons.Outlined.Pause, modifier = mod.heightIn(min = 56.dp))
+            }
+            if (apilar) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    principal(Modifier.fillMaxWidth())
+                    if (pausable) pausar(Modifier.fillMaxWidth())
+                }
+            } else {
+                // 3 : 2, no 2 : 1: a un tercio del ancho «Pausar» con su ícono no cabe y se leía «Paus».
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    principal(Modifier.weight(if (pausable) 3f else 1f))
+                    if (pausable) pausar(Modifier.weight(2f))
                 }
             }
             InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }

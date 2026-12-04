@@ -137,7 +137,8 @@ object ModulosRules {
     fun cifraAprobaciones(pendientes: Int): Cifra =
         if (pendientes <= 0) Cifra("0", "por aprobar") else Cifra(pendientes.toString(), "por aprobar")
 
-    fun cifraCotizaciones(porCerrar: String): Cifra = Cifra(porCerrar, "por cerrar")
+    /** «$297,133» (sin «.00» cuando son pesos cerrados: en un mosaico los centavos sobran). */
+    fun cifraCotizaciones(porCerrar: String): Cifra = Cifra(porCerrar.removeSuffix(".00"), "por cerrar")
 
     /** Lo que dice el favorito sin dato vivo: lo que la persona hace ahí. */
     fun resumen(modulo: Modulo, rol: MoreHubRules.Rol): String =

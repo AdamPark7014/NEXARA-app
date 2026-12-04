@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -212,7 +215,7 @@ internal fun ModulosContenido(
                             )
                         }
                         favoritos.chunked(2).forEach { par ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                                 par.forEach { m ->
                                     TileFavorito(
                                         modulo = m,
@@ -373,6 +376,7 @@ private fun TileFavorito(
     val descripcion = ModulosRules.descripcion(modulo, cifra, favorito = true)
     Column(
         modifier
+            .fillMaxHeight()
             .nxPresion(fuente)
             .clip(NxFormaGrupo)
             .background(NxColors.Card)
@@ -389,13 +393,16 @@ private fun TileFavorito(
         }
         Text(modulo.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (cifra != null) {
-            Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)) { append(cifra.valor) }
-                    withStyle(SpanStyle(fontSize = 13.sp, color = NxColors.Muted)) { append(" ${cifra.pie}") }
-                },
-                maxLines = 2,
-            )
+            // La cifra y su pie en dos líneas fijas: los mosaicos de una fila quedan del mismo alto.
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Text(
+                    cifra.valor,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                    color = NxColors.Slate,
+                    maxLines = 1,
+                )
+                Text(cifra.pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         } else {
             Text(resumen, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

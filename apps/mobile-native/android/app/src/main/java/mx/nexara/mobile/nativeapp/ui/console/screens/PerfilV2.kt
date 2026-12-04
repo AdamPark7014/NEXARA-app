@@ -73,6 +73,14 @@ object PerfilV2Rules {
         else -> "${minutos / 60} h ${minutos % 60} min esta semana"
     }
 
+    /** «8 h», «7 h 45», «—»: las horas de un día para ponerlas bajo su barra. */
+    fun horasCorto(minutos: Int): String = when {
+        minutos <= 0 -> "—"
+        minutos < 60 -> "$minutos min"
+        minutos % 60 == 0 -> "${minutos / 60} h"
+        else -> "${minutos / 60} h ${minutos % 60}"
+    }
+
     /** Altura de una barra (0–1) respecto al día más largo; un día con horas nunca queda invisible. */
     fun alturaBarra(minutos: Int, maximo: Int): Float =
         if (minutos <= 0 || maximo <= 0) 0f else (minutos.toFloat() / maximo).coerceIn(0.08f, 1f)
@@ -128,7 +136,8 @@ fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Mod
                                     .fillMaxWidth()
                                     .height((40 * h).dp.coerceAtLeast(6.dp))
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (d.esHoy) c.brand else c.brandSoft2),
+                                    // Días cerrados en la marca a media fuerza: se leen sobre la tarjeta clara y la oscura.
+                                    .background(if (d.esHoy) c.brand else c.brand.copy(alpha = 0.5f)),
                             )
                         }
                     }
@@ -136,14 +145,23 @@ fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Mod
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 semana.forEach { d ->
-                    Text(
-                        d.letra,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (d.esHoy) c.brandText else c.muted,
-                        fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
-                    )
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            d.letra,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (d.esHoy) c.brandText else c.muted,
+                            fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
+                        )
+                        // Las horas de cada día (13 mínimo): sin esto las barras no dicen cuánto fue.
+                        Text(
+                            PerfilV2Rules.horasCorto(d.minutos),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = if (d.esHoy) c.fg else c.muted,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             Text(PerfilV2Rules.textoTotal(total), style = MaterialTheme.typography.titleSmall, color = c.fg)

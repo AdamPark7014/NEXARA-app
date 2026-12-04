@@ -78,6 +78,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -1051,45 +1053,27 @@ private fun BandaBoton(
 @Composable
 internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityItemDto) -> Unit) {
     val c = NxTheme.colors
-    val shape = NxShapes.Card
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .nxFlotante(shape)
-            .clip(shape)
-            .background(c.card),
-    ) {
+    // Lista agrupada sin borde (dirección v2): como el resto de las listas de Inicio.
+    NxGrupo {
         items.forEachIndexed { i, a ->
-            if (i > 0) HorizontalDivider(color = c.borderSubtle)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpen(a) }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" } ?: "—",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = c.muted,
-                    maxLines = 1,
-                    style = TextStyle(fontFeatureSettings = "tnum"),
-                    modifier = Modifier.width(48.dp),
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(InicioRules.titulo(a), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            NxFila(
+                principal = InicioRules.titulo(a),
+                secundario = InicioRules.detalleSiguiente(a).replace("\n", " · "),
+                inicio = {
                     Text(
-                        InicioRules.detalleSiguiente(a).replace("\n", " · "),
-                        fontSize = 13.sp,
+                        InicioRules.horaDe(a.fechaInicio) ?: a.periodo?.dia?.let { "Día $it" } ?: "—",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
                         color = c.muted,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(44.dp),
                     )
-                }
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = c.fg4)
-            }
+                },
+                onClick = { onOpen(a) },
+                separador = i < items.lastIndex,
+                sangriaSeparador = 72.dp,
+                maxLineasSecundario = 1,
+            )
         }
     }
 }

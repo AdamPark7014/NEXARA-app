@@ -42,6 +42,12 @@ object InicioV2Rules {
         val aprobacionId: Long? = null,
         val atrasada: Boolean = false,
         val pendiente: AprobacionesRules.Pendiente? = null,
+        /** «Gasto», «Viático», «Orden de compra»…: decide el glifo y la tinta de la fila (solo workflow). */
+        val tipo: String? = null,
+        /** Quién lo pide («Joel Hernández»): va solo en la segunda línea para que no se corte. */
+        val solicita: String? = null,
+        /** Cuánto lleva esperando, corto («hace 5 días»): va a la derecha, bajo el importe. */
+        val espera: String? = null,
     ) {
         /** Aprobar deslizando: solo workflow, con importe CONOCIDO y bajo el umbral. Sin importe, siempre la hoja. */
         val sePuedeDeslizar: Boolean
@@ -66,6 +72,9 @@ object InicioV2Rules {
                     aprobacionId = p.aprobacionId,
                     atrasada = p.atrasada,
                     pendiente = p,
+                    tipo = p.tipo,
+                    solicita = p.solicita.takeIf { it != "Sin solicitante" },
+                    espera = esperaCorta(p.horasEsperando),
                 ),
             )
         }
@@ -79,6 +88,26 @@ object InicioV2Rules {
             val total = borradores.sumOf { PagosRules.centavosDe(it) ?: 0L }
             add(Espera("pagos", Origen.PAGOS, "Pagos por aprobar · ${borradores.size}", "En borrador", total.takeIf { it > 0 }))
         }
+    }
+
+    /** Lo que lleva esperando, en dos o tres palabras para la columna derecha: «ahora», «hace 5 h», «hace 3 días». */
+    fun esperaCorta(horas: Long?): String? = when {
+        horas == null -> null
+        horas < 1L -> "ahora"
+        horas < 24L -> "hace $horas h"
+        horas < 48L -> "hace 1 día"
+        else -> "hace ${horas / 24L} días"
+    }
+
+    /** Qué glifo y qué familia de tinta lleva una espera según lo que se autoriza. */
+    enum class Clase { GASTO, VIATICO, COMPRA, COTIZACION, GENERAL }
+
+    fun claseDe(tipo: String?): Clase = when (tipo?.trim()?.lowercase()) {
+        "gasto" -> Clase.GASTO
+        "viático", "viatico" -> Clase.VIATICO
+        "orden de compra", "requisición", "requisicion" -> Clase.COMPRA
+        "cotización", "cotizacion", "descuento" -> Clase.COTIZACION
+        else -> Clase.GENERAL
     }
 
     /** «6 aprobaciones esperan · $305,732.50», «1 aprobación espera» o «Nada espera tu aprobación». */
@@ -144,6 +173,21 @@ object InicioV2Rules {
         val ids = excepciones.map { it.persona.id }.toSet()
         val vanBien = users.filter { it.id !in ids && EquipoEstado.motivoSinActividad(it) != EquipoEstado.MotivoSinActividad.YA_SALIO }
         return EquipoExcepcion(excepciones, vanBien, users.size)
+    }
+
+    /**
+     * La segunda línea de una excepción del equipo: el motivo una sola vez y lo que cuenta («Atrasada · 45 min»).
+     * La API a veces ya trae el motivo dentro del detalle: se quita para no leer «Atrasada · Atrasada · 45 min».
+     */
+    fun detalleExcepcion(motivo: MotivoExcepcion, detalle: String?): String {
+        val etiqueta = motivo.etiqueta
+        // Solo se quita la etiqueta si es una palabra completa: «Sin actividad» no se come «Sin actividades terminadas».
+        val prefijo = Regex("^" + Regex.escape(etiqueta) + "(?![\\p{L}])", RegexOption.IGNORE_CASE)
+        val limpio = detalle.orEmpty().trim()
+            .replace(prefijo, "")
+            .trimStart(' ', '·', '-', ':', '—')
+            .trim()
+        return if (limpio.isBlank()) etiqueta else "$etiqueta · $limpio"
     }
 
     fun encabezadoEquipo(e: EquipoExcepcion): String = when (e.excepciones.size) {

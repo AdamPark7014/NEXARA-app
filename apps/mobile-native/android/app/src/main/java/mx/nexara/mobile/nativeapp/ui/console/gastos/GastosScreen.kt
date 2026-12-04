@@ -249,7 +249,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                                     gasto = gasto,
                                     primera = indice == 0,
                                     ultima = indice == visibles.lastIndex,
-                                    accion = GastosRules.accionVisible(gasto, vm.puedeDecidir),
+                                    accion = GastosRules.accionVisible(gasto, vm.puedeDecidir, vm.motivoNoAutorizar(gasto)),
                                     onAbrir = { abiertoId = gasto.id },
                                 )
                             }
@@ -280,6 +280,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
         HojaDeGasto(
             gasto = gasto,
             puedeDecidir = vm.puedeDecidir,
+            motivoNoAutorizar = vm.motivoNoAutorizar(gasto),
             enviando = accion.enviando,
             onAutorizar = { vm.autorizar(it) },
             onRechazar = { id, motivo -> vm.rechazar(id, motivo) },

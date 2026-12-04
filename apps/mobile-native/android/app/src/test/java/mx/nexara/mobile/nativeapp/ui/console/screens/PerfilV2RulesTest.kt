@@ -78,4 +78,12 @@ class PerfilV2RulesTest {
         assertEquals("Directora general" to "NEXARA", PerfilV2Rules.puestoYEquipo("Directora general", "NEXARA"))
         assertEquals("Equipo NEXARA" to null, PerfilV2Rules.puestoYEquipo("", " "))
     }
+
+    @Test
+    fun lasHorasDeCadaDiaSeDicenCortas() {
+        assertEquals("—", PerfilV2Rules.horasCorto(0))
+        assertEquals("45 min", PerfilV2Rules.horasCorto(45))
+        assertEquals("8 h", PerfilV2Rules.horasCorto(480))
+        assertEquals("7 h 45", PerfilV2Rules.horasCorto(465))
+    }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
+import mx.nexara.mobile.nativeapp.data.api.CapturaGuiadaInfoDto
 import mx.nexara.mobile.nativeapp.data.api.FichaVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
@@ -19,6 +20,7 @@ import mx.nexara.mobile.nativeapp.data.api.TicketLeidoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
+import mx.nexara.mobile.nativeapp.data.vehicles.CapturaGuiadaRepository
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 
@@ -62,6 +64,14 @@ data class VehiculosUiState(
     /** Para «Solicitar»: la actividad a la que se carga el uso del vehículo. */
     val actividades: List<MyActivityItemDto> = emptyList(),
     val flujo: FlujoChecklist? = null,
+    /**
+     * Captura guiada de 5 pasos (interruptor `vehiculos.captura_guiada` de la API, apagado por omisión): lo que la API
+     * contestó en `GET vehicles/captura-guiada`. Con `exigida` la salida y el regreso van por [guiado], no por [flujo].
+     */
+    val capturaGuiada: CapturaGuiadaInfoDto? = null,
+    /** El flujo de 5 pasos abierto (salida o regreso) y lo que la API dice de ESA unidad (último km). */
+    val guiado: FlujoChecklist? = null,
+    val guiadoInfo: CapturaGuiadaInfoDto? = null,
     val gasolina: FlujoGasolina? = null,
     val enviando: Boolean = false,
     /** Error dentro del checklist o del alta de solicitud (texto del servidor). */
@@ -74,6 +84,7 @@ data class VehiculosUiState(
 
 class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = VehiclesRepository(app.applicationContext)
+    private val guiadaRepo = CapturaGuiadaRepository(app.applicationContext)
     private val actividadesRepo = CoreActivitiesRepository(app.applicationContext)
     private val _state = MutableStateFlow(VehiculosUiState())
     val state: StateFlow<VehiculosUiState> = _state
@@ -81,6 +92,18 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
     init {
         load()
         cargarActividades()
+        cargarInterruptor()
+    }
+
+    /**
+     * ¿Está prendida la captura guiada? Se lee una vez en segundo plano y se recuerda: abrir el checklist nunca espera
+     * a la red. Si la API no contesta (sin señal, versión vieja) queda el checklist de siempre.
+     */
+    private fun cargarInterruptor() {
+        viewModelScope.launch {
+            val info = withContext(Dispatchers.IO) { runCatching { guiadaRepo.info(null) }.getOrNull() }
+            _state.update { it.copy(capturaGuiada = info) }
+        }
     }
 
     fun load(refresh: Boolean = false) {
@@ -118,9 +141,61 @@ class VehiculosViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun abrirChecklist(flujo: FlujoChecklist) = _state.update { it.copy(flujo = flujo, accionError = null) }
+    fun abrirChecklist(flujo: FlujoChecklist) {
+        val info = _state.value.capturaGuiada
+        if (info?.esExigida == true) {
+            _state.update { it.copy(guiado = flujo, guiadoInfo = info, accionError = null) }
+            // El último km de ESA unidad (salida de inventario): se pide aparte; sin él la API valida igual.
+            if (flujo.inventario) {
+                viewModelScope.launch {
+                    val propia = withContext(Dispatchers.IO) { runCatching { guiadaRepo.info(flujo.id) }.getOrNull() }
+                    if (propia != null) _state.update { s -> if (s.guiado == flujo) s.copy(guiadoInfo = propia) else s }
+                }
+            }
+        } else {
+            _state.update { it.copy(flujo = flujo, accionError = null) }
+        }
+    }
 
-    fun cerrarChecklist() = _state.update { it.copy(flujo = null, accionError = null) }
+    fun cerrarChecklist() = _state.update { it.copy(flujo = null, guiado = null, guiadoInfo = null, accionError = null) }
+
+    /** Manda la captura de 5 pasos a la ruta que toca según el flujo; sin señal se guarda y sale sola. */
+    fun enviarCapturaGuiada(envio: CapturaGuiadaRepository.Envio) {
+        val flujo = _state.value.guiado ?: return
+        if (_state.value.enviando) return
+        val kmAnterior = _state.value.guiadoInfo?.takeIf { it.esExigida }?.ultimoRegistro?.km
+        _state.update { it.copy(enviando = true, accionError = null) }
+        viewModelScope.launch {
+            try {
+                val destino = when {
+                    flujo.inventario && flujo.devolucion -> CapturaGuiadaRepository.Destino.DEVOLUCION_INVENTARIO
+                    flujo.inventario -> CapturaGuiadaRepository.Destino.SALIDA_INVENTARIO
+                    flujo.devolucion -> CapturaGuiadaRepository.Destino.DEVOLUCION
+                    else -> CapturaGuiadaRepository.Destino.SALIDA
+                }
+                val resultado = withContext(Dispatchers.IO) { guiadaRepo.enviar(destino, flujo.id, envio, kmAnterior) }
+                runCatching { envio.video.delete() }
+                _state.update {
+                    it.copy(
+                        enviando = false,
+                        guiado = null,
+                        guiadoInfo = null,
+                        mensaje = when {
+                            resultado.encolada -> "Sin señal: la captura se guardó y sale sola al volver la red"
+                            flujo.devolucion -> "Regreso registrado"
+                            else -> "Salida registrada"
+                        },
+                    )
+                }
+                load(refresh = true)
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                // IllegalArgumentException: lo que la API rechazaría, dicho antes de mandar; HttpException: el texto del servidor.
+                val texto = (e as? IllegalArgumentException)?.message ?: e.toUserMessage("No se pudo enviar la captura")
+                _state.update { it.copy(enviando = false, accionError = texto) }
+            }
+        }
+    }
 
     fun abrirGasolina(vehicleId: Long, vehiculo: String) {
         _state.update { it.copy(gasolina = FlujoGasolina(vehicleId, vehiculo), accionError = null) }

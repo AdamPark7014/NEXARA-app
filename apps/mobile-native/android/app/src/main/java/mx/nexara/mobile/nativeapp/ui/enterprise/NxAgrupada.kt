@@ -116,6 +116,8 @@ fun NxFila(
     flecha: Boolean = onClick != null && fin == null,
     maxLineasSecundario: Int = 2,
     negrita: Boolean = true,
+    /** Una tercera línea dentro de la fila (p. ej. «Vence en 2 días»): queda ANTES del separador, con su fila. */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val fuente = remember { MutableInteractionSource() }
     val sangria = sangriaSeparador ?: if (inicio != null) 68.dp else NxAgrupadaMedidas.SangriaSeparador
@@ -155,6 +157,7 @@ fun NxFila(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                extra?.invoke()
             }
             fin?.invoke()
             if (flecha) {

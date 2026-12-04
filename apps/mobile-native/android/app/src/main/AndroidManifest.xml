@@ -26,10 +26,17 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      Micrófono: solo cuando la persona lo pide (mantener el botón de «Asignar con IA y por voz» o la nota de voz del chat).
+      El audio se manda a nuestra API (transcribir o adjunto del chat), nunca a un tercero, y no se graba en segundo plano.
+      La vuelta en video de la captura guiada de vehículos va SIN audio.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
         android:name=".NexaraApplication"

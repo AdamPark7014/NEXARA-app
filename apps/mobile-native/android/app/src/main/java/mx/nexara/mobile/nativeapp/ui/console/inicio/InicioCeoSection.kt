@@ -4,7 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -202,7 +209,7 @@ private fun Cifras(ceo: CeoInicio, onPizarra: () -> Unit, onDesempeno: (() -> Un
     val indice = desempeno?.indicePct
     val deltaIndice = InicioV2Rules.comparar(indice, anterior?.indicePct)
     if (indice == null && equipo == null) return
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         if (equipo != null) {
             CeldaCifra(
                 etiqueta = "En jornada",
@@ -215,9 +222,9 @@ private fun Cifras(ceo: CeoInicio, onPizarra: () -> Unit, onDesempeno: (() -> Un
         }
         if (indice != null) {
             CeldaCifra(
-                etiqueta = "Índice del equipo · 7 días",
+                etiqueta = "Índice del equipo",
                 valor = "$indice",
-                pie = if (desempeno.provisional) "provisional, pocas entregas" else "de 100",
+                pie = if (desempeno.provisional) "de 100 · pocas entregas" else "de 100 · 7 días",
                 delta = deltaIndice,
                 modifier = Modifier.weight(1f),
                 onClick = onDesempeno,
@@ -239,8 +246,10 @@ private fun CeldaCifra(
     val descripcion = "$etiqueta: $valor, $pie" + (delta?.let { ", ${it.texto}" } ?: "")
     Column(
         modifier
-            .background(c.card, NxFormaGrupo)
-            .then(if (onClick != null) Modifier.clickableSuave(onClick) else Modifier)
+            .fillMaxHeight()
+            .clip(NxFormaGrupo)
+            .background(c.card)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp)
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -266,9 +275,6 @@ private fun CeldaCifra(
     }
 }
 
-private fun Modifier.clickableSuave(onClick: () -> Unit): Modifier =
-    this.then(Modifier.clip(NxFormaGrupo)).then(Modifier.clickable(onClick = onClick))
-
 // ── Esperan tu aprobación ───────────────────────────────────────────────────
 
 @Composable
@@ -278,22 +284,27 @@ private fun FilaEspera(
     onAbrir: () -> Unit,
     onAprobar: () -> Unit,
 ) {
-    val oscuro = NxTheme.colors.isDark
-    val tinta = remember(e.origen, oscuro) {
+    val c = NxTheme.colors
+    val oscuro = c.isDark
+    // Cada cosa que se autoriza lleva su glifo y su tinta (Gasto y Viático = Dinero; compra = Recursos;
+    // cotización = Clientes y obra): tres filas iguales de verde no dicen qué es cada una.
+    val clase = remember(e.tipo) { InicioV2Rules.claseDe(e.tipo) }
+    val (tinta, icono) = remember(e.origen, clase, oscuro) {
         when (e.origen) {
-            InicioV2Rules.Origen.WORKFLOW -> NxTintas.deModulo(NxFamiliaModulo.EQUIPO, -8.0, oscuro)
-            InicioV2Rules.Origen.EVIDENCIAS -> NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, 12.0, oscuro)
-            InicioV2Rules.Origen.PAGOS -> NxTintas.deModulo(NxFamiliaModulo.DINERO, 0.0, oscuro)
+            InicioV2Rules.Origen.EVIDENCIAS -> NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, 12.0, oscuro) to Icons.Outlined.PhotoLibrary
+            InicioV2Rules.Origen.PAGOS -> NxTintas.deModulo(NxFamiliaModulo.DINERO, 0.0, oscuro) to Icons.Outlined.AccountBalanceWallet
+            InicioV2Rules.Origen.WORKFLOW -> when (clase) {
+                InicioV2Rules.Clase.GASTO -> NxTintas.deModulo(NxFamiliaModulo.DINERO, -12.0, oscuro) to IconosModulo.Gastos
+                InicioV2Rules.Clase.VIATICO -> NxTintas.deModulo(NxFamiliaModulo.DINERO, 12.0, oscuro) to IconosModulo.Viaticos
+                InicioV2Rules.Clase.COMPRA -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, -4.0, oscuro) to IconosModulo.Almacen
+                InicioV2Rules.Clase.COTIZACION -> NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, -10.0, oscuro) to IconosModulo.Cotizaciones
+                InicioV2Rules.Clase.GENERAL -> NxTintas.deModulo(NxFamiliaModulo.EQUIPO, -8.0, oscuro) to Icons.AutoMirrored.Outlined.FactCheck
+            }
         }
-    }
-    val icono = when (e.origen) {
-        InicioV2Rules.Origen.WORKFLOW -> Icons.AutoMirrored.Outlined.FactCheck
-        InicioV2Rules.Origen.EVIDENCIAS -> Icons.Outlined.PhotoLibrary
-        InicioV2Rules.Origen.PAGOS -> Icons.Outlined.AccountBalanceWallet
     }
     NxDeslizable(
         accionesInicio = if (e.sePuedeDeslizar) {
-            listOf(NxAccionDeslizable("Aprobar", Icons.Filled.Check, NxTheme.colors.success.copy(alpha = 1f), onAprobar))
+            listOf(NxAccionDeslizable("Aprobar", Icons.Filled.Check, c.success.copy(alpha = 1f), onAprobar))
         } else {
             emptyList()
         },
@@ -301,17 +312,32 @@ private fun FilaEspera(
     ) {
         NxFila(
             principal = e.titulo,
-            secundario = e.detalle,
+            // La persona va sola en su línea; lo que lleva esperando, a la derecha bajo el importe.
+            secundario = e.solicita ?: e.detalle,
             inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
-            fin = e.importeCentavos?.let { cent ->
+            fin = if (e.importeCentavos != null || e.espera != null) {
                 {
-                    Text(
-                        Dinero.pesos(cent),
-                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                        color = NxColors.Slate,
-                        maxLines = 1,
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        e.importeCentavos?.let { cent ->
+                            Text(
+                                Dinero.pesos(cent),
+                                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                color = NxColors.Slate,
+                                maxLines = 1,
+                            )
+                        }
+                        e.espera?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (e.atrasada) c.warningText else c.muted,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
+            } else {
+                null
             },
             flecha = true,
             separador = separador,
@@ -338,7 +364,7 @@ private fun EquipoExcepcionSeccion(e: InicioV2Rules.EquipoExcepcion, onPersona: 
                 e.excepciones.forEachIndexed { i, x ->
                     NxFila(
                         principal = InicioV2Rules.nombreCorto(x.persona.nombre),
-                        secundario = listOfNotNull(x.motivo.etiqueta, x.detalle?.takeIf { it.isNotBlank() }).joinToString(" · "),
+                        secundario = InicioV2Rules.detalleExcepcion(x.motivo, x.detalle),
                         inicio = {
                             NxAvatar(
                                 x.persona.nombre,
@@ -350,7 +376,7 @@ private fun EquipoExcepcionSeccion(e: InicioV2Rules.EquipoExcepcion, onPersona: 
                         },
                         separador = i < e.excepciones.lastIndex,
                         onClick = { onPersona(x.persona.id) },
-                        maxLineasSecundario = 1,
+                        maxLineasSecundario = 2,
                     )
                 }
             }
@@ -367,17 +393,19 @@ private fun VanBien(usuarios: List<TeamBoardUserDto>, onPizarra: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(c.card, NxFormaGrupo)
-            .clickableSuave(onPizarra)
+            .clip(NxFormaGrupo)
+            .background(c.card)
+            .clickable(onClick = onPizarra)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.width((28 + (visibles.size - 1).coerceAtLeast(0) * 18).dp)) {
+        // Caras de 32 encimadas con un anillo del color de la tarjeta: se leen las iniciales de cada una.
+        Box(Modifier.width((32 + (visibles.size - 1).coerceAtLeast(0) * 22).dp)) {
             visibles.forEachIndexed { i, u ->
-                Box(Modifier.offset(x = (i * 18).dp)) {
-                    NxAvatar(u.nombre, fotoUrl = u.avatarUrl?.let { toAbsoluteAssetUrl(it) }, lado = 28.dp, semilla = u.id.toString())
+                Box(Modifier.offset(x = (i * 22).dp).border(2.dp, c.card, CircleShape)) {
+                    NxAvatar(u.nombre, fotoUrl = u.avatarUrl?.let { toAbsoluteAssetUrl(it) }, lado = 32.dp, semilla = u.id.toString())
                 }
             }
         }

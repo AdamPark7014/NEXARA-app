@@ -1,0 +1,539 @@
+package mx.nexara.mobile.nativeapp.ui.console.vehiculos
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.ImageNotSupported
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.api.HallazgoDanoDto
+import mx.nexara.mobile.nativeapp.data.api.IncidenciaVehiculoDto
+import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
+import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
+
+/**
+ * Revisión de vehículos (gestora de vehículos y dirección): arriba lo que la IA vio al regreso de cada unidad y
+ * abajo las incidencias abiertas. Confirmar un daño abre una incidencia; descartarlo le enseña a la IA. Cobrar al
+ * responsable lo aprueba dirección (la API lo cuida; aquí solo se ofrece a quien puede). Detrás del interruptor
+ * `vehiculos.captura_guiada` de la API: sin daños propuestos la bandeja se ve vacía y no estorba.
+ */
+@Composable
+fun RevisionVehiculosScreen(vm: RevisionVehiculosViewModel = viewModel()) {
+    val state by vm.state.collectAsState()
+    val context = LocalContext.current
+    val snackbar = rememberNxSnackbarHostState()
+    val usuario = remember(context) { AuthRepository(context).loadSession() }
+    val puedeRevisar = remember(usuario) { RevisionVehiculosRules.puedeRevisar(usuario?.isSuperAdmin == true, usuario?.permissions) }
+    val puedeCobrar = remember(usuario) { RevisionVehiculosRules.puedeDecidirCobro(usuario?.isSuperAdmin == true) }
+    val haptics = rememberNxHaptics()
+    var decision by remember { mutableStateOf<DecisionDano?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(state.mensaje) {
+        val msg = state.mensaje ?: return@LaunchedEffect
+        vm.limpiarMensaje()
+        snackbar.showSnackbar(msg)
+    }
+
+    NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = { vm.cargar(refrescar = true) }) {
+        if (!puedeRevisar) {
+            NxEmptyState(
+                title = "Solo quien revisa vehículos",
+                subtitle = "Esta bandeja es de la gestora de vehículos y de dirección.",
+                icon = Icons.Outlined.DirectionsCar,
+            )
+        } else {
+            RevisionVehiculosContenido(
+                state = state,
+                puedeCobrar = puedeCobrar,
+                onReintentar = { vm.cargar() },
+                onAlternarCerradas = vm::alternarCerradas,
+                onConfirmar = { decision = DecisionDano.Confirmar(it); vm.limpiarAccionError() },
+                onDescartar = { decision = DecisionDano.Descartar(it); vm.limpiarAccionError() },
+                onAvanzar = { haptics.tick(); vm.avanzar(it) },
+                onDecidirCobro = { i, aprobar -> haptics.tick(); vm.decidirCobro(i, aprobar) },
+            )
+        }
+        NxSnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+    }
+
+    decision?.let { d ->
+        var costo by rememberSaveable(d.hallazgo.id) { mutableStateOf("") }
+        var quienPaga by rememberSaveable(d.hallazgo.id) { mutableStateOf("EMPRESA") }
+        var motivo by rememberSaveable(d.hallazgo.id) { mutableStateOf("") }
+        var nota by rememberSaveable(d.hallazgo.id) { mutableStateOf("") }
+        val confirmar = d is DecisionDano.Confirmar
+        NxSheet(
+            onDismiss = { if (!state.enviando) decision = null },
+            titulo = if (confirmar) "Confirmar daño" else "Descartar lo que vio la IA",
+            subtitulo = "${d.hallazgo.etiquetaZona.orEmpty()}: ${d.hallazgo.descripcion.orEmpty()}".trim(' ', ':'),
+            abrirCompleta = true,
+            etiquetaAccion = if (confirmar) "Confirmar y abrir incidencia" else "Descartar",
+            onAccion = {
+                if (confirmar) {
+                    haptics.exito()
+                    vm.confirmar(d.hallazgo, costo, quienPaga, nota) { decision = null }
+                } else {
+                    vm.descartar(d.hallazgo, motivo, nota) { decision = null }
+                }
+            },
+            accionHabilitada = !state.enviando && (confirmar || motivo.isNotBlank()),
+            accionCargando = state.enviando,
+        ) {
+            DecisionFormulario(
+                confirmar = confirmar,
+                hallazgo = d.hallazgo,
+                costo = costo,
+                onCosto = { costo = it },
+                quienPaga = quienPaga,
+                onQuienPaga = { quienPaga = it },
+                motivo = motivo,
+                onMotivo = { motivo = it },
+                nota = nota,
+                onNota = { nota = it },
+                error = state.accionError,
+            )
+        }
+    }
+}
+
+/** Qué se está decidiendo sobre un daño. */
+sealed interface DecisionDano {
+    val hallazgo: HallazgoDanoDto
+
+    data class Confirmar(override val hallazgo: HallazgoDanoDto) : DecisionDano
+    data class Descartar(override val hallazgo: HallazgoDanoDto) : DecisionDano
+}
+
+/** El contenido sin estado propio: se pinta igual en la app y en las capturas de la JVM. */
+@Composable
+internal fun RevisionVehiculosContenido(
+    state: RevisionUiState,
+    puedeCobrar: Boolean,
+    onReintentar: () -> Unit,
+    onAlternarCerradas: () -> Unit,
+    onConfirmar: (HallazgoDanoDto) -> Unit,
+    onDescartar: (HallazgoDanoDto) -> Unit,
+    onAvanzar: (IncidenciaVehiculoDto) -> Unit,
+    onDecidirCobro: (IncidenciaVehiculoDto, aprobar: Boolean) -> Unit,
+    pestanaInicial: Int = 0,
+) {
+    var pestana by rememberSaveable { mutableIntStateOf(pestanaInicial) }
+    val visibles = remember(state.incidencias, state.verCerradas) { RevisionVehiculosRules.visibles(state.incidencias, state.verCerradas) }
+    val cobros = RevisionVehiculosRules.cobrosPendientes(state.incidencias)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
+    ) {
+        item(key = "resumen") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Lo que la IA vio al regreso de cada unidad y lo que sigue abierto.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NxColors.Muted,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    NxStatusChip(
+                        RevisionVehiculosRules.encabezadoDanos(state.danos.size),
+                        if (state.danos.isEmpty()) mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Success else mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning,
+                    )
+                    if (cobros > 0) {
+                        NxStatusChip(
+                            if (cobros == 1) "1 cobro por aprobar" else "$cobros cobros por aprobar",
+                            mx.nexara.mobile.nativeapp.ui.enterprise.NxTone.Warning,
+                        )
+                    }
+                }
+                NxSegmented(
+                    options = listOf("Daños ${state.danos.size}", "Incidencias ${visibles.size}"),
+                    selectedIndex = pestana,
+                    onSelect = { pestana = it },
+                )
+            }
+        }
+
+        when {
+            state.cargando && !state.hayDatos -> item(key = "esqueleto") { NxSkeletonList(itemCount = 3, itemHeight = 160.dp) }
+            state.error != null -> item(key = "error") { NxErrorBlock(state.error, onRetry = onReintentar) }
+            pestana == 0 -> danos(state, onConfirmar, onDescartar)
+            else -> incidencias(state, visibles, puedeCobrar, onAlternarCerradas, onAvanzar, onDecidirCobro)
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.danos(
+    state: RevisionUiState,
+    onConfirmar: (HallazgoDanoDto) -> Unit,
+    onDescartar: (HallazgoDanoDto) -> Unit,
+) {
+    if (state.danos.isEmpty()) {
+        item(key = "danos-vacio") {
+            NxEmptyState(
+                title = "Nada por revisar",
+                subtitle = "Cuando la IA vea algo nuevo al regreso de una unidad, aparece aquí.",
+                icon = Icons.Outlined.CheckCircle,
+            )
+        }
+        return
+    }
+    items(state.danos.size, key = { state.danos[it].id ?: it.toLong() }) { i ->
+        TarjetaDano(state.danos[i], onConfirmar, onDescartar)
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.incidencias(
+    state: RevisionUiState,
+    visibles: List<IncidenciaVehiculoDto>,
+    puedeCobrar: Boolean,
+    onAlternarCerradas: () -> Unit,
+    onAvanzar: (IncidenciaVehiculoDto) -> Unit,
+    onDecidirCobro: (IncidenciaVehiculoDto, Boolean) -> Unit,
+) {
+    if (visibles.isEmpty()) {
+        item(key = "incidencias-vacio") {
+            NxEmptyState(
+                title = "Sin incidencias abiertas",
+                subtitle = "Aquí aparecen al confirmar un daño o registrar una multa, falla o retraso.",
+                icon = Icons.Outlined.DirectionsCar,
+            )
+        }
+    } else {
+        item(key = "incidencias") {
+            NxGrupo {
+                visibles.forEachIndexed { i, inc ->
+                    FilaIncidencia(
+                        inc = inc,
+                        separador = i < visibles.lastIndex,
+                        ocupada = state.incidenciaOcupada == inc.id,
+                        puedeCobrar = puedeCobrar,
+                        onAvanzar = onAvanzar,
+                        onDecidirCobro = onDecidirCobro,
+                    )
+                }
+            }
+        }
+    }
+    item(key = "cerradas") {
+        TextButton(onClick = onAlternarCerradas, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil)) {
+            Text(
+                if (state.verCerradas) "Ocultar cerradas" else "Ver cerradas",
+                color = NxColors.BrandDark,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+// ── Un daño que propuso la IA ───────────────────────────────────────────────
+
+/** Antes y después lado a lado, qué vio la IA y dos decisiones: es el protagonista de la pantalla, por eso lleva tarjeta. */
+@Composable
+private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Unit, onDescartar: (HallazgoDanoDto) -> Unit) {
+    val c = NxTheme.colors
+    val severidad = RevisionVehiculosRules.severidad(h.severidad)
+    val unidad = RevisionVehiculosRules.unidadTexto(h)
+    val confianza = RevisionVehiculosRules.confianzaTexto(h.confianza)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(c.card)
+            .padding(16.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$unidad, ${severidad.etiqueta}. ${h.etiquetaZona.orEmpty()}: ${h.descripcion.orEmpty()}"
+            },
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(unidad, style = MaterialTheme.typography.titleMedium, color = c.fg)
+                RevisionVehiculosRules.contextoHallazgo(h).takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                }
+            }
+            NxStatusChip(severidad.etiqueta.substringBefore(" ("), severidad.tono)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            FotoAntesDespues("Salida", h.fotoSalidaUrl, "${h.etiquetaZona.orEmpty()} al salir", Modifier.weight(1f))
+            FotoAntesDespues("Regreso", h.fotoDevolucionUrl, "${h.etiquetaZona.orEmpty()} al regresar", Modifier.weight(1f))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "${h.etiquetaZona.orEmpty()}: ${h.descripcion.orEmpty()}".trim(' ', ':'),
+                style = MaterialTheme.typography.bodyLarge,
+                color = c.fg,
+            )
+            confianza?.let { Text("$it · la IA puede equivocarse", style = MaterialTheme.typography.bodySmall, color = c.muted) }
+            h.control?.actividad?.let { a ->
+                Text(
+                    listOfNotNull(a.anNumber, a.titulo).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.muted,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            NxSecondaryButton(text = "Descartar", onClick = { onDescartar(h) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
+            NxPrimaryButton(text = "Confirmar daño", onClick = { onConfirmar(h) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
+        }
+    }
+}
+
+@Composable
+private fun FotoAntesDespues(titulo: String, url: String?, descripcion: String, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (url.isNullOrBlank()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    androidx.compose.material3.Icon(Icons.Outlined.ImageNotSupported, contentDescription = null, tint = c.muted, modifier = Modifier.size(24.dp))
+                    Text("Sin foto", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+            } else {
+                ProtectedImage(url = url, contentDescription = descripcion, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Text(titulo, style = MaterialTheme.typography.labelMedium, color = c.fg2, modifier = Modifier.padding(start = 2.dp))
+    }
+}
+
+// ── Una incidencia ──────────────────────────────────────────────────────────
+
+@Composable
+private fun FilaIncidencia(
+    inc: IncidenciaVehiculoDto,
+    separador: Boolean,
+    ocupada: Boolean,
+    puedeCobrar: Boolean,
+    onAvanzar: (IncidenciaVehiculoDto) -> Unit,
+    onDecidirCobro: (IncidenciaVehiculoDto, Boolean) -> Unit,
+) {
+    val c = NxTheme.colors
+    val costo = RevisionVehiculosRules.costoTexto(inc)
+    val cobro = RevisionVehiculosRules.cobroTexto(inc)
+    val accion = RevisionVehiculosRules.accionSiguiente(inc.estatus)
+    val decideCobro = puedeCobrar && inc.cobroEstatus == "PENDIENTE"
+    NxFila(
+        principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
+        secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
+            .filter { it.isNotBlank() }.joinToString(" · "),
+        maxLineasSecundario = 2,
+        fin = {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                costo?.let {
+                    Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg, maxLines = 1)
+                }
+                NxStatusChip(RevisionVehiculosRules.etiquetaEstatus(inc.estatus), RevisionVehiculosRules.tonoEstatus(inc.estatus))
+            }
+        },
+        flecha = false,
+        separador = separador,
+        extra = if (cobro != null || accion != null) {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    val quienPaga = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga)
+                    Text(
+                        listOfNotNull("Paga: $quienPaga", cobro).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (inc.cobroEstatus == "PENDIENTE") c.warningText else c.muted,
+                    )
+                    // Las acciones se acomodan en renglones: tres botones juntos no caben en el ancho de una fila.
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (decideCobro) {
+                            TextButton(onClick = { onDecidirCobro(inc, false) }, enabled = !ocupada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                                Text("No cobrar", color = c.dangerText, style = MaterialTheme.typography.labelLarge)
+                            }
+                            TextButton(onClick = { onDecidirCobro(inc, true) }, enabled = !ocupada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                                Text("Aprobar cobro", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        if (accion != null) {
+                            TextButton(onClick = { onAvanzar(inc) }, enabled = !ocupada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                                Text(accion, color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+// ── La hoja de decisión ─────────────────────────────────────────────────────
+
+/** Confirmar (costo, quién paga, nota) o descartar (por qué, nota). Sin estado propio: lo lleva la hoja. */
+@Composable
+internal fun DecisionFormulario(
+    confirmar: Boolean,
+    hallazgo: HallazgoDanoDto,
+    costo: String,
+    onCosto: (String) -> Unit,
+    quienPaga: String,
+    onQuienPaga: (String) -> Unit,
+    motivo: String,
+    onMotivo: (String) -> Unit,
+    nota: String,
+    onNota: (String) -> Unit,
+    error: String?,
+) {
+    val c = NxTheme.colors
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (confirmar) {
+            Text(
+                "Se le abre la incidencia a ${RevisionVehiculosRules.responsableTexto(hallazgo)}.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.fg2,
+            )
+            NxFormTextField(
+                value = costo,
+                onValueChange = onCosto,
+                label = "Costo estimado en pesos (opcional)",
+                keyboardType = KeyboardType.Decimal,
+                error = if (RevisionVehiculosRules.costoValido(costo)) null else "Escribe un importe, por ejemplo 1,250.50",
+            )
+            OpcionesUnaSola("¿Quién paga?", RevisionVehiculosRules.QUIEN_PAGA, quienPaga, onQuienPaga)
+        } else {
+            OpcionesUnaSola("¿Por qué no es un daño nuevo?", RevisionVehiculosRules.MOTIVOS_DESCARTE, motivo, onMotivo)
+        }
+        NxFormTextField(
+            value = nota,
+            onValueChange = { onNota(it.take(500)) },
+            label = "Nota (opcional)",
+            singleLine = false,
+            minLines = 2,
+        )
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
+    }
+}
+
+@Composable
+private fun OpcionesUnaSola(titulo: String, opciones: List<Pair<String, String>>, elegida: String, onElegir: (String) -> Unit) {
+    val c = NxTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(titulo, style = MaterialTheme.typography.titleSmall, color = c.fg)
+        opciones.forEach { (valor, etiqueta) ->
+            val marcada = valor == elegida
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = NxMedidas.Tactil)
+                    .clip(RoundedCornerShape(12.dp))
+                    .then(if (marcada) Modifier.background(c.brandSoft) else Modifier)
+                    .clickable(role = Role.RadioButton) { onElegir(valor) }
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                RadioButton(selected = marcada, onClick = null, modifier = Modifier.padding(12.dp))
+                Text(etiqueta, style = MaterialTheme.typography.bodyLarge, color = if (marcada) c.brandText else c.fg, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** La fila de entrada desde Vehículos: lleva el recuento de daños por revisar para que no haya que abrirla a ciegas. */
+@Composable
+fun RevisionVehiculosAcceso(porRevisar: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    NxGrupo(modifier = modifier) {
+        NxFila(
+            principal = "Revisión",
+            secundario = when {
+                porRevisar == null -> "Daños que vio la IA e incidencias abiertas"
+                porRevisar == 0 -> "Nada por revisar"
+                porRevisar == 1 -> "1 daño por revisar"
+                else -> "$porRevisar daños por revisar"
+            },
+            inicio = {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas.deModulo(
+                            mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo.RECURSOS, 8.0, c.isDark,
+                        ).relleno,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
+                }
+            },
+            onClick = onClick,
+            separador = false,
+            modifier = Modifier.semantics { contentDescription = "Revisión de vehículos" },
+        )
+    }
+}

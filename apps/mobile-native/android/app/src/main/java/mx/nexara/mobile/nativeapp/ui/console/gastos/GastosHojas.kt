@@ -100,6 +100,8 @@ internal fun HojaDeGasto(
     onRechazar: (Long, String) -> Unit,
     onMarcarPagado: (Long) -> Unit,
     onCerrar: () -> Unit,
+    /** Por qué esta persona no puede aprobar ESTE gasto (suyo o de más de $5,000): se esconde «Aprobar». */
+    motivoNoAutorizar: String? = null,
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val id = gasto.id
@@ -196,6 +198,7 @@ internal fun HojaDeGasto(
                     onAutorizar = onAutorizar,
                     onRechazar = onRechazar,
                     onMarcarPagado = onMarcarPagado,
+                    motivoNoAutorizar = motivoNoAutorizar,
                 )
             } else if (id != null) {
                 Text(
@@ -229,6 +232,7 @@ private fun AccionesDeGasto(
     onAutorizar: (Long) -> Unit,
     onRechazar: (Long, String) -> Unit,
     onMarcarPagado: (Long) -> Unit,
+    motivoNoAutorizar: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         when {
@@ -256,12 +260,17 @@ private fun AccionesDeGasto(
             }
 
             GastosRules.puedeAutorizar(gasto) -> {
-                BotonDeAccion(
-                    texto = "Aprobar",
-                    enviando = enviando,
-                    habilitado = true,
-                    onClick = { onAutorizar(id) },
-                )
+                if (motivoNoAutorizar == null) {
+                    BotonDeAccion(
+                        texto = "Aprobar",
+                        enviando = enviando,
+                        habilitado = true,
+                        onClick = { onAutorizar(id) },
+                    )
+                } else {
+                    // El servidor negaría esta aprobación (FIN-08): se dice por qué en vez de ofrecer un botón que falla.
+                    Text(motivoNoAutorizar, fontSize = 13.sp, color = NxColors.WarningText)
+                }
                 MoreBotonContorno(
                     onClick = onPedirMotivo,
                     enabled = !enviando,
