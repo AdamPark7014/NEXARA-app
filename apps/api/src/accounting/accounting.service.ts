@@ -2954,7 +2954,7 @@ export class AccountingService {
   async cancelInvoice(
     id: number,
     dto: { cancelReason: string; substitutionUuid?: string },
-    _userId: number,
+    userId: number,
     companyId?: number | null,
   ) {
     const invoice = await this.prisma.invoice.findFirst({
@@ -2995,7 +2995,7 @@ export class AccountingService {
       folio: invoice.cfdiFolio,
     });
 
-    return this.prisma.invoice.update({
+    const cancelada = await this.prisma.invoice.update({
       where: { id },
       data: {
         isCancelled: true,
@@ -3006,6 +3006,20 @@ export class AccountingService {
       },
       include: { items: true, client: true, supplier: true },
     });
+
+    // FIN-09: la factura cancelada ya no es ingreso. Se revierte su póliza de timbrado (`INV-STAMP-<id>`)
+    // con contrapóliza y quién lo hizo. Ante el SAT ya quedó cancelada: si la reversa falla (periodo
+    // cerrado, p. ej.) no se deshace la cancelación; queda en el log para corregirla en Contabilidad.
+    const poliza = await this.prisma.journalEntry.findFirst({
+      where: { reference: `INV-STAMP-${id}`, status: 'POSTED', ...companyWhere(companyId ?? null) },
+      select: { id: true },
+    });
+    if (poliza) {
+      await this.reverseJournalEntry(poliza.id, userId, invoice.companyId ?? companyId).catch((err) =>
+        this.logger.warn(`Factura ${id} cancelada sin revertir su póliza ${poliza.id}: ${String((err as Error)?.message ?? err)}`),
+      );
+    }
+    return cancelada;
   }
 
   getPacInfo() {

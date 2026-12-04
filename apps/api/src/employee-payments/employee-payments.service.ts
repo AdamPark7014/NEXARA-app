@@ -705,6 +705,9 @@ export class EmployeePaymentsService {
     if (evidenceUrls?.length) {
       data.evidenceUrls = [...(existing.evidenceUrls || []), ...evidenceUrls];
     }
+    if (data.status === STATUS.ANULADO && existing.status !== STATUS.ANULADO) {
+      await this.anularConPoliza(existing, actorId ?? null, tenantId);
+    }
 
     const updated = await this.prisma.employeePayment.update({
       where: { id },
@@ -812,12 +815,64 @@ export class EmployeePaymentsService {
     throw new ConflictException(`Ya hay $${total} pagados en la pestaña «Pago» de esa semana. Termina de pagarlo ahí.`);
   }
 
+  /**
+   * FIN-09: anular o borrar un pago ya contabilizado deja su salida de banco en el libro. Antes de
+   * anularlo se revierte su póliza con contrapóliza; si no se puede (periodo cerrado), no se anula y
+   * se dice por qué. Un pago sin póliza (borrador) pasa igual que antes.
+   */
+  /**
+   * Anula primero (con candado sobre el estado y la póliza que se leyeron) y luego revierte la póliza.
+   * Si la reversa falla, el pago regresa a como estaba: nunca queda «Pagado» con la póliza revertida
+   * ni «Anulado» con la salida de banco viva. El candado también frena a un «Marcar pagado» que
+   * estuviera asentando la póliza al mismo tiempo (revisión del 04-12).
+   */
+  private async anularConPoliza(
+    existing: { id: number; status: string; paidAt: Date | null; deletedAt?: Date | null; journalEntryId: number | null; createdById?: number | null },
+    actorId: number | null,
+    tenantId: number,
+    extra: { deletedAt?: Date } = {},
+  ) {
+    const apartado = await this.prisma.employeePayment.updateMany({
+      where: { id: existing.id, companyId: tenantId, status: existing.status, journalEntryId: existing.journalEntryId },
+      data: { status: STATUS.ANULADO, paidAt: null, ...extra },
+    });
+    if (!apartado.count) throw new ConflictException('Ese pago acaba de cambiar; actualiza la lista');
+    try {
+      await this.revertirPolizaDelPago(existing, actorId, tenantId);
+    } catch (err) {
+      await this.prisma.employeePayment
+        .updateMany({
+          where: { id: existing.id, companyId: tenantId, status: STATUS.ANULADO },
+          data: { status: existing.status, paidAt: existing.paidAt, deletedAt: existing.deletedAt ?? null },
+        })
+        .catch(() => undefined);
+      throw err;
+    }
+  }
+
+  private async revertirPolizaDelPago(
+    existing: { id: number; journalEntryId: number | null; createdById?: number | null },
+    actorId: number | null,
+    tenantId: number,
+  ) {
+    if (!existing.journalEntryId) return;
+    const poliza = await this.prisma.journalEntry.findFirst({
+      where: { id: existing.journalEntryId, companyId: tenantId },
+      select: { id: true, status: true },
+    });
+    if (!poliza || poliza.status !== 'POSTED') return;
+    // La contrapóliza va a nombre de quien anula; sin sesión no se anula algo contabilizado.
+    if (!actorId) throw new BadRequestException('Para anular un pago contabilizado hace falta saber quién lo anula');
+    await this.accounting.reverseJournalEntry(poliza.id, actorId, tenantId);
+  }
+
   async remove(id: number, actorId?: number, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const existing = await this.prisma.employeePayment.findFirst({
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
     });
     assertCompanyAccess(existing, tenantId, 'Pago');
+    await this.anularConPoliza(existing, actorId ?? null, tenantId, { deletedAt: new Date() });
     const updated = await this.prisma.employeePayment.update({
       where: { id },
       data: { deletedAt: new Date(), status: STATUS.ANULADO },
