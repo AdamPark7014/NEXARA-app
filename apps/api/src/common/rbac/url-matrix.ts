@@ -85,6 +85,9 @@ export const SELF_ATTENDANCE_URL_RULES: UrlRule[] = [
 export const SALIDA_DE_OTRO_URL_RULES: UrlRule[] = [
   { path: '/api/attendance/*/deshacer-salida', methods: ['POST'], scope: 'approve' },
   { path: '/api/attendance/salidas-deshechas', methods: ['GET'], scope: 'read' },
+  // Motivos de los avisos insistentes de su gente: el servicio exige jefe directo o dirección.
+  { path: '/api/attendance/motivos-aviso/por-decidir', methods: ['GET'], scope: 'read' },
+  { path: '/api/attendance/motivos-aviso/*/decidir', methods: ['POST'], scope: 'approve' },
 ];
 
 /**

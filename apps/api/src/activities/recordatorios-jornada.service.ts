@@ -10,7 +10,10 @@ import { workDateColumn, workDateKey, workDayStart } from '../common/time/workda
 import { ACTIVITY_STATUS, statusVariants } from './activity-status.js';
 import { limiteDeEntrega } from './semaforo-actividad.js';
 import { QUE_SIGUE_EN_AVISOS } from '../me/que-sigue.js';
+import { JEFE_SIN_ACTIVIDAD_DESDE_AVISO, avisoJefeSinActividad, callados } from '../attendance/motivos-aviso.js';
+import { primerNombre } from '../celebrations/celebraciones.js';
 import {
+  avisosDeLaRacha,
   avisoPorVencer,
   avisoSinActividad,
   CADA_POR_VENCER_MIN,
@@ -59,6 +62,46 @@ export class RecordatoriosJornadaService {
     }
   }
 
+  private async leerMotivos(ids: number[], hoy: Date) {
+    try {
+      return await this.prisma.motivoAviso.findMany({
+        where: { userId: { in: ids }, fecha: hoy, aviso: 'sin_actividad' },
+        select: { userId: true, aviso: true, estado: true, hasta: true },
+      });
+    } catch {
+      // Sin la tabla (antes de migrar) o con un mock viejo: nadie tiene motivo.
+      return [] as Array<{ userId: number; aviso: string; estado: string; hasta: Date | null }>;
+    }
+  }
+
+  /** Al jefe directo, una vez por racha (el dedupe dura lo que lleva la racha). A la campana. */
+  private async avisarAlJefe(userId: number, companyId: number, avisos: number, desde: Date, ahora: Date) {
+    try {
+      const persona = await this.prisma.user.findUnique({ where: { id: userId }, select: { nombre: true, managerId: true } });
+      const jefe = persona?.managerId;
+      if (!jefe || jefe === userId) return;
+      const { title, message } = avisoJefeSinActividad({ nombre: primerNombre(persona?.nombre) || 'Alguien de tu equipo', avisos });
+      await this.notifications.createNotification({
+        userId: jefe,
+        type: 'SLA_ALERT',
+        category: 'activities',
+        title,
+        message,
+        icon: 'atraso',
+        relatedEntityId: userId,
+        triggerUserId: userId,
+        entityType: 'SinActividadJefe',
+        relatedUrl: `/erp/pizarra/${userId}`,
+        priority: 'high',
+        channel: 'ops',
+        dedupeSeconds: Math.max(60, Math.ceil((ahora.getTime() - desde.getTime()) / 1000)),
+        companyId,
+      });
+    } catch (error) {
+      this.logger.warn(`Aviso al jefe de u${userId}: ${(error as Error).message}`);
+    }
+  }
+
   @Cron('*/5 * * * *', { name: 'recordatorios-jornada' })
   async correr() {
     await runScheduledJob('actividades:recordatorios-jornada', this.logger, () => this.revisar());
@@ -85,7 +128,7 @@ export class RecordatoriosJornadaService {
     const ids = [...enJornada.keys()];
     const inicioDelDia = workDayStart(ahora);
 
-    const [comidasDeHoy, sesiones, avisados, actividades] = await Promise.all([
+    const [comidasDeHoy, sesiones, avisados, actividades, motivos] = await Promise.all([
       this.prisma.lunchBreak.findMany({
         where: { userId: { in: ids }, date: hoy },
         select: { userId: true, checkoutTime: true },
@@ -130,7 +173,10 @@ export class RecordatoriosJornadaService {
         },
         take: 1000,
       }),
+      this.leerMotivos(ids, hoy),
     ]);
+    // Quien dejó un motivo válido (en junta, en traslado…) no recibe el aviso mientras dure su pausa.
+    const conMotivo = callados(motivos, 'sin_actividad', ahora);
     const enComida = new Set(comidasDeHoy.filter((c) => !c.checkoutTime).map((c) => c.userId));
     const conReloj = new Set(sesiones.filter((s) => !s.endedAt).map((s) => s.userId));
     /** Desde cuándo no tiene reloj: lo último entre su entrada, su último reloj y su regreso de comer. */
@@ -167,9 +213,14 @@ export class RecordatoriosJornadaService {
       if (!necesitaActividad({ enJornada: true, enComida: enComida.has(userId), relojCorriendo: conReloj.has(userId) })) {
         continue;
       }
+      if (conMotivo.has(userId)) continue;
       const desde = sinRelojDesde.get(userId) ?? inicioDelDia;
       if (!tocaAvisoSinActividad({ desde, enviadosHoy: avisadosHoy.get(userId) ?? [], ahora })) continue;
-      const { title, message, relatedUrl } = await this.textoSinActividad(userId, companyId, abiertasDe.get(userId) ?? 0, avisadosHoy.get(userId)?.length ?? 0);
+      const texto = await this.textoSinActividad(userId, companyId, abiertasDe.get(userId) ?? 0, avisadosHoy.get(userId)?.length ?? 0);
+      const { title, relatedUrl } = texto;
+      const racha = avisosDeLaRacha(desde, avisadosHoy.get(userId) ?? []) + 1;
+      // Desde el segundo aviso, la salida honesta: si de verdad no puede, que deje su motivo.
+      const message = racha >= 2 ? `${texto.message} Si no puedes, registra tu motivo.` : texto.message;
       const ok = await this.notifications.createNotification({
         userId,
         type: 'SLA_ALERT',
@@ -190,6 +241,7 @@ export class RecordatoriosJornadaService {
         companyId,
       });
       if (ok) sinActividad += 1;
+      if (ok && racha >= JEFE_SIN_ACTIVIDAD_DESDE_AVISO) await this.avisarAlJefe(userId, companyId, racha, desde, ahora);
     }
 
     let vence = 0;

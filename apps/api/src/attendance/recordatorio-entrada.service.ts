@@ -23,6 +23,7 @@ import {
 } from './recordatorio-entrada.js';
 import { leerFestivos } from '../festivos/festivos-datos.js';
 import { comoLeToca, type Festivo } from '../festivos/festivos-reglas.js';
+import { JEFE_SIN_ENTRADA_TRAS_MIN, avisoJefeSinEntrada, callados } from './motivos-aviso.js';
 
 /** El «buenos días» es la única fila del día: así se sabe a quién ya se saludó. */
 const TIPO = 'ATTENDANCE_ABSENCE';
@@ -32,7 +33,14 @@ const URL_ASISTENCIA = '/erp/asistencias';
 /** Una sola tarjeta por persona en el teléfono: cada aviso reemplaza al anterior y vuelve a sonar. */
 const llaveDeTarjeta = (userId: number) => `nx_entrada_u${userId}`;
 
-type Candidato = { id: number; nombre: string; companyId: number | null; horario: HorarioKpi; festivo: Festivo | null };
+type Candidato = {
+  id: number;
+  nombre: string;
+  companyId: number | null;
+  managerId: number | null;
+  horario: HorarioKpi;
+  festivo: Festivo | null;
+};
 
 /**
  * Cada minuto, solo a quien no ha checado: «buenos días» a su hora de entrada y un push cada 2 min
@@ -76,6 +84,7 @@ export class RecordatorioEntradaService {
         email: true,
         roleKey: true,
         tipoContrato: true,
+        managerId: true,
         role: { select: { orgRoleKey: true } },
         horario: { select: { horaEntrada: true, horaSalida: true, dias: true, graciaMin: true } },
         companyMemberships: { select: { companyId: true, isDefault: true } },
@@ -129,14 +138,14 @@ export class RecordatorioEntradaService {
         festivo: festivo ? comoLeToca(festivo, { userId: u.id, conGuardia: finDeSemana }) : null,
       };
       if (!avisoQueToca(ahora, posible, { yaEntro: false, yaSaludado: false })) continue;
-      candidatos.push({ id: u.id, nombre: u.nombre, companyId: empresa, horario, festivo });
+      candidatos.push({ id: u.id, nombre: u.nombre, companyId: empresa, managerId: u.managerId ?? null, horario, festivo });
     }
     if (!candidatos.length) return enviados;
 
     const ids = candidatos.map((c) => c.id);
     const hoy = workDateColumn(ahora);
     const { start, end } = workDayBounds(ahora);
-    const [entradas, jornadas, justificadas, permisos, guardias, saludos, prefs] = await Promise.all([
+    const [entradas, jornadas, justificadas, permisos, guardias, saludos, prefs, motivos] = await Promise.all([
       this.prisma.attendance.findMany({
         where: { userId: { in: ids }, type: 'entrada', timestamp: { gte: start, lte: end } },
         select: { userId: true },
@@ -163,10 +172,13 @@ export class RecordatorioEntradaService {
         where: { userId: { in: ids }, key: PREF_RECORDATORIO_ENTRADA },
         select: { userId: true, value: true },
       }),
+      // Motivo que la persona dejó ante este aviso (pendiente o aceptado por su jefe): lo calla
+      // (`motivos-aviso.ts`). Sin la tabla (antes de migrar), nadie tiene motivo.
+      this.leerMotivos(ids, hoy),
     ]);
 
     const yaEntraron = new Set([...entradas, ...jornadas].map((e) => e.userId));
-    const conJustificacion = new Set(justificadas.map((j) => j.userId));
+    const conJustificacion = new Set([...justificadas.map((j) => j.userId), ...callados(motivos, 'sin_entrada', ahora)]);
     const conPermiso = new Set(permisos.map((p) => p.userId));
     const conGuardia = new Set(guardias.map((g) => g.userId));
     const saludados = new Set(saludos.map((n) => n.userId));
@@ -231,6 +243,9 @@ export class RecordatorioEntradaService {
             icon: 'entrada_tarde',
           });
           enviados.sinEntrada.push(c.id);
+          if (c.managerId && c.managerId !== c.id && toca.minutosTarde >= JEFE_SIN_ENTRADA_TRAS_MIN) {
+            await this.avisarAlJefe(c, horario, toca.minutosTarde);
+          }
         }
       } catch (error) {
         this.logger.warn(
@@ -248,6 +263,42 @@ export class RecordatorioEntradaService {
       );
     }
     return enviados;
+  }
+
+  private async leerMotivos(ids: number[], hoy: Date) {
+    try {
+      return await this.prisma.motivoAviso.findMany({
+        where: { userId: { in: ids }, fecha: hoy, aviso: 'sin_entrada' },
+        select: { userId: true, aviso: true, estado: true, hasta: true },
+      });
+    } catch {
+      return [] as Array<{ userId: number; aviso: string; estado: string; hasta: Date | null }>;
+    }
+  }
+
+  /**
+   * Una vez al día (dedupe de 12 h por persona), a los 30 min de su entrada, a su jefe directo: que se entere de
+   * quién no ha llegado ni dejó motivo. Va a la campana (una fila), no se repite cada 2 min.
+   */
+  private async avisarAlJefe(c: Candidato, horario: string, minutosTarde: number) {
+    const { title, message } = avisoJefeSinEntrada({ nombre: primerNombre(c.nombre) || 'Alguien de tu equipo', horario, minutosTarde });
+    await this.notifications.createNotification({
+      userId: c.managerId!,
+      type: TIPO,
+      category: 'attendance',
+      title,
+      message,
+      icon: 'entrada_tarde',
+      relatedEntityId: c.id,
+      // Con quién es: el dedupe compara solo avisos sobre esta persona.
+      triggerUserId: c.id,
+      entityType: 'SinEntradaJefe',
+      relatedUrl: URL_ASISTENCIA,
+      priority: 'high',
+      channel: 'attendance',
+      dedupeSeconds: 12 * 60 * 60,
+      companyId: c.companyId,
+    });
   }
 
   /**

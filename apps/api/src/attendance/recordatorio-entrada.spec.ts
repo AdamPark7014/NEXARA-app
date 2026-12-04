@@ -150,7 +150,7 @@ describe('recordatorio de entrada: la regla', () => {
     expect(avisoSinEntrada({ horario: '10:00 a. m.', minutosTarde: 75 })).toEqual({
       title: 'No has registrado tu entrada',
       message:
-        'Tu horario empezó a las 10:00 a. m. (van 1 h 15 min). Regístrala en la app: este aviso se repite cada 2 minutos hasta que la registres.',
+        'Tu horario empezó a las 10:00 a. m. (van 1 h 15 min). Regístrala en la app: este aviso se repite cada 2 minutos hasta que la registres o dejes un motivo válido.',
     });
   });
 });
@@ -170,6 +170,7 @@ function baseFalsa() {
     notificaciones: [] as Fila[],
     prefs: [] as Fila[],
     festivos: [] as Fila[],
+    motivos: [] as Fila[],
     consultas: 0,
   };
   const enIds = (where: any, fila: Fila) => !where?.userId?.in || where.userId.in.includes(fila.userId);
@@ -214,6 +215,11 @@ function baseFalsa() {
         db.consultas += 1;
         return db.guardias.filter((g) => enIds(where, g) && mismaFecha(g.fecha, where.fecha));
       },
+    },
+    // No cuenta en `consultas`: va junto con las demás lecturas de los candidatos.
+    motivoAviso: {
+      findMany: async ({ where }: any) =>
+        db.motivos.filter((m) => enIds(where, m) && mismaFecha(m.fecha, where.fecha) && m.aviso === where.aviso),
     },
     // No cuenta en `consultas`: se lee siempre, una vez por empresa.
     diaFestivo: {
@@ -407,3 +413,32 @@ describe('recordatorio de entrada: el servicio', () => {
     expect(b.pushes.map((p) => p.userId)).toEqual([1]);
   });
 });
+
+describe('recordatorio de entrada: motivos y jefe (Adam, 03-12-2026)', () => {
+  const hoy = new Date(`${JUEVES}T00:00:00Z`);
+
+  it('un motivo pendiente calla los avisos del día; objetado, vuelven', async () => {
+    const b = equipo();
+    await minuto(b, JUEVES, '10:00');
+    b.db.motivos.push({ userId: 1, fecha: hoy, aviso: 'sin_entrada', estado: 'pendiente', hasta: null });
+    await minuto(b, JUEVES, '10:16');
+    expect(b.pushes.filter((p) => p.userId === 1)).toHaveLength(0);
+    b.db.motivos[0].estado = 'objetado';
+    await minuto(b, JUEVES, '10:18');
+    expect(b.pushes.filter((p) => p.userId === 1)).toHaveLength(1);
+  });
+
+  it('a los 30 min sin entrada ni motivo, una sola fila para su jefe directo', async () => {
+    const b = equipo();
+    b.db.users[0].managerId = 3;
+    await minuto(b, JUEVES, '10:00');
+    await minuto(b, JUEVES, '10:28');
+    expect(b.avisos.filter((a) => a.userId === 3)).toHaveLength(0);
+    await minuto(b, JUEVES, '10:30');
+    await minuto(b, JUEVES, '10:32');
+    const alJefe = b.avisos.filter((a) => a.userId === 3 && a.entityType === 'SinEntradaJefe');
+    // Dos llamadas (10:30 y 10:32): el dedupe de 12 h de `createNotification` deja una sola fila.
+    expect(alJefe[0]).toMatchObject({ relatedEntityId: 1, triggerUserId: 1, dedupeSeconds: 43200, title: 'Ana no ha registrado su entrada' });
+  });
+});
+

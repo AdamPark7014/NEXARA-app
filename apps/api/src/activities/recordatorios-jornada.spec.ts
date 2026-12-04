@@ -7,6 +7,8 @@ import {
   necesitaActividad,
   tocaAvisoPorVencer,
   tocaAvisoSinActividad,
+  minutoDelAviso,
+  TOPE_SIN_ACTIVIDAD_DIA,
   yaEntrego,
 } from './recordatorios-jornada';
 import { RecordatoriosJornadaService } from './recordatorios-jornada.service';
@@ -30,20 +32,23 @@ describe('reglas de los recordatorios de jornada', () => {
     expect(necesitaActividad({ enJornada: false, enComida: false, relojCorriendo: false })).toBe(false);
   });
 
-  it('los escalones de «sin actividad»: 10, 20 y 40 min, y se reinician al empezar otra', () => {
-    const desde = minDespues(-100);
+  it('«sin actividad» insiste (Adam, 03-12): 10, 20, 30 min y luego cada 15, hasta el tope de 30 al día', () => {
+    const desde = minDespues(-600);
     const ahora = (m: number) => new Date(desde.getTime() + m * 60_000);
     const tras = (...min: number[]) => min.map(ahora);
+    expect([0, 1, 2, 3, 4, 5].map(minutoDelAviso)).toEqual([10, 20, 30, 45, 60, 75]);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(9) })).toBe(false);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(10) })).toBe(true);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10), ahora: ahora(15) })).toBe(false);
     expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10), ahora: ahora(20) })).toBe(true);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20), ahora: ahora(40) })).toBe(true);
-    // Después del tercero ya no, hasta que empiece otra actividad.
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20, 40), ahora: ahora(300) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20), ahora: ahora(30) })).toBe(true);
+    // Ya no se calla tras el tercero: cada 15 min mientras siga sin actividad.
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20, 30), ahora: ahora(40) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20, 30), ahora: ahora(45) })).toBe(true);
     // Los de antes de esta racha no cuentan para el escalón, sí para el tope.
-    expect(tocaAvisoSinActividad({ desde: ahora(90), enviadosHoy: tras(10, 20, 40), ahora: ahora(100) })).toBe(true);
-    expect(tocaAvisoSinActividad({ desde: ahora(90), enviadosHoy: tras(10, 20, 40, 50, 60, 70), ahora: ahora(100) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde: ahora(90), enviadosHoy: tras(10, 20, 30), ahora: ahora(100) })).toBe(true);
+    const treinta = Array.from({ length: TOPE_SIN_ACTIVIDAD_DIA }, (_, i) => ahora(i));
+    expect(tocaAvisoSinActividad({ desde: ahora(500), enviadosHoy: treinta, ahora: ahora(560) })).toBe(false);
   });
 
   it('el texto dice si tiene algo abierto o nada', () => {
@@ -120,6 +125,8 @@ describe('RecordatoriosJornadaService', () => {
     actividades?: unknown[];
     cerrados?: Array<{ userId: number; endedAt: Date }>;
     avisados?: Array<{ userId: number; createdAt: Date }>;
+    motivos?: Array<{ userId: number; aviso: string; estado: string; hasta: Date | null }>;
+    jefe?: number | null;
   }) {
     const prisma = {
       attendanceDay: { findMany: jest.fn().mockResolvedValue(opts.dias ?? []) },
@@ -133,6 +140,8 @@ describe('RecordatoriosJornadaService', () => {
       },
       notification: { findMany: jest.fn().mockResolvedValue(opts.avisados ?? []) },
       activity: { findMany: jest.fn().mockResolvedValue(opts.actividades ?? []) },
+      motivoAviso: { findMany: jest.fn().mockResolvedValue(opts.motivos ?? []) },
+      user: { findUnique: jest.fn().mockResolvedValue({ nombre: 'Persona Prueba', managerId: opts.jefe ?? null }) },
     };
     const notifications = { createNotification: jest.fn().mockResolvedValue({ id: 1 }) };
     return { service: new RecordatoriosJornadaService(prisma as never, notifications as never), prisma, notifications };
@@ -189,14 +198,14 @@ describe('RecordatoriosJornadaService', () => {
     );
   });
 
-  it('a los 10, 20 y 40 min: acaba de cerrar un reloj y todavía no le toca', async () => {
+  it('a los 10, 20 y 30 min: acaba de cerrar un reloj y todavía no le toca', async () => {
     const { service, notifications } = armar({ dias: [persona(7)], cerrados: [{ userId: 7, endedAt: minDespues(-3) }] });
     await service.revisar(AHORA);
     expect(notifications.createNotification).not.toHaveBeenCalled();
   });
 
-  it('con 6 avisos hoy ya no insiste', async () => {
-    const seis = [-300, -280, -260, -200, -180, -160].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
+  it('con 30 avisos hoy ya no insiste', async () => {
+    const seis = Array.from({ length: 30 }, (_, i) => ({ userId: 7, createdAt: minDespues(-600 + i * 15) }));
     const { service, notifications } = armar({ dias: [persona(7)], avisados: seis });
     await service.revisar(AHORA);
     expect(notifications.createNotification).not.toHaveBeenCalled();
@@ -240,5 +249,46 @@ describe('RecordatoriosJornadaService', () => {
     expect(estatus).toEqual(expect.arrayContaining(['En Proceso', 'Asignada']));
     expect(estatus).not.toContain('Por Validar');
     expect(estatus).not.toContain('Finalizada');
+  });
+
+  it('un motivo pendiente o aceptado calla el aviso mientras dure; objetado o vencido, no', async () => {
+    const pausa = (estado: string, hasta: Date | null) => ({ userId: 7, aviso: 'sin_actividad', estado, hasta });
+    for (const m of [pausa('pendiente', minDespues(30)), pausa('aceptado', minDespues(30))]) {
+      const { service, notifications } = armar({ dias: [persona(7)], motivos: [m] });
+      await service.revisar(AHORA);
+      expect(notifications.createNotification).not.toHaveBeenCalled();
+    }
+    for (const m of [pausa('objetado', minDespues(30)), pausa('pendiente', minDespues(-1))]) {
+      const { service, notifications } = armar({ dias: [persona(7)], motivos: [m] });
+      await service.revisar(AHORA);
+      expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('desde el segundo aviso ofrece dejar motivo; desde el cuarto de la racha, avisa a su jefe una vez', async () => {
+    // Entró hace una hora (persona): con 3 avisos en esta racha, a los 60 min le toca el cuarto.
+    const tres = [-50, -40, -30].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
+    const { service, notifications } = armar({ dias: [persona(7)], avisados: tres, jefe: 3 });
+    await service.revisar(AHORA);
+    expect(notifications.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 7, message: expect.stringContaining('registra tu motivo') }),
+    );
+    expect(notifications.createNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 3,
+        entityType: 'SinActividadJefe',
+        relatedEntityId: 7,
+        triggerUserId: 7,
+        title: 'Persona sigue sin actividad en curso',
+        relatedUrl: '/erp/pizarra/7',
+      }),
+    );
+  });
+
+  it('en los primeros avisos no molesta al jefe', async () => {
+    const { service, notifications } = armar({ dias: [persona(7)], jefe: 3 });
+    await service.revisar(AHORA);
+    expect(notifications.createNotification).toHaveBeenCalledTimes(1);
+    expect(notifications.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 7 }));
   });
 });

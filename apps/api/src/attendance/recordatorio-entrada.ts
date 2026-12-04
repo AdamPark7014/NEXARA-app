@@ -157,6 +157,6 @@ export function avisoSinEntrada(p: { horario: string; minutosTarde: number }): {
     title: 'No has registrado tu entrada',
     message:
       `Tu horario empezó a las ${p.horario} (van ${duracion(p.minutosTarde)}). Regístrala en la app: ` +
-      `este aviso se repite cada ${CADA_MIN_SIN_ENTRADA} minutos hasta que la registres.`,
+      `este aviso se repite cada ${CADA_MIN_SIN_ENTRADA} minutos hasta que la registres o dejes un motivo válido.`,
   };
 }

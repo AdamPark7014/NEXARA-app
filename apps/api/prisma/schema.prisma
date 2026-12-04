@@ -9660,3 +9660,32 @@ model ReglaNuevaConteo {
   @@unique([companyId, clave, dia])
   @@map("regla_nueva_conteos")
 }
+
+/// Motivo que la persona deja ante un aviso insistente («No has registrado tu entrada», «No tienes actividad en
+/// curso»). Calla el aviso mientras está pendiente o aceptado; su jefe directo lo acepta u objeta. NO es una falta
+/// justificada (esa es `attendance_justifications`, solo de Christian). Sin llaves foráneas, como las tablas del Piloto.
+model MotivoAviso {
+  id            Int       @id @default(autoincrement())
+  companyId     Int
+  userId        Int
+  /// Día de la jornada (zona de México).
+  fecha         DateTime  @db.Date
+  /// `sin_entrada` | `sin_actividad`
+  aviso         String    @db.VarChar(20)
+  /// Clave de la lista cerrada (`attendance/motivos-aviso.ts`).
+  categoria     String    @db.VarChar(40)
+  detalle       String    @db.VarChar(500)
+  autorizoId    Int?
+  /// Hasta cuándo calla el aviso; null = el resto del día.
+  hasta         DateTime?
+  /// `pendiente` | `aceptado` | `objetado`
+  estado        String    @default("pendiente") @db.VarChar(12)
+  decididoPorId Int?
+  decididoAt    DateTime?
+  nota          String?   @db.VarChar(500)
+  createdAt     DateTime  @default(now())
+
+  @@index([userId, fecha])
+  @@index([companyId, estado, fecha])
+  @@map("motivos_aviso")
+}

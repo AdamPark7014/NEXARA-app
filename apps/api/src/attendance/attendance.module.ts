@@ -6,6 +6,8 @@ import { AttendanceHybridService } from './attendance-hybrid.service';
 import { AttendanceJustificationsService } from './attendance-justifications.service';
 import { AttendanceCierreCronService } from './attendance-cierre.cron.service.js';
 import { RecordatorioEntradaService } from './recordatorio-entrada.service.js';
+import { MotivosAvisoController } from './motivos-aviso.controller.js';
+import { MotivosAvisoService } from './motivos-aviso.service.js';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -17,13 +19,14 @@ import { HorarioModule } from './horario/horario.module.js';
 @Module({
   imports: [PrismaModule, RealtimeModule, NotificationsModule, DevicesModule, IntegraModule, ExcelModule, HorarioModule],
   // Antes que AttendanceController: su ruta fija no debe caer en una con parámetro.
-  controllers: [EstadoUbicacionController, AttendanceController],
+  controllers: [EstadoUbicacionController, MotivosAvisoController, AttendanceController],
   providers: [
     AttendanceService,
     AttendanceHybridService,
     AttendanceJustificationsService,
     AttendanceCierreCronService,
     RecordatorioEntradaService,
+    MotivosAvisoService,
   ],
   // El GPS de jornada completa con su primer punto la entrada que llegó sin ubicación.
   exports: [AttendanceService],
