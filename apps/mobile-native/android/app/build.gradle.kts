@@ -136,6 +136,11 @@ android {
             if (project.findProperty("capturas") != "true") {
                 test.exclude("**/Capturas*Test*")
             }
+            // Las pruebas de Compose en la JVM necesitan `ui-test-manifest`, que solo va en debug:
+            // en release (el CI corre testReleaseUnitTest) se saltan; en debug corren siempre.
+            if (test.name.contains("Release")) {
+                test.exclude("**/NxChipCarouselTest*", "**/NxEstadoVacioPosicionTest*", "**/NxNavegacionInternaTest*")
+            }
         }
     }
 
