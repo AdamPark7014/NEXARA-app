@@ -327,9 +327,13 @@ export class ViaticosController {
     );
   }
 
+  /**
+   * Pagar genera la póliza: solo contabilidad, la gestora (coord_admin) y dirección, que son quienes
+   * tienen `CONTABILIDAD_MANAGE`. Los coordinadores administran viáticos pero ya no los pagan (VI-07).
+   */
   @Patch(':id/pagado')
   @UseGuards(RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.VIATICS_MANAGE] })
+  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
   markPagado(
     @Param('id') id: string,
     @CurrentUser() user: any,

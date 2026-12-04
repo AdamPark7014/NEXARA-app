@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, Optional } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -15,6 +15,7 @@ import { assertCompanyAccess, companyWhere, resolveRequiredCompanyId, requireCom
 import { ACTIVITY_STATUS } from '../activities/activity-status.js';
 import { pdfFechaHora, pdfPeriodo, pdfZona } from '../common/pdf/nexara-pdf-theme.js';
 import { workDateKey, workDateRange } from '../common/time/workday.js';
+import { motivoParaNoAutorizar, type QuienAutoriza } from './autorizacion-gasto.js';
 
 const ADMIN_EXPENSE_ACTIVITY_AN = 'SYS-ADMIN-GASTOS';
 
@@ -288,6 +289,10 @@ export class ExpensesService {
       if (Number.isNaN(Number(dto.monto)) || Number(dto.monto) <= 0) {
         throw new BadRequestException('Monto inválido');
       }
+      // Lo autorizado se autorizó por ese monto: cambiarlo después dejaría pagar otra cifra (FIN-08).
+      if (existing.estatusPago !== STATUS.PENDIENTE && Number(dto.monto) !== Number(existing.montoSolicitado)) {
+        throw new BadRequestException('El monto de un gasto ya autorizado no se cambia: recházalo y regístralo de nuevo');
+      }
       data.montoSolicitado = new Prisma.Decimal(dto.monto);
     }
     if (dto.fecha !== undefined) {
@@ -314,7 +319,7 @@ export class ExpensesService {
     actorId?: number,
     companyId?: number | null,
     /** `porElFlujo`: lo aprueba el flujo de aprobación solo; en el historial queda sin autor. */
-    opciones?: { porElFlujo?: boolean },
+    opciones?: { porElFlujo?: boolean; quienAutoriza?: QuienAutoriza },
   ) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, deletedAt: null, isAdministrative: true, ...companyWhere(companyId ?? null) },
@@ -322,6 +327,11 @@ export class ExpensesService {
     assertCompanyAccess(existing, companyId, 'Gasto');
     if (existing.estatusPago !== STATUS.PENDIENTE) {
       throw new BadRequestException('Solo se pueden autorizar gastos pendientes');
+    }
+    // Autorizar a mano (no el flujo): nadie se autoriza a sí mismo y lo grande va a dirección (FIN-08).
+    if (action === 'approve' && opciones?.quienAutoriza) {
+      const motivo = motivoParaNoAutorizar(existing, opciones.quienAutoriza);
+      if (motivo) throw new ForbiddenException(motivo);
     }
 
     // Reclama el cambio condicionado al estado ya leído: si otra petición se adelantó (dos toques rápidos en
@@ -480,9 +490,26 @@ export class ExpensesService {
       where: { id, deletedAt: null, ...companyWhere(tenantId) },
     });
     assertCompanyAccess(existing, tenantId, 'Gasto');
+    // Quién lo pidió, quién lo registró, el estatus y la empresa no se cambian por aquí: con eso se
+    // saltaba «nadie autoriza un gasto suyo» (FIN-08).
+    const {
+      createdById: _c,
+      usuarioId: _u,
+      estatusPago: _e,
+      companyId: _co,
+      id: _i,
+      ...data
+    } = updateExpenseDto as UpdateExpenseDto & Record<string, unknown>;
+    if (
+      data.montoSolicitado !== undefined &&
+      existing.estatusPago !== STATUS.PENDIENTE &&
+      Number(data.montoSolicitado) !== Number(existing.montoSolicitado)
+    ) {
+      throw new BadRequestException('El monto de un gasto ya autorizado no se cambia: recházalo y regístralo de nuevo');
+    }
     const actualizado = await this.prisma.expense.update({
       where: { id },
-      data: updateExpenseDto,
+      data: data as Prisma.ExpenseUpdateInput,
     });
     this.anotarCambio(id, existing, actualizado, actorId, tenantId);
     return actualizado;

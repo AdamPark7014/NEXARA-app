@@ -7,7 +7,7 @@ import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
 import { CUENTAS, cents, type RenglonPoliza } from '../mesa-contable/polizas-mesa.js';
 import { coincideImporte, dentroDeDias } from './ingest-cfdi.js';
 import { normalizarRfc } from './lista-69b.js';
-import { proponerPolizaRecibido, type LigaDetectada } from './poliza-propuesta.js';
+import { proponerPolizaRecibido, renglonesConCuenta, type LigaDetectada } from './poliza-propuesta.js';
 import { workDateKey } from '../../common/time/workday.js';
 
 /**
@@ -315,12 +315,14 @@ export class PolizaPropuestaService {
       return { id: prop.id, journalEntryId: prop.journalEntryId, yaAceptada: true };
     }
 
-    const renglones = (body?.renglones ?? (prop.renglones as unknown as RenglonPoliza[])).map((r) => ({
+    const cuenta = body?.cuentaGastoCodigo?.trim() || prop.cuentaGastoCodigo || CUENTAS.gastosAdministracion;
+    // Si la persona cambió la cuenta en la bandeja, el asiento lleva esa cuenta, no la guardada (FIN-03).
+    const base = body?.renglones ?? renglonesConCuenta(prop.renglones as unknown as RenglonPoliza[], prop.cuentaGastoCodigo, cuenta);
+    const renglones = base.map((r) => ({
       ...r,
       debe: cents(r.debe),
       haber: cents(r.haber),
     }));
-    const cuenta = body?.cuentaGastoCodigo?.trim() || prop.cuentaGastoCodigo || CUENTAS.gastosAdministracion;
 
     const fecha = prop.invoice.issueDate.toISOString().slice(0, 10);
     const entry = await this.accounting.registrarPolizaMesa(

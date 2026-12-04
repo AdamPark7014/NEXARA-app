@@ -101,3 +101,19 @@ export function proponerPolizaRecibido(input: {
     ligas,
   };
 }
+
+/**
+ * Cambia la cuenta de gasto en los renglones guardados al aceptar con otra cuenta (FIN-03). Solo se
+ * tocan los renglones de cargo que traían la cuenta de gasto anterior; IVA, proveedor y retenciones
+ * quedan igual. Sin cuenta nueva (o la misma), regresa los renglones tal cual.
+ */
+export function renglonesConCuenta(
+  renglones: RenglonPoliza[],
+  cuentaAnterior: string | null | undefined,
+  cuentaNueva: string | null | undefined,
+): RenglonPoliza[] {
+  const nueva = cuentaNueva?.trim();
+  const anterior = cuentaAnterior?.trim();
+  if (!nueva || !anterior || nueva === anterior) return renglones;
+  return renglones.map((r) => (r.codigo === anterior && Number(r.debe) > 0 ? { ...r, codigo: nueva } : r));
+}

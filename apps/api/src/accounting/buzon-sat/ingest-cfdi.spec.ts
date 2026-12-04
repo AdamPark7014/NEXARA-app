@@ -1,4 +1,4 @@
-import { sentidoCfdi, coincideImporte, dentroDeDias } from './ingest-cfdi';
+import { sentidoCfdi, coincideImporte, dentroDeDias, entraACartera } from './ingest-cfdi';
 import type { CfdiLeido } from '../mesa-contable/cfdi-xml';
 
 const base: CfdiLeido = {
@@ -18,5 +18,15 @@ describe('ingest-cfdi', () => {
   it('importe y dias', () => {
     expect(coincideImporte(100, 100.5)).toBe(true);
     expect(dentroDeDias('2026-11-10', '2026-11-16', 7)).toBe(true);
+  });
+});
+describe('entraACartera (FIN-02)', () => {
+  it('solo ingreso y egreso entran a la cartera', () => {
+    expect(entraACartera('I')).toBe(true);
+    expect(entraACartera('e')).toBe(true);
+    expect(entraACartera('P')).toBe(false);
+    expect(entraACartera('N')).toBe(false);
+    expect(entraACartera('')).toBe(false);
+    expect(entraACartera(null)).toBe(false);
   });
 });

@@ -20,9 +20,11 @@ import {
   datosInvoiceDesdeCfdi,
   datosSatCfdiDesdeCfdi,
   dentroDeDias,
+  entraACartera,
   sentidoCfdi,
 } from './ingest-cfdi.js';
 import { PolizaPropuestaService } from './poliza-propuesta.service.js';
+import { xmlsDeZip } from './xml-de-zip.js';
 import { JobQueueService } from '../../jobs/job-queue.service.js';
 
 type Pestana = 'recibidos' | 'emitidos' | 'cancelados' | 'alertas';
@@ -160,6 +162,35 @@ export class BuzonSatService implements OnModuleInit {
     return this.guardarCfdi(companyId, xml, userId);
   }
 
+  /** Un XML suelto o un ZIP (del portal del SAT o de la descarga masiva). Cuenta qué entró. */
+  async importarArchivo(companyIdRaw: number | null, nombre: string, buffer: Buffer, userId: number) {
+    const companyId = requireCompanyId(companyIdRaw);
+    const esZip = nombre.toLowerCase().endsWith('.zip') || (buffer[0] === 0x50 && buffer[1] === 0x4b);
+    let xmls: string[];
+    if (esZip) {
+      try {
+        xmls = await xmlsDeZip(buffer);
+      } catch {
+        throw new BadRequestException('No se pudo abrir el ZIP. Súbelo tal como lo bajaste del SAT.');
+      }
+      if (!xmls.length) throw new BadRequestException('El ZIP no trae ningún XML.');
+    } else {
+      xmls = [buffer.toString('utf8')];
+    }
+    const resumen = { leidos: xmls.length, nuevos: 0, repetidos: 0, soloBuzon: 0, errores: [] as string[] };
+    for (const xml of xmls) {
+      try {
+        const r = await this.guardarCfdi(companyId, xml, userId);
+        if (r.creado) resumen.nuevos += 1;
+        else if ('soloBuzon' in r && r.soloBuzon) resumen.soloBuzon += 1;
+        else resumen.repetidos += 1;
+      } catch (err) {
+        if (resumen.errores.length < 20) resumen.errores.push(String((err as Error)?.message ?? err).slice(0, 200));
+      }
+    }
+    return resumen;
+  }
+
   async guardarCfdi(companyId: number, xml: string, userId?: number) {
     let cfdi;
     try {
@@ -222,6 +253,10 @@ export class BuzonSatService implements OnModuleInit {
           },
         });
       }
+    }
+    // Pagos (P) y nóminas (N) se quedan en el buzón: no son deuda ni cobro (FIN-02).
+    if (!entraACartera(cfdi.tipo)) {
+      return { id: null, creado: false, uuid: cfdi.uuid, sentido, soloBuzon: true as const };
     }
     const datos = datosInvoiceDesdeCfdi(cfdi, xml, sentido);
 
@@ -424,20 +459,33 @@ export class BuzonSatService implements OnModuleInit {
   }
 
   private async procesarZip(zipPath: string, companyId?: number): Promise<number> {
-    // Sin dependencia zip: si el paquete ya se expandió a XML en la carpeta, los leemos.
-    const dir = path.dirname(zipPath);
-    const files = await fs.readdir(dir).catch(() => [] as string[]);
-    let n = 0;
+    // El paquete del SAT es un ZIP: se abre y se lee cada XML (FIN-01). Si además hay XML sueltos en
+    // la carpeta (paquetes viejos que alguien ya expandió), también se leen.
+    const xmls: string[] = [];
+    const buffer = await fs.readFile(zipPath).catch(() => null);
+    if (buffer) {
+      try {
+        xmls.push(...(await xmlsDeZip(buffer)));
+      } catch (err) {
+        this.logger.warn(`No se pudo abrir el paquete ${path.basename(zipPath)}: ${String(err)}`);
+      }
+    }
+    if (!xmls.length) {
+      const dir = path.dirname(zipPath);
+      const files = await fs.readdir(dir).catch(() => [] as string[]);
+      for (const f of files) {
+        if (f.toLowerCase().endsWith('.xml')) xmls.push(await fs.readFile(path.join(dir, f), 'utf8'));
+      }
+    }
     const empresas = companyId
       ? [{ id: companyId }]
       : await this.prisma.companyProfile.findMany({ select: { id: true }, take: 20 });
-    for (const f of files) {
-      if (!f.toLowerCase().endsWith('.xml')) continue;
-      const xml = await fs.readFile(path.join(dir, f), 'utf8');
+    let n = 0;
+    for (const xml of xmls) {
       for (const emp of empresas) {
         try {
           const r = await this.guardarCfdi(emp.id, xml);
-          if (r.creado) n += 1;
+          if (r.creado || ('soloBuzon' in r && r.soloBuzon)) n += 1;
         } catch {
           /* XML de otra empresa u otro RFC */
         }

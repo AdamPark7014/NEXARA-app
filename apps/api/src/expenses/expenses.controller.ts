@@ -161,7 +161,9 @@ export class ExpensesController {
     @Body() body: { action?: 'approve' | 'reject'; note?: string },
   ) {
     const action = body.action === 'reject' ? 'reject' : 'approve';
-    return this.expensesService.approveOrReject(+id, action, body.note, user?.id, companyId);
+    return this.expensesService.approveOrReject(+id, action, body.note, user?.id, companyId, {
+      quienAutoriza: { id: user?.id, esDireccion: Boolean(user?.isSuperAdmin) },
+    });
   }
 
   @Patch(':id/pagado')

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
@@ -300,6 +301,8 @@ type AnalyticsPayload = {
 export default function ViaticosPage() {
   const { user, isContextReady } = useUser();
   const cfg = useMemo(() => getErpViaticsAdminSectionConfig(user), [user]);
+  /** Pagar genera la póliza: contabilidad, gestora y dirección (`CONTABILIDAD_MANAGE` en la API, VI-07). */
+  const puedePagar = hasPermission(user, PERMISSIONS.CONTABILIDAD_MANAGE);
   const canViewAll = cfg.defaultScope === "team";
   const token = user?.token ?? "";
   const searchParams = useUrlQuery();
@@ -1131,7 +1134,7 @@ export default function ViaticosPage() {
             </Button>
           </>
         )}
-        {cfg.canApprove && v.estatus === "Aprobado" && (
+        {cfg.canApprove && puedePagar && v.estatus === "Aprobado" && (
           <Button
             size="sm"
             variant="secondary"
@@ -2222,7 +2225,7 @@ export default function ViaticosPage() {
                       ["Rechazado", "Rechazar"],
                       ["Pagado", "Marcar pagado"],
                     ] as const
-                  ).map(([value, label]) => {
+                  ).filter(([value]) => value !== "Pagado" || puedePagar).map(([value, label]) => {
                     const active = approveForm.estatus === value;
                     return (
                       <Button

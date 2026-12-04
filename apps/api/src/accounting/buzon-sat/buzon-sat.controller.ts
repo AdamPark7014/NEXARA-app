@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -113,6 +115,22 @@ export class BuzonSatController {
     @CurrentUser() user: { id: number },
   ) {
     return this.buzon.importarXml(companyId, dto.xml, user.id);
+  }
+
+  /**
+   * «Subir XML o ZIP» del buzón (FIN-01): la contadora sube un XML o el ZIP que bajó del portal del
+   * SAT. Se guarda cada CFDI igual que el buzón automático; los repetidos no se duplican.
+   */
+  @Post('importar-archivo')
+  @RBAC({ anyPermissions: MANAGE })
+  @UseInterceptors(FileInterceptor('archivo', { storage: memoryStorage(), limits: { fileSize: 40 * 1024 * 1024 } }))
+  importarArchivo(
+    @UploadedFile() archivo: { originalname?: string; buffer?: Buffer } | undefined,
+    @CurrentCompanyId() companyId: number | null,
+    @CurrentUser() user: { id: number },
+  ) {
+    if (!archivo?.buffer?.length) throw new BadRequestException('Sube un XML o un ZIP del SAT.');
+    return this.buzon.importarArchivo(companyId, archivo.originalname ?? '', archivo.buffer, user.id);
   }
 
   @Post('lista-69b')
