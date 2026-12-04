@@ -504,6 +504,31 @@ export class NotificationHierarchyService {
     }
   }
 
+  /** Su jefe objetó la justificación de zona: a la persona, para que vuelva a justificar o regrese al punto. */
+  async notifyActivityOutOfZoneObjected(params: { activityId: number; userId: number; actorId: number; nota: string; alertId: number }) {
+    try {
+      const activity = await this.prisma.activity.findUnique({ where: { id: params.activityId }, select: { titulo: true } });
+      await this.notificationsService.createNotification({
+        userId: params.userId,
+        type: 'ACTIVITY_OUT_OF_ZONE',
+        category: 'activities',
+        icon: 'fuera_zona',
+        triggerUserId: params.actorId,
+        title: 'Tu jefe objetó tu justificación de zona',
+        message: unir(nombreActividad(activity?.titulo), `«${params.nota.slice(0, 160)}»`, 'Regresa al punto de inicio o vuelve a justificar'),
+        relatedEntityId: params.activityId,
+        entityType: 'Activity',
+        relatedUrl: `/erp/actividades/${params.activityId}`,
+        priority: 'high',
+        channel: 'ops',
+        collapseKey: `nx_zona_${params.alertId}`,
+        dedupeSeconds: 0,
+      });
+    } catch (error) {
+      this.logger.error('notifyActivityOutOfZoneObjected', error);
+    }
+  }
+
   /** La persona justificó su salida de zona: jefes, Christian y responsables leen el motivo. */
   async notifyActivityOutOfZoneJustified(params: { activityId: number; userId: number; motivo: string; alertId: number }) {
     try {
@@ -519,7 +544,7 @@ export class NotificationHierarchyService {
           icon: 'fuera_zona',
           triggerUserId: params.userId,
           title: `${nombre} justificó su salida de zona`,
-          message: unir(nombreActividad(activity.titulo), `«${params.motivo.slice(0, 160)}»`),
+          message: unir(nombreActividad(activity.titulo), `«${params.motivo.slice(0, 160)}»`, 'Su jefe directo la acepta u objeta'),
           relatedEntityId: params.activityId,
           entityType: 'Activity',
           relatedUrl: `/erp/actividades/${params.activityId}/evidencias`,

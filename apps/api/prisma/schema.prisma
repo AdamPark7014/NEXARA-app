@@ -7388,6 +7388,12 @@ model ActivityGeofenceAlert {
   justification         String?   @db.Text
   justificationPhotoUrl String?   @db.VarChar(500)
   justifiedAt           DateTime?
+  /// Revisión del jefe directo (o dirección) a la justificación: `pendiente` | `aceptada` | `objetada`.
+  /// Objetada devuelve `status` a ABIERTA: la persona vuelve a justificar y la foto de salida se exige en el inicio.
+  revision              String?   @db.VarChar(12)
+  revisadoPorId         Int?
+  revisadoAt            DateTime?
+  notaRevision          String?   @db.VarChar(500)
 
   activity Activity       @relation(fields: [activityId], references: [id], onDelete: Cascade)
   user     User           @relation("GeofenceAlertUser", fields: [userId], references: [id], onDelete: Cascade)

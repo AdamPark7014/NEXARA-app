@@ -12,6 +12,8 @@ import {
 } from './geocerca';
 import { exigeMismaUbicacionPorTipo } from './misma-ubicacion.js';
 import { puedeVerGpsDireccion } from '../../attendance/asistencia-confiable.js';
+import { puedeDecidir } from '../../attendance/motivos-aviso.js';
+import { esDireccion, type Alcanzador } from '../../me/equipo-alcance.js';
 
 /** Estatus de actividad que ya no se siguen. */
 const CERRADAS = ['Finalizada', 'Cancelada', 'Completada', 'No cumplida'];
@@ -27,6 +29,9 @@ type AlertaFila = {
   justification: string | null;
   justificationPhotoUrl: string | null;
   justifiedAt: Date | null;
+  revision?: string | null;
+  revisadoAt?: Date | null;
+  notaRevision?: string | null;
   latitude: unknown;
   longitude: unknown;
 };
@@ -44,6 +49,10 @@ export function alertaDto(a: AlertaFila) {
     justificacion: a.justification,
     fotoUrl: a.justificationPhotoUrl,
     justificadaAt: a.justifiedAt,
+    /** Revisión del jefe: `pendiente` | `aceptada` | `objetada`; null si aún no justifica (o es de antes). */
+    revision: a.revision ?? null,
+    revisadaAt: a.revisadoAt ?? null,
+    notaRevision: a.notaRevision ?? null,
     latitude: Number(a.latitude),
     longitude: Number(a.longitude),
   };
@@ -284,7 +293,17 @@ export class ActivityGeofenceService {
     }
     const actualizada = await this.prisma.activityGeofenceAlert.update({
       where: { id: alerta.id },
-      data: { justification: motivo, justificationPhotoUrl: fotoUrl, justifiedAt: new Date(), status: 'JUSTIFICADA' },
+      // Toda justificación (también la que sigue a una objeción) queda pendiente de que su jefe la revise.
+      data: {
+        justification: motivo,
+        justificationPhotoUrl: fotoUrl,
+        justifiedAt: new Date(),
+        status: 'JUSTIFICADA',
+        revision: 'pendiente',
+        revisadoPorId: null,
+        revisadoAt: null,
+        notaRevision: null,
+      },
     });
     void Promise.resolve(
       this.notificationHierarchy.notifyActivityOutOfZoneJustified({
@@ -295,5 +314,70 @@ export class ActivityGeofenceService {
       }),
     ).catch(() => undefined);
     return alertaDto(actualizada);
+  }
+
+  /**
+   * El jefe directo (o dirección) acepta u objeta la justificación de una salida de zona (decisión 3 de Adam,
+   * 30-11-2026). Objetar pide nota, devuelve la alerta a ABIERTA (la persona vuelve a justificar y la foto de salida
+   * se exige otra vez en el punto de inicio) y le avisa. Nunca la misma persona.
+   */
+  async revisar(params: {
+    activityId: number;
+    alertId: number;
+    actor: Alcanzador;
+    decision: unknown;
+    nota?: unknown;
+  }) {
+    const decision = params.decision === 'aceptar' ? 'aceptada' : params.decision === 'objetar' ? 'objetada' : null;
+    if (!decision) throw new BadRequestException('Indica si la aceptas u objetas');
+    const nota = typeof params.nota === 'string' ? params.nota.replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+    if (decision === 'objetada' && nota.length < 5) throw new BadRequestException('Escribe por qué la objetas');
+
+    const alerta = await this.prisma.activityGeofenceAlert.findFirst({
+      where: { id: params.alertId, activityId: params.activityId },
+    });
+    if (!alerta) throw new NotFoundException('Alerta no encontrada');
+    const persona = await this.prisma.user.findUnique({ where: { id: alerta.userId }, select: { managerId: true } });
+    if (
+      !puedeDecidir({
+        decideId: params.actor.id,
+        personaId: alerta.userId,
+        jefeDirectoId: persona?.managerId ?? null,
+        esDireccion: esDireccion(params.actor),
+      })
+    ) {
+      throw new ForbiddenException('Solo su jefe directo o dirección revisan esta justificación');
+    }
+    if (alerta.status !== 'JUSTIFICADA' || (alerta.revision != null && alerta.revision !== 'pendiente')) {
+      throw new BadRequestException('Esa salida no tiene una justificación por revisar');
+    }
+
+    const ahora = new Date();
+    // Condicional: si dos personas deciden a la vez, solo una gana.
+    const { count } = await this.prisma.activityGeofenceAlert.updateMany({
+      where: { id: alerta.id, status: 'JUSTIFICADA', OR: [{ revision: null }, { revision: 'pendiente' }] },
+      data: {
+        revision: decision,
+        revisadoPorId: params.actor.id,
+        revisadoAt: ahora,
+        notaRevision: nota || null,
+        ...(decision === 'objetada' ? { status: 'ABIERTA' } : {}),
+      },
+    });
+    if (count !== 1) throw new BadRequestException('Esa justificación ya se revisó');
+    const actualizada = await this.prisma.activityGeofenceAlert.findFirst({ where: { id: alerta.id } });
+
+    if (decision === 'objetada') {
+      void Promise.resolve(
+        this.notificationHierarchy.notifyActivityOutOfZoneObjected?.({
+          activityId: params.activityId,
+          userId: alerta.userId,
+          actorId: params.actor.id,
+          nota,
+          alertId: alerta.id,
+        }),
+      ).catch(() => undefined);
+    }
+    return alertaDto(actualizada ?? { ...alerta, revision: decision, revisadoAt: ahora, notaRevision: nota || null });
   }
 }

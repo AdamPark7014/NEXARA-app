@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ActivityGeofenceService } from './activity-geofence.service';
 
 const INICIO = { lat: 19.0414, lng: -98.2063 };
@@ -51,10 +51,25 @@ function armar(actividad: { coreKind: string | null; ticketTypeCustom?: string |
         Object.assign(fila, data);
         return fila;
       }),
+      // Como Postgres: la condición se evalúa al escribir.
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const fila = alertas.find(
+          (a) => a.id === where.id && a.status === where.status && (a.revision == null || a.revision === 'pendiente'),
+        );
+        if (!fila) return { count: 0 };
+        Object.assign(fila, data);
+        return { count: 1 };
+      }),
     },
+    // Ana (3) reporta a Beto (5).
+    user: { findUnique: jest.fn().mockResolvedValue({ managerId: 5 }) },
     locationTracking: { findMany: jest.fn().mockResolvedValue([]) },
   };
-  const avisos = { notifyActivityOutOfZone: jest.fn(), notifyActivityOutOfZoneJustified: jest.fn() };
+  const avisos = {
+    notifyActivityOutOfZone: jest.fn(),
+    notifyActivityOutOfZoneJustified: jest.fn(),
+    notifyActivityOutOfZoneObjected: jest.fn(),
+  };
   const service = new ActivityGeofenceService(prisma, avisos as any);
   return { service, prisma, avisos, alertas };
 }
@@ -175,5 +190,58 @@ describe('ActivityGeofenceService', () => {
       { id: 2, activityId: 7, userId: 3, status: 'ABIERTA', detectedAt: new Date('2026-10-28T23:30:00Z'), returnedAt: null },
     );
     await expect(service.validarSalida(7, 3, LEJOS.lat, LEJOS.lng)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  describe('el jefe acepta u objeta la justificación (decisión de Adam, 30-11)', () => {
+    async function justificada() {
+      const h = armar({ coreKind: 'servicio' });
+      await expect(h.service.validarSalida(7, 3, LEJOS.lat, LEJOS.lng)).rejects.toBeInstanceOf(BadRequestException);
+      await h.service.justificar({ activityId: 7, alertId: 1, userId: 3, motivo: 'montaje en otro sitio' });
+      return h;
+    }
+
+    it('al justificar queda pendiente de revisión', async () => {
+      const { alertas } = await justificada();
+      expect(alertas[0]).toMatchObject({ status: 'JUSTIFICADA', revision: 'pendiente' });
+    });
+
+    it('aceptada: sigue justificada y la salida no se bloquea', async () => {
+      const { service, alertas } = await justificada();
+      const dto = await service.revisar({ activityId: 7, alertId: 1, actor: { id: 5 }, decision: 'aceptar' });
+      expect(dto).toMatchObject({ status: 'JUSTIFICADA', revision: 'aceptada' });
+      expect(alertas[0].revisadoPorId).toBe(5);
+      await expect(service.validarSalida(7, 3, LEJOS.lat, LEJOS.lng)).resolves.toBeUndefined();
+      // Ya revisada: no se decide dos veces.
+      await expect(service.revisar({ activityId: 7, alertId: 1, actor: { id: 5 }, decision: 'objetar', nota: 'otra vez' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('objetada (con nota): vuelve a abierta, se exige el punto de inicio y se avisa a la persona', async () => {
+      const { service, alertas, avisos } = await justificada();
+      await expect(service.revisar({ activityId: 7, alertId: 1, actor: { id: 5 }, decision: 'objetar' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      const dto = await service.revisar({ activityId: 7, alertId: 1, actor: { id: 5 }, decision: 'objetar', nota: 'No había montaje hoy' });
+      expect(dto).toMatchObject({ status: 'ABIERTA', revision: 'objetada', notaRevision: 'No había montaje hoy' });
+      await expect(service.validarSalida(7, 3, LEJOS.lat, LEJOS.lng)).rejects.toBeInstanceOf(BadRequestException);
+      expect(avisos.notifyActivityOutOfZoneObjected).toHaveBeenCalledWith(expect.objectContaining({ userId: 3, actorId: 5, alertId: 1 }));
+      // Puede volver a justificar: queda pendiente otra vez.
+      await service.justificar({ activityId: 7, alertId: 1, userId: 3, motivo: 'traslado a bodega por cable' });
+      expect(alertas[0]).toMatchObject({ status: 'JUSTIFICADA', revision: 'pendiente', notaRevision: null });
+    });
+
+    it('solo su jefe directo o dirección; nunca la misma persona', async () => {
+      const { service } = await justificada();
+      await expect(service.revisar({ activityId: 7, alertId: 1, actor: { id: 9 }, decision: 'aceptar' })).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      await expect(
+        service.revisar({ activityId: 7, alertId: 1, actor: { id: 3, isSuperAdmin: true }, decision: 'aceptar' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        service.revisar({ activityId: 7, alertId: 1, actor: { id: 1, roleKey: 'ceo' }, decision: 'aceptar' }),
+      ).resolves.toMatchObject({ revision: 'aceptada' });
+    });
   });
 });

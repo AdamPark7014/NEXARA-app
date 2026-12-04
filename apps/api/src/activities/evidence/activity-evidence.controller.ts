@@ -400,6 +400,24 @@ export class ActivityEvidenceController {
     });
   }
 
+  /** El jefe directo (o dirección) acepta u objeta la justificación: `{ decision: 'aceptar' | 'objetar', nota? }`. */
+  @Post(':activityId/geocerca/alertas/:alertId/revision')
+  revisarJustificacionDeZona(
+    @Param('activityId') activityId: string,
+    @Param('alertId') alertId: string,
+    @Body() body: { decision?: string; nota?: string },
+    @Req() req: any,
+  ) {
+    const u = req?.user ?? {};
+    return this.geofence.revisar({
+      activityId: parseInt(activityId, 10),
+      alertId: parseInt(alertId, 10),
+      actor: { id: Number(u.id), email: u.email ?? null, roleKey: u.roleKey ?? null, isSuperAdmin: Boolean(u.isSuperAdmin) },
+      decision: body?.decision,
+      nota: body?.nota,
+    });
+  }
+
   @Post(':activityId/exit-photo')
   async saveExitPhoto(
     @Param('activityId') activityId: string,
