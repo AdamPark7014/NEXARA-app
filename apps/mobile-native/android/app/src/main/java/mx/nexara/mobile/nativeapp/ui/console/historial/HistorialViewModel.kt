@@ -57,6 +57,13 @@ class HistorialViewModel(
     )
     val state: StateFlow<HistorialUi> = _state
 
+    /** «Deshacer» desde el Historial (ver [DeshacerReglas]). */
+    private val _deshacer = MutableStateFlow(DeshacerUi())
+    val deshacer: StateFlow<DeshacerUi> = _deshacer
+
+    /** Cerrojo: un doble toque no manda dos órdenes (la API también lo frena). */
+    private val deshaciendoYa = AtomicBoolean(false)
+
     private var cargaJob: Job? = null
 
     /** Cerrojo del envío: dos toques seguidos mandan una sola nota. */
@@ -127,6 +134,49 @@ class HistorialViewModel(
                         HistorialEstado.cargaFallida(it, fallo)
                     }
                 }
+            }
+        }
+    }
+
+    // ── Deshacer un cambio ──────────────────────────────────────────────────
+
+    fun ofreceDeshacer(e: EntradaHistorial): Boolean = !_deshacer.value.apagado && DeshacerReglas.puedeOfrecer(tipo, e)
+
+    fun pedirDeshacer(e: EntradaHistorial) {
+        if (_deshacer.value.ocupadoId != null || !ofreceDeshacer(e)) return
+        _deshacer.update { it.copy(confirmando = e, avisos = it.avisos - e.id) }
+    }
+
+    fun cancelarDeshacer() {
+        if (_deshacer.value.ocupadoId != null) return
+        _deshacer.update { it.copy(confirmando = null) }
+    }
+
+    fun confirmarDeshacer() {
+        val e = _deshacer.value.confirmando ?: return
+        if (!deshaciendoYa.compareAndSet(false, true)) return
+        _deshacer.update { it.copy(ocupadoId = e.id) }
+        viewModelScope.launch {
+            try {
+                repo.deshacer(tipo, registroId, e.id)
+                _deshacer.update { it.copy(confirmando = null, deshechos = it.deshechos + 1) }
+                cargar(silencioso = true)
+            } catch (ex: CancellationException) {
+                throw ex
+            } catch (ex: Exception) {
+                val fallo = DeshacerReglas.traducir(ex)
+                _deshacer.update {
+                    it.copy(
+                        confirmando = null,
+                        apagado = it.apagado || fallo.apagado,
+                        avisos = if (fallo.apagado) it.avisos else it.avisos + (e.id to fallo.aviso),
+                    )
+                }
+                // Ya cambió después: la lista que se ve está vieja.
+                if (fallo.codigo == "YA_CAMBIO_DESPUES") cargar(silencioso = true)
+            } finally {
+                _deshacer.update { it.copy(ocupadoId = null) }
+                deshaciendoYa.set(false)
             }
         }
     }

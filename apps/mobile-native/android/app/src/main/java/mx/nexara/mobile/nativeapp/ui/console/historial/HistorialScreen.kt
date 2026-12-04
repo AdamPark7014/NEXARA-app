@@ -111,6 +111,19 @@ fun HistorialScreen(
         factory = HistorialViewModel.factory(app, tipo, registroId),
     )
     val ui by vm.state.collectAsState()
+    val deshacer by vm.deshacer.collectAsState()
+    val contexto = LocalContext.current
+    LaunchedEffect(deshacer.deshechos) {
+        if (deshacer.deshechos > 0) android.widget.Toast.makeText(contexto, DeshacerReglas.LISTO, android.widget.Toast.LENGTH_LONG).show()
+    }
+    deshacer.confirmando?.let { e ->
+        HojaDeshacer(
+            entrada = e,
+            ocupado = deshacer.ocupadoId == e.id,
+            onConfirmar = vm::confirmarDeshacer,
+            onCancelar = vm::cancelarDeshacer,
+        )
+    }
     HistorialContenido(
         ui = ui,
         referencia = referencia,
@@ -123,6 +136,9 @@ fun HistorialScreen(
         onRecuperar = vm::recuperarNota,
         onDescartar = vm::descartarNota,
         modifier = modifier,
+        deshacer = deshacer,
+        ofreceDeshacer = vm::ofreceDeshacer,
+        onDeshacer = vm::pedirDeshacer,
     )
 }
 
@@ -147,6 +163,10 @@ internal fun HistorialContenido(
     /** «Volver a escribirla» de una nota que no llegó (su id en la cola). */
     onRecuperar: (String) -> Unit = {},
     onDescartar: (String) -> Unit = {},
+    /** «Deshacer» de cada cambio: qué entradas lo ofrecen, cuál está ocupada y el mensaje de la API. */
+    deshacer: DeshacerUi = DeshacerUi(),
+    ofreceDeshacer: (EntradaHistorial) -> Boolean = { false },
+    onDeshacer: (EntradaHistorial) -> Unit = {},
 ) {
     val c = NxTheme.colors
     val pantalla = HistorialEstado.pantalla(ui)
@@ -206,7 +226,7 @@ internal fun HistorialContenido(
                         if (ui.puedeComentar) ", o con la primera nota que dejes." else ".",
                     icon = Icons.Outlined.History,
                 )
-                NxEstadoPantalla.CONTENIDO -> ListaHistorial(ui, listState, hoy, onEnviarAhora, onRecuperar, onDescartar)
+                NxEstadoPantalla.CONTENIDO -> ListaHistorial(ui, listState, hoy, onEnviarAhora, onRecuperar, onDescartar, deshacer, ofreceDeshacer, onDeshacer)
             }
         }
 
@@ -278,6 +298,9 @@ private fun ListaHistorial(
     onEnviarAhora: () -> Unit,
     onRecuperar: (String) -> Unit,
     onDescartar: (String) -> Unit,
+    deshacer: DeshacerUi,
+    ofreceDeshacer: (EntradaHistorial) -> Boolean,
+    onDeshacer: (EntradaHistorial) -> Unit,
 ) {
     val c = NxTheme.colors
     val grupos = remember(ui.entradas, ui.filtro, hoy) {
@@ -319,7 +342,15 @@ private fun ListaHistorial(
             item(key = "dia-${dia.fecha ?: "sin-fecha"}") { EncabezadoDia(dia.etiqueta) }
             items(dia.entradas, key = { "entrada-${it.id}" }) { entrada ->
                 val vista = remember(entrada) { HistorialRules.vista(entrada) }
-                EntradaFila(vista)
+                EntradaFila(vista) {
+                    PieDeshacer(
+                        deshechaTexto = DeshacerReglas.textoDeshecha(entrada, ui.entradas),
+                        ofrecer = ofreceDeshacer(entrada),
+                        ocupado = deshacer.ocupadoId == entrada.id,
+                        aviso = deshacer.avisos[entrada.id],
+                        onDeshacer = { onDeshacer(entrada) },
+                    )
+                }
             }
         }
         // Si llegaron tantas como se pidieron, puede haber más viejas sin mostrar.
@@ -356,7 +387,7 @@ private fun EncabezadoDia(texto: String) {
 
 /** Una entrada: sello, «Nombre + frase», hora, y debajo sus campos, comentario y origen. */
 @Composable
-private fun EntradaFila(v: VistaEntrada) {
+private fun EntradaFila(v: VistaEntrada, pie: @Composable () -> Unit = {}) {
     val c = NxTheme.colors
     Column(
         Modifier
@@ -407,6 +438,8 @@ private fun EntradaFila(v: VistaEntrada) {
             }
         }
     }
+    // Fuera del bloque que lee el lector de pantalla: el botón se anuncia y se toca por separado.
+    pie()
     HorizontalDivider(color = c.borderSubtle)
 }
 

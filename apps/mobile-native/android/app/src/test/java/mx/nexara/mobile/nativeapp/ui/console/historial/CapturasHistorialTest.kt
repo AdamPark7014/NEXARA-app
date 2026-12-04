@@ -214,11 +214,26 @@ class CapturasHistorialTest {
         )
     }
 
-    private fun capturar(nombre: String, oscuro: Boolean = false, estado: () -> HistorialUi) {
+    @Test
+    fun conDeshacer() = capturar("historial-deshacer.png", deshacer = DeshacerUi()) { cargada }
+
+    @Test
+    fun conDeshacerYAvisoOscuro() = capturar(
+        "historial-deshacer-aviso-oscuro.png",
+        oscuro = true,
+        deshacer = DeshacerUi(
+            avisos = mapOf(
+                cargada.entradas.first { DeshacerReglas.puedeOfrecer("Activity", it) }.id to
+                    AvisoDeshacer(TonoDeshacer.AVISO, "Ya cambió después: no se puede deshacer este cambio sin pisar el de Luis García."),
+            ),
+        ),
+    ) { cargada }
+
+    private fun capturar(nombre: String, oscuro: Boolean = false, deshacer: DeshacerUi? = null, estado: () -> HistorialUi) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             NexaraTheme(darkTheme = oscuro) {
-                Pantalla(estado())
+                Pantalla(estado(), deshacer)
             }
         }
         compose.mainClock.advanceTimeBy(500)
@@ -230,7 +245,7 @@ class CapturasHistorialTest {
     }
 
     @Composable
-    private fun Pantalla(ui: HistorialUi) {
+    private fun Pantalla(ui: HistorialUi, deshacer: DeshacerUi? = null) {
         HistorialContenido(
             ui = ui,
             referencia = "AN-0407 · Instalar 14 cámaras y tender 380 m de cable en nave 2",
@@ -240,6 +255,8 @@ class CapturasHistorialTest {
             onTexto = {},
             onEnviar = {},
             hoy = hoy,
+            deshacer = deshacer ?: DeshacerUi(),
+            ofreceDeshacer = { deshacer != null && DeshacerReglas.puedeOfrecer("Activity", it) },
         )
     }
 }
