@@ -106,7 +106,7 @@ export default function BuzonSatPage() {
       }
       const partes = [`${nuevos} nuevo${nuevos === 1 ? "" : "s"}`];
       if (repetidos) partes.push(`${repetidos} ya estaba${repetidos === 1 ? "" : "n"}`);
-      if (soloBuzon) partes.push(`${soloBuzon} de pago o nómina (no entran a la cartera)`);
+      if (soloBuzon) partes.push(`${soloBuzon} de pago, nómina o nota de crédito (no entran a la cartera)`);
       if (fallas.length) toast.warning(`${partes.join(" · ")}. No se pudieron leer: ${fallas.slice(0, 3).join("; ")}`);
       else toast.success(`CFDI subidos: ${partes.join(" · ")}`);
       await cargar();

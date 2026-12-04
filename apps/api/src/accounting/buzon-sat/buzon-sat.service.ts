@@ -254,7 +254,7 @@ export class BuzonSatService implements OnModuleInit {
         });
       }
     }
-    // Pagos (P) y nóminas (N) se quedan en el buzón: no son deuda ni cobro (FIN-02).
+    // Pagos (P), nóminas (N) y notas de crédito (E) se quedan en el buzón: no son deuda nueva (FIN-02).
     if (!entraACartera(cfdi.tipo)) {
       return { id: null, creado: false, uuid: cfdi.uuid, sentido, soloBuzon: true as const };
     }
@@ -282,12 +282,26 @@ export class BuzonSatService implements OnModuleInit {
     });
 
     if (sentido === 'recibido') {
-      await this.ligarTicketViatico(companyId, creado.id, cfdi).catch((err) =>
-        this.logger.warn(`No se ligó ticket: ${String(err)}`),
-      );
-      await this.polizas.proponerParaInvoice(companyId, creado.id).catch((err) =>
-        this.logger.warn(`No se propuso póliza: ${String(err)}`),
-      );
+      const ticketId = await this.ligarTicketViatico(companyId, creado.id, cfdi).catch((err) => {
+        this.logger.warn(`No se ligó ticket: ${String(err)}`);
+        return null;
+      });
+      if (ticketId) {
+        // FIN-02: ya se pagó con el viático (su póliza ya cargó el gasto contra bancos). El CFDI solo lo
+        // respalda: queda pagado, fuera de la cuenta por pagar, y sin póliza que abone a Proveedores.
+        await this.prisma.invoice.update({
+          where: { id: creado.id },
+          data: {
+            status: 'PAID',
+            paidAmount: new Prisma.Decimal(datos.totalAmount),
+            notes: `${datos.notes} · Pagado con el ticket de viático #${ticketId}`.slice(0, 500),
+          },
+        });
+      } else {
+        await this.polizas.proponerParaInvoice(companyId, creado.id).catch((err) =>
+          this.logger.warn(`No se propuso póliza: ${String(err)}`),
+        );
+      }
     }
 
     return { id: creado.id, creado: true, uuid: cfdi.uuid, sentido };

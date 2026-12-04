@@ -148,11 +148,11 @@ export function datosInvoiceDesdeCfdi(
   };
 }
 /**
- * ¿Este CFDI entra a la cartera (`Invoice`)? Solo ingreso (I) y egreso (E). Un complemento de pago
- * (P) no es deuda ni cobro nuevo, y una nómina (N) timbrada fuera no es «por cobrar»: los dos se
- * quedan solo en el buzón (`SatCfdi`). FIN-02 de la auditoría, plan de finanzas Ola A.
+ * ¿Este CFDI entra a la cartera (`Invoice`)? Solo ingreso (I). Un complemento de pago (P) no es
+ * deuda ni cobro nuevo; una nómina (N) timbrada fuera no es «por cobrar»; y una nota de crédito (E)
+ * resta, no suma: como `Invoice` positiva inflaba la cuenta por pagar. Los tres se quedan en el
+ * buzón (`SatCfdi`) y la nota de crédito la aplica la contadora contra su factura. FIN-02.
  */
 export function entraACartera(tipo: string | null | undefined): boolean {
-  const t = String(tipo ?? '').trim().toUpperCase();
-  return t === 'I' || t === 'E';
+  return String(tipo ?? '').trim().toUpperCase() === 'I';
 }

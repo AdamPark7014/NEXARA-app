@@ -21,9 +21,10 @@ describe('ingest-cfdi', () => {
   });
 });
 describe('entraACartera (FIN-02)', () => {
-  it('solo ingreso y egreso entran a la cartera', () => {
+  it('solo ingreso entra a la cartera; la nota de crédito no suma deuda', () => {
     expect(entraACartera('I')).toBe(true);
-    expect(entraACartera('e')).toBe(true);
+    expect(entraACartera('i')).toBe(true);
+    expect(entraACartera('E')).toBe(false);
     expect(entraACartera('P')).toBe(false);
     expect(entraACartera('N')).toBe(false);
     expect(entraACartera('')).toBe(false);
