@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Get, Param, ParseIntPipe, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../../common/files/interceptores-subida.js';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';

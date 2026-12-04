@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Post, Patch, Param, Body, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '../common/files/interceptores-subida.js';
 import { memoryStorage } from 'multer';
 import { AccountingService } from './accounting.service.js';
 import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.js';
