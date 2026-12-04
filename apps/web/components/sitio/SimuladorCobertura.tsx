@@ -212,7 +212,7 @@ export default function SimuladorCobertura() {
 
   return (
     <div className={c.simulador}>
-      <div className={c.plano}>
+      <div className={c.plano} data-scroll-x="">
         <svg
           ref={svg}
           viewBox={`0 0 ${ANCHO} ${ALTO}`}

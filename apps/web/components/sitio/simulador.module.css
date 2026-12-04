@@ -408,3 +408,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+/*
+ * Teléfono (capataz 04-12-2026): el plano se dibuja a 560 px y se desliza de lado, para que las manijas de las cámaras
+ * midan 44 px al dedo; el simulador deja de ser una sola tarjeta gigante (plano y panel van separados).
+ */
+@media (max-width: 734px) {
+  .simulador {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .plano {
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--gutter, 16px));
+    padding: 12px var(--gutter, 16px);
+    scrollbar-width: thin;
+  }
+
+  .plano svg {
+    width: 560px;
+    max-width: none;
+    touch-action: pan-x pan-y;
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+  }
+
+  .agarre {
+    touch-action: none;
+  }
+}

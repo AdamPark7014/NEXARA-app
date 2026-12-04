@@ -728,3 +728,10 @@
     min-height: 112px;
   }
 }
+
+/* Tema oscuro: la nota termina en noche como la página; un filo claro encima marca dónde acaba (capataz
+   «imagen-se-funde» en /blog). */
+:global(html[data-public-theme="dark"]) .nota {
+  outline: 1px solid rgba(255, 255, 255, 0.16);
+  outline-offset: -1px;
+}

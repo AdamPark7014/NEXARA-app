@@ -161,7 +161,11 @@ export default function Tablero() {
                         <span>Persona</span>
                       </span>
                     ) : null}
-                    <span className={s.camaraEtiqueta}>
+                    {/* Nombre del botón para lectores de pantalla (sin aria-label: el texto visible lleva REC y la hora). */}
+                    <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+                      {c.id} · {c.lugar}
+                    </span>
+                    <span className={s.camaraEtiqueta} aria-hidden="true">
                       {c.id} · {c.lugar}
                     </span>
                     <span className={s.camaraHora} aria-hidden="true">
