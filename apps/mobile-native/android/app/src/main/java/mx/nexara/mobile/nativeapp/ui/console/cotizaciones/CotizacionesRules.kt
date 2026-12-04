@@ -195,6 +195,17 @@ object CotizacionesRules {
     }
 
     /**
+     * El monto con su moneda siempre que el servidor la diga («$14,500.50 MXN»): en una cotización el
+     * importe sin moneda es ambiguo. Sin moneda en el dato, solo la cifra. El API (`GET cotizaciones/core`,
+     * `listaCore`) no dice si `total` lleva IVA, así que no se escribe «+ IVA» hasta que lo mande.
+     */
+    fun montoConMoneda(row: CotizacionResumenDto): String {
+        val monto = pesos(row.total)
+        val moneda = row.currency?.trim()?.uppercase(ESPANOL)
+        return if (monto != "—" && !moneda.isNullOrEmpty()) "$monto $moneda" else monto
+    }
+
+    /**
      * Las dos cifras de arriba: lo que está en la mesa y lo que ya se ganó.
      *
      * Es la primera pregunta de quien abre esta pantalla, y la web la contesta
@@ -328,7 +339,8 @@ object CotizacionesRules {
     }
 
     /** «25 sep» · `null` si no se puede leer: antes ninguna fecha que una inventada. */
-    fun fechaCorta(iso: String?): String? = fecha(iso)?.format(FORMATO_CORTO)
+    fun fechaCorta(iso: String?, hoy: LocalDate = NxFormat.hoyMexico()): String? =
+        fecha(iso)?.let { NxFormat.fechaCorta(it, hoy) }
 
     /** «25 sep 2026» — para el detalle, donde el año sí importa. */
     fun fechaLarga(iso: String?): String? = fecha(iso)?.format(FORMATO_LARGO)
@@ -451,9 +463,9 @@ object CotizacionesRules {
     /** Qué no hace esta pantalla. */
     fun limite(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Aquí consultas, mandas el PDF, la marcas como enviada y la apruebas. Crearla y editarla se hacen desde la computadora."
+            "Aquí consultas, apruebas y mandas el PDF. Crearla y editarla se hace desde la computadora."
         } else {
-            "Aquí consultas, mandas el PDF y la marcas como enviada. Crearla, editarla y decidirla se hacen desde la computadora."
+            "Aquí consultas, mandas el PDF y la marcas como enviada. Decidirla se hace desde la computadora."
         }
 
     /** La empresa todavía no tiene cotizaciones: se dice qué sigue, según quién mira. */

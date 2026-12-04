@@ -59,6 +59,9 @@ import mx.nexara.mobile.nativeapp.data.api.ChatPropuestaAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.ChatRespuestaAsistenteDto
 import mx.nexara.mobile.nativeapp.data.api.ChatTarjetaLigaDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
@@ -154,7 +157,8 @@ private fun ChatLigaCard(
     val href = tarjeta?.href?.takeIf { it.isNotBlank() }
         ?: ref.ref.takeIf { it.startsWith("/") }
         ?: listaDeTipo(tipo)
-    val franja = if (tipo.esDeMarca) NxColors.Brand else NxColors.Info
+    // El tipo se distingue por el color de su ícono; la tarjeta no lleva franja lateral además del borde.
+    val tintaTipo = if (tipo.esDeMarca) NxColors.BrandDark else NxColors.InfoText
     val titulo = tarjeta?.titulo?.takeIf { it.isNotBlank() } ?: ChatLigas.tituloGenerico(tipo, folio)
     val descripcion = buildString {
         append(tipo.etiqueta)
@@ -166,33 +170,27 @@ private fun ChatLigaCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, NxColors.Muted.copy(alpha = 0.18f)),
+        shape = NxShapes.Button,
+        color = NxColors.Card,
+        border = BorderStroke(1.dp, NxColors.Border),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onOpen(href) }
+            .clip(NxShapes.Button)
+            .clickable(onClickLabel = "Abrir") { onOpen(href) }
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(franja),
-            )
             Column(
                 Modifier
                     .weight(1f)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(iconoDeTipo(tipo), contentDescription = null, tint = franja, modifier = Modifier.size(14.dp))
+                    Icon(iconoDeTipo(tipo), contentDescription = null, tint = tintaTipo, modifier = Modifier.size(14.dp))
                     Text(
                         tipo.etiqueta,
                         style = MaterialTheme.typography.labelSmall,
@@ -280,12 +278,12 @@ private fun AbrirLiga() {
             "Abrir",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = NxColors.Brand,
+            color = NxColors.BrandDark,
         )
         Icon(
             Icons.AutoMirrored.Outlined.OpenInNew,
             contentDescription = null,
-            tint = NxColors.Brand,
+            tint = NxColors.BrandDark,
             modifier = Modifier.size(13.dp),
         )
     }
@@ -317,11 +315,10 @@ internal fun ChatAsistentePanel(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, NxColors.Brand.copy(alpha = 0.25f)),
+            .padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 4.dp),
+        shape = NxShapes.Card,
+        color = NxColors.Card,
+        border = BorderStroke(1.dp, NxColors.Border),
     ) {
         Column {
             Row(
@@ -338,15 +335,15 @@ internal fun ChatAsistentePanel(
                         .background(NxColors.BrandSoft),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = NxColors.Brand, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(16.dp))
                 }
-                Text("Asistente NEXARA", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("Asistente NEXARA", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                 Text(
                     "Solo tú lo ves",
                     style = MaterialTheme.typography.labelSmall,
                     color = NxColors.BrandDark,
                     modifier = Modifier
-                        .background(NxColors.BrandSoft, RoundedCornerShape(8.dp))
+                        .background(NxColors.BrandSoft, NxShapes.Field)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
                 Spacer(Modifier.weight(1f))
@@ -396,7 +393,7 @@ private fun TurnoAsistenteView(
                 color = NxColors.Slate,
                 modifier = Modifier
                     .widthIn(max = 280.dp)
-                    .background(NxColors.BrandTint, RoundedCornerShape(12.dp))
+                    .background(NxColors.BrandSoft, NxShapes.Button)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -411,18 +408,18 @@ private fun TurnoAsistenteView(
             EstadoTurno.ERROR -> Text(
                 turno.error ?: "El asistente no respondió: intenta de nuevo.",
                 style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Danger,
+                color = NxColors.DangerText,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(NxColors.DangerSoft, RoundedCornerShape(10.dp))
+                    .background(NxColors.DangerSoft, NxShapes.Field)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
             EstadoTurno.LISTO -> turno.respuesta?.let { r ->
                 ChatMessageBodyText(
                     body = r.texto,
-                    primaryColor = MaterialTheme.colorScheme.onSurface,
-                    linkColor = NxColors.Brand,
-                    mentionColor = NxColors.Brand,
+                    primaryColor = NxColors.Slate,
+                    linkColor = NxColors.BrandDark,
+                    mentionColor = NxColors.BrandDark,
                     onOpenEntityLink = onOpenLink,
                 )
                 ChatLigaCards(body = r.texto, tarjetas = tarjetas, onOpen = onOpenLink)
@@ -441,15 +438,10 @@ private fun TurnoAsistenteView(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         r.sugerencias.forEach { s ->
-                            Text(
-                                s,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = NxColors.BrandDark,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(NxColors.BrandSoft)
-                                    .clickable { onSugerencia(s) }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            NxFilterChip(
+                                selected = false,
+                                onClick = { onSugerencia(s) },
+                                label = { Text(s, maxLines = 1) },
                             )
                         }
                     }
@@ -474,9 +466,9 @@ private fun PropuestaView(
 ) {
     if (estado is CreacionPropuesta.Descartada) return
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = NxColors.BrandTint,
-        border = BorderStroke(1.dp, NxColors.Brand.copy(alpha = 0.2f)),
+        shape = NxShapes.Button,
+        color = NxColors.BrandSoft,
+        border = BorderStroke(1.dp, NxColors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -493,7 +485,7 @@ private fun PropuestaView(
                 Text(
                     "Falta: ${propuesta.faltantes.joinToString(", ")}. Complétala en Mi equipo › Asignar.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Danger,
+                    color = NxColors.DangerText,
                 )
             }
             propuesta.avisos.forEach { aviso ->
@@ -501,8 +493,11 @@ private fun PropuestaView(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (estado) {
-                    is CreacionPropuesta.Creada -> TextButton(onClick = { onOpenLink("/erp/actividades/${estado.id}") }) {
-                        Text("Creada ${estado.anNumber.orEmpty()} · Abrir".replace("  ", " "), color = NxColors.Brand)
+                    is CreacionPropuesta.Creada -> TextButton(
+                        onClick = { onOpenLink("/erp/actividades/${estado.id}") },
+                        modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                    ) {
+                        Text("Creada ${estado.anNumber.orEmpty()} · Abrir".replace("  ", " "), color = NxColors.BrandDark)
                     }
                     is CreacionPropuesta.EnCola -> Text(
                         "Sin señal: se creará al volver la conexión.",
@@ -511,17 +506,25 @@ private fun PropuestaView(
                     )
                     else -> {
                         val creando = estado is CreacionPropuesta.Creando
-                        TextButton(onClick = onCrear, enabled = !creando && propuesta.faltantes.isEmpty()) {
-                            Text(if (creando) "Creando…" else "Crear", fontWeight = FontWeight.SemiBold)
+                        TextButton(
+                            onClick = onCrear,
+                            enabled = !creando && propuesta.faltantes.isEmpty(),
+                            modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                        ) {
+                            Text(if (creando) "Creando…" else "Crear", fontWeight = FontWeight.SemiBold, color = NxColors.BrandDark)
                         }
-                        TextButton(onClick = onDescartar, enabled = !creando) {
-                            Text("Descartar", color = NxColors.Muted)
+                        TextButton(
+                            onClick = onDescartar,
+                            enabled = !creando,
+                            modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                        ) {
+                            Text("Descartar", color = NxColors.Fg2)
                         }
                     }
                 }
             }
             if (estado is CreacionPropuesta.Fallo) {
-                Text(estado.mensaje, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger)
+                Text(estado.mensaje, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
             }
         }
     }

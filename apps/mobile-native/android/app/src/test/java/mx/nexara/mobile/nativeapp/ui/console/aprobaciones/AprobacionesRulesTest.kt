@@ -197,10 +197,10 @@ class AprobacionesRulesTest {
         assertFalse(AprobacionesRules.estaAtrasada(null))
 
         assertEquals("Llegó hace un momento", AprobacionesRules.esperaTexto(0L))
-        assertEquals("Lleva 1 h parada", AprobacionesRules.esperaTexto(1L))
-        assertEquals("Lleva 5 h parada", AprobacionesRules.esperaTexto(5L))
-        assertEquals("Lleva 1 día parada", AprobacionesRules.esperaTexto(30L))
-        assertEquals("Lleva 3 días parada", AprobacionesRules.esperaTexto(73L))
+        assertEquals("Lleva 1 h sin resolver", AprobacionesRules.esperaTexto(1L))
+        assertEquals("Lleva 5 h sin resolver", AprobacionesRules.esperaTexto(5L))
+        assertEquals("Lleva 1 día sin resolver", AprobacionesRules.esperaTexto(30L))
+        assertEquals("Lleva 3 días sin resolver", AprobacionesRules.esperaTexto(73L))
         assertEquals("Sin fecha de solicitud", AprobacionesRules.esperaTexto(null))
     }
 
@@ -229,7 +229,7 @@ class AprobacionesRulesTest {
         assertEquals(55L, fila.instanciaId)
         // QUÉ
         assertEquals("Gasto", fila.tipo)
-        assertEquals("Gasto #482", fila.titulo)
+        assertEquals("Gasto 482", fila.titulo)
         assertEquals("Autorización de gastos", fila.flujo)
         assertEquals("Paso 2 de 3 · Autorización Dirección", fila.paso)
         // DE QUIÉN
@@ -252,7 +252,7 @@ class AprobacionesRulesTest {
            "instance": { "id": 1, "entityId": 9, "entityType": "HIRING" } }]
         """.trimIndent()
         val fila = filas(json).single()
-        assertEquals("Contratación #9", fila.titulo)
+        assertEquals("Contratación 9", fila.titulo)
         assertEquals("Sin solicitante", fila.solicita)
         assertEquals(AprobacionesRules.SIN_DATO, fila.solicitaRol)
     }

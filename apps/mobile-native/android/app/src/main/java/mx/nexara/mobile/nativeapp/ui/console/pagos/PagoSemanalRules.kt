@@ -8,6 +8,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 
 /** Textos y cuentas del pago semanal. Sin Android: se prueba solo. */
 object PagoSemanalRules {
@@ -16,16 +17,30 @@ object PagoSemanalRules {
 
     fun lunes(d: LocalDate): LocalDate = d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
-    /** «16 al 22 de noviembre» */
-    fun titulo(lunes: LocalDate): String {
+    private val MES_CORTO: DateTimeFormatter = NxFormat.patron("MMM")
+
+    /**
+     * «23 al 29 nov» (misma semana de un mes) o «30 nov al 6 dic» (cruza de mes). El año solo si no
+     * es el actual: «28 dic al 3 ene 2027». Mismos meses abreviados que el resto de la app.
+     */
+    fun titulo(lunes: LocalDate, hoy: LocalDate = NxFormat.hoyMexico()): String {
         val dom = lunes.plusDays(6)
-        val mes = DateTimeFormatter.ofPattern("MMMM", ES)
+        val anio = if (dom.year != hoy.year) " ${dom.year}" else ""
         return if (lunes.month == dom.month) {
-            "${lunes.dayOfMonth} al ${dom.dayOfMonth} de ${dom.format(mes)}"
+            "${lunes.dayOfMonth} al ${dom.dayOfMonth} ${dom.format(MES_CORTO)}$anio"
         } else {
-            "${lunes.dayOfMonth} de ${lunes.format(mes)} al ${dom.dayOfMonth} de ${dom.format(mes)}"
+            "${lunes.dayOfMonth} ${lunes.format(MES_CORTO)} al ${dom.dayOfMonth} ${dom.format(MES_CORTO)}$anio"
         }
     }
+
+    /**
+     * El título del vacío según la semana elegida: la de hoy dice «esta semana»; cualquier otra dice
+     * qué días fueron («Nadie cobró del 23 al 29 nov»), no «esta semana» en una semana pasada.
+     */
+    fun tituloVacio(lunes: LocalDate, hoy: LocalDate = NxFormat.hoyMexico()): String =
+        if (lunes == lunes(hoy)) "Nadie cobra esta semana" else "Nadie cobró del ${titulo(lunes, hoy)}"
+
+    const val SUBTITULO_VACIO = "Aquí salen las personas con nómina en la semana que elijas."
 
     fun centavos(v: Double?): Long = ((v ?: 0.0) * 100).roundToLong()
 

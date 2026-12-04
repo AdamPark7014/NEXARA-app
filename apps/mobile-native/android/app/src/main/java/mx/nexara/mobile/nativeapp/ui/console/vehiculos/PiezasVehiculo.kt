@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,7 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLightPalette
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
 /**
@@ -65,15 +67,18 @@ import mx.nexara.mobile.nativeapp.ui.theme.InterTight
  * arriba y las casillas oscuras de foto. Mismas medidas que `PiezasVehiculo.swift`.
  */
 internal object ColoresVehiculo {
-    val FondoFoto = Color(0xFF0C1720)
-    val IconoFoto = Color(0xFF7FE3CB)
-    val PieFoto = Color(0xFFC9D6DC)
-    val Secundario get() = NxLightPalette.fg2
-    val Contorno get() = NxLightPalette.borderStrong
+    /** Casilla oscura de la foto: siempre oscura (es un visor), con los tokens oscuros del sistema. */
+    val FondoFoto get() = NxTokens.Dark.Bg
+    val IconoFoto get() = NxTokens.Dark.BrandText
+    val PieFoto get() = NxTokens.Dark.Fg2
+
+    /** Siguen el tema (claro u oscuro): antes eran los de la paleta clara y en oscuro se perdían. */
+    val Secundario: Color @Composable @ReadOnlyComposable get() = NxColors.Fg2
+    val Contorno: Color @Composable @ReadOnlyComposable get() = NxColors.BorderStrong
 }
 
-private val FormaCampo = RoundedCornerShape(10.dp)
-private val FormaTarjeta = RoundedCornerShape(14.dp)
+private val FormaCampo = RoundedCornerShape(8.dp)
+private val FormaTarjeta = RoundedCornerShape(16.dp)
 
 @Composable
 internal fun EncabezadoVehiculo(titulo: String, lineas: List<String>) {
@@ -82,13 +87,13 @@ internal fun EncabezadoVehiculo(titulo: String, lineas: List<String>) {
             titulo,
             fontFamily = InterTight,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 24.sp,
+            fontSize = 28.sp,
             lineHeight = 34.sp,
             letterSpacing = (-0.36).sp,
             color = NxColors.Slate,
         )
         lineas.forEach { linea ->
-            Text(linea, fontSize = 14.sp, lineHeight = 20.sp, color = ColoresVehiculo.Secundario)
+            Text(linea, fontSize = 15.sp, lineHeight = 20.sp, color = ColoresVehiculo.Secundario)
         }
     }
 }
@@ -119,7 +124,7 @@ internal fun RotuloLectura(texto: String, leyendo: Boolean) {
                 modifier = Modifier.size(14.dp),
             )
         }
-        Text(texto, fontSize = 13.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = NxColors.BrandDark)
+        Text(texto, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = NxColors.BrandDark)
     }
 }
 
@@ -195,12 +200,12 @@ internal fun CampoSinImporte(etiqueta: String, texto: String, modifier: Modifier
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .background(NxLightPalette.sunken, FormaCampo)
+                .background(NxColors.Sunken, FormaCampo)
                 .border(1.dp, ColoresVehiculo.Contorno, FormaCampo)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(texto, fontSize = 13.5.sp, color = ColoresVehiculo.Secundario)
+            Text(texto, fontSize = 13.sp, color = ColoresVehiculo.Secundario)
         }
     }
 }
@@ -309,7 +314,7 @@ internal fun CasillaFotoVehiculo(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(etiqueta, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                Text(etiqueta, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                 if (pie != null) {
                     Text(pie, color = ColoresVehiculo.PieFoto, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
@@ -321,7 +326,7 @@ internal fun CasillaFotoVehiculo(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(icono, contentDescription = null, tint = ColoresVehiculo.IconoFoto, modifier = Modifier.size(tamanoIcono))
-                Text(etiqueta, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                Text(etiqueta, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                 if (pie != null) {
                     Text(pie, color = ColoresVehiculo.PieFoto, fontSize = 13.sp, textAlign = TextAlign.Center)
                 }
@@ -340,11 +345,9 @@ internal fun CasillaFotoVehiculo(
 /** La acción de la pantalla: alto de 52 y esquinas de 12, como el mockup. */
 @Composable
 internal fun BotonVehiculo(texto: String, habilitado: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
+    MoreBoton(
         onClick = onClick,
         enabled = habilitado,
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
         Text(texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
@@ -358,10 +361,10 @@ internal fun AvisoLectura(texto: String) {
         texto,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        color = NxLightPalette.warningText,
+        color = NxColors.WarningText,
         modifier = Modifier
             .fillMaxWidth()
-            .background(NxColors.WarningSoft, RoundedCornerShape(10.dp))
+            .background(NxColors.WarningSoft, RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }

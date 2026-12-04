@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -213,17 +215,16 @@ private fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () -> 
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Slate,
         )
-        Button(
+        MoreBoton(
             onClick = onAbrir,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
         ) {
             Text(
                 when (accion) {
                     CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
                     CotizacionesRules.Accion.APROBAR -> "Aprobar"
                 },
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
         }
     }
@@ -242,7 +243,7 @@ private fun DialogoMarcarEnviada(
         title = {
             Text(
                 "¿Cómo salió?",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
         },
@@ -259,15 +260,14 @@ private fun DialogoMarcarEnviada(
                         Text(opcion.etiqueta, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
                     }
                 }
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = { onConfirmar(medio) },
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text(if (enviando) "Enviando…" else "Marcar como enviada", fontWeight = FontWeight.Bold) }
+            ) { Text(if (enviando) "Enviando…" else "Marcar como enviada", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }
@@ -288,22 +288,21 @@ private fun DialogoAprobar(
         title = {
             Text(
                 "¿Aprobar cotización?",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(texto, style = MaterialTheme.typography.bodyMedium, color = NxColors.Slate)
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = onConfirmar,
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text(if (enviando) "Enviando…" else "Sí, aprobar", fontWeight = FontWeight.Bold) }
+            ) { Text(if (enviando) "Enviando…" else "Sí, aprobar", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }
@@ -325,7 +324,7 @@ private fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto) {
             Text(
                 cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontFamily = FontFamily.Monospace,
                 ),
                 color = NxColors.Slate,
@@ -338,7 +337,7 @@ private fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto) {
         cotizacion.clientCompany?.trim()?.ifEmpty { null }?.let { empresa ->
             Text(
                 empresa,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
         }
@@ -352,7 +351,7 @@ private fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto) {
         Linea("Elaboró", cotizacion.elaboro?.nombre)
 
         CotizacionesRules.asignacionTexto(cotizacion)?.let { asignacion ->
-            Text(asignacion, style = MaterialTheme.typography.labelMedium, color = NxColors.Brand)
+            Text(asignacion, style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
         }
         cotizacion.asignadoNota?.trim()?.ifEmpty { null }?.let { nota ->
             Text("«$nota»", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
@@ -361,7 +360,7 @@ private fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto) {
             Text(
                 rechazo,
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Danger,
+                color = NxColors.DangerText,
             )
         }
     }
@@ -409,20 +408,19 @@ private fun BotonDePdf(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (principal) {
-            Button(
+            MoreBoton(
                 onClick = onAbrir,
                 enabled = !descargando,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
             ) { ContenidoBotonPdf(descargando, colorProgreso = NxColors.Card) }
         } else {
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = onAbrir,
                 enabled = !descargando,
                 modifier = Modifier.fillMaxWidth(),
             ) { ContenidoBotonPdf(descargando, colorProgreso = NxColors.Brand) }
         }
-        OutlinedButton(
+        MoreBotonContorno(
             onClick = onAbrirInterno,
             enabled = !descargando,
             modifier = Modifier.fillMaxWidth(),
@@ -500,7 +498,7 @@ private fun FilaImporte(etiqueta: String, valor: String, destacado: Boolean = fa
         Text(
             etiqueta,
             style = if (destacado) {
-                MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
             } else {
                 MaterialTheme.typography.bodySmall
             },
@@ -510,7 +508,7 @@ private fun FilaImporte(etiqueta: String, valor: String, destacado: Boolean = fa
         Text(
             valor,
             style = if (destacado) {
-                MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             } else {
                 MaterialTheme.typography.bodySmall
             },
@@ -582,7 +580,7 @@ private fun GrupoDePartidas(grupo: CotizacionGrupoDto) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     CotizacionesRules.etiquetaGrupo(grupo),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = NxColors.Slate,
                 )
                 Text(
@@ -593,7 +591,7 @@ private fun GrupoDePartidas(grupo: CotizacionGrupoDto) {
             }
             Text(
                 CotizacionesRules.pesos(grupo.subtotal),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             Icon(
@@ -668,7 +666,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.terminosDeCotizacion(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         cotizacion.terminos?.titulo?.trim()?.ifEmpty { null } ?: "Términos y condiciones",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = NxColors.Slate,
                     )
                     Text(
@@ -722,7 +720,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.participantesDeCotiza
         MoreTarjeta {
             Text(
                 "Quién intervino",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             cotizacion.cadenaParticipantes?.trim()?.ifEmpty { null }?.let { cadena ->

@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -117,7 +119,7 @@ fun NuevoViaticoScreen(
                     NxSectionHeader(title = "¿En qué?")
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         CATEGORIAS_VIATICO.forEach { (clave, etiqueta) ->
-                            FilterChip(
+                            NxFilterChip(
                                 selected = categoria == clave,
                                 onClick = { categoria = clave },
                                 enabled = !state.enviando,
@@ -164,7 +166,7 @@ fun NuevoViaticoScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
+                    MoreBoton(
                         onClick = {
                             intentado = true
                             val foto = ticket
@@ -180,7 +182,6 @@ fun NuevoViaticoScreen(
                             }
                         },
                         enabled = !state.enviando,
-                        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) {
                         if (state.enviando) {
@@ -192,7 +193,7 @@ fun NuevoViaticoScreen(
                             Spacer(Modifier.size(10.dp))
                             Text("Enviando…")
                         } else {
-                            Text("Pedir viático", fontWeight = FontWeight.Bold)
+                            Text("Pedir viático", fontWeight = FontWeight.SemiBold)
                         }
                     }
                     TextButton(
@@ -231,7 +232,7 @@ fun NuevoViaticoScreen(
                 Text(
                     "¿A qué actividad se carga?",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
                 )
                 Text(
@@ -346,7 +347,7 @@ private fun FotoDelTicket(
                         .clip(RoundedCornerShape(12.dp)),
                 )
             }
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = onTomar,
                 enabled = habilitado,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),

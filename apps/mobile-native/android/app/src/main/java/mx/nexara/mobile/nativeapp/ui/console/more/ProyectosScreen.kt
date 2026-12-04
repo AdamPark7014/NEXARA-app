@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,18 +20,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -65,7 +63,7 @@ fun ProyectosScreen(
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "filtros") {
@@ -96,6 +94,7 @@ fun ProyectosScreen(
                         subtitle = "",
                         actionLabel = "Reintentar",
                         onAction = vm::reintentar,
+                        icon = IconosModulo.Proyectos,
                     )
                 }
             }
@@ -114,13 +113,18 @@ fun ProyectosScreen(
                 if (visibles.isEmpty()) {
                     item(key = "vacio") {
                         if (todos.isEmpty()) {
-                            NxEmptyState(title = "Sin proyectos", subtitle = "")
+                            NxEmptyState(
+                                title = "Sin proyectos",
+                                subtitle = "Cuando haya proyectos con tu equipo, aquí ves su avance.",
+                                icon = IconosModulo.Proyectos,
+                            )
                         } else if (consulta.isNotBlank()) {
                             NxEmptyState(
                                 title = "Sin coincidencias",
                                 subtitle = "",
                                 actionLabel = "Limpiar búsqueda",
                                 onAction = { vm.buscar("") },
+                                icon = IconosModulo.Proyectos,
                             )
                         } else {
                             NxEmptyState(
@@ -128,6 +132,7 @@ fun ProyectosScreen(
                                 subtitle = "",
                                 actionLabel = "Ver todos",
                                 onAction = { vm.cambiarFiltro(ProyectosRules.Filtro.TODOS) },
+                                icon = IconosModulo.Proyectos,
                             )
                         }
                     }
@@ -149,7 +154,11 @@ fun ProyectosScreen(
     }
 }
 
-/** Un proyecto: un dato por renglón. El porcentaje desconocido no se pinta como cero. */
+/**
+ * Un proyecto: nombre y UNA señal de estado arriba, cliente, la barra de avance y el plazo. El avance
+ * desconocido no se pinta como cero. Menos renglones que antes: equipo y requerimientos van en una
+ * sola línea, y «Retrasado» se dice una vez (el chip), no dos.
+ */
 @Composable
 private fun TarjetaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean = false, onOpen: (Long) -> Unit = {}) {
     val salud = ProyectosRules.saludDe(proyecto)
@@ -164,60 +173,47 @@ private fun TarjetaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean =
     val avance = ProyectosRules.avancePct(proyecto)
 
     MoreTarjeta(
-        modifier = (
-            if (resaltado) {
-                Modifier.border(2.dp, NxColors.Brand, RoundedCornerShape(NxDimens.PanelRadius))
-            } else {
-                Modifier
-            }
-            ).then(proyecto.id?.let { id -> Modifier.clickable { onOpen(id) } } ?: Modifier),
+        modifier = if (resaltado) Modifier.border(2.dp, NxColors.Brand, NxShapes.Card) else Modifier,
+        onClick = proyecto.id?.let { id -> { onOpen(id) } },
     ) {
-        Text(
-            proyecto.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = NxColors.Slate,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Text(
+                proyecto.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            NxStatusChip(ProyectosRules.etiquetaSalud(proyecto), tono)
+        }
         Text(
             ProyectosRules.contextoTexto(proyecto),
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        NxStatusChip(ProyectosRules.etiquetaSalud(proyecto), tono)
-        if (avance != null) {
-            Text(
-                "$avance %",
-                style = MaterialTheme.typography.labelMedium,
-                color = NxColors.Muted,
-                maxLines = 1,
-            )
-        }
-        Text(
-            ProyectosRules.avanceTexto(proyecto),
-            style = MaterialTheme.typography.labelSmall,
-            color = NxColors.Muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        // La barra de avance: el dato que decide si un proyecto va bien, a la vista.
+        MoreBarra(
+            progreso = avance?.let { it / 100f },
+            etiqueta = if (avance != null) "$avance % · ${ProyectosRules.avanceTexto(proyecto)}" else ProyectosRules.avanceTexto(proyecto),
+            tono = when (tono) {
+                NxTone.Danger, NxTone.Warning -> tono
+                else -> NxTone.Brand
+            },
         )
         Text(
-            ProyectosRules.plazoTexto(proyecto),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            ProyectosRules.plazoDeTarjeta(proyecto),
+            style = MaterialTheme.typography.labelMedium,
             color = if (tono == NxTone.Danger || tono == NxTone.Warning) tono.fg() else NxColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        val equipo = proyecto.equipoCount ?: 0
-        if (equipo > 0) {
-            Text(
-                "$equipo en el equipo",
-                style = MaterialTheme.typography.labelSmall,
-                color = NxColors.Muted,
-                maxLines = 1,
-            )
-        }
 
         ProyectosRules.proximoHitoTexto(proyecto)?.let { hito ->
             Row(
@@ -227,7 +223,7 @@ private fun TarjetaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean =
                 Icon(
                     Icons.Default.Flag,
                     contentDescription = null,
-                    tint = NxColors.Brand,
+                    tint = NxColors.BrandDark,
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
@@ -240,10 +236,9 @@ private fun TarjetaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean =
             }
         }
 
-        val req = proyecto.resumen?.requerimientos
-        if (req != null && (req.total ?: 0) > 0) {
+        ProyectosRules.detalleCorto(proyecto)?.let { detalle ->
             Text(
-                "Requerimientos: ${req.cumplidos ?: 0} de ${req.total} cumplidos",
+                detalle,
                 style = MaterialTheme.typography.labelSmall,
                 color = NxColors.Muted,
                 maxLines = 1,

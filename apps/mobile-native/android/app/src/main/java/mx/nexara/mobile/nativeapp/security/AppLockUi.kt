@@ -1,6 +1,14 @@
 package mx.nexara.mobile.nativeapp.security
 
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.ReadOnlyComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,8 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -48,10 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.R
 
-private val NexaraBrand = Color(0xFF2563EB)
-private val NexaraBrandDark = Color(0xFF1E40AF)
-private val Slate = Color(0xFF0F172A)
-private val Sub = Color(0xFF64748B)
+private val Slate: Color
+    @Composable @ReadOnlyComposable get() = NxColors.Slate
+private val Sub: Color
+    @Composable @ReadOnlyComposable get() = NxColors.Muted
 
 @Composable
 fun AppLockScreen(
@@ -59,70 +66,50 @@ fun AppLockScreen(
     onUnlock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Mismo estilo que el login: un solo verde de marca, tarjeta plana, nada de azul propio.
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFFDBEAFE), Color(0xFFF8FAFC)),
-                ),
-            ),
+            .background(NxColors.Surface),
         contentAlignment = Alignment.Center,
     ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        NxCard(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 36.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(90.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        // Verde fuerte, como en el login: el logo lleva «NEXARA» en blanco.
-                        .background(Color(0xFF1E40AF)),
+                        .size(96.dp)
+                        .clip(NxShapes.Card)
+                        // Fondo marino del logotipo (token oscuro): el logo lleva «NEXARA» en blanco.
+                        .background(NxTokens.Dark.Bg),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(R.drawable.logo_nexara),
                         contentDescription = "NEXARA",
-                        modifier = Modifier.size(80.dp),
+                        modifier = Modifier.size(84.dp),
                         contentScale = ContentScale.Fit,
                     )
                 }
-
-                Spacer(Modifier.height(12.dp))
-
-                Text(
-                    "NEXARA",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        letterSpacing = 3.sp,
-                        color = NexaraBrand,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                )
 
                 Spacer(Modifier.height(20.dp))
 
                 Box(
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFEFF6FF)),
+                        .clip(CircleShape)
+                        .background(NxColors.BrandSoft),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = NexaraBrand,
+                        tint = NxColors.BrandDark,
                         modifier = Modifier.size(28.dp),
                     )
                 }
@@ -131,45 +118,26 @@ fun AppLockScreen(
 
                 Text(
                     "App bloqueada",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = Slate,
                 )
                 Text(
                     "Confirma tu identidad con huella, rostro o PIN del dispositivo para continuar.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Sub,
+                    color = NxColors.Fg2,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
 
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(24.dp))
 
-                Button(
+                NxPrimaryButton(
+                    text = "Desbloquear",
                     onClick = onUnlock,
                     enabled = !isUnlocking,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = NexaraBrand,
-                        contentColor = Color.White,
-                    ),
-                ) {
-                    if (isUnlocking) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Fingerprint,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        Text("Desbloquear")
-                    }
-                }
+                    loading = isUnlocking,
+                    icon = Icons.Default.Fingerprint,
+                )
             }
         }
     }
@@ -179,7 +147,7 @@ fun AppLockScreen(
 @Composable
 fun AppLockSettingsCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = Color.White,
+    containerColor: Color = NxColors.Card,
     titleColor: Color = Slate,
     subtitleColor: Color = Sub,
 ) {
@@ -188,20 +156,15 @@ fun AppLockSettingsCard(
     var timeout by remember { mutableStateOf(AppLock.getTimeout(context)) }
     val lockAvailable = remember(context) { AppLock.canAuthenticate(context) }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(Modifier.padding(16.dp)) {
+    NxCard(modifier = modifier, color = containerColor) {
+        Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("Bloqueo de app", fontWeight = FontWeight.SemiBold, color = titleColor)
+                    Text("Bloqueo de app", style = MaterialTheme.typography.titleSmall, color = titleColor)
                     Text(
                         if (lockAvailable) {
                             "Protege tu sesión con huella, rostro o PIN del dispositivo. " +
@@ -238,17 +201,13 @@ fun AppLockSettingsCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AppLock.Timeout.entries.forEach { option ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = timeout == option,
                             onClick = {
                                 timeout = option
                                 AppLock.setTimeout(context, option)
                             },
                             label = { Text(option.label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFFDBEAFE),
-                                selectedLabelColor = NexaraBrandDark,
-                            ),
                         )
                     }
                 }

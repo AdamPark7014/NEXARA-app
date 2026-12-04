@@ -75,7 +75,7 @@ fun CampoImporte(
         leadingIcon = {
             Text(
                 "$",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Muted,
             )
         },
@@ -84,7 +84,7 @@ fun CampoImporte(
         singleLine = true,
         isError = error != null,
         textStyle = MaterialTheme.typography.headlineSmall.copy(
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
         ),
         visualTransformation = MoneyVisualTransformation,
@@ -248,7 +248,7 @@ fun Importe(
         Text(label, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
         Text(
             texto,
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             color = if (tono == NxTone.Neutral) NxColors.Slate else tono.fg(),
         )
     }

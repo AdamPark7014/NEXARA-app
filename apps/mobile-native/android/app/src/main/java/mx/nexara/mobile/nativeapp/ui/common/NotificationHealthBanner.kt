@@ -3,12 +3,11 @@ package mx.nexara.mobile.nativeapp.ui.common
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +25,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import mx.nexara.mobile.nativeapp.push.NotificationHealth
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 
 /** Problema actual de los avisos del teléfono; se vuelve a revisar al regresar de Ajustes. */
 class ProblemaDeAvisos internal constructor(private val context: Context) {
@@ -88,24 +89,27 @@ fun NotificationHealthBanner(
         )
     }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = NxColors.WarningSoft),
+    NxCard(
+        modifier = modifier,
+        color = NxColors.WarningSoft,
+        borderColor = NxColors.Warning.copy(alpha = 0.35f),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(
-            Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-            Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.WarningText)
+            Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = {
-                    runCatching { context.startActivity(NotificationHealth.ajustes(context, problema)) }
-                }) { Text(boton) }
-                TextButton(onClick = onOcultar) { Text("Ahora no") }
+                NxPrimaryButton(
+                    text = boton,
+                    onClick = { runCatching { context.startActivity(NotificationHealth.ajustes(context, problema)) } },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOcultar, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Ahora no", color = NxColors.WarningText)
+                }
             }
         }
     }

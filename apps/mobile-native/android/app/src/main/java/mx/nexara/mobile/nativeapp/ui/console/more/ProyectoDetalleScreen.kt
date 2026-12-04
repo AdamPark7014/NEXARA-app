@@ -8,12 +8,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +51,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -139,7 +145,7 @@ fun ProyectoDetalleScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 p.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = NxColors.Slate,
                             )
                             p.client?.name?.let { Text(it, fontSize = 13.sp, color = NxUi.Fg2) }
@@ -262,7 +268,7 @@ private fun Resumen(p: ProyectoDetalleDto, puedeCambiar: Boolean, ocupado: Boole
         p.objective?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Objetivo", it) }
         p.description?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Descripción", it) }
         p.cancelReason?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Por qué se canceló", it) }
-        error?.let { Text(it, fontSize = 13.sp, color = NxColors.Danger) }
+        error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
         if (puedeCambiar) {
             NxSecondaryButton(text = "Cambiar estado", onClick = onCambiar, enabled = !ocupado)
         }
@@ -272,24 +278,24 @@ private fun Resumen(p: ProyectoDetalleDto, puedeCambiar: Boolean, ocupado: Boole
 @Composable
 private fun Dato(etiqueta: String, valor: String) {
     Column {
-        Text(etiqueta, fontSize = 12.5.sp, color = NxUi.Fg2)
-        Text(valor, fontSize = 14.sp, color = NxColors.Slate)
+        Text(etiqueta, fontSize = 13.sp, color = NxUi.Fg2)
+        Text(valor, fontSize = 15.sp, color = NxColors.Slate)
     }
 }
 
 @Composable
 private fun Renglon(titulo: String, detalle: String = "", estado: String? = null, onClick: (() -> Unit)? = null) {
-    MoreTarjeta(modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
+    MoreTarjeta(onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titulo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                if (detalle.isNotBlank()) Text(detalle, fontSize = 12.5.sp, color = NxUi.Fg2)
+                Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                if (detalle.isNotBlank()) Text(detalle, fontSize = 13.sp, color = NxUi.Fg2)
             }
-            estado?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.5.sp, color = NxUi.Fg2) }
+            estado?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxUi.Fg2) }
         }
     }
 }
@@ -310,15 +316,22 @@ private fun DialogoCambiarEstado(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ProyectoDetalleRules.estadosPosibles(actual).forEach { e ->
-                    Text(
-                        (if (e == elegido) "● " else "○ ") + ProyectoDetalleRules.etiquetaEstado(e),
-                        fontSize = 15.sp,
-                        color = NxColors.Slate,
+                    // Opción de verdad (radio), no «●» y «○» escritos como texto; 48 dp de alto.
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { elegido = e }
-                            .padding(vertical = 10.dp),
-                    )
+                            .heightIn(min = NxMedidas.Tactil)
+                            .selectable(selected = e == elegido, role = Role.RadioButton) { elegido = e },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        RadioButton(
+                            selected = e == elegido,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = NxColors.Brand, unselectedColor = NxColors.BorderStrong),
+                        )
+                        Text(ProyectoDetalleRules.etiquetaEstado(e), fontSize = 15.sp, color = NxColors.Slate)
+                    }
                 }
                 if (elegido?.let(ProyectoDetalleRules::pideMotivo) == true) {
                     OutlinedTextField(
@@ -333,7 +346,7 @@ private fun DialogoCambiarEstado(
         },
         confirmButton = {
             TextButton(onClick = { elegido?.let { onConfirmar(it, motivo) } }, enabled = valido) {
-                Text("Cambiar", fontWeight = FontWeight.Bold, color = if (valido) NxColors.Brand else NxColors.Muted)
+                Text("Cambiar", fontWeight = FontWeight.SemiBold, color = if (valido) NxColors.BrandDark else NxColors.Muted)
             }
         },
         dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar", color = NxUi.Fg2) } },

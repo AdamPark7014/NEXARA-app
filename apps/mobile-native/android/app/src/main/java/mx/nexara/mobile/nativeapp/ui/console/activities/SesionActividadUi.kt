@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,8 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 
 fun ActivityAssigneeRefDto.sesion(): SesionActividad = SesionActividad(
     enCurso = enCurso,
@@ -89,23 +92,24 @@ fun SesionPropiaPanel(
     var error by remember(activityId) { mutableStateOf<String?>(null) }
     var pidiendoMotivo by remember(activityId) { mutableStateOf(false) }
 
-    val tono = if (reanudable) Color(CoreActivityRules.NARANJA) else Color(CoreActivityRules.VERDE)
+    val tono = if (reanudable) nxTinta(CoreActivityRules.NARANJA) else nxTinta(CoreActivityRules.VERDE)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(tono.copy(alpha = 0.07f))
-            .border(1.dp, tono.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+            .border(1.dp, tono.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (reanudable) {
-            Text("En pausa", fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+            Text("En pausa", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
             SesionActividadRules.textoPausa(sesion, miId = miId, propia = true)?.let {
-                Text(it, fontSize = 12.5.sp, color = NxColors.Muted)
+                Text(it, fontSize = 13.sp, color = NxColors.Muted)
             }
-            error?.let { Text(it, fontSize = 12.5.sp, color = Color(CoreActivityRules.ROJO)) }
-            Button(
+            error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+            NxPrimaryButton(
+                text = if (guardando) "Reanudando…" else "Reanudar actividad",
                 onClick = {
                     scope.launch {
                         guardando = true
@@ -121,27 +125,22 @@ fun SesionPropiaPanel(
                     }
                 },
                 enabled = !guardando,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(CoreActivityRules.VERDE)),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(if (guardando) "Reanudando…" else "Reanudar actividad", fontWeight = FontWeight.Bold)
-            }
-            Text(SesionActividadRules.AYUDA_REANUDAR, fontSize = 11.5.sp, color = NxColors.Muted)
+                modifier = Modifier,
+            )
+            Text(SesionActividadRules.AYUDA_REANUDAR, fontSize = 12.sp, color = NxColors.Muted)
         } else {
             Text(
                 SesionActividadRules.textoCorriendo(horaLocal(sesion.sesionAbiertaDesde)),
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = NxColors.Slate,
             )
-            error?.let { Text(it, fontSize = 12.5.sp, color = Color(CoreActivityRules.ROJO)) }
-            OutlinedButton(
+            error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+            NxSecondaryButton(
+                text = if (guardando) "Pausando…" else "Pausar",
                 onClick = { error = null; pidiendoMotivo = true },
                 enabled = !guardando,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(if (guardando) "Pausando…" else "Pausar", fontWeight = FontWeight.Bold)
-            }
+            )
         }
     }
 
@@ -190,11 +189,12 @@ fun PausarPropiaDialog(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, fontSize = 12.5.sp, color = Color(CoreActivityRules.ROJO)) }
+                error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
             }
         },
         confirmButton = {
             TextButton(
+                modifier = Modifier.heightIn(min = 48.dp),
                 enabled = !guardando && errorMotivo == null,
                 onClick = {
                     scope.launch {
@@ -213,7 +213,7 @@ fun PausarPropiaDialog(
             ) { Text(if (guardando) "Pausando…" else "Pausar") }
         },
         dismissButton = {
-            TextButton(enabled = !guardando, onClick = onDismiss) { Text("Cancelar") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), enabled = !guardando, onClick = onDismiss) { Text("Cancelar") }
         },
     )
 }
@@ -278,10 +278,10 @@ fun PausarDeEquipoPanel(
                     Text(it, fontSize = 12.sp, color = NxColors.Muted)
                 }
                 if (SesionActividadRules.puedePausar(s, a.estatus)) {
-                    OutlinedButton(
+                    NxSecondaryButton(
+                        text = "Pausar",
                         onClick = { objetivo = a; motivo = ""; intento = false; error = null },
-                        modifier = Modifier.heightIn(min = 44.dp),
-                    ) { Text("Pausar", fontWeight = FontWeight.Bold) }
+                    )
                 }
             }
         }
@@ -313,11 +313,12 @@ fun PausarDeEquipoPanel(
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    error?.let { Text(it, fontSize = 12.5.sp, color = Color(CoreActivityRules.ROJO)) }
+                    error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
                 }
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     enabled = !guardando,
                     onClick = {
                         intento = true
@@ -341,7 +342,7 @@ fun PausarDeEquipoPanel(
                 ) { Text(if (guardando) "Pausando…" else "Pausar") }
             },
             dismissButton = {
-                TextButton(enabled = !guardando, onClick = { objetivo = null }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), enabled = !guardando, onClick = { objetivo = null }) { Text("Cancelar") }
             },
         )
     }

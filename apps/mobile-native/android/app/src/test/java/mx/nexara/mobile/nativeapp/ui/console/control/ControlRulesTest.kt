@@ -65,7 +65,9 @@ class ControlRulesTest {
         assertEquals("Dinero", h.filas[0].area)
         assertEquals("todavía no se guarda desde cuándo", h.filas[0].hace)
         assertEquals("29 nov", h.filas[1].desde)
-        assertEquals("rota desde ayer", h.filas[1].hace)
+        // «rota» era jerga: ahora «sin corregir» (sistema de apps 03-12-2026).
+        assertEquals("sin corregir desde ayer", h.filas[1].hace)
+        assertEquals("R12", h.filas[1].regla)
         assertEquals(3, h.reglas)
         assertEquals(1, h.importantes)
     }
@@ -89,13 +91,16 @@ class ControlRulesTest {
         val a = ControlRules.atoradas((ControlRules.bloque(r.escalacion) as ControlRules.Bloque.Listo).datos)
         assertEquals(listOf("evidencia", "pago"), a.grupos.map { it.fuente })
         assertEquals("2 evidencias esperan revisión", a.grupos[0].titulo)
-        assertEquals("La más vieja lleva 30 h de jornada · nadie tiene asignado decidirla", a.grupos[0].nota)
+        // 30.04 h de trabajo = «30 h 2 min»: duración legible, no decimales («27.9 h de jornada»).
+        assertEquals("La más vieja lleva 30 h 2 min · nadie tiene asignado decidirla", a.grupos[0].nota)
         assertEquals(listOf(3.0, 30.0), a.grupos[0].horas)
         assertTrue(a.grupos[1].soloSeCuenta)
         assertEquals("Un pago sigue en borrador", a.grupos[1].titulo)
         assertFalse(a.avisa)
         assertEquals(3, a.total)
-        assertEquals("12.5 h de jornada", ControlRules.horasTexto(12.46))
+        assertEquals("12 h 28 min", ControlRules.horasTexto(12.46))
+        assertEquals("27 h 54 min", ControlRules.horasTexto(27.9))
+        assertEquals("8 h", ControlRules.horasTexto(8.0))
     }
 
     @Test
@@ -111,27 +116,65 @@ class ControlRulesTest {
     fun tresPreguntasConUnBloqueCaido() {
         val t = ControlRules.tres(r, ahora, zona)
         assertEquals("2", t.encontro!!.cifra)
-        assertEquals("1 importante · de 3 reglas", t.encontro!!.detalle)
+        assertEquals("datos por corregir", t.encontro!!.unidad)
+        assertEquals("1 importante", t.encontro!!.detalle)
         assertTrue(t.encontro!!.alerta)
         assertEquals("1", t.hizo!!.cifra)
-        assertEquals("2 reglas aprendiendo, 1 lista para decidir", t.hizo!!.detalle)
-        // Pendientes no llegó: cuenta solo las atoradas.
+        assertEquals("1 lista para activar", t.hizo!!.detalle)
+        // Solo se cuentan las firmas detenidas (lo que se decide desde el teléfono); los pendientes de
+        // ingeniería del API no entran en la cifra.
         assertEquals("3", t.espera!!.cifra)
-        assertEquals("3 atoradas en aprobaciones · la más vieja, 30 h de jornada", t.espera!!.detalle)
+        assertEquals("3 detenidas", t.espera!!.detalle)
+        assertTrue(t.espera!!.alerta)
     }
 
     @Test
     fun fechasYPalabras() {
-        assertEquals("9:00 a. m.", ControlRules.horaCorta(ahora, zona))
-        assertEquals("12:05 p. m.", ControlRules.horaCorta(Instant.parse("2026-11-30T18:05:00Z"), zona))
+        // 24 h y hora de México: nunca «9:00 a. m.» ni «10:53 p. m.».
+        assertEquals("09:00", ControlRules.horaCorta(ahora, ZoneId.of("America/Mexico_City")))
+        assertEquals("12:05", ControlRules.horaCorta(Instant.parse("2026-11-30T18:05:00Z"), ZoneId.of("America/Mexico_City")))
+        assertEquals("22:53", ControlRules.horaCorta(Instant.parse("2026-12-04T04:53:00Z"), ZoneId.of("America/Mexico_City")))
+        assertEquals(
+            "Actualizado 3 dic, 22:53",
+            ControlRules.actualizadoTexto(Instant.parse("2026-12-04T04:53:00Z"), Instant.parse("2026-12-04T04:53:00Z")),
+        )
         assertEquals("30 nov", ControlRules.diaCorto(ahora, ahora, zona))
         assertEquals("3 ene 2027", ControlRules.diaCorto(Instant.parse("2027-01-03T18:00:00Z"), ahora, zona))
         assertEquals("Observar", ControlRules.palabraPosicion("observar"))
         assertEquals("Apagado", ControlRules.palabraPosicion("raro"))
-        assertEquals("desde el 29 nov", ControlRules.desdeDia("2026-11-29"))
+        assertEquals("desde el 29 nov", ControlRules.desdeDia("2026-11-29", java.time.LocalDate.of(2026, 12, 3)))
         assertEquals("", ControlRules.desdeDia(null))
         assertFalse(ControlRules.botonRojo(r))
         assertNull(ControlRules.instante("no es fecha"))
+    }
+
+    @Test
+    fun elPlazoDeLoDetenidoSeDiceConPalabras() {
+        assertEquals(ControlRules.NivelPlazo.EN_TIEMPO, ControlRules.plazo(3.0, 8.0, 24.0).nivel)
+        assertEquals("Pasó 8 h", ControlRules.plazo(12.0, 8.0, 24.0).texto)
+        assertEquals(ControlRules.NivelPlazo.AVISO, ControlRules.plazo(12.0, 8.0, 24.0).nivel)
+        val vencido = ControlRules.plazo(27.9, 8.0, 24.0)
+        assertEquals(ControlRules.NivelPlazo.VENCIDO, vencido.nivel)
+        assertEquals("Pasó el plazo de 24 h", vencido.texto)
+    }
+
+    @Test
+    fun laExplicacionDeAvisosNoHablaDeEscalacion() {
+        val a = ControlRules.atoradas((ControlRules.bloque(r.escalacion) as ControlRules.Bloque.Listo).datos)
+        val texto = ControlRules.explicacionAvisos(a)
+        assertTrue(texto.contains("apagados"))
+        assertFalse(texto.lowercase().contains("escalaci"))
+        assertFalse(texto.lowercase().contains("atorad"))
+        assertTrue(ControlRules.explicacionAvisos(a.copy(avisa = true)).contains("se avisa a quien decide"))
+    }
+
+    @Test
+    fun ningunaFraseDeLasTresTieneJergaDeIngenieria() {
+        val t = ControlRules.tres(r, ahora, zona)
+        val todo = listOf(t.encontro, t.hizo, t.espera).joinToString(" ") { "${it!!.unidad} ${it.detalle}" }.lowercase()
+        listOf("reglas rotas", "regla rota", "atorada", "escalaci", "pide tu sí", "pizarra").forEach {
+            assertFalse("sobra «$it» en: $todo", todo.contains(it))
+        }
     }
 
     @Test

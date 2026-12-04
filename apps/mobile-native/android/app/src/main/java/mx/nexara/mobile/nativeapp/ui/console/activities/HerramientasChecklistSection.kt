@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.layout.Arrangement
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import retrofit2.HttpException
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 
 /**
  * «Herramientas a ocupar» del detalle de la OT.
@@ -106,12 +109,12 @@ fun HerramientasChecklistSection(
                 ) {
                     Text(
                         HerramientasChecklistRules.progresoTexto(items),
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (faltan.isEmpty()) {
-                            Color(CoreActivityRules.VERDE)
+                            nxTinta(CoreActivityRules.VERDE)
                         } else {
-                            Color(CoreActivityRules.NARANJA)
+                            nxTinta(CoreActivityRules.NARANJA)
                         },
                     )
                     if (faltan.isEmpty()) {
@@ -186,35 +189,32 @@ private fun HerramientaRequisitoRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     req.descripcion?.takeIf { it.isNotBlank() } ?: "Renglón sin nombre",
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                 )
                 datos.forEach { linea ->
-                    Text(linea, fontSize = 11.5.sp, color = NxColors.Muted)
+                    Text(linea, fontSize = 12.sp, color = NxColors.Muted)
                 }
             }
             ToneChip(estado.first, estado.second)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            NxPrimaryButton(
+                text = "Lo traigo",
                 onClick = { onPalomear(true) },
                 enabled = !guardando && ok != true,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(CoreActivityRules.VERDE)),
-                modifier = Modifier.heightIn(min = 40.dp),
-            ) {
-                Text("Lo traigo", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
+                modifier = Modifier,
+            )
+            NxSecondaryButton(
+                text = "Falta",
                 onClick = { onPalomear(false) },
                 enabled = !guardando && ok != false,
-                modifier = Modifier.heightIn(min = 40.dp),
-            ) {
-                Text("Falta", fontSize = 12.5.sp, color = Color(CoreActivityRules.ROJO))
-            }
+                contentColor = NxColors.DangerText,
+            )
         }
         req.check?.nota?.takeIf { it.isNotBlank() }?.let {
-            Text(it, fontSize = 11.5.sp, color = NxColors.Muted)
+            Text(it, fontSize = 12.sp, color = NxColors.Muted)
         }
     }
 }

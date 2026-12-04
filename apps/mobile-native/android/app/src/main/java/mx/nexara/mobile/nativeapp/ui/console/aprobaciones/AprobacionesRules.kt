@@ -189,14 +189,14 @@ object AprobacionesRules {
 
     fun estaAtrasada(horas: Long?): Boolean = horas != null && horas >= HORAS_ATRASADA
 
-    /** «Llegó hace un momento» · «Lleva 5 h parada» · «Lleva 3 días parada». */
+    /** «Llegó hace un momento» · «Lleva 5 h sin resolver» · «Lleva 3 días sin resolver». */
     fun esperaTexto(horas: Long?): String = when {
         horas == null -> "Sin fecha de solicitud"
         horas < 1L -> "Llegó hace un momento"
-        horas == 1L -> "Lleva 1 h parada"
-        horas < 24L -> "Lleva $horas h parada"
-        horas < 48L -> "Lleva 1 día parada"
-        else -> "Lleva ${horas / 24L} días parada"
+        horas == 1L -> "Lleva 1 h sin resolver"
+        horas < 24L -> "Lleva $horas h sin resolver"
+        horas < 48L -> "Lleva 1 día sin resolver"
+        else -> "Lleva ${horas / 24L} días sin resolver"
     }
 
     // ── La cadena de pasos ───────────────────────────────────────────────────
@@ -252,7 +252,7 @@ object AprobacionesRules {
         val instanciaId: Long,
         /** QUÉ: «Gasto», «Viático», «Orden de compra». */
         val tipo: String,
-        /** Titular: «Gasto #482». */
+        /** Titular: «Gasto 482» (sin «#»: el número no es una etiqueta de red social). */
         val titulo: String,
         /** El flujo configurado: «Autorización de gastos». */
         val flujo: String,
@@ -294,7 +294,7 @@ object AprobacionesRules {
             aprobacionId = dto.id,
             instanciaId = instancia?.id ?: 0L,
             tipo = tipo,
-            titulo = instancia?.entityId?.let { "$tipo #$it" } ?: tipo,
+            titulo = instancia?.entityId?.let { "$tipo $it" } ?: tipo,
             flujo = instancia?.workflow?.name?.trim()?.ifEmpty { null } ?: tipo,
             paso = when {
                 miPaso != null && total > 0 -> "Paso $miPaso de $total · $nombrePaso"
@@ -343,13 +343,13 @@ object AprobacionesRules {
      *
      * - **Atrasadas**: llevan más de dos días paradas. Es lo primero que hay que
      *   destrabar y lo que alguien ya vino a preguntar.
-     * - **Cierran contigo**: tu firma acaba el flujo. Pesan más que las demás,
+     * - **Tu firma es la última**: tu firma acaba el flujo. Pesan más que las demás,
      *   porque después de ti no queda nadie que lo revise.
      */
     enum class Filtro(val etiqueta: String) {
         TODAS("Todas"),
         ATRASADAS("Atrasadas"),
-        CIERRAN("Cierran contigo"),
+        CIERRAN("Tu firma es la última"),
     }
 
     fun cumple(fila: Pendiente, filtro: Filtro): Boolean = when (filtro) {
@@ -420,9 +420,9 @@ object AprobacionesRules {
             add(
                 NxMetric(
                     clave = METRICA_CIERRAN,
-                    etiqueta = "Cierran contigo",
+                    etiqueta = "Tu firma es la última",
                     valor = c.cierranContigo.toString(),
-                    pista = if (c.cierranContigo == 0) "ninguna es la última" else "último paso del flujo",
+                    pista = if (c.cierranContigo == 0) "en ninguna" else "cierran el flujo",
                     // Color solo donde pide acción (regla 6).
                     color = AMBAR.takeIf { c.cierranContigo > 0 },
                 ),
@@ -445,7 +445,7 @@ object AprobacionesRules {
                         pista = if (c.conImporte == c.pendientes) {
                             "suma de todas"
                         } else {
-                            "solo ${c.conImporte} traen cifra"
+                            "solo ${c.conImporte} con importe"
                         },
                     ),
                 )

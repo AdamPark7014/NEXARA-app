@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Icono de la splash (Theme.Nexara.Splash). Reusa el foreground del launcher para que
-  la primera pantalla muestre exactamente la misma marca que el icono instalado.
+  Icono de la splash (Theme.Nexara.Splash): el logotipo completo (hexágono y palabra) desde un PNG de
+  1152 px hecho a partir del original de 3544 px. Antes reusaba el foreground del launcher (324 px en
+  xxhdpi) ampliado más de dos veces y se veía pixelado. Va en drawable-nodpi para no reescalarse.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_launcher_foreground" />
+    <item android:drawable="@drawable/splash_logo" />
 </layer-list>

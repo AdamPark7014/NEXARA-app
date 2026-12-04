@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import java.time.Duration
+import java.time.Instant
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 
 /**
@@ -27,6 +31,7 @@ object AttendanceUx {
     const val MORADO = 0xFF7C3AEDL
     const val GRIS = 0xFF94A3B8L
     const val ROJO = 0xFFDC2626L
+    const val AMBAR = 0xFFD97706L
 
     fun colorDe(estado: AttendanceEstado): Long = when (estado) {
         AttendanceEstado.PRESENTE -> VERDE
@@ -73,7 +78,7 @@ object AttendanceUx {
                 etiqueta = "Sin checada",
                 valor = sinChecada.toString(),
                 // Solo se tiñe si alguien falta: si no falta nadie, la tira va en gris y tranquila.
-                pista = if (sinChecada == 0) "todos registrados" else "hay que preguntar",
+                pista = if (sinChecada == 0) "todos registrados" else "sin entrada registrada",
                 color = ROJO.takeIf { sinChecada > 0 },
             ),
         )
@@ -113,7 +118,7 @@ object AttendanceUx {
             AttendanceEstado.entries.forEach { estado ->
                 val n = porEstado[estado] ?: 0
                 val siempre = estado != AttendanceEstado.JUSTIFICADA
-                if (siempre || n > 0) add(Filtro(estado, estado.etiqueta, n, colorDe(estado)))
+                if (siempre || n > 0) add(Filtro(estado, etiquetaFiltro(estado), n, colorDe(estado)))
             }
         }
     }
@@ -140,7 +145,105 @@ object AttendanceUx {
     fun hayJornadaAbierta(personas: List<AttendancePersona>, miJornadaAbierta: Boolean): Boolean =
         miJornadaAbierta || personas.any { it.estado == AttendanceEstado.PRESENTE }
 
-    /** Título de la sección: «Equipo del día (8)» o «Sin checada (2)» cuando hay filtro. */
+    /**
+     * Título de la sección con su recuento adentro: «Equipo del día · 8» o «Sin checada · 2» cuando hay
+     * filtro. Un solo encabezado: el número no va suelto ni entre paréntesis.
+     */
     fun tituloLista(filtro: AttendanceEstado?, visibles: Int): String =
-        if (filtro == null) "Equipo del día ($visibles)" else "${filtro.etiqueta} ($visibles)"
+        if (filtro == null) "Equipo del día · $visibles" else "${etiquetaFiltro(filtro)} · $visibles"
+
+    /** Lo que dice la pastilla del filtro: en plural, porque cuenta personas («Completaron 3»). */
+    fun etiquetaFiltro(estado: AttendanceEstado): String = when (estado) {
+        AttendanceEstado.COMPLETO -> "Completaron"
+        else -> estado.etiqueta
+    }
+
+    // ── Lo que dice cada fila de la lista ───────────────────────────────────
+
+    /** `16:42` en hora de México (24 h); «—» si no hay hora. */
+    fun hora(instante: Instant?): String = instante?.let { NxFormatoCampo.hora(it) } ?: "—"
+
+    /**
+     * Estado de una persona escrito para una fila: la palabra, su color y el renglón de horas.
+     * Sin segundos y sin cronómetros de cientos de horas: una jornada abierta de más de 24 h es un
+     * olvido de salida, no «1428:08:59».
+     */
+    data class FilaEstado(val etiqueta: String, val color: Long, val detalle: String)
+
+    fun filaEstado(p: AttendancePersona, ahora: Instant, esHoy: Boolean): FilaEstado {
+        val entrada = parseInstante(p.entradaIso)
+        val salida = parseInstante(p.salidaIso)
+        val sinEntrada = if (esHoy) "Aún sin entrada hoy" else "No registró entrada"
+        if (p.trabajandoSinEntrada && p.estado == AttendanceEstado.AUSENTE) {
+            return FilaEstado(TrabajandoSinEntrada.ETIQUETA, ROJO, sinEntrada)
+        }
+        return when (p.estado) {
+            AttendanceEstado.PRESENTE -> when {
+                entrada == null -> FilaEstado(p.estado.etiqueta, VERDE, "Jornada abierta")
+                Duration.between(entrada, ahora).toHours() >= HORAS_MAX_JORNADA -> {
+                    val hoy = ahora.atZone(NxFormat.ZONA_MEXICO).toLocalDate()
+                    val dia = NxFormat.fechaCorta(entrada.atZone(NxFormat.ZONA_MEXICO).toLocalDate(), hoy)
+                    FilaEstado("Sin salida", AMBAR, "Entró el $dia, ${hora(entrada)}")
+                }
+                else -> FilaEstado(
+                    p.estado.etiqueta,
+                    VERDE,
+                    "Entrada ${hora(entrada)} · ${NxFormatoCampo.transcurrido(entrada, ahora)}",
+                )
+            }
+            AttendanceEstado.COMPLETO -> FilaEstado(
+                p.estado.etiqueta,
+                AZUL,
+                if (entrada != null && salida != null) {
+                    "${hora(entrada)} – ${hora(salida)} · ${NxFormatoCampo.duracionMs(Duration.between(entrada, salida).toMillis())}"
+                } else {
+                    "Jornada cerrada"
+                },
+            )
+            AttendanceEstado.JUSTIFICADA -> FilaEstado(
+                p.estado.etiqueta,
+                MORADO,
+                p.justificacion?.motivo?.trim()?.takeIf { it.isNotEmpty() } ?: "Con justificación",
+            )
+            AttendanceEstado.AUSENTE -> FilaEstado(p.estado.etiqueta, GRIS, sinEntrada)
+        }
+    }
+
+    /** Más de 24 h abiertas ya no es una jornada. */
+    private const val HORAS_MAX_JORNADA = 24L
+
+    /**
+     * El renglón de «Mi jornada»: «Entrada 16:42 · 2 h 30 min», «08:15 – 17:30 · 9 h 15 min»,
+     * «Sin salida desde el 3 dic» o lo que se puede hacer hoy.
+     */
+    fun detalleMiJornada(
+        abierta: Boolean,
+        inicio: Instant?,
+        fin: Instant?,
+        ahora: Instant,
+        esHoy: Boolean,
+    ): String = when {
+        abierta && inicio != null -> {
+            val t = NxFormatoCampo.transcurrido(inicio, ahora)
+            if (Duration.between(inicio, ahora).toHours() >= HORAS_MAX_JORNADA) t else "Entrada ${hora(inicio)} · $t"
+        }
+        inicio != null && fin != null ->
+            "${hora(inicio)} – ${hora(fin)} · ${NxFormatoCampo.duracionMs(Duration.between(inicio, fin).toMillis())}"
+        !esHoy -> "Solo se puede checar el día de hoy."
+        else -> "Se toma una foto y tu ubicación."
+    }
+
+    /**
+     * La ubicación de alguien en «Trayectoria» sin coordenadas crudas: cuándo se actualizó y, si va
+     * en una actividad, cuál. «Actualizada 16:42» · «Actualizada el 3 dic, 16:42 · Instalación».
+     */
+    fun ubicacionEtiqueta(actualizadaIso: String?, ahora: Instant, actividad: String?): String {
+        val cuando = parseInstante(actualizadaIso)?.let { t ->
+            val hoy = ahora.atZone(NxFormat.ZONA_MEXICO).toLocalDate()
+            val dia = t.atZone(NxFormat.ZONA_MEXICO).toLocalDate()
+            if (dia == hoy) "Actualizada ${hora(t)}" else "Actualizada el ${NxFormat.fechaCorta(dia, hoy)}, ${hora(t)}"
+        }
+        return listOfNotNull(cuando, actividad?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" · ")
+            .ifEmpty { "Sin hora de actualización" }
+    }
 }

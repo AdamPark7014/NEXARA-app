@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import android.net.Uri
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -62,10 +63,11 @@ import mx.nexara.mobile.nativeapp.data.console.ActividadAdjuntosRepository
 import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
 import mx.nexara.mobile.nativeapp.ui.common.guardarEnCache
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 
 /**
  * «Archivos de evidencia» del detalle de una actividad comercial.
@@ -195,8 +197,8 @@ fun ActividadAdjuntosSection(
         Spacer(Modifier.height(8.dp))
 
         when {
-            cargando && lista == null -> NxLoadingBlock("Cargando archivos…")
-            error != null && lista == null -> NxErrorBlock(error!!, onRetry = { recarga++ })
+            cargando && lista == null -> NxSkeletonList(itemCount = 2, itemHeight = 64.dp)
+            error != null && lista == null -> NxErrorState(message = error, onRetry = { recarga++ })
             archivos.isEmpty() -> Text(
                 ActividadAdjuntosRules.VACIO,
                 fontSize = 13.sp,
@@ -204,7 +206,7 @@ fun ActividadAdjuntosSection(
                 modifier = Modifier.padding(vertical = 6.dp),
             )
             else -> archivos.forEachIndexed { indice, adjunto ->
-                if (indice > 0) HorizontalDivider(color = Color(0xFFEEF2F6))
+                if (indice > 0) HorizontalDivider(color = NxColors.BorderSubtle)
                 RenglonDeAdjunto(
                     adjunto = adjunto,
                     abriendo = abriendoId == adjunto.id,
@@ -221,24 +223,22 @@ fun ActividadAdjuntosSection(
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = NxColors.Brand,
-                    trackColor = Color(0xFFE2E8F0),
+                    trackColor = NxColors.Border,
                 )
                 Text(
                     ActividadAdjuntosRules.textoSubiendo(subiendo),
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Muted,
                 )
             }
         } else {
-            OutlinedButton(
+            NxSecondaryButton(
+                text = ActividadAdjuntosRules.BOTON,
                 onClick = { selector.launch(ActividadAdjuntosRules.MIMES_SELECTOR) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-            ) {
-                Icon(Icons.Outlined.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.size(8.dp))
-                Text(ActividadAdjuntosRules.BOTON, fontWeight = FontWeight.SemiBold)
-            }
+                icon = Icons.Outlined.AttachFile,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         rechazos.forEach { aviso ->
             Spacer(Modifier.height(8.dp))
@@ -270,13 +270,13 @@ fun ActividadAdjuntosSection(
             title = { Text("¿Quitar este archivo?") },
             text = { Text("«${ActividadAdjuntosRules.nombre(adjunto)}» se quitará de la actividad.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     porQuitar = null
                     quitar(adjunto)
-                }) { Text("Quitar", color = Color(CoreActivityRules.ROJO), fontWeight = FontWeight.Bold) }
+                }) { Text("Quitar", color = nxTinta(CoreActivityRules.ROJO), fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { porQuitar = null }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { porQuitar = null }) { Text("Cancelar") }
             },
         )
     }
@@ -293,13 +293,13 @@ private fun RenglonDeAdjunto(
 ) {
     val nombre = ActividadAdjuntosRules.nombre(adjunto)
     val tipo = ActividadAdjuntosRules.tipo(adjunto.tipo, nombre)
-    val color = Color(tipo.color)
+    val color = nxTinta(tipo.color)
     val lineas = remember(adjunto) { ActividadAdjuntosRules.lineas(adjunto) }
 
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = !abriendo && !quitando, onClickLabel = "Ver archivo", onClick = onAbrir)
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -308,7 +308,7 @@ private fun RenglonDeAdjunto(
         Box(
             Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(color.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -322,7 +322,7 @@ private fun RenglonDeAdjunto(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 nombre,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
                 maxLines = 2,
@@ -333,7 +333,7 @@ private fun RenglonDeAdjunto(
                     lineas.forEach { linea ->
                         Text(
                             linea,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = NxColors.Muted,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,

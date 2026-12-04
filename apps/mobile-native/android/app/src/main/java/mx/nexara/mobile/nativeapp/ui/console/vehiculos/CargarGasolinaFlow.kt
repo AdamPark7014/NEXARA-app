@@ -303,7 +303,7 @@ private fun TanqueLleno(lleno: Boolean, habilitado: Boolean, onLleno: (Boolean) 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NxColors.Card, RoundedCornerShape(14.dp))
+            .background(NxColors.Card, RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -324,7 +324,7 @@ private fun TanqueLleno(lleno: Boolean, habilitado: Boolean, onLleno: (Boolean) 
 
 @Composable
 private fun OpcionTanque(texto: String, elegida: Boolean, habilitada: Boolean, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(10.dp)
+    val forma = RoundedCornerShape(8.dp)
     val base = Modifier
         .widthIn(min = 56.dp)
         .heightIn(min = 44.dp)
@@ -354,17 +354,17 @@ private fun TarjetaRendimiento(r: Rendimiento) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NxColors.BrandSoft, RoundedCornerShape(14.dp))
+            .background(NxColors.BrandSoft, RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(
             GasolinaRules.tituloRendimiento(r),
             fontFamily = InterTight,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
+            fontSize = 22.sp,
             lineHeight = 26.sp,
             color = NxColors.BrandDark,
         )
-        Text(GasolinaRules.detalleRendimiento(r), fontSize = 13.5.sp, lineHeight = 19.sp, color = NxColors.BrandDark)
+        Text(GasolinaRules.detalleRendimiento(r), fontSize = 13.sp, lineHeight = 19.sp, color = NxColors.BrandDark)
     }
 }

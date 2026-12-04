@@ -293,8 +293,8 @@ class HistorialColaTest {
         assertEquals(HistorialCola.GUARDADA_CON_SENAL, v.origen)
         assertTrue(v.porEnviar)
         assertFalse(v.automatico)
-        // 16:00 UTC = 10:00 a.m. en México (UTC−6).
-        assertEquals("10:00 a.m.", v.hora)
+        // 16:00 UTC = 10:00 en México (UTC−6), en 24 h.
+        assertEquals("10:00", v.hora)
     }
 
     @Test

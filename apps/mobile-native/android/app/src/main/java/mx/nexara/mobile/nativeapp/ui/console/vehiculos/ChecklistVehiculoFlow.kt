@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,8 +25,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -287,7 +288,7 @@ fun ChecklistVehiculoFlow(
                     Resumen(fotos = fotos, km = km, nivel = nivel)
                 }
             }
-            aviso?.let { texto -> item { Text(texto, color = NxColors.Danger, fontSize = 13.sp) } }
+            aviso?.let { texto -> item { Text(texto, color = NxColors.DangerText, fontSize = 13.sp) } }
             error?.let { texto -> item { NxErrorBlock(texto) } }
             item { Spacer(Modifier.height(8.dp)) }
         }
@@ -295,7 +296,7 @@ fun ChecklistVehiculoFlow(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = {
                     aviso = null
                     if (paso == Paso.FOTOS) pedirSalir() else paso = pasos[pasos.indexOf(paso) - 1]
@@ -303,10 +304,9 @@ fun ChecklistVehiculoFlow(
                 enabled = !enviando,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) { Text(if (paso == Paso.FOTOS) "Cancelar" else "Atrás") }
-            Button(
+            MoreBoton(
                 onClick = { avanzar() },
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Text(
@@ -315,7 +315,7 @@ fun ChecklistVehiculoFlow(
                         paso == Paso.CONFIRMAR -> "Enviar"
                         else -> "Siguiente"
                     },
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -367,7 +367,7 @@ private fun PistaCamara() {
             Icon(Icons.Outlined.Info, contentDescription = "Por qué", tint = NxColors.Muted)
         }
         if (abierta) {
-            Text("Solo cámara: guarda hora y GPS.", fontSize = 11.5.sp, color = NxColors.Muted)
+            Text("Solo cámara: guarda hora y GPS.", fontSize = 12.sp, color = NxColors.Muted)
         }
     }
 }
@@ -421,7 +421,7 @@ private fun CasillaFoto(
                 Icon(
                     Icons.Outlined.CheckCircle,
                     contentDescription = "Lista",
-                    tint = NxColors.Success,
+                    tint = NxColors.SuccessText,
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),
                 )
             }
@@ -442,14 +442,10 @@ private fun SelectorCombustible(nivel: String?, onNivel: (String) -> Unit) {
         Text("Combustible", style = MaterialTheme.typography.labelLarge, color = NxColors.Slate)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChecklistVehiculoRules.NIVELES.forEach { valor ->
-                FilterChip(
+                NxFilterChip(
                     selected = nivel == valor,
                     onClick = { onNivel(valor) },
                     label = { Text(ChecklistVehiculoRules.nivelCorto(valor), fontWeight = FontWeight.SemiBold) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = NxColors.BrandSoft,
-                        selectedLabelColor = NxColors.Brand,
-                    ),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -473,7 +469,7 @@ private fun Resumen(fotos: Map<String, GeoPhoto>, km: String, nivel: String?) {
                         contentAlignment = Alignment.Center,
                     ) {
                         if (foto == null) {
-                            Text(slot.etiqueta, fontSize = 10.sp, color = NxColors.Danger)
+                            Text(slot.etiqueta, fontSize = 12.sp, color = NxColors.DangerText)
                         } else {
                             Image(
                                 bitmap = foto.preview.asImageBitmap(),

@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
 import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -32,7 +33,7 @@ fun NxAsyncImage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFE2E8F0)),
+                    .background(NxColors.Border),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -42,10 +43,10 @@ fun NxAsyncImage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFF1F5F9)),
+                    .background(NxColors.Sunken),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Default.BrokenImage, contentDescription = null, tint = Color(0xFF94A3B8))
+                Icon(Icons.Default.BrokenImage, contentDescription = null, tint = NxColors.Muted)
             }
         },
     )

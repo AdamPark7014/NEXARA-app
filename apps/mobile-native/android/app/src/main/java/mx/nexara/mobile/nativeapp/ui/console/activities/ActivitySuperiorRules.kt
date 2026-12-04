@@ -184,7 +184,7 @@ object ActivitySuperiorRules {
      * Historial de una que ya se reabrió: «Reprogramada por Luis Pérez para lun 26 oct · 09:00 ·
      * no se cumplió: Falta de material, herramienta o equipo». Null si sigue «No cumplida».
      */
-    fun notaReprogramada(a: ActivityDto, zone: ZoneId = ZoneId.systemDefault()): String? {
+    fun notaReprogramada(a: ActivityDto, zone: ZoneId = mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO): String? {
         if (CoreActivityRules.esNoCumplida(a.estatus)) return null
         val inc = a.incumplimiento ?: return null
         if (inc.reprogramadaAt.isNullOrBlank()) return null

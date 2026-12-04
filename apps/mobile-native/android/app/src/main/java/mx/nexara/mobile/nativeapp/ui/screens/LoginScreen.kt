@@ -12,33 +12,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,8 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -61,21 +52,28 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.R
 import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
 
-private val NexaraBrand = NxTokens.Light.Brand
-// Fondo marino del logo (el del menú y del panel izquierdo del login web): el logo lleva «NEXARA» en blanco.
-private val NexaraBrandDark = NxTokens.Dark.Bg
-private val FieldGray = NxTokens.Light.Surface2
-private const val PRIVACY_POLICY_URL = "https://nexara.com.mx/legal/privacidad"
+private const val PRIVACY_POLICY_URL = NexaraAppMeta.PRIVACY_URL
 
+/**
+ * Inicio de sesión. La marca aparece UNA vez (el logotipo ya lleva la palabra), hay UNA sola
+ * «Política de privacidad», el botón deshabilitado se lee (gris sobre gris, AA) y todo color sale
+ * de los tokens del tema. La recuperación de contraseña no existe en el API todavía: cuando lo
+ * ofrezca, «¿Olvidaste tu contraseña?» va aquí, debajo de la contraseña.
+ */
 @Composable
 fun LoginScreen(
     onLoggedIn: () -> Unit,
@@ -86,77 +84,67 @@ fun LoginScreen(
     val context = LocalContext.current
     val activity = context as? FragmentActivity
     var showPassword by remember { mutableStateOf(false) }
+    val camposEnabled = !state.isLoading && !state.isBiometricLoading
+
+    val colorCampo = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = NxColors.Brand,
+        unfocusedBorderColor = NxColors.BorderStrong,
+        focusedContainerColor = NxColors.Card,
+        unfocusedContainerColor = NxColors.Sunken,
+        focusedTextColor = NxColors.Slate,
+        unfocusedTextColor = NxColors.Slate,
+        cursorColor = NxColors.Brand,
+    )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(contentPadding)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(NxTokens.Light.BrandSoft, NxTokens.Light.Bg),
-                ),
-            ),
+            .background(NxColors.Surface)
+            .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = NxMedidas.MargenLateral),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(24.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-            ) {
+            NxCard(contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp)) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp, vertical = 36.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(90.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            // Fondo marino: el logo lleva «NEXARA» en blanco y sobre un fondo claro no se lee.
-                            .background(NexaraBrandDark),
+                            .size(96.dp)
+                            .clip(NxShapes.Card)
+                            // Fondo marino del logotipo (token oscuro): el logo lleva «NEXARA» en blanco.
+                            .background(NxTokens.Dark.Bg),
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
                             painter = painterResource(R.drawable.logo_nexara),
-                            contentDescription = "Nexara",
-                            modifier = Modifier.size(80.dp),
+                            contentDescription = "NEXARA",
+                            modifier = Modifier.size(84.dp),
                             contentScale = ContentScale.Fit,
                         )
                     }
 
-                    Spacer(Modifier.height(12.dp))
-
-                    Text(
-                        "NEXARA",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            letterSpacing = 3.sp,
-                            color = NexaraBrand,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                    )
-
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(16.dp))
 
                     Text(
                         "Iniciar sesión",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                        color = NxTokens.Light.Fg,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = NxColors.Slate,
                     )
                     Text(
-                        "Ingresa a tu cuenta de Nexara",
+                        "Ingresa a tu cuenta",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = NxTokens.Light.Fg3,
+                        color = NxColors.Fg2,
                         modifier = Modifier.padding(top = 4.dp),
                     )
 
@@ -165,7 +153,7 @@ fun LoginScreen(
                         Text(
                             "Acceso rápido",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NxTokens.Light.Fg3,
+                            color = NxColors.Fg2,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
@@ -174,24 +162,23 @@ fun LoginScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             items(state.quickProfiles, key = { it.email }) { profile ->
-                                Card(
+                                NxCard(
                                     onClick = { vm.selectQuickProfile(profile) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = CardDefaults.cardColors(containerColor = NxTokens.Light.BrandSoft),
-                                    elevation = CardDefaults.cardElevation(0.dp),
+                                    color = NxColors.BrandSoft,
+                                    borderColor = NxColors.BrandSoft2,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
                                 ) {
-                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                        Text(
-                                            profile.nombre.ifBlank { profile.email },
-                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                            color = NexaraBrandDark,
-                                        )
-                                        Text(
-                                            profile.email,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = NxTokens.Light.Fg3,
-                                        )
-                                    }
+                                    Text(
+                                        profile.nombre.ifBlank { profile.email },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = NxColors.BrandDark,
+                                    )
+                                    Text(
+                                        profile.email,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = NxColors.Fg2,
+                                    )
                                 }
                             }
                         }
@@ -201,8 +188,8 @@ fun LoginScreen(
 
                     Text(
                         "Correo de empresa",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = NxTokens.Light.Fg2,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NxColors.Fg2,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(6.dp))
@@ -210,27 +197,24 @@ fun LoginScreen(
                         value = state.email,
                         onValueChange = vm::setEmail,
                         singleLine = true,
-                        enabled = !state.isLoading && !state.isBiometricLoading,
-                        placeholder = { Text("nombre@nexara.com.mx", color = Color(0xFFA3ADBA)) },
+                        enabled = camposEnabled,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        placeholder = { Text("nombre@nexara.com.mx", color = NxColors.Muted) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 52.dp)
                             .testTag("login_email"),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = NexaraBrand,
-                            unfocusedBorderColor = NxTokens.Light.BorderStrong,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = FieldGray,
-                        ),
+                        shape = NxShapes.Field,
+                        colors = colorCampo,
                     )
 
                     Spacer(Modifier.height(16.dp))
 
                     Text(
                         "Contraseña",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = NxTokens.Light.Fg2,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NxColors.Fg2,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(6.dp))
@@ -238,8 +222,9 @@ fun LoginScreen(
                         value = state.password,
                         onValueChange = vm::setPassword,
                         singleLine = true,
-                        enabled = !state.isLoading && !state.isBiometricLoading,
-                        placeholder = { Text("••••••••••••", color = Color(0xFFA3ADBA)) },
+                        enabled = camposEnabled,
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        placeholder = { Text("••••••••••••", color = NxColors.Muted) },
                         visualTransformation = if (showPassword) {
                             VisualTransformation.None
                         } else {
@@ -259,134 +244,87 @@ fun LoginScreen(
                                     } else {
                                         "Mostrar contraseña"
                                     },
-                                    tint = NxTokens.Light.Fg3,
+                                    tint = NxColors.Fg2,
                                 )
                             }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 52.dp)
                             .testTag("login_password"),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = NexaraBrand,
-                            unfocusedBorderColor = NxTokens.Light.BorderStrong,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = FieldGray,
-                        ),
+                        shape = NxShapes.Field,
+                        colors = colorCampo,
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     // «Recordarme»: la sesión se queda abierta en este teléfono y la app entra directo.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .heightIn(min = NxMedidas.Tactil)
+                            .clip(NxShapes.Field)
                             .clickable { vm.setRememberMe(!state.rememberMe) }
                             .testTag("login_remember"),
                     ) {
                         Checkbox(
                             checked = state.rememberMe,
                             onCheckedChange = { vm.setRememberMe(it) },
-                            colors = CheckboxDefaults.colors(checkedColor = NexaraBrand),
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = NxColors.Brand,
+                                uncheckedColor = NxColors.BorderStrong,
+                                checkmarkColor = androidx.compose.ui.graphics.Color.White,
+                            ),
                         )
                         Column(Modifier.weight(1f)) {
                             Text(
                                 "Recordarme",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = NxTokens.Light.Fg,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = NxColors.Slate,
                             )
                             Text(
                                 if (state.rememberMe) {
-                                    "Entrarás directo sin volver a escribir tu contraseña"
+                                    "Entrarás directo sin escribir tu contraseña"
                                 } else {
                                     "Se cerrará la sesión al cerrar la app"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = NxTokens.Light.Fg3,
+                                color = NxColors.Fg2,
                             )
                         }
                     }
 
                     Spacer(Modifier.height(16.dp))
 
-                    Button(
+                    // Deshabilitado legible: el gris sobre gris del sistema (no verde pálido con letra blanca).
+                    NxPrimaryButton(
+                        text = if (state.isLoading) "Entrando…" else "Entrar",
                         onClick = { vm.submit(onLoggedIn) },
-                        enabled = !state.isLoading &&
-                            !state.isBiometricLoading &&
-                            state.email.isNotBlank() &&
-                            state.password.isNotBlank(),
+                        enabled = camposEnabled && state.email.isNotBlank() && state.password.isNotBlank(),
+                        loading = state.isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
                             .testTag("login_submit"),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = NexaraBrand,
-                            disabledContainerColor = NxTokens.Light.BrandSoft2,
-                        ),
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (state.isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    color = Color.White,
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            Text(
-                                if (state.isLoading) "Entrando..." else "Entrar",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                            )
-                        }
-                    }
+                    )
 
                     if (state.showBiometricOption && activity != null) {
                         Spacer(Modifier.height(12.dp))
-                        OutlinedButton(
+                        NxSecondaryButton(
+                            text = if (state.isBiometricLoading) "Verificando…" else "Usar huella o PIN",
                             onClick = { vm.unlockWithBiometric(activity) },
-                            enabled = !state.isLoading && !state.isBiometricLoading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            if (state.isBiometricLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Fingerprint,
-                                    contentDescription = null,
-                                    tint = NexaraBrand,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text(
-                                if (state.isBiometricLoading) {
-                                    "Verificando..."
-                                } else {
-                                    "Usar huella o PIN"
-                                },
-                                color = NexaraBrand,
-                            )
-                        }
+                            enabled = camposEnabled,
+                            loading = state.isBiometricLoading,
+                            icon = Icons.Default.Fingerprint,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
 
                     state.infoMessage?.let { info ->
                         Spacer(Modifier.height(14.dp))
                         Text(
                             text = info,
-                            color = NexaraBrandDark,
+                            color = NxColors.BrandDark,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
@@ -396,33 +334,35 @@ fun LoginScreen(
                         Spacer(Modifier.height(14.dp))
                         Text(
                             text = state.error!!,
-                            color = MaterialTheme.colorScheme.error,
+                            color = NxColors.DangerText,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
                     }
 
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(12.dp))
 
+                    // La única «Política de privacidad» de la pantalla.
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = NxMedidas.Tactil)
+                            .clickable { openExternalUrl(context, PRIVACY_POLICY_URL) },
                         horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             "Al entrar, aceptas la ",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF94A3B8),
+                            color = NxColors.Fg2,
                         )
                         Text(
                             "Política de privacidad",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = NexaraBrand,
+                                color = NxColors.BrandDark,
                                 fontWeight = FontWeight.SemiBold,
                                 textDecoration = TextDecoration.Underline,
                             ),
-                            modifier = Modifier.clickable {
-                                openExternalUrl(context, PRIVACY_POLICY_URL)
-                            },
                         )
                     }
                 }
@@ -430,9 +370,8 @@ fun LoginScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            NxAppMetaFooter(
-                onOpenPrivacy = { openExternalUrl(context, NexaraAppMeta.PRIVACY_URL) },
-            )
+            // Solo la versión: la marca ya está en el logotipo.
+            NxAppMetaFooter()
 
             Spacer(Modifier.height(24.dp))
         }

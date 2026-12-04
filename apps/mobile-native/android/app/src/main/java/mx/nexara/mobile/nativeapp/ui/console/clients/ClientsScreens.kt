@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.clients
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import android.app.Application
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -31,16 +32,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -59,20 +57,26 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.access.ClientSector
 import mx.nexara.mobile.nativeapp.data.api.ClientDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 
 /**
  * Clientes de NEXARA Core — las tres pantallas de
@@ -80,8 +84,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.icon
  * fiscales y proyectos, y alta con consulta de RFC.
  */
 
+/** «RFC · XAXX010101000» y, debajo, la razón social: el RFC lleva su etiqueta. */
 private fun ClientDto.subtitleLine(): String =
-    listOfNotNull(taxId?.takeIf { it.isNotBlank() }, legalName?.takeIf { it.isNotBlank() })
+    listOfNotNull(
+        taxId?.takeIf { it.isNotBlank() }?.let { "RFC · $it" },
+        legalName?.takeIf { it.isNotBlank() },
+    )
         .joinToString("\n")
         .ifBlank { "Sin datos fiscales" }
 
@@ -111,13 +119,14 @@ fun ClientsListScreen(
         NxEmptyState(
             title = "Sin acceso al padrón",
             subtitle = "Tu correo no tiene sectores de clientes asignados.",
+            icon = IconosModulo.Clientes,
         )
         return
     }
 
     // Sin encabezado repetido: la barra ya dice «Clientes». Arriba, lo que más se usa: buscar.
     Box(Modifier.fillMaxSize()) {
-        PullToRefreshBox(
+        NxPullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = { vm.load(refresh = true) },
             modifier = Modifier.fillMaxSize(),
@@ -129,7 +138,7 @@ fun ClientsListScreen(
                     end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
                     top = contentPadding.calculateTopPadding(),
                     // Espacio para que el botón «Nuevo cliente» no tape la última fila.
-                    bottom = 96.dp,
+                    bottom = RellenoConFab + 8.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -143,9 +152,10 @@ fun ClientsListScreen(
 
                 if (state.allowedSectors.size > 1) {
                     item {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(state.allowedSectors, key = { it.name }) { sector ->
-                                FilterChip(
+                        // Carrusel único de chips: llega al borde, con degradado, y el primero queda en el margen.
+                        NxFilterBar(sangrado = NxMedidas.MargenLateral) {
+                            state.allowedSectors.forEach { sector ->
+                                NxFilterChip(
                                     selected = state.sector == sector,
                                     onClick = { vm.selectSector(sector) },
                                     label = { Text(sector.shortLabel, maxLines = 1) },
@@ -153,7 +163,7 @@ fun ClientsListScreen(
                                         Icon(
                                             imageVector = sector.glyph.icon,
                                             contentDescription = null,
-                                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                            modifier = Modifier.size(18.dp),
                                         )
                                     },
                                 )
@@ -164,22 +174,11 @@ fun ClientsListScreen(
 
                 state.sector?.let { sector ->
                     item {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                sector.help,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = NxColors.Muted,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            )
-                            Text(
-                                if (state.loading) "…" else "${state.visible.size}",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                            )
-                        }
+                        // La cuenta va dentro del título («Todos · 12»), no suelta a la derecha.
+                        NxSectionTitle(
+                            title = nxTituloConRecuento(sector.shortLabel, state.visible.size.takeIf { !state.loading }),
+                            subtitle = sector.help,
+                        )
                     }
                 }
 
@@ -202,6 +201,7 @@ fun ClientsListScreen(
                             subtitle = "Ningún cliente de este sector coincide con «${state.query.trim()}».",
                             actionLabel = "Limpiar búsqueda",
                             onAction = { vm.setQuery("") },
+                            icon = IconosModulo.Clientes,
                         )
                     }
                     state.visible.isEmpty() -> item {
@@ -211,11 +211,13 @@ fun ClientsListScreen(
                                 subtitle = "Da de alta el primer cliente del sector.",
                                 actionLabel = "Crear el primero",
                                 onAction = { onNewClient(state.sector) },
+                                icon = IconosModulo.Clientes,
                             )
                         } else {
                             NxEmptyState(
                                 title = "Nadie en este sector todavía",
                                 subtitle = "Aún no hay clientes dados de alta en este sector.",
+                                icon = IconosModulo.Clientes,
                             )
                         }
                     }
@@ -231,15 +233,12 @@ fun ClientsListScreen(
                                     .mapNotNull { ClientSector.fromApi(it)?.shortLabel }
                                     .joinToString(" · ")
                                     .ifBlank { null },
-                                // El chip dice «Inactivo»: el encargado baja a su propio renglón.
-                                encargado.takeIf { inactivo && state.showOwner },
+                                // El encargado va en el texto, no en un chip que se corta con nombres largos.
+                                encargado.takeIf { state.showOwner },
                             ).joinToString("\n").ifBlank { null },
-                            chipText = when {
-                                inactivo -> ClientRules.STATUS_INACTIVO
-                                state.showOwner -> encargado
-                                else -> "Ver"
-                            },
-                            chipTone = if (inactivo) NxTone.Warning else NxTone.Neutral,
+                            // El único chip es el estado: «Inactivo». Un chip «Ver» no dice nada.
+                            chipText = if (inactivo) ClientRules.STATUS_INACTIVO else null,
+                            chipTone = NxTone.Warning,
                             onClick = { onOpenClient(client.id) },
                         )
                     }
@@ -249,14 +248,7 @@ fun ClientsListScreen(
 
         // Solo quien puede agregar ve el botón; el servidor vuelve a comprobarlo.
         if (state.permisos.puedeAgregar) {
-            ExtendedFloatingActionButton(
-                onClick = { onNewClient(state.sector) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                containerColor = NxColors.Brand,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Nuevo cliente") },
-            )
+            MoreFab(text = "Nuevo cliente", onClick = { onNewClient(state.sector) })
         }
     }
 }
@@ -309,7 +301,7 @@ fun ClientDetailScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.loading && client == null) {
-            item { NxLoadingBlock("Cargando cliente…") }
+            item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
         }
 
         state.error?.let { err ->
@@ -407,7 +399,7 @@ fun ClientDetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             state.addableSectors.forEach { sector ->
-                                OutlinedButton(
+                                MoreBotonContorno(
                                     onClick = { vm.addSector(sector) },
                                     enabled = !state.busy,
                                 ) { Text("+ ${sector.shortLabel}") }
@@ -499,7 +491,7 @@ fun ClientDetailScreen(
                                     onValueChange = vm::setProjectStart,
                                 )
                                 Spacer(Modifier.height(8.dp))
-                                Button(
+                                MoreBoton(
                                     onClick = { vm.createProject() },
                                     enabled = !state.busy,
                                     modifier = Modifier.fillMaxWidth(),
@@ -563,9 +555,9 @@ private fun OwnerActionsMenu(
             }
             if (puedeEliminar) {
                 DropdownMenuItem(
-                    text = { Text(deleteLabel, color = NxColors.Danger) },
+                    text = { Text(deleteLabel, color = NxColors.DangerText) },
                     leadingIcon = {
-                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = NxColors.Danger)
+                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = NxColors.DangerText)
                     },
                     onClick = {
                         open = false
@@ -595,14 +587,14 @@ internal fun ConfirmActionDialog(
         title = { Text(title, fontWeight = FontWeight.SemiBold) },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
         confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = if (danger) {
-                    ButtonDefaults.buttonColors(containerColor = NxColors.Danger, contentColor = Color.White)
-                } else {
-                    ButtonDefaults.buttonColors(containerColor = NxColors.Brand, contentColor = Color.White)
-                },
-            ) { Text(confirmLabel) }
+            // Lo destructivo no es un botón lleno: texto `danger-text` (sistema de apps).
+            if (danger) {
+                TextButton(onClick = onConfirm) {
+                    Text(confirmLabel, style = MaterialTheme.typography.labelLarge, color = NxColors.DangerText)
+                }
+            } else {
+                MoreBoton(onClick = onConfirm) { Text(confirmLabel) }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancelar") }
@@ -616,10 +608,13 @@ private fun ClientFactRow(label: String, value: String?) {
         Modifier.fillMaxWidth().padding(vertical = 3.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(end = 10.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, modifier = Modifier.padding(end = 12.dp))
         Text(
             value?.takeIf { it.isNotBlank() } ?: "—",
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = NxColors.Slate,
+            modifier = Modifier.weight(1f, fill = false),
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
     }
 }
@@ -650,12 +645,9 @@ fun NewClientScreen(
             Column {
                 Text("Sectores", fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                NxFilterBar(contentPadding = PaddingValues(0.dp)) {
                     state.allowedSectors.forEach { sector ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = sector in state.sectors,
                             onClick = { vm.toggleSector(sector) },
                             label = { Text(sector.shortLabel) },
@@ -663,7 +655,7 @@ fun NewClientScreen(
                                 Icon(
                                     imageVector = sector.glyph.icon,
                                     contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             },
                         )
@@ -698,7 +690,7 @@ fun NewClientScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedButton(onClick = { vm.lookupRfc() }, enabled = !state.lookupBusy) {
+                    MoreBotonContorno(onClick = { vm.lookupRfc() }, enabled = !state.lookupBusy) {
                         Text(if (state.lookupBusy) "Consultando…" else "Consultar RFC")
                     }
                     state.lookupMessage?.let {
@@ -757,7 +749,7 @@ fun NewClientScreen(
         }
 
         item {
-            Button(
+            MoreBoton(
                 onClick = { vm.create() },
                 enabled = !state.saving,
                 modifier = Modifier.fillMaxWidth(),

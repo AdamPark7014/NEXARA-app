@@ -547,7 +547,7 @@ object HerramientasRules {
     fun vacioDeBusqueda(consulta: String): Vacio = Vacio(
         titulo = "No salió ninguna herramienta libre",
         texto = "Con «${consulta.trim()}» no encontramos ninguna disponible. Prueba con otra palabra o " +
-            "pregúntale a Iván: él las da de alta, y la que buscas puede estar prestada.",
+            "pregunta a quien opera el almacén: él las da de alta, y la que buscas puede estar prestada.",
     )
 
     const val AYUDA_BUSQUEDA = "Escribe el nombre, el modelo o la serie."
@@ -556,7 +556,7 @@ object HerramientasRules {
         titulo = "Todavía no hay herramientas dadas de alta",
         texto = when (perfil) {
             Perfil.ADMINISTRA -> "Da de alta la primera con su nombre, modelo, serie y dos fotos."
-            else -> "Las da de alta Iván. En cuanto haya, aquí ves cuáles son y quién las trae."
+            else -> "Las da de alta quien opera el almacén. En cuanto haya, aquí ves cuáles son y quién las trae."
         },
     )
 
@@ -582,7 +582,7 @@ object HerramientasRules {
 
     /** Lo que esta pantalla no hace, dicho al pie sin mandar a nadie al navegador. */
     fun limite(perfil: Perfil): String = when (perfil) {
-        Perfil.DIRECCION -> "Solo lectura: aprobar, entregar y dar de alta lo hace Iván."
+        Perfil.DIRECCION -> "Aquí solo consultas. Aprobar, entregar y dar de alta lo hace quien opera el almacén."
         Perfil.ADMINISTRA -> "Asignar kits, imprimir etiquetas y dictaminar daños se hacen desde la computadora."
         Perfil.PERSONAL -> "Aquí pides, renuevas y reportas daños. Aprobar y entregar lo hace almacén."
     }

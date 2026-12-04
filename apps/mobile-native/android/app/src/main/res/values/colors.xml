@@ -1,11 +1,14 @@
 <resources>
     <!-- Marca NEXARA en teal (mismos valores que NxColors en Compose). -->
-    <color name="nexara_primary">#FF1F9E84</color>
-    <color name="nexara_primary_dark">#FF12715E</color>
-    <color name="nexara_primary_soft">#FFE7F5F1</color>
+    <color name="nexara_primary">#FF168570</color>
+    <color name="nexara_primary_dark">#FF0F6B59</color>
+    <color name="nexara_primary_soft">#FFE3F3EF</color>
     <color name="nexara_surface_tint">#FFF3FAF8</color>
-    <color name="nexara_accent">#FF1F9E84</color>
+    <color name="nexara_accent">#FF168570</color>
     <color name="ic_launcher_background">#FFFFFFFF</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Fondo del tema oscuro (token Dark.Bg). -->
+    <color name="nexara_bg_dark">#FF0A0F1A</color>
+    <color name="nexara_bg_light">#FFF3F5F9</color>
     <color name="black">#FF000000</color>
 </resources>

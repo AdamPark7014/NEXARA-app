@@ -11,16 +11,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,10 +42,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.GastoDto
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
@@ -65,6 +63,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 
 /**
@@ -173,7 +172,8 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                 modifier = Modifier.fillMaxSize(),
                 // Sin separación automática: las filas de la tabla van pegadas
                 // unas a otras y la separación entre bloques se pone a mano.
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                // Abajo cabe el botón «Registrar gasto» sin tapar la última fila.
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = RellenoConFab + 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 state.avisoRefresco?.let { aviso ->
@@ -198,6 +198,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                             subtitle = GastosRules.vacio(vm.esDireccion),
                             actionLabel = "Registrar un gasto".takeIf { GastosRules.puedeRegistrar(vm.esDireccion) },
                             onAction = { altaAbierta = true }.takeIf { GastosRules.puedeRegistrar(vm.esDireccion) },
+                            icon = IconosModulo.Gastos,
                         )
                     }
 
@@ -234,16 +235,9 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                             }
                         } else {
                             item(key = "cabecera") {
-                                NxDenseSectionHeader(
-                                    title = filtro.etiqueta,
-                                    hint = "Del más reciente al más viejo",
-                                    trailing = {
-                                        Text(
-                                            "${visibles.size}",
-                                            fontSize = 12.sp,
-                                            color = NxColors.Muted,
-                                        )
-                                    },
+                                NxSectionTitle(
+                                    title = nxTituloConRecuento(filtro.etiqueta, visibles.size),
+                                    subtitle = "Del más reciente al más viejo",
                                 )
                                 Espacio(8)
                             }
@@ -255,6 +249,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                                     gasto = gasto,
                                     primera = indice == 0,
                                     ultima = indice == visibles.lastIndex,
+                                    accion = GastosRules.accionVisible(gasto, vm.puedeDecidir),
                                     onAbrir = { abiertoId = gasto.id },
                                 )
                             }
@@ -272,17 +267,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
         // Regla 4: un solo botón primario, y es a lo que se vino. En el
         // teléfono vive donde alcanza el pulgar, no arriba entre los filtros.
         if (GastosRules.puedeRegistrar(vm.esDireccion)) {
-            ExtendedFloatingActionButton(
-                onClick = { altaAbierta = true },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Registrar gasto", fontWeight = FontWeight.SemiBold) },
-                containerColor = NxColors.Brand,
-                contentColor = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .heightIn(min = 56.dp),
-            )
+            MoreFab(text = "Registrar gasto", onClick = { altaAbierta = true })
         }
 
         NxSnackbarHost(
@@ -341,6 +326,7 @@ private fun VacioDeFiltro(
             subtitle = "Ningún gasto coincide con «$consulta».",
             actionLabel = "Limpiar búsqueda",
             onAction = { vm.buscar("") },
+            icon = IconosModulo.Gastos,
         )
         return
     }
@@ -357,6 +343,7 @@ private fun VacioDeFiltro(
         },
         actionLabel = "Ver todos",
         onAction = { vm.cambiarFiltro(GastosRules.Filtro.TODOS) },
+        icon = IconosModulo.Gastos,
     )
 }
 
@@ -379,6 +366,7 @@ private fun FilaDeGasto(
     gasto: GastoDto,
     primera: Boolean,
     ultima: Boolean,
+    accion: String?,
     onAbrir: () -> Unit,
 ) {
     val estado = GastosRules.estadoDe(gasto)
@@ -420,7 +408,7 @@ private fun FilaDeGasto(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     concepto,
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     maxLines = 2,
@@ -428,7 +416,7 @@ private fun FilaDeGasto(
                 )
                 Text(
                     GastosRules.contextoTexto(gasto),
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = NxColors.Muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -437,8 +425,17 @@ private fun FilaDeGasto(
                     NxStatusDot(
                         "Sin comprobante",
                         color = GastosRules.colorEstado(GastosRules.Estado.RECHAZADO),
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                // La acción a la vista: abrir la fila no cambia nada por sí solo.
+                accion?.let {
+                    Text(
+                        "$it ›",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = NxColors.BrandDark,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
@@ -451,15 +448,15 @@ private fun FilaDeGasto(
                 Text(
                     monto,
                     style = CIFRAS_TABULARES,
-                    fontSize = 14.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     textAlign = TextAlign.End,
                     maxLines = 1,
                 )
                 Text(
                     fecha,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = NxColors.Muted,
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -470,7 +467,7 @@ private fun FilaDeGasto(
                     NxStatusDot(
                         GastosRules.etiquetaEstado(gasto),
                         color = GastosRules.colorEstado(estado),
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                     )
                 }
             }

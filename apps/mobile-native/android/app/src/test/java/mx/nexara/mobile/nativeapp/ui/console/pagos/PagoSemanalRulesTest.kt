@@ -9,8 +9,19 @@ class PagoSemanalRulesTest {
     @Test
     fun `la semana empieza en lunes y su titulo cruza de mes`() {
         assertEquals(LocalDate.of(2026, 11, 16), PagoSemanalRules.lunes(LocalDate.of(2026, 11, 22)))
-        assertEquals("16 al 22 de noviembre", PagoSemanalRules.titulo(LocalDate.of(2026, 11, 16)))
-        assertEquals("30 de noviembre al 6 de diciembre", PagoSemanalRules.titulo(LocalDate.of(2026, 11, 30)))
+        // Fechas abreviadas como en toda la app («23 al 29 nov»), con año solo si no es el actual.
+        val hoy = LocalDate.of(2026, 12, 3)
+        assertEquals("16 al 22 nov", PagoSemanalRules.titulo(LocalDate.of(2026, 11, 16), hoy))
+        assertEquals("30 nov al 6 dic", PagoSemanalRules.titulo(LocalDate.of(2026, 11, 30), hoy))
+        assertEquals("28 dic al 3 ene 2027", PagoSemanalRules.titulo(LocalDate.of(2026, 12, 28), hoy))
+        assertEquals("23 al 29 nov 2025", PagoSemanalRules.titulo(LocalDate.of(2025, 11, 23), hoy))
+    }
+
+    @Test
+    fun `el vacio de otra semana no dice esta semana`() {
+        val hoy = LocalDate.of(2026, 12, 3) // jueves: la semana de hoy empieza el lunes 30 nov
+        assertEquals("Nadie cobra esta semana", PagoSemanalRules.tituloVacio(LocalDate.of(2026, 11, 30), hoy))
+        assertEquals("Nadie cobró del 23 al 29 nov", PagoSemanalRules.tituloVacio(LocalDate.of(2026, 11, 23), hoy))
     }
 
     @Test

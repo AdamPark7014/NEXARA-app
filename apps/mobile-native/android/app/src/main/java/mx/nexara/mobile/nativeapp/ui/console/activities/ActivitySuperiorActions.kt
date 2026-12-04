@@ -58,6 +58,9 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import androidx.compose.material.icons.outlined.MoreVert
 
 /**
  * «Cancelar actividad», «Pasar a otro compañero», «Registrar incumplimiento» y
@@ -88,41 +91,56 @@ internal fun ActivitySuperiorActions(
     if (!ActivitySuperiorRules.muestraAcciones(a)) return
     val minimo = ActivitySuperiorRules.motivoMinimo(a)
 
-    FlowRow(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ActivitySuperiorRules.botones(a).forEach { accion ->
-            val peligro = accion == ActivitySuperiorRules.Accion.CANCELAR ||
-                accion == ActivitySuperiorRules.Accion.NO_CUMPLIDA
-            OutlinedButton(
-                onClick = { dialogo = accion },
-                colors = if (peligro) {
-                    ButtonDefaults.outlinedButtonColors(contentColor = NxColors.Danger)
-                } else {
-                    ButtonDefaults.outlinedButtonColors()
-                },
-            ) {
-                Icon(
-                    when (accion) {
-                        ActivitySuperiorRules.Accion.PASAR -> Icons.Outlined.SwapHoriz
-                        ActivitySuperiorRules.Accion.NO_CUMPLIDA -> Icons.Outlined.EventBusy
-                        ActivitySuperiorRules.Accion.REPROGRAMAR -> Icons.Outlined.CalendarMonth
-                        ActivitySuperiorRules.Accion.CANCELAR -> Icons.Outlined.Block
+    // Todas las acciones en UN menú: cuatro botones de contorno apilados se comían media pantalla
+    // antes de ver el trabajo. Lo destructivo va en rojo dentro del menú.
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        TextButton(
+            onClick = { menu = true },
+            modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+        ) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(20.dp))
+            Text(
+                "Acciones",
+                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                color = NxColors.BrandDark,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            ActivitySuperiorRules.botones(a).forEach { accion ->
+                val peligro = accion == ActivitySuperiorRules.Accion.CANCELAR ||
+                    accion == ActivitySuperiorRules.Accion.NO_CUMPLIDA
+                val tinta = if (peligro) NxColors.DangerText else NxColors.Slate
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            when (accion) {
+                                ActivitySuperiorRules.Accion.PASAR -> "Pasar a otro compañero"
+                                ActivitySuperiorRules.Accion.NO_CUMPLIDA -> "Registrar incumplimiento"
+                                ActivitySuperiorRules.Accion.REPROGRAMAR -> "Reprogramar"
+                                ActivitySuperiorRules.Accion.CANCELAR -> "Cancelar actividad"
+                            },
+                            color = tinta,
+                        )
                     },
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    when (accion) {
-                        ActivitySuperiorRules.Accion.PASAR -> "Pasar a otro compañero"
-                        ActivitySuperiorRules.Accion.NO_CUMPLIDA -> "Registrar incumplimiento"
-                        ActivitySuperiorRules.Accion.REPROGRAMAR -> "Reprogramar"
-                        ActivitySuperiorRules.Accion.CANCELAR -> "Cancelar actividad"
+                    leadingIcon = {
+                        Icon(
+                            when (accion) {
+                                ActivitySuperiorRules.Accion.PASAR -> Icons.Outlined.SwapHoriz
+                                ActivitySuperiorRules.Accion.NO_CUMPLIDA -> Icons.Outlined.EventBusy
+                                ActivitySuperiorRules.Accion.REPROGRAMAR -> Icons.Outlined.CalendarMonth
+                                ActivitySuperiorRules.Accion.CANCELAR -> Icons.Outlined.Block
+                            },
+                            contentDescription = null,
+                            tint = tinta,
+                            modifier = Modifier.size(20.dp),
+                        )
                     },
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(start = 6.dp),
+                    onClick = {
+                        menu = false
+                        dialogo = accion
+                    },
                 )
             }
         }
@@ -195,8 +213,8 @@ private fun MotivoField(
     )
     Text(
         "${ActivitySuperiorRules.motivoLimpio(motivo).length}/$minimo caracteres mínimo",
-        fontSize = 11.5.sp,
-        color = if (ok) NxColors.Muted else NxColors.Danger,
+        fontSize = 12.sp,
+        color = if (ok) NxColors.Fg2 else NxColors.DangerText,
     )
 }
 
@@ -233,11 +251,12 @@ private fun CancelarActividadDialog(
                     placeholder = "Ej. El cliente pospuso el servicio hasta nuevo aviso.",
                     enabled = !saving,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.Danger) }
+                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = if (saving) "Cancelando…" else "Cancelar actividad",
                 onClick = {
                     scope.launch {
                         saving = true
@@ -252,11 +271,12 @@ private fun CancelarActividadDialog(
                     }
                 },
                 enabled = ok && !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Danger, contentColor = Color.White),
-            ) { Text(if (saving) "Cancelando…" else "Cancelar actividad") }
+                containerColor = NxColors.Danger,
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Volver") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss, enabled = !saving) { Text("Volver") }
         },
     )
 }
@@ -312,10 +332,10 @@ private fun PasarActividadDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (on) NxColors.BrandSoft.copy(alpha = 0.5f) else Color.White)
-                            .border(1.dp, if (on) NxColors.Brand else Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                            .heightIn(min = NxMedidas.Tactil)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (on) NxColors.BrandSoft.copy(alpha = 0.5f) else NxColors.Card)
+                            .border(1.dp, if (on) NxColors.Brand else NxColors.Border, RoundedCornerShape(8.dp))
                             .clickable(enabled = !saving) { deId = p.userId },
                     ) {
                         RadioButton(selected = on, onClick = { deId = p.userId }, enabled = !saving)
@@ -336,7 +356,7 @@ private fun PasarActividadDialog(
                     enabled = !saving,
                     onElegir = { para = it },
                 )
-                equipoError?.let { Text(it, fontSize = 12.sp, color = NxColors.Danger) }
+                equipoError?.let { Text(it, fontSize = 12.sp, color = NxColors.DangerText) }
                 if (equipo != null && equipoError == null && entran.isEmpty()) {
                     Text("No encontramos compañeros disponibles para ti.", fontSize = 12.sp, color = NxColors.Muted)
                 }
@@ -348,14 +368,15 @@ private fun PasarActividadDialog(
                     placeholder = "Ej. Se enfermó y no puede terminar hoy.",
                     enabled = !saving,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.Danger) }
+                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = if (saving) "Pasando…" else "Pasar actividad",
                 onClick = {
-                    val de = deId ?: return@Button
-                    val destino = para ?: return@Button
+                    val de = deId ?: return@NxPrimaryButton
+                    val destino = para ?: return@NxPrimaryButton
                     scope.launch {
                         saving = true
                         error = null
@@ -369,11 +390,12 @@ private fun PasarActividadDialog(
                     }
                 },
                 enabled = listo && !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text(if (saving) "Pasando…" else "Pasar actividad") }
+                containerColor = NxColors.Brand,
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Volver") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss, enabled = !saving) { Text("Volver") }
         },
     )
 }
@@ -415,10 +437,10 @@ private fun NoCumplidaDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (on) NxColors.DangerSoft else Color.White)
-                            .border(1.dp, if (on) NxColors.Danger else Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                            .heightIn(min = NxMedidas.Tactil)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (on) NxColors.DangerSoft else NxColors.Card)
+                            .border(1.dp, if (on) NxColors.Danger else NxColors.Border, RoundedCornerShape(8.dp))
                             .clickable(enabled = !saving) { causa = clave },
                     ) {
                         RadioButton(selected = on, onClick = { causa = clave }, enabled = !saving)
@@ -438,13 +460,14 @@ private fun NoCumplidaDialog(
                     enabled = !saving,
                     label = "Observaciones *",
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.Danger) }
+                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = if (saving) "Registrando…" else "Registrar",
                 onClick = {
-                    val elegida = causa ?: return@Button
+                    val elegida = causa ?: return@NxPrimaryButton
                     scope.launch {
                         saving = true
                         error = null
@@ -458,11 +481,12 @@ private fun NoCumplidaDialog(
                     }
                 },
                 enabled = listo && !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Danger, contentColor = Color.White),
-            ) { Text(if (saving) "Registrando…" else "Registrar") }
+                containerColor = NxColors.Danger,
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Volver") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss, enabled = !saving) { Text("Volver") }
         },
     )
 }
@@ -505,8 +529,8 @@ private fun ReprogramarDialog(
                 if (fecha.isNotBlank() && !fechaOk) {
                     Text(
                         "Elige un día y una hora posteriores a este momento.",
-                        fontSize = 11.5.sp,
-                        color = NxColors.Danger,
+                        fontSize = 12.sp,
+                        color = NxColors.DangerText,
                     )
                 }
                 MotivoField(
@@ -516,13 +540,14 @@ private fun ReprogramarDialog(
                     placeholder = "Ej. El cliente confirmó acceso para el lunes temprano.",
                     enabled = !saving,
                 )
-                error?.let { Text(it, fontSize = 13.sp, color = NxColors.Danger) }
+                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = if (saving) "Reprogramando…" else "Reprogramar",
                 onClick = {
-                    val nueva = iso ?: return@Button
+                    val nueva = iso ?: return@NxPrimaryButton
                     scope.launch {
                         saving = true
                         error = null
@@ -536,11 +561,12 @@ private fun ReprogramarDialog(
                     }
                 },
                 enabled = listo && !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text(if (saving) "Reprogramando…" else "Reprogramar") }
+                containerColor = NxColors.Brand,
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Volver") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss, enabled = !saving) { Text("Volver") }
         },
     )
 }
@@ -558,7 +584,7 @@ private fun CompaneroPicker(
         OutlinedButton(
             onClick = { open = true },
             enabled = enabled && !cargando && opciones.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
         ) {
             Text(
                 when {
@@ -577,9 +603,9 @@ private fun CompaneroPicker(
                 DropdownMenuItem(
                     text = {
                         Column {
-                            Text(u.nombre.orEmpty().ifBlank { "Sin nombre" }, fontSize = 14.sp)
+                            Text(u.nombre.orEmpty().ifBlank { "Sin nombre" }, fontSize = 15.sp)
                             u.puesto?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, fontSize = 11.5.sp, color = NxColors.Muted)
+                                Text(it, fontSize = 12.sp, color = NxColors.Muted)
                             }
                         }
                     },

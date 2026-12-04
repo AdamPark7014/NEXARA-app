@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -123,14 +125,14 @@ internal fun HojaPedirPrestamo(
         ) {
             Text(
                 "Pedir préstamo",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
 
             NxDenseSectionHeader(title = "¿Qué herramienta?", hint = HerramientasRules.AYUDA_BUSQUEDA)
             val elegida = pieza
             if (elegida != null) {
-                FilterChip(
+                NxFilterChip(
                     selected = true,
                     onClick = { pieza = null },
                     enabled = !enviando,
@@ -149,7 +151,7 @@ internal fun HojaPedirPrestamo(
                     onValueChange = { consulta = it },
                     placeholder = "Buscar herramienta",
                 )
-                errorBusqueda?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+                errorBusqueda?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
                 resultados?.let { lista ->
                     if (lista.isEmpty()) {
                         val vacio = HerramientasRules.vacioDeBusqueda(consulta)
@@ -195,7 +197,7 @@ internal fun HojaPedirPrestamo(
             // Sin actividades abiertas no hay nada que elegir: es un préstamo suelto.
             if (actividades.isNotEmpty()) {
                 Box {
-                    OutlinedButton(
+                    MoreBotonContorno(
                         onClick = { menuAbierto = true },
                         enabled = !enviando,
                         modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -223,7 +225,7 @@ internal fun HojaPedirPrestamo(
                 }
             }
 
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
 
             BotonDeHoja(
                 texto = "Pedir préstamo",
@@ -237,7 +239,7 @@ internal fun HojaPedirPrestamo(
                     }
                 },
             )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Warning) }
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
             TextButton(
                 onClick = onCerrar,
                 enabled = !enviando,
@@ -281,7 +283,7 @@ internal fun HojaNuevaHerramienta(
         ) {
             Text(
                 "Nueva herramienta",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             NxFormTextField(value = nombre, onValueChange = { nombre = it.take(120) }, label = "Nombre")
@@ -304,7 +306,7 @@ internal fun HojaNuevaHerramienta(
                 enabled = !enviando,
                 onTomar = { camara = FOTO_SERIE },
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             BotonDeHoja(
                 texto = "Dar de alta",
                 enviando = enviando,
@@ -317,7 +319,7 @@ internal fun HojaNuevaHerramienta(
                     }
                 },
             )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Warning) }
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
             TextButton(
                 onClick = onCerrar,
                 enabled = !enviando,
@@ -370,7 +372,7 @@ internal fun CampoDeFoto(
                     .clip(RoundedCornerShape(NxUi.RadiusLg)),
             )
         }
-        OutlinedButton(
+        MoreBotonContorno(
             onClick = onTomar,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -390,10 +392,9 @@ internal fun BotonDeHoja(
     habilitado: Boolean,
     onClick: () -> Unit,
 ) {
-    Button(
+    MoreBoton(
         onClick = onClick,
         enabled = habilitado && !enviando,
-        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         if (enviando) {
@@ -401,7 +402,7 @@ internal fun BotonDeHoja(
             Spacer(Modifier.size(10.dp))
             Text("Enviando…")
         } else {
-            Text(texto, fontWeight = FontWeight.Bold)
+            Text(texto, fontWeight = FontWeight.SemiBold)
         }
     }
 }

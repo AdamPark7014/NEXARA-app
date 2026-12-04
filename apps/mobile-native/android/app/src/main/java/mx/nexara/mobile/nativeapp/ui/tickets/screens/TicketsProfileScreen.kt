@@ -19,7 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -193,7 +193,7 @@ fun TicketsProfileScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        PullToRefreshBox(
+        NxPullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = { vm.refresh(initial = false) },
             modifier = Modifier.fillMaxSize(),

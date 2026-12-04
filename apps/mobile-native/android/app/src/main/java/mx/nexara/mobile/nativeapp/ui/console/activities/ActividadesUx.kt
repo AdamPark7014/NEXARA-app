@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.activities
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 /**
  * Decisiones de presentación de Actividades que no dependen de Compose: qué
@@ -10,6 +11,29 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
  * actividad propia. No cambia quién ve qué ni cómo se captura la evidencia.
  */
 object ActividadesUx {
+
+    /** El texto de la acción de tomar trabajo uno mismo, en el encabezado y en el estado vacío. */
+    const val TEXTO_AUTOASIGNAR = "Asignarme una actividad"
+    const val TEXTO_AUTOASIGNAR_UNA = "Asignarme una actividad"
+
+    /**
+     * El tono del chip de estado para un color de las reglas (ARGB): rojo = alarma, verde = hecho,
+     * azul y morado = en marcha, ámbar = pide mirar; todo lo demás, neutro.
+     */
+    fun tonoDe(color: Long?): NxTone = when (color) {
+        CoreActivityRules.ROJO -> NxTone.Danger
+        CoreActivityRules.VERDE -> NxTone.Success
+        CoreActivityRules.NARANJA -> NxTone.Warning
+        CoreActivityRules.AZUL, CoreActivityRules.MORADO, CoreActivityRules.CIAN -> NxTone.Info
+        else -> NxTone.Neutral
+    }
+
+    /** El chip de una persona en la pizarra: «Trabajando» verde, «Por atender» ámbar, «Libre» azul. */
+    fun tonoDeAro(aro: EquipoAro): NxTone = when (aro) {
+        EquipoAro.TRABAJANDO -> NxTone.Success
+        EquipoAro.RETRASO -> NxTone.Warning
+        EquipoAro.LIBRE -> NxTone.Info
+    }
 
     /** Estado de la pizarra con el mismo respaldo que la leyenda: sin estado = sin actividad. */
     fun boardStatusKey(user: TeamBoardUserDto): String = user.status ?: "sin_actividad"
@@ -81,7 +105,7 @@ object ActividadesUx {
                 PrimaryAction(PrimaryKind.CORREGIR, "Corregir evidencias", TAB_EVIDENCIAS)
             step == CoreActivityRules.STEP_COMPLETED || estatus.contains("validar") ->
                 PrimaryAction(PrimaryKind.VER, "Ver evidencias", TAB_EVIDENCIAS)
-            // Aunque un compañero ya la tenga «En Proceso», cada quien marca su propio inicio.
+            // Aunque un compañero ya la tenga en curso, cada quien marca su propio inicio.
             (step == null || step == CoreActivityRules.STEP_ENTRY) &&
                 ActivitySemaforo.puedeIniciar(a.aceptacion, a.inicioRealAt, a.despachador, a.estatus) ->
                 PrimaryAction(PrimaryKind.INICIAR, ActivitySemaforo.ACCION_INICIAR, TAB_EVIDENCIAS, marcaInicio = true)
@@ -196,7 +220,7 @@ object ActividadesUx {
                     clave = METRICA_HECHAS,
                     etiqueta = "Hechas hoy",
                     valor = hechasHoy.toString(),
-                    pista = if (hechasHoy == 0) "aún ninguna" else "van del día",
+                    pista = if (hechasHoy == 0) "aún ninguna" else "terminadas hoy",
                 ),
             )
             if (seguimiento > 0) {
@@ -205,7 +229,7 @@ object ActividadesUx {
                         clave = METRICA_SEGUIMIENTO,
                         etiqueta = "En seguimiento",
                         valor = seguimiento.toString(),
-                        pista = "las repartiste",
+                        pista = "ya las repartiste",
                     ),
                 )
             }

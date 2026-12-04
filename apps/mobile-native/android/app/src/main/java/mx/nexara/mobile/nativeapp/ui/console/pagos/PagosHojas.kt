@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -55,7 +56,7 @@ internal fun DialogoMarcarPagado(
         title = {
             Text(
                 "¿Marcar como pagado?",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
         },
@@ -66,16 +67,15 @@ internal fun DialogoMarcarPagado(
                     style = MaterialTheme.typography.bodyMedium,
                     color = NxColors.Slate,
                 )
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = onConfirmar,
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.heightIn(min = AlturaToque),
-            ) { Text(if (enviando) "Enviando…" else "Sí, marcar pagado", fontWeight = FontWeight.Bold) }
+            ) { Text(if (enviando) "Enviando…" else "Sí, marcar pagado", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }
@@ -127,13 +127,13 @@ internal fun HojaRegistrarPago(
         ) {
             Text(
                 "Registrar pago",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
 
             NxDenseSectionHeader(title = "¿A quién?")
             if (persona != null) {
-                FilterChip(
+                NxFilterChip(
                     selected = true,
                     onClick = { personaId = null },
                     enabled = !enviando,
@@ -190,7 +190,7 @@ internal fun HojaRegistrarPago(
                 onTomar = { camaraAbierta = true },
             )
 
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
 
             BotonDeHoja(
                 texto = "Registrar pago",

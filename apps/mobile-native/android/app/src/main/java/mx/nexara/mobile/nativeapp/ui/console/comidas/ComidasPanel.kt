@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.comidas
 
 import androidx.compose.foundation.BorderStroke
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +36,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -59,7 +62,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -82,10 +87,25 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.PersonAvatar
 import mx.nexara.mobile.nativeapp.ui.console.activities.SoftNote
 import mx.nexara.mobile.nativeapp.ui.console.activities.ToneChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
 private data class RegistroEnCurso(val momento: String, val aDestiempo: Boolean)
@@ -93,7 +113,7 @@ private data class RegistroEnCurso(val momento: String, val aDestiempo: Boolean)
 /**
  * Pestaña «Comidas» de Asistencias — paridad con ComidasPanel.tsx:
  * tu salida y regreso con foto (todos menos dirección) y, para jefes, las
- * comidas de su gente con aprobación de las que fueron fuera de 3 a 4 p.m.
+ * comidas de su gente con aprobación de las que fueron fuera de 15:00 a 16:00
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -238,114 +258,110 @@ fun ComidasPanel(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().background(NxColors.Surface),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    NxPullToRefreshBox(
+        isRefreshing = loading,
+        onRefresh = { reload++ },
+        modifier = modifier.fillMaxSize(),
     ) {
-        error?.let { msg ->
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(msg, fontSize = 13.5.sp, color = Color(0xFFB91C1C), modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = { reload++ }) { Text("Reintentar") }
-                }
-            }
-        }
-        aviso?.let { item { SoftNote(text = it, color = CoreActivityRules.VERDE, icon = avisoIcon) } }
-
-        if (loading && dia == null && eq == null) {
-            item { NxLoadingBlock("Cargando comidas…") }
-        }
-
-        if (dia?.debeRegistrar == true) {
-            item {
-                MiComidaCard(
-                    mi = dia,
-                    serverNowMs = serverNow,
-                    onRegistrar = ::empezar,
-                    onVerFoto = { url, titulo -> visor = url to titulo },
-                )
-            }
-        }
-
-        if (tieneEquipo && eq != null) {
-            item {
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Comidas de tu equipo", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
-                        Text(
-                            (if (eq.alcance == "todo") "Toda la empresa." else "Tu gente por organigrama.") +
-                                " " + ComidasRules.VENTANAS_DEL_EQUIPO,
-                            fontSize = 13.sp,
-                            color = NxColors.Muted,
-                        )
-                    }
-                    OutlinedButton(onClick = { reload++ }, enabled = !loading) {
-                        Text(if (loading) "Actualizando…" else "↻ Actualizar", fontSize = 13.sp)
-                    }
-                }
-            }
-            val pendientes = eq.resumen?.pendientes ?: 0
-            if (pendientes > 0) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().background(NxColors.Surface),
+            contentPadding = PaddingValues(NxMedidas.MargenLateral),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
+        ) {
+            // Sin nada que enseñar, el error ocupa la pantalla; con datos, es un aviso encima de ellos.
+            val hayDatos = dia != null || eq != null
+            error?.let { msg ->
                 item {
-                    SoftNote(
-                        text = "Tienes $pendientes comida${if (pendientes == 1) "" else "s"} a destiempo por aprobar.",
-                        color = CoreActivityRules.NARANJA,
-                        icon = NxGlyph.WAITING.icon,
+                    if (hayDatos) {
+                        NxRefreshErrorBanner(message = msg, onRetry = { reload++ })
+                    } else {
+                        NxErrorState(message = msg, onRetry = { reload++ })
+                    }
+                }
+            }
+            aviso?.let { item { SoftNote(text = it, color = CoreActivityRules.VERDE, icon = avisoIcon) } }
+
+            if (loading && !hayDatos) {
+                item { NxSkeletonList(itemCount = 4, itemHeight = 96.dp) }
+            }
+
+            if (dia?.debeRegistrar == true) {
+                item {
+                    MiComidaCard(
+                        mi = dia,
+                        serverNowMs = serverNow,
+                        onRegistrar = ::empezar,
+                        onVerFoto = { url, titulo -> visor = url to titulo },
                     )
                 }
             }
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ComidasRules.Filtro.entries.forEach { f ->
-                        val on = filtro == f
-                        val n = ComidasRules.conteo(f, eq.resumen)
-                        val shape = RoundedCornerShape(999.dp)
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .clip(shape)
-                                .background(if (on) NxColors.BrandSoft else Color.White)
-                                .border(1.dp, if (on) NxColors.Brand else Color(0xFFE2E8F0), shape)
-                                .clickable { filtro = f }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                if (n != null) "${f.label} $n" else f.label,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (on) NxColors.Brand else NxColors.Slate,
+
+            if (tieneEquipo && eq != null) {
+                item {
+                    NxSectionTitle(
+                        title = "Comidas de tu equipo",
+                        subtitle = (if (eq.alcance == "todo") "Toda la empresa." else "Personas a tu cargo.") +
+                            " " + ComidasRules.VENTANAS_DEL_EQUIPO,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                val pendientes = eq.resumen?.pendientes ?: 0
+                if (pendientes > 0) {
+                    item {
+                        SoftNote(
+                            text = "Tienes $pendientes ${if (pendientes == 1) "comida fuera de horario por aprobar" else "comidas fuera de horario por aprobar"}.",
+                            color = CoreActivityRules.NARANJA,
+                            icon = NxGlyph.WAITING.icon,
+                        )
+                    }
+                }
+                item {
+                    // Los filtros llegan al borde de la pantalla y el primer chip queda en el margen de 16.
+                    NxFilterBar(
+                        contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral),
+                        sangrado = NxMedidas.MargenLateral,
+                    ) {
+                        ComidasRules.Filtro.entries.forEach { f ->
+                            NxFilterPill(
+                                label = f.label,
+                                count = ComidasRules.conteo(f, eq.resumen),
+                                selected = filtro == f,
+                                onClick = { filtro = f },
                             )
                         }
                     }
                 }
+                if (filas.isEmpty()) {
+                    item {
+                        NxEmptyState(
+                            icon = NxGlyph.MEAL.icon,
+                            title = "Nadie en este filtro",
+                            subtitle = "Ninguna comida del día cumple con «${filtro.label}».",
+                            actionLabel = if (filtro != ComidasRules.Filtro.TODOS) "Ver todas" else null,
+                            onAction = { filtro = ComidasRules.Filtro.TODOS },
+                        )
+                    }
+                }
+                items(filas, key = { "comida-${it.userId}" }) { fila ->
+                    FilaComidaCard(
+                        fila = fila,
+                        onRevisar = { f, aprobar -> revisando = f to aprobar },
+                        onVerFoto = { url, titulo -> visor = url to titulo },
+                    )
+                }
             }
-            if (filas.isEmpty()) {
-                item { Text("Nadie en este filtro.", fontSize = 13.sp, color = NxColors.Muted) }
-            }
-            items(filas, key = { "comida-${it.userId}" }) { fila ->
-                FilaComidaCard(
-                    fila = fila,
-                    onRevisar = { f, aprobar -> revisando = f to aprobar },
-                    onVerFoto = { url, titulo -> visor = url to titulo },
-                )
-            }
-        }
 
-        if (!loading && !tieneEquipo && dia?.debeRegistrar != true && error == null) {
-            item {
-                Text(
-                    "No tienes comidas que registrar ni gente a tu cargo.",
-                    fontSize = 13.sp,
-                    color = NxColors.Muted,
-                )
+            if (!loading && !tieneEquipo && dia?.debeRegistrar != true && error == null) {
+                item {
+                    NxEmptyState(
+                        icon = NxGlyph.MEAL.icon,
+                        title = "Sin comidas por mostrar",
+                        subtitle = "No tienes comida que registrar ni personas a tu cargo.",
+                    )
+                }
             }
+            item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
         }
-        item { Spacer(Modifier.height(24.dp)) }
     }
 
     val enCurso = registro
@@ -389,7 +405,7 @@ fun ComidasPanel(
             pideMotivo = pideMotivo,
             motivo = motivo,
             onMotivo = { motivo = it.take(1000) },
-            ventanaTexto = dia?.ventana?.texto ?: "3:00 a 4:00 p.m.",
+            ventanaTexto = ComidasRules.ventanaTexto(dia?.ventana),
             enviando = enviando,
             error = registroError,
             onRegistrar = ::registrar,
@@ -418,11 +434,17 @@ fun ComidasPanel(
 
     visor?.let { (url, titulo) ->
         Dialog(onDismissRequest = { visor = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Surface(modifier = Modifier.fillMaxSize(), color = Color(0xF2020617)) {
-                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Visor de foto: velo oscuro sobre la pantalla (no es un color de la paleta, es un scrim).
+            Surface(modifier = Modifier.fillMaxSize(), color = Color.Black.copy(alpha = 0.94f)) {
+                Column(Modifier.fillMaxSize().padding(NxMedidas.MargenLateral), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(titulo, color = Color.White, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { visor = null }) {
+                        Text(
+                            titulo,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { visor = null }) {
                             Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = Color.White)
                         }
                     }
@@ -438,36 +460,33 @@ fun ComidasPanel(
     }
 }
 
+/** Las cifras de una hora o de una duración van de ancho fijo: no bailan al cambiar. */
+private fun TextStyle.cifras(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+/** `15:02` en hora de México (24 h); «—» si no hay hora. */
+private fun hora(iso: String?): String = CoreActivityRules.formatClock(iso, NxFormat.ZONA_MEXICO)
+
 @Composable
 private fun FotoComida(url: String?, titulo: String, onOpen: (String, String) -> Unit) {
     if (url.isNullOrBlank()) return
+    // Miniatura de 72 dp; el área táctil de abrirla en grande es la miniatura entera.
     Box(
         modifier = Modifier
             .size(72.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-            .background(Color(0xFFF1F5F9))
-            .clickable { onOpen(url, titulo) },
+            .clip(NxShapes.Button)
+            .border(1.dp, NxColors.Border, NxShapes.Button)
+            .background(NxColors.Sunken)
+            .clickable(onClickLabel = "Ver la foto en grande") { onOpen(url, titulo) },
     ) {
         ProtectedImage(url = url, contentDescription = titulo, modifier = Modifier.fillMaxSize())
     }
 }
 
+/** Tarjeta de una comida: la tarjeta única de la app; el estado va en un chip dentro, no en una franja. */
 @Composable
-private fun CardConBorde(color: Long?, content: @Composable () -> Unit) {
-    val c = color?.let { Color(it) } ?: Color(0xFFE2E8F0)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-    ) {
-        Column(
-            modifier = Modifier
-                .drawBehind { drawRect(color = c, size = Size(4.dp.toPx(), size.height)) }
-                .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) { content() }
+private fun TarjetaComida(content: @Composable () -> Unit) {
+    NxCard(contentPadding = PaddingValues(NxMedidas.MargenLateral)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 }
 
@@ -483,20 +502,20 @@ private fun MiComidaCard(
     when {
         mi.siguiente == "salida" -> {
             val destiempo = ComidasRules.salidaADestiempo(mi, serverNowMs)
-            CardConBorde(if (destiempo) CoreActivityRules.NARANJA else CoreActivityRules.VERDE) {
+            TarjetaComida {
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         NxIconText(
                             text = "Tu hora de comida",
                             icon = NxGlyph.MEAL.icon,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleMedium,
                             color = NxColors.Slate,
+                            iconSize = 20.dp,
                         )
                         Text(
-                            "Horario: ${mi.ventana?.texto ?: "3:00 a 4:00 p.m."} · registra tu salida y tu regreso con foto.",
-                            fontSize = 13.sp,
-                            color = NxColors.Muted,
+                            "Horario: ${ComidasRules.ventanaTexto(mi.ventana)}. Registra tu salida y tu regreso con foto.",
+                            style = MaterialTheme.typography.bodySmall.cifras(),
+                            color = NxColors.Fg2,
                         )
                     }
                     ToneChip(
@@ -508,41 +527,35 @@ private fun MiComidaCard(
                 if (destiempo) {
                     Text(
                         "Si sales a comer ahora tendrás que escribir por qué; tu jefe lo aprobará o rechazará.",
-                        fontSize = 13.sp,
-                        color = NxColors.Muted,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Fg2,
                     )
                 }
-                Button(
+                NxPrimaryButton(
+                    text = "Salir a comer",
                     onClick = { onRegistrar(ComidasRules.SALIDA, destiempo) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(if (destiempo) CoreActivityRules.NARANJA else CoreActivityRules.VERDE),
-                    ),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Icon(NxGlyph.MEAL.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Salir a comer", fontWeight = FontWeight.Bold)
-                }
+                    icon = NxGlyph.MEAL.icon,
+                )
             }
         }
         mi.siguiente == "regreso" && r != null -> {
             val destiempo = ComidasRules.regresoADestiempo(mi, serverNowMs)
             val minutos = ComidasRules.minutosDesde(r.checkinTime, serverNowMs)
-            CardConBorde(if (destiempo) CoreActivityRules.NARANJA else CoreActivityRules.AZUL) {
+            TarjetaComida {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     FotoComida(r.checkinPhotoUrl, "Tu foto de salida a comer", onVerFoto)
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         NxIconText(
                             text = "Estás en tu hora de comida",
                             icon = NxGlyph.MEAL.icon,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleMedium,
                             color = NxColors.Slate,
+                            iconSize = 20.dp,
                         )
                         Text(
-                            "Saliste a las ${CoreActivityRules.formatClock(r.checkinTime)} · llevas $minutos min",
-                            fontSize = 13.sp,
-                            color = NxColors.Muted,
+                            "Saliste a las ${hora(r.checkinTime)} · llevas ${NxFormatoCampo.duracion(minutos)}",
+                            style = MaterialTheme.typography.bodySmall.cifras(),
+                            color = NxColors.Fg2,
                         )
                     }
                 }
@@ -551,51 +564,42 @@ private fun MiComidaCard(
                     NxIconText(
                         text = ComidasRules.avisoRegresoTarde(mi.ventana?.regresoLimite),
                         icon = Icons.Outlined.AccessTime,
-                        fontSize = 13.sp,
-                        color = NxColors.Muted,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Fg2,
                     )
                 }
-                Button(
+                NxPrimaryButton(
+                    text = "Ya regresé",
                     onClick = { onRegistrar(ComidasRules.REGRESO, destiempo) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(if (destiempo) CoreActivityRules.NARANJA else CoreActivityRules.AZUL),
-                    ),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Icon(NxGlyph.ENTRY.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Ya regresé", fontWeight = FontWeight.Bold)
-                }
+                    icon = NxGlyph.ENTRY.icon,
+                )
             }
         }
         mi.siguiente == "listo" && r != null -> {
-            val borde = when (r.revisionEstado) {
-                "RECHAZADA" -> CoreActivityRules.ROJO
-                "PENDIENTE" -> CoreActivityRules.NARANJA
-                else -> CoreActivityRules.VERDE
-            }
-            CardConBorde(borde) {
+            TarjetaComida {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FotoComida(r.checkinPhotoUrl, "Tu foto de salida a comer", onVerFoto)
                     FotoComida(r.checkoutPhotoUrl, "Tu foto de regreso", onVerFoto)
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         NxIconText(
                             text = "Comida registrada",
                             icon = NxGlyph.DONE.icon,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleMedium,
                             color = NxColors.Slate,
+                            iconSize = 20.dp,
                         )
                         Text(
-                            "${CoreActivityRules.formatClock(r.checkinTime)} → ${CoreActivityRules.formatClock(r.checkoutTime)}" +
-                                (r.minutos?.let { " · ${it.toLong()} min" } ?: ""),
-                            fontSize = 13.sp,
-                            color = NxColors.Muted,
+                            "${hora(r.checkinTime)} – ${hora(r.checkoutTime)}" +
+                                (r.minutos?.let { " · ${NxFormatoCampo.duracion(it.toLong())}" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall.cifras(),
+                            color = NxColors.Fg2,
                         )
                     }
                 }
                 ToneChip(revision ?: CoreActivityRules.Tone("A tiempo", CoreActivityRules.VERDE))
-                ComidasRules.decisionPropia(r)?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
+                ComidasRules.decisionPropia(r)?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+                }
             }
         }
     }
@@ -611,12 +615,26 @@ private fun FilaComidaCard(
     val r = fila.registro
     val revision = ComidasRules.estadoRevision(r?.revisionEstado)
     val corto = CoreActivityRules.shortName(fila.nombre)
-    CardConBorde(ComidasRules.colorFila(r)) {
+    TarjetaComida {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PersonAvatar(fila.nombre, fila.avatarUrl, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(fila.nombre ?: "—", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-                fila.puesto?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = NxColors.Muted) }
+                Text(
+                    fila.nombre ?: "—",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NxColors.Slate,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                fila.puesto?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -630,30 +648,34 @@ private fun FilaComidaCard(
                 Column {
                     Row {
                         Text(
-                            CoreActivityRules.formatClock(r.checkinTime),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (r.isCheckinLate == true) Color(CoreActivityRules.NARANJA) else NxColors.Slate,
+                            hora(r.checkinTime),
+                            style = MaterialTheme.typography.titleSmall.cifras(),
+                            color = if (r.isCheckinLate == true) NxColors.WarningText else NxColors.Slate,
                         )
-                        Text("  →  ", fontSize = 14.sp, color = NxColors.Muted)
+                        Text(" – ", style = MaterialTheme.typography.titleSmall, color = NxColors.Muted)
                         Text(
-                            if (r.checkoutTime.isNullOrBlank()) "en comida" else CoreActivityRules.formatClock(r.checkoutTime),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (r.isCheckoutLate == true) Color(CoreActivityRules.NARANJA) else NxColors.Slate,
+                            if (r.checkoutTime.isNullOrBlank()) "en comida" else hora(r.checkoutTime),
+                            style = MaterialTheme.typography.titleSmall.cifras(),
+                            color = if (r.isCheckoutLate == true) NxColors.WarningText else NxColors.Slate,
                         )
                     }
-                    r.minutos?.let { Text("${it.toLong()} min", fontSize = 12.5.sp, color = NxColors.Muted) }
+                    r.minutos?.let {
+                        Text(
+                            NxFormatoCampo.duracion(it.toLong()),
+                            style = MaterialTheme.typography.bodySmall.cifras(),
+                            color = NxColors.Muted,
+                        )
+                    }
                 }
             }
             val justificaciones = listOfNotNull(
                 r.checkinMotivoFuera?.takeIf { it.isNotBlank() }?.let { "Salió fuera de oficina: «$it»" },
                 r.checkoutMotivoFuera?.takeIf { it.isNotBlank() }?.let { "Regresó fuera de oficina: «$it»" },
                 r.checkinJustificacion?.takeIf { it.isNotBlank() }?.let {
-                    "Salida a las ${CoreActivityRules.formatClock(r.checkinTime)}: «$it»"
+                    "Salida a las ${hora(r.checkinTime)}: «$it»"
                 },
                 r.checkoutJustificacion?.takeIf { it.isNotBlank() }?.let {
-                    "Regreso a las ${CoreActivityRules.formatClock(r.checkoutTime)}: «$it»"
+                    "Regreso a las ${hora(r.checkoutTime)}: «$it»"
                 },
                 ComidasRules.decisionEquipo(r),
             )
@@ -663,33 +685,40 @@ private fun FilaComidaCard(
             if (fila.puedoRevisar == true) {
                 if (r.revisionEstado == "PENDIENTE") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        NxPrimaryButton(
+                            text = "Aprobar",
                             onClick = { onRevisar(fila, true) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(CoreActivityRules.VERDE)),
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                        ) {
-                            Icon(NxGlyph.APPROVED.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Aprobar", fontWeight = FontWeight.Bold)
-                        }
-                        Button(
+                            icon = NxGlyph.APPROVED.icon,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NxSecondaryButton(
+                            text = "Rechazar",
                             onClick = { onRevisar(fila, false) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(CoreActivityRules.ROJO)),
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                        ) {
-                            Icon(NxGlyph.REJECTED.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Rechazar", fontWeight = FontWeight.Bold)
-                        }
+                            icon = NxGlyph.REJECTED.icon,
+                            contentColor = NxColors.DangerText,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 } else if (!r.revisionEstado.isNullOrBlank()) {
-                    OutlinedButton(onClick = { onRevisar(fila, r.revisionEstado != "APROBADA") }) {
-                        Text("Cambiar decisión", fontSize = 13.sp)
-                    }
+                    NxSecondaryButton(
+                        text = "Cambiar decisión",
+                        onClick = { onRevisar(fila, r.revisionEstado != "APROBADA") },
+                    )
                 }
             }
         }
     }
+}
+
+/** El fondo de todos los diálogos propios: la tarjeta de la app (radio 16, borde de 1 px, sin sombra). */
+@Composable
+private fun HojaDialogo(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(NxMedidas.MargenLateral),
+        shape = NxShapes.Card,
+        color = NxColors.Card,
+        border = BorderStroke(1.dp, NxColors.Border),
+    ) { content() }
 }
 
 /**
@@ -706,55 +735,60 @@ private fun LugarFotoDialog(
 ) {
     var fuera by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onCancelar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-        ) {
+        HojaDialogo {
             Column(
-                modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.padding(NxMedidas.MargenLateral).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 NxIconText(
                     text = "¿Dónde estás?",
                     icon = NxGlyph.PHOTO.icon,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleMedium,
                     color = NxColors.Slate,
+                    iconSize = 20.dp,
                 )
                 if (!fuera) {
-                    Text("En oficina, la foto es de tu escritorio limpio y en orden.", fontSize = 14.sp, color = NxColors.Slate)
-                    androidx.compose.material3.Button(onClick = onOficina, modifier = Modifier.fillMaxWidth()) {
-                        Text("Estoy en oficina")
-                    }
-                    androidx.compose.material3.OutlinedButton(onClick = { fuera = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("No estoy en oficina")
-                    }
+                    Text(
+                        "En oficina, la foto es de tu escritorio limpio y en orden.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NxColors.Slate,
+                    )
+                    NxPrimaryButton(text = "Estoy en oficina", onClick = onOficina)
+                    NxSecondaryButton(
+                        text = "No estoy en oficina",
+                        onClick = { fuera = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 } else {
-                    Text("Te tomas la foto personal. Di por qué no estás en oficina: lo ve quien revisa comidas.", fontSize = 14.sp, color = NxColors.Slate)
-                    ComidasRules.MOTIVOS_FUERA.chunked(2).forEach { fila ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            fila.forEach { m ->
-                                androidx.compose.material3.OutlinedButton(onClick = { onMotivo(m) }, modifier = Modifier.weight(1f)) {
-                                    Text(m, fontSize = 13.sp)
-                                }
-                            }
+                    Text(
+                        "Te tomas la foto personal. Di por qué no estás en oficina: lo ve quien revisa comidas.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NxColors.Slate,
+                    )
+                    // Motivos de un toque: chips de la app, no botones sueltos.
+                    NxFilterBar(contentPadding = PaddingValues(0.dp)) {
+                        ComidasRules.MOTIVOS_FUERA.forEach { m ->
+                            NxFilterPill(label = m, count = null, selected = motivo == m, onClick = { onMotivo(m) })
                         }
                     }
                     OutlinedTextField(
                         value = motivo,
                         onValueChange = onMotivo,
                         label = { Text("¿Por qué?") },
+                        shape = NxShapes.Field,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    androidx.compose.material3.Button(
+                    NxPrimaryButton(
+                        text = "Tomar foto personal",
                         onClick = onFuera,
                         enabled = ComidasRules.motivoFueraValido(motivo),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Tomar foto personal") }
+                    )
                 }
-                androidx.compose.material3.TextButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth()) {
-                    Text("Cancelar")
+                TextButton(
+                    onClick = onCancelar,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
+                ) {
+                    Text("Cancelar", color = NxColors.Fg2)
                 }
             }
         }
@@ -777,21 +811,17 @@ private fun ComidaRegistroDialog(
 ) {
     val salida = momento == ComidasRules.SALIDA
     Dialog(onDismissRequest = onCancelar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-        ) {
+        HojaDialogo {
             Column(
-                modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.padding(NxMedidas.MargenLateral).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 NxIconText(
                     text = if (salida) "Tu foto de salida a comer" else "Tu foto de regreso de comer",
                     icon = NxGlyph.PHOTO.icon,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleMedium,
                     color = NxColors.Slate,
+                    iconSize = 20.dp,
                 )
                 Image(
                     bitmap = photo.preview.asImageBitmap(),
@@ -800,8 +830,8 @@ private fun ComidaRegistroDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF0F172A)),
+                        .clip(NxShapes.Card)
+                        .background(NxColors.Sunken),
                 )
                 if (pideMotivo) {
                     SoftNote(
@@ -817,7 +847,7 @@ private fun ComidaRegistroDialog(
                         placeholder = {
                             Text(
                                 if (salida) {
-                                    "Ej. Estaba en sitio con el cliente de 2 a 4 y salí a comer al terminar."
+                                    "Ej. Estaba en sitio con el cliente de 14:00 a 16:00 y salí a comer al terminar."
                                 } else {
                                     "Ej. La fila del comedor tardó; regresé en cuanto pude."
                                 },
@@ -825,38 +855,36 @@ private fun ComidaRegistroDialog(
                         },
                         minLines = 3,
                         enabled = !enviando,
+                        shape = NxShapes.Field,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                error?.let { Text(it, fontSize = 13.5.sp, color = Color(0xFFB91C1C)) }
-                Button(
+                // El texto del servidor viene con horas en 12 h: se pasa a 24 h como el resto de la app.
+                error?.let { Text(ComidasRules.horasEn24(it), style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
+                NxPrimaryButton(
+                    text = when {
+                        enviando -> "Registrando…"
+                        salida -> "Registrar salida"
+                        else -> "Registrar regreso"
+                    },
                     onClick = onRegistrar,
                     enabled = !enviando,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(if (pideMotivo) CoreActivityRules.NARANJA else CoreActivityRules.VERDE),
-                    ),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    if (!enviando) {
-                        Icon(NxGlyph.DONE.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(
-                        when {
-                            enviando -> "Registrando…"
-                            salida -> "Registrar salida"
-                            else -> "Registrar regreso"
-                        },
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+                    loading = enviando,
+                    icon = NxGlyph.DONE.icon,
+                )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onOtra, enabled = !enviando, modifier = Modifier.weight(1f)) {
-                        Icon(NxGlyph.PHOTO.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Tomar otra")
-                    }
-                    TextButton(onClick = onCancelar, enabled = !enviando) { Text("Cancelar", color = NxColors.Muted) }
+                    NxSecondaryButton(
+                        text = "Tomar otra",
+                        onClick = onOtra,
+                        enabled = !enviando,
+                        icon = NxGlyph.PHOTO.icon,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onCancelar,
+                        enabled = !enviando,
+                        modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                    ) { Text("Cancelar", color = NxColors.Fg2) }
                 }
             }
         }
@@ -880,69 +908,76 @@ private fun ComidaRevisionDialog(
     val corto = CoreActivityRules.shortName(fila.nombre)
 
     Dialog(onDismissRequest = { if (!enviando) onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-        ) {
+        HojaDialogo {
             Column(
-                modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.padding(NxMedidas.MargenLateral).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Comida a destiempo de $corto", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                Text(
+                    "Comida fuera de horario de $corto",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NxColors.Slate,
+                )
                 NxIconText(
-                    text = "Salió ${CoreActivityRules.formatClock(r.checkinTime)}" +
+                    text = "Salió ${hora(r.checkinTime)}" +
                         if (!r.checkoutTime.isNullOrBlank()) {
-                            " · regresó ${CoreActivityRules.formatClock(r.checkoutTime)}" +
-                                (r.minutos?.let { " (${it.toLong()} min)" } ?: "")
+                            " · regresó ${hora(r.checkoutTime)}" +
+                                (r.minutos?.let { " (${NxFormatoCampo.duracion(it.toLong())})" } ?: "")
                         } else {
                             " · sigue en comida"
                         },
                     icon = NxGlyph.MEAL.icon,
-                    fontSize = 13.5.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Slate,
                 )
                 r.checkinJustificacion?.takeIf { it.isNotBlank() }?.let {
-                    NxIconText(text = "Salida: «$it»", icon = NxGlyph.CHAT.icon, fontSize = 13.5.sp, color = NxColors.Slate)
+                    NxIconText(
+                        text = "Salida: «$it»",
+                        icon = NxGlyph.CHAT.icon,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Slate,
+                    )
                 }
                 r.checkoutJustificacion?.takeIf { it.isNotBlank() }?.let {
-                    NxIconText(text = "Regreso: «$it»", icon = NxGlyph.CHAT.icon, fontSize = 13.5.sp, color = NxColors.Slate)
+                    NxIconText(
+                        text = "Regreso: «$it»",
+                        icon = NxGlyph.CHAT.icon,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Slate,
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Triple(true, "Aprobar", NxGlyph.APPROVED.icon), Triple(false, "Rechazar", NxGlyph.REJECTED.icon))
-                        .forEach { (valor, label, icon) ->
-                            val on = aprobar == valor
-                            val c = Color(if (valor) CoreActivityRules.VERDE else CoreActivityRules.ROJO)
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (on) c.copy(alpha = 0.12f) else Color.White)
-                                    .border(2.dp, if (on) c else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-                                    .clickable { aprobar = valor },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                NxIconText(text = label, icon = icon, fontWeight = FontWeight.Bold, color = if (on) c else NxColors.Slate)
-                            }
-                        }
-                }
+                NxSegmented(
+                    options = listOf("Aprobar", "Rechazar"),
+                    selectedIndex = if (aprobar) 0 else 1,
+                    onSelect = { aprobar = it == 0 },
+                )
                 OutlinedTextField(
                     value = notas,
                     onValueChange = { notas = it.take(1000) },
                     label = { Text(if (aprobar) "Comentario (opcional)" else "¿Por qué la rechazas?") },
                     minLines = 3,
                     enabled = !enviando,
+                    shape = NxShapes.Field,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, fontSize = 13.5.sp, color = Color(0xFFB91C1C)) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onClose, enabled = !enviando, modifier = Modifier.weight(1f)) { Text("Cancelar") }
-                    Button(
+                    NxSecondaryButton(
+                        text = "Cancelar",
+                        onClick = onClose,
+                        enabled = !enviando,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NxPrimaryButton(
+                        text = when {
+                            enviando -> "Guardando…"
+                            aprobar -> "Aprobar"
+                            else -> "Rechazar"
+                        },
                         onClick = {
                             if (!aprobar && !ComidasRules.justificacionValida(notas)) {
                                 error = "Escribe por qué la rechazas (al menos ${ComidasRules.MIN_JUSTIFICACION} letras)."
-                                return@Button
+                                return@NxPrimaryButton
                             }
                             scope.launch {
                                 enviando = true
@@ -951,9 +986,9 @@ private fun ComidaRevisionDialog(
                                     withContext(Dispatchers.IO) { repo.revisar(r.id, aprobar, notas) }
                                     onDone(
                                         if (aprobar) {
-                                            "Aprobaste la comida a destiempo de $corto."
+                                            "Aprobaste la comida fuera de horario de $corto."
                                         } else {
-                                            "Rechazaste la comida a destiempo de $corto."
+                                            "Rechazaste la comida fuera de horario de $corto."
                                         },
                                     )
                                 } catch (e: CancellationException) {
@@ -966,30 +1001,11 @@ private fun ComidaRevisionDialog(
                             }
                         },
                         enabled = !enviando,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(if (aprobar) CoreActivityRules.VERDE else CoreActivityRules.ROJO),
-                        ),
+                        loading = enviando,
+                        containerColor = if (aprobar) NxColors.Brand else NxColors.Danger,
                         modifier = Modifier.weight(1f),
-                    ) {
-                        if (!enviando) {
-                            Icon(
-                                if (aprobar) NxGlyph.APPROVED.icon else NxGlyph.REJECTED.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Text(
-                            when {
-                                enviando -> "Guardando…"
-                                aprobar -> "Aprobar"
-                                else -> "Rechazar"
-                            },
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    )
                 }
-                Spacer(Modifier.width(1.dp))
             }
         }
     }

@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import androidx.compose.foundation.layout.heightIn
 
 /**
  * «Vas a empezar esta y tienes otra de más prioridad» (contrato B).
@@ -49,16 +51,16 @@ fun JustificarOrdenDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("ORDEN DE TUS ACTIVIDADES", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Muted)
+                Text("ORDEN DE TUS ACTIVIDADES", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.Muted)
                 Text("¿Empiezas esta?", fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(aviso, fontSize = 13.5.sp, color = NxColors.Slate)
+                Text(aviso, fontSize = 13.sp, color = NxColors.Slate)
                 Text(
                     JustificarOrdenTexto.AVISO_OPCIONAL,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
                 OutlinedTextField(
@@ -72,13 +74,14 @@ fun JustificarOrdenDialog(
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = "Continuar",
                 onClick = { onContinuar(justificacion.trim().takeIf { it.isNotEmpty() }) },
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text("Continuar", fontWeight = FontWeight.Bold) }
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Mejor no") }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss) { Text("Mejor no") }
         },
     )
 }

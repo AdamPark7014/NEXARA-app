@@ -198,13 +198,13 @@ object AlmacenRules {
     fun vacioSinExistencias(perfil: Perfil): String = when (perfil) {
         Perfil.OPERA -> "Todavía no hay productos con existencia. Escanea el código de uno para darlo de alta " +
             "y registra su primera entrada."
-        Perfil.DIRECCION -> "Todavía no hay productos con existencia. Los da de alta Iván; en cuanto entren, aquí los ves."
-        Perfil.CONSULTA -> "Todavía no hay productos con existencia. Los da de alta almacén."
+        Perfil.DIRECCION -> "Todavía no hay productos con existencia. En cuanto quien opera el almacén los dé de alta, aquí los ves."
+        Perfil.CONSULTA -> "Todavía no hay productos con existencia. Los da de alta quien opera el almacén."
     }
 
     fun vacioMovimientos(perfil: Perfil): String = when (perfil) {
         Perfil.OPERA -> "Cuando registres una entrada o una salida con el escáner, aquí queda."
-        else -> "Cuando almacén registre una entrada o una salida, aquí sale con quién la hizo."
+        else -> "Cuando quien opera el almacén registre una entrada o una salida, aquí sale con quién la hizo."
     }
 
     /** Búsqueda por producto, SKU o almacén; sin texto devuelve la lista entera. */
@@ -252,9 +252,8 @@ object AlmacenRules {
 
     /** Qué no hace esta pantalla. */
     fun limite(perfil: Perfil): String = when (perfil) {
-        Perfil.DIRECCION -> "Solo lectura: dar de alta y registrar entradas y salidas lo hace Iván."
-        Perfil.OPERA -> "Con el escáner das de alta y registras entradas y salidas. Traspasos, ajustes y costos " +
-            "se hacen desde la computadora."
-        Perfil.CONSULTA -> "Solo consulta: dar de alta y registrar entradas y salidas lo hace almacén."
+        Perfil.DIRECCION -> "Aquí solo consultas. Las altas y los movimientos los hace quien opera el almacén."
+        Perfil.OPERA -> "Traspasos, ajustes y costos se hacen desde la computadora."
+        Perfil.CONSULTA -> "Aquí solo consultas. Las altas y los movimientos los hace quien opera el almacén."
     }
 }

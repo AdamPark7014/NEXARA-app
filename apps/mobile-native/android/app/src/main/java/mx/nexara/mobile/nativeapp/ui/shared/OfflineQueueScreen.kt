@@ -68,6 +68,9 @@ import mx.nexara.mobile.nativeapp.data.offline.OfflineSyncStatus
 import mx.nexara.mobile.nativeapp.data.offline.QueuedMutation
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
@@ -87,14 +90,15 @@ private fun formatoCola(epochMillis: Long): String =
 enum class OfflineMutationKind(
     val label: String,
     val icon: ImageVector,
-    val tint: Color,
+    /** Familia de color: se traduce al tema vigente al pintar (claro u oscuro). */
+    val familia: NxFamilia,
 ) {
-    Evidence("Evidencia", Icons.Outlined.PhotoCamera, NxColors.Info),
-    Activity("Actividad", Icons.Outlined.Event, NxColors.Brand),
-    Chat("Chat", Icons.AutoMirrored.Outlined.Chat, Color(0xFF6366F1)),
-    Attendance("Asistencia", Icons.AutoMirrored.Outlined.Assignment, NxColors.BrandDark),
-    Gps("GPS", Icons.Outlined.GpsFixed, NxColors.Accent),
-    Generic("Mutación", Icons.Outlined.CloudSync, NxColors.Muted),
+    Evidence("Evidencia", Icons.Outlined.PhotoCamera, NxFamilia.AZUL),
+    Activity("Actividad", Icons.Outlined.Event, NxFamilia.MARCA),
+    Chat("Chat", Icons.AutoMirrored.Outlined.Chat, NxFamilia.MORADO),
+    Attendance("Asistencia", Icons.AutoMirrored.Outlined.Assignment, NxFamilia.MARCA),
+    Gps("GPS", Icons.Outlined.GpsFixed, NxFamilia.MARCA),
+    Generic("Cambio pendiente", Icons.Outlined.CloudSync, NxFamilia.GRIS),
 }
 
 fun classifyOfflineMutation(item: QueuedMutation): OfflineMutationKind {
@@ -157,13 +161,13 @@ fun OfflineQueueScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Cola offline", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            // El título ya lo pone la barra («Cambios pendientes»): aquí solo el estado.
             Text(
-                if (isOnline) "Con conexión — los cambios se sincronizan automáticamente"
-                else "Sin conexión — los cambios se encolan aquí",
+                if (isOnline) "Con conexión: los cambios se envían solos"
+                else "Sin conexión: tus cambios se guardan aquí y se envían al volver la señal",
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
@@ -178,7 +182,7 @@ fun OfflineQueueScreen(
                 NxIconText(
                     text = message!!,
                     icon = if (messageError) Icons.Outlined.ErrorOutline else NxGlyph.APPROVED.icon,
-                    color = if (messageError) MaterialTheme.colorScheme.error else NxColors.Success,
+                    color = if (messageError) NxColors.DangerText else NxColors.SuccessText,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -430,10 +434,10 @@ private fun OfflineTimelineItem(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(kind.tint.copy(alpha = 0.12f)),
+                    .background(NxTheme.colors.tinta(kind.familia).copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(kind.icon, kind.label, modifier = Modifier.size(20.dp), tint = kind.tint)
+                Icon(kind.icon, kind.label, modifier = Modifier.size(20.dp), tint = NxTheme.colors.tinta(kind.familia))
             }
             if (!isLast) {
                 Box(

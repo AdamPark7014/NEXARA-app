@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
 import android.annotation.SuppressLint
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -102,7 +103,7 @@ fun DocumentoDialog(
     }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color.White) {
+        Surface(modifier = Modifier.fillMaxSize(), color = NxColors.Card) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
@@ -112,7 +113,7 @@ fun DocumentoDialog(
                     Text(
                         titulo,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color(0xFF0F172A),
+                        color = NxColors.Slate,
                         modifier = Modifier.weight(1f).padding(end = 12.dp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -246,14 +247,14 @@ private fun SinVistaPrevia(archivo: File, onAbrir: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(56.dp), tint = Color(0xFF64748B))
+        Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(56.dp), tint = NxColors.Muted)
         Spacer(Modifier.height(12.dp))
         Text(archivo.name, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(
             "Este tipo de archivo no se puede ver aquí y se puede guardar, compartir o abrir con otra app.",
             style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF64748B),
+            color = NxColors.Muted,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))

@@ -122,7 +122,11 @@ class FlotillaYPermisoTest {
 
     @Test
     fun `la fecha no se corre de dia`() {
-        assertEquals("28 oct", FlotillaRules.fechaCorta("2026-10-28T02:00:00.000Z"))
+        // Sin año si es el actual; con año si no lo es (sistema de apps 03-12-2026). El año se fija
+        // para que la prueba no dependa del día en que corre.
+        val hoy = java.time.LocalDate.of(2026, 12, 3)
+        assertEquals("28 oct", FlotillaRules.fechaCorta("2026-10-28T02:00:00.000Z", hoy))
+        assertEquals("28 oct 2025", FlotillaRules.fechaCorta("2025-10-28", hoy))
         assertEquals("—", FlotillaRules.fechaCorta(null))
     }
 

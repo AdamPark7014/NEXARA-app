@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -174,11 +175,11 @@ internal fun TarjetaKit(
             }
         }
 
-        OutlinedButton(
+        MoreBotonContorno(
             onClick = onReportar,
             modifier = Modifier.heightIn(min = AlturaToque),
         ) {
-            Text("Reportar daño", color = NxColors.Brand, fontWeight = FontWeight.SemiBold)
+            Text("Reportar daño", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -292,11 +293,11 @@ internal fun TarjetaPrestamo(
         EvidenciaDelPrestamo(prestamo)
 
         if (HerramientasRules.sePuedeRenovar(prestamo)) {
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = onRenovar,
                 modifier = Modifier.heightIn(min = AlturaToque),
             ) {
-                Text("Pedir más plazo", color = NxColors.Brand, fontWeight = FontWeight.SemiBold)
+                Text("Pedir más plazo", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -314,7 +315,7 @@ private fun CodigoDeRecoleccion(codigo: String, caduca: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(NxTone.Info.bg(), RoundedCornerShape(10.dp))
+            .background(NxTone.Info.bg(), RoundedCornerShape(8.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -325,7 +326,7 @@ private fun CodigoDeRecoleccion(codigo: String, caduca: String) {
         )
         Text(
             codigo.chunked(3).joinToString(" "),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
             color = NxTone.Info.fg(),
         )
         if (caduca.isNotEmpty()) {
@@ -374,7 +375,7 @@ internal fun DialogoRenovar(
                 )
                 Text(
                     HerramientasRules.tituloPrestamo(prestamo),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = NxColors.Slate,
                 )
             }
@@ -390,15 +391,11 @@ internal fun DialogoRenovar(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     opciones.forEachIndexed { indice, (etiqueta, _) ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = indice == elegida,
                             onClick = { elegida = indice },
                             enabled = !enviando,
                             label = { Text(etiqueta) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = NxColors.BrandSoft,
-                                selectedLabelColor = NxColors.BrandDark,
-                            ),
                         )
                     }
                 }
@@ -424,18 +421,17 @@ internal fun DialogoRenovar(
                     color = NxColors.Muted,
                 )
                 error?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
                 }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = { fecha?.let { onConfirmar(it, motivo.trim().takeIf { t -> t.isNotEmpty() }) } },
                 enabled = !enviando && fecha != null,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.heightIn(min = AlturaToque),
             ) {
-                Text(if (enviando) "Enviando…" else "Pedir prórroga", fontWeight = FontWeight.Bold)
+                Text(if (enviando) "Enviando…" else "Pedir prórroga", fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {

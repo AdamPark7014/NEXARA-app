@@ -310,7 +310,7 @@ private fun ListaHistorial(
                 Text(
                     HistorialRules.sinResultados(ui.filtro, ui.puedeComentar),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     color = c.muted,
                 )
             }
@@ -375,7 +375,7 @@ private fun EntradaFila(v: VistaEntrada) {
                     append(v.frase)
                 },
                 modifier = Modifier.weight(1f).padding(top = 6.dp),
-                fontSize = 14.5.sp,
+                fontSize = 15.sp,
                 lineHeight = 20.sp,
                 color = c.fg2,
             )
@@ -425,7 +425,7 @@ private fun NotaPerdida(nota: NotaPendiente, onRecuperar: (String) -> Unit, onDe
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(HistorialCola.TITULO_PERDIDA, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = c.warningText)
+        Text(HistorialCola.TITULO_PERDIDA, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.warningText)
         Text(HistorialCola.MENSAJE_PERDIDA, fontSize = 13.sp, lineHeight = 18.sp, color = c.warningText)
         Comentario(nota.texto)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -527,7 +527,7 @@ private fun Comentario(texto: String) {
             .background(c.sunken)
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(texto, fontSize = 14.sp, lineHeight = 20.sp, color = c.fg)
+        Text(texto, fontSize = 15.sp, lineHeight = 20.sp, color = c.fg)
     }
 }
 
@@ -637,7 +637,7 @@ fun HistorialEntrada(onAbrir: () -> Unit, modifier: Modifier = Modifier) {
                 Text("Historial", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
                 Text(
                     "Quién cambió qué, con su antes y su después. Deja una nota.",
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     color = c.muted,
                 )
             }

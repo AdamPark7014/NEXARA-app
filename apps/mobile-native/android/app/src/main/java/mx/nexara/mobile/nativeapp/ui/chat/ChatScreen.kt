@@ -3,8 +3,10 @@ package mx.nexara.mobile.nativeapp.ui.chat
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,6 +60,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -70,8 +73,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -83,7 +88,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -100,6 +105,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -159,7 +166,18 @@ import mx.nexara.mobile.nativeapp.data.realtime.ChatMembersChangedEvent
 import mx.nexara.mobile.nativeapp.data.realtime.ChatMessageDeletedEvent
 import mx.nexara.mobile.nativeapp.data.realtime.RealtimeBus
 import mx.nexara.mobile.nativeapp.ui.common.PdfViewerScreen
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCoreTopAppBarColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
@@ -180,11 +198,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val chatZone: ZoneId = ZoneId.systemDefault()
+private val chatZone: ZoneId = NxFormat.ZONA_MEXICO
 private val chatTimeFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val chatDayFmt: DateTimeFormatter =
     DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es-MX"))
-private val chatChannelTimeFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM HH:mm")
 private val chatEntityLinkRegex = Regex("""\[([^\]\n]+)\]\(([^)]+)\)""")
 
 /** Espera para juntar en una sola petición las tarjetas que piden la carga, el sondeo y el socket. */
@@ -305,13 +322,8 @@ private fun chatDayKey(iso: String): String {
 }
 
 private fun chatDayLabel(iso: String): String {
-    val date = parseChatInstant(iso)?.atZone(chatZone)?.toLocalDate() ?: return iso.take(10)
-    val today = LocalDate.now(chatZone)
-    return when (date) {
-        today -> "Hoy"
-        today.minusDays(1) -> "Ayer"
-        else -> date.format(chatDayFmt)
-    }
+    val instant = parseChatInstant(iso) ?: return iso.take(10)
+    return ChatFormato.etiquetaDia(instant)
 }
 
 private fun formatMessageTime(iso: String): String {
@@ -319,16 +331,10 @@ private fun formatMessageTime(iso: String): String {
     return chatTimeFmt.withZone(chatZone).format(instant)
 }
 
+/** Hora de la fila: «19:24» hoy, «Ayer», «5 oct» (y «5 oct 2025» de otro año). Nunca «05/10». */
 private fun formatChannelTime(iso: String): String {
-    val instant = parseChatInstant(iso) ?: return iso.take(16)
-    val zdt = instant.atZone(chatZone)
-    val today = LocalDate.now(chatZone)
-    val date = zdt.toLocalDate()
-    return when (date) {
-        today -> chatTimeFmt.format(zdt)
-        today.minusDays(1) -> "Ayer"
-        else -> chatChannelTimeFmt.format(zdt)
-    }
+    val instant = parseChatInstant(iso) ?: return ""
+    return ChatFormato.fila(instant)
 }
 
 /**
@@ -1620,11 +1626,7 @@ private fun channelIcon(kind: String): ImageVector? = when (kind.uppercase()) {
     else -> null
 }
 
-private fun channelKindLabel(kind: String): String = when (kind.uppercase()) {
-    "DIRECT" -> "Mensaje directo"
-    "PRIVATE" -> "Canal privado"
-    else -> "Canal público"
-}
+private fun channelKindLabel(kind: String): String = ChatFormato.etiquetaTipo(kind)
 
 private fun isPdfAttachment(name: String?, url: String?): Boolean {
     val hint = (name ?: url ?: "").lowercase()
@@ -1679,8 +1681,8 @@ private fun ChatTypingIndicator(names: List<String>) {
     Text(
         text = "$label…",
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        color = NxColors.Muted,
+        modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
     )
 }
 
@@ -1691,6 +1693,12 @@ fun ChatScreen(
     @Suppress("UNUSED_PARAMETER") onBack: (() -> Unit)? = null,
     initialChannelId: Long? = null,
     initialMessageId: Long? = null,
+    /**
+     * Avisa cuando se abre o se cierra una conversación. Quien aloja la pantalla puede esconder su
+     * barra de título y la barra inferior mientras hay una abierta (el redactor queda al fondo y la
+     * conversación trae su propia barra con flecha de volver).
+     */
+    onConversacion: (Boolean) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1702,6 +1710,10 @@ fun ChatScreen(
     })
     val state by vm.state.collectAsState()
     var draft by remember { mutableStateOf("") }
+
+    val enConversacion = state.selectedChannel != null
+    LaunchedEffect(enConversacion) { onConversacion(enConversacion) }
+    DisposableEffect(Unit) { onDispose { onConversacion(false) } }
 
     LaunchedEffect(initialChannelId, state.channels) {
         val channelId = initialChannelId ?: return@LaunchedEffect
@@ -1840,6 +1852,8 @@ fun ChatScreen(
 
     val channel = state.selectedChannel
     if (channel != null) {
+        // Atrás dentro de una conversación vuelve a la lista de conversaciones, no sale del Chat.
+        BackHandler(onBack = { vm.clearChannel() })
         val listState = rememberLazyListState()
         val prevMessageCount = remember { mutableIntStateOf(0) }
         var channelMenuExpanded by remember { mutableStateOf(false) }
@@ -1886,28 +1900,31 @@ fun ChatScreen(
         }
 
         Scaffold(
+            containerColor = NxColors.Surface,
             topBar = {
+                Column {
                 TopAppBar(
+                    colors = NxCoreTopAppBarColors(),
                     title = {
                         Column {
                             NxIconText(
                                 text = "${channelPrefix(channel.kind)}${channel.name}",
                                 icon = channelIcon(channel.kind),
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            // El tipo se dice una sola vez («Mensaje directo», no «Mensaje directo · Mensaje directo»).
                             Text(
-                                buildString {
-                                    append(channelKindLabel(channel.kind))
-                                    channel.topic?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
-                                    if (channel.memberCount > 0) append(" · ${channel.memberCount} miembros")
-                                    // Un canal silenciado tiene que decirlo:
-                                    // si no, se lee como que el chat no anda.
-                                    if (state.isMuted) append(" · silenciado")
-                                    if (state.channelDetail?.readOnly == true) append(" · solo lectura")
-                                },
+                                ChatFormato.subtituloCabecera(
+                                    kind = channel.kind,
+                                    topic = channel.topic,
+                                    miembros = channel.memberCount,
+                                    silenciado = state.isMuted,
+                                    soloLectura = state.channelDetail?.readOnly == true,
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
+                                color = NxColors.Muted,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -1926,7 +1943,11 @@ fun ChatScreen(
                                 }
                             }) {
                                 BadgedBox(
-                                    badge = { Badge { Text("${state.pinnedMessages.size}") } },
+                                    badge = {
+                                        Badge(containerColor = NxColors.Brand, contentColor = Color.White) {
+                                            Text("${state.pinnedMessages.size}")
+                                        }
+                                    },
                                 ) {
                                     Icon(Icons.Default.PushPin, "Fijados")
                                 }
@@ -1949,7 +1970,7 @@ fun ChatScreen(
                                 if (canInviteMembers) {
                                     DropdownMenuItem(
                                         text = { Text("Invitar miembro") },
-                                        leadingIcon = { Icon(Icons.Default.PersonAdd, contentDescription = "Invitar miembro") },
+                                        leadingIcon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
                                         onClick = {
                                             channelMenuExpanded = false
                                             vm.setShowInviteMember(true)
@@ -1959,7 +1980,7 @@ fun ChatScreen(
                                 if (canEditTopic) {
                                     DropdownMenuItem(
                                         text = { Text("Editar tema") },
-                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = "Editar tema") },
+                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                                         onClick = {
                                             channelMenuExpanded = false
                                             vm.setShowEditTopic(true)
@@ -1976,7 +1997,7 @@ fun ChatScreen(
                                             Icon(
                                                 if (state.isMuted) Icons.Default.Notifications
                                                 else Icons.Default.NotificationsOff,
-                                                contentDescription = "Silenciar",
+                                                contentDescription = null,
                                             )
                                         },
                                         enabled = !state.channelActionLoading,
@@ -1989,7 +2010,7 @@ fun ChatScreen(
                                 if (state.canLeaveChannel) {
                                     DropdownMenuItem(
                                         text = { Text("Salir del canal") },
-                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Salir") },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
                                         enabled = !state.channelActionLoading,
                                         onClick = {
                                             channelMenuExpanded = false
@@ -2001,6 +2022,8 @@ fun ChatScreen(
                         }
                     },
                 )
+                HorizontalDivider(color = NxColors.Border)
+                }
             },
             bottomBar = {
                 Column(Modifier.fillMaxWidth()) {
@@ -2077,7 +2100,7 @@ fun ChatScreen(
                     onOpenHit = { vm.openSearchHit(it) },
                 )
             }
-            PullToRefreshBox(
+            NxPullToRefreshBox(
                 isRefreshing = state.refreshingMessages,
                 onRefresh = { vm.refreshMessages(channel.id) },
                 modifier = Modifier.fillMaxSize(),
@@ -2085,7 +2108,7 @@ fun ChatScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().background(NxColors.Surface),
-                    contentPadding = PaddingValues(12.dp),
+                    contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     state.channelActionError?.let { err ->
@@ -2280,29 +2303,21 @@ fun ChatScreen(
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
         // Búsqueda arriba: filtra la lista al escribir; «Buscar» en el teclado busca dentro de los mensajes.
-        OutlinedTextField(
+        ChatSearchField(
             value = listQuery,
             onValueChange = {
                 listQuery = it
                 buscandoEnMensajes = false
             },
-            placeholder = { Text("Buscar conversación o mensaje") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon = {
-                if (listQuery.isNotEmpty()) {
-                    IconButton(onClick = {
-                        listQuery = ""
-                        buscandoEnMensajes = false
-                    }) { Icon(Icons.Default.Close, "Limpiar búsqueda") }
-                }
+            placeholder = "Buscar conversación o mensaje",
+            onClear = {
+                listQuery = ""
+                buscandoEnMensajes = false
             },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { lanzarBusquedaEnMensajes() }),
+            onSearch = { lanzarBusquedaEnMensajes() },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                .padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, top = 8.dp),
         )
 
         ChatFilterRow(
@@ -2327,20 +2342,25 @@ fun ChatScreen(
             state.loading -> NxSkeletonList(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp),
+                    .padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
                 itemCount = 7,
-                itemHeight = 80.dp,
+                itemHeight = 84.dp,
             )
-            else -> PullToRefreshBox(
+            else -> NxPullToRefreshBox(
                 isRefreshing = state.refreshing,
                 onRefresh = { vm.refreshChannels() },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    // Abajo deja libre el botón «Nueva conversación».
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    // Abajo deja libre el botón «Nueva conversación» (≥ 88 dp): nunca tapa la última fila.
+                    contentPadding = PaddingValues(
+                        start = NxMedidas.MargenLateral,
+                        end = NxMedidas.MargenLateral,
+                        top = 4.dp,
+                        bottom = 96.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
                 ) {
                     if (listQuery.trim().length >= 2) {
                         item(key = "search-messages") {
@@ -2353,7 +2373,7 @@ fun ChatScreen(
                             } else {
                                 TextButton(
                                     onClick = lanzarBusquedaEnMensajes,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
                                 ) {
                                     Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -2368,14 +2388,18 @@ fun ChatScreen(
                     }
                     state.error?.let { err ->
                         item(key = "channels-error") {
-                            NxErrorBlock(err) {
-                                if (state.channels.isEmpty()) vm.loadChannels() else vm.refreshChannels()
+                            // Sin nada que enseñar, el error ocupa la lista; con datos es un aviso encima de ellos.
+                            if (state.channels.isEmpty()) {
+                                NxErrorState(message = err, onRetry = { vm.loadChannels() })
+                            } else {
+                                NxRefreshErrorBanner(message = err, onRetry = { vm.refreshChannels() })
                             }
                         }
                     }
                     when {
                         state.channels.isEmpty() && state.error == null -> item(key = "empty") {
                             NxEmptyState(
+                                icon = NxGlyph.CHAT.icon,
                                 title = "Sin conversaciones",
                                 subtitle = "Crea un canal o escríbele a un compañero.",
                                 actionLabel = "Nueva conversación",
@@ -2384,6 +2408,7 @@ fun ChatScreen(
                         }
                         state.channels.isNotEmpty() && canalesVisibles.isEmpty() -> item(key = "empty-filter") {
                             NxEmptyState(
+                                icon = Icons.Default.Search,
                                 title = "Sin coincidencias",
                                 subtitle = "Ninguna conversación coincide con la búsqueda o el filtro.",
                                 actionLabel = "Quitar filtros",
@@ -2412,9 +2437,16 @@ fun ChatScreen(
         onClick = { showNewConversation = true },
         modifier = Modifier
             .align(Alignment.BottomEnd)
-            .padding(16.dp),
+            .padding(NxMedidas.MargenLateral),
         containerColor = NxColors.Brand,
         contentColor = Color.White,
+        // Sin sombra de Material: como mucho 1 dp.
+        elevation = FloatingActionButtonDefaults.elevation(
+            defaultElevation = 1.dp,
+            pressedElevation = 1.dp,
+            focusedElevation = 1.dp,
+            hoveredElevation = 1.dp,
+        ),
         icon = { Icon(Icons.Default.Add, contentDescription = null) },
         text = { Text("Nueva conversación") },
     )
@@ -2591,12 +2623,11 @@ private fun ColleaguesPickerDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         items(colleagues, key = { it.id }) { user ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !loading) { onPick(user.id) },
+                            NxCard(
+                                onClick = { if (!loading) onPick(user.id) },
+                                contentPadding = PaddingValues(12.dp),
                             ) {
-                                Column(Modifier.padding(12.dp)) {
+                                Column {
                                     Text(user.nombre, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
                                         user.email,
@@ -2620,7 +2651,11 @@ private fun ColleaguesPickerDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Una conversación en la lista: nombre arriba con su hora a la derecha, el tema en gris, la vista
+ * previa y, al final de ésta, la insignia de no leídos. La estrella de favorito tiene 48 dp de área
+ * táctil aunque el glifo sea chico.
+ */
 @Composable
 private fun ChannelListItem(
     ch: ChatChannelDto,
@@ -2630,98 +2665,97 @@ private fun ChannelListItem(
 ) {
     val hasUnread = ch.unreadCount > 0
     val preview = formatLastMessagePreview(ch.lastMessagePreview)
-    Card(
+    val detalle = ChatFormato.detalleCanal(ch.kind, ch.topic)
+    NxCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = 4.dp, top = 12.dp, bottom = 12.dp),
     ) {
         Row(
-            Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NxIconText(
                         text = "${channelPrefix(ch.kind)}${ch.name}",
                         icon = channelIcon(ch.kind),
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold,
+                        color = NxColors.Slate,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    ch.lastMessageAt?.takeIf { it.isNotBlank() }?.let { at ->
+                    ch.lastMessageAt?.takeIf { it.isNotBlank() }?.let(::formatChannelTime)?.takeIf { it.isNotBlank() }?.let { hora ->
                         Text(
-                            formatChannelTime(at),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (hasUnread) NxColors.Brand else MaterialTheme.colorScheme.onSurfaceVariant,
+                            hora,
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = if (hasUnread) NxColors.BrandDark else NxColors.Muted,
                             maxLines = 1,
                         )
                     }
                 }
-                val subtitle = buildString {
-                    append(channelKindLabel(ch.kind))
-                    ch.topic?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
-                }
-                if (subtitle.isNotBlank()) {
+                detalle?.let {
                     Text(
-                        subtitle,
+                        it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = NxColors.Muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                preview?.let { (text, isAttachment) ->
-                    NxIconText(
-                        text = text,
-                        icon = if (isAttachment) Icons.Outlined.AttachFile else null,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (hasUnread) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        fontWeight = if (hasUnread) FontWeight.Medium else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                        tint = if (isFavorite) {
-                            NxColors.Brand
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                        },
-                    )
-                }
-                if (hasUnread) {
-                    Box(
-                        Modifier
-                            .clip(CircleShape)
-                            .background(NxColors.Brand)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            if (ch.unreadCount > 99) "99+" else "${ch.unreadCount}",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (preview != null) {
+                        val (text, isAttachment) = preview
+                        NxIconText(
+                            text = text,
+                            icon = if (isAttachment) Icons.Outlined.AttachFile else null,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (hasUnread) NxColors.Slate else NxColors.Muted,
+                            fontWeight = if (hasUnread) FontWeight.Medium else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                    if (hasUnread) {
+                        Box(
+                            Modifier
+                                .clip(NxShapes.Pill)
+                                .background(NxColors.Brand)
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                if (ch.unreadCount > 99) "99+" else "${ch.unreadCount}",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
+            }
+            NxTactil(
+                onClick = onToggleFavorite,
+                descripcion = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+            ) {
+                Icon(
+                    if (isFavorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                    contentDescription = null,
+                    tint = if (isFavorite) NxColors.Brand else NxColors.Muted,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
     }
@@ -2739,20 +2773,20 @@ private fun ChatDateDivider(label: String) {
             Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                .background(NxColors.Border),
         )
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 12.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = NxColors.Muted,
         )
         Box(
             Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                .background(NxColors.Border),
         )
     }
 }
@@ -2769,20 +2803,103 @@ private fun ChatUnreadDivider() {
             Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(NxColors.Danger.copy(alpha = 0.35f)),
+                .background(NxColors.Brand),
         )
+        // Mensajes sin leer no son una alarma: el rojo se queda para lo urgente.
         Text(
             text = "Mensajes nuevos",
             modifier = Modifier.padding(horizontal = 12.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = NxColors.Danger,
+            color = NxColors.BrandDark,
         )
         Box(
             Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(NxColors.Danger.copy(alpha = 0.35f)),
+                .background(NxColors.Brand),
+        )
+    }
+}
+
+/** Campo de búsqueda de la lista de conversaciones: el de la app (borde 8, 48 dp) con «Buscar» en el teclado. */
+@Composable
+private fun ChatSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    onClear: () -> Unit,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder, color = NxColors.Muted) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = NxColors.Muted) },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = onClear) {
+                    Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda", tint = NxColors.Muted)
+                }
+            }
+        },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium,
+        shape = NxShapes.Field,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NxColors.Brand,
+            unfocusedBorderColor = NxColors.BorderStrong,
+            focusedContainerColor = NxColors.Card,
+            unfocusedContainerColor = NxColors.Card,
+            cursorColor = NxColors.Brand,
+            focusedLeadingIconColor = NxColors.BrandDark,
+        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        modifier = modifier.heightIn(min = NxMedidas.Tactil),
+    )
+}
+
+/**
+ * El menú «+» del redactor: una sola puerta para adjuntar (imagen, PDF) y para ligar (actividad,
+ * evidencia). Antes eran tres íconos sueltos junto al campo.
+ */
+@Composable
+private fun ChatAdjuntarMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onPickImage: () -> Unit,
+    onPickPdf: () -> Unit,
+    onPickActivity: () -> Unit,
+    onPickEvidence: () -> Unit,
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text("Imagen") },
+            leadingIcon = { Icon(NxGlyph.PHOTO.icon, contentDescription = null) },
+            onClick = onPickImage,
+        )
+        DropdownMenuItem(
+            text = { Text("PDF") },
+            leadingIcon = { Icon(Icons.Outlined.AttachFile, contentDescription = null) },
+            onClick = onPickPdf,
+        )
+        DropdownMenuItem(
+            text = { Text("Ligar una actividad") },
+            leadingIcon = { Icon(NxIcons.Assignment, contentDescription = null) },
+            onClick = {
+                onDismiss()
+                onPickActivity()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text("Ligar una evidencia") },
+            leadingIcon = { Icon(NxGlyph.PHOTO.icon, contentDescription = null) },
+            onClick = {
+                onDismiss()
+                onPickEvidence()
+            },
         )
     }
 }
@@ -2805,20 +2922,17 @@ private fun ChatComposeBar(
 ) {
     val canSend = draft.isNotBlank() && !sending && !uploading
     val canAttach = !sending && !uploading
+    // La tarjeta de la app: borde de 1 px, sin sombra.
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-        ),
+            .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
+        shape = NxShapes.Card,
+        color = NxColors.Card,
+        border = BorderStroke(1.dp, NxColors.BorderStrong),
     ) {
         Row(
-            modifier = Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box {
@@ -2827,36 +2941,19 @@ private fun ChatComposeBar(
                     enabled = canAttach,
                 ) {
                     Icon(
-                        Icons.Default.AttachFile,
-                        contentDescription = "Adjuntar",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Icons.Default.Add,
+                        contentDescription = "Adjuntar o ligar",
+                        tint = NxColors.Fg2,
                     )
                 }
-                DropdownMenu(
+                ChatAdjuntarMenu(
                     expanded = attachMenuExpanded,
-                    onDismissRequest = onAttachMenuDismiss,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Imagen") },
-                        onClick = onPickImage,
-                    )
-                    DropdownMenuItem(
-                        text = { Text("PDF") },
-                        onClick = onPickPdf,
-                    )
-                }
-            }
-            IconButton(
-                onClick = onPickActivity,
-                enabled = canAttach,
-            ) {
-                Icon(NxIcons.Assignment, contentDescription = "Mencionar actividad", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            IconButton(
-                onClick = onPickEvidence,
-                enabled = canAttach,
-            ) {
-                Icon(NxGlyph.PHOTO.icon, contentDescription = "Mencionar evidencia", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    onDismiss = onAttachMenuDismiss,
+                    onPickImage = onPickImage,
+                    onPickPdf = onPickPdf,
+                    onPickActivity = onPickActivity,
+                    onPickEvidence = onPickEvidence,
+                )
             }
             BasicTextField(
                 value = draft,
@@ -2865,35 +2962,42 @@ private fun ChatComposeBar(
                     .weight(1f)
                     .heightIn(min = 40.dp, max = 120.dp)
                     .padding(vertical = 8.dp),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                ),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = NxColors.Slate),
+                cursorBrush = SolidColor(NxColors.Brand),
                 maxLines = 4,
                 decorationBox = { inner ->
                     if (draft.isEmpty()) {
                         Text(
                             placeholder,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = NxColors.Muted,
                         )
                     }
                     inner()
                 },
             )
+            // Enviar: 40 dp visibles dentro de 48 dp tocables.
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(NxMedidas.Tactil)
                     .clip(CircleShape)
-                    .background(if (canSend) NxColors.Brand else MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(enabled = canSend, onClick = onSend),
+                    .clickable(enabled = canSend, onClickLabel = "Enviar", onClick = onSend),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Send,
-                    contentDescription = "Enviar",
-                    tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(if (canSend) NxColors.Brand else NxColors.Sunken),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = "Enviar",
+                        tint = if (canSend) Color.White else NxColors.Muted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
@@ -2908,20 +3012,25 @@ private fun ReplyPreviewBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .background(NxColors.Sunken)
+            .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "Respondiendo", tint = NxColors.Brand)
+        Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "Respondiendo", tint = NxColors.BrandDark)
         Column(Modifier.weight(1f)) {
-            Text("Respondiendo a $author", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Respondiendo a $author",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = NxColors.Slate,
+            )
             Text(
                 body,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = NxColors.Muted,
             )
         }
         IconButton(onClick = onDismiss) {
@@ -2959,11 +3068,11 @@ private fun ThreadSheetContent(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = NxMedidas.MargenLateral)
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Hilo de conversación", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        Text("Hilo de conversación", style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
         ChatMessageCard(
             root,
             currentUserId = currentUserId,
@@ -2984,7 +3093,7 @@ private fun ThreadSheetContent(
                 Text(
                     "${replies.size} ${if (replies.size == 1) "respuesta" else "respuestas"}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = NxColors.Muted,
                 )
                 replies.forEach { reply ->
                     ChatMessageCard(
@@ -3007,45 +3116,45 @@ private fun ThreadSheetContent(
             value = draft,
             onValueChange = onDraftChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Responder en el hilo…") },
+            placeholder = { Text("Responder en el hilo…", color = NxColors.Muted) },
+            shape = NxShapes.Field,
             maxLines = 3,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        var menuAdjuntar by remember { mutableStateOf(false) }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
                 IconButton(
-                    onClick = onPickImage,
+                    onClick = { menuAdjuntar = true },
                     enabled = !sending && !uploading,
                 ) {
-                    Icon(Icons.Default.AttachFile, "Adjuntar imagen")
+                    Icon(Icons.Default.Add, contentDescription = "Adjuntar o ligar", tint = NxColors.Fg2)
                 }
-                TextButton(
-                    onClick = onPickPdf,
-                    enabled = !sending && !uploading,
-                ) {
-                    Text("PDF")
-                }
-                IconButton(
-                    onClick = onPickActivity,
-                    enabled = !sending && !uploading,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(NxIcons.Assignment, contentDescription = "Mencionar actividad")
-                }
-                IconButton(
-                    onClick = onPickEvidence,
-                    enabled = !sending && !uploading,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(NxGlyph.PHOTO.icon, contentDescription = "Mencionar evidencia")
-                }
+                ChatAdjuntarMenu(
+                    expanded = menuAdjuntar,
+                    onDismiss = { menuAdjuntar = false },
+                    onPickImage = {
+                        menuAdjuntar = false
+                        onPickImage()
+                    },
+                    onPickPdf = {
+                        menuAdjuntar = false
+                        onPickPdf()
+                    },
+                    onPickActivity = onPickActivity,
+                    onPickEvidence = onPickEvidence,
+                )
             }
-            TextButton(
+            NxPrimaryButton(
+                text = "Responder",
                 onClick = onSend,
                 enabled = draft.isNotBlank() && !sending && !uploading,
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar respuesta", modifier = Modifier.padding(end = 4.dp))
-                Text("Responder")
-            }
+                icon = Icons.AutoMirrored.Filled.Send,
+                modifier = Modifier,
+            )
         }
     }
 }
@@ -3065,15 +3174,11 @@ private fun PinnedMessagesSection(
     onOpenEntityLink: (String) -> Unit,
     tarjetas: Map<String, ChatTarjetaLigaDto> = emptyMap(),
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = NxColors.Brand.copy(alpha = 0.08f),
-        ),
+    NxCard(
+        color = NxColors.BrandSoft,
+        contentPadding = PaddingValues(12.dp),
     ) {
         Column(
-            Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -3083,14 +3188,13 @@ private fun PinnedMessagesSection(
                 Icon(
                     Icons.Default.PushPin,
                     contentDescription = "Mensajes fijados",
-                    tint = NxColors.Brand,
+                    tint = NxColors.BrandDark,
                     modifier = Modifier.padding(0.dp),
                 )
                 Text(
                     "Mensajes fijados",
-                    fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleSmall,
-                    color = NxColors.Brand,
+                    color = NxColors.BrandDark,
                 )
                 Badge(containerColor = NxColors.Brand) {
                     Text("${messages.size}")
@@ -3180,116 +3284,58 @@ private fun ChatMessageCard(
     val canThread = msg.parentId == null
     val isOwn = msg.authorId == currentUserId
     val isEdited = !msg.editedAt.isNullOrBlank()
-    val bubbleColor = if (isOwn) NxColors.Brand else Color(0xFFE2E8F0)
-    val primaryTextColor = if (isOwn) Color.White else MaterialTheme.colorScheme.onSurface
-    val metaTextColor = if (isOwn) {
-        Color.White.copy(alpha = 0.78f)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    // Mi burbuja va en el verde de la marca con letra blanca; la del otro es una tarjeta con borde
+    // (superficie + 1 px), no un gris plano.
+    val bubbleColor = if (isOwn) NxColors.Brand else NxColors.Card
+    val primaryTextColor = if (isOwn) Color.White else NxColors.Slate
+    val metaTextColor = if (isOwn) Color.White else NxColors.Muted
     val bubbleShape = RoundedCornerShape(
         topStart = 16.dp,
         topEnd = 16.dp,
-        bottomStart = if (isOwn) 16.dp else 4.dp,
-        bottomEnd = if (isOwn) 4.dp else 16.dp,
+        bottomStart = if (isOwn) 16.dp else 8.dp,
+        bottomEnd = if (isOwn) 8.dp else 16.dp,
     )
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start,
     ) {
+        Box {
         Column(
             modifier = Modifier
                 .widthIn(max = if (compact) 240.dp else 300.dp)
                 .clip(bubbleShape)
                 .background(bubbleColor)
+                .then(if (isOwn) Modifier else Modifier.border(1.dp, NxColors.Border, bubbleShape))
+                // Las acciones del mensaje (responder, reaccionar, fijar…) salen al mantener pulsado:
+                // sin un ⋮ en cada burbuja.
                 .combinedClickable(
                     onClick = {},
                     onLongClick = {
                         menuExpanded = true
                         showReactionPicker = false
                     },
+                    onLongClickLabel = "Más acciones del mensaje",
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!isOwn) {
-                    Text(
-                        msg.author?.nombre ?: "Usuario",
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NxColors.Brand,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (pinned || msg.pinnedAt != null) {
-                        Icon(
-                            Icons.Outlined.PushPin,
-                            contentDescription = "Fijado",
-                            modifier = Modifier.size(14.dp),
-                            tint = NxColors.Muted,
-                        )
-                    }
-                    Box {
-                        if (!isOwn) {
-                            IconButton(onClick = { menuExpanded = true }) {
-                                Icon(
-                                    Icons.Default.MoreVert,
-                                    "Opciones",
-                                    tint = metaTextColor,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                            messageActionItems(
-                                msg = msg,
-                                isOwn = isOwn,
-                                canThread = canThread,
-                                onReact = {
-                                    menuExpanded = false
-                                    showReactionPicker = true
-                                },
-                                onReply = {
-                                    menuExpanded = false
-                                    onReply(msg)
-                                },
-                                onEdit = {
-                                    menuExpanded = false
-                                    onEdit(msg)
-                                },
-                                onPin = {
-                                    menuExpanded = false
-                                    onPin(msg)
-                                },
-                                onOpenThread = {
-                                    menuExpanded = false
-                                    onOpenThread(msg)
-                                },
-                            )
-                        }
-                    }
-                }
+            if (!isOwn) {
+                Text(
+                    msg.author?.nombre ?: "Usuario",
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = NxColors.BrandDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             if (msg.body.isNotBlank()) {
                 ChatMessageBodyText(
                     body = msg.body,
                     primaryColor = primaryTextColor,
-                    linkColor = if (isOwn) Color.White else NxColors.Brand,
-                    mentionColor = if (isOwn) Color.White else NxColors.Brand,
+                    linkColor = if (isOwn) Color.White else NxColors.BrandDark,
+                    mentionColor = if (isOwn) Color.White else NxColors.BrandDark,
                     onOpenEntityLink = onOpenEntityLink,
                 )
                 // Tarjeta de cada liga bajo el texto, como la web (hasta tres por mensaje).
@@ -3318,7 +3364,7 @@ private fun ChatMessageCard(
                         text = name,
                         icon = Icons.Outlined.AttachFile,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (isOwn) Color.White else NxColors.Brand,
+                        color = if (isOwn) Color.White else NxColors.BrandDark,
                         modifier = Modifier.clickable { onOpenAttachment(url, msg.attachmentName) },
                     )
                 }
@@ -3327,7 +3373,7 @@ private fun ChatMessageCard(
                     text = name,
                     icon = Icons.Outlined.AttachFile,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isOwn) Color.White else NxColors.Brand,
+                    color = if (isOwn) Color.White else NxColors.BrandDark,
                 )
             }
             if (msg.reactions.isNotEmpty()) {
@@ -3339,7 +3385,6 @@ private fun ChatMessageCard(
                         reactorsSheetEmoji = emoji ?: ALL_REACTIONS_TAB
                         reactorsSheetOpen = true
                     },
-                    onDarkBubble = isOwn,
                 )
             }
             if (showReactionPicker) {
@@ -3356,6 +3401,14 @@ private fun ChatMessageCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (pinned || msg.pinnedAt != null) {
+                    Icon(
+                        Icons.Outlined.PushPin,
+                        contentDescription = "Fijado",
+                        modifier = Modifier.size(14.dp),
+                        tint = metaTextColor,
+                    )
+                }
                 Text(
                     formatMessageTime(msg.createdAt),
                     style = MaterialTheme.typography.labelSmall,
@@ -3376,7 +3429,7 @@ private fun ChatMessageCard(
                     modifier = Modifier.clickable { onOpenThread(msg) },
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    val tono = if (isOwn) Color.White else NxColors.Brand
+                    val tono = if (isOwn) Color.White else NxColors.BrandDark
                     Text(
                         "${msg.replyCount} ${if (msg.replyCount == 1) "respuesta" else "respuestas"}",
                         style = MaterialTheme.typography.labelSmall,
@@ -3385,6 +3438,34 @@ private fun ChatMessageCard(
                     )
                     Text("Ver hilo", style = MaterialTheme.typography.labelSmall, color = tono, fontWeight = FontWeight.Medium)
                 }
+            }
+        }
+            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                messageActionItems(
+                    msg = msg,
+                    isOwn = isOwn,
+                    canThread = canThread,
+                    onReact = {
+                        menuExpanded = false
+                        showReactionPicker = true
+                    },
+                    onReply = {
+                        menuExpanded = false
+                        onReply(msg)
+                    },
+                    onEdit = {
+                        menuExpanded = false
+                        onEdit(msg)
+                    },
+                    onPin = {
+                        menuExpanded = false
+                        onPin(msg)
+                    },
+                    onOpenThread = {
+                        menuExpanded = false
+                        onOpenThread(msg)
+                    },
+                )
             }
         }
     }
@@ -3421,20 +3502,20 @@ private fun messageActionItems(
     DropdownMenuItem(
         text = { Text("Responder") },
         onClick = onReply,
-        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "Responder") },
+        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null) },
     )
     if (isOwn) {
         DropdownMenuItem(
             text = { Text("Editar") },
             onClick = onEdit,
-            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = "Editar mensaje") },
+            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
         )
     }
     if (canThread) {
         DropdownMenuItem(
             text = { Text(if (msg.pinnedAt != null) "Desfijar" else "Fijar") },
             onClick = onPin,
-            leadingIcon = { Icon(Icons.Default.PushPin, contentDescription = "Fijar mensaje") },
+            leadingIcon = { Icon(Icons.Default.PushPin, contentDescription = null) },
         )
     }
     if (canThread && msg.replyCount > 0) {
@@ -3478,7 +3559,6 @@ private fun ReactionChips(
     currentUserId: Long,
     onReact: (String) -> Unit,
     onShowReactors: (String?) -> Unit,
-    onDarkBubble: Boolean = false,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -3490,24 +3570,17 @@ private fun ReactionChips(
     ) {
         reactions.forEach { reaction ->
             val mine = reaction.userIds.contains(currentUserId)
-            val chipBg = when {
-                mine -> NxColors.Brand.copy(alpha = if (onDarkBubble) 0.28f else 0.15f)
-                onDarkBubble -> Color.White.copy(alpha = 0.16f)
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-            val chipBorder = when {
-                mine -> NxColors.Brand.copy(alpha = if (onDarkBubble) 0.65f else 0.5f)
-                onDarkBubble -> Color.White.copy(alpha = 0.25f)
-                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-            }
+            // Siempre sobre una superficie clara con texto oscuro (también dentro de mi burbuja verde).
+            val chipBg = if (mine) NxColors.BrandSoft else NxColors.Card
+            val chipBorder = if (mine) NxColors.Brand else NxColors.Border
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(NxShapes.Button)
                     .background(chipBg)
                     .border(
                         width = 1.dp,
                         color = chipBorder,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = NxShapes.Button,
                     )
                     .combinedClickable(
                         onClick = { onReact(reaction.emoji) },
@@ -3522,7 +3595,7 @@ private fun ReactionChips(
                     "${reaction.count}",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
-                    color = if (onDarkBubble && !mine) Color.White.copy(alpha = 0.9f) else Color.Unspecified,
+                    color = if (mine) NxColors.BrandDark else NxColors.Slate,
                 )
             }
         }
@@ -3557,25 +3630,7 @@ private fun ReactorAvatarCircle(user: ChatReactionUserDto, size: Dp = 32.dp) {
 
 @Composable
 private fun ReactionTabChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) NxColors.BrandSoft else MaterialTheme.colorScheme.surfaceVariant)
-            .border(
-                width = 1.dp,
-                color = if (selected) NxColors.Brand.copy(alpha = 0.5f) else Color.Transparent,
-                shape = RoundedCornerShape(999.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) NxColors.Brand else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        )
-    }
+    NxFilterChip(selected = selected, onClick = onClick, label = { Text(label, maxLines = 1) })
 }
 
 /**
@@ -3677,26 +3732,28 @@ private fun QuickReactionPicker(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .clip(NxShapes.Field)
+            .background(NxColors.Sunken)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
             emojis.forEach { emoji ->
-                Text(
-                    emoji,
-                    style = MaterialTheme.typography.titleMedium,
+                // Cada emoji es un objetivo de 48 dp.
+                Box(
                     modifier = Modifier
+                        .size(NxMedidas.Tactil)
                         .clip(CircleShape)
-                        .clickable { onPick(emoji) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+                        .clickable { onPick(emoji) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(emoji, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
-        IconButton(onClick = onDismiss, modifier = Modifier.padding(0.dp)) {
-            Icon(Icons.Default.Close, "Cerrar", modifier = Modifier.padding(0.dp))
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.Default.Close, "Cerrar", tint = NxColors.Fg2)
         }
     }
 }
@@ -3752,7 +3809,7 @@ private fun EntityMentionPickerDialog(
                 ) {
                     ChatLigas.PESTANAS_LIGAR.forEach { p ->
                         val selected = p.kind == kind
-                        FilterChip(
+                        NxFilterChip(
                             selected = selected,
                             onClick = {
                                 if (!selected) {
@@ -3764,11 +3821,6 @@ private fun EntityMentionPickerDialog(
                             leadingIcon = {
                                 Icon(iconoDeKind(p.kind), contentDescription = null, modifier = Modifier.size(16.dp))
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = NxColors.BrandSoft,
-                                selectedLabelColor = NxColors.BrandDark,
-                                selectedLeadingIconColor = NxColors.Brand,
-                            ),
                         )
                     }
                 }
@@ -3799,13 +3851,12 @@ private fun EntityMentionPickerDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         items(mentions, key = { "${it.kind}-${it.id}" }) { mention ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !loading) { onPick(mention) },
+                            NxCard(
+                                onClick = { if (!loading) onPick(mention) },
+                                contentPadding = PaddingValues(12.dp),
                             ) {
                                 Row(
-                                    Modifier.padding(12.dp),
+                                    Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -3847,12 +3898,12 @@ private fun MentionsPanel(
     mentions: List<ChatMentionDto>,
     onRetry: () -> Unit,
 ) {
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+    NxCard(
+        Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
+        contentPadding = PaddingValues(12.dp),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Personas y entidades (@)", fontWeight = FontWeight.SemiBold)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Personas y entidades (@)", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
             when {
                 loading -> NxLoadingBlock("Cargando menciones…")
                 mentions.isEmpty() -> Text(
@@ -3903,13 +3954,13 @@ private fun ChatSearchPanel(
     onClose: () -> Unit,
     onOpenHit: (ChatSearchHitDto) -> Unit,
 ) {
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+    NxCard(
+        Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
+        contentPadding = PaddingValues(12.dp),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Buscar en el chat", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Buscar en el chat", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Cerrar búsqueda") }
             }
             OutlinedTextField(
@@ -3928,12 +3979,12 @@ private fun ChatSearchPanel(
             )
             if (showScopeToggle && state.selectedChannel != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
+                    NxFilterChip(
                         selected = state.searchInChannel,
                         onClick = { onScopeChange(true) },
                         label = { Text("Este canal") },
                     )
-                    FilterChip(
+                    NxFilterChip(
                         selected = !state.searchInChannel,
                         onClick = { onScopeChange(false) },
                         label = { Text("Todos") },
@@ -3952,10 +4003,10 @@ private fun ChatSearchResults(
     onOpenHit: (ChatSearchHitDto) -> Unit,
     onClose: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NxCard(contentPadding = PaddingValues(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("En los mensajes", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("En los mensajes", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Cerrar resultados") }
             }
             SearchHitsBody(state = state, onOpenHit = onOpenHit)
@@ -3969,7 +4020,7 @@ private fun SearchHitsBody(
     onOpenHit: (ChatSearchHitDto) -> Unit,
 ) {
     state.searchError?.let { err ->
-        Text(err, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger)
+        Text(err, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
     }
     when {
         state.searchLoading -> NxLoadingBlock("Buscando…")
@@ -3989,10 +4040,11 @@ private fun SearchHitsBody(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(state.searchResults, key = { "hit-${it.id}" }) { hit ->
-                    Card(
-                        Modifier.fillMaxWidth().clickable { onOpenHit(hit) },
+                    NxCard(
+                        onClick = { onOpenHit(hit) },
+                        contentPadding = PaddingValues(10.dp),
                     ) {
-                        Column(Modifier.padding(10.dp)) {
+                        Column {
                             Row(Modifier.fillMaxWidth()) {
                                 Text(
                                     hit.author?.nombre?.takeIf { it.isNotBlank() } ?: "Usuario",
@@ -4005,7 +4057,7 @@ private fun SearchHitsBody(
                                 Text(
                                     formatChannelTime(hit.createdAt),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = NxColors.Muted,
                                 )
                             }
                             hit.channel?.let { ch ->
@@ -4013,7 +4065,7 @@ private fun SearchHitsBody(
                                     text = "${channelPrefix(ch.kind)}${ch.name}",
                                     icon = channelIcon(ch.kind),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = NxColors.Brand,
+                                    color = NxColors.BrandDark,
                                 )
                             }
                             Text(
@@ -4041,7 +4093,6 @@ private fun SearchHitsBody(
  * Filtros de la lista en una sola fila deslizable. «Menciones» abre el
  * directorio de personas y entidades que antes era el ícono «@».
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatFilterRow(
     selected: ChatListFilter,
@@ -4050,39 +4101,32 @@ private fun ChatFilterRow(
     onSelect: (ChatListFilter) -> Unit,
     onToggleMentions: () -> Unit,
 ) {
-    LazyRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(ChatListFilter.entries, key = { it.name }) { filter ->
+    // El mismo carrusel de chips de toda la app: el primero en el margen de 16 y un degradado al borde
+    // que avisa que hay más a la derecha.
+    NxFilterBar(modifier = Modifier.padding(vertical = 4.dp)) {
+        ChatListFilter.entries.forEach { filter ->
             val n = counts[filter] ?: 0
-            FilterChip(
+            NxFilterPill(
+                label = filter.label,
+                // «Todos 10»; los demás solo traen número si hay algo que contar.
+                count = if (filter == ChatListFilter.TODOS) n else n.takeIf { it > 0 },
                 selected = selected == filter,
                 // Tocar el filtro activo vuelve a «Todos».
                 onClick = { onSelect(if (selected == filter && filter != ChatListFilter.TODOS) ChatListFilter.TODOS else filter) },
-                label = {
-                    Text(
-                        if (filter == ChatListFilter.TODOS || n == 0) filter.label else "${filter.label} $n",
-                        maxLines = 1,
-                    )
-                },
             )
         }
-        item(key = "mentions") {
-            FilterChip(
-                selected = mentionsOpen,
-                onClick = onToggleMentions,
-                label = { Text("Menciones", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.AlternateEmail,
-                        contentDescription = null,
-                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                    )
-                },
-            )
-        }
+        NxFilterChip(
+            selected = mentionsOpen,
+            onClick = onToggleMentions,
+            label = { Text("Menciones", maxLines = 1) },
+            leadingIcon = {
+                Icon(
+                    Icons.Default.AlternateEmail,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
+        )
     }
 }
 

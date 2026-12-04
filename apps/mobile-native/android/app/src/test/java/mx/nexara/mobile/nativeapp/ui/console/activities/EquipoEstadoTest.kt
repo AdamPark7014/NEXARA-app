@@ -117,13 +117,13 @@ class EquipoEstadoTest {
     @Test
     fun marcaTuCorrigiendoYEnEspera() {
         val marcas = EquipoEstado.marcas(persona(id = 7L, enCorreccion = 1, enEspera = 2), meId = 7L)
-        assertEquals(listOf("Tú", "Corrigiendo", "2 en espera"), marcas.map { it.texto })
+        assertEquals(listOf("Tú", "Corrigiendo", "2 en espera de aprobación"), marcas.map { it.texto })
     }
 
     @Test
     fun unaSolaEnEsperaNoDicePlural() {
         val marcas = EquipoEstado.marcas(persona(enEspera = 1), meId = null)
-        assertEquals(listOf("1 en espera"), marcas.map { it.texto })
+        assertEquals(listOf("1 en espera de aprobación"), marcas.map { it.texto })
     }
 
     // ── Cifras y filtros ────────────────────────────────────────────────────
@@ -177,6 +177,8 @@ class EquipoEstadoTest {
         assertEquals(4, filtros.size)
         assertEquals("Todos", filtros.first().etiqueta)
         assertEquals(2, filtros.first().conteo)
+        // Vocabulario único: la barra y la tira dicen lo mismo, sin «Con retraso».
+        assertEquals(listOf("Todos", "Trabajando", "Por atender", "Libres"), filtros.map { it.etiqueta })
     }
 
     // ── Mi equipo con detalle (07-10) ───────────────────────────────────────
@@ -246,8 +248,11 @@ class EquipoEstadoTest {
         assertEquals(1, r.yaSalieron)
         assertEquals("2 atrasados · 2 sin nada asignado · 1 sin entrada · 1 ya salió", EquipoEstado.desgloseRetraso(r))
         val celda = EquipoEstado.metricas(equipo).first { it.clave == EquipoAro.RETRASO.clave }
-        assertEquals("2 atrasados · 2 sin nada asignado · 1 sin entrada · 1 ya salió", celda.pista)
-        assertTrue(celda.pistaLineas > 1)
+        // En la tira cada concepto lleva su renglón: no se parte «1 sin nada / asignado» a media frase.
+        assertEquals("2 atrasados\n2 sin nada asignado\n1 sin entrada\n1 ya salió", celda.pista)
+        assertTrue(celda.pistaLineas >= celda.pista.orEmpty().lines().size)
+        // Un concepto con dos cosas mezcladas no se llama «Con retraso»: pide ir a ver.
+        assertEquals("Por atender", celda.etiqueta)
     }
 
     @Test
@@ -320,7 +325,7 @@ class EquipoEstadoTest {
 
         assertEquals(listOf("Pedro", "Raúl"), a.atrasados.map { it.persona.nombre })
         assertEquals("AN-0091\nDepurar base de datos", a.atrasados[0].actividad)
-        assertEquals("Atrasada · 34 h 00 min · pasó su hora límite", a.atrasados[0].detalle)
+        assertEquals("Atrasada · 34 h · pasó su hora límite", a.atrasados[0].detalle)
         assertEquals("Atrasada · 20 min · no la ha iniciado", a.atrasados[1].detalle)
 
         // Más tiempo sin nada primero.

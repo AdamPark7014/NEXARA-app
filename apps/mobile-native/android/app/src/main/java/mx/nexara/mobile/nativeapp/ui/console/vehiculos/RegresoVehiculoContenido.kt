@@ -124,7 +124,7 @@ private fun KmDelViaje(kmInicio: Int, kmFinal: Int?) {
     ) {
         Text(
             "Salió con ${GasolinaRules.km(kmInicio)}",
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             color = ColoresVehiculo.Secundario,
         )
         Text(

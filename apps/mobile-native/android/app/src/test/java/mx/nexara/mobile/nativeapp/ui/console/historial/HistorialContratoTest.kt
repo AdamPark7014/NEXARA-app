@@ -58,7 +58,7 @@ class HistorialContratoTest {
         assertEquals(8L, e.autorId)
         assertEquals("cambió la entrega", e.titulo)
         assertEquals(Instant.parse("2026-11-28T22:12:00Z"), e.instante)
-        assertEquals(listOf(CampoHistorial("Entrega", "sáb 28 nov, 6:00 p.m.", "lun 30 nov, 6:00 p.m.")), e.campos)
+        assertEquals(listOf(CampoHistorial("Entrega", "sáb 28 nov, 18:00", "lun 30 nov, 18:00")), e.campos)
         assertNull(e.nota)
         assertNull(e.motor)
     }

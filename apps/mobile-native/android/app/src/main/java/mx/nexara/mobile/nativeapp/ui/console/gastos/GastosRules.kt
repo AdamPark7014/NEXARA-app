@@ -283,7 +283,12 @@ object GastosRules {
                 // Aquí la cifra es un conteo, no dinero: lo que bloquea el
                 // cierre son los papeles que faltan, no su importe.
                 valor = sinTicket.size.toString(),
-                pista = if (sinTicket.isEmpty()) "todo comprobado" else "bloquean el cierre",
+                pista = when (sinTicket.size) {
+                    0 -> "todo comprobado"
+                    // Concordancia: «1 bloquea el cierre» / «2 bloquean el cierre».
+                    1 -> "bloquea el cierre"
+                    else -> "bloquean el cierre"
+                },
                 color = CoreActivityRules.ROJO.takeIf { sinTicket.isNotEmpty() },
             ),
         )
@@ -311,15 +316,27 @@ object GastosRules {
     /** El día del gasto: el que se capturó, y si falta, el de la solicitud. */
     fun fechaDelGasto(row: GastoDto): LocalDate? = fecha(row.fechaGasto) ?: fecha(row.fechaSolicitud)
 
-    /** «18 sep» · `null` si no se puede leer: antes ninguna fecha que una inventada. */
-    fun fechaCorta(iso: String?): String? = fecha(iso)?.format(FORMATO_CORTO)
+    /** «18 sep» (con año solo si no es el actual) · `null` si no se puede leer: antes ninguna fecha que una inventada. */
+    fun fechaCorta(iso: String?, hoy: LocalDate = NxFormat.hoyMexico()): String? =
+        fecha(iso)?.let { NxFormat.fechaCorta(it, hoy) }
 
     /** «18 sep 2026» — para la ficha, donde el año sí importa. */
     fun fechaLarga(iso: String?): String? = fecha(iso)?.format(FORMATO_LARGO)
 
     /** La fecha de la fila, ya corta. `"—"` cuando no hay ninguna legible. */
-    fun fechaTexto(row: GastoDto): String =
-        fechaDelGasto(row)?.format(FORMATO_CORTO) ?: "—"
+    fun fechaTexto(row: GastoDto, hoy: LocalDate = NxFormat.hoyMexico()): String =
+        fechaDelGasto(row)?.let { NxFormat.fechaCorta(it, hoy) } ?: "—"
+
+    /**
+     * La acción que ofrece una fila, a la vista: lo que se hace al abrirla (no cambia nada por sí
+     * sola). `null` cuando la persona solo consulta o el gasto ya no pide nada.
+     */
+    fun accionVisible(row: GastoDto, puedeDecidir: Boolean): String? = when {
+        !puedeDecidir -> null
+        estadoDe(row) == Estado.PENDIENTE -> "Autorizar"
+        estadoDe(row) == Estado.APROBADO -> "Marcar pagado"
+        else -> null
+    }
 
     /**
      * Los días que ofrece el alta, del más reciente al más viejo.
@@ -444,13 +461,9 @@ object GastosRules {
     }
 
     /** Qué no hace esta pantalla, al pie y sin botón que eche al navegador. */
-    const val LIMITE =
-        "Aquí registras, autorizas y pagas; corregir un gasto ya capturado, borrarlo y " +
-            "sacar el reporte por rango de fechas se hacen desde la computadora."
+    const val LIMITE = "Corregir, borrar y sacar reportes por fechas se hace desde la computadora."
 
-    const val LIMITE_DIRECCION =
-        "Aquí autorizas y pagas; corregir un gasto ya capturado, borrarlo y " +
-            "sacar el reporte por rango de fechas se hacen desde la computadora."
+    const val LIMITE_DIRECCION = "Corregir, borrar y sacar reportes por fechas se hace desde la computadora."
 
     // ── Por rol ──────────────────────────────────────────────────────────────
 
@@ -463,11 +476,9 @@ object GastosRules {
 
     fun vacio(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Aquí se juntan la renta, los servicios, las suscripciones y lo que se paga de la bolsa. " +
-                "Cuando alguien registre uno con su ticket, aquí lo autorizas."
+            "Cuando alguien registre uno con su ticket, aquí lo autorizas."
         } else {
-            "Aquí se juntan la renta, los servicios, las suscripciones y lo que se paga de la bolsa. " +
-                "El primero se registra con la foto de su ticket."
+            "El primero se registra con la foto de su ticket."
         }
 
     // ── Utilidades ───────────────────────────────────────────────────────────

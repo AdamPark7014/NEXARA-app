@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -210,10 +212,9 @@ fun ViaticoDetalleScreen(
                 )
             },
             confirmButton = {
-                Button(
+                MoreBoton(
                     onClick = { vm.marcarPagado { confirmandoPago = false } },
                     enabled = !state.enviando,
-                    colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 ) { Text("Sí, pagado") }
             },
             dismissButton = {
@@ -232,7 +233,7 @@ private fun Encabezado(viatico: ViaticoDto) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 viatico.motivo?.trim()?.takeIf { it.isNotEmpty() } ?: etiquetaCategoria(viatico.categoria),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             Text(
@@ -274,7 +275,7 @@ private fun BloqueImportes(viatico: ViaticoDto) {
                 Text(
                     "Se autorizó ${Dinero.pesos(solicitado - aprobado)} menos de lo que pediste.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Warning,
+                    color = NxColors.WarningText,
                 )
             }
             HorizontalDivider()
@@ -343,13 +344,13 @@ private fun BloqueReparto(
                     }
                     Text(
                         Dinero.pesos(Dinero.deApi(parte.monto)),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = NxColors.Slate,
                     )
                 }
             }
             when {
-                puedeRepartir -> OutlinedButton(
+                puedeRepartir -> MoreBotonContorno(
                     onClick = onRepartir,
                     modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
                 ) {
@@ -397,27 +398,25 @@ private fun Acciones(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (puedeDecidir) {
-            Button(
+            MoreBoton(
                 onClick = onDecidir,
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) { Text("Autorizar o rechazar", fontWeight = FontWeight.Bold) }
+            ) { Text("Autorizar o rechazar", fontWeight = FontWeight.SemiBold) }
         }
         if (puedeComprobar) {
-            Button(
+            MoreBoton(
                 onClick = onComprobar,
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Success),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("Comprobar con tickets", fontWeight = FontWeight.Bold)
+                Text("Comprobar con tickets", fontWeight = FontWeight.SemiBold)
             }
         }
         if (puedePagar) {
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = onPagar,
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -453,7 +452,7 @@ private fun HojaComprobar(
             Text(
                 "Comprobar el anticipo",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
             )
             Text(
@@ -490,7 +489,7 @@ private fun HojaComprobar(
                     modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)),
                 )
             }
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = { camara = true },
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -500,10 +499,9 @@ private fun HojaComprobar(
                 Text(if (foto == null) "Foto del comprobante (opcional)" else "Tomar otra")
             }
             if (error != null) NxErrorBlock(error)
-            Button(
+            MoreBoton(
                 onClick = { centavos?.let { onEnviar(it, nota, foto) } },
                 enabled = !enviando && centavos != null,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Success),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 if (enviando) {
@@ -513,7 +511,7 @@ private fun HojaComprobar(
                         modifier = Modifier.size(20.dp),
                     )
                 } else {
-                    Text("Enviar comprobación", fontWeight = FontWeight.Bold)
+                    Text("Enviar comprobación", fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -573,7 +571,7 @@ private fun HojaDecision(
                     ?.let { "$it pide ${Dinero.pesos(solicitado)}" }
                     ?: "Pide ${Dinero.pesos(solicitado)}",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
             )
             viatico.motivo?.trim()?.takeIf { it.isNotEmpty() }?.let { motivo ->
@@ -597,10 +595,9 @@ private fun HojaDecision(
                 imeAction = ImeAction.Done,
             )
             if (error != null) NxErrorBlock(error)
-            Button(
+            MoreBoton(
                 onClick = { onAprobar(centavosRecorte, nota) },
                 enabled = !enviando && errorRecorte == null,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Success),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 if (enviando) {
@@ -614,15 +611,15 @@ private fun HojaDecision(
                         centavosRecorte?.takeIf { errorRecorte == null && recorte.isNotBlank() }
                             ?.let { "Autorizar ${Dinero.pesos(it)}" }
                             ?: "Autorizar ${Dinero.pesos(solicitado)}",
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = { onRechazar(nota) },
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            ) { Text("Rechazar", color = NxColors.Danger) }
+            ) { Text("Rechazar", color = NxColors.DangerText) }
         }
     }
 }

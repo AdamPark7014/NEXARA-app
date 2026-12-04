@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -14,115 +15,109 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 import mx.nexara.mobile.nativeapp.ui.enterprise.LocalNxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDarkPalette
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLightPalette
 
 /**
- * Esquema claro = tokens de Core (`apps/web/app/ui-tokens.scss`, 28-10): verde #168570,
- * fondo #EEF1F5 y texto #14171F. Sin color dinámico: la marca manda.
+ * Esquemas de Material 3 armados SOLO con [NxTokens] (generados desde la web). Sin color dinámico:
+ * la marca manda. Material trae contenedores lila por defecto (barra inferior, tarjetas, campos):
+ * aquí se fijan a las superficies neutras de los tokens para que toda la app se lea con la marca.
  */
 private val LightColors = lightColorScheme(
-    primary = NxColors.Brand,
+    primary = NxTokens.Light.Brand,
     onPrimary = Color.White,
-    primaryContainer = NxColors.BrandSoft,
-    onPrimaryContainer = NxColors.BrandDark,
-    inversePrimary = NxDarkPalette.brand,
-    secondary = NxColors.BrandDark,
+    primaryContainer = NxTokens.Light.BrandSoft,
+    onPrimaryContainer = NxTokens.Light.BrandText,
+    inversePrimary = NxTokens.Dark.Brand,
+    secondary = NxTokens.Light.BrandText,
     onSecondary = Color.White,
-    // Pastilla de la barra inferior (NavigationBarItem usa secondaryContainer).
-    secondaryContainer = NxColors.BrandSoft2,
-    onSecondaryContainer = NxColors.BrandDeep,
-    // Terciario = acento «cielo» del logotipo (categoría Redes).
-    tertiary = NxColors.CategorySky,
+    secondaryContainer = NxTokens.Light.BrandSoft2,
+    onSecondaryContainer = NxTokens.Light.BrandPress,
+    tertiary = NxTokens.Light.InfoText,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDDF1F7),
-    onTertiaryContainer = Color(0xFF0F4F61),
-    surfaceTint = NxColors.Brand,
-    surface = NxColors.Surface,
-    onSurface = NxColors.Slate,
-    background = NxColors.Surface,
-    onBackground = NxColors.Slate,
-    onSurfaceVariant = NxColors.Muted,
-    // Material 3 trae contenedores lila por defecto (barra inferior, tarjetas, campos):
-    // se fijan a neutros pizarra para que toda la app se lea con la marca.
-    surfaceVariant = Color(0xFFEEF1F5),
-    surfaceBright = Color.White,
-    surfaceDim = Color(0xFFE6E9EF),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF8FAFB),
-    surfaceContainer = Color(0xFFF2F4F7),
-    surfaceContainerHigh = Color(0xFFEEF1F5),
-    surfaceContainerHighest = Color(0xFFE6E9EF),
-    inverseSurface = NxColors.Slate,
-    inverseOnSurface = Color(0xFFF2F4F7),
-    outline = Color(0xFFCDD5DE),
-    outlineVariant = Color(0xFFE6E9EF),
-    error = NxColors.Danger,
+    tertiaryContainer = NxTokens.Light.InfoSoft,
+    onTertiaryContainer = NxTokens.Light.InfoText,
+    surfaceTint = NxTokens.Light.Brand,
+    background = NxTokens.Light.Bg,
+    onBackground = NxTokens.Light.Fg,
+    surface = NxTokens.Light.Surface,
+    onSurface = NxTokens.Light.Fg,
+    surfaceVariant = NxTokens.Light.Bg,
+    onSurfaceVariant = NxTokens.Light.Fg3,
+    surfaceBright = NxTokens.Light.Surface,
+    surfaceDim = NxTokens.Light.Border,
+    surfaceContainerLowest = NxTokens.Light.Surface,
+    surfaceContainerLow = NxTokens.Light.Surface2,
+    surfaceContainer = NxTokens.Light.Bg,
+    surfaceContainerHigh = NxTokens.Light.Surface,
+    surfaceContainerHighest = NxTokens.Light.Bg,
+    inverseSurface = NxTokens.Light.Fg,
+    inverseOnSurface = NxTokens.Light.Bg,
+    outline = NxTokens.Light.BorderStrong,
+    outlineVariant = NxTokens.Light.Border,
+    error = NxTokens.Light.DangerText,
     onError = Color.White,
-    errorContainer = NxColors.DangerSoft,
-    onErrorContainer = Color(0xFF7F1D1D),
-    scrim = Color(0xFF020617),
-)
-
-/** Esquema oscuro = tokens `body.dark` del panel web (fondo marino #090F19) con el teal aclarado. */
-private val DarkColors = darkColorScheme(
-    primary = NxDarkPalette.brand,
-    onPrimary = Color(0xFF063A2F),
-    primaryContainer = NxDarkPalette.brandSoft2,
-    onPrimaryContainer = Color(0xFFCFECE4),
-    inversePrimary = NxColors.Brand,
-    secondary = NxDarkPalette.brandText,
-    onSecondary = Color(0xFF063A2F),
-    secondaryContainer = NxDarkPalette.brandSoft2,
-    onSecondaryContainer = Color(0xFFCFECE4),
-    tertiary = NxDarkPalette.categorySky,
-    onTertiary = Color(0xFF052E36),
-    tertiaryContainer = Color(0xFF0E4552),
-    onTertiaryContainer = Color(0xFFCFFAFE),
-    surfaceTint = NxDarkPalette.brand,
-    background = NxDarkPalette.surface,
-    onBackground = NxDarkPalette.fg,
-    surface = NxDarkPalette.surface,
-    onSurface = NxDarkPalette.fg,
-    surfaceVariant = Color(0xFF152938),
-    onSurfaceVariant = NxDarkPalette.muted,
-    surfaceBright = Color(0xFF1B3546),
-    surfaceDim = Color(0xFF070F1E),
-    surfaceContainerLowest = Color(0xFF070F1E),
-    surfaceContainerLow = Color(0xFF0E1A30),
-    surfaceContainer = NxDarkPalette.card,
-    surfaceContainerHigh = Color(0xFF152938),
-    surfaceContainerHighest = Color(0xFF1B3546),
-    inverseSurface = NxDarkPalette.fg,
-    inverseOnSurface = Color(0xFF0F1C2E),
-    outline = NxDarkPalette.borderStrong,
-    outlineVariant = NxDarkPalette.border,
-    error = NxDarkPalette.danger,
-    onError = Color(0xFF450A0A),
-    errorContainer = NxDarkPalette.dangerSoft,
-    onErrorContainer = NxDarkPalette.dangerText,
+    errorContainer = NxTokens.Light.DangerSoft,
+    onErrorContainer = NxTokens.Light.DangerText,
     scrim = Color.Black,
 )
 
-/** Radios de Core: 8 controles chicos · 10 · 14 controles · 20 tarjetas · 24 hojas. */
+/** Esquema oscuro = tokens `body.dark` del panel web con el teal aclarado para el texto. */
+private val DarkColors = darkColorScheme(
+    primary = NxTokens.Dark.Brand,
+    onPrimary = Color.White,
+    primaryContainer = NxTokens.Dark.BrandSoft2,
+    onPrimaryContainer = NxTokens.Dark.BrandText,
+    inversePrimary = NxTokens.Light.Brand,
+    secondary = NxTokens.Dark.BrandText,
+    onSecondary = NxTokens.Dark.Bg,
+    secondaryContainer = NxTokens.Dark.BrandSoft2,
+    onSecondaryContainer = NxTokens.Dark.BrandText,
+    tertiary = NxTokens.Dark.InfoText,
+    onTertiary = NxTokens.Dark.Bg,
+    tertiaryContainer = NxTokens.Dark.InfoSoft,
+    onTertiaryContainer = NxTokens.Dark.InfoText,
+    surfaceTint = NxTokens.Dark.Brand,
+    background = NxTokens.Dark.Bg,
+    onBackground = NxTokens.Dark.Fg,
+    surface = NxTokens.Dark.Surface,
+    onSurface = NxTokens.Dark.Fg,
+    surfaceVariant = NxTokens.Dark.Surface2,
+    onSurfaceVariant = NxTokens.Dark.Fg3,
+    surfaceBright = NxTokens.Dark.Surface,
+    surfaceDim = NxTokens.Dark.Bg,
+    surfaceContainerLowest = NxTokens.Dark.Bg,
+    surfaceContainerLow = NxTokens.Dark.Surface2,
+    surfaceContainer = NxTokens.Dark.Surface,
+    surfaceContainerHigh = NxTokens.Dark.Surface,
+    surfaceContainerHighest = NxTokens.Dark.Surface,
+    inverseSurface = NxTokens.Dark.Fg,
+    inverseOnSurface = NxTokens.Dark.Bg,
+    outline = NxTokens.Dark.BorderStrong,
+    outlineVariant = NxTokens.Dark.Border,
+    error = NxTokens.Dark.DangerText,
+    onError = NxTokens.Dark.Bg,
+    errorContainer = NxTokens.Dark.DangerSoft,
+    onErrorContainer = NxTokens.Dark.DangerText,
+    scrim = Color.Black,
+)
+
+/** Cuatro radios: campo 8 · botón 12 · tarjeta 16 · píldora (chips e insignias). */
 val NexaraShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(16.dp),
 )
 
 /**
- * La app se pinta en claro por omisión. Las pantallas del rediseño v2 leen
- * [LocalNxColors] y `MaterialTheme.colorScheme`, así que con `darkTheme = true`
- * ya se ven en oscuro; las que todavía leen [NxColors] directo siguen en claro.
- * Cuando todas migren, aquí basta `darkTheme = isSystemInDarkTheme()`.
+ * Sigue el modo del sistema: todo color de la app sale de los tokens (claro u oscuro) y se lee del
+ * tema, así que con `darkTheme = true` ninguna pantalla se queda en claro.
  */
 @Composable
 fun NexaraTheme(
-    darkTheme: Boolean = false,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
     val view = LocalView.current

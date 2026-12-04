@@ -93,7 +93,7 @@ internal fun EscanerDeCodigos(
     MoreTarjeta(modifier = modifier) {
         Text(
             titulo,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
             color = NxColors.Slate,
         )
         Text(
@@ -110,9 +110,9 @@ internal fun EscanerDeCodigos(
             etiquetaCampo = if (puedeAlmacen) "Código de barras o etiqueta" else "Código de la etiqueta",
             mayusculas = !enAlmacen,
         )
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Danger) }
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         aviso?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Success)
+            Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.SuccessText)
         }
 
         when (val actual = resultado) {

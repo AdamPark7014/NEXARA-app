@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.activities
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx.PrimaryKind
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -218,5 +219,31 @@ class ActividadesUxTest {
         assertNull(ActividadesUx.colorPrioridad("media"))
         assertNull(ActividadesUx.colorPrioridad("baja"))
         assertNull(ActividadesUx.colorPrioridad(null))
+    }
+
+    @Test
+    fun laAccionDeTomarTrabajoSeDiceIgualEnTodasPartes() {
+        assertEquals("Asignarme una actividad", ActividadesUx.TEXTO_AUTOASIGNAR)
+        assertEquals(ActividadesUx.TEXTO_AUTOASIGNAR, ActividadesUx.TEXTO_AUTOASIGNAR_UNA)
+    }
+
+    @Test
+    fun elChipDeEstadoTomaSuTonoDelColorDeLasReglas() {
+        assertEquals(NxTone.Danger, ActividadesUx.tonoDe(CoreActivityRules.ROJO))
+        assertEquals(NxTone.Success, ActividadesUx.tonoDe(CoreActivityRules.VERDE))
+        assertEquals(NxTone.Warning, ActividadesUx.tonoDe(CoreActivityRules.NARANJA))
+        assertEquals(NxTone.Info, ActividadesUx.tonoDe(CoreActivityRules.AZUL))
+        assertEquals(NxTone.Neutral, ActividadesUx.tonoDe(null))
+        assertEquals(NxTone.Neutral, ActividadesUx.tonoDe(CoreActivityRules.GRIS))
+    }
+
+    @Test
+    fun cadaPersonaDeLaPizarraLlevaUnaSolaSenalConPalabra() {
+        assertEquals("Trabajando", EquipoAro.TRABAJANDO.estado)
+        assertEquals("Por atender", EquipoAro.RETRASO.estado)
+        assertEquals("Libre", EquipoAro.LIBRE.estado)
+        assertEquals(NxTone.Success, ActividadesUx.tonoDeAro(EquipoAro.TRABAJANDO))
+        assertEquals(NxTone.Warning, ActividadesUx.tonoDeAro(EquipoAro.RETRASO))
+        assertEquals(NxTone.Info, ActividadesUx.tonoDeAro(EquipoAro.LIBRE))
     }
 }

@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.viaticos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -131,7 +133,7 @@ fun RepartoViaticoScreen(
                     FilaReparto(
                         actividadId = propia,
                         etiqueta = v.actividad?.anNumber?.takeIf { it.isNotBlank() }
-                            ?: "Actividad #$propia",
+                            ?: "Actividad $propia",
                         texto = Dinero.formatear(Dinero.deApi(v.montoSolicitado)).replace(",", ""),
                     ),
                 )
@@ -194,7 +196,7 @@ fun RepartoViaticoScreen(
                 }
 
                 item {
-                    OutlinedButton(
+                    MoreBotonContorno(
                         onClick = { agregando = true },
                         enabled = !state.enviando && filas.size < RepartoViatico.MAX_PARTES,
                         modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -208,7 +210,7 @@ fun RepartoViaticoScreen(
                 if (filas.size >= 2) {
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
+                            MoreBotonContorno(
                                 onClick = {
                                     val trozos = RepartoViatico
                                         .repartirEnPartesIguales(totalCentavos, filas.size)
@@ -221,10 +223,9 @@ fun RepartoViaticoScreen(
                                 enabled = !state.enviando && totalCentavos > 0L,
                                 modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
                             ) { Text("Partes iguales") }
-                            Button(
+                            MoreBoton(
                                 onClick = { aplicar(RepartoViatico.cuadrarResto(partes, totalCentavos)) },
                                 enabled = !state.enviando && totalCentavos > 0L && sumaCentavos != totalCentavos,
-                                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                                 modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
                             ) {
                                 Text(
@@ -244,7 +245,7 @@ fun RepartoViaticoScreen(
                             onClick = { vm.guardarReparto(emptyList(), onListo) },
                             enabled = !state.enviando,
                             modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                        ) { Text("Quitar el reparto", color = NxColors.Danger) }
+                        ) { Text("Quitar el reparto", color = NxColors.DangerText) }
                     }
                 }
 
@@ -273,10 +274,9 @@ fun RepartoViaticoScreen(
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
-                    Button(
+                    MoreBoton(
                         onClick = { vm.guardarReparto(partes, onListo) },
                         enabled = !state.enviando && cuadre.puedeGuardarse && filas.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) {
                         if (state.enviando) {
@@ -286,7 +286,7 @@ fun RepartoViaticoScreen(
                                 modifier = Modifier.size(20.dp),
                             )
                         } else {
-                            Text("Guardar reparto", fontWeight = FontWeight.Bold)
+                            Text("Guardar reparto", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -302,7 +302,7 @@ fun RepartoViaticoScreen(
                 Text(
                     "¿Qué actividad cubrió el viaje?",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
                 )
                 HorizontalDivider()
@@ -394,11 +394,11 @@ private fun Marcador(totalCentavos: Long, sumaCentavos: Long, cuadre: CuadreRepa
             Importe("Repartido", sumaCentavos, NxTone.Neutral, Modifier.fillMaxWidth())
             Text(
                 estado,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = color,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
+                    .background(color.copy(alpha = 0.10f), RoundedCornerShape(8.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp)
                     .clearAndSetSemantics {
                         contentDescription = "$estado. Repartido ${Dinero.pesos(sumaCentavos)} " +

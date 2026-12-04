@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo
@@ -198,11 +199,8 @@ object InicioRules {
         else -> Jornada.SIN_ENTRADA
     }
 
-    /** Cifra grande de la tarjeta de jornada: «6:41» (horas:minutos). */
-    fun horasMinutos(ms: Long): String {
-        val total = (ms.coerceAtLeast(0) / 60_000L)
-        return "${total / 60}:${(total % 60).toString().padStart(2, '0')}"
-    }
+    /** Tiempo trabajado de la jornada: «6 h 41 min», «45 min», «13 h» (formato de campo, sin «6:41 h»). */
+    fun horasMinutos(ms: Long): String = NxFormatoCampo.duracionMs(ms)
 
     /** «Hola, Fernanda» · sin nombre, «Hola». */
     fun saludo(nombre: String?): String {

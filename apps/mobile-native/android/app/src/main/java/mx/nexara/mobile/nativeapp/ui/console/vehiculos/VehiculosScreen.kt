@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,11 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,11 +42,13 @@ import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.activities.DateTimePickerField
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
@@ -208,15 +210,16 @@ fun VehiculosScreen(
                         subtitle = FlotillaRules.vacioVehiculos(daDeAlta),
                         actionLabel = "Dar de alta unidad".takeIf { daDeAlta },
                         onAction = { dandoDeAlta = true }.takeIf { daDeAlta },
+                        icon = IconosModulo.Vehiculos,
                     )
                 }
             }
             // Con la lista vacía el botón ya viene en el mensaje de arriba.
             if (daDeAlta && !state.vacio) {
                 item(key = "dar-de-alta") {
-                    OutlinedButton(
+                    MoreBotonContorno(
                         onClick = { dandoDeAlta = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     ) { Text("Dar de alta unidad") }
                 }
             }
@@ -285,14 +288,13 @@ private fun DialogoAltaUnidad(
                     singleLine = false,
                     minLines = 2,
                 )
-                error?.let { Text(it, color = NxColors.Danger, fontSize = 12.5.sp) }
+                error?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = { onGuardar(nombre, placas, notas) },
                 enabled = nombre.isNotBlank() && !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
             ) { Text(if (enviando) "Enviando…" else "Dar de alta") }
         },
         dismissButton = {
@@ -323,27 +325,33 @@ private fun AsignacionActivaCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(nombre, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-            NxStatusChip(if (activa.esInventario) "Inventario" else "Solicitud", NxTone.Brand)
+            Text(
+                nombre,
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                modifier = Modifier.weight(1f),
+            )
+            // El chip dice en qué está el vehículo, no de dónde salió (antes decía «Solicitud» aun en uso).
+            NxStatusChip(FlotillaRules.estadoDeAsignacion(activa.pideSalida, activa.pideDevolucion), NxTone.Brand)
         }
         val fechas = listOfNotNull(
             activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
             activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
         ).joinToString(" → ")
         if (fechas.isNotBlank()) {
-            Text(fechas, fontSize = 12.5.sp, color = NxColors.Muted)
+            Text(fechas, fontSize = 13.sp, color = NxColors.Muted)
         }
         val salida = listOfNotNull(
-            activa.odometroInicio?.let { "Km salida $it" },
-            activa.combustibleInicioPct?.let { "Combustible $it%" },
+            activa.odometroInicio?.let { "Salió con ${NxFormatoCampo.km(it.toDouble())}" },
+            activa.combustibleInicioPct?.let { "Combustible ${NxFormatoCampo.porcentaje(it)}" },
         ).joinToString(" · ")
         if (salida.isNotBlank()) {
-            Text(salida, fontSize = 12.5.sp, color = NxColors.Muted)
+            Text(salida, fontSize = 13.sp, color = NxColors.Muted)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (activa.pideSalida) {
-                Button(
+                MoreBoton(
                     onClick = {
                         onAccion(
                             FlujoChecklist(
@@ -354,12 +362,11 @@ private fun AsignacionActivaCard(
                             ),
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                    modifier = Modifier.weight(1f),
                 ) { Text("Salida") }
             }
             if (activa.pideDevolucion) {
-                Button(
+                MoreBoton(
                     onClick = {
                         onAccion(
                             FlujoChecklist(
@@ -377,18 +384,18 @@ private fun AsignacionActivaCard(
                             ),
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NxColors.Success),
-                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                    modifier = Modifier.weight(1f),
                 ) { Text("Regreso") }
             }
         }
         // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
         val vehicleId = activa.vehiculo?.id?.takeIf { it > 0 }
         if (activa.pideDevolucion && vehicleId != null) {
+            // 8 dp como mínimo entre un botón y el siguiente (antes iban pegados).
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = { onGasolina(vehicleId, nombre) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) { Text("Cargar gasolina") }
         }
     }
@@ -426,19 +433,19 @@ private fun DisponibleRow(
     NxListRow(
         title = vehiculo.etiqueta(),
         subtitle = listOfNotNull(
-            vehiculo.odometroUltimo?.let { "Km $it" },
-            vehiculo.combustibleUltimoPct?.let { "$it%" },
+            vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
+            vehiculo.combustibleUltimoPct?.let { NxFormatoCampo.porcentaje(it) },
         ).joinToString(" · ").ifBlank { null },
-        meta = vehiculo.estatus?.takeIf { it.isNotBlank() },
+        meta = vehiculo.estatus?.takeIf { it.isNotBlank() }?.let { NxStatusLabels.label(it) },
         trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(
+            // Dos acciones por fila: contorno + lleno, 48 dp de alto y 8 entre ellas.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MoreBotonContorno(
                     onClick = onSolicitar,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) { Text("Solicitar", fontSize = 13.sp) }
-                Button(
+                MoreBoton(
                     onClick = onSalida,
-                    colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) { Text("Salida", fontSize = 13.sp) }
             }
@@ -470,7 +477,7 @@ private fun SolicitarDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box {
-                    OutlinedButton(
+                    MoreBotonContorno(
                         onClick = { menuAbierto = true },
                         enabled = !enviando && state.actividades.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth(),
@@ -503,14 +510,13 @@ private fun SolicitarDialog(
                 )
                 DateTimePickerField(label = "Desde", value = inicio, onValueChange = { inicio = it })
                 DateTimePickerField(label = "Hasta", value = fin, onValueChange = { fin = it })
-                error?.let { Text(it, color = NxColors.Danger, fontSize = 12.5.sp) }
+                error?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
             }
         },
         confirmButton = {
-            Button(
-                onClick = { onSolicitar(actividadId ?: return@Button, motivo, inicio, fin) },
+            MoreBoton(
+                onClick = { onSolicitar(actividadId ?: return@MoreBoton, motivo, inicio, fin) },
                 enabled = listo && !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
             ) { Text(if (enviando) "Enviando…" else "Solicitar") }
         },
         dismissButton = {

@@ -3,15 +3,10 @@ package mx.nexara.mobile.nativeapp.ui.console.herramientas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,25 +18,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.time.Instant
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.KitAsignacionDto
 import mx.nexara.mobile.nativeapp.data.api.PrestamoHerramientaDto
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -133,15 +131,21 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // Abajo cabe el botón principal sin tapar la última tarjeta.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(
+                start = NxMedidas.MargenLateral,
+                end = NxMedidas.MargenLateral,
+                top = NxMedidas.MargenLateral,
+                bottom = RellenoConFab + 8.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             if (HerramientasRules.muestraEscaner(perfil)) {
                 item(key = "escaner") { EscanerDeHerramientas(onMovimiento = vm::refrescar) }
             }
 
             item(key = "vistas") {
-                MoreFilaDePastillas(
+                // Pestañas internas: segmentado con dos, carrusel de pastillas con más (un solo sistema).
+                MoreSelectorDeVista(
                     vistas.map { opcion ->
                         MorePastilla(
                             etiqueta = opcion.etiqueta,
@@ -254,7 +258,8 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
 
         // Un solo botón principal, donde alcanza el pulgar. Cambia con la pestaña.
         principal?.let { boton ->
-            ExtendedFloatingActionButton(
+            MoreFab(
+                text = boton.etiqueta,
                 onClick = {
                     vm.limpiarAccionError()
                     when (boton) {
@@ -262,14 +267,6 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                         HerramientasRules.BotonPrincipal.NUEVA_HERRAMIENTA -> dandoDeAlta = true
                     }
                 },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(boton.etiqueta, fontWeight = FontWeight.SemiBold) },
-                containerColor = NxColors.Brand,
-                contentColor = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .heightIn(min = 56.dp),
             )
         }
 
@@ -380,8 +377,8 @@ private fun LazyListScope.seccionKit(
                 Text("Tu kit necesita atención", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
                 Text(
                     resumen,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = NxColors.Danger,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = NxColors.DangerText,
                 )
                 Text(
                     "Aquí lo reportas; el dictamen de un daño lo da almacén.",
@@ -400,6 +397,7 @@ private fun LazyListScope.seccionKit(
                     "permanente. Si necesitas una, pídela prestada.",
                 actionLabel = if (hayPrestamos) "Ver mis préstamos" else null,
                 onAction = if (hayPrestamos) onVerPrestamos else null,
+                icon = IconosModulo.Herramientas,
             )
         }
         return
@@ -441,7 +439,7 @@ private fun LazyListScope.seccionPrestamos(
                 Text("Tienes prestado", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
                 Text(
                     resumen,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium,
                     color = NxColors.Slate,
                 )
             }
@@ -480,6 +478,7 @@ private fun LazyListScope.seccionPrestamos(
                     subtitle = "Ninguna herramienta tuya coincide con «$consulta».",
                     actionLabel = "Limpiar búsqueda",
                     onAction = { onBuscar("") },
+                    icon = IconosModulo.Herramientas,
                 )
 
                 filtro == HerramientasRules.FiltroPrestamo.ABIERTOS && total > 0 -> NxEmptyState(
@@ -487,11 +486,13 @@ private fun LazyListScope.seccionPrestamos(
                     subtitle = "No tienes préstamos abiertos: todo lo que pediste ya se cerró.",
                     actionLabel = "Ver el historial",
                     onAction = { onFiltro(HerramientasRules.FiltroPrestamo.TODOS) },
+                    icon = IconosModulo.Herramientas,
                 )
 
                 else -> NxEmptyState(
                     title = HerramientasRules.VACIO_MIS_PRESTAMOS.titulo,
                     subtitle = HerramientasRules.VACIO_MIS_PRESTAMOS.texto,
+                    icon = IconosModulo.Herramientas,
                 )
             }
         }

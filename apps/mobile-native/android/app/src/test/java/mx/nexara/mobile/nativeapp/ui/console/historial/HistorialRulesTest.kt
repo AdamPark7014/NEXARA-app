@@ -123,7 +123,7 @@ class HistorialRulesTest {
     fun agrupaPorDiaConLasEtiquetasDeLaMuestra() {
         val dias = HistorialRules.agrupar(muestra, hoy)
         assertEquals(
-            listOf("Hoy, sábado 28 de noviembre", "Viernes 27 de noviembre", "Jueves 26 de noviembre"),
+            listOf("Hoy, sáb 28 nov", "Vie 27 nov", "Jue 26 nov"),
             dias.map { it.etiqueta },
         )
         assertEquals(listOf(3, 2, 1), dias.map { it.entradas.size })
@@ -136,7 +136,7 @@ class HistorialRulesTest {
         val tarde = entrada(1, "2026-11-29T05:59:59Z")
         val medianoche = entrada(2, "2026-11-29T06:00:00Z")
         val dias = HistorialRules.agrupar(listOf(tarde, medianoche), LocalDate.of(2026, 11, 29))
-        assertEquals(listOf("Hoy, domingo 29 de noviembre", "Sábado 28 de noviembre"), dias.map { it.etiqueta })
+        assertEquals(listOf("Hoy, dom 29 nov", "Sáb 28 nov"), dias.map { it.etiqueta })
         assertEquals(listOf(2L), dias[0].entradas.map { it.id })
         assertEquals(listOf(1L), dias[1].entradas.map { it.id })
     }
@@ -145,31 +145,31 @@ class HistorialRulesTest {
     fun laZonaSePuedeCambiarParaProbar() {
         val e = entrada(1, "2026-11-29T01:00:00Z")
         val utc = HistorialRules.agrupar(listOf(e), LocalDate.of(2026, 11, 29), ZoneId.of("UTC"))
-        assertEquals("Hoy, domingo 29 de noviembre", utc.single().etiqueta)
+        assertEquals("Hoy, dom 29 nov", utc.single().etiqueta)
         val mexico = HistorialRules.agrupar(listOf(e), LocalDate.of(2026, 11, 29))
-        assertEquals("Sábado 28 de noviembre", mexico.single().etiqueta)
+        assertEquals("Sáb 28 nov", mexico.single().etiqueta)
     }
 
     @Test
     fun otroAnioLoLleva() {
         assertEquals(
-            "Viernes 28 de noviembre de 2025",
+            "Vie 28 nov 2025",
             HistorialRules.etiquetaDia(LocalDate.of(2025, 11, 28), hoy),
         )
-        assertEquals("Hoy, sábado 28 de noviembre", HistorialRules.etiquetaDia(hoy, hoy))
+        assertEquals("Hoy, sáb 28 nov", HistorialRules.etiquetaDia(hoy, hoy))
     }
 
     @Test
     fun losNombresDeDiasYMesesSonFijosEnEspanol() {
-        assertEquals("Lunes 1 de junio", HistorialRules.etiquetaDia(LocalDate.of(2026, 6, 1), hoy))
-        assertEquals("Miércoles 2 de diciembre", HistorialRules.etiquetaDia(LocalDate.of(2026, 12, 2), hoy))
-        assertEquals("Domingo 3 de mayo", HistorialRules.etiquetaDia(LocalDate.of(2026, 5, 3), hoy))
+        assertEquals("Lun 1 jun", HistorialRules.etiquetaDia(LocalDate.of(2026, 6, 1), hoy))
+        assertEquals("Mié 2 dic", HistorialRules.etiquetaDia(LocalDate.of(2026, 12, 2), hoy))
+        assertEquals("Dom 3 may", HistorialRules.etiquetaDia(LocalDate.of(2026, 5, 3), hoy))
     }
 
     @Test
     fun lasEntradasSinFechaVanEnSuPropioGrupoAlFinal() {
         val dias = HistorialRules.agrupar(listOf(entrada(1, at = null), entrada(2, "2026-11-28T10:00:00Z")), hoy)
-        assertEquals(listOf("Hoy, sábado 28 de noviembre", "Sin fecha"), dias.map { it.etiqueta })
+        assertEquals(listOf("Hoy, sáb 28 nov", "Sin fecha"), dias.map { it.etiqueta })
         assertNull(dias[1].fecha)
     }
 
@@ -181,23 +181,23 @@ class HistorialRulesTest {
     @Test
     fun agruparDespuesDeFiltrarNoDejaDiasVacios() {
         val soloNotas = HistorialRules.agrupar(HistorialRules.filtrar(muestra, FiltroHistorial.NOTAS), hoy)
-        assertEquals(listOf("Hoy, sábado 28 de noviembre"), soloNotas.map { it.etiqueta })
+        assertEquals(listOf("Hoy, sáb 28 nov"), soloNotas.map { it.etiqueta })
     }
 
     // ── Hora ────────────────────────────────────────────────────────────────
 
     @Test
     fun laHoraSeEscribeComoEnLaMuestra() {
-        assertEquals("4:12 p.m.", HistorialRules.hora(Instant.parse("2026-11-28T22:12:00Z")))
-        assertEquals("10:07 a.m.", HistorialRules.hora(Instant.parse("2026-11-28T16:07:00Z")))
-        assertEquals("8:02 a.m.", HistorialRules.hora(Instant.parse("2026-11-27T14:02:00Z")))
+        assertEquals("16:12", HistorialRules.hora(Instant.parse("2026-11-28T22:12:00Z")))
+        assertEquals("10:07", HistorialRules.hora(Instant.parse("2026-11-28T16:07:00Z")))
+        assertEquals("08:02", HistorialRules.hora(Instant.parse("2026-11-27T14:02:00Z")))
     }
 
     @Test
     fun mediodiaYMedianocheNoSonCero() {
-        assertEquals("12:00 p.m.", HistorialRules.hora(Instant.parse("2026-11-28T18:00:00Z")))
-        assertEquals("12:05 a.m.", HistorialRules.hora(Instant.parse("2026-11-28T06:05:00Z")))
-        assertEquals("11:59 p.m.", HistorialRules.hora(Instant.parse("2026-11-29T05:59:00Z")))
+        assertEquals("12:00", HistorialRules.hora(Instant.parse("2026-11-28T18:00:00Z")))
+        assertEquals("00:05", HistorialRules.hora(Instant.parse("2026-11-28T06:05:00Z")))
+        assertEquals("23:59", HistorialRules.hora(Instant.parse("2026-11-29T05:59:00Z")))
     }
 
     @Test
@@ -245,7 +245,7 @@ class HistorialRulesTest {
         assertEquals("Luis García", v.quien)
         assertEquals("cambió la entrega", v.frase)
         assertEquals("LG", v.iniciales)
-        assertEquals("4:12 p.m.", v.hora)
+        assertEquals("16:12", v.hora)
         assertEquals(1, v.campos.size)
         assertNull(v.comentario)
         assertNull(v.textoSuelto)
@@ -263,7 +263,7 @@ class HistorialRulesTest {
     @Test
     fun loAutomaticoDiceDeDondeSalio() {
         val v = HistorialRules.vista(muestra[3])
-        assertEquals("Regla R7 · El responsable anterior se dio de baja.", v.origen)
+        assertEquals("Regla automática · El responsable anterior se dio de baja.", v.origen)
         // La explicación ya va en la línea de origen: no se repite como texto suelto.
         assertNull(v.textoSuelto)
         assertNull(v.comentario)
@@ -409,5 +409,46 @@ class HistorialRulesTest {
     fun unCambioConElMismoTextoNoEsUnaNota() {
         val lista = listOf(entrada(7, "2026-11-28T23:00:05Z", clase = ClaseEntrada.CAMBIO, nota = "Hola", autorId = 5L))
         assertFalse(HistorialRules.yaEnviada(lista, "Hola", 5L, Instant.parse("2026-11-28T23:00:00Z")))
+    }
+
+    // ── Vocabulario y formatos únicos (sistema de apps, 03-12-2026) ─────────
+
+    @Test
+    fun lasHorasDeLaApiSePasanA24Horas() {
+        assertEquals("sáb 28 nov, 18:00", HistorialRules.horasA24("sáb 28 nov, 6:00 p.m."))
+        assertEquals("lun 30 nov, 00:05", HistorialRules.horasA24("lun 30 nov, 12:05 a.m."))
+        assertEquals("de 09:30 a 12:00", HistorialRules.horasA24("de 9:30 AM a 12:00 PM"))
+        // Lo que ya viene en 24 h o no tiene hora no se toca.
+        assertEquals("hoy 16:42", HistorialRules.horasA24("hoy 16:42"))
+        assertEquals("Asignada", HistorialRules.horasA24("Asignada"))
+    }
+
+    @Test
+    fun unSoloVocabularioDeEstatus() {
+        assertEquals("En curso", HistorialRules.vocabulario("En Proceso"))
+        assertEquals("En curso", HistorialRules.vocabulario("En proceso"))
+        assertEquals("En revisión", HistorialRules.vocabulario("Por Validar"))
+        assertEquals("Terminada", HistorialRules.vocabulario("Finalizada"))
+        assertEquals("la dejó en curso", HistorialRules.vocabulario("la dejó en proceso"))
+        assertEquals("Asignada", HistorialRules.vocabulario("Asignada"))
+    }
+
+    @Test
+    fun laHoraSaleUnaSolaVezEn24HorasDeMexico() {
+        // 22:12 UTC = 16:12 en México; ni «p.m.» ni la hora del teléfono.
+        val v = HistorialRules.vista(
+            entrada(9, "2026-11-28T22:12:00Z"),
+            ZoneId.of("America/Mexico_City"),
+        )
+        assertEquals("16:12", v.hora)
+        assertFalse(v.hora.contains("m."))
+    }
+
+    @Test
+    fun elCodigoInternoDeLaReglaNoSeEnseña() {
+        val e = entrada(10, "2026-11-27T14:31:00Z", origen = OrigenEntrada.REGLA, motor = "R7", nota = "Se dio de baja.", autor = null, autorId = null)
+        val origen = HistorialRules.vista(e).origen.orEmpty()
+        assertFalse(origen, origen.contains("R7"))
+        assertTrue(origen.startsWith("Regla automática"))
     }
 }

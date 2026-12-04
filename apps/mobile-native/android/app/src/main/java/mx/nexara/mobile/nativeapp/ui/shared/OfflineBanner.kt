@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.shared
 
 import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,11 +20,11 @@ import androidx.compose.ui.unit.dp
 /** Un dato por renglón. La cola y el momento de sincronizar no cambian. */
 internal fun lineasOfflineBanner(isOffline: Boolean, pendingMutations: Int): List<String> = when {
     isOffline && pendingMutations > 0 ->
-        listOf("Sin conexión", "$pendingMutations en cola (incl. fotos)")
+        listOf("Sin conexión", "$pendingMutations por enviar (con fotos)")
     isOffline ->
-        listOf("Sin conexión", "cambios y fotos se encolan localmente")
+        listOf("Sin conexión", "tus cambios y fotos se enviarán al volver la señal")
     pendingMutations > 0 ->
-        listOf("Pendientes de sync: $pendingMutations")
+        listOf("Pendientes de enviar: $pendingMutations")
     else -> emptyList()
 }
 
@@ -44,7 +45,7 @@ fun OfflineBanner(
 ) {
     val lineas = lineasOfflineBanner(isOffline, pendingMutations)
     if (lineas.isEmpty()) return
-    val bg = if (isOffline) Color(0xFFB45309) else Color(0xFF0369A1)
+    val bg = if (isOffline) NxColors.WarningText else NxColors.InfoText
     val sync = onSyncNow?.takeIf { ofreceReintentarOffline(isOffline, pendingMutations) }
     Column(
         modifier = Modifier

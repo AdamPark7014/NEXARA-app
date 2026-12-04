@@ -69,7 +69,7 @@ enum class CoreExtraModule(
     HERRAMIENTAS(CoreKeys.HERRAMIENTAS, "Herramientas", "/erp/almacen/herramientas", "Pide herramienta, revisa tu kit y tus préstamos.", Group.RECURSOS),
     VEHICULOS(CoreKeys.VEHICULOS, "Vehículos", "/erp/vehiculos", "Pide un vehículo; entrega y recepción con fotos.", Group.RECURSOS),
     GASTOS(CoreKeys.GASTOS, "Gastos", "/erp/finance/expenses", "Captura y autorización de gastos.", Group.FINANZAS),
-    APROBACIONES(CoreKeys.APROBACIONES, "Aprobaciones", "/erp/approvals", "Flujo de aprobaciones jerárquicas.", Group.HOY),
+    APROBACIONES(CoreKeys.APROBACIONES, "Aprobaciones", "/erp/approvals", "Esperan tu aprobación.", Group.HOY),
     PAGOS_EMPLEADOS(
         CoreKeys.PAGOS_EMPLEADOS,
         "Nómina",

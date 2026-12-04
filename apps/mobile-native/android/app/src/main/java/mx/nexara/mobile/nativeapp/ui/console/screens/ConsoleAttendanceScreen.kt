@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
 import android.app.Application
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,8 +18,9 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GpsFixed
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -28,11 +30,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -63,10 +65,23 @@ import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.common.rememberAsegurarUbicacion
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
@@ -83,7 +98,6 @@ import mx.nexara.mobile.nativeapp.util.DeviceLocation
 import mx.nexara.mobile.nativeapp.util.JornadaGps
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.RiesgoSalidaDto
@@ -106,13 +120,17 @@ import androidx.compose.material3.OutlinedButton
 
 // ── Estado ───────────────────────────────────────────────────────────────────
 
-enum class AttendanceEstado(val etiqueta: String, val color: Color) {
-    PRESENTE("En jornada", Color(0xFF16A34A)),
-    COMPLETO("Completó", Color(0xFF2563EB)),
-    /** Sin checada, pero Christian la justificó: ni ausente ni asistió. */
-    JUSTIFICADA(FaltasJustificadas.ETIQUETA, Color(0xFF7C3AED)),
-    AUSENTE("Sin checada", Color(0xFF94A3B8)),
+enum class AttendanceEstado(val etiqueta: String, val familia: NxFamilia) {
+    PRESENTE("En jornada", NxFamilia.VERDE),
+    COMPLETO("Completó", NxFamilia.AZUL),
+    /** Sin checada, pero quien dirige la justificó: ni ausente ni asistió. */
+    JUSTIFICADA(FaltasJustificadas.ETIQUETA, NxFamilia.MORADO),
+    AUSENTE("Sin checada", NxFamilia.GRIS),
 }
+
+/** Color de texto del estado en el tema vigente. */
+@Composable
+fun AttendanceEstado.tono(): Color = NxTheme.colors.tinta(familia)
 
 data class AttendancePersona(
     val userId: Long,
@@ -166,11 +184,10 @@ data class AttendanceUiState(
 
 // ── Fechas y formato ─────────────────────────────────────────────────────────
 
-private val HORA_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
-private val HORA_CORTA_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val ISO_FECHA: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
-fun hoyIso(): String = LocalDate.now().format(ISO_FECHA)
+/** Hoy en México (no en la zona del teléfono): `AAAA-MM-DD`. */
+fun hoyIso(): String = NxFormat.hoyMexico().format(ISO_FECHA)
 
 /** Tolera `...Z`, con offset y sin él: el API mezcla las tres formas. */
 internal fun parseInstante(iso: String?): Instant? {
@@ -179,26 +196,16 @@ internal fun parseInstante(iso: String?): Instant? {
     return runCatching { Instant.parse(value) }
         .recoverCatching { java.time.OffsetDateTime.parse(value).toInstant() }
         .recoverCatching {
-            java.time.LocalDateTime.parse(value).atZone(ZoneId.systemDefault()).toInstant()
+            java.time.LocalDateTime.parse(value).atZone(NxFormat.ZONA_MEXICO).toInstant()
         }
         .getOrNull()
 }
 
-private fun fmtHora(iso: String?): String =
-    parseInstante(iso)?.atZone(ZoneId.systemDefault())?.toLocalTime()?.format(HORA_FMT) ?: "—"
+/** `16:42` (24 h, hora de México): la que va en la fila y en el detalle; sin segundos. */
+private fun fmtHora(iso: String?): String = AttendanceUx.hora(parseInstante(iso))
 
-/** `08:15` — la que va en la fila de la lista, donde los segundos solo estorban. */
-internal fun fmtHoraCorta(iso: String?): String =
-    parseInstante(iso)?.atZone(ZoneId.systemDefault())?.toLocalTime()?.format(HORA_CORTA_FMT) ?: "—"
-
-private fun pad2(n: Long): String = n.coerceAtLeast(0).toString().padStart(2, '0')
-
-/** `0:00:00` · `1:05:09` — igual que `fmtHms` de la web. */
-internal fun fmtHms(totalMs: Long): String {
-    if (totalMs <= 0) return "0:00:00"
-    val s = totalMs / 1000
-    return "${s / 3600}:${pad2((s % 3600) / 60)}:${pad2(s % 60)}"
-}
+/** `16:42`: la misma de [fmtHora], para quien la pide desde fuera (Inicio). */
+internal fun fmtHoraCorta(iso: String?): String = fmtHora(iso)
 
 internal fun transcurridoMs(inicioIso: String?, finIso: String?, ahoraMs: Long): Long {
     val inicio = parseInstante(inicioIso)?.toEpochMilli() ?: return 0
@@ -606,10 +613,13 @@ private const val TAB_COMIDAS = "comidas"
 private const val TAB_TRAYECTORIA = "trayectoria"
 private const val TAB_HORARIOS = "horarios"
 
+/** Las cifras de una hora o de una duración van de ancho fijo: no bailan al cambiar. */
+private fun TextStyle.cifras(): TextStyle = copy(fontFeatureSettings = "tnum")
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConsoleAttendanceScreen(
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = PaddingValues(NxMedidas.MargenLateral),
     /** `comidas` abre la pestaña de hora de comida (/erp/asistencias?tab=comidas). */
     initialTab: String? = null,
     /** «Mejor terminar la actividad» de la hoja de salida. */
@@ -624,12 +634,14 @@ fun ConsoleAttendanceScreen(
         if (initialTab == TAB_COMIDAS) tab = TAB_COMIDAS
     }
 
+    // Con cuatro pestañas (dirección) los nombres largos no caben en un segmento: se acortan.
+    val conTrayectoria = vm.puedeVerTrayectoria
     val pestanas = buildList {
         // Quien no ve equipo solo tiene su jornada en esta pestaña: se llama como lo que muestra.
-        add(TAB_EQUIPO to if (vm.viewMode.canManageTeam) "Equipo del día" else "Mi jornada")
+        add(TAB_EQUIPO to if (!vm.viewMode.canManageTeam) "Mi jornada" else if (conTrayectoria) "Equipo" else "Equipo del día")
         add(TAB_COMIDAS to "Comidas")
         add(TAB_HORARIOS to if (vm.viewMode.canManageTeam) "Horarios" else "Mi horario")
-        if (vm.puedeVerTrayectoria) add(TAB_TRAYECTORIA to "Trayectoria")
+        if (conTrayectoria) add(TAB_TRAYECTORIA to "Trayecto")
     }
     val indice = pestanas.indexOfFirst { it.first == tab }.coerceAtLeast(0)
 
@@ -655,39 +667,24 @@ fun ConsoleAttendanceScreen(
     }
 
     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
-        // Las pestañas primero: son la navegación. El día es un filtro y vive con los filtros.
-        TabRow(
-            selectedTabIndex = indice,
-            containerColor = NxColors.Surface,
-            contentColor = NxColors.Brand,
-        ) {
-            pestanas.forEach { (key, label) ->
-                Tab(
-                    selected = tab == key,
-                    onClick = { tab = key },
-                    text = {
-                        Text(
-                            label,
-                            fontSize = 13.5.sp,
-                            fontWeight = if (tab == key) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
-                    },
-                    selectedContentColor = NxColors.Brand,
-                    unselectedContentColor = NxUi.Fg2,
-                )
-            }
-        }
+        // Las pestañas primero: son la navegación. Un solo control segmentado, segmentos de igual ancho.
+        NxSegmented(
+            options = pestanas.map { it.second },
+            selectedIndex = indice,
+            onSelect = { tab = pestanas[it].first },
+            modifier = Modifier
+                .padding(horizontal = NxMedidas.MargenLateral)
+                .padding(top = 12.dp, bottom = 4.dp),
+        )
 
-        // El día vale para las tres pestañas, así que vive una sola vez y fuera
-        // de la lista: si viviera dentro, al desplazarse se llevaría por delante
-        // el calendario abierto.
+        // El día vale para las pestañas de equipo, comidas y trayectoria, así que vive una sola vez y
+        // fuera de la lista: si viviera dentro, al desplazarse se llevaría por delante el calendario abierto.
         // Horarios enseña hoy y lo que sigue: no depende del día elegido.
         if (tab != TAB_HORARIOS) {
             SelectorFecha(
                 fecha = state.fecha,
                 onFecha = vm::setFecha,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral, vertical = 4.dp),
             )
         }
 
@@ -707,10 +704,11 @@ fun ConsoleAttendanceScreen(
                 state = state,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = contentPadding,
+                onReintentar = vm::cargarTrayectoria,
                 onAbrir = { url -> openExternalUrl(context, url) },
             )
 
-            else -> PullToRefreshBox(
+            else -> NxPullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { vm.refresh(initial = false) },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -747,25 +745,26 @@ internal fun ChecadaRechazadaDialog(mensaje: String, onDismiss: () -> Unit) {
             Icon(
                 Icons.Outlined.ErrorOutline,
                 contentDescription = null,
-                tint = NxColors.Danger,
+                tint = NxColors.DangerText,
                 modifier = Modifier.size(28.dp),
             )
         },
-        title = { Text("No se pudo checar", fontWeight = FontWeight.Bold) },
+        title = { Text("No se pudo checar", style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(mensaje, fontSize = 14.sp, color = NxColors.Slate, fontWeight = FontWeight.SemiBold)
-                Text(AttendanceCheckIn.ayudaDelRechazo(mensaje), fontSize = 13.sp, color = NxColors.Muted)
+                Text(mensaje, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text(
+                    AttendanceCheckIn.ayudaDelRechazo(mensaje),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
+                )
             }
         },
         confirmButton = {
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text("Entendido") }
+            NxPrimaryButton(text = "Entendido", onClick = onDismiss, modifier = Modifier)
         },
     )
 }
@@ -781,9 +780,8 @@ internal fun etiquetaDia(fecha: String, esHoy: Boolean): String {
 }
 
 /**
- * El día que se está viendo. Es un control, no una cabecera: va en la misma fila
- * que los filtros, sin caja ni título repetido (la barra de arriba ya dice
- * «Asistencias»).
+ * El día que se está viendo. Es un control, no una cabecera: un botón secundario de 48 dp de alto
+ * (el mismo de toda la app), sin caja ni título repetido (la barra de arriba ya dice «Asistencia»).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -793,7 +791,7 @@ private fun SelectorFecha(
     modifier: Modifier = Modifier,
 ) {
     var abierto by remember { mutableStateOf(false) }
-    val hoy = remember { LocalDate.now() }
+    val hoy = remember { NxFormat.hoyMexico() }
     val esHoy = fecha == hoy.format(ISO_FECHA)
 
     Row(
@@ -801,24 +799,18 @@ private fun SelectorFecha(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        OutlinedButton(
+        NxSecondaryButton(
+            text = etiquetaDia(fecha, esHoy),
             onClick = { abierto = true },
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            modifier = Modifier.heightIn(min = 40.dp),
-        ) {
-            Icon(NxIcons.Calendar, contentDescription = null, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                etiquetaDia(fecha, esHoy),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+            icon = NxIcons.Calendar,
+            modifier = Modifier.weight(1f, fill = false),
+        )
         if (!esHoy) {
-            TextButton(onClick = { onFecha(hoy.format(ISO_FECHA)) }) {
-                Text("Ir a hoy", fontSize = 13.sp, color = NxColors.Brand)
+            TextButton(
+                onClick = { onFecha(hoy.format(ISO_FECHA)) },
+                modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+            ) {
+                Text("Hoy", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
             }
         }
     }
@@ -855,6 +847,33 @@ private fun SelectorFecha(
 
 // ── Pestaña «Equipo del día» ─────────────────────────────────────────────────
 
+/** Esqueleto con la forma real de la pestaña: la tira de cifras, los filtros y una lista de personas. */
+@Composable
+private fun EsqueletoEquipo(modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+        NxSkeletonBlock(Modifier.fillMaxWidth(), height = 104.dp, cornerRadius = 16.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(3) { NxSkeletonBlock(Modifier.width(96.dp), height = NxMedidas.AltoChip, cornerRadius = 18.dp) }
+        }
+        NxCard(contentPadding = PaddingValues(0.dp)) {
+            repeat(5) { i ->
+                if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NxSkeletonBlock(Modifier.size(40.dp), height = 40.dp, cornerRadius = 20.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NxSkeletonBlock(Modifier.fillMaxWidth(0.55f), height = 14.dp)
+                        NxSkeletonBlock(Modifier.fillMaxWidth(0.8f), height = 12.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun EquipoTab(
     onTerminarActividad: ((Long) -> Unit)?,
@@ -870,10 +889,11 @@ private fun EquipoTab(
     /** Fila abierta: el detalle se ve a petición, para que la lista siga siendo lista. */
     var expandida by rememberSaveable { mutableStateOf<Long?>(null) }
     val hayJornadaAbierta = AttendanceUx.hayJornadaAbierta(state.personas, state.current?.isOpen == true)
+    // Sin segundos en pantalla: basta un tic cada 30 s para que «2 h 30 min» no se quede viejo.
     LaunchedEffect(hayJornadaAbierta) {
         while (hayJornadaAbierta) {
             ahoraMs = System.currentTimeMillis()
-            delay(1_000)
+            delay(30_000)
         }
     }
     val estadoEquipo = nxEstadoPantalla(
@@ -885,7 +905,7 @@ private fun EquipoTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
         if (vm.viewMode.canRegisterSelf) {
             item {
@@ -904,28 +924,34 @@ private fun EquipoTab(
             if (!vm.viewMode.canRegisterSelf) {
                 item {
                     NxEmptyState(
+                        icon = NxGlyph.ATTENDANCE.icon,
                         title = "Vista de equipo",
                         subtitle = "Disponible para dirección, RRHH y coordinadores.",
                     )
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
             return@LazyColumn
         }
 
         // Carga, error, vacío y contenido: cuatro caminos que no se cruzan.
         when (estadoEquipo) {
-            NxEstadoPantalla.CARGANDO -> item { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
-            NxEstadoPantalla.ERROR -> item { NxErrorBlock(state.error.orEmpty()) { vm.refresh() } }
+            NxEstadoPantalla.CARGANDO -> item { EsqueletoEquipo() }
+            NxEstadoPantalla.ERROR -> item { NxErrorState(message = state.error, onRetry = { vm.refresh() }) }
             NxEstadoPantalla.VACIO -> item {
                 NxEmptyState(
-                    title = "Sin registros",
-                    subtitle = "Nadie en tu alcance para ${etiquetaDia(state.fecha, esHoy).replaceFirstChar { it.lowercase() }}.",
+                    icon = NxGlyph.ATTENDANCE.icon,
+                    title = "Sin registros de asistencia",
+                    subtitle = "Nadie a tu cargo tiene registros ${etiquetaDia(state.fecha, esHoy).replaceFirstChar { it.lowercase() }}.",
                     actionLabel = "Actualizar",
                     onAction = { vm.refresh() },
                 )
             }
             NxEstadoPantalla.CONTENIDO -> {
+                // La recarga falló pero ya hay datos: se avisa sin borrarlos.
+                if (state.error != null) {
+                    item { NxRefreshErrorBanner(message = state.error, onRetry = { vm.refresh() }) }
+                }
                 // Regla 7: la tira solo aparece cuando hay gente que contar.
                 item {
                     NxMetricStrip(
@@ -937,9 +963,13 @@ private fun EquipoTab(
                         },
                     )
                 }
-                // Regla 8: una sola fila de filtros, sin caja y sin fondo.
+                // Regla 8: una sola fila de filtros, sin caja y sin fondo; llega al borde de la pantalla
+                // (sangrado) y su primer chip queda en el margen de 16.
                 item {
-                    NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    NxFilterBar(
+                        contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral),
+                        sangrado = NxMedidas.MargenLateral,
+                    ) {
                         AttendanceUx.filtros(state.personas).forEach { f ->
                             NxFilterPill(
                                 label = f.etiqueta,
@@ -951,17 +981,19 @@ private fun EquipoTab(
                         }
                     }
                 }
+                // Un solo encabezado: el recuento va adentro y la ayuda es el subtítulo.
                 item {
-                    NxDenseSectionHeader(
+                    NxSectionTitle(
                         title = AttendanceUx.tituloLista(state.filtro, state.visibles.size),
-                        hint = "Toca una fila para ver fotos, mapa y avisos.",
+                        subtitle = "Toca una fila para ver fotos, mapa y avisos.",
                     )
                 }
                 if (state.visibles.isEmpty()) {
                     item {
                         NxEmptyState(
+                            icon = NxGlyph.ATTENDANCE.icon,
                             title = "Nadie en este filtro",
-                            subtitle = "Nadie de tu equipo está en «${state.filtro?.etiqueta.orEmpty()}».",
+                            subtitle = "Nadie de tu equipo está en «${state.filtro?.let { AttendanceUx.etiquetaFiltro(it) }.orEmpty()}».",
                             actionLabel = "Ver a todos",
                             onAction = { vm.setFiltro(null) },
                         )
@@ -969,18 +1001,13 @@ private fun EquipoTab(
                 } else {
                     // Una superficie con filas separadas por una línea, no una tarjeta por persona.
                     item {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(NxUi.RadiusLg))
-                                .background(NxColors.Card)
-                                .border(1.dp, NxUi.Border, RoundedCornerShape(NxUi.RadiusLg)),
-                        ) {
+                        NxCard(contentPadding = PaddingValues(0.dp)) {
                             state.visibles.forEachIndexed { i, persona ->
                                 if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
                                 PersonaRow(
                                     persona = persona,
-                                    ahoraMs = ahoraMs,
+                                    ahora = Instant.ofEpochMilli(ahoraMs),
+                                    esHoy = esHoy,
                                     expandida = expandida == persona.userId,
                                     onToggle = {
                                         expandida = if (expandida == persona.userId) null else persona.userId
@@ -1008,7 +1035,7 @@ private fun EquipoTab(
             }
         }
 
-        item { Spacer(Modifier.height(24.dp)) }
+        item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
     }
 
     justificando?.let { persona ->
@@ -1040,7 +1067,7 @@ private fun JustificarFaltaDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Justificar falta", fontWeight = FontWeight.Bold) },
+        title = { Text("Justificar falta", style = MaterialTheme.typography.titleMedium) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -1049,8 +1076,8 @@ private fun JustificarFaltaDialog(
                 Text(
                     "$nombre · ${dia.replaceFirstChar { it.lowercase() }}. El día quedará como «Falta justificada» " +
                         "con tu motivo; no se crea ninguna checada.",
-                    fontSize = 13.sp,
-                    color = NxColors.Muted,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
                 )
                 OutlinedTextField(
                     value = motivo,
@@ -1060,18 +1087,20 @@ private fun JustificarFaltaDialog(
                     minLines = 3,
                     enabled = !saving,
                     isError = error != null,
+                    shape = NxShapes.Field,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // La ayuda vive bajo el campo y el error la reemplaza mientras dure (regla 5).
                 Text(
                     error ?: "Mínimo $min caracteres: queda en el expediente del día.",
-                    fontSize = 11.5.sp,
-                    color = if (error != null) NxColors.Danger else NxColors.Muted,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (error != null) NxColors.DangerText else NxColors.Muted,
                 )
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = if (saving) "Guardando…" else "Justificar falta",
                 onClick = {
                     scope.launch {
                         saving = true
@@ -1088,11 +1117,13 @@ private fun JustificarFaltaDialog(
                     }
                 },
                 enabled = ok && !saving,
-                colors = ButtonDefaults.buttonColors(containerColor = AttendanceEstado.JUSTIFICADA.color),
-            ) { Text(if (saving) "Guardando…" else "Justificar falta") }
+                modifier = Modifier,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancelar", color = NxUi.Fg2) }
+            TextButton(onClick = onDismiss, enabled = !saving, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text("Cancelar", color = NxColors.Fg2)
+            }
         },
     )
 }
@@ -1100,27 +1131,29 @@ private fun JustificarFaltaDialog(
 /** «Falta justificada · motivo», con quién la justificó. Sin caja: una línea de color basta. */
 @Composable
 private fun FaltaJustificadaNota(j: AttendanceJustificacionDto, modifier: Modifier = Modifier) {
-    val color = AttendanceEstado.JUSTIFICADA.color
+    val color = AttendanceEstado.JUSTIFICADA.tono()
     Row(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.width(2.dp).fillMaxHeight().background(color))
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(FaltasJustificadas.texto(j), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
-            FaltasJustificadas.quien(j)?.let { Text(it, fontSize = 11.5.sp, color = NxColors.Muted) }
+            Text(
+                FaltasJustificadas.texto(j),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = color,
+            )
+            FaltasJustificadas.quien(j)?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+            }
         }
     }
 }
 
 /**
- * Mi jornada, en una tarjeta que cabe en un pulgar.
- *
- * Antes era un bloque centrado de más de un tercio de pantalla: un círculo de
- * 72 dp, el rótulo «MI JORNADA», el estado, el cronómetro y el botón, todo
- * apilado. Ahora el estado y el cronómetro comparten un renglón —el cronómetro
- * en cifras de ancho fijo, a la derecha, donde se compara— y el botón de checar
- * es lo único grande, porque es lo único que se pulsa.
+ * Mi jornada: la misma tarjeta que en Inicio (tarjeta con borde, icono del estado, título, un
+ * renglón de detalle) y UN solo botón primario, que es lo único que se pulsa. El tiempo transcurrido
+ * va sin segundos y en fuente normal con cifras de ancho fijo («Entrada 16:42 · 2 h 30 min»).
  */
 @Composable
 private fun MiJornadaCard(
@@ -1169,159 +1202,155 @@ private fun MiJornadaCard(
     val puedeSalida = esHoy && abierta
     val inicioIso = state.current?.lastEntryAt
         ?: state.misChecadas.filter { it.type.equals("entrada", true) }.maxByOrNull { it.timestamp }?.timestamp
+    val salidaIso = state.misChecadas.filter { it.type.equals("salida", true) }.maxByOrNull { it.timestamp }?.timestamp
     val miFalta = state.miJustificacion?.takeIf { !abierta && !hayEntrada }
-    val shape = RoundedCornerShape(NxUi.RadiusLg)
+    val completada = haySalida && hayEntrada && !abierta
+    val ahora = Instant.ofEpochMilli(ahoraMs)
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(NxColors.Card)
-            .border(1.dp, if (abierta) AttendanceEstado.PRESENTE.color.copy(alpha = 0.45f) else NxUi.Border, shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                NxStatusDot(
-                    text = when {
-                        abierta -> "Jornada en curso"
-                        haySalida && hayEntrada -> "Jornada completada"
-                        miFalta != null -> FaltasJustificadas.ETIQUETA
-                        else -> "Sin entrada registrada"
-                    },
-                    color = when {
-                        abierta -> AttendanceUx.VERDE
-                        haySalida && hayEntrada -> AttendanceUx.AZUL
-                        miFalta != null -> AttendanceUx.MORADO
-                        else -> null
-                    },
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    when {
-                        abierta && inicioIso != null -> "Desde las ${fmtHora(inicioIso)}"
-                        !esHoy -> "Solo se puede checar en el día de hoy."
-                        else -> "Se toma una foto y tu ubicación."
-                    },
-                    fontSize = 12.sp,
-                    color = NxColors.Muted,
-                )
-            }
-            if (abierta && inicioIso != null) {
-                // Cifras de ancho fijo: el reloj no baila mientras corre.
-                Text(
-                    fmtHms(transcurridoMs(inicioIso, null, ahoraMs)),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    color = AttendanceEstado.PRESENTE.color,
-                )
-            }
-        }
+    val titulo = when {
+        abierta -> "Jornada en curso"
+        completada -> "Jornada completada"
+        miFalta != null -> FaltasJustificadas.ETIQUETA
+        else -> "Sin entrada registrada"
+    }
+    val detalle = AttendanceUx.detalleMiJornada(
+        abierta = abierta,
+        inicio = parseInstante(inicioIso),
+        fin = parseInstante(salidaIso).takeIf { completada },
+        ahora = ahora,
+        esHoy = esHoy,
+    )
+    val colores = NxTheme.colors
 
-        miFalta?.let { FaltaJustificadaNota(it) }
-
-        // El único botón primario de la pantalla: lo que la persona vino a hacer.
-        val siguiente = when {
-            puedeEntrada -> "entrada"
-            puedeSalida -> "salida"
-            else -> null
-        }
-        if (siguiente != null || state.checkInLoading) {
-            Button(
-                onClick = {
-                    if (siguiente == "salida") {
-                        preguntandoSalida = true
-                    } else {
-                        // Primero permiso y ubicación encendida (diálogo del sistema); luego la foto.
-                        asegurarUbicacion {
-                            pendiente = siguiente
-                            tomarFoto()
-                        }
-                    }
-                },
-                enabled = siguiente != null && !state.checkInLoading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                shape = RoundedCornerShape(NxUi.Radius),
-            ) {
-                if (state.checkInLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = Color.White,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Registrando…", fontWeight = FontWeight.Bold)
-                } else {
+    NxCard(contentPadding = PaddingValues(NxMedidas.MargenLateral)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                abierta -> colores.successSoft
+                                completada -> colores.infoSoft
+                                else -> colores.sunken
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
-                        if (siguiente == "salida") NxGlyph.EXIT.icon else NxGlyph.ENTRY.icon,
+                        when {
+                            abierta -> NxGlyph.APPROVED.icon
+                            completada -> NxGlyph.DONE.icon
+                            else -> Icons.Outlined.Schedule
+                        },
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        tint = when {
+                            abierta -> colores.successText
+                            completada -> colores.infoText
+                            else -> colores.fg2
+                        },
+                        modifier = Modifier.size(19.dp),
                     )
-                    Spacer(Modifier.width(8.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                     Text(
-                        if (siguiente == "salida") "Terminar mi jornada" else "Registrar entrada",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        detalle,
+                        style = MaterialTheme.typography.bodySmall.cifras(),
+                        color = NxColors.Fg2,
                     )
                 }
             }
-        } else if (esHoy && hayEntrada && !haySalida) {
-            Text("Ya registraste tu entrada de hoy.", fontSize = 12.sp, color = NxColors.Muted)
-        }
 
-        val salidaIso = state.misChecadas.filter { it.type.equals("salida", true) }.maxByOrNull { it.timestamp }?.timestamp
-        TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahoraMs)?.takeIf { esHoy && !abierta }?.let { minutos ->
-            OutlinedButton(
-                onClick = { vm.deshacerSalida() },
-                enabled = !state.checkInLoading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                shape = RoundedCornerShape(NxUi.Radius),
-            ) {
-                Text("Deshacer mi salida · quedan $minutos min", fontWeight = FontWeight.SemiBold)
+            miFalta?.let { FaltaJustificadaNota(it) }
+
+            // El único botón primario de la pantalla: lo que la persona vino a hacer.
+            val siguiente = when {
+                puedeEntrada -> "entrada"
+                puedeSalida -> "salida"
+                else -> null
             }
-        }
+            if (siguiente != null || state.checkInLoading) {
+                NxPrimaryButton(
+                    text = when {
+                        state.checkInLoading -> "Registrando…"
+                        siguiente == "salida" -> "Terminar mi jornada"
+                        else -> "Registrar entrada"
+                    },
+                    onClick = {
+                        if (siguiente == "salida") {
+                            preguntandoSalida = true
+                        } else {
+                            // Primero permiso y ubicación encendida (diálogo del sistema); luego la foto.
+                            asegurarUbicacion {
+                                pendiente = siguiente
+                                tomarFoto()
+                            }
+                        }
+                    },
+                    enabled = siguiente != null,
+                    loading = state.checkInLoading,
+                    icon = if (siguiente == "salida") NxGlyph.EXIT.icon else NxGlyph.ENTRY.icon,
+                )
+            } else if (esHoy && hayEntrada && !haySalida) {
+                Text(
+                    "Ya registraste tu entrada de hoy.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Muted,
+                )
+            }
 
-        state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
-            NxIconText(
-                text = msg,
-                icon = if (state.checkInError) Icons.Outlined.ErrorOutline else NxGlyph.APPROVED.icon,
-                fontSize = 12.sp,
-                color = if (state.checkInError) NxColors.Danger else AttendanceEstado.PRESENTE.color,
-                iconSize = 15.dp,
-            )
-        }
+            TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahoraMs)?.takeIf { esHoy && !abierta }?.let { minutos ->
+                NxSecondaryButton(
+                    text = "Deshacer mi salida · quedan $minutos min",
+                    onClick = { vm.deshacerSalida() },
+                    enabled = !state.checkInLoading,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
-        if (state.misChecadas.isNotEmpty()) {
-            HorizontalDivider(color = NxUi.BorderSubtle)
-            state.misChecadas.sortedBy { it.timestamp }.forEach { ev ->
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        NxIconText(
-                            text = if (ev.type.equals("entrada", true)) "Entrada" else "Salida",
-                            icon = if (ev.type.equals("entrada", true)) NxGlyph.ENTRY.icon else NxGlyph.EXIT.icon,
-                            fontSize = 12.5.sp,
-                            color = NxUi.Fg2,
-                            iconSize = 15.dp,
-                        )
-                        Text(
-                            fmtHora(ev.timestamp),
-                            fontSize = 12.5.sp,
-                            fontFamily = FontFamily.Monospace,
-                            color = NxColors.Slate,
-                        )
-                    }
-                    val avisos = AttendanceBadges.de(ev)
-                    if (avisos.isNotEmpty()) AvisosChecada(avisos)
-                    ev.correcciones.orEmpty().forEach { c ->
-                        Text(
-                            AttendanceBadges.correccionTexto(c),
-                            fontSize = 11.5.sp,
-                            color = Color(AttendanceBadges.MORADO),
-                        )
+            state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
+                NxIconText(
+                    text = msg,
+                    icon = if (state.checkInError) Icons.Outlined.ErrorOutline else NxGlyph.APPROVED.icon,
+                    fontSize = 13.sp,
+                    color = if (state.checkInError) NxColors.DangerText else NxColors.SuccessText,
+                    iconSize = 16.dp,
+                )
+            }
+
+            if (state.misChecadas.isNotEmpty()) {
+                HorizontalDivider(color = NxUi.BorderSubtle)
+                state.misChecadas.sortedBy { it.timestamp }.forEach { ev ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            NxIconText(
+                                text = if (ev.type.equals("entrada", true)) "Entrada" else "Salida",
+                                icon = if (ev.type.equals("entrada", true)) NxGlyph.ENTRY.icon else NxGlyph.EXIT.icon,
+                                fontSize = 13.sp,
+                                color = NxUi.Fg2,
+                                iconSize = 16.dp,
+                            )
+                            Text(
+                                fmtHora(ev.timestamp),
+                                style = MaterialTheme.typography.bodySmall.cifras(),
+                                color = NxColors.Slate,
+                            )
+                        }
+                        val avisos = AttendanceBadges.de(ev)
+                        if (avisos.isNotEmpty()) AvisosChecada(avisos)
+                        ev.correcciones.orEmpty().forEach { c ->
+                            Text(
+                                AttendanceBadges.correccionTexto(c),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = nxTinta(AttendanceBadges.MORADO),
+                            )
+                        }
                     }
                 }
             }
@@ -1335,142 +1364,125 @@ private fun MiJornadaCard(
  */
 @Composable
 private fun GpsJornadaAviso(onDetener: () -> Unit) {
-    val shape = RoundedCornerShape(NxUi.Radius)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(NxColors.InfoSoft)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    NxCard(
+        color = NxColors.InfoSoft,
+        contentPadding = PaddingValues(start = NxMedidas.MargenLateral, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            NxIconText(
-                text = "Compartiendo ubicación de jornada",
-                icon = Icons.Outlined.GpsFixed,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = NxColors.Slate,
-                iconSize = 16.dp,
-            )
-            Text(
-                "Se apaga sola al registrar tu salida.",
-                fontSize = 11.5.sp,
-                color = NxColors.Muted,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                NxIconText(
+                    text = "Compartiendo ubicación de jornada",
+                    icon = Icons.Outlined.GpsFixed,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = NxColors.InfoText,
+                    iconSize = 16.dp,
+                )
+                Text(
+                    "Se apaga sola al registrar tu salida.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NxColors.Fg2,
+                )
+            }
+            TextButton(onClick = onDetener, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text("Dejar de compartir", style = MaterialTheme.typography.labelMedium, color = NxColors.InfoText)
+            }
         }
-        TextButton(onClick = onDetener) { Text("Dejar de compartir", fontSize = 12.5.sp) }
     }
 }
 
 /**
- * Una persona en la lista del día: nombre, estado, horas y cronómetro en una
- * fila que se lee de un vistazo. Lo demás —fotos, mapas, avisos, correcciones y
- * el botón de justificar— se despliega al tocarla, porque son cosas que se
- * miran de una en una, no de diez en diez.
+ * Una persona en la lista del día, en tres renglones que se leen de un vistazo: nombre, puesto y
+ * departamento (se envuelven, no se truncan) y, abajo, el estado con sus horas («En jornada · Entrada
+ * 16:42 · 2 h 30 min»). Lo demás —fotos, mapas, avisos, correcciones y el botón de justificar— se
+ * despliega al tocarla, porque son cosas que se miran de una en una, no de diez en diez.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonaRow(
     persona: AttendancePersona,
-    ahoraMs: Long,
+    ahora: Instant,
+    esHoy: Boolean,
     expandida: Boolean,
     onToggle: () -> Unit,
     onAbrir: (String) -> Unit,
     /** «Justificar falta» (solo Christian, día sin entrada). */
     onJustificar: (() -> Unit)? = null,
 ) {
-    val color = persona.estado.color
+    val fila = AttendanceUx.filaEstado(persona, ahora, esHoy)
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .clickable(
+                    onClickLabel = if (expandida) "Ocultar detalle" else "Ver detalle",
+                    onClick = onToggle,
+                )
+                .heightIn(min = NxMedidas.Tactil)
+                .padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box {
-                Box(
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(NxColors.BrandSoft),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        iniciales(persona.nombre),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = NxColors.Brand,
-                    )
-                }
-                // El estado va pegado a la foto: un punto, no una pastilla más en la fila.
-                Box(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(13.dp)
-                        .clip(CircleShape)
-                        .background(NxColors.Card)
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(color),
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(NxColors.BrandSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    iniciales(persona.nombre),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = NxColors.BrandDark,
                 )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     persona.nombre,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    if (persona.trabajandoSinEntrada) {
-                        "${TrabajandoSinEntrada.ETIQUETA} · ${persona.subtitulo}"
-                    } else {
-                        "${persona.estado.etiqueta} · ${persona.subtitulo}"
-                    },
-                    fontSize = 11.5.sp,
-                    color = if (persona.trabajandoSinEntrada) NxColors.Danger else NxColors.Muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    "${fmtHoraCorta(persona.entradaIso)} → ${fmtHoraCorta(persona.salidaIso)}",
-                    fontSize = 11.5.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = NxColors.Muted,
-                )
-                Text(
-                    if (persona.estado == AttendanceEstado.AUSENTE || persona.estado == AttendanceEstado.JUSTIFICADA) {
-                        "—"
-                    } else {
-                        fmtHms(
-                            transcurridoMs(
-                                persona.entradaIso,
-                                if (persona.estado == AttendanceEstado.PRESENTE) null else persona.salidaIso,
-                                ahoraMs,
-                            ),
-                        )
-                    },
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    color = color,
-                )
+                persona.subtitulo.takeIf { it.isNotBlank() && it != "—" }?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                // El estado: un punto y una palabra, y sus horas al lado (si no caben, bajan).
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    NxStatusDot(
+                        text = fila.etiqueta,
+                        color = fila.color,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        fila.detalle,
+                        style = MaterialTheme.typography.bodySmall.cifras(),
+                        color = NxColors.Fg2,
+                    )
+                }
             }
             Icon(
                 if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 contentDescription = if (expandida) "Ocultar detalle" else "Ver detalle",
                 tint = NxColors.Muted,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.padding(top = 8.dp).size(24.dp),
             )
         }
 
         if (expandida) {
             Column(
-                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val justificacion = persona.justificacion
@@ -1489,8 +1501,8 @@ private fun PersonaRow(
                 persona.correcciones.forEach { c ->
                     Text(
                         AttendanceBadges.correccionTexto(c),
-                        fontSize = 12.sp,
-                        color = Color(AttendanceBadges.MORADO),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = nxTinta(AttendanceBadges.MORADO),
                     )
                 }
 
@@ -1502,26 +1514,11 @@ private fun PersonaRow(
                 }
 
                 if (persona.mapaEntrada != null || persona.mapaSalida != null || onJustificar != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        persona.mapaEntrada?.let { url ->
-                            TextButton(onClick = { onAbrir(url) }) {
-                                Text("Mapa entrada", fontSize = 12.5.sp, color = NxColors.Brand)
-                            }
-                        }
-                        persona.mapaSalida?.let { url ->
-                            TextButton(onClick = { onAbrir(url) }) {
-                                Text("Mapa salida", fontSize = 12.5.sp, color = NxColors.Brand)
-                            }
-                        }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                        persona.mapaEntrada?.let { url -> AccionTexto("Mapa de entrada", NxColors.BrandDark) { onAbrir(url) } }
+                        persona.mapaSalida?.let { url -> AccionTexto("Mapa de salida", NxColors.BrandDark) { onAbrir(url) } }
                         onJustificar?.let { justificar ->
-                            TextButton(onClick = justificar) {
-                                Text(
-                                    "Justificar falta",
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AttendanceEstado.JUSTIFICADA.color,
-                                )
-                            }
+                            AccionTexto("Justificar falta", AttendanceEstado.JUSTIFICADA.tono(), onClick = justificar)
                         }
                     }
                 }
@@ -1530,16 +1527,22 @@ private fun PersonaRow(
     }
 }
 
-/** «ENTRADA · 08:15:03» dentro del detalle desplegado. */
+/** Un botón de texto con el área táctil de 48 dp. */
+@Composable
+private fun AccionTexto(texto: String, color: Color, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+        Text(texto, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = color)
+    }
+}
+
+/** «Entrada 08:15» dentro del detalle desplegado. */
 @Composable
 private fun HoraDetalle(etiqueta: String, iso: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(etiqueta.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Medium, color = NxColors.Muted)
+        Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
         Text(
             fmtHora(iso),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.titleSmall.cifras(),
             color = NxColors.Slate,
         )
     }
@@ -1559,7 +1562,7 @@ private fun AvisosChecada(avisos: List<AttendanceBadge>, modifier: Modifier = Mo
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         avisos.forEach { aviso ->
-            NxStatusDot(aviso.texto, color = aviso.color, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+            NxStatusDot(aviso.texto, color = aviso.color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -1570,9 +1573,9 @@ private fun FotoChecada(etiqueta: String, url: String, icon: ImageVector) {
         ProtectedImage(
             url = url,
             contentDescription = etiqueta,
-            modifier = Modifier.size(62.dp).clip(RoundedCornerShape(10.dp)),
+            modifier = Modifier.size(62.dp).clip(NxShapes.Field),
         )
-        NxIconText(text = etiqueta, icon = icon, fontSize = 10.sp, color = NxColors.Muted, iconSize = 13.dp)
+        NxIconText(text = etiqueta, icon = icon, fontSize = 12.sp, color = NxColors.Muted, iconSize = 13.dp)
     }
 }
 
@@ -1583,36 +1586,41 @@ private fun TrayectoriaTab(
     state: AttendanceUiState,
     modifier: Modifier,
     contentPadding: PaddingValues,
+    onReintentar: () -> Unit,
     onAbrir: (String) -> Unit,
 ) {
+    val esHoy = state.fecha == hoyIso()
+    val ahora = remember(state.equipoGps, state.trayecto) { Instant.now() }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
         if (state.trayectoCargando) {
-            item { NxSkeletonList(itemCount = 4, itemHeight = 56.dp) }
+            item { EsqueletoTrayectoria() }
             return@LazyColumn
         }
 
+        state.error?.let { msg -> item { NxRefreshErrorBanner(message = msg, onRetry = onReintentar) } }
+
         item {
-            NxDenseSectionHeader(
+            NxSectionTitle(
                 title = "GPS del equipo",
-                hint = "Unidades con jornada abierta.",
+                subtitle = "Personas con jornada abierta.",
             )
         }
 
         if (state.equipoGps.isEmpty()) {
-            item { NxEmptyState(title = "Sin ubicaciones", subtitle = "Nadie comparte GPS ahora.") }
+            item {
+                NxEmptyState(
+                    icon = Icons.Outlined.GpsFixed,
+                    title = "Sin ubicaciones",
+                    subtitle = "Nadie comparte su GPS en este momento.",
+                )
+            }
         } else {
             item {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(NxUi.RadiusLg))
-                        .background(NxColors.Card)
-                        .border(1.dp, NxUi.Border, RoundedCornerShape(NxUi.RadiusLg)),
-                ) {
+                NxCard(contentPadding = PaddingValues(0.dp)) {
                     state.equipoGps.forEachIndexed { i, punto ->
                         if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
                         val lat = attendanceCoord(punto.latitud)
@@ -1621,33 +1629,49 @@ private fun TrayectoriaTab(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .then(if (url != null) Modifier.clickable { onAbrir(url) } else Modifier)
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                .then(
+                                    if (url != null) {
+                                        Modifier.clickable(onClickLabel = "Ver en el mapa") { onAbrir(url) }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(
                                     punto.usuario?.nombre ?: "Usuario #${punto.usuarioId}",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleSmall,
                                     color = NxColors.Slate,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                // Cuándo se actualizó y en qué va, no las coordenadas crudas.
                                 Text(
                                     if (lat != null && lng != null) {
-                                        "${"%.5f".format(lat)}, ${"%.5f".format(lng)}"
+                                        AttendanceUx.ubicacionEtiqueta(
+                                            actualizadaIso = punto.ultimaActualizacion,
+                                            ahora = ahora,
+                                            actividad = punto.actividad?.titulo,
+                                        )
                                     } else {
-                                        "Sin coordenadas"
+                                        "Sin ubicación"
                                     },
-                                    fontSize = 11.5.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodySmall.cifras(),
                                     color = NxColors.Muted,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             if (url != null) {
-                                Text("Ver en mapa", fontSize = 12.5.sp, color = NxColors.Brand)
+                                Text(
+                                    "Ver en mapa",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = NxColors.BrandDark,
+                                )
                             }
                         }
                     }
@@ -1656,18 +1680,19 @@ private fun TrayectoriaTab(
         }
 
         item {
-            NxDenseSectionHeader(
-                title = "Mi trayecto · ${state.trayecto.size} puntos",
-                hint = "Entrada, GPS y salida del día que estás viendo.",
-                modifier = Modifier.padding(top = 6.dp),
+            NxSectionTitle(
+                title = "Mi recorrido",
+                subtitle = "Entrada, GPS y salida del día que estás viendo.",
+                modifier = Modifier.padding(top = 12.dp),
             )
         }
 
         if (state.trayecto.isEmpty()) {
             item {
                 NxEmptyState(
-                    title = "Sin puntos",
-                    subtitle = "No hay recorrido registrado para este día.",
+                    icon = NxGlyph.ATTENDANCE.icon,
+                    title = if (esHoy) "Sin recorrido hoy" else "Sin recorrido ese día",
+                    subtitle = "Aquí aparece por dónde pasaste cuando hay puntos de GPS.",
                 )
             }
         } else {
@@ -1684,13 +1709,36 @@ private fun TrayectoriaTab(
                         val paso = (ruta.size - 1).toDouble() / 17
                         (0..17).map { ruta[Math.round(it * paso).toInt()] }
                     }
-                    OutlinedButton(
+                    NxSecondaryButton(
+                        text = "Ver recorrido en Maps",
                         onClick = { onAbrir("https://www.google.com/maps/dir/${muestra.joinToString("/")}") },
-                    ) { Text("Ver recorrido en Maps", fontSize = 13.sp) }
+                        icon = Icons.Outlined.GpsFixed,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
 
-        item { Spacer(Modifier.height(24.dp)) }
+        item { Spacer(Modifier.height(NxMedidas.EntreSecciones)) }
+    }
+}
+
+/** Esqueleto de Trayectoria: un encabezado y una tarjeta con tres filas de dos renglones. */
+@Composable
+private fun EsqueletoTrayectoria(modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+        NxSkeletonBlock(Modifier.fillMaxWidth(0.4f), height = 17.dp)
+        NxCard(contentPadding = PaddingValues(0.dp)) {
+            repeat(3) { i ->
+                if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    NxSkeletonBlock(Modifier.fillMaxWidth(0.5f), height = 14.dp)
+                    NxSkeletonBlock(Modifier.fillMaxWidth(0.7f), height = 12.dp)
+                }
+            }
+        }
     }
 }

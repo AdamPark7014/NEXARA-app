@@ -1,0 +1,80 @@
+package mx.nexara.mobile.nativeapp.ui.console.more
+
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+
+/**
+ * Lo que dice el hub «Más» (capataz, 03-12-2026): los grupos por lo que la persona viene a hacer
+ * y un subtítulo de UNA línea por módulo, sin siglas ni nombres propios.
+ *
+ * Los grupos de [CoreExtraModule.Group] (Hoy, Recursos, Finanzas, Gobierno) vienen de la web y
+ * mezclaban Cotizaciones, Proyectos, Desempeño y Aprobaciones bajo «Hoy». Aquí se reagrupa sin tocar
+ * el enum compartido. Sin Android: se prueba en la JVM (`MoreHubRulesTest`).
+ */
+object MoreHubRules {
+
+    /** Los grupos del hub, en el orden en que se pintan. */
+    enum class Seccion(val titulo: String) {
+        CLIENTES_OBRA("Clientes y obra"),
+        EQUIPO("Trabajo del equipo"),
+        RECURSOS("Recursos"),
+        DINERO("Dinero"),
+        DIRECCION("Dirección"),
+    }
+
+    fun seccionDe(modulo: CoreExtraModule): Seccion = when (modulo) {
+        CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS -> Seccion.CLIENTES_OBRA
+        CoreExtraModule.APROBACIONES, CoreExtraModule.KPIS_EQUIPO -> Seccion.EQUIPO
+        CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS -> Seccion.RECURSOS
+        CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
+        CoreExtraModule.CONTROL -> Seccion.DIRECCION
+    }
+
+    /** El renglón de Clientes, que no es un [CoreExtraModule]: abre el padrón. */
+    const val RESUMEN_CLIENTES = "Fichas y sucursales"
+
+    /** Qué hace la persona en cada módulo, en una línea (≈ 38 caracteres como máximo). */
+    const val MAX_CARACTERES = 38
+
+    /** Lo que cambia el resumen según lo que la persona puede hacer ahí (las reglas viven en `PorRol`). */
+    data class Rol(
+        val direccion: Boolean = false,
+        val operaAlmacen: Boolean = false,
+        val administraHerramientas: Boolean = false,
+        val daDeAltaUnidades: Boolean = false,
+    )
+
+    fun resumen(modulo: CoreExtraModule, rol: Rol = Rol()): String = when (modulo) {
+        CoreExtraModule.COTIZACIONES ->
+            if (rol.direccion) "Revisa, aprueba y abre el PDF" else "Folio, PDF y envío"
+        CoreExtraModule.PROYECTOS -> "Fechas, avance y equipo"
+        CoreExtraModule.KPIS_EQUIPO -> "Cumplimiento y horas del equipo"
+        CoreExtraModule.APROBACIONES -> "Esperan tu aprobación"
+        CoreExtraModule.ALMACEN -> when {
+            rol.direccion -> "Existencias y bajo mínimo"
+            rol.operaAlmacen -> "Escanea y registra movimientos"
+            else -> "Qué hay y qué se está acabando"
+        }
+        CoreExtraModule.HERRAMIENTAS -> when {
+            rol.direccion -> "Préstamos e inventario"
+            rol.administraHerramientas -> "Aprueba, entrega y recibe"
+            else -> "Pide, revisa tu kit y reporta"
+        }
+        CoreExtraModule.VEHICULOS -> when {
+            rol.direccion -> "Flotilla, costos y solicitudes"
+            rol.daDeAltaUnidades -> "Saca, regresa y da de alta"
+            else -> "Saca, regresa y carga gasolina"
+        }
+        CoreExtraModule.GASTOS ->
+            if (rol.direccion) "Por autorizar y por pagar" else "Captura y autorización"
+        CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
+        CoreExtraModule.VIATICOS ->
+            if (rol.direccion) "Autoriza y asigna viáticos" else "Pide y comprueba tus viáticos"
+        CoreExtraModule.CONTROL -> "Lo que espera tu decisión"
+    }
+
+    /** Los módulos agrupados en el orden del hub; los grupos sin módulos no salen. */
+    fun agrupar(modulos: List<CoreExtraModule>): List<Pair<Seccion, List<CoreExtraModule>>> {
+        val porSeccion = modulos.groupBy(::seccionDe)
+        return Seccion.entries.mapNotNull { s -> porSeccion[s]?.takeIf { it.isNotEmpty() }?.let { s to it } }
+    }
+}

@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.BorderStroke
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +97,18 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules.STEP_P
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules.VERDE
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.IconButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
 /** Con qué se abre la hoja de revisión (desde «Aprobar», «Devolver» o «Devolver este paso»). */
@@ -149,11 +161,11 @@ fun TeamEvidenceSection(
     val current = data
     if (current == null) {
         if (loading) {
-            Text("Cargando evidencias del equipo…", fontSize = 13.sp, color = NxColors.Muted)
+            NxSkeletonList(itemCount = 2, itemHeight = 72.dp)
         } else if (error != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(error!!, fontSize = 13.sp, color = NxColors.Muted, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { reload++ }) { Text("Reintentar") }
+                Text(error!!, fontSize = 13.sp, color = NxColors.Fg2, modifier = Modifier.weight(1f))
+                NxSecondaryButton(text = "Reintentar", onClick = { reload++ })
             }
         }
         return
@@ -180,9 +192,9 @@ fun TeamEvidenceSection(
             }
             if (cadena.size > 1) {
                 NxIconText(
-                    text = cadena.joinToString(" → "),
+                    text = cadena.joinToString(" › "),
                     icon = Icons.Outlined.Link,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
             }
@@ -191,9 +203,11 @@ fun TeamEvidenceSection(
             }
             members.forEach { m -> key(m.userId) { CompactMemberRow(m) } }
             if (onOpenFull != null) {
-                OutlinedButton(onClick = onOpenFull) {
-                    Text(if (porRevisarMias > 0) "Revisar evidencias →" else "Ver fotos, PDF y formularios →")
-                }
+                NxSecondaryButton(
+                    text = if (porRevisarMias > 0) "Revisar evidencias" else "Ver fotos, PDF y formularios",
+                    onClick = onOpenFull,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         return
@@ -202,7 +216,7 @@ fun TeamEvidenceSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Evidencias del equipo", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                Text("Evidencias del equipo", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                 val alcanceTexto = when (current.alcance) {
                     "todo" -> "Ves a toda la cadena."
                     "equipo" -> "Ves lo que hizo tu equipo a partir de ti."
@@ -215,7 +229,7 @@ fun TeamEvidenceSection(
                 }
                 if (cadena.size > 1) {
                     NxIconText(
-                        text = "${cadena.joinToString(" → ")} · $alcanceTexto$soloLectura",
+                        text = "${cadena.joinToString(" › ")} · $alcanceTexto$soloLectura",
                         icon = Icons.Outlined.Link,
                         fontSize = 13.sp,
                         color = NxColors.Muted,
@@ -238,9 +252,12 @@ fun TeamEvidenceSection(
                     }
                 }
             }
-            OutlinedButton(onClick = { reload++ }, enabled = !loading) {
-                Text(if (loading) "Actualizando…" else "↻ Actualizar", fontSize = 13.sp)
-            }
+            NxSecondaryButton(
+                text = if (loading) "Actualizando…" else "Actualizar",
+                onClick = { reload++ },
+                enabled = !loading,
+                icon = if (loading) null else Icons.Outlined.Refresh,
+            )
         }
 
         if (porRevisarMias > 0) {
@@ -252,7 +269,7 @@ fun TeamEvidenceSection(
             )
         }
         aviso?.let { SoftNote(text = it, color = VERDE, icon = NxGlyph.DONE.icon) }
-        error?.let { NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = Color(0xFFB91C1C)) }
+        error?.let { NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText) }
 
         if (members.isEmpty()) {
             Text("Nadie en el equipo todavía.", fontSize = 13.sp, color = NxColors.Muted)
@@ -316,22 +333,15 @@ private fun CompactMemberRow(m: TeamEvidenceMemberDto) {
         ).joinToString(" · ")
         subtitleIcon = if (fotos > 0) NxGlyph.PHOTO.icon else NxGlyph.WAITING.icon
     }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
-            .background(Color.White)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PersonAvatar(m.nombre, m.avatarUrl, 34.dp)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         CoreActivityRules.shortName(m.nombre),
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = NxColors.Slate,
                     )
@@ -344,6 +354,7 @@ private fun CompactMemberRow(m: TeamEvidenceMemberDto) {
             }
         }
         if (!reparte) ProgressWithPct(m.progressPct)
+      }
     }
 }
 
@@ -373,24 +384,14 @@ private fun TeamMemberCard(
     val corrigiendo = if (ev?.reviewStatus == "REJECTED") m.rejectedSteps.orEmpty() else emptyList()
     val nombre = m.nombre ?: "—"
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(1.dp),
-        border = BorderStroke(
-            1.dp,
-            if (porRevisar) Color(NARANJA).copy(alpha = 0.45f) else Color(0xFFE2E8F0),
-        ),
-    ) {
+    NxCard(borderColor = if (porRevisar) NxColors.Warning.copy(alpha = 0.45f) else NxColors.Border) {
         Column(
-            modifier = Modifier.padding(14.dp).then(if (m.retiradoAt != null) Modifier else Modifier),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PersonAvatar(m.nombre, m.avatarUrl, 44.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(nombre, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                    Text(nombre, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -422,16 +423,16 @@ private fun TeamMemberCard(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                meta.forEach { (text, icon) -> NxIconText(text = text, icon = icon, fontSize = 12.5.sp, color = NxColors.Muted) }
+                meta.forEach { (text, icon) -> NxIconText(text = text, icon = icon, fontSize = 13.sp, color = NxColors.Muted) }
             }
 
             if (porRevisar) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color(NARANJA).copy(alpha = 0.08f))
-                        .border(1.dp, Color(NARANJA).copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .clip(NxShapes.Card)
+                        .background(NxColors.WarningSoft)
+                        .border(1.dp, NxColors.Warning.copy(alpha = 0.35f), NxShapes.Card)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -442,29 +443,23 @@ private fun TeamMemberCard(
                             "Ya envió su evidencia: revísala, califícala y apruébala o devuélvela."
                         },
                         icon = NxGlyph.TO_REVIEW.icon,
-                        fontSize = 13.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = NxColors.Slate,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        NxPrimaryButton(
+                            text = "Aprobar",
                             onClick = { onRevisar(m, RevisionInicial(aprobar = true)) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(VERDE)),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Icon(NxGlyph.APPROVED.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Aprobar", fontWeight = FontWeight.Bold)
-                        }
-                        Button(
+                            icon = NxGlyph.APPROVED.icon,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NxSecondaryButton(
+                            text = "Devolver",
                             onClick = { onRevisar(m, RevisionInicial(aprobar = false)) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(NARANJA)),
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Icon(NxGlyph.RETURNED.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Devolver", fontWeight = FontWeight.Bold)
-                        }
+                            icon = NxGlyph.RETURNED.icon,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -480,11 +475,11 @@ private fun TeamMemberCard(
                         color = NxColors.Muted,
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedButton(onClick = { onRevisar(m, RevisionInicial(aprobar = false)) }) {
-                        Icon(NxGlyph.RETURNED.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Devolver")
-                    }
+                    NxSecondaryButton(
+                        text = "Devolver",
+                        onClick = { onRevisar(m, RevisionInicial(aprobar = false)) },
+                        icon = NxGlyph.RETURNED.icon,
+                    )
                 }
             }
 
@@ -500,8 +495,8 @@ private fun TeamMemberCard(
                 )
             }
 
-            TextButton(onClick = { abierta = !abierta }) {
-                Text(if (abierta) "Ocultar" else "Ver detalle", color = NxColors.Brand, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = { abierta = !abierta }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text(if (abierta) "Ocultar" else "Ver detalle", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
 
             if (abierta) {
@@ -540,8 +535,8 @@ private fun TeamMemberCard(
                     Text(
                         "Salidas de zona (${salidas.size})",
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFFB91C1C),
+                        fontWeight = FontWeight.Bold,
+                        color = NxColors.DangerText,
                     )
                     salidas.forEach { AlertaZonaFila(it) }
                 }
@@ -573,17 +568,17 @@ private fun EvidenceContent(
             val corregir = step in porCorregir
             val corregido = !corregir && hecho && step in corregidos
             val color = when {
-                corregir -> Color(NARANJA)
-                corregido -> Color(AZUL)
-                hecho -> Color(VERDE)
+                corregir -> nxTinta(NARANJA)
+                corregido -> nxTinta(AZUL)
+                hecho -> nxTinta(VERDE)
                 else -> null
             }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(color?.copy(alpha = 0.08f) ?: Color.White)
-                    .border(1.dp, color?.copy(alpha = 0.35f) ?: Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                    .background(color?.copy(alpha = 0.08f) ?: NxColors.Card)
+                    .border(1.dp, color?.copy(alpha = 0.35f) ?: NxColors.Border, RoundedCornerShape(12.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
                 NxIconText(
@@ -595,7 +590,7 @@ private fun EvidenceContent(
                         else -> Icons.Outlined.RadioButtonUnchecked
                     },
                     iconTint = color ?: NxColors.Muted,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = NxColors.Slate,
                 )
@@ -606,11 +601,11 @@ private fun EvidenceContent(
                         hecho -> CoreActivityRules.formatWhen(hora) ?: "Hecho"
                         else -> "Pendiente"
                     },
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (corregido) FontWeight.SemiBold else FontWeight.Normal,
                     color = when {
-                        corregir -> Color(NARANJA)
-                        corregido -> Color(AZUL)
+                        corregir -> nxTinta(NARANJA)
+                        corregido -> nxTinta(AZUL)
                         else -> NxColors.Muted
                     },
                 )
@@ -670,12 +665,12 @@ private fun EvidenceContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFF1F5F9))
+                            .background(NxColors.Sunken)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.Muted)
-                        Text(value, fontSize = 14.sp, color = NxColors.Slate, lineHeight = 20.sp)
+                        Text(value, fontSize = 15.sp, color = NxColors.Slate, lineHeight = 20.sp)
                     }
                 }
             }
@@ -692,19 +687,19 @@ private fun SectionTitle(
 ) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(titulo, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
-            CoreActivityRules.formatWhen(hora)?.let { Text(it, fontSize = 11.5.sp, color = NxColors.Muted) }
+            Text(titulo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+            CoreActivityRules.formatWhen(hora)?.let { Text(it, fontSize = 12.sp, color = NxColors.Muted) }
         }
         if (onDevolverPaso != null) {
             NxIconText(
                 text = "Devolver este paso",
                 icon = NxGlyph.RETURNED.icon,
-                fontSize = 12.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = NxColors.Brand,
+                color = NxColors.BrandDark,
                 modifier = Modifier
-                    .clickable { onDevolverPaso(step) }
-                    .padding(vertical = 4.dp),
+                    .heightIn(min = NxMedidas.Tactil)
+                    .clickable { onDevolverPaso(step) },
             )
         }
     }
@@ -719,7 +714,7 @@ private fun PhotoThumb(foto: EvidencePhoto, height: Dp, onOpen: () -> Unit) {
                 .fillMaxWidth()
                 .height(height)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF0F172A))
+                .background(NxColors.Slate)
                 .clickable(onClick = onOpen),
         ) {
             ProtectedImage(url = foto.url, contentDescription = foto.titulo, modifier = Modifier.fillMaxSize())
@@ -731,10 +726,10 @@ private fun PhotoThumb(foto: EvidencePhoto, height: Dp, onOpen: () -> Unit) {
             NxIconText(
                 text = "Ver en mapa",
                 icon = Icons.Outlined.LocationOn,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = NxColors.Brand,
-                modifier = Modifier.clickable { openMapsAt(context, lat, lng) },
+                color = NxColors.BrandDark,
+                modifier = Modifier.heightIn(min = NxMedidas.Tactil).clickable { openMapsAt(context, lat, lng) },
             )
         }
     }
@@ -750,20 +745,20 @@ private fun ReviewHistory(
     if (revisiones.isEmpty()) return
     var abierta by remember { mutableStateOf<Long?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Revisiones (${revisiones.size})", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+        Text("Revisiones (${revisiones.size})", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
         revisiones.forEach { r ->
             val tone = CoreActivityRules.reviewDecisionUi(r.decision)
-            val color = Color(tone.color ?: NARANJA)
+            val color = nxTinta(tone.color ?: NARANJA)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(color.copy(alpha = 0.06f))
-                    .drawBehind { drawRect(color = color, size = Size(3.dp.toPx(), size.height)) }
-                    .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                    .border(1.dp, color.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(tone.label, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                Text(tone.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                 Text(
                     "${CoreActivityRules.shortName(r.revisor).ifBlank { "—" }} · ${CoreActivityRules.formatWhen(r.at).orEmpty()}",
                     fontSize = 12.sp,
@@ -773,23 +768,23 @@ private fun ReviewHistory(
                 if (r.decision == "DEVUELTA_PASOS" && !r.pasos.isNullOrEmpty()) {
                     Text(
                         "Corregir: ${r.pasos.joinToString(", ") { CoreActivityRules.stepLabel(it, coreKind) }}",
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         color = NxColors.Muted,
                     )
                 }
                 r.observaciones?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 13.5.sp, color = NxColors.Slate, lineHeight = 19.sp)
+                    Text(it, fontSize = 13.sp, color = NxColors.Slate, lineHeight = 19.sp)
                 }
                 val snapshot = r.snapshot
                 if (snapshot != null) {
                     Text(
                         if (abierta == r.id) "Ocultar lo que se devolvió" else "Ver lo que se devolvió",
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = NxColors.Brand,
+                        color = NxColors.BrandDark,
                         modifier = Modifier
-                            .clickable { abierta = if (abierta == r.id) null else r.id }
-                            .padding(vertical = 4.dp),
+                            .heightIn(min = NxMedidas.Tactil)
+                            .clickable { abierta = if (abierta == r.id) null else r.id },
                     )
                     if (abierta == r.id) {
                         EvidenceContent(
@@ -815,21 +810,21 @@ fun EvidencePhotoViewer(fotos: List<EvidencePhoto>, startIndex: Int, onClose: ()
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = startIndex.coerceIn(0, fotos.lastIndex)) { fotos.size }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xF2020617)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg.copy(alpha = 0.95f)) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val page = pagerState.currentPage
                 val foto = fotos.getOrNull(page)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(foto?.titulo.orEmpty(), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                        Text(foto?.titulo.orEmpty(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(
                             listOfNotNull(CoreActivityRules.formatWhen(foto?.at), "${page + 1} de ${fotos.size}")
                                 .joinToString(" · "),
                             color = Color.White.copy(alpha = 0.8f),
-                            fontSize = 12.5.sp,
+                            fontSize = 13.sp,
                         )
                     }
-                    TextButton(onClick = onClose) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(NxMedidas.Tactil)) {
                         Icon(Icons.Outlined.Close, contentDescription = "Cerrar", tint = Color.White)
                     }
                 }
@@ -842,27 +837,41 @@ fun EvidencePhotoViewer(fotos: List<EvidencePhoto>, startIndex: Int, onClose: ()
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
+                    IconButton(
                         onClick = { scope.launch { pagerState.animateScrollToPage(page - 1) } },
                         enabled = page > 0,
-                    ) { Text("←", color = Color.White) }
+                        modifier = Modifier.size(NxMedidas.Tactil),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Foto anterior",
+                            tint = Color.White.copy(alpha = if (page > 0) 1f else 0.4f),
+                        )
+                    }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         val lat = foto?.lat
                         val lng = foto?.lng
                         if (lat != null && lng != null) {
-                            TextButton(onClick = { openMapsAt(context, lat, lng) }) {
+                            TextButton(onClick = { openMapsAt(context, lat, lng) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                                 Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = Color.White)
                                 Spacer(Modifier.width(6.dp))
                                 Text("Ver en mapa", color = Color.White, fontWeight = FontWeight.SemiBold)
                             }
                         } else {
-                            Text("Sin ubicación registrada", color = Color.White.copy(alpha = 0.6f), fontSize = 12.5.sp)
+                            Text("Sin ubicación registrada", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
                         }
                     }
-                    OutlinedButton(
+                    IconButton(
                         onClick = { scope.launch { pagerState.animateScrollToPage(page + 1) } },
                         enabled = page < fotos.lastIndex,
-                    ) { Text("→", color = Color.White) }
+                        modifier = Modifier.size(NxMedidas.Tactil),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = "Foto siguiente",
+                            tint = Color.White.copy(alpha = if (page < fotos.lastIndex) 1f else 0.4f),
+                        )
+                    }
                 }
             }
         }
@@ -934,23 +943,23 @@ private fun ReviewSheet(
     ModalBottomSheet(
         onDismissRequest = { if (!saving) onDismiss() },
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = NxColors.Card,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+                .padding(horizontal = NxMedidas.MargenLateral)
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PersonAvatar(m.nombre, m.avatarUrl, 40.dp)
                 Column(Modifier.weight(1f)) {
-                    Text("Revisar a $nombre", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                    Text("Revisar a $nombre", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     Text(
                         "Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.",
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         color = NxColors.Muted,
                     )
                 }
@@ -963,7 +972,7 @@ private fun ReviewSheet(
 
             if (!aprobar) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("¿Qué debe rehacer?", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                    Text("¿Qué debe rehacer?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     ScopeOption(
                         selected = !todo,
                         color = NARANJA,
@@ -978,14 +987,14 @@ private fun ReviewSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = 44.dp)
+                                        .heightIn(min = NxMedidas.Tactil)
                                         .clickable { marcados = if (checked) marcados - step else marcados + step },
                                 ) {
                                     Checkbox(
                                         checked = checked,
                                         onCheckedChange = { on -> marcados = if (on) marcados + step else marcados - step },
                                     )
-                                    Text(CoreActivityRules.stepLabel(step, coreKind), fontSize = 14.sp, color = NxColors.Slate)
+                                    Text(CoreActivityRules.stepLabel(step, coreKind), fontSize = 15.sp, color = NxColors.Slate)
                                 }
                             }
                         }
@@ -1001,17 +1010,17 @@ private fun ReviewSheet(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Eficiencia de $nombre", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                Text("Eficiencia de $nombre", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     (1..5).forEach { n ->
                         Box(
-                            modifier = Modifier.size(44.dp).clickable { calificacion = n },
+                            modifier = Modifier.size(NxMedidas.Tactil).clickable { calificacion = n },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Star,
                                 contentDescription = null,
-                                tint = if (n <= calificacion) Color(0xFFF59E0B) else Color(0xFFCBD5E1),
+                                tint = if (n <= calificacion) NxColors.WarningText else NxColors.BorderStrong,
                                 modifier = Modifier.size(30.dp),
                             )
                         }
@@ -1019,7 +1028,7 @@ private fun ReviewSheet(
                     Spacer(Modifier.size(6.dp))
                     Text(
                         if (calificacion > 0) CoreActivityRules.califLabel(calificacion) else "Toca una estrella",
-                        fontSize = 13.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (calificacion > 0) NxColors.Slate else NxColors.Muted,
                     )
@@ -1044,7 +1053,7 @@ private fun ReviewSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            error?.let { Text(it, fontSize = 13.5.sp, color = Color(0xFFB91C1C)) }
+            error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
 
             val n = marcados.size
             val confirmar = when {
@@ -1059,23 +1068,20 @@ private fun ReviewSheet(
                 else -> NARANJA
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
+                NxSecondaryButton(
+                    text = "Cancelar",
                     onClick = onDismiss,
                     enabled = !saving,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) { Text("Cancelar") }
-                Button(
+                    modifier = Modifier.weight(1f),
+                )
+                NxPrimaryButton(
+                    text = if (saving) "Guardando…" else confirmar,
                     onClick = enviar,
                     enabled = !saving,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(colorConfirmar)),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) {
-                    if (!saving) {
-                        Icon(confirmarIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    Text(if (saving) "Guardando…" else confirmar, fontWeight = FontWeight.Bold)
-                }
+                    icon = if (saving) null else confirmarIcon,
+                    containerColor = nxTinta(colorConfirmar),
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -1090,13 +1096,13 @@ private fun DecisionToggle(
     icon: ImageVector? = null,
     onClick: () -> Unit,
 ) {
-    val c = Color(color)
+    val c = nxTinta(color)
     Box(
         modifier = modifier
             .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) c.copy(alpha = 0.12f) else Color.White)
-            .border(2.dp, if (selected) c else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+            .background(if (selected) c.copy(alpha = 0.12f) else NxColors.Card)
+            .border(2.dp, if (selected) c else NxColors.Border, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -1118,21 +1124,21 @@ private fun ScopeOption(
     subtitle: String,
     onClick: () -> Unit,
 ) {
-    val c = Color(color)
+    val c = nxTinta(color)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) c.copy(alpha = 0.08f) else Color.White)
-            .border(1.5.dp, if (selected) c else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+            .background(if (selected) c.copy(alpha = 0.08f) else NxColors.Card)
+            .border(1.5.dp, if (selected) c else NxColors.Border, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Column(Modifier.weight(1f).padding(top = 10.dp)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-            Text(subtitle, fontSize = 12.5.sp, color = NxColors.Muted)
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+            Text(subtitle, fontSize = 13.sp, color = NxColors.Muted)
         }
     }
 }

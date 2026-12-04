@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import java.time.LocalDate
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.access.RoleKeys
@@ -7,6 +8,7 @@ import mx.nexara.mobile.nativeapp.data.api.ProximoServicioDto
 import mx.nexara.mobile.nativeapp.data.api.RepartoMesDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudVehiculoDto
 import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 
 /**
  * Reglas de la vista de dirección de Vehículos — Kotlin puro. Espejo de `apps/web/lib/vehiculos-ficha.ts`
@@ -54,6 +56,13 @@ object FlotillaRules {
         else -> "Paso aprobado: le falta el siguiente visto bueno."
     }
 
+    /** El chip de la tarjeta del vehículo que traes: en qué está, no de dónde salió. */
+    fun estadoDeAsignacion(pideSalida: Boolean, pideDevolucion: Boolean): String = when {
+        pideDevolucion -> "En uso"
+        pideSalida -> "Por recoger"
+        else -> "Asignado"
+    }
+
     // ── Alta de unidad ──────────────────────────────────────────────────────
 
     fun avisoUnidadCreada(nombre: String): String = "${nombre.trim()} dada de alta: ya la puede sacar cualquiera."
@@ -62,7 +71,7 @@ object FlotillaRules {
         if (daDeAlta) {
             "No traes asignación y no hay unidades libres. Da de alta la primera: con su nombre basta."
         } else {
-            "No traes asignación y no hay unidades libres. Cuando Iván dé de alta una, aquí la puedes sacar."
+            "No traes asignación y no hay unidades libres. Cuando quien opera el almacén dé de alta una, aquí la puedes sacar."
         }
 
     // ── Mes ─────────────────────────────────────────────────────────────────
@@ -71,7 +80,6 @@ object FlotillaRules {
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
     )
-    private val MESES_CORTOS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
 
     private fun partes(mes: String): Pair<Int, Int>? {
         val m = Regex("""^(\d{4})-(\d{2})$""").find(mes) ?: return null
@@ -111,12 +119,16 @@ object FlotillaRules {
 
     fun litros(valor: Double?): String = if (valor == null) "—" else "${GasolinaRules.textoCrudo(valor)} L"
 
-    /** `2026-10-28…` → «28 oct». No pasa por fecha: un día sin hora se correría en México. */
-    fun fechaCorta(iso: String?): String {
+    /**
+     * `2026-10-28…` → «28 oct»; con año solo si no es el actual («28 oct 2025»), como el resto de la app.
+     * No pasa por zona horaria: un día sin hora se correría en México.
+     */
+    fun fechaCorta(iso: String?, hoy: LocalDate = NxFormat.hoyMexico()): String {
         val m = Regex("""^(\d{4})-(\d{2})-(\d{2})""").find(iso.orEmpty()) ?: return "—"
-        val mes = m.groupValues[2].toInt()
-        if (mes !in 1..12) return "—"
-        return "${m.groupValues[3].toInt()} ${MESES_CORTOS[mes - 1]}"
+        val dia = runCatching {
+            LocalDate.of(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
+        }.getOrNull() ?: return "—"
+        return NxFormat.fechaCorta(dia, hoy)
     }
 
     /** «En 7,540 km», «Vencido por 320 km» o la fecha, si solo va por tiempo. */

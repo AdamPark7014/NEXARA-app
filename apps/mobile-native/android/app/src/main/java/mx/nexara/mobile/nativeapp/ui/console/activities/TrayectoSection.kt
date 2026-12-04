@@ -49,6 +49,8 @@ import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 
 /**
  * Tarjeta «Trayecto» del detalle: «Iniciar trayecto» antes de iniciar la actividad, «Llegué»
@@ -168,24 +170,10 @@ internal fun TrayectoCard(
 
 @Composable
 private fun TrayectoBoton(texto: String, icono: ImageVector, primario: Boolean, enviando: Boolean, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = !enviando,
-        shape = RoundedCornerShape(14.dp),
-        colors = if (primario) {
-            ButtonDefaults.buttonColors(containerColor = NxColors.Brand, contentColor = Color.White)
-        } else {
-            ButtonDefaults.buttonColors(containerColor = NxColors.Card, contentColor = NxColors.Slate)
-        },
-        border = if (primario) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD5DAE2)),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-    ) {
-        if (enviando) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = if (primario) Color.White else NxColors.Brand)
-        } else {
-            Icon(icono, contentDescription = null, modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    // Los botones del sistema: uno primario lleno y el resto en contorno.
+    if (primario) {
+        NxPrimaryButton(text = texto, onClick = onClick, loading = enviando, icon = icono)
+    } else {
+        NxSecondaryButton(text = texto, onClick = onClick, loading = enviando, icon = icono, modifier = Modifier.fillMaxWidth())
     }
 }

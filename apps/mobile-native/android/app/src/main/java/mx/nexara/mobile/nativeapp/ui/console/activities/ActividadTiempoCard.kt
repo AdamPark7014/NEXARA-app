@@ -33,10 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -49,29 +47,34 @@ import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.data.api.ActivityAssigneeRefDto
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
-/** Colores de la banda oscura (los de «Mi día» y de la tarjeta de la web). */
-private val TiempoFondo = Color(0xFF0D0F12)
-private val TiempoTenue = Color(0xFFC9CED8)
-private val TiempoPie = Color(0xFFB9BFCC)
-private val TiempoVerde = Color(0xFF10A183)
+/**
+ * La banda oscura usa los tokens OSCUROS en los dos temas (es una superficie oscura a propósito):
+ * nada fijo, todo sale de [NxTokens]. Sin aurora ni degradados de colores.
+ */
+private val TiempoFondo = NxTokens.Dark.Surface
+private val TiempoTexto = NxTokens.Dark.Fg
+private val TiempoTenue = NxTokens.Dark.Fg2
+private val TiempoPie = NxTokens.Dark.Fg3
+private val TiempoVerde = NxTokens.Dark.BrandText
 
 /** Anillo y píldora de estado por color: verde en tiempo, ámbar cerca del tope, rojo excedida. */
 private data class TonoTiempo(val anillo: Color, val pildora: Color, val texto: Color)
 
 private fun tonoDe(estado: ActividadTiempoRules.Estado): TonoTiempo = when (estado) {
-    ActividadTiempoRules.Estado.EN_TIEMPO -> TonoTiempo(TiempoVerde, TiempoVerde.copy(alpha = 0.22f), Color(0xFF9BE3D2))
-    ActividadTiempoRules.Estado.CERCA -> TonoTiempo(Color(0xFFF5B25C), Color(0xFFF5B25C).copy(alpha = 0.2f), Color(0xFFF8CD8F))
-    ActividadTiempoRules.Estado.EXCEDIDA -> TonoTiempo(Color(0xFFF87171), Color(0xFFF87171).copy(alpha = 0.2f), Color(0xFFFCA5A5))
-    ActividadTiempoRules.Estado.SIN_PLAN -> TonoTiempo(TiempoVerde, Color.White.copy(alpha = 0.1f), Color(0xFFD6DAE2))
+    ActividadTiempoRules.Estado.EN_TIEMPO -> TonoTiempo(TiempoVerde, NxTokens.Dark.BrandSoft2, NxTokens.Dark.BrandText)
+    ActividadTiempoRules.Estado.CERCA -> TonoTiempo(NxTokens.Dark.Warning, NxTokens.Dark.WarningSoft, NxTokens.Dark.WarningText)
+    ActividadTiempoRules.Estado.EXCEDIDA -> TonoTiempo(NxTokens.Dark.Danger, NxTokens.Dark.DangerSoft, NxTokens.Dark.DangerText)
+    ActividadTiempoRules.Estado.SIN_PLAN -> TonoTiempo(TiempoVerde, TiempoTexto.copy(alpha = 0.1f), TiempoTenue)
 }
 
 /**
  * Tarjeta «Tiempo» del detalle (web `TiempoActividad.tsx`, 28-10): lo trabajado contra lo
- * planeado y el tope, con un anillo que da la vuelta en el plan. Banda oscura con aurora verde
- * como la de «Mi día». «En curso» si el reloj de cualquiera del equipo está corriendo.
+ * planeado y el tope, con un anillo que da la vuelta en el plan. Banda oscura, sin degradados. «En curso» si el reloj de cualquiera del equipo está corriendo.
  * Sin plan y sin nada trabajado no se pinta.
  */
 @Composable
@@ -86,42 +89,26 @@ fun ActividadTiempoCard(
     if (!ActividadTiempoRules.visible(m)) return
     val enCurso = ActividadTiempoRules.enCurso(detail.assignees)
     val tono = tonoDe(m.estado)
-    val shape = RoundedCornerShape(NxDimens.SheetRadius)
+    val shape = RoundedCornerShape(NxDimens.PanelRadius)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .nxFlotante(shape, 12.dp)
             .clip(shape)
             .background(TiempoFondo)
-            .drawBehind {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(TiempoVerde.copy(alpha = 0.5f), Color.Transparent),
-                        center = Offset(size.width, 0f),
-                        radius = size.width * 0.75f,
-                    ),
-                )
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(Color(0xFF0060F0).copy(alpha = 0.42f), Color.Transparent),
-                        center = Offset(0f, size.height * 1.3f),
-                        radius = size.width * 0.7f,
-                    ),
-                )
-            }
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Tiempo", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TiempoTenue)
+            Text("Tiempo", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TiempoTenue)
             if (enCurso) {
                 Text(
                     "en curso",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF9BE3D2),
+                    color = NxTokens.Dark.BrandText,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(NxShapes.Pill)
                         .background(TiempoVerde.copy(alpha = 0.25f))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
@@ -139,10 +126,10 @@ fun ActividadTiempoCard(
                 Text(
                     ActividadTiempoRules.realTexto(m),
                     fontFamily = InterTight,
-                    fontSize = 32.sp,
+                    fontSize = 28.sp,
                     lineHeight = 34.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = TiempoTexto,
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                 )
@@ -154,7 +141,7 @@ fun ActividadTiempoCard(
                     color = tono.texto,
                     modifier = Modifier
                         .padding(top = 4.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(NxShapes.Pill)
                         .background(tono.pildora)
                         .padding(horizontal = 9.dp, vertical = 2.dp),
                 )
@@ -215,12 +202,12 @@ private fun TiempoDichoFila(
     val escrito = ActividadTiempoRules.minutosEscritos(horas, minutos)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HorizontalDivider(color = Color.White.copy(alpha = 0.14f))
+        HorizontalDivider(color = TiempoTexto.copy(alpha = 0.14f))
         Text(
             "¿Te tomó ${ActividadTiempoRules.formatoMinutos(relojMin)}?",
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White,
+            color = TiempoTexto,
         )
         Text("Así mejoran los tiempos que se sugieren.", fontSize = 12.sp, color = TiempoPie)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -233,19 +220,19 @@ private fun TiempoDichoFila(
                 BotonDeTiempo("Fue otro tiempo", principal = false, activo = !guardando) { otro = true }
             }
         }
-        error?.let { Text(it, fontSize = 12.sp, color = Color(0xFFFFB4AB)) }
+        error?.let { Text(it, fontSize = 12.sp, color = NxTokens.Dark.DangerText) }
     }
 }
 
 @Composable
 private fun BotonDeTiempo(texto: String, principal: Boolean, activo: Boolean, alTocar: () -> Unit) {
-    val forma = RoundedCornerShape(999.dp)
+    val forma = NxShapes.Pill
     Box(
         modifier = Modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .clip(forma)
-            .background(if (principal) Color.White.copy(alpha = if (activo) 1f else 0.55f) else Color.Transparent)
-            .border(1.dp, if (principal) Color.Transparent else Color.White.copy(alpha = 0.35f), forma)
+            .background(if (principal) TiempoTexto.copy(alpha = if (activo) 1f else 0.55f) else Color.Transparent)
+            .border(1.dp, if (principal) Color.Transparent else TiempoTexto.copy(alpha = 0.35f), forma)
             .clickable(enabled = activo, onClick = alTocar)
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
@@ -254,7 +241,7 @@ private fun BotonDeTiempo(texto: String, principal: Boolean, activo: Boolean, al
             texto,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (principal) TiempoFondo else Color.White,
+            color = if (principal) TiempoFondo else TiempoTexto,
         )
     }
 }
@@ -266,18 +253,18 @@ private fun CampoDeTiempo(valor: String, unidad: String, largo: Int, alCambiar: 
             value = valor,
             onValueChange = { alCambiar(it.filter(Char::isDigit).take(largo)) },
             singleLine = true,
-            textStyle = TextStyle(color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center),
-            cursorBrush = SolidColor(Color.White),
+            textStyle = TextStyle(color = TiempoTexto, fontSize = 15.sp, textAlign = TextAlign.Center),
+            cursorBrush = SolidColor(TiempoTexto),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier
                 .width(48.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                .background(TiempoTexto.copy(alpha = 0.08f))
+                .border(1.dp, TiempoTexto.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                 .padding(vertical = 10.dp)
                 .semantics { contentDescription = if (unidad == "h") "Horas" else "Minutos" },
         )
-        Text(unidad, fontSize = 13.sp, color = Color.White)
+        Text(unidad, fontSize = 13.sp, color = TiempoTexto)
     }
 }
 
@@ -295,7 +282,7 @@ private fun AnilloTiempo(avance: Float, color: Color, descripcion: String) {
             val trazo = Stroke(width = grosor, cap = StrokeCap.Round)
             val esquina = Offset(grosor / 2, grosor / 2)
             val lado = Size(size.width - grosor, size.height - grosor)
-            drawArc(Color.White.copy(alpha = 0.16f), 0f, 360f, false, topLeft = esquina, size = lado, style = trazo)
+            drawArc(TiempoTexto.copy(alpha = 0.16f), 0f, 360f, false, topLeft = esquina, size = lado, style = trazo)
             val barrido = 360f * avance.coerceIn(0f, 1f)
             if (barrido > 0f) {
                 drawArc(color, -90f, barrido, false, topLeft = esquina, size = lado, style = trazo)

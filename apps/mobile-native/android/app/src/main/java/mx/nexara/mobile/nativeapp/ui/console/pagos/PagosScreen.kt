@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.pagos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.ReportProblem
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -45,10 +42,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
@@ -134,7 +137,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             // Abajo cabe el botón principal sin tapar la última fila.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = RellenoConFab + 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // La cinta de «esto es de hace un momento» convive con el contenido:
@@ -159,6 +162,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                             "Registra el primero: a quién, cuánto y de qué periodo.",
                         actionLabel = "Registrar pago",
                         onAction = abrirAlta,
+                        icon = IconosModulo.Nomina,
                     )
                 }
 
@@ -182,7 +186,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
 
                     // Regla 8: una sola fila de filtros, sin caja y sin fondo.
                     item(key = "filtros") {
-                        NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
+                        NxFilterBar(sangrado = NxMedidas.MargenLateral) {
                             PagosRules.Filtro.entries.forEach { opcion ->
                                 NxFilterPill(
                                     label = opcion.etiqueta,
@@ -212,17 +216,9 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                         }
                     } else {
                         item(key = "cabecera") {
-                            NxDenseSectionHeader(
-                                title = PagosRules.tituloLista(filtro),
-                                hint = "Del más reciente al más viejo.",
-                                trailing = {
-                                    Text(
-                                        visibles.size.toString(),
-                                        style = MaterialTheme.typography.labelLarge
-                                            .copy(fontWeight = FontWeight.Bold),
-                                        color = NxUi.Fg2,
-                                    )
-                                },
+                            NxSectionTitle(
+                                title = nxTituloConRecuento(PagosRules.tituloLista(filtro), visibles.size),
+                                subtitle = "Del más reciente al más viejo.",
                             )
                         }
                         // Regla 2 y regla 9: UNA superficie con filas separadas por
@@ -231,9 +227,9 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                             Column(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(NxUi.RadiusLg))
+                                    .clip(NxShapes.Card)
                                     .background(NxColors.Card)
-                                    .border(1.dp, NxUi.Border, RoundedCornerShape(NxUi.RadiusLg)),
+                                    .border(1.dp, NxColors.Border, NxShapes.Card),
                             ) {
                                 visibles.forEachIndexed { i, pago ->
                                     if (i > 0) HorizontalDivider(color = NxUi.BorderSubtle)
@@ -251,17 +247,7 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
 
         // Un solo botón principal. En el vacío ya lo trae el propio mensaje.
         if (estado == NxEstadoPantalla.CONTENIDO) {
-            ExtendedFloatingActionButton(
-                onClick = abrirAlta,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Registrar pago", fontWeight = FontWeight.SemiBold) },
-                containerColor = NxColors.Brand,
-                contentColor = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .heightIn(min = 56.dp),
-            )
+            MoreFab(text = "Registrar pago", onClick = abrirAlta)
         }
 
         NxSnackbarHost(
@@ -338,7 +324,7 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 empleado,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -372,7 +358,7 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 monto,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 // Un importe ilegible no grita en rojo, pero tampoco se disfraza
                 // de cifra: va en gris y dice «—».
                 color = if (monto == PagosRules.SIN_DATO) NxColors.Muted else NxColors.Slate,
@@ -388,14 +374,14 @@ private fun FilaDePago(pago: PagoEmpleadoDto, onMarcarPagado: () -> Unit) {
 
     // Va aparte de la fila: su lector de pantalla se lee de una vez y dejaría al botón sin voz.
     if (PagosRules.puedeMarcarPagado(pago)) {
-        OutlinedButton(
+        MoreBotonContorno(
             onClick = onMarcarPagado,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
                 .heightIn(min = NxUi.TouchH),
         ) {
-            Text("Marcar pagado", color = NxColors.Brand, fontWeight = FontWeight.SemiBold)
+            Text("Marcar pagado", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -412,7 +398,7 @@ private fun AvisoDeImportes(texto: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(NxUi.Radius))
+            .clip(NxShapes.Field)
             .background(NxColors.WarningSoft)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -421,7 +407,7 @@ private fun AvisoDeImportes(texto: String) {
         Icon(
             Icons.Outlined.ReportProblem,
             contentDescription = null,
-            tint = NxColors.Warning,
+            tint = NxColors.WarningText,
             modifier = Modifier.size(18.dp),
         )
         Text(
@@ -451,6 +437,7 @@ private fun SinCoincidencias(
             subtitle = "Ningún pago coincide con «$consulta».",
             actionLabel = "Limpiar búsqueda",
             onAction = { vm.buscar("") },
+            icon = IconosModulo.Nomina,
         )
     } else {
         NxEmptyState(
@@ -463,6 +450,7 @@ private fun SinCoincidencias(
             },
             actionLabel = "Ver todos",
             onAction = { vm.cambiarFiltro(PagosRules.Filtro.TODOS) },
+            icon = IconosModulo.Nomina,
         )
     }
 }

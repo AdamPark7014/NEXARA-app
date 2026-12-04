@@ -22,9 +22,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,32 +50,36 @@ import androidx.compose.ui.unit.sp
  */
 
 /**
- * Tokens que el panel usa y que [NxColors] no declaraba: son los mismos valores
- * de `apps/web/app/ui-tokens.scss`, para que móvil y web se vean iguales.
+ * Tokens del panel que el resto de la app lee con el nombre de antes. Siguen el tema (claro u
+ * oscuro) porque salen de [NxColors], que lee [NxTokens]; no hay colores propios aquí.
  */
 object NxUi {
     /** `--ui-border`: borde por defecto de tarjeta, campo y botón secundario. */
-    val Border = Color(0xFFE6E9EF)
+    val Border: Color @Composable @ReadOnlyComposable get() = NxColors.Border
 
     /** `--ui-border-subtle`: separadores internos (entre filas, entre celdas). */
-    val BorderSubtle = Color(0xFFEEF0F4)
+    val BorderSubtle: Color @Composable @ReadOnlyComposable get() = NxColors.BorderSubtle
 
     /** `--ui-border-strong`: divisor de sección, borde exterior. */
-    val BorderStrong = Color(0xFFCDD5DE)
+    val BorderStrong: Color @Composable @ReadOnlyComposable get() = NxColors.BorderStrong
 
     /** `--ui-surface-2`: superficie hundida (encabezado de tabla, campo de solo lectura). */
-    val Sunken = Color(0xFFF8FAFB)
+    val Sunken: Color @Composable @ReadOnlyComposable get() = NxColors.Sunken
 
     /** `--ui-fg-2`: texto secundario que SÍ hay que leer (no es `--ui-fg-3`). */
-    val Fg2 = Color(0xFF4A5060)
+    val Fg2: Color @Composable @ReadOnlyComposable get() = NxColors.Fg2
 
-    /** `--ui-radius` / `--ui-radius-lg`. */
-    val Radius = 10.dp
-    val RadiusLg = 14.dp
+    /** Campo y chip cuadrado. */
+    val Radius = 8.dp
 
-    /** `--ui-control-h`: 32 px de alto de control. En el teléfono, 44 de zona táctil. */
-    val ControlH = 32.dp
-    val TouchH = 44.dp
+    /** Tarjeta. */
+    val RadiusLg = 16.dp
+
+    /** Alto visible de un control denso. */
+    val ControlH = 36.dp
+
+    /** Zona táctil mínima en Android. */
+    val TouchH = 48.dp
 }
 
 // ── Tira de cifras (regla 1 y regla 7) ───────────────────────────────────────
@@ -98,19 +104,19 @@ fun NxMetricStrip(
     if (items.isEmpty()) return
     // En un teléfono, más de tres celdas en fila dejan las cifras sin sitio.
     val columnas = if (items.size >= 4) 2 else items.size
-    val shape = RoundedCornerShape(NxUi.RadiusLg)
+    val shape = NxShapes.Card
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(NxColors.Card)
-            .border(1.dp, NxUi.Border, shape),
+            .border(1.dp, NxColors.Border, shape),
     ) {
         items.chunked(columnas).forEachIndexed { fila, celdas ->
-            if (fila > 0) HorizontalDivider(color = NxUi.BorderSubtle)
+            if (fila > 0) HorizontalDivider(color = NxColors.BorderSubtle)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 celdas.forEachIndexed { i, metric ->
-                    if (i > 0) VerticalDivider(color = NxUi.BorderSubtle)
+                    if (i > 0) VerticalDivider(color = NxColors.BorderSubtle)
                     NxMetricCell(
                         metric = metric,
                         modifier = Modifier.weight(1f),
@@ -140,31 +146,32 @@ private fun NxMetricCell(
     Column(
         modifier = modifier
             .then(clickable)
-            .background(if (activa) NxColors.BrandSoft.copy(alpha = 0.55f) else Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp),
+            .background(if (activa) NxColors.BrandSoft else Color.Transparent)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             metric.etiqueta,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = NxUi.Fg2,
-            maxLines = 1,
+            style = MaterialTheme.typography.labelMedium,
+            color = NxColors.Fg2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             metric.valor,
-            fontSize = 24.sp,
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
             fontWeight = FontWeight.Bold,
-            color = metric.color?.let { Color(it) } ?: NxColors.Slate,
+            color = metric.color?.let { nxTinta(it) } ?: NxColors.Slate,
             maxLines = 1,
+            style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
         )
         metric.pista?.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = NxColors.Muted,
-                maxLines = metric.pistaLineas.coerceAtLeast(1),
+                maxLines = metric.pistaLineas.coerceAtLeast(2),
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -186,17 +193,17 @@ fun NxStatusDot(
     text: String,
     modifier: Modifier = Modifier,
     color: Long? = null,
-    fontSize: TextUnit = 12.5.sp,
+    fontSize: TextUnit = 13.sp,
     fontWeight: FontWeight = FontWeight.Medium,
     maxLines: Int = 1,
 ) {
-    val tinta = color?.let { Color(it) } ?: NxUi.Fg2
+    val tinta = color?.let { nxTinta(it) } ?: NxColors.Fg2
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(tinta))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(tinta))
         Text(
             text,
             fontSize = fontSize,
@@ -211,28 +218,30 @@ fun NxStatusDot(
 // ── Filtros: UNA barra, sin caja (regla 8) ───────────────────────────────────
 
 /**
- * Los filtros van en una fila que se desliza, sin fondo y sin recuadro propio.
- * Un control ya trae su borde; meterlo en una caja es dibujar el borde dos veces.
+ * Los filtros van en una fila que se desliza, sin fondo y sin recuadro propio, con el degradado de
+ * 24 al borde derecho que avisa que hay más. [sangrado] saca la fila de un contenedor que ya trae
+ * su margen (la fila llega al borde de la pantalla y el primer chip queda en el margen de 16).
  */
 @Composable
 fun NxFilterBar(
     modifier: Modifier = Modifier,
     contentPadding: androidx.compose.foundation.layout.PaddingValues =
         androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+    sangrado: androidx.compose.ui.unit.Dp = 0.dp,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    NxChipCarousel(
+        modifier = modifier,
+        contentPadding = contentPadding,
+        sangrado = sangrado,
         content = content,
     )
 }
 
-/** Pastilla de filtro con su punto de color y su conteo. Tocar la activa vuelve a «Todos». */
+/**
+ * Pastilla de filtro con su punto de color y su conteo, sin paréntesis: «Todos 10». Es el
+ * [NxFilterChip] único de la app.
+ */
 @Composable
 fun NxFilterPill(
     label: String,
@@ -242,54 +251,29 @@ fun NxFilterPill(
     modifier: Modifier = Modifier,
     color: Long? = null,
 ) {
-    val tinta = color?.let { Color(it) }
-    val shape = RoundedCornerShape(999.dp)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                when {
-                    selected && tinta != null -> tinta.copy(alpha = 0.12f)
-                    selected -> NxColors.BrandSoft
-                    else -> NxColors.Card
-                },
-            )
-            .border(
-                if (selected) 1.5.dp else 1.dp,
-                when {
-                    selected && tinta != null -> tinta.copy(alpha = 0.55f)
-                    selected -> NxColors.Brand
-                    else -> NxUi.Border
-                },
-                shape,
-            )
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (tinta != null) Box(Modifier.size(7.dp).clip(CircleShape).background(tinta))
-        Text(
-            label,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) NxColors.Slate else NxUi.Fg2,
-            maxLines = 1,
-        )
-        if (count != null) {
-            Text(
-                count.toString(),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = (if (selected) NxColors.Slate else NxUi.Fg2).copy(alpha = 0.65f),
-                maxLines = 1,
-            )
-        }
-    }
+    val tinta = color?.let { nxTinta(it) }
+    NxFilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        leadingIcon = tinta?.let { punto -> { Box(Modifier.size(8.dp).clip(CircleShape).background(punto)) } },
+        label = {
+            Text(label, maxLines = 1)
+            if (count != null) {
+                Text(
+                    count.toString(),
+                    maxLines = 1,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+    )
 }
 
-/** Control segmentado (Hoy · Semana · Mes). Es un solo control: un borde, no tres. */
+/**
+ * Control segmentado (Hoy · Semana · Mes): un solo control, un borde, segmentos de IGUAL ancho.
+ * Un solo estilo para segmentados y pestañas internas.
+ */
 @Composable
 fun NxSegmented(
     options: List<String>,
@@ -297,12 +281,13 @@ fun NxSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(NxUi.Radius)
+    val shape = NxShapes.Button
     Row(
         modifier = modifier
+            .fillMaxWidth()
             .clip(shape)
             .background(NxColors.Card)
-            .border(1.dp, NxUi.Border, shape)
+            .border(1.dp, NxColors.BorderStrong, shape)
             .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -310,19 +295,22 @@ fun NxSegmented(
             val on = i == selectedIndex
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (on) NxColors.Brand else Color.Transparent)
                     .selectable(selected = on, role = Role.Tab) { onSelect(i) }
-                    .heightIn(min = 40.dp)
-                    .padding(horizontal = 14.dp),
+                    .heightIn(min = 44.dp)
+                    .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    fontSize = 13.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    color = if (on) Color.White else NxUi.Fg2,
+                    // Con 4 o más opciones no caben a 15: baja a 13 (escala del sistema).
+                    style = if (options.size >= 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (on) Color.White else NxColors.Fg2,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -332,8 +320,8 @@ fun NxSegmented(
 // ── Encabezados y separadores ────────────────────────────────────────────────
 
 /**
- * Encabezado de sección: la jerarquía la dan el aire y la tipografía, no una
- * caja más (regla 9). Nunca dibuja fondo ni borde.
+ * Encabezado de sección: título 17 y subtítulo 13 (igual que [NxSectionTitle]). La jerarquía la
+ * dan el aire y la tipografía, no una caja más. Nunca dibuja fondo ni borde.
  */
 @Composable
 fun NxDenseSectionHeader(
@@ -342,30 +330,11 @@ fun NxDenseSectionHeader(
     hint: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = NxColors.Slate,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            hint?.takeIf { it.isNotBlank() }?.let {
-                Text(it, fontSize = 11.5.sp, color = NxColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        trailing?.invoke()
-    }
+    NxSectionTitle(title = title, modifier = modifier, subtitle = hint, trailing = trailing)
 }
 
 /** Separador de 1 px entre filas de una misma superficie. */
 @Composable
 fun NxRowDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier = modifier, color = NxUi.BorderSubtle)
+    HorizontalDivider(modifier = modifier, color = NxColors.BorderSubtle)
 }

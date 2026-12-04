@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,7 +100,7 @@ internal fun FotosDeEvidencia(
             }
         }
         if (fotos.size < maximo) {
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = onTomar,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -151,7 +152,7 @@ internal fun HojaEntregarHerramienta(
         ) {
             Text(
                 "Entregar herramienta",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
@@ -160,7 +161,7 @@ internal fun HojaEntregarHerramienta(
                 Text(
                     "El código de recolección ya venció: genera otro en Préstamos.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NxColors.Danger,
+                    color = NxColors.DangerText,
                 )
             }
             if (pideCodigo) {
@@ -180,14 +181,14 @@ internal fun HojaEntregarHerramienta(
                 onTomar = { camara = true },
                 onQuitar = { quitada -> fotos = fotos.filter { it !== quitada } },
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             BotonDeHoja(
                 texto = "Entregar",
                 enviando = enviando,
                 habilitado = falta == null,
                 onClick = { if (falta == null) onEntregar(codigo.trim().takeIf { pideCodigo }, fotos) },
             )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Warning) }
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
             TextButton(
                 onClick = onCerrar,
                 enabled = !enviando,
@@ -243,7 +244,7 @@ internal fun HojaRecibirHerramienta(
         ) {
             Text(
                 "Recibir herramienta",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             Text(titulo, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
@@ -297,7 +298,7 @@ internal fun HojaRecibirHerramienta(
                 imeAction = ImeAction.Done,
             )
 
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             BotonDeHoja(
                 texto = "Recibir",
                 enviando = enviando,
@@ -313,7 +314,7 @@ internal fun HojaRecibirHerramienta(
                     }
                 },
             )
-            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Warning) }
+            falta?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
             TextButton(
                 onClick = onCerrar,
                 enabled = !enviando,

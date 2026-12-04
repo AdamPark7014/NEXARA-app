@@ -1,11 +1,11 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,16 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,25 +33,28 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.console.more.KpisEquipoRules.Semaforo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.bg
-import mx.nexara.mobile.nativeapp.ui.enterprise.fg
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 
 /**
- * Piezas que comparten las tres pantallas de consulta de «Más» (KPIs del
- * equipo, proyectos y almacén). Material 3 de arriba abajo: nada de
- * calcar aquí lo que se hizo en SwiftUI.
+ * Piezas que comparten las pantallas de consulta de «Más» (KPIs del equipo, proyectos, almacén,
+ * cotizaciones, herramientas). Todo sale del sistema único de las apps (`NxCard`, `NxFilterPill`,
+ * `NxSectionTitle`): aquí no hay tarjetas de Material con sombra ni pastillas hechas a mano.
  *
- * Los tamaños de toque salen de los propios componentes de Material: un
- * `FilterChip` se dibuja de 32 dp pero Compose le pone alrededor el área de
- * 48 dp (`minimumInteractiveComponentSize`), que es lo que el dedo necesita.
- * Los textos nunca llevan `sp` fijos ni alturas cerradas: con la letra grande
- * del sistema las tarjetas crecen en vez de cortar la frase.
+ * Los textos nunca llevan `sp` fijos ni alturas cerradas: con la letra grande del sistema las
+ * tarjetas crecen en vez de cortar la frase.
  */
 
 /** El semáforo del servidor con el tono del design system. */
@@ -80,35 +78,36 @@ fun MoreAvisoDesactualizado(
     onCerrar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
-        colors = CardDefaults.cardColors(containerColor = NxColors.WarningSoft),
+    NxCard(
+        modifier = modifier,
+        color = NxColors.WarningSoft,
+        borderColor = NxColors.Warning.copy(alpha = 0.35f),
+        contentPadding = PaddingValues(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(
                 Icons.Default.CloudOff,
                 contentDescription = null,
-                tint = NxColors.Warning,
+                tint = NxColors.WarningText,
                 modifier = Modifier.size(20.dp),
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(
                     "Sigues viendo lo último que se pudo cargar",
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = NxColors.Slate,
                 )
-                Text(mensaje, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+                Text(mensaje, style = MaterialTheme.typography.labelSmall, color = NxColors.WarningText)
             }
-            IconButton(onClick = onCerrar) {
+            IconButton(onClick = onCerrar, modifier = Modifier.size(NxMedidas.Tactil)) {
                 Icon(
                     Icons.Default.Close,
                     contentDescription = "Ocultar el aviso",
-                    tint = NxColors.Muted,
+                    tint = NxColors.WarningText,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -117,16 +116,14 @@ fun MoreAvisoDesactualizado(
 }
 
 /**
- * Lo que esta pantalla NO hace, al pie y sin botón.
- *
- * Es el reemplazo del «Disponible pronto — ábrelo en la web»: aquí se dice qué
- * falta y dónde se hace, pero no se echa a nadie al navegador a volver a iniciar
- * sesión.
+ * Lo que esta pantalla NO hace, al pie y sin botón: UNA nota, un solo estilo en todos los módulos
+ * (ícono de información, 13 en gris de apoyo). Dice qué falta y dónde se hace, sin echar a nadie al
+ * navegador a volver a iniciar sesión. Una frase corta; el detalle no va aquí.
  */
 @Composable
 fun MoreNotaDeAlcance(texto: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
@@ -134,18 +131,18 @@ fun MoreNotaDeAlcance(texto: String, modifier: Modifier = Modifier) {
             Icons.Outlined.Info,
             contentDescription = null,
             tint = NxColors.Muted,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(16.dp).padding(top = 2.dp),
         )
         Text(
             texto,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
             modifier = Modifier.weight(1f),
         )
     }
 }
 
-/** Una pastilla de filtro con su cuenta: «Necesitan atención · 3». */
+/** Una pastilla de filtro con su cuenta: «Necesitan atención 3». */
 data class MorePastilla(
     val etiqueta: String,
     val conteo: Int? = null,
@@ -154,38 +151,56 @@ data class MorePastilla(
 )
 
 /**
- * Fila de pastillas que se desplaza en horizontal. Con cuatro filtros y letra
- * grande no caben en el ancho, y partirlas en dos renglones mueve la lista hacia
- * abajo cada vez que cambia el texto.
+ * Fila de pastillas que se desliza en horizontal, con el degradado al borde derecho que avisa que
+ * hay más. Es el carrusel único de la app ([NxFilterBar] + [NxFilterPill]: «Todos 10», sin
+ * paréntesis ni punto medio). Con cuatro filtros y letra grande no caben en el ancho, y partirlas
+ * en dos renglones mueve la lista hacia abajo cada vez que cambia el texto.
+ *
+ * [sangrado] saca la fila del margen de 16 de la lista para que llegue al borde de la pantalla; el
+ * primer chip queda en el margen. Pásale 0 si la fila ya está fuera de un contenedor con relleno.
  */
 @Composable
 fun MoreFilaDePastillas(
     pastillas: List<MorePastilla>,
     modifier: Modifier = Modifier,
+    sangrado: Dp = NxMedidas.MargenLateral,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    NxFilterBar(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = NxMedidas.MargenLateral),
+        sangrado = sangrado,
     ) {
         pastillas.forEach { pastilla ->
-            FilterChip(
+            NxFilterPill(
+                label = pastilla.etiqueta,
+                count = pastilla.conteo,
                 selected = pastilla.seleccionada,
                 onClick = pastilla.onClick,
-                label = {
-                    Text(
-                        if (pastilla.conteo != null) "${pastilla.etiqueta} · ${pastilla.conteo}" else pastilla.etiqueta,
-                        maxLines = 1,
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = NxColors.BrandSoft,
-                    selectedLabelColor = NxColors.BrandDark,
-                ),
             )
         }
+    }
+}
+
+/**
+ * Pestañas internas de una pantalla: con dos opciones, un [NxSegmented] (segmentos de igual ancho);
+ * con más, el carrusel de pastillas. Un solo sistema para elegir qué parte del módulo se ve, y las
+ * pastillas de filtro van aparte, debajo, con el mismo estilo que en el resto de la app.
+ * El recuento va pegado a la etiqueta, sin paréntesis ni punto («Mi kit 3»).
+ */
+@Composable
+fun MoreSelectorDeVista(
+    opciones: List<MorePastilla>,
+    modifier: Modifier = Modifier,
+) {
+    if (opciones.size == 2) {
+        NxSegmented(
+            options = opciones.map { p -> if (p.conteo != null) "${p.etiqueta} ${p.conteo}" else p.etiqueta },
+            selectedIndex = opciones.indexOfFirst { it.seleccionada }.coerceAtLeast(0),
+            onSelect = { i -> opciones[i].onClick() },
+            modifier = modifier,
+        )
+    } else {
+        MoreFilaDePastillas(opciones, modifier)
     }
 }
 
@@ -201,29 +216,23 @@ fun MoreDatoCard(
     modifier: Modifier = Modifier,
 ) {
     val tono = dato.tono.tono()
-    Card(
+    NxCard(
         modifier = modifier.semantics {
             contentDescription = "${dato.etiqueta}: ${dato.valor}. ${dato.pie}"
         },
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
-        colors = CardDefaults.cardColors(containerColor = NxColors.Card),
-        elevation = CardDefaults.cardElevation(NxDimens.PanelElevation),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(dato.etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(tono.fg()),
+                        .background(tono.punto()),
                 )
                 Text(
                     dato.valor,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = NxColors.Slate,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -245,9 +254,49 @@ fun MoreRejillaDeDatos(
     modifier: Modifier = Modifier,
     @Suppress("UNUSED_PARAMETER") columnas: Int = 1,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
         datos.forEach { dato ->
             MoreDatoCard(dato, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/**
+ * Los datos de una tarjeta en filas de hasta [columnas] celdas planas: etiqueta, cifra con su punto de
+ * semáforo y pie, sin caja propia (una tarjeta dentro de otra tarjeta era el defecto de Desempeño).
+ */
+@Composable
+fun MoreDatosEnFila(
+    datos: List<KpisEquipoRules.Dato>,
+    modifier: Modifier = Modifier,
+    columnas: Int = 3,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        datos.chunked(columnas.coerceAtLeast(1)).forEach { fila ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                fila.forEach { dato ->
+                    Column(
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
+                            contentDescription = "${dato.etiqueta}: ${dato.valor}. ${dato.pie}"
+                        },
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(dato.etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(dato.tono.tono().punto()))
+                            Text(
+                                dato.valor,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = NxColors.Slate,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(dato.pie, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+                    }
+                }
+                repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -272,7 +321,7 @@ fun MoreBarra(
                 .clip(RoundedCornerShape(4.dp))
                 // El valor ya se dice con palabras en la etiqueta de abajo.
                 .clearAndSetSemantics { },
-            color = if (progreso == null) NxColors.Muted else tono.fg(),
+            color = if (progreso == null) NxColors.Muted else tono.punto(),
             trackColor = tono.bg(),
         )
         Text(etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
@@ -291,7 +340,10 @@ fun MoreEspacio(alto: Int = 12) {
     Spacer(Modifier.height(alto.dp))
 }
 
-/** Cabecera de un bloque dentro de la lista, con su cuenta a la derecha. */
+/**
+ * Cabecera de un bloque dentro de la lista: título 17 y subtítulo 13 ([NxSectionTitle]). La cuenta va
+ * DENTRO del título («Pendientes · 6»), nunca como número suelto a la derecha.
+ */
 @Composable
 fun MoreCabecera(
     titulo: String,
@@ -299,45 +351,22 @@ fun MoreCabecera(
     trailing: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                titulo,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = NxColors.Slate,
-            )
-            if (!subtitulo.isNullOrBlank()) {
-                Text(subtitulo, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
-            }
-        }
-        if (!trailing.isNullOrBlank()) {
-            Text(trailing, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-        }
-    }
+    NxSectionTitle(
+        title = if (trailing.isNullOrBlank()) titulo else "$titulo · $trailing",
+        modifier = modifier,
+        subtitle = subtitulo,
+    )
 }
 
-/** Tarjeta blanca estándar de estas pantallas, con o sin toque. */
+/** Tarjeta estándar de estas pantallas ([NxCard]: borde de 1 px, radio 16, sin sombra), con o sin toque. */
 @Composable
 fun MoreTarjeta(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(NxDimens.PanelRadius)
-    val colors = CardDefaults.cardColors(containerColor = NxColors.Card)
-    val elevation = CardDefaults.cardElevation(NxDimens.PanelElevation)
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, elevation = elevation) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = contenido)
-        }
-    } else {
-        Card(modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, elevation = elevation) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = contenido)
-        }
+    NxCard(modifier = modifier, onClick = onClick) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = contenido)
     }
 }
 

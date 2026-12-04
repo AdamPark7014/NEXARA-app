@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import android.content.Context
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -96,7 +97,14 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
@@ -859,12 +867,12 @@ fun EvidenceCaptureFlow(
         Spacer(Modifier.heightIn(min = 10.dp))
 
         if (loading && flow == null) {
-            NxLoadingBlock("Cargando tus evidencias…")
+            NxSkeletonList(itemCount = 2, itemHeight = 96.dp)
             return@NxPanelShell
         }
         if (loadError != null && flow == null) {
-            Text(loadError!!, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-            OutlinedButton(onClick = { reloadKey++ }) { Text("Reintentar") }
+            Text(loadError!!, color = NxColors.DangerText, fontSize = 13.sp)
+            NxSecondaryButton(text = "Reintentar", onClick = { reloadKey++ })
             return@NxPanelShell
         }
 
@@ -923,12 +931,12 @@ fun EvidenceCaptureFlow(
                     text = it,
                     icon = successIcon,
                     fontSize = 13.sp,
-                    color = Color(CoreActivityRules.VERDE),
+                    color = nxTinta(CoreActivityRules.VERDE),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             error?.let {
-                NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = Color(0xFFB91C1C))
+                NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText)
             }
 
             val stepNumber = steps.indexOf(step) + 1
@@ -967,7 +975,7 @@ fun EvidenceCaptureFlow(
                     icon = NxGlyph.PHOTO.icon,
                 ) {
                     if (dockHost == null) {
-                        PrimaryAction(if (busy) "Guardando…" else "Siguiente paso →", enabled = !busy) {
+                        PrimaryAction(if (busy) "Guardando…" else "Siguiente paso", enabled = !busy) {
                             savePhotos()
                         }
                     }
@@ -984,47 +992,38 @@ fun EvidenceCaptureFlow(
                         onRemove = { index -> removeDraftPhoto(index) },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
+                        NxSecondaryButton(
+                            text = "Tomar foto",
                             onClick = {
                                 success = null
                                 error = null
                                 cameraKind = KIND_EVIDENCE
                             },
                             enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Icon(NxGlyph.PHOTO.icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Tomar foto")
-                        }
-                        OutlinedButton(
+                            icon = NxGlyph.PHOTO.icon,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NxSecondaryButton(
+                            text = "Adjuntar",
                             onClick = { abrirAdjunto(KIND_EVIDENCE) },
                             enabled = !busy && drafts.size < MAX_EVIDENCE_PHOTOS,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) {
-                            Text("Adjuntar")
-                        }
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                     if (dockHost == null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
+                            NxPrimaryButton(
+                                text = if (busy) "Guardando…" else "Siguiente paso",
                                 onClick = { savePhotos() },
                                 enabled = !busy && drafts.size >= photoRequired,
-                                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            ) {
-                                if (busy) {
-                                    Text("Guardando…")
-                                } else {
-                                    Text("Siguiente paso →")
-                                }
-                            }
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                     if (drafts.size < photoRequired) {
                         Text(
                             if (photoRequired - drafts.size == 1) "Falta 1 foto." else "Faltan ${photoRequired - drafts.size} fotos.",
-                            fontSize = 12.5.sp,
+                            fontSize = 13.sp,
                             color = NxColors.Muted,
                         )
                     }
@@ -1071,7 +1070,7 @@ fun EvidenceCaptureFlow(
                         PrimaryAction(
                             when {
                                 busy -> "Guardando…"
-                                isCorrection -> "Siguiente paso →"
+                                isCorrection -> "Siguiente paso"
                                 comercial -> "Tomar foto de conclusión"
                                 else -> "Tomar foto de salida"
                             },
@@ -1115,7 +1114,9 @@ fun EvidenceCaptureFlow(
             }
 
             if (dockHost == null && !locked && CoreActivityRules.puedeRegresarAFotos(step, isCorrection)) {
-                TextButton(onClick = { regresarAFotos() }, enabled = !busy) { Text("Regresar a fotos") }
+                TextButton(onClick = { regresarAFotos() }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Regresar a fotos", color = if (busy) NxColors.Muted else NxColors.BrandDark)
+                }
             }
         }
     }
@@ -1355,42 +1356,19 @@ private fun StepCard(
     icon: ImageVector? = null,
     content: @Composable () -> Unit,
 ) {
-    // Tarjeta blanca que flota (canvas «App · Entregar evidencia»): sin borde, con sombra larga.
-    val shape = RoundedCornerShape(NxDimens.PanelRadius)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .nxFlotante(shape)
-            .clip(shape)
-            .background(NxColors.Card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        NxIconText(text = title, icon = icon, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-        Text(description, fontSize = 13.sp, lineHeight = 18.sp, color = NxColors.Muted)
-        content()
+    // La tarjeta única del sistema: borde de 1 px, sin sombra difusa.
+    NxCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            NxIconText(text = title, icon = icon, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(description, fontSize = 13.sp, color = NxColors.Muted)
+            content()
+        }
     }
 }
 
 @Composable
 private fun PrimaryAction(label: String, enabled: Boolean, icon: ImageVector? = null, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = NxColors.Brand,
-            disabledContainerColor = Color(0xFFC9CED8),
-            disabledContentColor = Color(0xFF3D4352),
-        ),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-    }
+    NxPrimaryButton(text = label, onClick = onClick, enabled = enabled, icon = icon)
 }
 
 /**
@@ -1413,7 +1391,7 @@ private fun StepProgress(steps: List<String>, flow: EvidenceFlowDto?, current: S
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Paso ${indice + 1} de ${steps.size} · ${CoreActivityRules.stepLabel(current, flow?.activity?.coreKind)}",
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
                 maxLines = 1,
@@ -1432,7 +1410,7 @@ private fun StepProgress(steps: List<String>, flow: EvidenceFlowDto?, current: S
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color(0xFFEEF0F4)),
+                .background(NxColors.BorderSubtle),
         ) {
             Box(
                 Modifier
@@ -1458,14 +1436,14 @@ private fun DraftGrid(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 par.forEach { (index, draft) ->
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val shape = RoundedCornerShape(16.dp)
+                        val shape = NxShapes.Card
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(4f / 3f)
-                                .nxFlotante(shape, 8.dp)
                                 .clip(shape)
-                                .background(Color(0xFFE8EDF3)),
+                                .background(NxColors.Sunken)
+                                .border(1.dp, NxColors.Border, shape),
                         ) {
                             val thumb = draft.thumb
                             if (thumb != null) {
@@ -1482,29 +1460,26 @@ private fun DraftGrid(
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
-                            Text(
-                                "Lista",
-                                color = Color(0xFF0B7A4B),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(8.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(Color(0xFFE8F5EE))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                            )
+                            Box(Modifier.align(Alignment.BottomStart).padding(8.dp)) {
+                                NxStatusChip("Lista", NxTone.Success)
+                            }
+                            // El área táctil es de 48 dp aunque el círculo que se ve sea de 32.
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(6.dp)
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xCC0D0F12))
-                                    .clickable(enabled = enabled) { onRemove(index) },
+                                    .size(48.dp)
+                                    .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { onRemove(index) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = Color.White, modifier = Modifier.size(16.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(NxTokens.Dark.Bg.copy(alpha = 0.8f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "Quitar foto", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                         Text(
@@ -1537,28 +1512,21 @@ private fun CamposEvidenciaCard(
     onAdjuntar: (campoId: Long, momento: String) -> Unit,
 ) {
     val faltan = CoreActivityRules.camposFaltantes(campos)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFF8FAFC))
-            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    NxCard(color = NxColors.Sunken) {
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             NxIconText(
                 text = "Fotos por campo",
                 icon = NxGlyph.PHOTO.icon,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = NxColors.Slate,
             )
             Text(
                 CoreActivityRules.camposResumen(campos) +
                     if (faltan == 0) " · completo" else "",
-                fontSize = 12.5.sp,
-                color = if (faltan == 0) Color(CoreActivityRules.VERDE) else NxColors.Muted,
+                fontSize = 13.sp,
+                color = if (faltan == 0) nxTinta(CoreActivityRules.VERDE) else NxColors.Muted,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
@@ -1580,14 +1548,14 @@ private fun CamposEvidenciaCard(
                 ) {
                     Text(
                         CoreActivityRules.campoNombre(campo),
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = NxColors.Slate,
                         modifier = Modifier.weight(1f),
                     )
-                    ToneChip(
+                    NxStatusChip(
                         if (listo) "Listo" else "Faltan ${CoreActivityRules.momentosPendientes(campo).size}",
-                        if (listo) CoreActivityRules.VERDE else CoreActivityRules.NARANJA,
+                        if (listo) NxTone.Success else NxTone.Warning,
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1605,6 +1573,7 @@ private fun CamposEvidenciaCard(
                 }
             }
         }
+      }
     }
 }
 
@@ -1625,12 +1594,12 @@ private fun CampoSlot(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (tomada) Color(0xFF0F172A) else Color(0xFFE2E8F0))
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (tomada) NxColors.Sunken else NxColors.Border)
                 .border(
                     1.dp,
-                    if (tomada) Color(CoreActivityRules.VERDE) else Color(0xFFCBD5E1),
-                    RoundedCornerShape(10.dp),
+                    if (tomada) NxColors.Success else NxColors.BorderStrong,
+                    RoundedCornerShape(8.dp),
                 )
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
@@ -1664,14 +1633,14 @@ private fun CampoSlot(
                         .padding(4.dp)
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(Color(CoreActivityRules.VERDE))
+                        .background(NxColors.Success)
                         .padding(4.dp),
                 )
             }
         }
         Text(
             CoreActivityRules.momentoLabel(momento),
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (tomada) NxColors.Slate else NxColors.Muted,
         )
@@ -1679,21 +1648,19 @@ private fun CampoSlot(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            OutlinedButton(
-                onClick = onClick,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-            ) {
-                Text("Tomar foto", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = onAdjuntar,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-            ) {
-                Text("Adjuntar", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NxSecondaryButton(
+                    text = "Tomar foto",
+                    onClick = onClick,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                )
+                NxSecondaryButton(
+                    text = "Adjuntar",
+                    onClick = onAdjuntar,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -1705,9 +1672,9 @@ private fun CorrectionBanner(rejected: List<String>, steps: List<String>, notes:
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFFFFF7ED))
-            .border(1.dp, Color(0xFFFDBA74), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(NxColors.WarningSoft)
+            .border(1.dp, NxColors.Warning.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1715,8 +1682,8 @@ private fun CorrectionBanner(rejected: List<String>, steps: List<String>, notes:
             text = if (todo) "Te devolvieron toda la evidencia" else "Te devolvieron tu evidencia",
             icon = Icons.Outlined.WarningAmber,
             fontSize = 15.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF9A3412),
+            fontWeight = FontWeight.Bold,
+            color = NxColors.WarningText,
         )
         if (rejected.isNotEmpty()) {
             Text(
@@ -1727,7 +1694,7 @@ private fun CorrectionBanner(rejected: List<String>, steps: List<String>, notes:
                 color = NxColors.Slate,
             )
         }
-        Text("Observaciones de quien revisó:", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+        Text("Observaciones de quien revisó:", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
         Text(
             notes?.trim()?.takeIf { it.isNotEmpty() } ?: "Sin observaciones registradas.",
             fontSize = 13.sp,
@@ -1740,7 +1707,7 @@ private fun CorrectionBanner(rejected: List<String>, steps: List<String>, notes:
                 "Corrige el paso actual para enviarla de nuevo a revisión."
             },
             icon = Icons.Outlined.Lightbulb,
-            fontSize = 12.5.sp,
+            fontSize = 13.sp,
             color = NxColors.Muted,
         )
     }

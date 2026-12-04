@@ -1,0 +1,10 @@
+<resources>
+    <!-- Modo oscuro: el fondo de la ventana ya es el de la app (sin destello blanco al abrir). -->
+    <style name="Theme.Nexara" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/nexara_bg_dark</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+    </style>
+</resources>

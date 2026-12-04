@@ -89,7 +89,7 @@ fun ActividadCostoCard(
         }
         Text(
             ActividadCostoRules.NOTA,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             lineHeight = 16.sp,
             color = colores.muted,
             modifier = Modifier.padding(top = 10.dp),
@@ -113,14 +113,14 @@ private fun RenglonCosto(etiqueta: String, monto: String, total: Boolean = false
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             etiqueta,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = if (total) FontWeight.SemiBold else FontWeight.Normal,
             color = if (total) c.fg else c.fg2,
             modifier = Modifier.weight(1f),
         )
         Text(
             monto,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = if (total) FontWeight.SemiBold else FontWeight.Medium,
             color = c.fg,
             style = TextStyle(fontFeatureSettings = "tnum"),
@@ -179,14 +179,14 @@ fun ActividadCotizacionCard(
         )
         Text(
             ActividadCotizacionRules.linea(cotizacion),
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = c.fg,
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
             ActividadCotizacionRules.NOTA,
-            fontSize = 12.5.sp,
+            fontSize = 13.sp,
             lineHeight = 17.sp,
             color = c.muted,
             modifier = Modifier.padding(top = 4.dp),

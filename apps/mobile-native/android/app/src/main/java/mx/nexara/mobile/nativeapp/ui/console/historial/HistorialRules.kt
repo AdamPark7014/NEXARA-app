@@ -3,6 +3,8 @@ package mx.nexara.mobile.nativeapp.ui.console.historial
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 
 /** Un día del historial con sus entradas, de la más reciente a la más vieja. */
 data class DiaHistorial(
@@ -50,11 +52,8 @@ object HistorialRules {
     private const val SIN_FECHA = "Sin fecha"
     private const val NEXARA = "Nexara"
 
-    private val DIAS = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-    private val MESES = listOf(
-        "enero", "febrero", "marzo", "abril", "mayo", "junio",
-        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-    )
+    /** «sáb 28 nov»: las abreviaturas fijas de la app (no dependen del idioma del teléfono). */
+    private val DIA_CORTO = NxFormat.patron("EEE d MMM")
 
     // ── Filtro y orden ──────────────────────────────────────────────────────
 
@@ -102,23 +101,47 @@ object HistorialRules {
     }
 
     /**
-     * «Hoy, sábado 28 de noviembre» · «Viernes 27 de noviembre». Con año distinto al de hoy
-     * lo lleva: «Viernes 28 de noviembre de 2025».
+     * «Hoy, sáb 28 nov» · «Vie 27 nov». Con año distinto al de hoy lo lleva: «Vie 28 nov 2025».
+     * El formato de fechas de la app: día corto, número y mes corto; nunca el mes en letra completa.
      */
     fun etiquetaDia(fecha: LocalDate, hoy: LocalDate): String {
-        val base = "${DIAS[fecha.dayOfWeek.value - 1]} ${fecha.dayOfMonth} de ${MESES[fecha.monthValue - 1]}"
-        val conAnio = if (fecha.year != hoy.year) "$base de ${fecha.year}" else base
+        val base = DIA_CORTO.format(fecha).replace(".", "")
+        val conAnio = if (fecha.year != hoy.year) "$base ${fecha.year}" else base
         return if (fecha == hoy) "Hoy, $conAnio" else conAnio.replaceFirstChar { it.uppercaseChar() }
     }
 
-    /** «4:12 p.m.» · «12:05 a.m.» (sin depender del idioma del teléfono). */
+    /** «16:12» · «00:05»: 24 h, hora de México. Una sola hora por entrada, nunca «4:12 p.m.». */
     fun hora(instante: Instant?, zona: ZoneId = ZONA_MEXICO): String {
         if (instante == null) return ""
-        val t = instante.atZone(zona)
-        val h12 = (t.hour % 12).let { if (it == 0) 12 else it }
-        val sufijo = if (t.hour < 12) "a.m." else "p.m."
-        return "$h12:${t.minute.toString().padStart(2, '0')} $sufijo"
+        return NxFormatoCampo.hora(instante, zona)
     }
+
+    // ── Textos que llegan escritos por la API ───────────────────────────────
+
+    private val HORA_12 = Regex("""\b(\d{1,2}):(\d{2})\s*([aApP])\.?\s*[mM]\.?""")
+
+    /** «sáb 28 nov, 6:00 p.m.» → «sáb 28 nov, 18:00». Lo que no trae hora de 12 h se deja igual. */
+    fun horasA24(texto: String): String = HORA_12.replace(texto) { m ->
+        NxFormatoCampo.aHora24("${m.groupValues[1]}:${m.groupValues[2]} ${m.groupValues[3]}m") ?: m.value
+    }
+
+    /** Un estatus escrito por la API, dicho con el vocabulario único de la app. */
+    private val ESTATUS = listOf(
+        Regex("""\ben proceso\b""", RegexOption.IGNORE_CASE) to ("En curso" to "en curso"),
+        Regex("""\bpor validar\b""", RegexOption.IGNORE_CASE) to ("En revisión" to "en revisión"),
+        Regex("""\bfinalizada\b""", RegexOption.IGNORE_CASE) to ("Terminada" to "terminada"),
+    )
+
+    fun vocabulario(texto: String): String {
+        var salida = texto
+        for ((patron, par) in ESTATUS) {
+            salida = patron.replace(salida) { m -> if (m.value.first().isUpperCase()) par.first else par.second }
+        }
+        return salida
+    }
+
+    /** Lo que se enseña de un texto de la API: horas en 24 h y estatus con el vocabulario único. */
+    fun presentar(texto: String): String = vocabulario(horasA24(texto))
 
     // ── Una entrada ─────────────────────────────────────────────────────────
 
@@ -144,7 +167,8 @@ object HistorialRules {
      * Lo hecho por una persona desde la web o la app no lleva línea de origen.
      */
     private fun prefijoDeOrigen(e: EntradaHistorial): String? = when (e.origen) {
-        OrigenEntrada.REGLA -> e.motor?.let { "Regla $it" } ?: "Regla automática"
+        // El código interno de la regla («R7») no le dice nada a quien lo lee: solo «automático».
+        OrigenEntrada.REGLA -> "Regla automática"
         OrigenEntrada.IA -> "Asistente de Nexara" + (e.motor?.let { " ($it)" } ?: "")
         OrigenEntrada.SISTEMA -> e.motor?.let { "Proceso $it" }
         else -> null

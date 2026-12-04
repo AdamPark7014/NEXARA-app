@@ -19,6 +19,7 @@ import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.data.api.TeamEvidenceDto
 import mx.nexara.mobile.nativeapp.data.api.TeamEvidenceReviewDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 
 /**
@@ -471,12 +472,10 @@ object CoreActivityRules {
         else -> GRIS
     }
 
-    /** Minutos de la pizarra, como `formatMinutes` de team-board-api.ts: «2 h 05 min». */
+    /** Minutos de la pizarra con el formato de campo del sistema: «45 min», «2 h», «1 h 30 min». */
     fun formatBoardMinutes(minutes: Double?): String {
         val total = minutes?.takeIf { !it.isNaN() && !it.isInfinite() }?.toLong() ?: return "—"
-        val h = total / 60
-        val m = total % 60
-        return if (h <= 0) "$m min" else "$h h ${m.toString().padStart(2, '0')} min"
+        return NxFormatoCampo.duracion(total)
     }
 
     /** «Atrasado 1 h 20 min» · «Sin actividad desde hace 2 h 05 min» · o la etiqueta del estado. */
@@ -502,7 +501,7 @@ object CoreActivityRules {
     }
 
     /** «Finalizó a las 10:49 con 1 h 20 min de atraso» / «…, a tiempo» / sin fecha máxima. */
-    fun boardTerminoTexto(finishedAt: String?, lateMinutes: Double?, zone: ZoneId = ZoneId.systemDefault()): String {
+    fun boardTerminoTexto(finishedAt: String?, lateMinutes: Double?, zone: ZoneId = NxFormat.ZONA_MEXICO): String {
         val hora = formatClock(finishedAt, zone)
         return when {
             lateMinutes == null -> "Finalizó a las $hora"
@@ -603,7 +602,7 @@ object CoreActivityRules {
     fun correccionTexto(
         correctionSubmittedAt: String?,
         revisiones: List<TeamEvidenceReviewDto>,
-        zone: ZoneId = ZoneId.systemDefault(),
+        zone: ZoneId = NxFormat.ZONA_MEXICO,
     ): String {
         val ultima = ultimaDevolucion(revisiones)
         val pasos = ultima?.pasos.orEmpty()
@@ -815,7 +814,7 @@ object CoreActivityRules {
         "estado" -> "Estado"
         "agenda" -> "Agenda"
         "despacho" -> "Despacho"
-        "acs" -> "ACS"
+        "acs" -> "Control de acceso"
         "incidencia" -> "Incidencia"
         "recomendación", "recomendacion" -> "Recomendación"
         "material" -> "Material"
@@ -824,7 +823,27 @@ object CoreActivityRules {
         else -> kind.trim().replaceFirstChar { it.titlecase(ES_MX) }
     }
 
-    fun parseInstant(iso: String?, zone: ZoneId = ZoneId.systemDefault()): Instant? {
+    /**
+     * El ícono de línea de un evento de la línea de tiempo, por su tipo. La API manda también un
+     * emoji en `icon`; la app NO lo pinta (los emojis no son íconos: cambian de un teléfono a otro).
+     */
+    fun timelineGlyph(kind: String?): NxGlyph = when (kind?.trim()?.lowercase()) {
+        "enviada", "despacho" -> NxGlyph.DISPATCH
+        "reprogramada", "agenda" -> NxGlyph.EVENT
+        "no_cumplida", "no cumplida", "cancelada" -> NxGlyph.REJECTED
+        "cumplida" -> NxGlyph.DONE
+        "revision", "revisión" -> NxGlyph.TO_REVIEW
+        "evidencia" -> NxGlyph.PHOTO
+        "estado" -> NxGlyph.IN_PROGRESS
+        "acs" -> NxGlyph.ENTRY
+        "material" -> NxGlyph.PICKUP
+        "recomendación", "recomendacion" -> NxGlyph.DOCUMENTATION
+        "reasignación", "reasignacion" -> NxGlyph.RETURNED
+        "incidencia" -> NxGlyph.CORRECTION
+        else -> NxGlyph.ACTIVITY
+    }
+
+    fun parseInstant(iso: String?, zone: ZoneId = NxFormat.ZONA_MEXICO): Instant? {
         val value = iso?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return runCatching { Instant.parse(value) }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(value).toInstant() }.getOrNull()
@@ -832,22 +851,37 @@ object CoreActivityRules {
     }
 
     private val WHEN_FORMAT = NxFormat.patron("EEE d MMM · HH:mm")
+    private val WHEN_FORMAT_ANIO = NxFormat.patron("EEE d MMM yyyy · HH:mm")
     private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm", ES_MX)
     private val FULL_FORMAT = NxFormat.patron("d MMM yyyy · HH:mm")
+    private val FULL_FORMAT_SIN_ANIO = NxFormat.patron("d MMM · HH:mm")
     private val LOCAL_INPUT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
 
-    /** «lun 14 sep · 09:30» */
-    fun formatWhen(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String? {
+    /** «lun 14 sep · 09:30», hora de México; con año solo si no es el actual («lun 14 sep 2025 · 09:30»). */
+    fun formatWhen(
+        iso: String?,
+        zone: ZoneId = NxFormat.ZONA_MEXICO,
+        hoy: java.time.LocalDate = NxFormat.hoyMexico(),
+    ): String? {
         val instant = parseInstant(iso, zone) ?: return null
-        return WHEN_FORMAT.format(instant.atZone(zone)).replace(".", "")
+        val local = instant.atZone(zone)
+        val formato = if (local.year == hoy.year) WHEN_FORMAT else WHEN_FORMAT_ANIO
+        return formato.format(local).replace(".", "")
     }
 
-    fun formatFull(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String? {
+    /** «2 dic · 16:42»; con año solo si no es el actual («2 dic 2025 · 16:42»). Hora de México. */
+    fun formatFull(
+        iso: String?,
+        zone: ZoneId = NxFormat.ZONA_MEXICO,
+        hoy: java.time.LocalDate = NxFormat.hoyMexico(),
+    ): String? {
         val instant = parseInstant(iso, zone) ?: return null
-        return FULL_FORMAT.format(instant.atZone(zone)).replace(".", "")
+        val local = instant.atZone(zone)
+        val formato = if (local.year == hoy.year) FULL_FORMAT_SIN_ANIO else FULL_FORMAT
+        return formato.format(local).replace(".", "")
     }
 
-    fun formatClock(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String {
+    fun formatClock(iso: String?, zone: ZoneId = NxFormat.ZONA_MEXICO): String {
         val instant = parseInstant(iso, zone) ?: return "—"
         return CLOCK_FORMAT.format(instant.atZone(zone))
     }
@@ -863,7 +897,7 @@ object CoreActivityRules {
         }
     }
 
-    /** «Justo ahora», «Hace 12 min», «En 3h», «Hace 2d». */
+    /** «Justo ahora», «Hace 12 min», «En 3 h», «Hace 2 días». */
     fun relativeTime(iso: String?, now: Instant = Instant.now()): String {
         val instant = parseInstant(iso) ?: return ""
         val diffMs = now.toEpochMilli() - instant.toEpochMilli()
@@ -872,18 +906,19 @@ object CoreActivityRules {
         fun fmt(v: String) = if (diffMs < 0) "En $v" else "Hace $v"
         if (mins < 60) return fmt("$mins min")
         val hrs = (mins / 60.0).roundToInt()
-        if (hrs < 24) return fmt("${hrs}h")
-        return fmt("${(hrs / 24.0).roundToInt()}d")
+        if (hrs < 24) return fmt("$hrs h")
+        val dias = (hrs / 24.0).roundToInt()
+        return fmt(if (dias == 1) "1 día" else "$dias días")
     }
 
     /** ISO → «yyyy-MM-ddTHH:mm» local, el formato de DateTimePickerField. */
-    fun isoToLocalInput(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String {
+    fun isoToLocalInput(iso: String?, zone: ZoneId = NxFormat.ZONA_MEXICO): String {
         val instant = parseInstant(iso, zone) ?: return ""
         return LOCAL_INPUT.format(instant.atZone(zone))
     }
 
     /** «yyyy-MM-ddTHH:mm» local → ISO-8601 UTC; null si no se entiende. */
-    fun localInputToIso(value: String?, zone: ZoneId = ZoneId.systemDefault()): String? {
+    fun localInputToIso(value: String?, zone: ZoneId = NxFormat.ZONA_MEXICO): String? {
         val v = value?.trim()?.takeIf { it.length >= 16 } ?: return null
         return runCatching { LocalDateTime.parse(v.take(16), LOCAL_INPUT).atZone(zone).toInstant().toString() }
             .getOrNull()

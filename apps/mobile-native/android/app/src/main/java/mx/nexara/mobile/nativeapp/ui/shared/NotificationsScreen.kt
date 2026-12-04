@@ -25,13 +25,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +61,15 @@ import mx.nexara.mobile.nativeapp.data.api.NotificationRowDto
 import mx.nexara.mobile.nativeapp.data.notifications.NotificationsRepository
 import mx.nexara.mobile.nativeapp.data.realtime.RealtimeBus
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -385,7 +393,7 @@ fun NotificationsScreen(
                 },
             )
 
-            PullToRefreshBox(
+            NxPullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = {
                     // Deslizar para actualizar es mirar la lista: lo nuevo también queda visto.
@@ -396,7 +404,7 @@ fun NotificationsScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (state.viewMode == NotificationViewMode.FEED) {
                         feedItems(state, onRetry = vm::loadFeed)
@@ -418,6 +426,7 @@ fun NotificationsScreen(
                                 state.category != NotificationCategory.TODAS
                             if (filtrando) {
                                 NxEmptyState(
+                                    icon = Icons.Outlined.FilterList,
                                     title = "Nada con este filtro",
                                     subtitle = "No hay avisos que coincidan.",
                                     actionLabel = "Ver todos",
@@ -428,6 +437,7 @@ fun NotificationsScreen(
                                 )
                             } else {
                                 NxEmptyState(
+                                    icon = Icons.Outlined.NotificationsNone,
                                     title = "Todo al día",
                                     subtitle = "Cuando algo necesite tu atención aparecerá aquí.",
                                 )
@@ -471,38 +481,31 @@ private fun NotificationFilterRow(
     val categorias = NotificationCategory.entries.filter { cat ->
         cat == NotificationCategory.TODAS || (counts[cat] ?: 0) > 0 || cat == state.category
     }
-    LazyRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // Una sola fila: chips del sistema con recuento sin paréntesis («Todas 12») y degradado al borde.
+    NxFilterBar(modifier = Modifier.padding(vertical = 4.dp)) {
         // «Nuevos» solo existe si esta visita trajo algo nuevo (o si ya está elegido).
         if (nuevos > 0 || state.filter == NotificationFilter.UNREAD) {
-            item(key = "unread") {
-                FilterChip(
-                    selected = bandeja && state.filter == NotificationFilter.UNREAD,
-                    onClick = onUnread,
-                    label = { Text("Nuevos ($nuevos)", maxLines = 1) },
-                )
-            }
-            item(key = "sep-1") { VerticalDivider(Modifier.height(24.dp)) }
+            NxFilterPill(
+                label = "Nuevos",
+                count = nuevos,
+                selected = bandeja && state.filter == NotificationFilter.UNREAD,
+                onClick = onUnread,
+            )
         }
-        items(categorias, key = { "cat-${it.name}" }) { cat ->
-            FilterChip(
+        categorias.forEach { cat ->
+            NxFilterPill(
+                label = cat.label,
+                count = counts[cat] ?: 0,
                 selected = bandeja && state.category == cat,
                 onClick = { onCategory(cat) },
-                label = { Text("${cat.label} (${counts[cat] ?: 0})", maxLines = 1) },
             )
         }
-        item(key = "sep-2") { VerticalDivider(Modifier.height(24.dp)) }
-        item(key = "feed") {
-            FilterChip(
-                selected = !bandeja,
-                onClick = onFeed,
-                label = { Text("Actividad reciente", maxLines = 1) },
-            )
-        }
+        NxFilterPill(
+            label = "Actividad reciente",
+            count = null,
+            selected = !bandeja,
+            onClick = onFeed,
+        )
     }
 }
 
@@ -514,21 +517,16 @@ private fun LazyListScope.feedItems(
         state.isLoading && state.feedItems.isEmpty() -> item { NxSkeletonList() }
         !state.error.isNullOrBlank() && state.feedItems.isEmpty() -> item { NxErrorBlock(state.error!!, onRetry) }
         state.feedItems.isEmpty() -> item {
-            NxEmptyState(title = "Sin actividad reciente", subtitle = "Aquí verás lo último que pasó en tu equipo.")
+            NxEmptyState(icon = Icons.Outlined.History, title = "Sin actividad reciente", subtitle = "Aquí verás lo último que pasó en tu equipo.")
         }
         else -> items(state.feedItems.size, contentType = { "feed" }) { idx ->
             val item = state.feedItems[idx]
             val title = (item["title"] as? String).orEmpty().ifBlank { "Evento" }
             val subtitle = (item["subtitle"] as? String).orEmpty()
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = NxColors.Card),
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                    if (subtitle.isNotBlank()) {
-                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-                    }
+            NxCard {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                if (subtitle.isNotBlank()) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }
             }
         }
@@ -546,18 +544,22 @@ private fun NotificationCard(
     onDelete: () -> Unit,
 ) {
     var menu by remember(n.id) { mutableStateOf(false) }
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (navigable) Modifier.clickable(onClick = onOpen) else Modifier),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isNew) NxColors.BrandTint else NxColors.Card,
-        ),
+    val categoria = n.category?.takeIf { it.isNotBlank() }?.let { raw ->
+        NOTIFICATION_CATEGORY_LABEL[raw.lowercase()] ?: raw
+    }.orEmpty()
+    // «Hace 12 min» en vez de la fecha ISO cruda; categoría y tiempo en UN solo renglón.
+    val hace = CoreActivityRules.relativeTime(n.createdAt)
+    val pie = listOf(categoria, hace).filter { it.isNotBlank() }.joinToString(" · ")
+    // Una sola señal de «nuevo»: el punto de marca (y el título en seminegrita). Sin fondo tintado
+    // ni etiqueta aparte.
+    NxCard(
+        modifier = if (navigable) Modifier.semantics { if (isNew) stateDescription = "Nuevo" } else Modifier,
+        onClick = if (navigable) onOpen else null,
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
     ) {
         Row(
-            Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 Modifier
@@ -567,14 +569,6 @@ private fun NotificationCard(
                     .background(if (isNew) NxColors.Brand else Color.Transparent),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (isNew) {
-                    Text(
-                        "Nuevo",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = NxColors.Brand,
-                    )
-                }
                 Text(
                     n.title ?: "Notificación",
                     style = MaterialTheme.typography.titleSmall,
@@ -585,30 +579,26 @@ private fun NotificationCard(
                     Text(
                         n.message,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = NxColors.Muted,
+                        color = NxColors.Fg2,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val categoria = n.category?.takeIf { it.isNotBlank() }?.let { raw ->
-                    NOTIFICATION_CATEGORY_LABEL[raw.lowercase()] ?: raw
-                }.orEmpty()
-                // «Hace 12 min» en vez de la fecha ISO cruda.
-                val hace = CoreActivityRules.relativeTime(n.createdAt)
-                if (categoria.isNotBlank()) {
-                    Text(categoria, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-                }
-                if (hace.isNotBlank()) {
-                    Text(hace, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+                if (pie.isNotBlank()) {
+                    Text(pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }
             }
             Box {
                 IconButton(onClick = { menu = true }, enabled = !saving) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Opciones de la notificación")
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = "Opciones de la notificación",
+                        tint = NxColors.Fg2,
+                    )
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Eliminar", color = NxColors.Danger) },
+                        text = { Text("Eliminar", color = NxColors.DangerText) },
                         onClick = {
                             menu = false
                             onDelete()

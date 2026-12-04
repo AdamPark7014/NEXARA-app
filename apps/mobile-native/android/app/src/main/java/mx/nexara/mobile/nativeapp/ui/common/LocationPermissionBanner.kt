@@ -5,12 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,7 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
 
 /**
@@ -60,31 +61,33 @@ fun LocationPermissionBanner(
 
     if (granted) return
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = NxColors.WarningSoft),
+    NxCard(
+        modifier = modifier,
+        color = NxColors.WarningSoft,
+        borderColor = NxColors.Warning.copy(alpha = 0.35f),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(
-            Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Ubicación desactivada",
                 style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
+                color = NxColors.WarningText,
             )
             Text(
                 message,
                 style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
+                color = NxColors.WarningText,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = { ask() }) { Text("Permitir ubicación") }
-                TextButton(onClick = { granted = DeviceLocation.hasPermission(context) }) {
-                    Text("Ya lo activé")
+                NxPrimaryButton(text = "Permitir ubicación", onClick = { ask() }, modifier = Modifier.weight(1f))
+                TextButton(
+                    onClick = { granted = DeviceLocation.hasPermission(context) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Ya la activé", color = NxColors.WarningText)
                 }
             }
         }

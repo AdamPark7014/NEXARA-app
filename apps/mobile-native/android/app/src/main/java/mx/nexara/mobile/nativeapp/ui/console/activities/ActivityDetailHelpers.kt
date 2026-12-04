@@ -1,6 +1,10 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.clickable
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamilia
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.tinta
+import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import java.time.Instant
 import java.time.LocalDate
@@ -25,27 +32,31 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal val ActivStatusColors = mapOf(
+internal val ActivStatusColors: Map<String, NxFamilia> = mapOf(
     // Primero: «No cumplida» es un fallo (rojo), no un cierre neutro.
-    "no cumplida" to Color(0xFFEF4444),
-    "incumplida" to Color(0xFFEF4444),
-    "pendiente" to Color(0xFFF59E0B),
-    "en proceso" to Color(0xFF3B82F6),
-    "proceso" to Color(0xFF3B82F6),
-    "asignada" to Color(0xFF8B5CF6),
-    "asignado" to Color(0xFF8B5CF6),
-    "finalizada" to Color(0xFF10B981),
-    "finalizado" to Color(0xFF10B981),
-    "completada" to Color(0xFF10B981),
-    "cancelada" to Color(0xFFEF4444),
-    "cancelado" to Color(0xFFEF4444),
-    "rechazado" to Color(0xFFEF4444),
+    "no cumplida" to NxFamilia.ROJO,
+    "incumplida" to NxFamilia.ROJO,
+    "pendiente" to NxFamilia.AMBAR,
+    "en proceso" to NxFamilia.AZUL,
+    "proceso" to NxFamilia.AZUL,
+    "asignada" to NxFamilia.MORADO,
+    "asignado" to NxFamilia.MORADO,
+    "finalizada" to NxFamilia.VERDE,
+    "finalizado" to NxFamilia.VERDE,
+    "completada" to NxFamilia.VERDE,
+    "cancelada" to NxFamilia.ROJO,
+    "cancelado" to NxFamilia.ROJO,
+    "rechazado" to NxFamilia.ROJO,
 )
 
-fun activStatusColor(estatus: String): Color {
+/** Familia de color del estatus (probable en la JVM); [activStatusColor] la traduce al tema. */
+fun activStatusFamilia(estatus: String): NxFamilia {
     val s = estatus.lowercase()
-    return ActivStatusColors.entries.firstOrNull { s.contains(it.key) }?.value ?: Color(0xFF64748B)
+    return ActivStatusColors.entries.firstOrNull { s.contains(it.key) }?.value ?: NxFamilia.GRIS
 }
+
+@Composable
+fun activStatusColor(estatus: String): Color = NxTheme.colors.tinta(activStatusFamilia(estatus))
 
 fun activStatusTone(estatus: String): NxTone {
     val s = estatus.lowercase()
@@ -61,6 +72,23 @@ fun activStatusTone(estatus: String): NxTone {
 }
 
 val STATUS_FILTER_OPTIONS = listOf("Todos", "Pendiente", "En proceso", "Asignada", "Finalizada", "Cancelada")
+
+/**
+ * Cómo se dice en pantalla un estatus del API: UN vocabulario («En curso», no «En Proceso»;
+ * «En revisión», no «Por Validar»; «Terminada», no «Finalizada»). Lo que se guarda y se manda
+ * al servidor sigue siendo el valor del API; esto solo es el rótulo.
+ */
+fun estatusVisible(estatus: String?): String {
+    val s = estatus.orEmpty().trim()
+    val k = s.lowercase()
+    return when {
+        k.isEmpty() -> "Sin estado"
+        k.contains("reprogram") -> "Reprogramar"
+        k.contains("pendiente") -> "Pendiente"
+        k.contains("asignad") -> "Asignada"
+        else -> CoreActivityRules.estatusUi(s).label.takeIf { it != "Por empezar" } ?: NxStatusLabels.label(s)
+    }
+}
 
 val ACTIVITY_STATUSES = listOf(
     "Pendiente",
@@ -114,11 +142,11 @@ val RECOMMENDATION_STATUS_LABEL = mapOf(
     "RECHAZADA" to "Rechazada",
     "DESCARTADA" to "Descartada",
 )
-val SEVERITY_COLOR = mapOf(
-    "BAJA" to Color(0xFF64748B),
-    "MEDIA" to Color(0xFFCA8A04),
-    "ALTA" to Color(0xFFEA580C),
-    "CRITICA" to Color(0xFFDC2626),
+val SEVERITY_COLOR: Map<String, NxFamilia> = mapOf(
+    "BAJA" to NxFamilia.GRIS,
+    "MEDIA" to NxFamilia.AMBAR,
+    "ALTA" to NxFamilia.AMBAR,
+    "CRITICA" to NxFamilia.ROJO,
 )
 
 fun matchesFilter(estatus: String, filter: String): Boolean {
@@ -133,10 +161,8 @@ fun toIsoDateTime(local: String): String {
 
 internal val ISO_DATE_FMT: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 internal val ISO_DATE_TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
-/** «4 nov 2026», como en el resto de la app. Lo que se guarda y se manda sigue en ISO. */
-private val FECHA_LEGIBLE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("es", "MX"))
-
-private fun fechaLegible(fecha: LocalDate): String = FECHA_LEGIBLE.format(fecha).replace(".", "")
+/** «4 nov» (con año solo si no es el actual), como en el resto de la app. Lo que se guarda y se manda sigue en ISO. */
+private fun fechaLegible(fecha: LocalDate): String = NxFormat.fechaCorta(fecha)
 
 private val HORA_LEGIBLE: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -215,6 +241,7 @@ fun DatePickerField(
             onDismissRequest = { showPicker = false },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             onValueChange(millisToLocalDate(millis).format(ISO_DATE_FMT))
@@ -224,7 +251,7 @@ fun DatePickerField(
                 ) { Text("Aceptar") }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showPicker = false }) { Text("Cancelar") }
             },
         ) {
             DatePicker(state = datePickerState)
@@ -294,6 +321,7 @@ fun DateTimePickerField(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             pendingDate = millisToLocalDate(millis)
@@ -304,7 +332,7 @@ fun DateTimePickerField(
                 ) { Text("Siguiente") }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showDatePicker = false }) { Text("Cancelar") }
             },
         ) {
             DatePicker(state = datePickerState)
@@ -326,8 +354,9 @@ fun DateTimePickerField(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
-                        val date = pendingDate ?: parsed?.first ?: LocalDate.now()
+                        val date = pendingDate ?: parsed?.first ?: todayInMexico()
                         val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
                         onValueChange(ISO_DATE_TIME_FMT.format(date.atTime(time)))
                         showTimePicker = false
@@ -336,7 +365,7 @@ fun DateTimePickerField(
                 ) { Text("Aceptar") }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false; pendingDate = null }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showTimePicker = false; pendingDate = null }) { Text("Cancelar") }
             },
         )
     }
@@ -357,7 +386,7 @@ fun activityMapStr(m: Map<String, Any?>?, vararg keys: String): String {
 @Composable
 fun ActivityPlaceholderTab(message: String) {
     Box(Modifier.fillMaxSize(), Alignment.Center) {
-        Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(message, color = NxColors.Fg2, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -365,19 +394,21 @@ fun ActivityPlaceholderTab(message: String) {
 fun ADetailRow(label: String, value: String, nota: String? = null) {
     if (value == "—" || value.isBlank()) return
     val segunda = nota?.trim()?.takeIf { it.isNotEmpty() }
-    if (segunda == null) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        }
-        return
-    }
-    // Con nota (el desglose del tiempo estándar): segunda línea tenue y a todo lo ancho.
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            Text(
+                value,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = NxColors.Slate,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.weight(1f),
+            )
         }
-        Text(segunda, fontSize = 11.5.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Con nota (el desglose del tiempo estándar): segunda línea tenue y a todo lo ancho.
+        if (segunda != null) {
+            Text(segunda, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+        }
     }
 }

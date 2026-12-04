@@ -1,33 +1,23 @@
 package mx.nexara.mobile.nativeapp.ui.console
 
-import androidx.compose.foundation.layout.Column
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSpectrumLine
 import mx.nexara.mobile.nativeapp.data.api.debeAbrirBarrera
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -41,10 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -94,8 +81,8 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosScreen
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxCoreTopAppBarColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxComposable
 import mx.nexara.mobile.nativeapp.ui.shared.NotificationsScreen
 import mx.nexara.mobile.nativeapp.ui.shared.OfflineQueueScreen
@@ -231,6 +218,21 @@ internal object ConsoleRoutes {
         CoreExtraModule.GASTOS -> Gastos
         CoreExtraModule.APROBACIONES -> Aprobaciones
         CoreExtraModule.CONTROL -> Control
+    }
+
+    /**
+     * Qué pestaña de la barra inferior queda marcada en [ruta]. «Más» sigue seleccionada en TODAS
+     * sus pantallas hijas (Clientes, Vehículos, Almacén, Aprobaciones…), no solo en el menú; las
+     * pantallas que cuelgan de Actividades marcan Actividades. La bandeja de avisos no marca ninguna.
+     */
+    fun pestanaDe(ruta: String?): String? = when (ruta) {
+        null -> null
+        Inicio -> Inicio
+        Activities, ActivityDetail, ActivityHistorial, NewActivity, Formatos, BoardPerson -> Activities
+        Attendance -> Attendance
+        Chat -> Chat
+        Notifications -> null
+        else -> More
     }
 
     /** ¿Este módulo de «Más» ya se abre dentro de la app? */
@@ -396,6 +398,8 @@ fun ConsoleNavHost(
     /** `?nueva=` de la web: la actividad recién auto-asignada se resalta en Mis actividades. */
     var nuevaActividadId by remember { mutableStateOf<Long?>(null) }
     var unreadCount by remember { mutableIntStateOf(0) }
+    /** Con una conversación de Chat abierta, esa pantalla trae su propia barra: no se duplican las del shell. */
+    var chatEnConversacion by remember { mutableStateOf(false) }
     /** Mensajes de chat sin leer (suma de `unreadCount` de `chat/channels`), para la insignia. */
     var chatUnread by remember { mutableIntStateOf(0) }
     /** 409 JORNADA_NO_ABIERTA o GET estado-jornada: barrera para ir a checar entrada. */
@@ -526,7 +530,7 @@ fun ConsoleNavHost(
     val currentTitle = when (currentRoute) {
         ConsoleRoutes.Inicio -> "Inicio"
         ConsoleRoutes.Activities -> "Actividades"
-        ConsoleRoutes.Attendance -> "Asistencias"
+        ConsoleRoutes.Attendance -> "Asistencia"
         ConsoleRoutes.Chat -> "Chat"
         ConsoleRoutes.Clients -> "Clientes"
         ConsoleRoutes.ClientDetail -> "Cliente"
@@ -551,16 +555,19 @@ fun ConsoleNavHost(
         ConsoleRoutes.ViaticoDetalle -> "Viático"
         ConsoleRoutes.RepartoViatico -> "Repartir viático"
         ConsoleRoutes.Notifications -> "Notificaciones"
-        ConsoleRoutes.OfflineQueue -> "Cola offline"
+        ConsoleRoutes.OfflineQueue -> "Cambios pendientes"
         ConsoleRoutes.ActivityDetail -> "Detalle de actividad"
         ConsoleRoutes.ActivityHistorial, ConsoleRoutes.ProyectoHistorial, ConsoleRoutes.VehiculoHistorial -> "Historial"
         ConsoleRoutes.BoardPerson -> "Equipo"
         ConsoleRoutes.NewActivity -> "Nueva actividad"
+        ConsoleRoutes.Formatos -> "Asignar actividad"
         else -> "NEXARA"
     }
 
     val tabRoutes = remember(tabs) { tabs.map { it.route }.toSet() }
     val showBack = currentRoute != null && currentRoute !in tabRoutes
+    /** La campana va solo en las pantallas raíz (las pestañas); en las de detalle no hay campana. */
+    val esRaiz = currentRoute != null && currentRoute in tabRoutes
     /** Inicio trae su propia cabecera (saludo, fecha y campana): sin barra superior. */
     val enInicio = (currentRoute ?: startRoute) == ConsoleRoutes.Inicio
     /** El detalle de actividad lleva su dock con la acción grande: ahí la barra inferior estorba. */
@@ -572,62 +579,26 @@ fun ConsoleNavHost(
 
     // La barra superior va clara, sobre el fondo de la pantalla: los iconos de la barra de
     // estado se quedan oscuros en todas las pestañas.
+    // Una sola barra de título para toda la app: título 22, flecha de volver en detalle y campana
+    // (contorno + insignia numérica) solo en las pantallas raíz. Sin franja de colores debajo.
     Scaffold(
+        containerColor = NxColors.Surface,
         topBar = {
-            if (!enInicio) Column {
-                TopAppBar(
-                    title = {
-                        Text(
-                            currentTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
-                            color = NxColors.Slate,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        )
-                    },
-                    colors = NxCoreTopAppBarColors(),
-                    navigationIcon = {
-                        if (showBack) {
-                            IconButton(onClick = { navController.popBackStack() }) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Volver",
-                                    tint = NxColors.Slate,
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        // «Más» ya es la quinta pestaña de abajo (v2): aquí solo queda la campana.
-                        // Sin «Salir» aquí: cerrar sesión vive al final de Mi perfil, con confirmación.
-                        // En la bandeja no hace falta la campana: abrirla ya da todo por visto.
-                        if (currentRoute != ConsoleRoutes.Notifications) {
-                            IconButton(
-                                onClick = { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } },
-                            ) {
-                                BadgedBox(
-                                    badge = {
-                                        if (unreadCount > 0) {
-                                            Badge { Text(if (unreadCount > 99) "99+" else "$unreadCount") }
-                                        }
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Default.Notifications,
-                                        contentDescription = if (unreadCount > 0) "Notificaciones, $unreadCount sin leer" else "Notificaciones",
-                                        tint = NxColors.Slate,
-                                    )
-                                }
-                            }
-                        }
+            if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
+                NxTopBar(
+                    title = currentTitle,
+                    onBack = if (showBack) ({ navController.popBackStack() }) else null,
+                    unreadCount = unreadCount,
+                    onBell = if (esRaiz) {
+                        { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } }
+                    } else {
+                        null
                     },
                 )
-                // Firma v3: hilo del espectro de la marca bajo la barra.
-                NxSpectrumLine()
             }
         },
         bottomBar = {
-            if (conBarraInferior) {
+            if (conBarraInferior && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
                 NxBottomTabBar(
                     tabs = tabs.map { tab ->
                         NxBottomTab(
@@ -642,9 +613,7 @@ fun ConsoleNavHost(
                             },
                         )
                     },
-                    isSelected = { route ->
-                        currentDestination?.hierarchy?.any { it.route == route } == true
-                    },
+                    isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route },
                     onTabSelected = selectTab,
                 )
             }
@@ -749,6 +718,7 @@ fun ConsoleNavHost(
                 ChatScreen(
                     initialChannelId = chatChannelId,
                     initialMessageId = chatMessageId,
+                    onConversacion = { chatEnConversacion = it },
                 )
             }
             // Clientes ya no es pestaña (v2): se abre desde «Más» o por enlace, con flecha de volver.

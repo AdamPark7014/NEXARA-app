@@ -49,8 +49,8 @@ object ActivityPriorityJump {
      */
     fun esDelDiaOAntes(
         iso: String?,
-        hoy: java.time.LocalDate = java.time.LocalDate.now(),
-        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        hoy: java.time.LocalDate = mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.hoyMexico(),
+        zone: java.time.ZoneId = mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO,
     ): Boolean {
         val instante = CoreActivityRules.parseInstant(iso, zone) ?: return true
         return !instante.atZone(zone).toLocalDate().isAfter(hoy)

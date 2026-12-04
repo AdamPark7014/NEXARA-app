@@ -328,7 +328,8 @@ class GastosRulesTest {
         assertEquals("$300.00", cifras[2].valor)
         // La última es un conteo, no dinero: lo que bloquea el cierre.
         assertEquals("1", cifras[3].valor)
-        assertEquals("bloquean el cierre", cifras[3].pista)
+        // Concordancia: con uno solo, «bloquea» (sistema de apps 03-12-2026).
+        assertEquals("bloquea el cierre", cifras[3].pista)
     }
 
     @Test
@@ -449,9 +450,9 @@ class GastosRulesTest {
 
     @Test
     fun `el pie dice que se hace aqui y que en la computadora`() {
+        // Una sola frase corta (antes eran dos renglones largos): lo que se hace aquí ya lo dicen los botones.
         assertEquals(
-            "Aquí registras, autorizas y pagas; corregir un gasto ya capturado, borrarlo y " +
-                "sacar el reporte por rango de fechas se hacen desde la computadora.",
+            "Corregir, borrar y sacar reportes por fechas se hace desde la computadora.",
             GastosRules.LIMITE,
         )
     }

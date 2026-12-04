@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,11 +41,15 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
 /** Naranja de «festivo trabajado» (tablero «App · a quien le toca laborar»). */
-private val FestivoTrabajadoFondo = Color(0xFFFDF0E1)
-private val FestivoTrabajadoTexto = Color(0xFF8A4A00)
+private val FestivoTrabajadoFondo: Color
+    @Composable @ReadOnlyComposable get() = NxColors.WarningSoft
+private val FestivoTrabajadoTexto: Color
+    @Composable @ReadOnlyComposable get() = NxColors.WarningText
 
 /**
  * «Hoy descansas»: la banda oscura con el festivo, el siguiente día de trabajo y los próximos
@@ -64,31 +69,27 @@ internal fun FestivoDescansaContenido(f: FestivosMioDto) {
 
 @Composable
 private fun FestivoDescansaBanda(f: FestivoDto) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = NxShapes.Card
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .nxFlotante(shape, 14.dp)
             .clip(shape)
-            .background(Color(0xFF0D0F12))
-            .drawBehind {
-                drawRect(Brush.radialGradient(listOf(Color(0xFF168570).copy(alpha = 0.6f), Color.Transparent), Offset(size.width, 0f), size.width * 0.85f))
-                drawRect(Brush.radialGradient(listOf(Color(0xFF0060F0).copy(alpha = 0.45f), Color.Transparent), Offset(0f, size.height * 1.2f), size.width * 0.75f))
-            }
+            .background(NxTokens.Dark.Surface)
             .padding(horizontal = 20.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Chip(FestivoRules.chip(f, FestivoRules.Estado.DESCANSA), Color.White.copy(alpha = 0.14f), Color.White)
+        Chip(FestivoRules.chip(f, FestivoRules.Estado.DESCANSA), NxTokens.Dark.Fg.copy(alpha = 0.14f), NxTokens.Dark.Fg)
         Text(
             FestivoRules.TITULO_DESCANSA,
             fontFamily = InterTight,
-            fontSize = 30.sp,
-            lineHeight = 33.sp,
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = NxTokens.Dark.Fg,
             modifier = Modifier.semantics { heading() },
         )
-        Text(FestivoRules.TEXTO_DESCANSA, fontSize = 14.sp, lineHeight = 21.sp, color = Color(0xFFD7DBE3))
+        Text(FestivoRules.TEXTO_DESCANSA, fontSize = 15.sp, lineHeight = 21.sp, color = NxTokens.Dark.Fg2)
     }
 }
 
@@ -106,16 +107,16 @@ private fun SiguienteDiaTarjeta(hoy: LocalDate, siguiente: LocalDate) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(FestivoRules.mesCorto(siguiente), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NxColors.BrandDark, lineHeight = 12.sp)
+                Text(FestivoRules.mesCorto(siguiente), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.BrandDark, lineHeight = 12.sp)
                 Text(
                     siguiente.dayOfMonth.toString(),
                     fontFamily = InterTight,
-                    fontSize = 19.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = NxColors.BrandDark,
                     lineHeight = 21.sp,
                 )
-                Text(FestivoRules.diaSemanaCorto(siguiente), fontSize = 11.sp, color = NxColors.BrandDark, lineHeight = 12.sp)
+                Text(FestivoRules.diaSemanaCorto(siguiente), fontSize = 12.sp, color = NxColors.BrandDark, lineHeight = 12.sp)
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Siguiente día de trabajo", fontSize = 13.sp, color = c.muted)
@@ -134,8 +135,8 @@ private fun ProximosFestivosTarjeta(proximos: List<FestivoRules.Proximo>) {
             Text("Próximos festivos", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.fg2, modifier = Modifier.semantics { heading() })
             proximos.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(p.dia, fontSize = 14.sp, color = c.muted, modifier = Modifier.width(76.dp))
-                    Text(p.nombre, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.fg, modifier = Modifier.weight(1f))
+                    Text(p.dia, fontSize = 15.sp, color = c.muted, modifier = Modifier.width(76.dp))
+                    Text(p.nombre, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = c.fg, modifier = Modifier.weight(1f))
                     val labora = p.como != "No se labora"
                     Chip(
                         p.como,
@@ -174,7 +175,7 @@ internal fun FestivoLaboraTarjeta(
                         color = c.fg,
                         modifier = Modifier.semantics { heading() },
                     )
-                    FestivoRules.textoLabora(f)?.let { Text(it, fontSize = 14.sp, lineHeight = 21.sp, color = c.fg2) }
+                    FestivoRules.textoLabora(f)?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp, color = c.fg2) }
                 }
                 val cifras = FestivoRules.cifras(f)
                 if (cifras.isNotEmpty()) {
@@ -183,13 +184,13 @@ internal fun FestivoLaboraTarjeta(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(c.sunken)
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(cifra.etiqueta, fontSize = 12.sp, color = c.muted)
-                                Text(cifra.valor, fontFamily = InterTight, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.fg)
+                                Text(cifra.valor, fontFamily = InterTight, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
                             }
                         }
                     }
@@ -206,7 +207,7 @@ internal fun FestivoLaboraTarjeta(
                             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                         } else {
                             Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text("Checar entrada", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
+                            Text("Checar entrada", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
                         }
                     }
                 }
@@ -216,14 +217,14 @@ internal fun FestivoLaboraTarjeta(
             Tarjeta {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                     Box(
-                        modifier = Modifier.size(34.dp).clip(CircleShape).background(Color(0xFF0D0F12)),
+                        modifier = Modifier.size(34.dp).clip(CircleShape).background(NxTokens.Dark.Surface),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Outlined.Campaign, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Nota de dirección", fontSize = 13.sp, color = c.muted)
-                        Text(nota, fontSize = 14.sp, lineHeight = 21.sp, color = c.fg2)
+                        Text(nota, fontSize = 15.sp, lineHeight = 21.sp, color = c.fg2)
                     }
                 }
             }

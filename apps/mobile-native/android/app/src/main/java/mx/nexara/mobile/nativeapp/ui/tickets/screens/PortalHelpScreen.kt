@@ -25,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -162,7 +162,7 @@ fun PortalHelpScreen(
     val vm: PortalHelpViewModel = viewModel()
     val state by vm.state.collectAsState()
 
-    PullToRefreshBox(
+    NxPullToRefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = { vm.refresh(initial = false) },
         modifier = modifier.fillMaxSize(),

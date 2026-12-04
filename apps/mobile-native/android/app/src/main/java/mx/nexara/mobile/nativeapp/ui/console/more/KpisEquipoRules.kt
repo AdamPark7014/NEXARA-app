@@ -45,6 +45,20 @@ object KpisEquipoRules {
         SIN_DATOS("Sin datos"),
     }
 
+    /**
+     * El semáforo que lleva la tarjeta de una persona. Con el índice a la vista (API nueva) es el del
+     * ÍNDICE —el corte único 90 verde / 75 ámbar—, para que el número y la palabra no se contradigan
+     * («Mal» con 89 saltaba a la vista). Sin índice, el semáforo general que manda el API.
+     * El semáforo general (`personas[].semaforo`) puede ser peor por retardos o disciplina: eso se
+     * explica abierto, en «Lo que pesa en su semáforo».
+     */
+    fun semaforoPersona(fila: KpiPersonaFilaDto): Semaforo =
+        if (conCumplimiento(fila.totales)) {
+            tonoIndice(fila.totales).takeIf { it != Semaforo.SIN_DATOS } ?: semaforo(fila.semaforo)
+        } else {
+            semaforo(fila.semaforo)
+        }
+
     fun semaforo(valor: String?): Semaforo = when (valor?.trim()?.lowercase()) {
         "verde" -> Semaforo.VERDE
         "amarillo" -> Semaforo.AMARILLO
@@ -346,7 +360,7 @@ object KpisEquipoRules {
     enum class Confianza(val etiqueta: String) {
         ALTA("confianza alta"),
         MEDIA("confianza media"),
-        BAJA("confianza baja"),
+        BAJA("pocos datos"),
     }
 
     /** §7.2: con 20 entregas medidas o más es alta; de 10 a 19, media; con menos, baja (índice provisional). */
@@ -715,7 +729,7 @@ object KpisEquipoRules {
                 "de ${horas(t.minutosLaborados)} en jornada · ${pct(t.productividadPct)}",
                 Semaforo.SIN_DATOS,
             ),
-            Dato("Extra por decidir", "${t.diasExtraPendientes ?: 0}", extraPorDecidirPie(t), extraPorDecidirTono(t)),
+            Dato("Horas extra por aprobar", "${t.diasExtraPendientes ?: 0}", extraPorDecidirPie(t), extraPorDecidirTono(t)),
         )
     }
 
@@ -778,5 +792,5 @@ object KpisEquipoRules {
      * la computadora y punto.
      */
     const val LIMITE =
-        "Consulta del periodo. Aprobar tiempo extra y descargar el Excel se hacen desde la computadora."
+        "Aquí solo consultas. Aprobar horas extra y descargar el Excel se hace desde la computadora."
 }

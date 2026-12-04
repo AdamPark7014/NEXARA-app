@@ -12,14 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Badge
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,14 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
+import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -45,6 +39,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
@@ -94,36 +89,23 @@ fun ViaticosScreen(
     NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true) }) {
         Column(Modifier.fillMaxSize()) {
             if (hayEquipo) {
-                TabRow(selectedTabIndex = pestana, containerColor = Color.White) {
-                    Tab(
-                        selected = pestana == 0,
-                        onClick = { pestana = 0 },
-                        modifier = Modifier.heightIn(min = AlturaToque),
-                        text = { Text("Míos") },
-                    )
-                    Tab(
-                        selected = pestana == 1,
-                        onClick = { pestana = 1 },
-                        modifier = Modifier.heightIn(min = AlturaToque),
-                        text = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("Del equipo")
-                                if (state.porAutorizar > 0) {
-                                    Badge { Text("${state.porAutorizar}") }
-                                }
-                            }
-                        },
-                    )
-                }
+                // Pestañas internas: el mismo segmentado de toda la app, con el recuento pegado a la etiqueta.
+                NxSegmented(
+                    options = listOf(
+                        "Míos",
+                        if (state.porAutorizar > 0) "Del equipo ${state.porAutorizar}" else "Del equipo",
+                    ),
+                    selectedIndex = pestana,
+                    onSelect = { pestana = it },
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                )
             }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                // Abajo cabe el botón principal sin tapar la última tarjeta.
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = RellenoConFab + 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 state.error?.let { msg ->
                     item {
@@ -155,9 +137,14 @@ fun ViaticosScreen(
                 if (!state.loading && lista.isEmpty()) {
                     item {
                         if (enEquipo) {
+                            // El vacío habla de autorizar; asignar es la otra cara y va como botón
+                            // secundario aquí dentro (con lista, el botón flotante hace lo mismo).
                             NxEmptyState(
                                 title = "Nada por autorizar",
                                 subtitle = "Tu equipo no tiene viáticos esperando decisión.",
+                                actionLabel = "Asignar viático".takeIf { state.puedeAutorizar },
+                                onAction = onAsignarViatico.takeIf { state.puedeAutorizar },
+                                icon = IconosModulo.Viaticos,
                             )
                         } else {
                             NxEmptyState(
@@ -166,6 +153,7 @@ fun ViaticosScreen(
                                     "No hace falta esperar a llegar a una computadora.",
                                 actionLabel = "Pedir un viático",
                                 onAction = onNuevoViatico,
+                                icon = IconosModulo.Viaticos,
                             )
                         }
                     }
@@ -181,19 +169,12 @@ fun ViaticosScreen(
         // mismo botón: ahí eran dos primarios a la vez para una sola acción
         // (regla 4), uno encima del otro y con distinta etiqueta —«Pedir un
         // viático» y «Pedir viático»— como si fueran cosas distintas.
-        val vacioYaInvita = !state.loading && lista.isEmpty() && !enEquipo
+        val vacioYaInvita = !state.loading && lista.isEmpty() && (!enEquipo || state.puedeAutorizar)
         val asignar = enEquipo && state.puedeAutorizar
         if (!vacioYaInvita && (asignar || !soloEquipo)) {
-            ExtendedFloatingActionButton(
+            MoreFab(
+                text = if (asignar) "Asignar viático" else "Pedir viático",
                 onClick = if (asignar) onAsignarViatico else onNuevoViatico,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(if (asignar) "Asignar viático" else "Pedir viático", fontWeight = FontWeight.SemiBold) },
-                containerColor = NxColors.Brand,
-                contentColor = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp)
-                    .heightIn(min = 56.dp),
             )
         }
 
@@ -249,15 +230,15 @@ private fun TarjetaViatico(
                     if (mostrarPersona && persona.isNotEmpty()) {
                         Text(
                             persona,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = NxColors.Brand,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = NxColors.BrandDark,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Text(
                         titulo,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall,
                         color = NxColors.Slate,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -275,7 +256,7 @@ private fun TarjetaViatico(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         Dinero.pesos(vigente),
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.headlineSmall,
                         color = NxColors.Slate,
                         maxLines = 1,
                     )

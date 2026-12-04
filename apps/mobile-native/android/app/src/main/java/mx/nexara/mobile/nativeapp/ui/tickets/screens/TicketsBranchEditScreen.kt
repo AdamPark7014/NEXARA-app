@@ -60,7 +60,7 @@ import androidx.compose.material3.OutlinedTextField
 
 import androidx.compose.material3.Text
 
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 
 import androidx.compose.runtime.Composable
 
@@ -631,7 +631,7 @@ fun TicketsBranchEditScreen(
 
 
 
-        PullToRefreshBox(
+        NxPullToRefreshBox(
 
             isRefreshing = state.isRefreshing,
 

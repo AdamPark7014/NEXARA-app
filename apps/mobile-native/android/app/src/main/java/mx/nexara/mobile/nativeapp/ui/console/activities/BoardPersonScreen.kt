@@ -1,13 +1,13 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,19 +17,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,14 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -60,12 +56,21 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedPdfButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRefreshErrorBanner
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 
 /**
  * El día de una persona del equipo (/erp/pizarra/:userId): entrada, tiempo en
@@ -126,14 +131,14 @@ fun BoardPersonScreen(
     val p = person
     if (p == null) {
         if (loading) {
-            NxSkeletonList(itemCount = 4, itemHeight = 96.dp, modifier = Modifier.fillMaxWidth().padding(16.dp))
+            NxSkeletonList(itemCount = 4, itemHeight = 96.dp, modifier = Modifier.fillMaxWidth().padding(NxMedidas.MargenLateral))
         } else {
             NxErrorState(message = error ?: "No se encontró a esta persona.", onRetry = { reload++ })
         }
         return
     }
 
-    PullToRefreshBox(
+    NxPullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
             refreshing = true
@@ -143,8 +148,8 @@ fun BoardPersonScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().background(NxColors.Surface),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(NxMedidas.MargenLateral),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             error?.let { msg ->
                 item(key = "refresh-error") {
@@ -152,38 +157,29 @@ fun BoardPersonScreen(
                 }
             }
             item {
-                NxPanelShell {
+                NxCard {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PersonAvatar(p.nombre, p.avatarUrl, 80.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(p.nombre ?: "—", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                        PersonAvatar(p.nombre, p.avatarUrl, 64.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                p.nombre ?: "—",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = NxColors.Slate,
+                            )
                             Text(
                                 p.puesto?.takeIf { it.isNotBlank() } ?: p.email.orEmpty(),
-                                fontSize = 13.5.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = NxColors.Muted,
                             )
-                            Spacer(Modifier.height(8.dp))
-                            val color = Color(CoreActivityRules.boardStatusColor(p.status))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(color.copy(alpha = 0.14f))
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-                                Text(
-                                    CoreActivityRules.boardEstadoTexto(p.status, p.currentLateMinutes, p.idleSinceAt),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = color,
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            BoardStatusExtras(user = p, centered = false)
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    // UNA señal de estado, con palabra: «Atrasado 1 h 20 min», «Activo»…
+                    NxStatusChip(
+                        CoreActivityRules.boardEstadoTexto(p.status, p.currentLateMinutes, p.idleSinceAt),
+                        ActividadesUx.tonoDe(CoreActivityRules.boardStatusColor(p.status).takeIf { it != CoreActivityRules.GRIS }),
+                    )
+                    BoardStatusExtras(user = p, centered = false)
                 }
             }
 
@@ -199,9 +195,9 @@ fun BoardPersonScreen(
             val tiles = BoardKpis.tiles(p.kpis)
             if (tiles.isNotEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                         tiles.chunked(2).forEach { fila ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
                                 fila.forEach { tile ->
                                     KpiTile(tile = tile, modifier = Modifier.weight(1f))
                                 }
@@ -217,7 +213,7 @@ fun BoardPersonScreen(
                     PersonStat(
                         label = "Entrada hoy",
                         value = if (p.clockInAt != null) CoreActivityRules.formatClock(p.clockInAt) else "Sin entrada",
-                        hint = if (p.clockInAt != null) "Check-in" else "Sin registro",
+                        hint = if (p.clockInAt != null) "Entrada registrada" else "Sin registro",
                         modifier = Modifier.weight(1f),
                     )
                     PersonStat(
@@ -236,25 +232,31 @@ fun BoardPersonScreen(
             }
 
             item {
-                NxPanelShell {
-                    Text("ACTIVIDAD EN CURSO", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Muted)
-                    Spacer(Modifier.height(6.dp))
+                NxCard {
+                    NxSectionTitle(title = "Actividad en curso")
+                    Spacer(Modifier.height(8.dp))
                     val act = p.currentActivity
                     if (act != null) {
-                        act.anNumber?.let { Text(it, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate) }
-                        Text(act.titulo.orEmpty(), fontSize = 16.sp, color = NxColors.Slate)
-                        act.estatus?.takeIf { it.isNotBlank() }?.let { estatus ->
-                            Spacer(Modifier.height(6.dp))
-                            NxStatusChip(estatus, activStatusTone(estatus))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            act.anNumber?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = NxColors.Slate) }
+                            Text(act.titulo.orEmpty(), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+                            act.estatus?.takeIf { it.isNotBlank() }?.let { estatus ->
+                                Spacer(Modifier.height(4.dp))
+                                NxStatusChip(CoreActivityRules.estatusUi(estatus).label, activStatusTone(estatus))
+                            }
                         }
-                        TextButton(
+                        Spacer(Modifier.height(12.dp))
+                        NxSecondaryButton(
+                            text = "Abrir actividad",
                             onClick = { onOpenActivity(act.id, null) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text("Abrir actividad →", color = NxColors.Brand, fontWeight = FontWeight.Bold)
-                        }
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     } else {
-                        Text("Sin actividad abierta en este momento.", fontSize = 14.sp, color = NxColors.Muted)
+                        Text(
+                            "Sin actividad abierta en este momento.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = NxColors.Muted,
+                        )
                     }
                 }
             }
@@ -263,11 +265,11 @@ fun BoardPersonScreen(
             val conReloj = p.openActivities.orEmpty().filter { it.enCurso == true || it.enPausa == true }
             if (!isSelf && p.puedePausar == true && (conReloj.isNotEmpty() || avisoPausa != null)) {
                 item(key = "pausar-equipo") {
-                    NxPanelShell {
-                        Text("RELOJ DE SUS ACTIVIDADES", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Muted)
-                        Spacer(Modifier.height(6.dp))
+                    NxCard {
+                        NxSectionTitle(title = "Reloj de sus actividades")
+                        Spacer(Modifier.height(8.dp))
                         avisoPausa?.let {
-                            Text(it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(CoreActivityRules.VERDE))
+                            Text(it, style = MaterialTheme.typography.labelMedium, color = NxColors.SuccessText)
                             Spacer(Modifier.height(6.dp))
                         }
                         PausarDeEquipoPanel(
@@ -295,15 +297,20 @@ fun BoardPersonScreen(
             }
 
             item {
-                Text("HISTORIAL DE ACTIVIDADES", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Muted)
-                Text(
-                    BoardRange.descripcion(rango),
-                    fontSize = 12.sp,
-                    color = NxColors.Muted,
+                NxSectionTitle(
+                    title = "Historial de actividades",
+                    subtitle = BoardRange.descripcion(rango),
+                    modifier = Modifier.padding(top = NxMedidas.EntreSecciones - NxMedidas.EntreTarjetas),
                 )
             }
             if (history.isEmpty()) {
-                item { Text("Sin historial todavía.", fontSize = 14.sp, color = NxColors.Muted) }
+                item {
+                    Text(
+                        "Sin historial todavía.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NxColors.Muted,
+                    )
+                }
             }
             items(history, key = { "h-${it.id}" }) { h ->
                 HistoryCard(
@@ -318,11 +325,11 @@ fun BoardPersonScreen(
 
             if (!isSelf && onAssign != null) {
                 item {
-                    Button(
+                    NxPrimaryButton(
+                        text = "Asignar actividad",
                         onClick = onAssign,
-                        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    ) { Text("Asignar actividad", fontWeight = FontWeight.Bold) }
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
@@ -341,73 +348,41 @@ fun BoardRangeSelector(
     onRango: (BoardRange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color.White)
-                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            BoardRange.entries.forEach { opcion ->
-                val on = opcion == rango
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (on) NxColors.Brand else Color.Transparent)
-                        .clickable { onRango(opcion) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        opcion.etiqueta,
-                        fontSize = 13.5.sp,
-                        fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = if (on) Color.White else NxColors.Slate,
-                    )
-                }
-            }
-        }
-        Text(BoardRange.descripcion(rango), fontSize = 11.5.sp, color = NxColors.Muted)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        NxSegmented(
+            options = BoardRange.entries.map { it.etiqueta },
+            selectedIndex = BoardRange.entries.indexOf(rango),
+            onSelect = { onRango(BoardRange.entries[it]) },
+        )
+        Text(BoardRange.descripcion(rango), style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
     }
 }
 
 /** Un número de la tira de KPI (a tiempo, eficiencia, productividad, cerradas). */
 @Composable
 fun KpiTile(tile: BoardKpis.Tile, modifier: Modifier = Modifier) {
-    val color = Color(tile.color)
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(tile.etiqueta, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Muted, maxLines = 1)
-        Text(tile.valor, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
-        Text(tile.pie, fontSize = 11.sp, color = NxColors.Muted, maxLines = 2)
+    NxCard(modifier = modifier, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tile.etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Fg2, maxLines = 1)
+            // El color tiñe solo la cifra, y solo cuando el número dice algo (bueno, justo o malo).
+            Text(tile.valor, style = MaterialTheme.typography.titleLarge, color = nxTinta(tile.color), maxLines = 1)
+            Text(tile.pie, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 2)
+        }
     }
 }
 
 @Composable
 private fun PersonStat(label: String, value: String, hint: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-            .padding(horizontal = 10.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Muted, maxLines = 1)
-        Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate, maxLines = 1)
-        Text(hint, fontSize = 11.sp, color = NxColors.Muted, maxLines = 2)
+    NxCard(modifier = modifier, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = NxColors.Fg2, maxLines = 2)
+            Text(value, style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, maxLines = 1)
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = NxColors.Muted, maxLines = 2)
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryCard(
     h: TeamBoardHistoryItemDto,
@@ -418,42 +393,54 @@ private fun HistoryCard(
     onOpenPhoto: (List<CoreActivityRules.EvidencePhoto>, Int) -> Unit,
 ) {
     val ev = h.evidence
-    val charge = when (h.assignmentCharge?.lowercase()) {
-        "despacho" -> "Despacho"
-        "ejecucion" -> "Ejecución"
-        else -> null
-    }
+    val charge = EquipoEstado.cargaTexto(h.assignmentCharge)
     val subtitle = listOfNotNull(
-        h.estatus,
-        ev?.progressPct?.let { "avance ${it.roundToInt()}%" },
+        h.estatus?.let { CoreActivityRules.estatusUi(it).label },
+        ev?.progressPct?.let { "avance ${it.roundToInt()} %" },
         h.coreKind?.let { CoreActivityRules.kindLabel(it, h.ticketTypeCustom) },
         charge,
     ).joinToString(" · ")
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
-                Text(
-                    listOfNotNull(h.anNumber, h.titulo).joinToString(" · "),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = NxColors.Slate,
+    NxCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onToggle),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        listOfNotNull(h.anNumber, h.titulo).joinToString(" · "),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = NxColors.Slate,
+                    )
+                    if (subtitle.isNotBlank()) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                    }
+                }
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = if (open) "Ocultar detalle" else "Ver detalle",
+                    tint = NxColors.Muted,
+                    modifier = Modifier.size(22.dp),
                 )
-                if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = NxColors.Muted)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 // Contrato C: sigue en su historial aunque la hayan sacado de la actividad.
                 if (h.retirado == true) {
-                    ToneChip("Retirado", CoreActivityRules.MORADO)
+                    NxStatusChip("Retirado", NxTone.Neutral)
                 }
-                ActivitySemaforo.luz(h.semaforo)?.let { luz -> ToneChip("● ${luz.etiqueta}", luz.color) }
+                ActivitySemaforo.luz(h.semaforo)?.let { luz ->
+                    NxStatusChip(luz.etiqueta, ActividadesUx.tonoDe(luz.color))
+                }
                 ActivitySemaforo.planRealTexto(h.minutosPlan, h.minutosReales)?.let { texto ->
-                    ToneChip(texto, ActivitySemaforo.planRealColor(h.excedida))
+                    NxStatusChip(
+                        texto,
+                        if (h.excedida == true) NxTone.Danger else NxTone.Neutral,
+                    )
                 }
             }
             if (open) {
@@ -474,13 +461,13 @@ private fun HistoryCard(
                                     Box(
                                         Modifier
                                             .size(88.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(10.dp))
+                                            .clip(NxShapes.Field)
+                                            .border(1.dp, NxColors.Border, NxShapes.Field)
                                             .clickable { onOpenPhoto(fotos, i) },
                                     ) {
                                         ProtectedImage(url = foto.url, contentDescription = foto.titulo, modifier = Modifier.fillMaxSize())
                                     }
-                                    Text(foto.etiqueta, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+                                    Text(foto.etiqueta, style = MaterialTheme.typography.labelSmall, color = NxColors.Slate)
                                 }
                             }
                         }
@@ -491,7 +478,7 @@ private fun HistoryCard(
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$label: ") }
                                 append(value)
                             },
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = NxColors.Slate,
                         )
                     }
@@ -499,10 +486,10 @@ private fun HistoryCard(
                         ProtectedPdfButton(url = it, label = "Ver hoja de servicio (PDF)")
                     }
                 } else {
-                    Text("Sin evidencia de esta persona.", fontSize = 13.sp, color = NxColors.Muted)
+                    Text("Sin evidencia de esta persona.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }
-                TextButton(onClick = onOpenActivity) {
-                    Text("Abrir actividad →", color = NxColors.Brand, fontWeight = FontWeight.Bold)
+                TextButton(onClick = onOpenActivity, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                    Text("Abrir actividad", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
                 }
             }
         }

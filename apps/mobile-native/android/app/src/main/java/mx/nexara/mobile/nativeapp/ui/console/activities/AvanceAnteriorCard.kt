@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.border
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +46,7 @@ internal fun AvanceAnteriorCard(
     val campos = remember(av, coreKind) {
         CoreActivityRules.formEntries(ev.serviceSheetData, coreKind).take(12)
     }
-    val azul = Color(CoreActivityRules.AZUL)
+    val azul = nxTinta(CoreActivityRules.AZUL)
 
     Column(
         modifier = Modifier
@@ -59,14 +60,14 @@ internal fun AvanceAnteriorCard(
             text = ActivitySuperiorRules.tituloAvanceAnterior(av),
             icon = Icons.Outlined.SwapHoriz,
             iconTint = azul,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = NxColors.Slate,
         )
-        Text(ActivitySuperiorRules.detalleAvanceAnterior(av), fontSize = 12.5.sp, color = NxColors.Muted)
+        Text(ActivitySuperiorRules.detalleAvanceAnterior(av), fontSize = 13.sp, color = NxColors.Muted)
 
         if (fotos.isEmpty()) {
-            Text("No alcanzó a subir fotos.", fontSize = 12.5.sp, color = NxColors.Muted)
+            Text("No alcanzó a subir fotos.", fontSize = 13.sp, color = NxColors.Muted)
         } else {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -79,7 +80,7 @@ internal fun AvanceAnteriorCard(
                         modifier = Modifier
                             .size(72.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(8.dp))
+                            .border(1.dp, NxColors.Border, RoundedCornerShape(8.dp))
                             .clickable { onOpenVisor(fotos, i) },
                     )
                 }
@@ -92,8 +93,8 @@ internal fun AvanceAnteriorCard(
 
         campos.forEach { (label, valor) ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(label, fontSize = 12.5.sp, color = NxColors.Muted, modifier = Modifier.weight(0.4f))
-                Text(valor, fontSize = 12.5.sp, color = NxColors.Slate, modifier = Modifier.weight(0.6f))
+                Text(label, fontSize = 13.sp, color = NxColors.Muted, modifier = Modifier.weight(0.4f))
+                Text(valor, fontSize = 13.sp, color = NxColors.Slate, modifier = Modifier.weight(0.6f))
             }
         }
     }

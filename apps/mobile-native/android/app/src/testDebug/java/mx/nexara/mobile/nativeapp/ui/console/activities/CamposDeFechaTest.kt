@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,7 +51,8 @@ class CamposDeFechaTest {
         compose.setContent {
             NexaraTheme { DatePickerField(label = "Regreso", value = valor, onValueChange = { valor = it }) }
         }
-        compose.onNodeWithText("4 nov 2026").assertExists()
+        // «4 nov» (el año solo se escribe si no es el actual): el formato único de fechas de la app.
+        compose.onNodeWithText(NxFormat.fechaCorta(java.time.LocalDate.of(2026, 11, 4))).assertExists()
         compose.onNodeWithContentDescription("Limpiar").performClick()
         assertEquals("", valor)
     }

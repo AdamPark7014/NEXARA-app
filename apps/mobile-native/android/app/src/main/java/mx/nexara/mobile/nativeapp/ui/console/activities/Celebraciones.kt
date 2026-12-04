@@ -34,40 +34,42 @@ object Celebraciones {
 
     private fun tiempo(anios: Int): String = if (anios == 1) "1 año" else "$anios años"
 
-    /** Una frase por celebración. Nunca lleva la edad: en cumpleaños `anios` se ignora. */
+    /**
+     * Una frase corta por celebración (cabe en UNA línea del aviso; sin emojis: el ícono va aparte).
+     * Nunca lleva la edad: en cumpleaños `anios` se ignora.
+     */
     fun linea(c: CelebracionDto): String {
         val yo = c.soyYo == true
         return when {
             esCumpleanos(c) && yo -> {
                 val quien = primerNombre(c.nombre)
-                val saludo = if (quien.isBlank()) "¡Feliz cumpleaños" else "¡Feliz cumpleaños, $quien"
-                "$saludo: todo el equipo te desea un gran día! 🎂"
+                if (quien.isBlank()) "¡Feliz cumpleaños!" else "¡Feliz cumpleaños, $quien!"
             }
-            esCumpleanos(c) -> "Hoy es cumpleaños de ${nombreCorto(c.nombre)} 🎂"
+            esCumpleanos(c) -> "Hoy es cumpleaños de ${nombreCorto(c.nombre)}"
             yo -> {
                 val quien = primerNombre(c.nombre)
-                val saludo = if (quien.isBlank()) "¡Felicidades" else "¡Felicidades, $quien"
+                val saludo = if (quien.isBlank()) "¡Felicidades!" else "¡Felicidades, $quien!"
                 val anios = c.anios?.takeIf { it > 0 }
-                val hecho = if (anios != null) "hoy cumples ${tiempo(anios)} en NEXARA" else "hoy es tu aniversario en NEXARA"
-                "$saludo: $hecho! 🎉"
+                val hecho = if (anios != null) "${tiempo(anios)} en NEXARA" else "hoy es tu aniversario"
+                "$saludo $hecho"
             }
             else -> {
                 val anios = c.anios?.takeIf { it > 0 }
                 if (anios != null) {
-                    "${nombreCorto(c.nombre)} cumple ${tiempo(anios)} en NEXARA 🎉"
+                    "${nombreCorto(c.nombre)} cumple ${tiempo(anios)} en NEXARA"
                 } else {
-                    "Hoy es aniversario de ${nombreCorto(c.nombre)} en NEXARA 🎉"
+                    "Aniversario de ${nombreCorto(c.nombre)} en NEXARA"
                 }
             }
         }
     }
 
-    /** Texto corto de la fila horizontal: «Ana López 🎂», «Pedro Ruiz · 3 años 🎉». */
+    /** Texto corto de la fila desplegable: «Ana López», «Pedro Ruiz · 3 años». Sin emojis. */
     fun etiqueta(c: CelebracionDto): String {
         val quien = if (c.soyYo == true) "Tú" else nombreCorto(c.nombre)
-        if (esCumpleanos(c)) return "$quien 🎂"
+        if (esCumpleanos(c)) return quien
         val anios = c.anios?.takeIf { it > 0 }
-        return if (anios != null) "$quien · ${tiempo(anios)} en NEXARA 🎉" else "$quien 🎉"
+        return if (anios != null) "$quien · ${tiempo(anios)}" else quien
     }
 
     /** El glifo del aviso: pastel si todo es cumpleaños; si hay aniversarios, confeti. */
@@ -84,7 +86,7 @@ object Celebraciones {
             visibles.isEmpty() -> null
             visibles.size == 1 -> linea(visibles.first())
             visibles.first().soyYo == true -> linea(visibles.first())
-            else -> "Hoy celebramos en el equipo 🎉"
+            else -> "${visibles.size} celebraciones hoy"
         }
     }
 

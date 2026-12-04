@@ -121,8 +121,8 @@ class InicioRulesTest {
         assertEquals(InicioRules.Jornada.EN_JORNADA, InicioRules.jornada(abierta = true, hayEntrada = true, haySalida = false))
         assertEquals(InicioRules.Jornada.COMPLETADA, InicioRules.jornada(abierta = false, hayEntrada = true, haySalida = true))
         assertEquals(InicioRules.Jornada.SIN_ENTRADA, InicioRules.jornada(abierta = false, hayEntrada = false, haySalida = false))
-        assertEquals("6:41", InicioRules.horasMinutos((6 * 60 + 41) * 60_000L))
-        assertEquals("0:00", InicioRules.horasMinutos(-5))
+        assertEquals("6 h 41 min", InicioRules.horasMinutos((6 * 60 + 41) * 60_000L))
+        assertEquals("0 min", InicioRules.horasMinutos(-5))
     }
 
     @Test

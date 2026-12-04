@@ -145,17 +145,52 @@ class ComidasRulesTest {
     }
 
     @Test
-    fun regresoTardeUsaElLimiteDeLaApi() {
-        // Cuadrilla que salió a la 1:40: regresa a más tardar 2:45 p.m. (no las 4:00 de la oficina).
+    fun regresoTardeUsaElLimiteDeLaApiEn24Horas() {
+        // Cuadrilla que salió a la 1:40: regresa a más tardar 14:45 (no las 16:00 de la oficina).
+        // Antes decía «2:45 p.m.»: el sistema de apps escribe toda hora en 24 h (capataz, 03-12).
         assertEquals(
-            "Ya pasó la hora de regreso (2:45 p.m.): al registrar tendrás que escribir por qué.",
+            "Ya pasó la hora de regreso (14:45): al registrar tendrás que escribir por qué.",
             ComidasRules.avisoRegresoTarde("2026-10-29T20:45:00.000Z"),
         )
-        assertEquals("4:05 p.m.", ComidasRules.horaDoce("2026-10-29T22:05:00Z"))
-        assertEquals("12:00 p.m.", ComidasRules.horaDoce("2026-10-29T18:00:00Z"))
+        assertEquals("16:05", ComidasRules.hora("2026-10-29T22:05:00Z"))
+        assertEquals("12:00", ComidasRules.hora("2026-10-29T18:00:00Z"))
+        assertNull(ComidasRules.hora(null))
         assertEquals(
             "Ya pasó la hora de regreso: al registrar tendrás que escribir por qué.",
             ComidasRules.avisoRegresoTarde(null),
         )
+    }
+
+    @Test
+    fun lasVentanasSeEscribenEn24Horas() {
+        assertTrue(ComidasRules.VENTANAS_DEL_EQUIPO.contains("15:00 a 16:00"))
+        assertTrue(ComidasRules.VENTANAS_DEL_EQUIPO.contains("13:00 y 17:00"))
+        assertFalse(ComidasRules.VENTANAS_DEL_EQUIPO.contains("p.m."))
+        // De las horas reales de la ventana.
+        assertEquals("15:00 a 16:00", ComidasRules.ventanaTexto(mi.ventana))
+        // Sin horas, del texto del API pasado a 24 h; y sin nada, la de oficina.
+        assertEquals("13:00 a 17:00", ComidasRules.ventanaTexto(ComidaVentanaDto(texto = "1:00 a 5:00 p.m.")))
+        assertEquals("15:00 a 16:00", ComidasRules.ventanaTexto(null))
+    }
+
+    @Test
+    fun lasHorasDeLosMensajesDelApiPasanA24Horas() {
+        assertEquals("15:00 a 16:00", ComidasRules.horasEn24("3:00 a 4:00 p.m."))
+        assertEquals(
+            "Estás fuera del horario de comida (15:00 a 16:00): escribe por qué sales a comer a esta hora.",
+            ComidasRules.horasEn24("Estás fuera del horario de comida (3:00 a 4:00 p.m.): escribe por qué sales a comer a esta hora."),
+        )
+        assertEquals("Ya pasó la hora de regreso de comida (16:00)", ComidasRules.horasEn24("Ya pasó la hora de regreso de comida (4:00 p.m.)"))
+        assertEquals("11:00 a 13:00", ComidasRules.horasEn24("11:00 a 1:00 p.m."))
+        assertEquals("00:30", ComidasRules.horasEn24("12:30 a.m."))
+        assertEquals("12:00", ComidasRules.horasEn24("12:00 p.m."))
+        // Lo que ya está en 24 h o no es una hora se queda igual.
+        assertEquals("Sin conexión, revisa tu red.", ComidasRules.horasEn24("Sin conexión, revisa tu red."))
+        assertEquals("15:00 a 16:00", ComidasRules.horasEn24("15:00 a 16:00"))
+    }
+
+    @Test
+    fun elFiltroDeFueraDeHorarioSeLlamaComoLoDiceLaPantalla() {
+        assertEquals("Fuera de horario", ComidasRules.Filtro.DESTIEMPO.label)
     }
 }

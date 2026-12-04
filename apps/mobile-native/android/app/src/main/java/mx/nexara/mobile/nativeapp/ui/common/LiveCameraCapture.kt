@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -269,22 +270,22 @@ fun LiveCameraCaptureDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0F172A)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                NxIconText(text = title, icon = titleIcon, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                NxIconText(text = title, icon = titleIcon, color = NxTokens.Dark.Fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(
                     subtitle,
-                    color = Color(0xFFCBD5E1),
+                    color = NxTokens.Dark.Fg2,
                     fontSize = 13.sp,
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(Color.Black),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -297,7 +298,7 @@ fun LiveCameraCaptureDialog(
                             modifier = Modifier.fillMaxSize(),
                         )
                         if (!ready && error == null) {
-                            Text("Abriendo cámara…", color = Color.White, fontSize = 14.sp)
+                            Text("Abriendo cámara…", color = NxTokens.Dark.Fg, fontSize = 15.sp)
                         }
                     } else {
                         Column(
@@ -307,8 +308,8 @@ fun LiveCameraCaptureDialog(
                         ) {
                             Text(
                                 "Necesitamos permiso de cámara para tomar la foto.",
-                                color = Color.White,
-                                fontSize = 14.sp,
+                                color = NxTokens.Dark.Fg,
+                                fontSize = 15.sp,
                             )
                             Button(onClick = { askPermissions() }) { Text("Dar permiso") }
                         }
@@ -322,9 +323,9 @@ fun LiveCameraCaptureDialog(
                     locating -> "Al tomar la foto se guarda tu ubicación · buscando GPS…"
                     else -> "Al tomar la foto se guarda tu ubicación"
                 }
-                NxIconText(text = gpsLine, icon = gpsIcon, color = Color(0xFFCBD5E1), fontSize = 12.5.sp)
+                NxIconText(text = gpsLine, icon = gpsIcon, color = NxTokens.Dark.Fg2, fontSize = 13.sp)
                 error?.let {
-                    NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, color = Color(0xFFFCA5A5), fontSize = 13.sp)
+                    NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, color = NxTokens.Dark.DangerText, fontSize = 13.sp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -344,7 +345,7 @@ fun LiveCameraCaptureDialog(
                                 else -> "Procesando…"
                             },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
+                            fontSize = 17.sp,
                         )
                     }
                     OutlinedButton(
@@ -363,7 +364,7 @@ fun LiveCameraCaptureDialog(
                         Spacer(Modifier.size(6.dp))
                         Text(
                             if (lensFacing == CameraSelector.LENS_FACING_BACK) "Usar frontal" else "Usar trasera",
-                            color = Color.White,
+                            color = NxTokens.Dark.Fg,
                         )
                     }
                 }
@@ -372,7 +373,7 @@ fun LiveCameraCaptureDialog(
                     enabled = !busy,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) {
-                    Text("Cancelar", color = Color(0xFFCBD5E1))
+                    Text("Cancelar", color = NxTokens.Dark.Fg2)
                 }
             }
         }
@@ -475,8 +476,8 @@ fun GeoPhotoPreviewDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            color = NxTokens.Dark.Fg,
         ) {
             Column(
                 modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
@@ -505,13 +506,13 @@ fun GeoPhotoPreviewDialog(
                         NxIconText(
                             text = String.format(Locale.US, "Ubicación capturada: %.5f, %.5f · ", lat, lng),
                             icon = Icons.Outlined.LocationOn,
-                            fontSize = 12.5.sp,
+                            fontSize = 13.sp,
                             color = NxColors.Muted,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         Text(
                             "Ver en mapa",
-                            fontSize = 12.5.sp,
+                            fontSize = 13.sp,
                             color = NxColors.Brand,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable { openMapsAt(context, lat, lng) },
@@ -521,12 +522,12 @@ fun GeoPhotoPreviewDialog(
                     NxIconText(
                         text = "Sin ubicación registrada",
                         icon = Icons.Outlined.LocationOn,
-                        fontSize = 12.5.sp,
+                        fontSize = 13.sp,
                         color = NxColors.Muted,
                     )
                 }
                 error?.let {
-                    NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = Color(0xFFB91C1C))
+                    NxIconText(text = it, icon = Icons.Outlined.ErrorOutline, fontSize = 13.sp, color = NxColors.DangerText)
                 }
                 Button(
                     onClick = onConfirm,

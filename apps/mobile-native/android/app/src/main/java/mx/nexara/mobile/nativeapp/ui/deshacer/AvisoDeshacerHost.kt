@@ -52,11 +52,14 @@ import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import mx.nexara.mobile.nativeapp.data.deshacer.DeshacerRepository
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
+import androidx.compose.ui.graphics.compositeOver
 
 /** Siempre oscuro, como las barras de aviso del teléfono: se lee igual en tema claro y oscuro. */
-private val Fondo = Color(0xFF151B23)
-private val FondoError = Color(0xFF9F1C1C)
-private val Acento = Color(0xFF5FE0C4)
+private val Fondo = NxTokens.Dark.Surface
+private val FondoError = NxTokens.Dark.DangerSoft.compositeOver(NxTokens.Dark.Surface)
+private val Acento = NxTokens.Dark.BrandText
+private val TextoAviso = NxTokens.Dark.Fg
 
 private enum class Fase { Contando, Deshaciendo, Deshecho, Error }
 
@@ -144,10 +147,11 @@ private fun Tarjeta(oferta: Deshacer.Oferta) {
     val segundos = ((restante + 999) / 1000).coerceAtLeast(1)
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (fase == Fase.Error) FondoError else Fondo,
-        contentColor = Color.White,
-        shadowElevation = 8.dp,
+        contentColor = TextoAviso,
+        shadowElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, NxTokens.Dark.Border),
         modifier = Modifier
             .widthIn(max = 520.dp)
             .fillMaxWidth()
@@ -163,7 +167,7 @@ private fun Tarjeta(oferta: Deshacer.Oferta) {
                 Column(Modifier.weight(1f)) {
                     Text(texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     if (fase == Fase.Contando && oferta.detalle != null) {
-                        Text(oferta.detalle, fontSize = 13.sp, color = Color.White.copy(alpha = 0.72f))
+                        Text(oferta.detalle, fontSize = 13.sp, color = NxTokens.Dark.Fg2)
                     }
                 }
                 when (fase) {
@@ -179,7 +183,7 @@ private fun Tarjeta(oferta: Deshacer.Oferta) {
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(22.dp)
-                                .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(11.dp)),
+                                .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp)),
                         ) {
                             Text("$segundos", color = Acento, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }

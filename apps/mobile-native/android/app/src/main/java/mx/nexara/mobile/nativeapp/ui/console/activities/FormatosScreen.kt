@@ -27,7 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -74,7 +74,14 @@ import mx.nexara.mobile.nativeapp.data.api.VisibleUserDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 
 /** Reglas de los formatos en la app, espejo de `lib/formatos-actividad.ts` en la web. */
 object FormatosRules {
@@ -97,15 +104,7 @@ object FormatosRules {
     /** Una jornada de 10 a 18 con una hora de comida. */
     fun jornadas(totalMin: Int): Int = ceil(totalMin / 420.0).toInt().coerceAtLeast(1)
 
-    fun duracion(min: Int): String {
-        val h = min / 60
-        val m = min % 60
-        return when {
-            h == 0 -> "$m min"
-            m == 0 -> "$h h"
-            else -> "$h h $m min"
-        }
-    }
+    fun duracion(min: Int): String = mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo.duracion(min)
 
     fun total(totalMin: Int): String {
         val j = jornadas(totalMin)
@@ -288,12 +287,6 @@ fun FormatosScreen(
                 }
             },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver", tint = c.fg)
-            }
-            Text("Asignar con un formato", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.fg)
-        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -302,13 +295,17 @@ fun FormatosScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            error?.let { Text(it, fontSize = 13.sp, color = c.danger) }
+            NxSectionTitle(
+                title = "Asignar actividad",
+                subtitle = "Elige un formato: ya trae las actividades, sus pasos y su evidencia.",
+            )
+            error?.let { Text(it, fontSize = 13.sp, color = c.dangerText) }
             val lista = formatos
-            if (lista == null && error == null) Text("Cargando formatos…", fontSize = 13.sp, color = c.muted)
+            if (lista == null && error == null) NxSkeletonList(itemCount = 2, itemHeight = 72.dp)
             if (lista != null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     lista.forEach { f ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = f.id == elegido?.id,
                             onClick = { elegir(f) },
                             enabled = resultado == null,
@@ -321,7 +318,7 @@ fun FormatosScreen(
                 Etiqueta("Cliente${if (renglones.any { it.base.coreKind == "servicio" }) " *" else ""}")
                 if (cliente != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(cliente?.name.orEmpty(), fontSize = 14.sp, color = c.fg, modifier = Modifier.weight(1f))
+                        Text(cliente?.name.orEmpty(), fontSize = 15.sp, color = c.fg, modifier = Modifier.weight(1f))
                         IconButton(onClick = {
                             cliente = null
                             clienteServicioId = null
@@ -342,10 +339,11 @@ fun FormatosScreen(
                         clientes.filter { it.name.orEmpty().lowercase().contains(texto) }.take(5).forEach { op ->
                             Text(
                                 op.name.orEmpty(),
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 color = c.fg,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = NxMedidas.Tactil)
                                     .clickable {
                                         cliente = op
                                         buscaCliente = ""
@@ -358,7 +356,7 @@ fun FormatosScreen(
                                             }
                                         }
                                     }
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = 14.dp),
                             )
                         }
                     }
@@ -372,13 +370,11 @@ fun FormatosScreen(
                 )
                 Etiqueta("Quién *")
                 Column {
-                    OutlinedButton(
+                    NxSecondaryButton(
+                        text = responsable?.nombre ?: "Elige a la persona",
                         onClick = { abreQuien = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(responsable?.nombre ?: "Elige a la persona", color = c.fg)
-                    }
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     DropdownMenu(expanded = abreQuien, onDismissRequest = { abreQuien = false }) {
                         personas.forEach { p ->
                             DropdownMenuItem(text = { Text(p.nombre) }, onClick = {
@@ -388,24 +384,33 @@ fun FormatosScreen(
                         }
                     }
                 }
-                if (intento && responsable == null) Text("Elige quién la lleva", fontSize = 12.sp, color = c.danger)
+                if (intento && responsable == null) Text("Elige quién la lleva", fontSize = 12.sp, color = c.dangerText)
                 Etiqueta("Cuándo")
                 val hoy = LocalDate.now(zona)
                 val manana = FormatosRules.siguienteDiaLaboral(hoy)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = fecha == manana, onClick = { fecha = manana }, label = { Text(FormatosRules.etiquetaDia(manana, hoy)) })
-                    FilterChip(selected = fecha == hoy, onClick = { fecha = hoy }, label = { Text("Hoy") })
+                    NxFilterChip(selected = fecha == manana, onClick = { fecha = manana }, label = { Text(FormatosRules.etiquetaDia(manana, hoy)) })
+                    NxFilterChip(selected = fecha == hoy, onClick = { fecha = hoy }, label = { Text("Hoy") })
                     val otro = FormatosRules.siguienteDiaLaboral(manana)
-                    FilterChip(selected = fecha == otro, onClick = { fecha = otro }, label = { Text(FormatosRules.etiquetaDia(otro, hoy)) })
+                    NxFilterChip(selected = fecha == otro, onClick = { fecha = otro }, label = { Text(FormatosRules.etiquetaDia(otro, hoy)) })
                 }
                 f.receta.unidad?.let { unidad ->
                     Etiqueta(unidad)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { cambiarCantidad(cantidad - 1) }, enabled = cantidad > 1) {
+                        OutlinedButton(
+                            onClick = { cambiarCantidad(cantidad - 1) },
+                            enabled = cantidad > 1,
+                            modifier = Modifier.size(NxMedidas.Tactil),
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
                             Icon(Icons.Outlined.Remove, contentDescription = "Menos")
                         }
-                        Text("$cantidad", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-                        OutlinedButton(onClick = { cambiarCantidad(cantidad + 1) }) {
+                        Text("$cantidad", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+                        OutlinedButton(
+                            onClick = { cambiarCantidad(cantidad + 1) },
+                            modifier = Modifier.size(NxMedidas.Tactil),
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
                             Icon(Icons.Outlined.Add, contentDescription = "Más")
                         }
                     }
@@ -430,7 +435,7 @@ fun FormatosScreen(
                                     }
                                 },
                                 singleLine = true,
-                                suffix = { Text("min", fontSize = 11.sp) },
+                                suffix = { Text("min", fontSize = 12.sp) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.width(92.dp),
                             )
@@ -438,7 +443,7 @@ fun FormatosScreen(
                                 Icon(Icons.Outlined.Close, contentDescription = "Quitar ${r.titulo}", tint = c.muted)
                             }
                         }
-                        Text(FormatosRules.evidencia(r.base), fontSize = 12.sp, color = c.brand)
+                        Text(FormatosRules.evidencia(r.base), fontSize = 12.sp, color = c.brandText)
                     }
                 }
                 resultado?.let { res ->
@@ -452,9 +457,10 @@ fun FormatosScreen(
                     ) {
                         if (res.actividades.isNotEmpty()) {
                             Text(
-                                "Listo en $segundos s y $toques toques: ${res.actividades.size} actividades para " +
+                                "Listo: ${res.actividades.size} " +
+                                    "${if (res.actividades.size == 1) "actividad" else "actividades"} para " +
                                     "${responsable?.nombre.orEmpty()}${cliente?.name?.let { " en $it" }.orEmpty()}.",
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 color = c.fg,
                             )
                         }
@@ -462,50 +468,51 @@ fun FormatosScreen(
                             Text(
                                 "${a.anNumber.orEmpty()} ${a.titulo}",
                                 fontSize = 13.sp,
-                                color = c.brand,
-                                modifier = Modifier.clickable { onOpenActivity(a.id) }.padding(vertical = 4.dp),
+                                color = c.brandText,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = NxMedidas.Tactil)
+                                    .clickable { onOpenActivity(a.id) }
+                                    .padding(vertical = 14.dp),
                             )
                         }
                         res.fallidas.forEach { x ->
-                            Text("No se pudo crear: ${x.titulo} (${x.motivo})", fontSize = 13.sp, color = c.danger)
+                            Text("No se pudo crear: ${x.titulo} (${x.motivo})", fontSize = 13.sp, color = c.dangerText)
                         }
-                        OutlinedButton(onClick = {
-                            resultado = null
-                            intento = false
-                            clave = UUID.randomUUID().toString()
-                            inicioMs = 0L
-                            toques = 0
-                            cliente = null
-                            clienteServicioId = null
-                            sucursal = ""
-                            responsable = null
-                            elegido?.let { elegir(it) }
-                        }) {
-                            Text("Asignar otro", color = c.fg)
-                        }
+                        NxSecondaryButton(
+                            text = "Asignar otra",
+                            onClick = {
+                                resultado = null
+                                intento = false
+                                clave = UUID.randomUUID().toString()
+                                inicioMs = 0L
+                                toques = 0
+                                cliente = null
+                                clienteServicioId = null
+                                sucursal = ""
+                                responsable = null
+                                elegido?.let { elegir(it) }
+                            },
+                        )
                     }
                 }
             }
         }
         if (elegido != null) {
             Column(
-                modifier = Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     FormatosRules.total(total) + if (intento && faltante != null) " · $faltante" else "",
                     fontSize = 13.sp,
-                    color = if (intento && faltante != null) c.danger else c.fg2,
+                    color = if (intento && faltante != null) c.dangerText else c.fg2,
                 )
-                Button(
+                NxPrimaryButton(
+                    text = if (enviando) "Asignando…" else FormatosRules.etiqueta(renglones.size),
                     onClick = { asignar() },
                     enabled = !enviando && resultado == null && renglones.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = c.brand, contentColor = Color.White),
-                ) {
-                    Text(if (enviando) "Asignando…" else FormatosRules.etiqueta(renglones.size), fontWeight = FontWeight.SemiBold)
-                }
+                )
             }
         }
     }

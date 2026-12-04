@@ -1,6 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
+import androidx.compose.runtime.ReadOnlyComposable
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -85,13 +89,20 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconBadge
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
-private val BorderGray = Color(0xFFE2E8F0)
-private val WarningText = Color(0xFFD97706)
+private val BorderGray: Color
+    @Composable @ReadOnlyComposable get() = NxColors.Border
+private val WarningText: Color
+    @Composable @ReadOnlyComposable get() = NxColors.WarningText
 
 private data class SectorClient(val serviceClientId: Long, val name: String, val salesClientId: Long)
 
@@ -120,12 +131,12 @@ fun CoreActivityFormScreen(
             .background(NxColors.Surface)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when {
-            user == null -> NxLoadingBlock("Cargando…")
+            user == null -> NxSkeletonList(itemCount = 3, itemHeight = 72.dp)
             !selfAssign && (targetUserId == null || targetUserId <= 0L) ->
-                Text("Persona no válida.", color = NxColors.Danger, fontSize = 14.sp)
+                Text("Persona no válida.", color = NxColors.DangerText, fontSize = 15.sp)
             else -> AssignFlow(
                 user = user,
                 repo = repo,
@@ -258,21 +269,20 @@ private fun AssignFlow(
     ).mapNotNull { email -> boardUsers.firstOrNull { OrgEmails.norm(it.email) == email } }
 
     // ── Encabezado ──────────────────────────────────────────────────────────
-    TextButton(onClick = onCancel) {
+    TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
         Text(
-            if (selfAssign) "← Volver a Mis actividades" else "← Volver al perfil",
-            color = NxColors.Muted,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
+            if (selfAssign) "Volver a Mis actividades" else "Volver al perfil",
+            color = NxColors.BrandDark,
+            style = MaterialTheme.typography.labelLarge,
         )
     }
     if (selfAssign) {
         NxPanelShell {
             NxIconText(
-                text = "Auto-asignarme una actividad",
+                text = "Asignarme una actividad",
                 icon = NxGlyph.PERSON.icon,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
                 color = NxColors.Slate,
             )
             Spacer(Modifier.height(6.dp))
@@ -290,8 +300,8 @@ private fun AssignFlow(
                 PersonAvatar(displayName, person?.avatarUrl, 64.dp)
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("RESPONSABLE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NxColors.Muted)
-                    Text(displayName, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+                    Text("Responsable", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Fg2)
+                    Text(displayName, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     Text(
                         person?.puesto?.takeIf { it.isNotBlank() }
                             ?: person?.email?.takeIf { it.isNotBlank() }
@@ -303,16 +313,14 @@ private fun AssignFlow(
             }
         }
     }
-    loadError?.let { Text(it, color = NxColors.Danger, fontSize = 13.sp) }
+    loadError?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
     teamError?.let { Text(it, color = WarningText, fontSize = 13.sp) }
     if (exitReady) {
-        TextButton(onClick = { onCreated(exitId) }) {
-            Text("Volver al perfil →", color = NxColors.Brand, fontWeight = FontWeight.Bold)
-        }
+        NxPrimaryButton(text = "Volver al perfil", onClick = { onCreated(exitId) })
     }
 
     if (loadingPerson) {
-        NxLoadingBlock("Cargando…")
+        NxSkeletonList(itemCount = 3, itemHeight = 72.dp)
         return
     }
 
@@ -321,9 +329,7 @@ private fun AssignFlow(
     KindGrid(kinds = allowedKinds, selected = kind, onPick = { changeKind(it) })
     if (!selfAssign) {
         Text(
-            "Solo se muestran tipos válidos para $displayName. Campo David: tarea/proyecto/obra · Soporte " +
-                "Antonio: tarea/proyecto/servicio · Josué (obra): todo menos servicio · Daniela/Mónica: " +
-                "tarea/comercial · Encargados: + comercial.",
+            "Solo se muestran los tipos de actividad que puede recibir $displayName.",
             fontSize = 12.sp,
             color = NxColors.Muted,
             lineHeight = 16.sp,
@@ -335,13 +341,13 @@ private fun AssignFlow(
         NxPanelShell {
             StepLabel("2 · Encargo a $short")
             Spacer(Modifier.height(6.dp))
-            Text("Despacho a equipo", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+            Text("Despacho a equipo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
             Text(
                 if (k.isServicioBridgeEmail(targetEmail)) {
-                    "Se la dejas a $short. Él elige al ingeniero de su equipo. Tú no eliges quién la ejecuta."
+                    "Se la dejas a $short, que elige a quién de su equipo la ejecuta. Tú no eliges quién la hace."
                 } else {
-                    "Solo en servicios: le dejas la actividad y cuántas personas ocupas; él manda a Antonio y " +
-                        "Antonio elige al soporte."
+                    "Solo en servicios: le dejas la actividad y cuántas personas ocupas; quien coordina " +
+                        "soporte elige quién la ejecuta."
                 },
                 fontSize = 12.sp,
                 color = NxColors.Muted,
@@ -367,7 +373,7 @@ private fun AssignFlow(
         NxPanelShell {
             StepLabel("2 · Encargo a $short")
             Spacer(Modifier.height(6.dp))
-            Text("Ejecución directa", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+            Text("Ejecución directa", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
             Text("Actividad personal suya: la hace él, sin despacho a equipo.", fontSize = 12.sp, color = NxColors.Muted)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
@@ -394,18 +400,17 @@ private fun AssignFlow(
     }
     if (bridgeNeeded) {
         SoftNote(
-            title = "Servicios van primero a Antonio",
-            text = "(puente de sistemas). Él agenda día/hora a Carolina o Alejandro.",
+            title = "Los servicios pasan primero por soporte",
+            text = "Quien coordina soporte agenda el día y la hora y elige a quién la ejecuta.",
             color = CoreActivityRules.NARANJA,
         )
         if (antonioOnBoard != null) {
-            Button(
+            NxPrimaryButton(
+                text = "Asignar a ${k.firstTwoWords(antonioOnBoard.nombre)}",
                 onClick = { onAssignOther(antonioOnBoard.id) },
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("Ir a asignar a ${k.firstTwoWords(antonioOnBoard.nombre)} →", fontWeight = FontWeight.Bold) }
+            )
         } else {
-            Text("No aparece Antonio en el tablero; revisa el seed / jerarquía.", fontSize = 12.sp, color = NxColors.Muted)
+            Text("No se encontró a quien coordina soporte. Avisa a tu administrador.", fontSize = 12.sp, color = NxColors.Fg2)
         }
     }
 
@@ -429,10 +434,10 @@ private fun AssignFlow(
                 Spacer(Modifier.height(10.dp))
                 if (autoPeers.isNotEmpty()) {
                     SoftNote(
-                        title = "Coordinadores automáticos",
-                        text = "Además del responsable, se asignará como LEAD a " +
+                        title = "Se suman solos",
+                        text = "Además del responsable, se suma como coordinador a " +
                             autoPeers.joinToString(", ") { k.firstTwoWords(it.nombre) } +
-                            " (por el equipo cruzado instaladores / soporte).",
+                            " (por el equipo mixto de instaladores y soporte).",
                         color = CoreActivityRules.VERDE,
                     )
                     Spacer(Modifier.height(10.dp))
@@ -740,20 +745,20 @@ internal fun ActivityFormPanel(
     }
 
     preguntaPm?.let { (inicioPm, entregaPm) ->
-        val partes = listOfNotNull(inicioPm?.let { k.hora12Texto(it) }, entregaPm?.let { "entrega ${k.hora12Texto(it)}" })
+        val partes = listOfNotNull(inicioPm, entregaPm?.let { "entrega $it" })
         AlertDialog(
             onDismissRequest = { preguntaPm = null },
             title = { Text("¿Quisiste decir ${partes.joinToString(" y ")}?") },
             text = { Text("La hora quedó de madrugada para hoy. Si es de la tarde, la corrijo.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     form = form.copy(hora = inicioPm ?: form.hora, horaCompromiso = entregaPm ?: form.horaCompromiso)
                     preguntaPm = null
                     success = "Hora corregida a la tarde. Revisa y guarda."
                 }) { Text("Sí, corregir") }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     madrugadaConfirmada = true
                     preguntaPm = null
                     submit()
@@ -863,9 +868,9 @@ internal fun ActivityFormPanel(
                         Text(
                             "Ya existe \"${existe.label}\": elígela de la lista",
                             fontSize = 12.sp,
-                            color = NxColors.Danger,
+                            color = NxColors.DangerText,
                         )
-                        TextButton(onClick = { form = k.pickTareaTipo(form, existe.id) }) {
+                        TextButton(onClick = { form = k.pickTareaTipo(form, existe.id) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                             Text("Usar ${existe.label}")
                         }
                     }
@@ -900,7 +905,7 @@ internal fun ActivityFormPanel(
                 onPick = { p -> sinProyectoExplicito = false; form = form.copy(projectId = p?.id) },
             )
             if (form.ticketType in listOf("CORRECTIVO", "PREVENTIVO", "GARANTIA", "SERVICIO")) {
-                TextButton(onClick = { sinProyectoExplicito = true; form = form.copy(projectId = null) }) { Text("No es de un proyecto") }
+                TextButton(onClick = { sinProyectoExplicito = true; form = form.copy(projectId = null) }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("No es de un proyecto") }
             }
         }
 
@@ -965,7 +970,7 @@ internal fun ActivityFormPanel(
                 Pill(
                     text = p.label,
                     hint = p.hint,
-                    dotColor = Color(p.color),
+                    dotColor = nxTinta(p.color),
                     selected = form.prioridad == p.value,
                     onClick = { form = form.copy(prioridad = p.value) },
                 )
@@ -1053,21 +1058,17 @@ internal fun ActivityFormPanel(
         }
 
         Spacer(Modifier.height(12.dp))
-        error?.let { Text(it, color = NxColors.Danger, fontSize = 13.sp) }
-        success?.let { Text(it, color = NxColors.Success, fontSize = 13.sp) }
+        error?.let { Text(it, color = NxColors.DangerText, fontSize = 13.sp) }
+        success?.let { Text(it, color = NxColors.SuccessText, fontSize = 13.sp) }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text("Cancelar")
-            }
-            Button(
+            NxSecondaryButton(text = "Cancelar", onClick = onCancel, modifier = Modifier.weight(1f))
+            NxPrimaryButton(
+                text = if (saving) "Guardando…" else "Asignar actividad",
                 onClick = { submit() },
                 enabled = !saving && !done,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-                Text(if (saving) "Guardando…" else "Asignar actividad", fontWeight = FontWeight.Bold)
-            }
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 
@@ -1085,6 +1086,7 @@ internal fun ActivityFormPanel(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     enabled = otroInput.isNotBlank(),
                     onClick = {
                         form = form.copy(ticketTypeCustom = otroInput.trim())
@@ -1093,7 +1095,7 @@ internal fun ActivityFormPanel(
                 ) { Text("Confirmar") }
             },
             dismissButton = {
-                TextButton(onClick = { showOtroDialog = false }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { showOtroDialog = false }) { Text("Cancelar") }
             },
         )
     }
@@ -1150,23 +1152,21 @@ private fun ChoiceCard(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) NxColors.Brand else BorderGray, shape)
-            .background(if (selected) NxColors.Brand.copy(alpha = 0.10f) else NxColors.Card)
-            .clickable(onClick = onClick)
-            .heightIn(min = 88.dp)
-            .padding(12.dp),
+    // La tarjeta única del sistema; elegida = relleno suave y borde de marca.
+    NxCard(
+        modifier = modifier.heightIn(min = 88.dp),
+        onClick = onClick,
+        color = if (selected) NxColors.BrandSoft else NxColors.Card,
+        borderColor = if (selected) NxColors.Brand else NxColors.Border,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
     ) {
         if (icon != null) {
             NxIconBadge(icon = icon, size = 32.dp)
             Spacer(Modifier.height(6.dp))
         }
-        Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = NxColors.Slate)
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = NxColors.Slate)
         Spacer(Modifier.height(4.dp))
-        Text(help, fontSize = 12.sp, color = NxColors.Muted, lineHeight = 16.sp)
+        Text(help, fontSize = 12.sp, color = NxColors.Fg2)
     }
 }
 
@@ -1179,68 +1179,39 @@ private fun Pill(
     hint: String? = null,
     icon: ImageVector? = null,
 ) {
-    val shape = RoundedCornerShape(999.dp)
-    val accent = dotColor ?: NxColors.Brand
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) accent else BorderGray, shape)
-            .background(if (selected) accent.copy(alpha = 0.12f) else NxColors.Card)
-            .clickable(onClick = onClick)
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (dotColor != null) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(dotColor))
-        }
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, tint = NxColors.Brand, modifier = Modifier.size(16.dp))
-        }
-        Text(
-            text,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            color = NxColors.Slate,
-        )
-        if (hint != null) {
-            Text(hint, fontSize = 11.sp, color = NxColors.Muted)
-        }
-    }
+    NxFilterChip(
+        selected = selected,
+        onClick = onClick,
+        leadingIcon = when {
+            dotColor != null -> ({ Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor)) })
+            icon != null -> ({ Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(16.dp)) })
+            else -> null
+        },
+        label = {
+            Text(text, maxLines = 1)
+            if (hint != null) {
+                Text(hint, style = MaterialTheme.typography.labelSmall, color = NxColors.Fg2)
+            }
+        },
+    )
 }
 
 @Composable
 private fun PersonPill(person: TeamBoardUserDto, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(999.dp)
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) NxColors.Brand else BorderGray, shape)
-            .background(if (selected) NxColors.Brand.copy(alpha = 0.12f) else NxColors.Card)
-            .clickable(onClick = onClick)
-            .heightIn(min = 40.dp)
-            .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        PersonAvatar(person.nombre, person.avatarUrl, 28.dp)
-        Text(
-            CoreActivityKinds.firstTwoWords(person.nombre),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = NxColors.Slate,
-            maxLines = 1,
-        )
-    }
+    NxFilterChip(
+        selected = selected,
+        onClick = onClick,
+        leadingIcon = { PersonAvatar(person.nombre, person.avatarUrl, 24.dp) },
+        label = { Text(CoreActivityKinds.firstTwoWords(person.nombre), maxLines = 1) },
+    )
 }
 
 @Composable
 private fun Stepper(value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onMinus, modifier = Modifier.heightIn(min = 44.dp)) { Text("−") }
-        Text("$value", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
-        OutlinedButton(onClick = onPlus, modifier = Modifier.heightIn(min = 44.dp)) { Text("+") }
+        NxSecondaryButton(text = "−", onClick = onMinus, modifier = Modifier.widthIn(min = NxMedidas.Tactil))
+        Text("$value", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+        NxSecondaryButton(text = "+", onClick = onPlus, modifier = Modifier.widthIn(min = NxMedidas.Tactil))
     }
 }
 
@@ -1325,6 +1296,7 @@ private fun DayField(label: String, value: String, onChange: (String) -> Unit, m
             onDismissRequest = { open = false },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         state.selectedDateMillis?.let { onChange(CoreActivityKinds.pickerMillisToDate(it)) }
                         open = false
@@ -1335,13 +1307,14 @@ private fun DayField(label: String, value: String, onChange: (String) -> Unit, m
                 Row {
                     if (value.isNotBlank()) {
                         TextButton(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             onClick = {
                                 onChange("")
                                 open = false
                             },
                         ) { Text("Quitar") }
                     }
-                    TextButton(onClick = { open = false }) { Text("Cancelar") }
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
                 }
             },
         ) {
@@ -1375,6 +1348,7 @@ private fun HourField(label: String, value: String, onChange: (String) -> Unit, 
             text = { TimeInput(state = state) },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         onChange(CoreActivityKinds.formatHora(state.hour, state.minute))
                         open = false
@@ -1382,7 +1356,7 @@ private fun HourField(label: String, value: String, onChange: (String) -> Unit, 
                 ) { Text("Aceptar") }
             },
             dismissButton = {
-                TextButton(onClick = { open = false }) { Text("Cancelar") }
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
             },
         )
     }
@@ -1434,6 +1408,7 @@ private fun CompromisoField(value: String, inicio: String, onChange: (String) ->
             text = { TimeInput(state = state) },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         onChange(CoreActivityKinds.formatHora(state.hour, state.minute))
                         open = false
@@ -1444,13 +1419,14 @@ private fun CompromisoField(value: String, inicio: String, onChange: (String) ->
                 Row {
                     if (value.isNotEmpty()) {
                         TextButton(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             onClick = {
                                 onChange("")
                                 open = false
                             },
                         ) { Text("Quitar") }
                     }
-                    TextButton(onClick = { open = false }) { Text("Cancelar") }
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
                 }
             },
         )
@@ -1529,6 +1505,7 @@ private fun DurationField(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     onClick = {
                         val mins = DurationParts.toMinutes(state.hour, state.minute)
                         onMinutesText(if (mins <= 0) "" else mins.toString())
@@ -1540,13 +1517,14 @@ private fun DurationField(
                 Row {
                     if (optional || total > 0) {
                         TextButton(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             onClick = {
                                 onMinutesText("")
                                 open = false
                             },
                         ) { Text("Quitar") }
                     }
-                    TextButton(onClick = { open = false }) { Text("Cancelar") }
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { open = false }) { Text("Cancelar") }
                 }
             },
         )

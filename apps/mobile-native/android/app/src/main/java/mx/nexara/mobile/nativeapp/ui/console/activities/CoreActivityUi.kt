@@ -32,18 +32,19 @@ import kotlin.math.roundToInt
 import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
 /** Chip de estado con el color de la web (fondo 10 %, borde 35 %) y, si lo hay, su ícono. */
 @Composable
 fun ToneChip(text: String, color: Long? = null, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    val c = color?.let { Color(it) }
-    val shape = RoundedCornerShape(999.dp)
+    // Chip de estado único: píldora con fondo suave y texto `*-text` (AA), sin borde.
+    val c = color?.let { nxTinta(it) }
     Box(
         modifier = modifier
-            .clip(shape)
-            .background(c?.copy(alpha = 0.10f) ?: Color(0xFFF8FAFC))
-            .border(1.dp, c?.copy(alpha = 0.35f) ?: Color(0xFFE2E8F0), shape)
+            .clip(NxShapes.Pill)
+            .background(c?.copy(alpha = 0.12f) ?: NxColors.NeutralSoft)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         NxIconText(
@@ -51,7 +52,7 @@ fun ToneChip(text: String, color: Long? = null, modifier: Modifier = Modifier, i
             icon = icon,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = c ?: NxColors.Muted,
+            color = c ?: NxColors.NeutralText,
             iconSize = 14.dp,
             spacing = 4.dp,
             maxLines = 1,
@@ -80,8 +81,8 @@ fun PersonAvatar(nombre: String?, url: String?, size: Dp = 44.dp) {
         ) {
             Text(
                 CoreActivityRules.initials(nombre),
-                color = NxColors.Brand,
-                fontWeight = FontWeight.ExtraBold,
+                color = NxColors.BrandDark,
+                fontWeight = FontWeight.Bold,
                 fontSize = (size.value * 0.34f).sp,
             )
         }
@@ -98,7 +99,7 @@ fun StarsText(valor: Double?, fontSize: TextUnit = 14.sp) {
             Icon(
                 Icons.Rounded.Star,
                 contentDescription = null,
-                tint = if (i < v) Color(0xFFF59E0B) else Color(0xFFCBD5E1),
+                tint = if (i < v) NxColors.WarningText else NxColors.BorderStrong,
                 modifier = Modifier.size(starSize),
             )
         }
@@ -116,8 +117,8 @@ fun ProgressWithPct(pct: Double?, modifier: Modifier = Modifier) {
         LinearProgressIndicator(
             progress = { (v / 100.0).toFloat() },
             modifier = Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(999.dp)),
-            color = if (v >= 100.0) Color(CoreActivityRules.VERDE) else NxColors.Brand,
-            trackColor = Color(0xFFE2E8F0),
+            color = if (v >= 100.0) nxTinta(CoreActivityRules.VERDE) else NxColors.Brand,
+            trackColor = NxColors.Border,
         )
         Text("${v.roundToInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
     }
@@ -132,13 +133,13 @@ fun SoftNote(
     color: Long? = null,
     icon: ImageVector? = null,
 ) {
-    val c = color?.let { Color(it) }
+    val c = color?.let { nxTinta(it) }
     if (icon != null) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(c?.copy(alpha = 0.09f) ?: Color(0xFFF1F5F9))
+                .background(c?.copy(alpha = 0.09f) ?: NxColors.Sunken)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
@@ -162,7 +163,7 @@ fun SoftNote(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(c?.copy(alpha = 0.09f) ?: Color(0xFFF1F5F9))
+            .background(c?.copy(alpha = 0.09f) ?: NxColors.Sunken)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

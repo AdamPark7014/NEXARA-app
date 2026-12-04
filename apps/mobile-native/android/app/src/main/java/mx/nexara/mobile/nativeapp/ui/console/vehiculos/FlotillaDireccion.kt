@@ -1,8 +1,11 @@
 package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.items
@@ -21,7 +25,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +61,7 @@ import mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -68,9 +72,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpi
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpiGrid
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 
 private val ZONA_MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
@@ -295,16 +301,24 @@ internal fun FlotillaDireccionContenido(
                 title = FlotillaRules.nombreMes(mes),
                 subtitle = "Lo que cuesta la flotilla y a dónde se fue",
                 trailing = {
-                    Row {
-                        IconButton(onClick = { onMes(FlotillaRules.mesAnterior(mes)) }) {
-                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Mes anterior", tint = NxColors.Slate)
+                    // Flechas de mes con área táctil completa (48 dp) y 8 entre ellas.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NxTactil(onClick = { onMes(FlotillaRules.mesAnterior(mes)) }, descripcion = "Mes anterior") {
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = NxColors.Slate)
                         }
-                        IconButton(onClick = { onMes(FlotillaRules.mesSiguiente(mes)) }, enabled = puedeAvanzar) {
-                            Icon(
-                                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = "Mes siguiente",
-                                tint = if (puedeAvanzar) NxColors.Slate else NxColors.Muted.copy(alpha = 0.35f),
-                            )
+                        if (puedeAvanzar) {
+                            NxTactil(onClick = { onMes(FlotillaRules.mesSiguiente(mes)) }, descripcion = "Mes siguiente") {
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = NxColors.Slate)
+                            }
+                        } else {
+                            // Ya es el mes de hoy: la flecha queda quieta y tenue, sin pretender que se toca.
+                            Box(Modifier.size(NxMedidas.Tactil), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = NxColors.Muted.copy(alpha = 0.35f),
+                                )
+                            }
                         }
                     }
                 },
@@ -316,7 +330,7 @@ internal fun FlotillaDireccionContenido(
                 NxSectionHeader(title = "Solicitudes por aprobar", subtitle = "${solicitudes.size} esperando tu visto bueno")
             }
             errorDecision?.let { mensaje ->
-                item(key = "solicitudes-error") { Text(mensaje, fontSize = 13.sp, color = NxColors.Danger) }
+                item(key = "solicitudes-error") { Text(mensaje, fontSize = 13.sp, color = NxColors.DangerText) }
             }
             items(solicitudes, key = { "solicitud-${it.id}" }) { solicitud ->
                 TarjetaSolicitud(
@@ -360,7 +374,7 @@ internal fun FlotillaDireccionContenido(
         if (reparto.isNotEmpty()) {
             item {
                 NxPanelShell {
-                    Text("A dónde se fue", fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                    Text("A dónde se fue", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                     Spacer(Modifier.height(6.dp))
                     reparto.forEach { r ->
                         FilaImporte(
@@ -386,7 +400,13 @@ internal fun FlotillaDireccionContenido(
             FilaVehiculo(v, delMes[v.id], onClick = { onAbrir(v) })
         }
         if (!cargando && error == null && vehiculos.isEmpty()) {
-            item { NxEmptyState(title = "Sin vehículos", subtitle = "Todavía no hay vehículos dados de alta.") }
+            item {
+                NxEmptyState(
+                    title = "Sin vehículos",
+                    subtitle = "Todavía no hay vehículos dados de alta.",
+                    icon = IconosModulo.Vehiculos,
+                )
+            }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
@@ -400,32 +420,32 @@ private fun TarjetaSolicitud(
     onRechazar: () -> Unit,
 ) {
     NxPanelShell {
-        Text(FlotillaRules.nombreSolicitud(solicitud), fontWeight = FontWeight.Bold, color = NxColors.Slate)
-        Text(FlotillaRules.quienPide(solicitud), fontSize = 14.sp, color = NxColors.Slate)
+        Text(FlotillaRules.nombreSolicitud(solicitud), fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+        Text(FlotillaRules.quienPide(solicitud), fontSize = 15.sp, color = NxColors.Slate)
         solicitud.actividad?.titulo?.takeIf { it.isNotBlank() }?.let {
-            Text(it, fontSize = 12.5.sp, color = NxColors.Muted)
+            Text(it, fontSize = 13.sp, color = NxColors.Muted)
         }
         val fechas = listOfNotNull(
             solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
             solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
         ).joinToString(" → ")
-        if (fechas.isNotBlank()) Text(fechas, fontSize = 12.5.sp, color = NxColors.Muted)
+        if (fechas.isNotBlank()) Text(fechas, fontSize = 13.sp, color = NxColors.Muted)
         solicitud.motivoUso?.takeIf { it.isNotBlank() }?.let {
-            Text("«$it»", fontSize = 12.5.sp, color = NxColors.Muted)
+            Text("«$it»", fontSize = 13.sp, color = NxColors.Muted)
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onAprobar,
-                enabled = !decidiendo,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-            ) { Text("Aprobar", fontWeight = FontWeight.Bold) }
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = onRechazar,
                 enabled = !decidiendo,
-                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                contentColor = NxColors.DangerText,
+                modifier = Modifier.weight(1f),
             ) { Text("Rechazar") }
+            MoreBoton(
+                onClick = onAprobar,
+                enabled = !decidiendo,
+                modifier = Modifier.weight(1.4f),
+            ) { Text("Aprobar", fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -441,12 +461,12 @@ private fun DialogoRechazarSolicitud(
     var nota by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!enviando) onCerrar() },
-        title = { Text("Rechazar solicitud", fontWeight = FontWeight.Bold, color = NxColors.Slate) },
+        title = { Text("Rechazar solicitud", fontWeight = FontWeight.SemiBold, color = NxColors.Slate) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "${FlotillaRules.nombreSolicitud(solicitud)} para ${FlotillaRules.quienPide(solicitud)}.",
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     color = NxColors.Slate,
                 )
                 NxFormTextField(
@@ -456,14 +476,13 @@ private fun DialogoRechazarSolicitud(
                     singleLine = false,
                     minLines = 2,
                 )
-                error?.let { Text(it, fontSize = 12.5.sp, color = NxColors.Danger) }
+                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = { onConfirmar(nota) },
                 enabled = !enviando && nota.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
             ) { Text(if (enviando) "Enviando…" else "Rechazar") }
         },
         dismissButton = {
@@ -502,15 +521,15 @@ private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra
         verticalAlignment = Alignment.Top,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(titulo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
             if (!detalle.isNullOrBlank()) {
-                Text(detalle, fontSize = 12.5.sp, lineHeight = 17.sp, color = NxColors.Muted)
+                Text(detalle, fontSize = 13.sp, color = NxColors.Muted)
             }
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(importe, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(importe, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
             if (!extra.isNullOrBlank()) {
-                Text(extra, fontSize = 12.5.sp, color = NxColors.Muted, textAlign = TextAlign.End)
+                Text(extra, fontSize = 13.sp, color = NxColors.Muted, textAlign = TextAlign.End)
             }
         }
     }
@@ -534,7 +553,10 @@ internal fun FichaDireccionContenido(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            TextButton(onClick = onVolver) { Text("‹ Flotilla") }
+            TextButton(onClick = onVolver, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = null, tint = NxColors.BrandDark)
+                Text("Flotilla", color = NxColors.BrandDark)
+            }
             NxSectionHeader(title = FlotillaRules.nombre(vehiculo), subtitle = FlotillaRules.quienLoTrae(vehiculo))
         }
         // El historial no depende de que la ficha de costos haya cargado.
@@ -557,7 +579,7 @@ internal fun FichaDireccionContenido(
             f.costos?.desglose?.takeIf { it.isNotEmpty() }?.let { partes ->
                 item {
                     NxPanelShell {
-                        Text("En qué se va cada kilómetro", fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                        Text("En qué se va cada kilómetro", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                         Spacer(Modifier.height(6.dp))
                         partes.forEach { p ->
                             FilaImporte(titulo = p.nombre.orEmpty(), detalle = null, importe = FlotillaRules.pesos2(p.importe))
@@ -567,7 +589,7 @@ internal fun FichaDireccionContenido(
             }
             item {
                 NxPanelShell {
-                    Text("Gasolina", fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                    Text("Gasolina", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                     Spacer(Modifier.height(6.dp))
                     val cargas = f.cargas.orEmpty()
                     if (cargas.isEmpty()) TextoVacio("Sin cargas todavía.")
@@ -586,7 +608,7 @@ internal fun FichaDireccionContenido(
             }
             item {
                 NxPanelShell {
-                    Text("Viajes", fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                    Text("Viajes", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                     Spacer(Modifier.height(6.dp))
                     val viajes = f.viajes.orEmpty()
                     if (viajes.isEmpty()) TextoVacio("Sin viajes registrados.")
@@ -605,7 +627,7 @@ internal fun FichaDireccionContenido(
             }
             item {
                 NxPanelShell {
-                    Text("Mantenimiento", fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                    Text("Mantenimiento", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
                     Spacer(Modifier.height(6.dp))
                     f.costos?.mantenimiento?.let { m ->
                         FilaImporte(

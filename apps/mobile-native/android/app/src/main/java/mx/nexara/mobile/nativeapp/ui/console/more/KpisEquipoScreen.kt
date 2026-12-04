@@ -73,7 +73,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "rango") {
@@ -91,7 +91,6 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
                         vm.descripcionRango(),
                         style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Muted,
-                        modifier = Modifier.padding(horizontal = 2.dp),
                     )
                 }
             }
@@ -137,6 +136,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
                             NxEmptyState(
                                 title = "Nadie en tu alcance",
                                 subtitle = "En este periodo no hay personas de las que puedas ver indicadores.",
+                                icon = IconosModulo.Desempeno,
                             )
                         } else {
                             NxEmptyState(
@@ -144,6 +144,7 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
                                 subtitle = "Nadie del equipo coincide con «$consulta».",
                                 actionLabel = "Limpiar búsqueda",
                                 onAction = { vm.buscar("") },
+                                icon = IconosModulo.Desempeno,
                             )
                         }
                     }
@@ -183,7 +184,7 @@ private fun ResumenDelEquipo(datos: mx.nexara.mobile.nativeapp.data.api.KpisEqui
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         KpisEquipoRules.alcance(datos.scope),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium,
                         color = NxColors.Slate,
                     )
                     Text(
@@ -216,7 +217,8 @@ private fun ResumenDelEquipo(datos: mx.nexara.mobile.nativeapp.data.api.KpisEqui
 @Composable
 private fun TarjetaDePersona(fila: KpiPersonaFilaDto) {
     var abierta by rememberSaveable(fila.persona?.id) { mutableStateOf(false) }
-    val semaforo = KpisEquipoRules.semaforo(fila.semaforo)
+    // El chip sigue al índice que se ve (corte 90/75); el semáforo general se explica al abrir.
+    val semaforo = KpisEquipoRules.semaforoPersona(fila)
     val nombre = fila.persona?.nombre?.trim()?.ifEmpty { null } ?: "Sin nombre"
     val totales = fila.totales
     val conIndice = KpisEquipoRules.conCumplimiento(totales)
@@ -231,18 +233,19 @@ private fun TarjetaDePersona(fila: KpiPersonaFilaDto) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     nombre,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val subtitulo = KpisEquipoRules.subtituloPersona(fila)
                 if (subtitulo != null) {
+                    // Los cargos largos se envuelven en dos renglones, no se cortan.
                     Text(
                         subtitulo,
                         style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Muted,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -256,7 +259,8 @@ private fun TarjetaDePersona(fila: KpiPersonaFilaDto) {
             )
         }
 
-        MoreRejillaDeDatos(KpisEquipoRules.datosPersona(fila), columnas = 3)
+        // Planas, sin caja dentro de la caja de la persona.
+        MoreDatosEnFila(KpisEquipoRules.datosPersona(fila), columnas = 3)
 
         AnimatedVisibility(visible = abierta) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -295,7 +299,7 @@ private fun TarjetaDePersona(fila: KpiPersonaFilaDto) {
                 if (motivos.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "Por qué está en ${semaforo.etiqueta.lowercase()}",
+                            "Lo que pesa en su semáforo",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = NxColors.Slate,
                         )
@@ -335,7 +339,7 @@ private fun PilaresDelIndice(totales: KpiTotalesDto?) {
                     )
                     Text(
                         pilar.pct?.toString() ?: "—",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                         color = NxColors.Slate,
                     )
                 }

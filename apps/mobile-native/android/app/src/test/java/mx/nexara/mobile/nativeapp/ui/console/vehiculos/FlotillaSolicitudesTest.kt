@@ -64,7 +64,9 @@ class FlotillaSolicitudesTest {
     fun `el vacio dice que sigue segun quien mira`() {
         assertTrue(FlotillaRules.vacioVehiculos(daDeAlta = true).contains("Da de alta"))
         assertFalse(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("Da de alta"))
-        assertTrue(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("Iván"))
+        // Sin nombres propios en los textos (sistema de apps 03-12-2026).
+        assertTrue(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("quien opera el almacén"))
+        assertFalse(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("Iván"))
     }
 
     @Test

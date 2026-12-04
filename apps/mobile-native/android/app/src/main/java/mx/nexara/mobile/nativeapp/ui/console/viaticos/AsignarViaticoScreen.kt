@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -133,7 +133,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
             item(key = "quien") { NxSectionHeader(title = "¿A quién?") }
             if (persona != null) {
                 item(key = "persona") {
-                    FilterChip(
+                    NxFilterChip(
                         selected = true,
                         onClick = { personaId = null },
                         label = { Text(persona.second) },
@@ -173,7 +173,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                         Text(AsignarViaticoRules.avisoSinActividades(persona.second), fontSize = 13.sp, color = NxUi.Fg2)
                     }
                     else -> items(state.actividades, key = { "a-${it.id}" }) { a ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = a.id == actividadId,
                             onClick = { actividadId = a.id },
                             label = { Text(a.titulo?.trim()?.ifEmpty { null } ?: "Actividad ${a.id}") },
@@ -193,7 +193,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NxSectionHeader(title = "¿En qué?")
                         CATEGORIAS_VIATICO.forEach { (clave, etiqueta) ->
-                            FilterChip(
+                            NxFilterChip(
                                 selected = categoria == clave,
                                 onClick = { categoria = clave },
                                 label = { Text(etiqueta) },
@@ -213,7 +213,7 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                     )
                 }
             }
-            state.error?.let { e -> item(key = "error") { Text(e, fontSize = 13.sp, color = NxColors.Danger) } }
+            state.error?.let { e -> item(key = "error") { Text(e, fontSize = 13.sp, color = NxColors.DangerText) } }
             if (persona != null) {
                 item(key = "enviar") {
                     NxPrimaryButton(

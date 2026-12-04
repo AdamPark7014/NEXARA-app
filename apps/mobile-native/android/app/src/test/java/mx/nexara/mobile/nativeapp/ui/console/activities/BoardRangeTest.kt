@@ -35,8 +35,8 @@ class BoardRangeTest {
     @Test
     fun `la descripcion dice el rango`() {
         assertEquals("Hoy", BoardRange.descripcion(BoardRange.HOY, hoy))
-        assertEquals("Del 14 al 17 de septiembre", BoardRange.descripcion(BoardRange.SEMANA, hoy))
-        assertEquals("Del 1 al 17 de septiembre", BoardRange.descripcion(BoardRange.MES, hoy))
+        assertEquals("Del 14 al 17 sept", BoardRange.descripcion(BoardRange.SEMANA, hoy))
+        assertEquals("Del 1 al 17 sept", BoardRange.descripcion(BoardRange.MES, hoy))
     }
 
     @Test
@@ -45,7 +45,7 @@ class BoardRangeTest {
         // Semana del lunes 28 de septiembre al jueves 1 de octubre.
         assertEquals("2026-09-28" to "2026-10-01", BoardRange.fechas(BoardRange.SEMANA, primeroDeOctubre))
         assertEquals(
-            "Del 28 de septiembre al 1 de octubre",
+            "Del 28 sept al 1 oct",
             BoardRange.descripcion(BoardRange.SEMANA, primeroDeOctubre),
         )
     }

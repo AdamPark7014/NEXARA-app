@@ -111,7 +111,7 @@ internal fun QueSigueSection(
     val d = datos ?: return
     if (!d.aplica) return
     val c = NxTheme.colors
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(16.dp)
     val trabado = ocupado != null
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -171,7 +171,7 @@ internal fun QueSigueSection(
                         enabled = !trabado,
                         onCheckedChange = { correr("hecho:${p.id}", "No se pudo palomear") { repo.palomear(p.id) } },
                     )
-                    Text(p.texto, fontSize = 14.sp, color = c.fg, modifier = Modifier.weight(1f))
+                    Text(p.texto, fontSize = 15.sp, color = c.fg, modifier = Modifier.weight(1f))
                     TextButton(
                         enabled = !trabado,
                         onClick = { arrancar("empezar:${p.id}") { repo.empezarPendiente(p.id) } },
@@ -201,8 +201,8 @@ private fun SugerenciaFila(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(s.titulo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
-            s.detalle?.let { Text(it, fontSize = 12.5.sp, color = c.muted) }
+            Text(s.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
+            s.detalle?.let { Text(it, fontSize = 13.sp, color = c.muted) }
         }
         when (QueSigueRules.botonDe(s)) {
             QueSigueRules.Boton.EMPEZAR ->

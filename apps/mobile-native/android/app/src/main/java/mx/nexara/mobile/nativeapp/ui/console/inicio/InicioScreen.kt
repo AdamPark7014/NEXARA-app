@@ -1,6 +1,14 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxSpectrum
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxBellButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,7 +54,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -172,7 +180,7 @@ fun InicioScreen(
     val siguientes = state.siguientes
     val aviso = remember(state.open, user?.id) { InicioRules.aviso(state.open, user?.id) }
 
-    PullToRefreshBox(
+    NxPullToRefreshBox(
         isRefreshing = state.isRefreshing || attendance?.isRefreshing == true,
         onRefresh = {
             vm.load(initial = false)
@@ -366,11 +374,13 @@ internal fun InicioHeader(
     onOpenNotifications: () -> Unit,
 ) {
     val c = NxTheme.colors
+    // Inicio puede usar el título grande (28), pero la campana es la MISMA de todas las pantallas
+    // raíz: ícono de contorno con la insignia numérica, sin círculo flotante.
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(top = 16.dp, bottom = 4.dp, start = 4.dp),
+            .padding(top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -380,71 +390,42 @@ internal fun InicioHeader(
                 titulo,
                 fontFamily = InterTight,
                 fontSize = 28.sp,
-                lineHeight = 32.sp,
+                lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
                 color = c.fg,
                 maxLines = 1,
                 modifier = Modifier.semantics { heading() },
             )
         }
-        // Campana blanca que flota, con un punto de marca cuando hay avisos sin leer.
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .nxFlotante(CircleShape, 8.dp)
-                .clip(CircleShape)
-                .background(c.card)
-                .clickable(onClick = onOpenNotifications),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Outlined.Notifications,
-                contentDescription = if (unreadCount > 0) "Avisos, $unreadCount sin leer" else "Avisos",
-                tint = c.fg,
-                modifier = Modifier.size(21.dp),
-            )
-            if (unreadCount > 0) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 9.dp, end = 10.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(c.brand),
-                )
-            }
-        }
+        NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications)
     }
 }
 
 @Composable
 private fun SectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
     val c = NxTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = c.fg,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (action != null && onAction != null) {
-            Text(
-                action,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = c.brandText,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onAction)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-            )
-        }
-    }
+    NxSectionTitle(
+        title = title,
+        modifier = Modifier.padding(top = 6.dp),
+        trailing = if (action != null && onAction != null) {
+            {
+                Text(
+                    action,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.brandText,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(NxShapes.Field)
+                        .clickable(onClick = onAction)
+                        .padding(horizontal = 8.dp)
+                        .wrapContentHeight(Alignment.CenterVertically),
+                )
+            }
+        } else {
+            null
+        },
+    )
 }
 
 // ── Jornada ─────────────────────────────────────────────────────────────────
@@ -540,9 +521,9 @@ private fun JornadaHero(
     val detalle = when (jornada) {
         InicioRules.Jornada.SIN_ENTRADA -> subTexto
         InicioRules.Jornada.EN_JORNADA ->
-            "Entraste ${fmtHoraCorta(inicioIso)} · ${InicioRules.horasMinutos(trabajadoMs)} h" +
+            "Entraste ${fmtHoraCorta(inicioIso)} · ${InicioRules.horasMinutos(trabajadoMs)}" +
                 if (state.gpsActivo) "" else " · GPS apagado"
-        else -> "${InicioRules.horasMinutos(trabajadoMs)} h trabajadas · $subTexto"
+        else -> "${InicioRules.horasMinutos(trabajadoMs)} trabajados · $subTexto"
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -588,7 +569,7 @@ private fun JornadaHero(
                     tint = if (state.checkInError) c.danger else c.success,
                     modifier = Modifier.size(16.dp),
                 )
-                Text(msg, fontSize = 12.5.sp, color = if (state.checkInError) c.danger else c.fg2, modifier = Modifier.weight(1f))
+                Text(msg, fontSize = 13.sp, color = if (state.checkInError) c.danger else c.fg2, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -681,10 +662,10 @@ internal fun JornadaTarjeta(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("¿Fue un error?", fontSize = 14.sp, color = c.fg2, modifier = Modifier.weight(1f))
+                Text("¿Fue un error?", fontSize = 15.sp, color = c.fg2, modifier = Modifier.weight(1f))
                 Text(
                     "Deshacer · quedan $minutosDeshacer min",
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = c.brand,
                 )
@@ -702,7 +683,7 @@ internal fun JornadaTarjeta(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons.Outlined.Restaurant, contentDescription = null, tint = c.fg2, modifier = Modifier.size(18.dp))
-                Text("Comida", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.fg, modifier = Modifier.weight(1f))
+                Text("Comida", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, modifier = Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = c.fg4)
             }
         }
@@ -722,14 +703,14 @@ private fun JornadaBoton(
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        shape = RoundedCornerShape(12.dp),
+        shape = NxShapes.Button,
         colors = if (primario) {
             ButtonDefaults.buttonColors(containerColor = c.brand, contentColor = Color.White)
         } else {
             ButtonDefaults.buttonColors(containerColor = c.card, contentColor = c.fg)
         },
         border = if (primario) null else androidx.compose.foundation.BorderStroke(1.dp, c.border),
-        modifier = Modifier.heightIn(min = 44.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
         if (loading) {
@@ -742,7 +723,7 @@ private fun JornadaBoton(
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         }
         if (loading || icon != null) Spacer(Modifier.width(6.dp))
-        Text(if (loading) "…" else text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(if (loading) "…" else text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -782,7 +763,7 @@ internal fun AvisoCard(aviso: InicioRules.Aviso, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            modifier = Modifier.size(36.dp).background(c.card.copy(alpha = 0.7f), RoundedCornerShape(11.dp)),
+            modifier = Modifier.size(36.dp).background(c.card.copy(alpha = 0.7f), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -793,8 +774,8 @@ internal fun AvisoCard(aviso: InicioRules.Aviso, onClick: () -> Unit) {
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(aviso.titulo, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(aviso.detalle, fontSize = 12.5.sp, color = texto.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(aviso.titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(aviso.detalle, fontSize = 13.sp, color = texto.copy(alpha = 0.85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (aviso.activityId != null) {
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = texto.copy(alpha = 0.7f))
@@ -833,8 +814,8 @@ internal fun ActualCard(
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
     val avancePlan = InicioRules.avancePlan(a, segundos)
     val pie = InicioRules.pieBanda(a)
-    val shape = RoundedCornerShape(26.dp)
-    val tenue = Color(0xFFC9CED8)
+    val shape = RoundedCornerShape(NxDimens.PanelRadius)
+    val tenue = BandaTenue
 
     Column(
         modifier = Modifier
@@ -842,7 +823,6 @@ internal fun ActualCard(
             .nxFlotante(shape, 14.dp)
             .clip(shape)
             .background(BandaFondo)
-            .drawBehind { dibujarResplandor() }
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -852,7 +832,7 @@ internal fun ActualCard(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.5.sp,
-                color = Color(0xFFB9BFCC),
+                color = NxTokens.Dark.Fg3,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -863,11 +843,11 @@ internal fun ActualCard(
                     pastilla,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
+                    color = BandaTexto,
                     maxLines = 1,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .clip(NxShapes.Pill)
+                        .background(BandaTexto.copy(alpha = 0.12f))
                         .padding(horizontal = 9.dp, vertical = 3.dp),
                 )
             }
@@ -879,26 +859,25 @@ internal fun ActualCard(
             Text(
                 InicioRules.titulo(a),
                 fontFamily = InterTight,
-                fontSize = 21.sp,
-                lineHeight = 25.sp,
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = BandaTexto,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             listOfNotNull(lugar, a.periodo?.etiqueta?.takeIf { it.isNotBlank() }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-                Text(it, fontSize = 14.sp, color = tenue, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(it, fontSize = 15.sp, color = tenue, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 segundos?.let { InicioRules.reloj(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
                 fontFamily = InterTight,
-                fontSize = 40.sp,
-                lineHeight = 44.sp,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.8).sp,
-                color = Color.White,
+                color = BandaTexto,
                 style = TextStyle(fontFeatureSettings = "tnum"),
                 modifier = Modifier.semantics {
                     contentDescription = segundos?.let { "Tiempo trabajado ${InicioRules.reloj(it)}" } ?: "Programada"
@@ -914,23 +893,19 @@ internal fun ActualCard(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(Color.White.copy(alpha = 0.14f)),
+                    .background(BandaTexto.copy(alpha = 0.14f)),
             ) {
                 Box(
                     Modifier
                         .fillMaxWidth(avancePlan)
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                if (a.excedida == true) listOf(Color(0xFFF5B14C), Color(0xFFF08A1E)) else listOf(Color(0xFF6EC5D8), Color(0xFF10A183)),
-                            ),
-                        ),
+                        .background(if (a.excedida == true) NxTokens.Dark.WarningText else BandaAcento),
                 )
             }
         }
         accionError?.let {
-            Text(it, fontSize = 12.5.sp, color = Color(0xFFFFB4B4))
+            Text(it, fontSize = 13.sp, color = NxTokens.Dark.DangerText)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             BandaBoton(
@@ -961,37 +936,14 @@ internal fun ActualCard(
     }
 }
 
-/** Fondo casi negro de la banda; el resplandor se dibuja encima. */
-private val BandaFondo = NxSpectrum.Night
-
-/** Aurora de la banda: verde arriba a la derecha, azul abajo a la izquierda, magenta abajo. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.dibujarResplandor() {
-    val w = size.width
-    val h = size.height
-    drawRect(
-        Brush.radialGradient(
-            listOf(Color(0xFF10A183).copy(alpha = 0.55f), Color.Transparent),
-            center = Offset(w, 0f),
-            radius = w * 0.85f,
-        ),
-    )
-    drawRect(
-        Brush.radialGradient(
-            listOf(Color(0xFF0060F0).copy(alpha = 0.45f), Color.Transparent),
-            center = Offset(0f, h * 1.2f),
-            radius = w * 0.75f,
-        ),
-    )
-    drawRect(
-        Brush.radialGradient(
-            listOf(Color(0xFFA85299).copy(alpha = 0.32f), Color.Transparent),
-            center = Offset(w * 0.6f, h * 1.3f),
-            radius = w * 0.55f,
-        ),
-    )
-    // Firma v3: hilo del espectro arriba de la banda, como el login de la NAS.
-    drawRect(NxSpectrum.horizontal, size = androidx.compose.ui.geometry.Size(w, 3.dp.toPx()))
-}
+/**
+ * La banda oscura usa los tokens OSCUROS en los dos temas: superficie oscura a propósito, sin
+ * degradados ni franja de colores. Nada fijo: todo sale de [NxTokens].
+ */
+private val BandaFondo = NxTokens.Dark.Surface
+private val BandaTexto = NxTokens.Dark.Fg
+private val BandaTenue = NxTokens.Dark.Fg2
+private val BandaAcento = NxTokens.Dark.BrandText
 
 @Composable
 private fun BandaBoton(
@@ -1005,23 +957,23 @@ private fun BandaBoton(
     Button(
         onClick = onClick,
         enabled = !loading,
-        shape = RoundedCornerShape(14.dp),
+        shape = NxShapes.Button,
         colors = if (claro) {
             ButtonDefaults.buttonColors(
-                containerColor = Color.White,
-                contentColor = Color(0xFF14171F),
-                disabledContainerColor = Color.White.copy(alpha = 0.7f),
-                disabledContentColor = Color(0xFF14171F).copy(alpha = 0.6f),
+                containerColor = BandaTexto,
+                contentColor = NxTokens.Dark.Bg,
+                disabledContainerColor = BandaTexto.copy(alpha = 0.7f),
+                disabledContentColor = NxTokens.Dark.Bg.copy(alpha = 0.6f),
             )
         } else {
-            ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.White)
+            ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = BandaTexto)
         },
-        border = if (claro) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+        border = if (claro) null else androidx.compose.foundation.BorderStroke(1.dp, BandaTexto.copy(alpha = 0.28f)),
         modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
     ) {
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF14171F))
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = NxTokens.Dark.Bg)
         } else {
             Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp))
         }
@@ -1035,7 +987,7 @@ private fun BandaBoton(
 @Composable
 internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityItemDto) -> Unit) {
     val c = NxTheme.colors
-    val shape = RoundedCornerShape(22.dp)
+    val shape = NxShapes.Card
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1083,13 +1035,15 @@ private fun VerTodasRow(onClick: () -> Unit) {
     val c = NxTheme.colors
     Text(
         "Ver todas mis actividades",
-        fontSize = 13.5.sp,
+        fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         color = c.brandText,
         modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp)
+            .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
@@ -1097,39 +1051,26 @@ private fun VerTodasRow(onClick: () -> Unit) {
 @Composable
 private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
     val c = NxTheme.colors
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .nxFlotante(shape)
-            .clip(shape)
-            .background(c.card)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                modifier = Modifier.size(44.dp).background(c.brandSoft, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Outlined.Groups, contentDescription = null, tint = c.brandText, modifier = Modifier.size(24.dp))
+    NxCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    modifier = Modifier.size(44.dp).background(c.brandSoft, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Groups, contentDescription = null, tint = c.brandText, modifier = Modifier.size(24.dp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Tu equipo", style = MaterialTheme.typography.titleMedium, color = c.fg)
+                    Text(
+                        "Quién está en campo, qué lleva cada persona y qué va atrasado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.muted,
+                    )
+                }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Pizarra del equipo", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.fg)
-                Text(
-                    "Quién está en campo, qué lleva cada persona y qué va atrasado.",
-                    fontSize = 13.sp,
-                    color = c.muted,
-                )
-            }
-        }
-        if (onVerEquipo != null) {
-            Button(
-                onClick = onVerEquipo,
-                modifier = Modifier.fillMaxWidth().height(NxDimens.PrimaryButtonHeight),
-                shape = RoundedCornerShape(NxDimens.ControlRadius),
-            ) {
-                Text("Ver la pizarra del equipo", fontWeight = FontWeight.SemiBold)
+            if (onVerEquipo != null) {
+                NxPrimaryButton(text = "Ver al equipo", onClick = onVerEquipo)
             }
         }
     }
@@ -1138,37 +1079,32 @@ private fun EquipoCard(onVerEquipo: (() -> Unit)?) {
 @Composable
 internal fun TodoAlDiaCard(hechasHoy: Int, onVerTodas: (() -> Unit)?) {
     val c = NxTheme.colors
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .nxFlotante(shape)
-            .clip(shape)
-            .background(c.card)
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(52.dp).background(c.successSoft, CircleShape),
-            contentAlignment = Alignment.Center,
+    NxCard {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = c.success, modifier = Modifier.size(26.dp))
-        }
-        Text("Todo al día", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.fg)
-        Text(
-            when {
-                hechasHoy == 1 -> "Terminaste 1 actividad hoy. Cuando te asignen algo aparecerá aquí."
-                hechasHoy > 1 -> "Terminaste $hechasHoy actividades hoy. Cuando te asignen algo aparecerá aquí."
-                else -> "Cuando te asignen algo aparecerá aquí."
-            },
-            fontSize = 13.sp,
-            color = c.muted,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        if (onVerTodas != null) {
-            Spacer(Modifier.height(2.dp))
-            VerTodasRow(onClick = onVerTodas)
+            Box(
+                modifier = Modifier.size(52.dp).background(c.successSoft, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.TaskAlt, contentDescription = null, tint = c.successText, modifier = Modifier.size(26.dp))
+            }
+            Text("Todo al día", style = MaterialTheme.typography.titleMedium, color = c.fg)
+            Text(
+                when {
+                    hechasHoy == 1 -> "Terminaste 1 actividad hoy. Cuando te asignen algo aparecerá aquí."
+                    hechasHoy > 1 -> "Terminaste $hechasHoy actividades hoy. Cuando te asignen algo aparecerá aquí."
+                    else -> "Cuando te asignen algo aparecerá aquí."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = c.fg2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            if (onVerTodas != null) {
+                VerTodasRow(onClick = onVerTodas)
+            }
         }
     }
 }

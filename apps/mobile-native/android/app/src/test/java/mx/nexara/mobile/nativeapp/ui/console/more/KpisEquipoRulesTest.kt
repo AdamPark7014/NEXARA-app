@@ -485,7 +485,7 @@ class KpisEquipoRulesTest {
         )
         val datos = KpisEquipoRules.datosEquipo(KpisEquipoDto(equipo = KpiBloqueDto(totales = t), personas = personas))
         assertEquals(
-            listOf("Índice del equipo", "Entregas a tiempo", "Tiempo en actividades", "Extra por decidir"),
+            listOf("Índice del equipo", "Entregas a tiempo", "Tiempo en actividades", "Horas extra por aprobar"),
             datos.map { it.etiqueta },
         )
         assertEquals("86", datos[0].valor)

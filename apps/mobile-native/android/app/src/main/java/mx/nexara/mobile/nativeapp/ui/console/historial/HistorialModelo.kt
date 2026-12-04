@@ -85,9 +85,10 @@ object HistorialContrato {
             autorId = dto.autor?.id,
             autorNombre = nombre,
             hayAutor = dto.autor != null,
-            titulo = dto.titulo?.trim()?.takeIf { it.isNotEmpty() } ?: tituloDeRespaldo(clase),
+            titulo = dto.titulo?.trim()?.takeIf { it.isNotEmpty() }?.let { HistorialRules.presentar(it) }
+                ?: tituloDeRespaldo(clase),
             campos = dto.campos.orEmpty().mapNotNull(::campo),
-            nota = texto(dto.nota),
+            nota = texto(dto.nota)?.let { HistorialRules.presentar(it) },
             motor = texto(dto.motor),
             deshaceId = dto.deshaceId?.takeIf { it > 0 },
             deshechaPorId = dto.deshechaPorId?.takeIf { it > 0 },
@@ -120,8 +121,9 @@ object HistorialContrato {
     }
 
     private fun campo(dto: ExpedienteCampoDto): CampoHistorial? {
-        val antes = texto(dto.antes)
-        val despues = texto(dto.despues)
+        // Horas en 24 h y «En curso», no «6:00 p.m.» ni «En Proceso» (la API los escribe así).
+        val antes = texto(dto.antes)?.let { HistorialRules.presentar(it) }
+        val despues = texto(dto.despues)?.let { HistorialRules.presentar(it) }
         val etiqueta = texto(dto.etiqueta) ?: texto(dto.campo)
         // Sin nombre ni valores no hay nada que enseñar.
         if (etiqueta == null && antes == null && despues == null) return null

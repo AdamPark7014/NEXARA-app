@@ -1,46 +1,40 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
-import android.util.Base64
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
-import mx.nexara.mobile.nativeapp.data.api.ActivityEvidenceDetailDto
-import mx.nexara.mobile.nativeapp.data.api.ActivityIncidentDto
-import mx.nexara.mobile.nativeapp.data.api.ActivityRecommendationDto
-import mx.nexara.mobile.nativeapp.data.api.toUserMessage
-import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
-import mx.nexara.mobile.nativeapp.ui.common.CapturedMedia
-import mx.nexara.mobile.nativeapp.ui.common.MediaPickerBar
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
+
 @Composable
 fun ActivityInfoTab(
     a: ActivityDto,
-    statusColor: Color,
+    @Suppress("UNUSED_PARAMETER") statusColor: Color,
     canEdit: Boolean = false,
     editing: Boolean = false,
     saving: Boolean = false,
@@ -70,7 +64,10 @@ fun ActivityInfoTab(
     /** La cabecera v2 ya pinta el estado: aquí solo queda «Editar». */
     showStatusChip: Boolean = true,
 ) {
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        contentPadding = PaddingValues(NxMedidas.MargenLateral),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
+    ) {
         if (topContent != null) {
             item { topContent() }
         }
@@ -78,40 +75,44 @@ fun ActivityInfoTab(
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     if (showStatusChip) {
-                        Box(Modifier.clip(RoundedCornerShape(20.dp)).background(statusColor.copy(alpha = 0.13f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                            Text(a.estatus.ifBlank { "Sin estado" }, color = statusColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
+                        // Un solo vocabulario: «En curso», no «En Proceso» (el del API se traduce).
+                        NxStatusChip(
+                            estatusVisible(a.estatus),
+                            activStatusTone(a.estatus),
+                        )
                     } else {
-                        Text("Datos de la actividad", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("Datos de la actividad", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                     }
                     if (canEdit && !editing) {
-                        OutlinedButton(onClick = onStartEdit) { Text("Editar") }
+                        NxSecondaryButton(text = "Editar", onClick = onStartEdit)
                     }
                 }
             }
         }
         if (editing) {
             item {
-                NxPanelShell {
+                NxCard {
                     NxSectionHeader("Estado y prioridad")
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ACTIVITY_STATUSES.forEach { st ->
-                            FilterChip(
+                            NxFilterChip(
                                 selected = editEstatus == st,
                                 onClick = { onEstatusChange(st) },
-                                label = { Text(st.replace('_', ' '), style = MaterialTheme.typography.labelSmall) },
+                                // Se manda el valor del API; se lee el del sistema.
+                                label = { Text(estatusVisible(st)) },
                             )
                         }
                     }
                     if (showManagerFields) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("Prioridad", style = MaterialTheme.typography.labelMedium)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Prioridad", style = MaterialTheme.typography.labelMedium, color = NxColors.Fg2)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ACTIVITY_PRIORITIES.forEach { p ->
-                                FilterChip(
+                                NxFilterChip(
                                     selected = editPrioridad == p,
                                     onClick = { onPrioridadChange(p) },
-                                    label = { Text(p, style = MaterialTheme.typography.labelSmall) },
+                                    label = { Text(PRIORITY_LABEL[p] ?: p) },
                                 )
                             }
                         }
@@ -120,8 +121,9 @@ fun ActivityInfoTab(
             }
             if (showManagerFields) {
                 item {
-                    NxPanelShell {
+                    NxCard {
                         NxSectionHeader("Detalle")
+                        Spacer(Modifier.height(8.dp))
                         DatePickerField(
                             label = "Entrega esperada",
                             value = editFechaEntrega,
@@ -149,8 +151,9 @@ fun ActivityInfoTab(
                 }
             }
             item {
-                NxPanelShell {
+                NxCard {
                     NxSectionHeader("Programación")
+                    Spacer(Modifier.height(8.dp))
                     DateTimePickerField(
                         label = "Inicio programado",
                         value = editFechaInicio,
@@ -164,26 +167,25 @@ fun ActivityInfoTab(
                     )
                     if (!saveError.isNullOrBlank()) {
                         Spacer(Modifier.height(8.dp))
-                        Text(saveError!!, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        Text(saveError, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall)
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onCancelEdit, modifier = Modifier.weight(1f)) { Text("Cancelar") }
-                        Button(
+                        NxSecondaryButton(text = "Cancelar", onClick = onCancelEdit, modifier = Modifier.weight(1f))
+                        NxPrimaryButton(
+                            text = if (saving) "Guardando…" else "Guardar",
                             onClick = onSave,
                             enabled = !saving && editEstatus.isNotBlank(),
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text(if (saving) "Guardando…" else "Guardar")
-                        }
+                        )
                     }
                 }
             }
         } else {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!a.anNumber.isNullOrBlank()) ADetailRow("AN / Folio", a.anNumber!!)
+                NxCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!a.anNumber.isNullOrBlank()) ADetailRow("Folio", a.anNumber!!)
                         ADetailRow("Responsable", a.responsable?.nombre ?: "—")
                         ADetailRow("Creador", a.creador?.nombre ?: "—")
                         if (!a.client?.name.isNullOrBlank()) ADetailRow("Cliente", a.client!!.name!!)
@@ -215,23 +217,19 @@ fun ActivityInfoTab(
             }
             if (!a.descripcion.isNullOrBlank()) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Descripción", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(a.descripcion!!, fontSize = 13.sp)
-                        }
+                    NxCard {
+                        Text("Descripción", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                        Spacer(Modifier.height(4.dp))
+                        Text(a.descripcion!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
                     }
                 }
             }
             if (!a.indicaciones.isNullOrBlank()) {
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Indicaciones", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(a.indicaciones!!, fontSize = 13.sp)
-                        }
+                    NxCard {
+                        Text("Indicaciones", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                        Spacer(Modifier.height(4.dp))
+                        Text(a.indicaciones!!, style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
                     }
                 }
             }

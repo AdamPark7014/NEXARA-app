@@ -1,8 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,12 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,9 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,13 +38,17 @@ import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIcons
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
@@ -87,7 +87,7 @@ fun ActivityEvidenciasTab(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (role == CoreActivityRules.CaptureRole.REPARTE) {
             NxPanelShell {
@@ -99,7 +99,7 @@ fun ActivityEvidenciasTab(
                 )
                 Text(
                     "En despacho tu parte es pasarla a quien la ejecuta; no subes evidencias.",
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     color = NxColors.Muted,
                 )
             }
@@ -150,32 +150,40 @@ fun ActivityHistorialTab(activity: ActivityDto, onOpenHistorial: (() -> Unit)? =
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToneChip("${events.size} evento${if (events.size == 1) "" else "s"}", icon = NxIcons.Calendar)
+                Text(
+                    "${events.size} evento${if (events.size == 1) "" else "s"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
+                    modifier = Modifier.weight(1f),
+                )
                 val noCumplida = CoreActivityRules.esNoCumplida(activity.estatus)
                 val cerrada = !noCumplida && !activity.fechaFinalizacion.isNullOrBlank()
-                ToneChip(
+                // El mismo vocabulario que el resto de la app: «En curso», «Terminada»…
+                NxStatusChip(
                     when {
                         noCumplida -> "No cumplida"
-                        cerrada -> "Finalizada"
-                        else -> activity.estatus.ifBlank { "Sin estado" }
+                        cerrada -> "Terminada"
+                        else -> estatusVisible(activity.estatus)
                     },
                     when {
-                        noCumplida -> CoreActivityRules.ROJO
-                        cerrada -> CoreActivityRules.VERDE
-                        else -> CoreActivityRules.AZUL
+                        noCumplida -> NxTone.Danger
+                        cerrada -> NxTone.Success
+                        else -> activStatusTone(activity.estatus)
                     },
                 )
-                Spacer(Modifier.weight(1f))
-                OutlinedButton(onClick = { reload++ }, enabled = !loading) { Text("↻") }
+                NxTactil(onClick = { if (!loading) reload++ }, descripcion = "Actualizar historial") {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null, tint = NxColors.Fg2)
+                }
             }
         }
         when {
-            loading && events.isEmpty() -> item { NxLoadingBlock("Cargando historial…") }
-            error != null && events.isEmpty() -> item { NxErrorBlock(error!!) { reload++ } }
+            loading && events.isEmpty() -> item { NxSkeletonList(itemCount = 3, itemHeight = 96.dp) }
+            error != null && events.isEmpty() -> item { NxErrorState(message = error, onRetry = { reload++ }) }
             events.isEmpty() -> item {
                 NxEmptyState(
                     title = "Sin eventos",
                     subtitle = "Aún no hay movimientos registrados en esta actividad.",
+                    icon = NxIcons.Calendar,
                 )
             }
         }
@@ -188,7 +196,6 @@ fun ActivityHistorialTab(activity: ActivityDto, onOpenHistorial: (() -> Unit)? =
 
 @Composable
 private fun TimelineEventCard(ev: Map<String, Any?>, highlighted: Boolean) {
-    val icon = activityMapStr(ev, "icon").ifBlank { "•" }
     val title = activityMapStr(ev, "title")
     val subtitle = activityMapStr(ev, "subtitle")
     val at = activityMapStr(ev, "at")
@@ -201,40 +208,32 @@ private fun TimelineEventCard(ev: Map<String, Any?>, highlighted: Boolean) {
         "revision", "revisión" -> CoreActivityRules.MORADO
         else -> null
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (highlighted) NxColors.BrandSoft.copy(alpha = 0.35f) else Color.White,
-        ),
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+    // Una sola señal de estado: el chip. Sin franja de color ni borde de más.
+    NxCard(
+        color = if (highlighted) NxColors.BrandSoft else NxColors.Card,
+        contentPadding = PaddingValues(16.dp),
     ) {
         Column(
-            modifier = Modifier
-                .drawBehind {
-                    drawRect(
-                        color = color?.let { Color(it) } ?: NxColors.Brand,
-                        size = Size(3.dp.toPx(), size.height),
-                    )
-                }
-                .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "$icon $title",
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = NxColors.Slate,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(CoreActivityRules.relativeTime(at), fontSize = 11.sp, color = NxColors.Muted)
-            }
-            ToneChip(CoreActivityRules.timelineKindLabel(kind), color)
+            // El ícono es de línea y sale del tipo del evento; el emoji que manda la API no se pinta.
+            NxIconText(
+                text = title,
+                icon = CoreActivityRules.timelineGlyph(kind).icon,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = NxColors.Slate,
+                iconTint = NxColors.Fg2,
+                iconSize = 20.dp,
+                spacing = 8.dp,
+                verticalAlignment = Alignment.Top,
+            )
+            NxStatusChip(CoreActivityRules.timelineKindLabel(kind), ActividadesUx.tonoDe(color))
             if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 12.5.sp, color = NxColors.Muted)
+                Text(subtitle, fontSize = 13.sp, color = NxColors.Fg2)
             }
-            CoreActivityRules.formatFull(at)?.let { Text(it, fontSize = 11.5.sp, color = NxColors.Muted) }
+            // UNA hora (24 h, de México): antes salía «hace 2 h» arriba y la fecha completa abajo.
+            CoreActivityRules.formatFull(at)?.let { Text(it, fontSize = 12.sp, color = NxColors.Muted) }
         }
     }
 }

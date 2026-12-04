@@ -1,5 +1,23 @@
 package mx.nexara.mobile.nativeapp.ui.console.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -94,6 +112,18 @@ data class MyProfileUiState(
             val campos = listOf(telefono, curp, rfc, nss, fechaNacimiento, ciudad, estado)
             return Math.round(campos.count { it.isNotBlank() } * 100f / campos.size)
         }
+
+    /** Qué campos faltan para el 100 %, con el nombre que ve la persona («CURP», «Fecha de nacimiento»). */
+    val camposQueFaltan: List<String>
+        get() = listOf(
+            "Teléfono" to telefono,
+            "CURP" to curp,
+            "RFC" to rfc,
+            "NSS" to nss,
+            "Fecha de nacimiento" to fechaNacimiento,
+            "Ciudad" to ciudad,
+            "Estado" to estado,
+        ).filter { it.second.isBlank() }.map { it.first }
 
     /** Nº de empleado con la misma cadena de respaldo que la web. */
     val acsEmployeeNumber: String
@@ -239,7 +269,7 @@ class MyProfileViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
 @Composable
 fun MyProfileScreen(
-    contentPadding: PaddingValues = PaddingValues(20.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     onOpenOfflineQueue: (() -> Unit)? = null,
     /** Cierre de sesión: vive aquí, al final y con confirmación (ya no en la barra superior). */
     onLogout: (() -> Unit)? = null,
@@ -261,84 +291,64 @@ fun MyProfileScreen(
     var confirmLogout by remember { mutableStateOf(false) }
     val lockAvailable = remember(context) { AppLock.canAuthenticate(context) }
     val Brand = NxColors.Brand
-    val Slate = Color(0xFF0F172A)
-    val Sub = Color(0xFF64748B)
+    val Slate = NxColors.Slate
+    val Sub = NxColors.Muted
 
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
     ) {
         if (user == null) {
             item { Text("No hay sesión activa.", color = Sub) }
             return@LazyColumn
         }
 
-        // ── Avatar + name banner ──────────────────────────────────────────
+        // ── Avatar + nombre: tarjeta plana; la foto o las iniciales, nunca el logotipo como avatar ──
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = if (isSuperAdmin) Color(0xFF0F172A) else Color(0xFFF8FAFC)),
-                elevation = CardDefaults.cardElevation(2.dp),
-            ) {
+            NxCard {
                 Column(
-                    modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (isSuperAdmin) {
-                        Box(
-                            modifier = Modifier.size(80.dp).clip(RoundedCornerShape(16.dp)).background(Brand),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            androidx.compose.foundation.Image(
-                                painter = painterResource(R.drawable.logo_nexara),
-                                contentDescription = "NEXARA",
-                                modifier = Modifier.size(60.dp),
-                                contentScale = ContentScale.Fit,
-                            )
-                        }
-                    } else if (!user.avatarUrl.isNullOrBlank()) {
+                    if (!user.avatarUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = toAbsoluteAssetUrl(user.avatarUrl),
                             contentDescription = user.nombre,
-                            modifier = Modifier.size(80.dp).clip(CircleShape).border(3.dp, Brand, CircleShape),
+                            modifier = Modifier.size(80.dp).clip(CircleShape).border(1.dp, NxColors.Border, CircleShape),
                             contentScale = ContentScale.Crop,
                         )
                     } else {
                         val initials = user.nombre.split(" ").take(2).map { it.firstOrNull()?.uppercaseChar() ?: '?' }.joinToString("")
                         Box(
-                            modifier = Modifier.size(80.dp).clip(CircleShape).background(Brand),
+                            modifier = Modifier.size(80.dp).clip(CircleShape).background(NxColors.BrandSoft),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(initials, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, color = Color.White))
+                            Text(initials, style = MaterialTheme.typography.headlineMedium, color = NxColors.BrandDark)
                         }
                     }
 
                     Text(
                         user.nombre.ifBlank { "Usuario" },
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = if (isSuperAdmin) Color.White else Slate,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Slate,
                     )
                     Text(
                         user.email,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isSuperAdmin) Color(0xFF94A3B8) else Sub,
+                        color = NxColors.Fg2,
                     )
-                    // Role badge
+                    // El puesto en palabras de campo, no «Super Administrador».
                     val roleBadge = when {
-                        isSuperAdmin -> "Super Administrador"
-                        user.isClient -> "Portal Cliente"
-                        user.isBranchUser -> "Portal Sucursal"
+                        isSuperAdmin -> "Administrador"
+                        user.isClient -> "Portal de clientes"
+                        user.isBranchUser -> "Portal de sucursal"
                         else -> user.role.ifBlank { "Usuario" }
                     }
-                    Box(
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                            .background(if (isSuperAdmin) Brand else NxColors.BrandSoft)
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
-                    ) {
-                        Text(roleBadge, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (isSuperAdmin) Color.White else Brand)
-                    }
+                    NxStatusChip(roleBadge, NxTone.Brand)
                 }
             }
         }
@@ -350,84 +360,81 @@ fun MyProfileScreen(
         // ── Completitud, identidad ACS y asistencia de hoy ────────────────
         if (!profileState.loading && profileState.error == null && !cuentaDireccion) {
             item {
-                ProfileCoreSummary(state = profileState, brand = Brand, sub = Sub, slate = Slate)
+                ProfileCoreSummary(
+                    state = profileState,
+                    brand = Brand,
+                    sub = Sub,
+                    slate = Slate,
+                    onCompletar = { scope.launch { listState.animateScrollToItem(2) } },
+                )
             }
         }
 
-        // ── Info fields (API) ─────────────────────────────────────────────
+        // ── Datos personales: agrupados (Contacto · Domicilio · Documentos), no un muro de campos ──
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(1.dp),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(if (cuentaDireccion) "Contacto" else "Datos personales", fontWeight = FontWeight.SemiBold, color = Slate)
+            NxCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NxSectionTitle(
+                        title = if (cuentaDireccion) "Contacto" else "Datos personales",
+                        subtitle = if (cuentaDireccion) null else "Tus datos de contacto, domicilio y documentos.",
+                    )
                     if (profileState.loading) {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = NxColors.Brand)
                     } else {
                         profileState.error?.let { err ->
-                            Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { vm.load() }) { Text("Reintentar") }
+                            Text(err, color = NxColors.DangerText, style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { vm.load() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
                         }
                         ProfileField("Teléfono", profileState.telefono) { vm.setField("telefono", it) }
-                        if (!cuentaDireccion) DatePickerField(
-                            label = "Fecha de nacimiento",
-                            value = profileState.fechaNacimiento,
-                            onValueChange = { vm.setField("fechaNacimiento", it) },
-                        )
+                        ProfileField("Contacto de emergencia", profileState.contactoEmergenciaNombre) {
+                            vm.setField("contactoEmergenciaNombre", it)
+                        }
+                        ProfileField("Teléfono de emergencia", profileState.contactoEmergenciaTelefono) {
+                            vm.setField("contactoEmergenciaTelefono", it)
+                        }
                         if (!cuentaDireccion) {
+                            NxSectionTitle(title = "Domicilio", modifier = Modifier.padding(top = 8.dp))
                             ProfileField("Dirección", profileState.direccion) { vm.setField("direccion", it) }
                             ProfileField("Colonia", profileState.colonia) { vm.setField("colonia", it) }
                             ProfileField("Ciudad", profileState.ciudad) { vm.setField("ciudad", it) }
                             ProfileField("Estado", profileState.estado) { vm.setField("estado", it) }
-                            ProfileField("C.P.", profileState.codigoPostal) { vm.setField("codigoPostal", it) }
+                            ProfileField("Código postal", profileState.codigoPostal) { vm.setField("codigoPostal", it) }
                             ProfileField("País", profileState.pais) { vm.setField("pais", it) }
+
+                            NxSectionTitle(title = "Documentos", modifier = Modifier.padding(top = 8.dp))
+                            DatePickerField(
+                                label = "Fecha de nacimiento",
+                                value = profileState.fechaNacimiento,
+                                onValueChange = { vm.setField("fechaNacimiento", it) },
+                            )
                             ProfileField("CURP", profileState.curp) { vm.setField("curp", it) }
                             ProfileField("RFC", profileState.rfc) { vm.setField("rfc", it) }
                             ProfileField("Número de INE", profileState.ineNumero) { vm.setField("ineNumero", it) }
                             ProfileField("NSS", profileState.nss) { vm.setField("nss", it) }
                         }
-                        ProfileField("Contacto emergencia", profileState.contactoEmergenciaNombre) {
-                            vm.setField("contactoEmergenciaNombre", it)
-                        }
-                        ProfileField("Tel. emergencia", profileState.contactoEmergenciaTelefono) {
-                            vm.setField("contactoEmergenciaTelefono", it)
-                        }
                         profileState.profileStatus?.takeIf { it.isNotBlank() }?.let { st ->
-                            ProfileInfoRow("Estatus perfil", st, Brand, Sub)
+                            ProfileInfoRow("Estatus del perfil", NxStatusLabels.label(st), Brand, Sub)
                         }
                         if (!profileState.saveMessage.isNullOrBlank()) {
                             Text(
                                 profileState.saveMessage!!,
-                                color = if (profileState.saveSuccess) Color(0xFF059669) else MaterialTheme.colorScheme.error,
+                                color = if (profileState.saveSuccess) NxColors.SuccessText else NxColors.DangerText,
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
-                        Button(
+                        NxPrimaryButton(
+                            text = "Guardar perfil",
                             onClick = { vm.save() },
-                            enabled = !profileState.saving && !profileState.loading,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            if (profileState.saving) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text("Guardar perfil")
-                            }
-                        }
+                            enabled = !profileState.loading,
+                            loading = profileState.saving,
+                        )
                     }
                 }
             }
         }
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(1.dp),
-            ) {
+            NxCard(contentPadding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (user.department.isNotBlank()) ProfileInfoRow("Departamento", user.department, Brand, Sub)
                     if (user.email.isNotBlank()) ProfileInfoRow("Correo", user.email, Brand, Sub)
@@ -436,12 +443,7 @@ fun MyProfileScreen(
         }
 
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(1.dp),
-            ) {
+            NxCard(contentPadding = PaddingValues(0.dp)) {
                 Row(
                     Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -473,26 +475,24 @@ fun MyProfileScreen(
 
         if (onOpenOfflineQueue != null) {
             item {
-                Card(
-                    onClick = onOpenOfflineQueue,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
-                ) {
+                NxCard(onClick = onOpenOfflineQueue, contentPadding = PaddingValues(16.dp)) {
                     Row(
-                        Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Cola offline", fontWeight = FontWeight.SemiBold, color = Slate)
+                            Text("Cambios pendientes", style = MaterialTheme.typography.titleSmall, color = Slate)
                             Text(
-                                "Ver y sincronizar cambios pendientes",
+                                "Ver y sincronizar lo que falta por enviar",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Sub,
                             )
                         }
-                        Text("›", color = Sub, fontSize = 20.sp)
+                        Icon(
+                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = NxColors.Muted,
+                        )
                     }
                 }
             }
@@ -513,30 +513,25 @@ fun MyProfileScreen(
 
         if (lecturaIaPermitida) {
             item {
-                OutlinedButton(
+                NxSecondaryButton(
+                    text = "Dejar de leer mis fotos con IA",
                     onClick = {
                         PermisoLecturaIa.quitar(context)
                         lecturaIaPermitida = false
                     },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Text("Dejar de leer mis fotos con IA", fontWeight = FontWeight.SemiBold)
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
         if (onLogout != null) {
             item {
-                OutlinedButton(
+                NxSecondaryButton(
+                    text = "Cerrar sesión",
                     onClick = { confirmLogout = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NxColors.Danger.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = NxColors.Danger),
-                ) {
-                    Text("Cerrar sesión", fontWeight = FontWeight.SemiBold)
-                }
+                    contentColor = NxColors.DangerText,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
@@ -558,7 +553,7 @@ fun MyProfileScreen(
                 TextButton(onClick = {
                     confirmLogout = false
                     onLogout()
-                }) { Text("Cerrar sesión", color = NxColors.Danger, fontWeight = FontWeight.SemiBold) }
+                }) { Text("Cerrar sesión", color = NxColors.DangerText, fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmLogout = false }) { Text("Cancelar") }
@@ -586,38 +581,42 @@ private fun ProfileCoreSummary(
     brand: Color,
     sub: Color,
     slate: Color,
+    onCompletar: () -> Unit = {},
 ) {
     val pct = state.completeness
     val pctColor = when {
-        pct >= 80 -> Color(0xFF059669)
-        pct >= 50 -> Color(0xFFD97706)
-        else -> Color(0xFFDC2626)
+        pct >= 80 -> NxColors.SuccessText
+        pct >= 50 -> NxColors.WarningText
+        else -> NxColors.DangerText
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(1.dp),
-    ) {
+    NxCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Perfil completo", fontWeight = FontWeight.SemiBold, color = slate)
+            Text("Perfil completo", style = MaterialTheme.typography.titleMedium, color = slate)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "$pct%",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    NxFormatoCampo.porcentaje(pct),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = pctColor,
                 )
                 LinearProgressIndicator(
                     progress = { pct / 100f },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(8.dp).clip(NxShapes.Pill),
                     color = pctColor,
+                    trackColor = NxColors.Border,
                 )
             }
-            Text(
-                "Cuenta teléfono, CURP, RFC, NSS, fecha de nacimiento, ciudad y estado.",
-                style = MaterialTheme.typography.bodySmall,
-                color = sub,
-            )
+            // Qué falta y cómo completarlo: el porcentaje solo no dice qué hacer.
+            val faltan = state.camposQueFaltan
+            if (faltan.isEmpty()) {
+                Text("Tienes todos tus datos al día.", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            } else {
+                Text(
+                    "Te falta: ${faltan.joinToString(", ")}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
+                )
+                NxSecondaryButton(text = "Completar mis datos", onClick = onCompletar, modifier = Modifier.fillMaxWidth())
+            }
 
             HorizontalDivider()
 
@@ -679,12 +678,7 @@ private fun PermisosAmigables(
     val core = grupos.filter { it.modulo.core }
     val otros = grupos.filter { !it.modulo.core }
     var verOtros by remember { mutableStateOf(false) }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(1.dp),
-    ) {
+    NxCard(contentPadding = PaddingValues(0.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Lo que puedes hacer", fontWeight = FontWeight.SemiBold, color = slate)
             Text(
@@ -711,8 +705,8 @@ private fun PermisoFila(grupo: PermissionLabels.Grupo, slate: Color, sub: Color,
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFF8FAFC))
+            .clip(RoundedCornerShape(8.dp))
+            .background(NxColors.Sunken)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -724,7 +718,7 @@ private fun PermisoFila(grupo: PermissionLabels.Grupo, slate: Color, sub: Color,
                 .background(if (grupo.modulo.core) brand else sub),
         )
         Column(Modifier.weight(1f)) {
-            Text(grupo.modulo.nombre, fontWeight = FontWeight.SemiBold, color = slate, fontSize = 14.sp)
+            Text(grupo.modulo.nombre, fontWeight = FontWeight.SemiBold, color = slate, fontSize = 15.sp)
             Text(PermissionLabels.unirAcciones(grupo.acciones), style = MaterialTheme.typography.bodySmall, color = sub)
         }
     }
@@ -734,7 +728,7 @@ private fun PermisoFila(grupo: PermissionLabels.Grupo, slate: Color, sub: Color,
 private fun ProfileInfoRow(label: String, value: String, brand: Color, sub: Color) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = sub)
-        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Color(0xFF0F172A))
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
     }
 }
 
@@ -745,6 +739,14 @@ private fun ProfileField(label: String, value: String, onValueChange: (String) -
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = label != "Dirección",
-        modifier = Modifier.fillMaxWidth(),
+        textStyle = MaterialTheme.typography.bodyMedium,
+        shape = NxShapes.Field,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NxColors.Brand,
+            unfocusedBorderColor = NxColors.BorderStrong,
+            focusedContainerColor = NxColors.Card,
+            unfocusedContainerColor = NxColors.Card,
+        ),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
     )
 }

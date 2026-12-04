@@ -104,7 +104,7 @@ internal fun ProductoEscaneado(r: ProductoPorCodigoDto) {
     val p = r.product
     Text(
         p?.name?.takeIf { it.isNotBlank() } ?: "Producto",
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         color = NxColors.Slate,
     )
     val tipo = CodigoBarrasRules.etiquetaTipo(CodigoBarrasRules.clasificar(r.codigoBarras).tipo)
@@ -205,18 +205,17 @@ internal fun MovimientoPorCodigo(
     val unidad = EscaneoRules.unidad(r)
 
     HorizontalDivider()
-    Text("Registrar movimiento", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = NxColors.Slate)
+    Text("Registrar movimiento", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = NxColors.Slate)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         EscaneoRules.Movimiento.entries.forEach { opcion ->
             val elegida = opcion == movimiento
             if (elegida) {
-                Button(
+                MoreBoton(
                     onClick = {},
-                    colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                ) { Text(opcion.etiqueta, fontWeight = FontWeight.Bold) }
+                ) { Text(opcion.etiqueta, fontWeight = FontWeight.SemiBold) }
             } else {
-                OutlinedButton(
+                MoreBotonContorno(
                     onClick = { movimiento = opcion; error = null },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) { Text(opcion.etiqueta) }
@@ -258,9 +257,9 @@ internal fun MovimientoPorCodigo(
     )
     if (esSalida) {
         Text("¿Quién se lo lleva?", style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
-        errorReceptores?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Danger) }
+        errorReceptores?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         Box {
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = { menuRecibe = true },
                 enabled = !guardando && receptores.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -292,7 +291,7 @@ internal fun MovimientoPorCodigo(
                 )
             } else {
                 Box {
-                    OutlinedButton(
+                    MoreBotonContorno(
                         onClick = { menuActividad = true },
                         enabled = !guardando,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -346,8 +345,8 @@ internal fun MovimientoPorCodigo(
         label = { Text(if (esSalida && actividad == null) "¿Para qué es?" else "Nota (opcional)") },
         modifier = Modifier.fillMaxWidth(),
     )
-    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Danger) }
-    Button(
+    error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
+    MoreBoton(
         onClick = {
             val cantidad = CodigoBarrasRules.parseCantidad(cantidadTexto)
             val disponible = r.existencias?.firstOrNull { it.warehouseId == elegido }?.let { EscaneoRules.disponible(it) }
@@ -360,7 +359,7 @@ internal fun MovimientoPorCodigo(
             )
             if (invalido != null || cantidad == null) {
                 error = invalido
-                return@Button
+                return@MoreBoton
             }
             val series = EvidenciaSalidaRules.series(seriesTexto)
             val piezas = EvidenciaSalidaRules.piezas(cantidad, r.packaging?.piezasPorUnidad.takeIf { r.match == "empaque" })
@@ -368,7 +367,7 @@ internal fun MovimientoPorCodigo(
                 ?: if (esSalida) EvidenciaSalidaRules.errorSalida(recibe?.id, fotos.size, actividad?.id, notas) else null
             if (faltaEvidencia != null) {
                 error = faltaEvidencia
-                return@Button
+                return@MoreBoton
             }
             scope.launch {
                 guardando = true
@@ -415,12 +414,11 @@ internal fun MovimientoPorCodigo(
             }
         },
         enabled = !guardando,
-        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
     ) {
         Text(
             if (guardando) "Registrando…" else "Registrar ${movimiento.etiqueta.lowercase()}",
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 
@@ -468,10 +466,10 @@ internal fun AltaPorCodigo(
             color = NxColors.Slate,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            MoreBoton(
                 onClick = {
                     abierto = true
-                    if (!CodigoBarrasRules.esConsultableInternacional(codigo)) return@Button
+                    if (!CodigoBarrasRules.esConsultableInternacional(codigo)) return@MoreBoton
                     scope.launch {
                         consultando = true
                         try {
@@ -501,9 +499,8 @@ internal fun AltaPorCodigo(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("Dar de alta", fontWeight = FontWeight.Bold) }
+            ) { Text("Dar de alta", fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onCancelar) { Text("Cancelar") }
         }
         return
@@ -555,13 +552,13 @@ internal fun AltaPorCodigo(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.Danger) }
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            MoreBoton(
                 onClick = {
                     if (nombre.isBlank()) {
                         error = "Escribe el nombre del producto"
-                        return@Button
+                        return@MoreBoton
                     }
                     scope.launch {
                         guardando = true
@@ -589,9 +586,8 @@ internal fun AltaPorCodigo(
                     }
                 },
                 enabled = !guardando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-            ) { Text(if (guardando) "Guardando…" else "Crear producto", fontWeight = FontWeight.Bold) }
+            ) { Text(if (guardando) "Guardando…" else "Crear producto", fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onCancelar, enabled = !guardando) { Text("Cancelar") }
         }
     }

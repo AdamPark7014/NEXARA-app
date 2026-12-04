@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 
 /**
  * Geocerca de actividades — espejo de `apps/api/src/activities/geofence/geocerca.ts`:
@@ -100,7 +103,7 @@ object ActivityGeofence {
     private val hora: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     fun horaDe(iso: String?): String = runCatching {
-        Instant.parse(iso).atZone(ZoneId.systemDefault()).format(hora)
+        Instant.parse(iso).atZone(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO).format(hora)
     }.getOrDefault("—")
 }
 
@@ -149,8 +152,8 @@ fun GeocercaActividadCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (abierta != null) Color(0xFFFEF2F2) else NxColors.BrandTint)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (abierta != null) NxColors.DangerSoft else NxColors.BrandTint)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -158,7 +161,7 @@ fun GeocercaActividadCard(
             NxIconText(
                 text = "Ubicación de la actividad",
                 icon = Icons.Outlined.GpsFixed,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = NxColors.Slate,
                 modifier = Modifier.weight(1f),
@@ -184,7 +187,7 @@ fun GeocercaActividadCard(
                 NxIconText(
                     text = "Última ubicación",
                     icon = Icons.Outlined.MyLocation,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                 )
@@ -205,7 +208,7 @@ fun GeocercaActividadCard(
         if (puntos.isNotEmpty()) {
             Text(
                 if (e.seguimientoActivo == true) "Seguimiento cada ~10 min" else "Recorrido registrado",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = NxColors.Muted,
             )
@@ -217,7 +220,7 @@ fun GeocercaActividadCard(
                         "${p.distanciaM ?: "—"} m",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (fuera) Color(0xFFB91C1C) else Color(CoreActivityRules.VERDE),
+                        color = if (fuera) NxColors.DangerText else nxTinta(CoreActivityRules.VERDE),
                     )
                 }
             }
@@ -245,7 +248,7 @@ fun GeocercaActividadCard(
 @Composable
 private fun DatoLinea(etiqueta: String, valor: String, valorColor: Color = NxColors.Slate) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(etiqueta, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = NxColors.Muted)
+        Text(etiqueta, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = NxColors.Muted)
         Text(valor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = valorColor)
     }
 }
@@ -256,7 +259,7 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White)
+            .background(NxColors.Card)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -265,16 +268,16 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
                 NxIconText(
                     text = "Salió de zona",
                     icon = Icons.Outlined.LocationOff,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFB91C1C),
+                    color = NxColors.DangerText,
                 )
                 Text(ActivityGeofence.horaDe(a.detectedAt), fontSize = 12.sp, color = NxColors.Slate)
                 Text(
                     "hasta ${a.maxDistanciaM ?: a.distanciaM ?: "—"} m",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFB91C1C),
+                    color = NxColors.DangerText,
                 )
             }
             if (a.status == "JUSTIFICADA") {
@@ -285,7 +288,7 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
         }
         Text(
             if (a.returnedAt != null) "Regresó a las ${ActivityGeofence.horaDe(a.returnedAt)}" else "Sigue fuera de la zona",
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             color = NxColors.Muted,
         )
         a.justificacion?.takeIf { it.isNotBlank() }?.let {
@@ -297,14 +300,11 @@ fun AlertaZonaFila(a: GeocercaAlertaDto, onJustificar: (() -> Unit)? = null) {
                 contentDescription = "Foto de la justificación",
                 modifier = Modifier
                     .size(96.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .clip(RoundedCornerShape(8.dp)),
             )
         }
         onJustificar?.let {
-            Button(
-                onClick = it,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) { Text("Justificar con motivo y foto", fontSize = 13.sp) }
+            NxPrimaryButton(text = "Justificar con motivo y foto", onClick = it, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -352,21 +352,23 @@ private fun JustificarZonaDialog(
                         contentDescription = "Foto para comprobar",
                         modifier = Modifier
                             .size(120.dp)
-                            .clip(RoundedCornerShape(10.dp)),
+                            .clip(RoundedCornerShape(8.dp)),
                     )
                 }
-                OutlinedButton(onClick = { camara = true }, enabled = !enviando) {
-                    NxIconText(
-                        text = if (foto == null) "Tomar foto para comprobarlo" else "Tomar otra foto",
-                        icon = Icons.Outlined.PhotoCamera,
-                        fontSize = 13.sp,
-                    )
-                }
-                error?.let { Text(it, color = Color(0xFFB91C1C), fontSize = 12.sp) }
+                NxSecondaryButton(
+                    text = if (foto == null) "Tomar foto para comprobarlo" else "Tomar otra foto",
+                    onClick = { camara = true },
+                    enabled = !enviando,
+                    icon = Icons.Outlined.PhotoCamera,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, color = NxColors.DangerText, fontSize = 12.sp) }
             }
         },
         confirmButton = {
-            Button(
+            NxPrimaryButton(
+                text = if (enviando) "Enviando…" else "Enviar",
+                modifier = Modifier,
                 enabled = !enviando && motivo.trim().length >= 5,
                 onClick = {
                     enviando = true
@@ -384,10 +386,10 @@ private fun JustificarZonaDialog(
                         }
                     }
                 },
-            ) { Text(if (enviando) "Enviando…" else "Enviar") }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !enviando) { Text("Cancelar") }
+            TextButton(onClick = onDismiss, enabled = !enviando, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
         },
     )
 

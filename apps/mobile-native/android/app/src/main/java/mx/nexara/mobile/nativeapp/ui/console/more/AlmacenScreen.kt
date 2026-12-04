@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,6 +26,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
@@ -79,8 +79,14 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            // 88 abajo: la nota del pie y la barra de pestañas no tapan la última fila.
+            contentPadding = PaddingValues(
+                start = NxMedidas.MargenLateral,
+                end = NxMedidas.MargenLateral,
+                top = NxMedidas.MargenLateral,
+                bottom = 88.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             if (AlmacenRules.muestraEscaner(perfil)) {
                 item(key = "escaner") { EscanerDeAlmacen(onMovimiento = vm::refrescar) }
@@ -132,6 +138,7 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
                         NxEmptyState(
                             title = "Todavía no hay movimientos",
                             subtitle = AlmacenRules.vacioMovimientos(perfil),
+                            icon = IconosModulo.Almacen,
                         )
                     }
                     else -> {
@@ -151,6 +158,7 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
                                     subtitle = "Ningún movimiento coincide con «$consulta».",
                                     actionLabel = "Limpiar búsqueda",
                                     onAction = { vm.buscar("") },
+                                    icon = IconosModulo.Almacen,
                                 )
                             }
                         } else {
@@ -177,9 +185,10 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
                                 color = NxColors.Muted,
                             )
                             Text(
-                                resumen,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = NxColors.Danger,
+                                // Un renglón por cuenta se vuelve «1 sin existencia · 2 bajo mínimo».
+                                resumen.replace("\n", " · "),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = NxColors.DangerText,
                             )
                             Text(
                                 "De ${datos.niveles.size} existencias en total",
@@ -214,7 +223,8 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
                         )
                     }
                     items(visibles, key = { it.id ?: it.hashCode().toLong() }) { nivel ->
-                        FilaDeExistencia(nivel)
+                        // En «Bajo mínimo» todas lo están: el chip solo distingue lo agotado.
+                        FilaDeExistencia(nivel, avisaBajoMinimo = vista != AlmacenRules.Vista.BAJO_MINIMO)
                     }
                 }
             }
@@ -238,16 +248,19 @@ private fun VacioDeAlmacen(
             subtitle = "Ningún producto coincide con «$consulta».",
             actionLabel = "Limpiar búsqueda",
             onAction = { vm.buscar("") },
+            icon = IconosModulo.Almacen,
         )
         vista == AlmacenRules.Vista.BAJO_MINIMO && totalNiveles > 0 -> NxEmptyState(
             title = "Nada bajo mínimo",
-            subtitle = "Ningún producto con punto de reorden está por acabarse.",
+            subtitle = "Ningún producto está por acabarse.",
             actionLabel = "Ver todo el inventario",
             onAction = { vm.cambiarVista(AlmacenRules.Vista.TODO) },
+            icon = IconosModulo.Almacen,
         )
         else -> NxEmptyState(
             title = "Sin existencias",
             subtitle = AlmacenRules.vacioSinExistencias(perfil),
+            icon = IconosModulo.Almacen,
         )
     }
 }
@@ -265,7 +278,7 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     AlmacenRules.tituloMovimiento(m),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -275,14 +288,14 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
                 }
                 Text(
                     AlmacenRules.quienLoHizo(m),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = NxColors.Slate,
                 )
                 Text(NxFormat.dateTime(m.createdAt), style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
             }
             Text(
                 AlmacenRules.formato(AlmacenRules.numero(m.quantity)),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = NxColors.Slate,
                 maxLines = 1,
             )
@@ -307,7 +320,7 @@ private fun FilaDeMovimiento(m: MovimientoStockDto) {
  * mínimo, y el texto lo repite con palabras para quien no ve el color.
  */
 @Composable
-private fun FilaDeExistencia(nivel: StockLevelDto) {
+private fun FilaDeExistencia(nivel: StockLevelDto, avisaBajoMinimo: Boolean = true) {
     val agotado = AlmacenRules.agotado(nivel)
     val bajo = AlmacenRules.bajoMinimo(nivel)
     val tono = when {
@@ -330,23 +343,24 @@ private fun FilaDeExistencia(nivel: StockLevelDto) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     AlmacenRules.titulo(nivel),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    AlmacenRules.ubicacionTexto(nivel),
+                    // SKU · bodega · pasillo en un solo renglón (antes eran tres cortos).
+                    AlmacenRules.ubicacionTexto(nivel).replace("\n", " · "),
                     style = MaterialTheme.typography.labelMedium,
                     color = NxColors.Muted,
-                    maxLines = 3,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     AlmacenRules.formato(AlmacenRules.cantidad(nivel)),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.headlineSmall,
                     color = tono.fg(),
                     maxLines = 1,
                 )
@@ -356,10 +370,11 @@ private fun FilaDeExistencia(nivel: StockLevelDto) {
 
         MoreBarra(
             progreso = AlmacenRules.progreso(nivel),
-            etiqueta = AlmacenRules.detalleTexto(nivel),
+            etiqueta = AlmacenRules.detalleTexto(nivel).replace("\n", " · "),
             tono = tono,
         )
 
-        NxStatusChip(estado, tono)
+        // Un solo indicador por existencia: «Bajo mínimo» ya lo dice la vista cuando todas lo están.
+        if (agotado || avisaBajoMinimo) NxStatusChip(estado, tono)
     }
 }

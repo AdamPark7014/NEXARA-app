@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +63,7 @@ fun EscanerDeHerramientas(onMovimiento: () -> Unit, modifier: Modifier = Modifie
 internal fun HerramientaEscaneada(r: HerramientaPorCodigoDto) {
     Text(
         EscaneoRules.nombreHerramientaRenglones(r),
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
         color = NxColors.Slate,
     )
     Text(
@@ -138,19 +139,18 @@ internal fun AccionDeHerramienta(
         Text(
             "El código de recolección ya venció: genera otro en la pestaña Préstamos.",
             style = MaterialTheme.typography.bodyMedium,
-            color = NxColors.Danger,
+            color = NxColors.DangerText,
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        MoreBoton(
             onClick = {
                 error = null
                 abierta = true
             },
             enabled = !guardando,
-            colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-        ) { Text(accion.etiqueta, fontWeight = FontWeight.Bold) }
+        ) { Text(accion.etiqueta, fontWeight = FontWeight.SemiBold) }
     }
 
     if (!abierta) return

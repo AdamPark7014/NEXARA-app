@@ -13,8 +13,6 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
  */
 object ProyectosRules {
 
-    private val FORMATO_CORTO = NxFormat.patron("d MMM")
-
     /** `SaludProyecto` del servidor (`apps/api/src/projects/proyecto-salud.ts`). */
     enum class Salud(val clave: String, val etiqueta: String) {
         EN_RIESGO("EN_RIESGO", "En riesgo"),
@@ -147,6 +145,27 @@ object ProyectosRules {
         return r.motivo?.trim()?.ifEmpty { null } ?: "Sin fecha de fin"
     }
 
+    /**
+     * El plazo para la tarjeta, sin repetir la señal: cuando el chip ya dice «Retrasado», aquí van los
+     * días («6 días de retraso»), no «Retrasado 6 días» otra vez. Con otra salud, igual que [plazoTexto].
+     */
+    fun plazoDeTarjeta(proyecto: ProyectoResumenDto): String {
+        val retraso = proyecto.resumen?.diasDeRetraso ?: 0
+        if (retraso > 0) return "$retraso ${if (retraso == 1) "día" else "días"} de retraso"
+        return plazoTexto(proyecto)
+    }
+
+    /** Una línea con el equipo y los requerimientos, para no gastar un renglón por dato; `null` sin nada. */
+    fun detalleCorto(proyecto: ProyectoResumenDto): String? {
+        val equipo = proyecto.equipoCount ?: 0
+        val req = proyecto.resumen?.requerimientos
+        val partes = listOfNotNull(
+            if (equipo > 0) "$equipo en el equipo" else null,
+            if (req != null && (req.total ?: 0) > 0) "${req.cumplidos ?: 0} de ${req.total} requerimientos" else null,
+        )
+        return partes.joinToString(" · ").ifEmpty { null }
+    }
+
     /** «Próximo: Entrega de equipos · 25 sep» · `null` si no hay cronograma. */
     fun proximoHitoTexto(proyecto: ProyectoResumenDto): String? {
         val hito = proyecto.proximoHito ?: return null
@@ -168,15 +187,16 @@ object ProyectosRules {
      * «25 sep» de una fecha ISO del API (`2026-09-25` o con hora). Devuelve
      * `null` si no se puede leer: antes ninguna fecha que una inventada.
      */
-    fun fechaCorta(iso: String?): String? {
+    fun fechaCorta(iso: String?, hoy: LocalDate = NxFormat.hoyMexico()): String? {
         val texto = iso?.trim()?.takeIf { it.length >= 10 } ?: return null
         val fecha = runCatching {
             LocalDate.parse(texto.substring(0, 10), DateTimeFormatter.ISO_LOCAL_DATE)
         }.getOrNull() ?: return null
-        return fecha.format(FORMATO_CORTO)
+        // Con año solo si no es el actual (sistema de apps, 03-12-2026).
+        return NxFormat.fechaCorta(fecha, hoy)
     }
 
     /** Qué no hace esta pantalla. */
     const val LIMITE =
-        "Consulta. Crear proyectos, mover hitos y subir documentos se hacen desde la computadora."
+        "Aquí solo consultas. Crear proyectos, mover hitos y subir documentos se hace desde la computadora."
 }

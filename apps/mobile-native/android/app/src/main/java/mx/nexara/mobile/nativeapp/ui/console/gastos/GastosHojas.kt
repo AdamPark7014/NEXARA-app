@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -116,7 +118,7 @@ internal fun HojaDeGasto(
                 Text(
                     GastosRules.conceptoTexto(gasto),
                     fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = NxColors.Slate,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -129,8 +131,8 @@ internal fun HojaDeGasto(
                     Text(
                         GastosRules.montoTexto(gasto),
                         style = CIFRAS_TABULARES,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = NxColors.Slate,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
@@ -261,7 +263,7 @@ private fun AccionesDeGasto(
                     habilitado = true,
                     onClick = { onAutorizar(id) },
                 )
-                OutlinedButton(
+                MoreBotonContorno(
                     onClick = onPedirMotivo,
                     enabled = !enviando,
                     modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -299,10 +301,9 @@ private fun BotonDeAccion(
     habilitado: Boolean,
     onClick: () -> Unit,
 ) {
-    Button(
+    MoreBoton(
         onClick = onClick,
         enabled = habilitado && !enviando,
-        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         if (enviando) {
@@ -314,7 +315,7 @@ private fun BotonDeAccion(
             Spacer(Modifier.size(10.dp))
             Text("Enviando…")
         } else {
-            Text(texto, fontWeight = FontWeight.Bold)
+            Text(texto, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -335,10 +336,10 @@ private fun DatoDeGasto(etiqueta: String, valor: String?) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Text(etiqueta, fontSize = 12.5.sp, color = NxUi.Fg2, modifier = Modifier.weight(1f))
+            Text(etiqueta, fontSize = 13.sp, color = NxUi.Fg2, modifier = Modifier.weight(1f))
             Text(
                 texto,
-                fontSize = 12.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
                 textAlign = TextAlign.End,
@@ -406,7 +407,7 @@ internal fun HojaDeAltaDeGasto(
             Text(
                 "Registrar un gasto",
                 fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = NxColors.Slate,
             )
 
@@ -432,7 +433,7 @@ internal fun HojaDeAltaDeGasto(
                 NxDenseSectionHeader(title = "Categoría")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GastosRules.CATEGORIAS.forEach { opcion ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = categoria == opcion,
                             onClick = { categoria = opcion },
                             enabled = !enviando,
@@ -450,7 +451,7 @@ internal fun HojaDeAltaDeGasto(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     dias.forEach { opcion ->
-                        FilterChip(
+                        NxFilterChip(
                             selected = dia.fecha == opcion.fecha,
                             onClick = { dia = opcion },
                             enabled = !enviando,
@@ -461,7 +462,7 @@ internal fun HojaDeAltaDeGasto(
                 }
             }
 
-            FilterChip(
+            NxFilterChip(
                 selected = recurrente,
                 onClick = { recurrente = !recurrente },
                 enabled = !enviando,
@@ -485,7 +486,7 @@ internal fun HojaDeAltaDeGasto(
                             .clip(RoundedCornerShape(NxUi.RadiusLg)),
                     )
                 }
-                OutlinedButton(
+                MoreBotonContorno(
                     onClick = { camaraAbierta = true },
                     enabled = !enviando,
                     modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),

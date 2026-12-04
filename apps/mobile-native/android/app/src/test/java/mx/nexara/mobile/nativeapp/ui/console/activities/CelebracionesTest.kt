@@ -19,7 +19,7 @@ class CelebracionesTest {
     @Test
     fun miCumpleanosMeFelicitaPorMiPrimerNombre() {
         assertEquals(
-            "¡Feliz cumpleaños, Carolina: todo el equipo te desea un gran día! 🎂",
+            "¡Feliz cumpleaños, Carolina!",
             Celebraciones.linea(cumple("carolina Juárez Álvarez", yo = true)),
         )
     }
@@ -28,22 +28,22 @@ class CelebracionesTest {
     fun cumpleanosDeOtroSinEdad() {
         // Aunque el servidor mandara años en un cumpleaños, no se muestran.
         val linea = Celebraciones.linea(cumple("Ana López Pérez", anios = 30))
-        assertEquals("Hoy es cumpleaños de Ana López 🎂", linea)
+        assertEquals("Hoy es cumpleaños de Ana López", linea)
         assertFalse(linea.contains("30"))
         assertFalse(Celebraciones.etiqueta(cumple("Ana López", anios = 30)).contains("30"))
     }
 
     @Test
     fun aniversarioDiceLosAnosEnNexara() {
-        assertEquals("Pedro Ruiz cumple 3 años en NEXARA 🎉", Celebraciones.linea(aniversario("Pedro Ruiz", 3)))
-        assertEquals("Pedro Ruiz cumple 1 año en NEXARA 🎉", Celebraciones.linea(aniversario("Pedro Ruiz", 1)))
-        assertEquals("Hoy es aniversario de Pedro Ruiz en NEXARA 🎉", Celebraciones.linea(aniversario("Pedro Ruiz", null)))
+        assertEquals("Pedro Ruiz cumple 3 años en NEXARA", Celebraciones.linea(aniversario("Pedro Ruiz", 3)))
+        assertEquals("Pedro Ruiz cumple 1 año en NEXARA", Celebraciones.linea(aniversario("Pedro Ruiz", 1)))
+        assertEquals("Aniversario de Pedro Ruiz en NEXARA", Celebraciones.linea(aniversario("Pedro Ruiz", null)))
         assertEquals(
-            "¡Felicidades, Carolina: hoy cumples 3 años en NEXARA! 🎉",
+            "¡Felicidades, Carolina! 3 años en NEXARA",
             Celebraciones.linea(aniversario("Carolina Juárez Álvarez", 3, yo = true)),
         )
-        assertEquals("¡Felicidades, Pedro: hoy cumples 2 años en NEXARA! 🎉", Celebraciones.linea(aniversario("Pedro", 2, yo = true)))
-        assertEquals("¡Felicidades, Pedro: hoy es tu aniversario en NEXARA! 🎉", Celebraciones.linea(aniversario("Pedro", null, yo = true)))
+        assertEquals("¡Felicidades, Pedro! 2 años en NEXARA", Celebraciones.linea(aniversario("Pedro", 2, yo = true)))
+        assertEquals("¡Felicidades, Pedro! hoy es tu aniversario", Celebraciones.linea(aniversario("Pedro", null, yo = true)))
     }
 
     @Test
@@ -56,22 +56,36 @@ class CelebracionesTest {
     @Test
     fun variasVanEnFilaYLaMiaEncabeza() {
         val otros = listOf(cumple("Ana López"), aniversario("Pedro Ruiz", 4))
-        assertEquals("Hoy celebramos en el equipo 🎉", Celebraciones.titulo(otros))
+        assertEquals("2 celebraciones hoy", Celebraciones.titulo(otros))
         assertEquals(2, Celebraciones.enFila(otros).size)
-        assertEquals("Pedro Ruiz · 4 años en NEXARA 🎉", Celebraciones.etiqueta(otros[1]))
+        assertEquals("Pedro Ruiz · 4 años", Celebraciones.etiqueta(otros[1]))
 
         val conLaMia = otros + cumple("Luis Mora", yo = true)
-        assertEquals("¡Feliz cumpleaños, Luis: todo el equipo te desea un gran día! 🎂", Celebraciones.titulo(conLaMia))
+        assertEquals("¡Feliz cumpleaños, Luis!", Celebraciones.titulo(conLaMia))
         assertEquals(listOf("Ana López", "Pedro Ruiz"), Celebraciones.enFila(conLaMia).map { it.nombre })
     }
 
     @Test
     fun unaSolaNoRepiteFila() {
         val una = listOf(cumple("Ana López"))
-        assertEquals("Hoy es cumpleaños de Ana López 🎂", Celebraciones.titulo(una))
+        assertEquals("Hoy es cumpleaños de Ana López", Celebraciones.titulo(una))
         assertTrue(Celebraciones.enFila(una).isEmpty())
         assertTrue(Celebraciones.soloCumpleanos(una))
         assertFalse(Celebraciones.soloCumpleanos(una + aniversario("Pedro", 2)))
+    }
+
+    @Test
+    fun ningunaFraseLlevaEmojis() {
+        val todas = listOf(
+            cumple("Ana López"), cumple("Ana López", yo = true), aniversario("Pedro Ruiz", 3),
+            aniversario("Pedro Ruiz", null), aniversario("Pedro", 2, yo = true), aniversario("Pedro", null, yo = true),
+        )
+        val emoji = Regex("[\\u2600-\\u27BF\\uD83C-\\uDBFF\\uDC00-\\uDFFF]")
+        todas.forEach {
+            assertFalse(Celebraciones.linea(it), emoji.containsMatchIn(Celebraciones.linea(it)))
+            assertFalse(Celebraciones.etiqueta(it), emoji.containsMatchIn(Celebraciones.etiqueta(it)))
+        }
+        assertFalse(emoji.containsMatchIn(Celebraciones.titulo(listOf(cumple("Ana López"), cumple("Luis Mora"))).orEmpty()))
     }
 
     @Test

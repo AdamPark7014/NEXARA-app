@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,7 +69,7 @@ object NxSpacing {
     val ScreenH = 16.dp
 
     /** Separación entre tarjetas de una lista. */
-    val ListGap = 10.dp
+    val ListGap = 12.dp
 
     /** Zona táctil mínima (Material): botones, filas tocables, iconos. */
     val TouchTarget = 48.dp
@@ -105,7 +106,7 @@ fun NxLightStatusBarIcons() {
 
 // ── Botones ─────────────────────────────────────────────────────────────────
 
-/** Acción principal de la pantalla: 52 dp de alto (v2), ancho completo por omisión. */
+/** Acción principal de la pantalla: relleno de marca, radio 12, 50 dp de alto, ancho completo por omisión. */
 @Composable
 fun NxPrimaryButton(
     text: String,
@@ -114,21 +115,27 @@ fun NxPrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: ImageVector? = null,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
+    containerColor: Color = NxColors.Brand,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = RoundedCornerShape(NxDimens.ControlRadius),
-        colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = Color.White),
+        shape = NxShapes.Button,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = Color.White,
+            // Deshabilitado legible: gris sobre gris con contraste AA, no verde pálido con letra blanca.
+            disabledContainerColor = NxColors.Border,
+            disabledContentColor = NxColors.Muted,
+        ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
         NxButtonContent(text = text, loading = loading, icon = icon, progressColor = Color.White)
     }
 }
 
-/** Acción secundaria: contorno, misma altura que [NxPrimaryButton]. */
+/** Acción secundaria: contorno `border-strong`, misma altura que [NxPrimaryButton]. */
 @Composable
 fun NxSecondaryButton(
     text: String,
@@ -137,14 +144,18 @@ fun NxSecondaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: ImageVector? = null,
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = NxColors.Slate,
 ) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
-        shape = RoundedCornerShape(NxDimens.ControlRadius),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
+        shape = NxShapes.Button,
+        border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = contentColor,
+            disabledContentColor = NxColors.Muted,
+        ),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {
         NxButtonContent(text = text, loading = loading, icon = icon, progressColor = contentColor)
@@ -194,7 +205,7 @@ fun NxErrorState(
                 .background(NxColors.DangerSoft, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.CloudOff, contentDescription = null, tint = NxColors.Danger, modifier = Modifier.size(26.dp))
+            Icon(Icons.Default.CloudOff, contentDescription = null, tint = NxColors.DangerText, modifier = Modifier.size(26.dp))
         }
         Text(
             title,
@@ -205,12 +216,12 @@ fun NxErrorState(
         Text(
             nxFriendlyError(message),
             style = MaterialTheme.typography.bodyMedium,
-            color = NxColors.Muted,
+            color = NxColors.Fg2,
             textAlign = TextAlign.Center,
         )
         if (onRetry != null) {
             Spacer(Modifier.size(4.dp))
-            NxPrimaryButton(
+            NxSecondaryButton(
                 text = "Reintentar",
                 onClick = onRetry,
                 icon = Icons.Default.Refresh,
@@ -235,28 +246,29 @@ fun NxRefreshErrorBanner(
             .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Polite },
         color = NxColors.WarningSoft,
-        shape = RoundedCornerShape(NxUi.RadiusLg),
+        shape = NxShapes.Card,
+        border = BorderStroke(1.dp, NxColors.Warning.copy(alpha = 0.35f)),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Default.CloudOff, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.CloudOff, contentDescription = null, tint = NxColors.WarningText, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
             Text(
                 "No se pudo actualizar. ${nxFriendlyError(message)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF78350F),
+                color = NxColors.WarningText,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             )
             if (onRetry != null) {
-                TextButton(onClick = onRetry) {
-                    Text("Reintentar", fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
+                TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                    Text("Reintentar", fontWeight = FontWeight.Bold, color = NxColors.WarningText)
                 }
             }
             if (onDismiss != null) {
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Default.Close, contentDescription = "Cerrar aviso", tint = Color(0xFF78350F))
+                    Icon(Icons.Default.Close, contentDescription = "Cerrar aviso", tint = NxColors.WarningText)
                 }
             }
         }
@@ -319,8 +331,12 @@ object NxFormat {
         return builder.toFormatter(ES_MX)
     }
 
-    private val DIA: DateTimeFormatter = patron("d MMM yyyy")
-    private val DIA_HORA: DateTimeFormatter = patron("d MMM yyyy, HH:mm")
+    /** Zona de la operación: la hora de México, no la del teléfono (sistema de apps, 03-12-2026). */
+    val ZONA_MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
+
+    private val DIA_CON_ANIO: DateTimeFormatter = patron("d MMM yyyy")
+    private val DIA_SIN_ANIO: DateTimeFormatter = patron("d MMM")
+    private val HORA_24: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", ES_MX)
 
     /** `1234.5` → `$1,234.50`; con otra moneda la agrega al final (`$10.00 USD`). */
     fun money(amount: Any?, currency: String? = "MXN"): String {
@@ -343,26 +359,41 @@ object NxFormat {
      */
     private val SOLO_DIA = Regex("""^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?Z)?$""")
 
-    /** ISO (`2026-09-26` o con hora) → `26 sep 2026`; texto no reconocido se devuelve igual. */
-    fun date(raw: Any?): String {
+    /** Hoy en México. */
+    fun hoyMexico(): LocalDate = LocalDate.now(ZONA_MEXICO)
+
+    /** Fecha corta: `2 dic`; con año solo si no es el actual (`12 abr 1988`). Nunca ISO. */
+    fun fechaCorta(dia: LocalDate, hoy: LocalDate = hoyMexico()): String =
+        dia.format(if (dia.year == hoy.year) DIA_SIN_ANIO else DIA_CON_ANIO)
+
+    /** ISO (`2026-09-26` o con hora) → `26 sep` (o `26 sep 2025` si no es el año actual). */
+    fun date(raw: Any?, hoy: LocalDate = hoyMexico()): String {
         val s = raw?.toString()?.trim().orEmpty()
         if (s.isEmpty() || s == "null") return "—"
-        return parseLocal(s)?.format(DIA) ?: s
+        return parseLocal(s)?.toLocalDate()?.let { fechaCorta(it, hoy) } ?: s
     }
 
-    /** ISO con hora → `26 sep 2026, 14:30` en la zona del teléfono; un día de calendario, sin hora. */
-    fun dateTime(raw: Any?): String {
+    /** ISO con hora → `26 sep, 14:30` en hora de México; un día de calendario, sin hora. */
+    fun dateTime(raw: Any?, hoy: LocalDate = hoyMexico()): String {
         val s = raw?.toString()?.trim().orEmpty()
         if (s.isEmpty() || s == "null") return "—"
-        if (s.length <= 10 || SOLO_DIA.matches(s)) return date(s)
-        return parseLocal(s)?.format(DIA_HORA) ?: s
+        if (s.length <= 10 || SOLO_DIA.matches(s)) return date(s, hoy)
+        val local = parseLocal(s) ?: return s
+        return "${fechaCorta(local.toLocalDate(), hoy)}, ${local.format(HORA_24)}"
+    }
+
+    /** ISO con hora → `16:42` (24 h, hora de México); `null` si no trae hora. */
+    fun hora(raw: Any?): String? {
+        val s = raw?.toString()?.trim().orEmpty()
+        if (s.length <= 10 || SOLO_DIA.matches(s)) return null
+        return parseLocal(s)?.format(HORA_24)
     }
 
     private fun parseLocal(s: String): LocalDateTime? {
         SOLO_DIA.matchEntire(s)?.let { dia ->
             return runCatching { LocalDate.parse(dia.groupValues[1]).atStartOfDay() }.getOrNull()
         }
-        val zone = ZoneId.systemDefault()
+        val zone = ZONA_MEXICO
         return runCatching { Instant.parse(s).atZone(zone).toLocalDateTime() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(s).atZoneSameInstant(zone).toLocalDateTime() }.getOrNull()
             ?: runCatching { LocalDateTime.parse(s) }.getOrNull()

@@ -56,7 +56,7 @@ object TiempoCalculado {
         return if (mismoDia || inicioIso == null) {
             "Entrega a más tardar $hora"
         } else {
-            "Entrega a más tardar el ${local.dayOfMonth}/${local.monthValue} a las $hora"
+            "Entrega a más tardar el ${mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.fechaCorta(local.toLocalDate())} a las $hora"
         }
     }
 
@@ -118,7 +118,7 @@ internal fun TiempoCalculadoCard(repo: CoreActivitiesRepository, form: CoreActiv
 /** Lo que se pinta de la tarjeta, sin pedir nada (así también se captura con datos de muestra). */
 @Composable
 internal fun TiempoCalculadoContenido(listo: Boolean, pensando: Boolean, dato: TiempoCalculadoDto?, inicioIso: String?) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -148,12 +148,12 @@ internal fun TiempoCalculadoContenido(listo: Boolean, pensando: Boolean, dato: T
                 }
                 TiempoCalculado.lineas(t).forEach { l ->
                     Row(Modifier.fillMaxWidth()) {
-                        Text(l.texto, fontSize = 12.5.sp, color = NxColors.Muted, modifier = Modifier.weight(1f))
-                        l.minutos?.let { Text(it, fontSize = 12.5.sp, color = NxColors.Muted) }
+                        Text(l.texto, fontSize = 13.sp, color = NxColors.Muted, modifier = Modifier.weight(1f))
+                        l.minutos?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
                     }
                 }
                 t.supuestos.orEmpty().filter { it.isNotBlank() }.forEach {
-                    Text("Supuesto: ${it.removePrefix("Supuesto:").trim()}", fontSize = 12.5.sp, color = NxColors.Muted)
+                    Text("Supuesto: ${it.removePrefix("Supuesto:").trim()}", fontSize = 13.sp, color = NxColors.Muted)
                 }
                 Text(
                     "Solo tu jefe puede ajustarlo al asignarte una actividad.",

@@ -200,7 +200,7 @@ private fun StarRating(rating: Int, onRate: (Int) -> Unit) {
                 Icon(
                     if (on) Icons.Filled.Star else Icons.Outlined.StarOutline,
                     contentDescription = if (score == 1) "1 estrella" else "$score estrellas",
-                    tint = if (on) Color(0xFFF59E0B) else NxColors.Muted,
+                    tint = if (on) NxColors.WarningText else NxColors.Muted,
                     modifier = Modifier.size(30.dp),
                 )
             }

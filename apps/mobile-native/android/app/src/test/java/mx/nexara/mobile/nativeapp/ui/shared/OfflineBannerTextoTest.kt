@@ -11,14 +11,14 @@ class OfflineBannerTextoTest {
     @Test
     fun unDatoPorRenglon() {
         assertEquals(
-            listOf("Sin conexión", "3 en cola (incl. fotos)"),
+            listOf("Sin conexión", "3 por enviar (con fotos)"),
             lineasOfflineBanner(isOffline = true, pendingMutations = 3),
         )
         assertEquals(
-            listOf("Sin conexión", "cambios y fotos se encolan localmente"),
+            listOf("Sin conexión", "tus cambios y fotos se enviarán al volver la señal"),
             lineasOfflineBanner(isOffline = true, pendingMutations = 0),
         )
-        assertEquals(listOf("Pendientes de sync: 3"), lineasOfflineBanner(isOffline = false, pendingMutations = 3))
+        assertEquals(listOf("Pendientes de enviar: 3"), lineasOfflineBanner(isOffline = false, pendingMutations = 3))
         assertEquals(emptyList<String>(), lineasOfflineBanner(isOffline = false, pendingMutations = 0))
     }
 

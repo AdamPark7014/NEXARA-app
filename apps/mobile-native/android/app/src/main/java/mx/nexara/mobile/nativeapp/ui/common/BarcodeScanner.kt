@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -184,18 +185,18 @@ fun BarcodeScannerDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0F172A)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = NxTokens.Dark.Bg) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(titulo, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(subtitulo, color = Color(0xFFCBD5E1), fontSize = 13.sp)
+                Text(titulo, color = NxTokens.Dark.Fg, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(subtitulo, color = NxTokens.Dark.Fg2, fontSize = 13.sp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
                         .background(Color.Black),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -223,7 +224,7 @@ fun BarcodeScannerDialog(
                                 .border(2.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(12.dp)),
                         )
                         if (!listo && error == null) {
-                            Text("Abriendo cámara…", color = Color.White, fontSize = 14.sp)
+                            Text("Abriendo cámara…", color = NxTokens.Dark.Fg, fontSize = 15.sp)
                         }
                     } else {
                         Column(
@@ -238,14 +239,14 @@ fun BarcodeScannerDialog(
                                 } else {
                                     "Necesitamos permiso de cámara para leer el código."
                                 },
-                                color = Color.White,
-                                fontSize = 14.sp,
+                                color = NxTokens.Dark.Fg,
+                                fontSize = 15.sp,
                             )
                             Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("Dar permiso") }
                         }
                     }
                 }
-                error?.let { Text(it, color = Color(0xFFFCA5A5), fontSize = 13.sp) }
+                error?.let { Text(it, color = NxTokens.Dark.DangerText, fontSize = 13.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val tieneLinterna = camara?.cameraInfo?.hasFlashUnit() == true
                     if (tieneLinterna) {
@@ -255,12 +256,12 @@ fun BarcodeScannerDialog(
                                 camara?.cameraControl?.enableTorch(linterna)
                             },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                        ) { Text(if (linterna) "Apagar luz" else "Encender luz", color = Color.White) }
+                        ) { Text(if (linterna) "Apagar luz" else "Encender luz", color = NxTokens.Dark.Fg) }
                     }
                     TextButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    ) { Text("Cancelar", color = Color(0xFFCBD5E1)) }
+                    ) { Text("Cancelar", color = NxTokens.Dark.Fg2) }
                 }
             }
         }

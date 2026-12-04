@@ -19,13 +19,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,14 +58,24 @@ import mx.nexara.mobile.nativeapp.data.console.HorariosRepository
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 
 /** Mi horario y los de mi gente. Un fallo al refrescar no borra lo que ya se veía. */
 class HorariosViewModel(app: Application) : AndroidViewModel(app) {
@@ -148,15 +158,15 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
     LaunchedEffect(verEquipo) { if (verEquipo) vm.cargarEquipo() else vm.cargarMio() }
 
     val refrescando = if (verEquipo) equipo.refrescando else mio.refrescando
-    PullToRefreshBox(
+    NxPullToRefreshBox(
         isRefreshing = refrescando,
         onRefresh = { if (verEquipo) vm.cargarEquipo() else vm.cargarMio() },
         modifier = modifier,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(NxMedidas.MargenLateral),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             if (checa && gestiona) {
                 item(key = "cual") {
@@ -174,20 +184,24 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
             aviso?.let { texto -> item(key = "aviso") { MoreAvisoDesactualizado(texto, onCerrar = { if (verEquipo) vm.cargarEquipo() else vm.cargarMio() }) } }
             when {
                 error != null -> item(key = "error") {
-                    NxErrorBlock(error, onRetry = { if (verEquipo) vm.cargarEquipo() else vm.cargarMio() })
+                    NxErrorState(message = error, onRetry = { if (verEquipo) vm.cargarEquipo() else vm.cargarMio() })
                 }
                 cargando -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
                 verEquipo -> {
                     val personas = equipo.datos?.personas.orEmpty()
                     if (personas.isEmpty()) {
                         item(key = "vacio") {
-                            NxEmptyState(title = "No tienes personas a tu cargo", subtitle = "Aquí aparece el horario de tu equipo.")
+                            NxEmptyState(
+                                icon = NxGlyph.PERSON.icon,
+                                title = "No tienes personas a tu cargo",
+                                subtitle = "Aquí aparece el horario de tu equipo.",
+                            )
                         }
                     } else {
                         item(key = "titulo") {
-                            NxDenseSectionHeader(
+                            NxSectionTitle(
                                 title = "Hoy, ${HorariosRules.dia(equipo.datos?.hoy)}",
-                                hint = "Toca a una persona para que salga más tarde o antes.",
+                                subtitle = "Toca a una persona para que salga más tarde o antes.",
                             )
                         }
                         item(key = "equipo") {
@@ -204,11 +218,15 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
                     val dias = mio.datos?.dias.orEmpty()
                     if (dias.isEmpty()) {
                         item(key = "vacio") {
-                            NxEmptyState(title = "Sin horario que mostrar", subtitle = "Desliza hacia abajo para volver a cargarlo.")
+                            NxEmptyState(
+                                icon = Icons.Outlined.Schedule,
+                                title = "Sin horario que mostrar",
+                                subtitle = "Desliza hacia abajo para volver a cargarlo.",
+                            )
                         }
                     } else {
                         item(key = "hoy") { TarjetaHoy(dias.first(), mio.datos?.entradaHoyAt) }
-                        item(key = "proximos") { NxDenseSectionHeader(title = "Próximos días") }
+                        item(key = "proximos") { NxSectionTitle(title = "Próximos días") }
                         item(key = "lista") {
                             Superficie {
                                 dias.drop(1).forEachIndexed { i, d ->
@@ -235,21 +253,23 @@ fun HorariosPanel(checa: Boolean, gestiona: Boolean, modifier: Modifier = Modifi
     }
 }
 
+/** La tarjeta única de la app, sin relleno: las filas traen el suyo y se separan con una línea. */
 @Composable
 private fun Superficie(content: @Composable () -> Unit) {
-    val forma = RoundedCornerShape(NxUi.RadiusLg)
-    Column(Modifier.fillMaxWidth().clip(forma).background(NxColors.Card).border(1.dp, NxUi.Border, forma)) { content() }
+    NxCard(contentPadding = PaddingValues(0.dp)) { content() }
 }
+
+/** Las cifras (horas, rangos) van de ancho fijo: no bailan al cambiar de fila. */
+private fun TextStyle.cifras(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 @Composable
 private fun TarjetaHoy(d: DiaHorarioDto, entradaIso: String?) {
     Superficie {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(NxMedidas.MargenLateral), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Hoy, ${HorariosRules.dia(d.fecha)}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             Text(
                 HorariosRules.rango(d).replace("–", " a "),
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium.cifras(),
                 color = NxColors.Slate,
             )
             HorariosRules.quienYPorQue(d)?.let {
@@ -257,7 +277,7 @@ private fun TarjetaHoy(d: DiaHorarioDto, entradaIso: String?) {
             }
             val partes = listOfNotNull(
                 HorariosRules.horaDe(entradaIso)?.let { "Entraste $it." },
-                (d.extraMin ?: 0).takeIf { it > 0 }?.let { "Extra prevista: ${HorariosRules.horas(it)}, por autorizar." },
+                (d.extraMin ?: 0).takeIf { it > 0 }?.let { "Horas extra previstas: ${HorariosRules.horas(it)}, por aprobar." },
             )
             if (partes.isNotEmpty()) {
                 Text(partes.joinToString(" "), style = MaterialTheme.typography.bodyMedium, color = NxUi.Fg2)
@@ -269,7 +289,7 @@ private fun TarjetaHoy(d: DiaHorarioDto, entradaIso: String?) {
 @Composable
 private fun FilaDia(d: DiaHorarioDto) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil).padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -281,7 +301,7 @@ private fun FilaDia(d: DiaHorarioDto) {
         }
         Text(
             HorariosRules.rango(d),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold).cifras(),
             color = NxColors.Slate,
         )
     }
@@ -296,7 +316,7 @@ private fun FilaPersona(p: PersonaHorarioDto, onTocar: () -> Unit) {
             .fillMaxWidth()
             .then(if (puede) Modifier.clickable(onClickLabel = "Cambiar su salida", onClick = onTocar) else Modifier)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = NxMedidas.MargenLateral, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -305,18 +325,30 @@ private fun FilaPersona(p: PersonaHorarioDto, onTocar: () -> Unit) {
                 p.nombre.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 HorariosRules.horaDe(p.entradaHoyAt)?.let { "Entró $it" } ?: hoy?.horario?.motivo ?: p.puesto ?: "Sin entrada",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.cifras(),
                 color = NxColors.Muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
             hoy?.let { if (it.trabaja == false) "Descansa" else HorariosRules.rango(it) }.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold).cifras(),
             color = NxColors.Slate,
         )
+        // Solo las filas que se pueden tocar llevan flecha: así se ve cuáles abren algo.
+        if (puede) {
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = NxColors.Muted,
+            )
+        }
     }
 }
 
@@ -339,12 +371,12 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
                 persona.nombre.orEmpty(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
                 color = NxColors.Slate,
             )
             Text("Hoy sale a las ${salida.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
@@ -361,7 +393,7 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 sugerencias.forEach { s ->
-                    FilterChip(
+                    NxFilterChip(
                         selected = hora == s,
                         onClick = { hora = s },
                         enabled = !enviando,
@@ -377,7 +409,7 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
                 label = "Motivo (opcional)",
                 imeAction = ImeAction.Done,
             )
-            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             NxPrimaryButton(
                 text = if (extender) "Extender hasta $hora" else "Terminar a las $hora",
                 loading = enviando,
@@ -387,7 +419,7 @@ private fun HojaCambiarSalida(persona: PersonaHorarioDto, vm: HorariosViewModel,
             Text(
                 falta ?: "Le avisamos por chat. La hora extra se paga solo si la autorizas después.",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (falta != null) NxColors.Warning else NxColors.Muted,
+                color = if (falta != null) NxColors.WarningText else NxColors.Muted,
             )
             TextButton(onClick = onCerrar, enabled = !enviando, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Cancelar")

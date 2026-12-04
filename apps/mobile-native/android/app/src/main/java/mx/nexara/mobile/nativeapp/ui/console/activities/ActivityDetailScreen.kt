@@ -49,7 +49,7 @@ import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -370,7 +370,7 @@ fun ActivityDetailScreen(
             ActivityHeaderV2(
                 detail = detail,
                 sesion = sesion,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
             )
 
             // Cancelada por un superior: quién y por qué, visible en las tres pestañas.
@@ -385,11 +385,11 @@ fun ActivityDetailScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Outlined.Block, contentDescription = null, tint = c.danger, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Block, contentDescription = null, tint = c.dangerText, modifier = Modifier.size(18.dp))
                     Column(Modifier.weight(1f)) {
                         Text(aviso, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.dangerText)
                         CoreActivityRules.formatWhen(detail.cancelledAt)?.let {
-                            Text(it, fontSize = 11.5.sp, color = c.muted)
+                            Text(it, fontSize = 12.sp, color = c.muted)
                         }
                     }
                 }
@@ -406,15 +406,15 @@ fun ActivityDetailScreen(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(Icons.Outlined.EventBusy, contentDescription = null, tint = c.danger, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.EventBusy, contentDescription = null, tint = c.dangerText, modifier = Modifier.size(18.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(aviso.titulo, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = c.dangerText)
                         Text(
                             listOfNotNull(aviso.origen, CoreActivityRules.formatWhen(aviso.registradoAt)).joinToString(" · "),
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = c.muted,
                         )
-                        aviso.observaciones?.let { Text(it, fontSize = 12.5.sp, color = c.fg2) }
+                        aviso.observaciones?.let { Text(it, fontSize = 13.sp, color = c.fg2) }
                         aviso.pendientes?.let { Text(it, fontSize = 12.sp, color = c.dangerText) }
                     }
                 }
@@ -433,9 +433,9 @@ fun ActivityDetailScreen(
                 ) {
                     Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(nota, fontSize = 12.5.sp, color = c.fg2)
+                        Text(nota, fontSize = 13.sp, color = c.fg2)
                         detail.incumplimiento?.motivoReprogramacion?.trim()?.takeIf { it.isNotEmpty() }?.let {
-                            Text("Motivo: $it", fontSize = 11.5.sp, color = c.muted)
+                            Text("Motivo: $it", fontSize = 12.sp, color = c.muted)
                         }
                     }
                 }
@@ -463,11 +463,11 @@ fun ActivityDetailScreen(
                         text = {
                             Text(
                                 label,
-                                fontSize = 13.5.sp,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selectedTab == i) FontWeight.Bold else FontWeight.Medium,
                             )
                         },
-                        selectedContentColor = c.brand,
+                        selectedContentColor = c.brandText,
                         unselectedContentColor = c.fg2,
                     )
                 }
@@ -476,7 +476,7 @@ fun ActivityDetailScreen(
             when (selectedTab) {
                 ACTIVITY_TAB_DETALLE -> {
                     if (loadingDetail) {
-                        NxLoadingBlock("Cargando detalle…")
+                        NxSkeletonList(itemCount = 3, itemHeight = 96.dp, modifier = Modifier.padding(16.dp))
                     } else {
                         ActivityInfoTab(
                             a = detail,
@@ -603,7 +603,7 @@ fun ActivityDetailScreen(
                 }
                 ACTIVITY_TAB_EVIDENCIAS -> {
                     if (loadingDetail) {
-                        NxLoadingBlock("Cargando evidencias…")
+                        NxSkeletonList(itemCount = 3, itemHeight = 96.dp, modifier = Modifier.padding(16.dp))
                     } else {
                         ActivityEvidenciasTab(activity = detail, dockHost = dockHost)
                         // Al volver a Detalle, la lista de pasos refleja lo capturado aquí.

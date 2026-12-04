@@ -428,8 +428,24 @@ class CoreActivityRulesTest {
         val now = Instant.parse("2026-09-14T12:00:00Z")
         assertEquals("Justo ahora", CoreActivityRules.relativeTime("2026-09-14T11:59:30Z", now))
         assertEquals("Hace 12 min", CoreActivityRules.relativeTime("2026-09-14T11:48:00Z", now))
-        assertEquals("En 3h", CoreActivityRules.relativeTime("2026-09-14T15:00:00Z", now))
-        assertEquals("Hace 2d", CoreActivityRules.relativeTime("2026-09-12T12:00:00Z", now))
+        assertEquals("En 3 h", CoreActivityRules.relativeTime("2026-09-14T15:00:00Z", now))
+        assertEquals("Hace 2 días", CoreActivityRules.relativeTime("2026-09-12T12:00:00Z", now))
+        assertEquals("Hace 1 día", CoreActivityRules.relativeTime("2026-09-13T12:00:00Z", now))
+    }
+
+    /** Las horas de la app son de México aunque el teléfono tenga otra zona (sin pasar la zona a mano). */
+    @Test
+    fun formatsDefaultToMexicoTimeAndHideTheCurrentYear() {
+        val hoy = java.time.LocalDate.of(2026, 12, 3)
+        // 22:42 UTC = 16:42 en México (UTC-6).
+        assertEquals("16:42", CoreActivityRules.formatClock("2026-12-03T22:42:00Z"))
+        assertEquals("jue 3 dic · 16:42", CoreActivityRules.formatWhen("2026-12-03T22:42:00Z", hoy = hoy))
+        // Otro año: lleva el año.
+        assertEquals("sáb 3 dic 2022 · 16:42", CoreActivityRules.formatWhen("2022-12-03T22:42:00Z", hoy = hoy))
+        assertEquals("3 dic · 16:42", CoreActivityRules.formatFull("2026-12-03T22:42:00Z", hoy = hoy))
+        assertEquals("3 dic 2022 · 16:42", CoreActivityRules.formatFull("2022-12-03T22:42:00Z", hoy = hoy))
+        // La una de la mañana UTC sigue siendo el día anterior en México.
+        assertEquals("mié 2 dic · 19:00", CoreActivityRules.formatWhen("2026-12-03T01:00:00Z", hoy = hoy))
     }
 
     @Test
@@ -447,7 +463,7 @@ class CoreActivityRulesTest {
         val now = Instant.parse("2026-09-14T18:00:00Z")
         assertEquals("Atrasado 1 h 20 min", CoreActivityRules.boardEstadoTexto("atrasado", 80.0, null, now))
         assertEquals(
-            "Sin actividad desde hace 2 h 05 min",
+            "Sin actividad desde hace 2 h 5 min",
             CoreActivityRules.boardEstadoTexto("libre", null, "2026-09-14T15:55:00Z", now),
         )
         assertEquals(
@@ -461,10 +477,12 @@ class CoreActivityRulesTest {
     }
 
     @Test
-    fun boardMinutesArePaddedLikeTheWeb() {
+    fun boardMinutesUseTheFieldFormat() {
+        // Formato de campo del sistema de apps: «13 h», «1 h 30 min»; nunca «2 h 00 min».
         assertEquals("45 min", CoreActivityRules.formatBoardMinutes(45.0))
-        assertEquals("1 h 05 min", CoreActivityRules.formatBoardMinutes(65.0))
-        assertEquals("2 h 00 min", CoreActivityRules.formatBoardMinutes(120.0))
+        assertEquals("1 h 5 min", CoreActivityRules.formatBoardMinutes(65.0))
+        assertEquals("2 h", CoreActivityRules.formatBoardMinutes(120.0))
+        assertEquals("1 h 30 min", CoreActivityRules.formatBoardMinutes(90.0))
         assertEquals("—", CoreActivityRules.formatBoardMinutes(null))
     }
 
@@ -840,5 +858,21 @@ class CoreActivityRulesTest {
         assertEquals("Ana López", a.incumplimiento?.pendientes?.single()?.nombre)
         // Sin el campo (API vieja) el detalle sigue cargando.
         assertNull(moshi.adapter(ActivityDto::class.java).fromJson("""{"id":1,"estatus":"Pendiente"}""")!!.incumplimiento)
+    }
+
+    /** La API manda un emoji en cada evento de la línea de tiempo; la app pinta un ícono de línea por tipo. */
+    @Test
+    fun timelineEventsGetALineIconByKindNotTheApiEmoji() {
+        assertEquals(NxGlyph.DISPATCH, CoreActivityRules.timelineGlyph("enviada"))
+        assertEquals(NxGlyph.DISPATCH, CoreActivityRules.timelineGlyph("despacho"))
+        assertEquals(NxGlyph.EVENT, CoreActivityRules.timelineGlyph("reprogramada"))
+        assertEquals(NxGlyph.REJECTED, CoreActivityRules.timelineGlyph("no_cumplida"))
+        assertEquals(NxGlyph.DONE, CoreActivityRules.timelineGlyph("cumplida"))
+        assertEquals(NxGlyph.TO_REVIEW, CoreActivityRules.timelineGlyph("Revisión"))
+        assertEquals(NxGlyph.PHOTO, CoreActivityRules.timelineGlyph("evidencia"))
+        assertEquals(NxGlyph.ACTIVITY, CoreActivityRules.timelineGlyph(null))
+        assertEquals(NxGlyph.ACTIVITY, CoreActivityRules.timelineGlyph("algo-nuevo"))
+        // «ACS» es una sigla interna: se dice «Control de acceso».
+        assertEquals("Control de acceso", CoreActivityRules.timelineKindLabel("acs"))
     }
 }

@@ -1,6 +1,8 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import androidx.compose.foundation.Canvas
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +43,11 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
 import mx.nexara.mobile.nativeapp.ui.console.more.KpisEquipoRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
+import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
 /**
@@ -77,7 +84,7 @@ internal fun InicioCeoContenido(
                             Text(p.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg)
                             Text(p.detalle, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(p.cuenta.toString(), fontFamily = InterTight, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = c.fg)
+                        Text(p.cuenta.toString(), fontFamily = InterTight, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.fg)
                     }
                 }
             }
@@ -116,9 +123,9 @@ internal fun InicioCeoContenido(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(r.color?.let { Color(it) } ?: c.fg4))
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(r.color?.let { nxTinta(it) } ?: c.fg4))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(r.titulo, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(r.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             r.detalle?.let { Text(it, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                     }
@@ -155,18 +162,14 @@ internal object ParaAtender {
 
 @Composable
 private fun EquipoHoyBanda(e: InicioCeoRules.EquipoHoy, onPizarra: () -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
-    val tenue = Color(0xFFC9CED8)
+    val shape = NxShapes.Card
+    val tenue = NxTokens.Dark.Fg2
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .nxFlotante(shape, 14.dp)
             .clip(shape)
-            .background(Color(0xFF0D0F12))
-            .drawBehind {
-                drawRect(Brush.radialGradient(listOf(Color(0xFF10A183).copy(alpha = 0.55f), Color.Transparent), Offset(size.width, 0f), size.width * 0.85f))
-                drawRect(Brush.radialGradient(listOf(Color(0xFF0060F0).copy(alpha = 0.45f), Color.Transparent), Offset(0f, size.height * 1.2f), size.width * 0.75f))
-            }
+            .background(NxTokens.Dark.Surface)
             .clickable(onClick = onPizarra)
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -177,19 +180,19 @@ private fun EquipoHoyBanda(e: InicioCeoRules.EquipoHoy, onPizarra: () -> Unit) {
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.5.sp,
-                color = Color(0xFFB9BFCC),
+                color = NxTokens.Dark.Fg3,
                 modifier = Modifier.weight(1f),
             )
-            Text("Pizarra ›", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            Text("Ver equipo ›", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxTokens.Dark.Fg, modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 e.enJornada.toString(),
                 fontFamily = InterTight,
-                fontSize = 44.sp,
-                lineHeight = 46.sp,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = NxTokens.Dark.Fg,
                 style = TextStyle(fontFeatureSettings = "tnum"),
             )
             Text("de ${e.total} checaron entrada", fontSize = 15.sp, color = tenue, modifier = Modifier.padding(bottom = 6.dp))
@@ -197,23 +200,23 @@ private fun EquipoHoyBanda(e: InicioCeoRules.EquipoHoy, onPizarra: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Cifra(e.trabajando, "Trabajando", Modifier.weight(1f))
             Cifra(e.sinActividad, "Sin actividad", Modifier.weight(1f))
-            Cifra(e.atrasadas, "Atrasadas", Modifier.weight(1f), color = if (e.atrasadas > 0) Color(0xFFFFB27A) else Color.White)
+            Cifra(e.atrasadas, "Atrasadas", Modifier.weight(1f), color = if (e.atrasadas > 0) NxTokens.Dark.WarningText else NxTokens.Dark.Fg)
         }
     }
 }
 
 @Composable
-private fun Cifra(n: Int, etiqueta: String, modifier: Modifier, color: Color = Color.White) {
+private fun Cifra(n: Int, etiqueta: String, modifier: Modifier, color: Color = NxTokens.Dark.Fg) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.08f))
+            .clip(NxShapes.Button)
+            .background(NxTokens.Dark.Fg.copy(alpha = 0.08f))
             .padding(10.dp)
             .semantics { contentDescription = "$etiqueta: $n" },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(n.toString(), fontFamily = InterTight, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
-        Text(etiqueta, fontSize = 12.sp, color = Color(0xFFC9CED8), maxLines = 1)
+        Text(etiqueta, fontSize = 12.sp, color = NxTokens.Dark.Fg2, maxLines = 1)
     }
 }
 
@@ -230,6 +233,7 @@ private fun Anillo(pct: Int?, descripcion: String, tono: KpisEquipoRules.Semafor
         KpisEquipoRules.Semaforo.ROJO -> c.danger
         KpisEquipoRules.Semaforo.SIN_DATOS -> c.fg4
     }
+    val pista = NxColors.BorderSubtle
     Box(
         Modifier
             .size(76.dp)
@@ -239,29 +243,23 @@ private fun Anillo(pct: Int?, descripcion: String, tono: KpisEquipoRules.Semafor
         Canvas(Modifier.size(76.dp)) {
             val grosor = 8.dp.toPx()
             val st = Stroke(width = grosor, cap = StrokeCap.Round)
-            drawArc(Color(0xFFEEF0F4), 0f, 360f, false, topLeft = Offset(grosor / 2, grosor / 2), size = androidx.compose.ui.geometry.Size(size.width - grosor, size.height - grosor), style = st)
+            drawArc(pista, 0f, 360f, false, topLeft = Offset(grosor / 2, grosor / 2), size = androidx.compose.ui.geometry.Size(size.width - grosor, size.height - grosor), style = st)
             if (pct != null && pct > 0) {
                 drawArc(avance, -90f, 360f * pct / 100f, false, topLeft = Offset(grosor / 2, grosor / 2), size = androidx.compose.ui.geometry.Size(size.width - grosor, size.height - grosor), style = st)
             }
         }
-        Text(pct?.toString() ?: "—", fontFamily = InterTight, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.fg)
+        Text(pct?.toString() ?: "—", fontFamily = InterTight, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
     }
 }
 
 @Composable
 private fun Titulo(texto: String) {
-    Text(
-        texto,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = NxTheme.colors.fg,
-        modifier = Modifier.padding(start = 4.dp, top = 2.dp),
-    )
+    NxSectionTitle(title = texto, modifier = Modifier.padding(top = 6.dp))
 }
 
 @Composable
 private fun Tarjeta(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = NxShapes.Card
     Column(
         modifier = Modifier
             .fillMaxWidth()

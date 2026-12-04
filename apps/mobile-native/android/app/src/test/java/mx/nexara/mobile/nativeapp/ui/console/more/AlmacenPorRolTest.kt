@@ -118,7 +118,9 @@ class AlmacenPorRolTest {
     @Test
     fun `el vacio dice que sigue segun quien mira`() {
         assertTrue(AlmacenRules.vacioSinExistencias(Perfil.OPERA).contains("Escanea"))
-        assertTrue(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("Iván"))
+        // Sin nombres propios en los textos (sistema de apps 03-12-2026): «quien opera el almacén».
+        assertTrue(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("quien opera el almacén"))
+        assertFalse(AlmacenRules.vacioSinExistencias(Perfil.DIRECCION).contains("Iván"))
         assertFalse(AlmacenRules.vacioSinExistencias(Perfil.CONSULTA).contains("Escanea"))
         assertTrue(AlmacenRules.vacioMovimientos(Perfil.OPERA).contains("escáner"))
         assertTrue(AlmacenRules.vacioMovimientos(Perfil.DIRECCION).contains("quién"))
@@ -126,11 +128,12 @@ class AlmacenPorRolTest {
 
     @Test
     fun `el pie no le ofrece el escaner a quien no lo tiene`() {
-        assertTrue(AlmacenRules.limite(Perfil.DIRECCION).startsWith("Solo lectura"))
-        assertTrue(AlmacenRules.limite(Perfil.OPERA).contains("escáner"))
-        assertTrue(AlmacenRules.limite(Perfil.CONSULTA).startsWith("Solo consulta"))
+        assertTrue(AlmacenRules.limite(Perfil.DIRECCION).startsWith("Aquí solo consultas"))
+        assertTrue(AlmacenRules.limite(Perfil.OPERA).contains("computadora"))
+        assertTrue(AlmacenRules.limite(Perfil.CONSULTA).startsWith("Aquí solo consultas"))
         assertFalse(AlmacenRules.limite(Perfil.CONSULTA).contains("escáner"))
-        assertFalse(AlmacenRules.limite(Perfil.DIRECCION).contains("escáner"))
+        assertFalse(AlmacenRules.limite(Perfil.DIRECCION).contains("Iván"))
+        assertFalse(AlmacenRules.limite(Perfil.CONSULTA).contains("Iván"))
     }
 
     @Test

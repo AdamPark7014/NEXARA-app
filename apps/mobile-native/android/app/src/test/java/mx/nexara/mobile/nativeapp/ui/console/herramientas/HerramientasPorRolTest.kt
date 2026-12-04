@@ -248,7 +248,9 @@ class HerramientasPorRolTest {
         val vacio = HerramientasRules.vacioDeBusqueda(" taladro ")
         assertEquals("No salió ninguna herramienta libre", vacio.titulo)
         assertTrue(vacio.texto.contains("«taladro»"))
-        assertTrue(vacio.texto.contains("Iván"))
+        // Sin nombres propios en los textos (sistema de apps 03-12-2026).
+        assertTrue(vacio.texto.contains("quien opera el almacén"))
+        assertFalse(vacio.texto.contains("Iván"))
         assertFalse(vacio.titulo.contains("rror"))
         assertFalse(vacio.texto.contains("rror"))
     }
@@ -256,7 +258,8 @@ class HerramientasPorRolTest {
     @Test
     fun `el inventario vacio dice que sigue segun quien mira`() {
         assertEquals("Todavía no hay herramientas dadas de alta", HerramientasRules.vacioInventario(Perfil.DIRECCION).titulo)
-        assertTrue(HerramientasRules.vacioInventario(Perfil.DIRECCION).texto.contains("Iván"))
+        assertTrue(HerramientasRules.vacioInventario(Perfil.DIRECCION).texto.contains("quien opera el almacén"))
+        assertFalse(HerramientasRules.vacioInventario(Perfil.DIRECCION).texto.contains("Iván"))
         assertTrue(HerramientasRules.vacioInventario(Perfil.ADMINISTRA).texto.contains("Da de alta la primera"))
     }
 
@@ -278,7 +281,8 @@ class HerramientasPorRolTest {
 
     @Test
     fun `el pie dice lo que hace cada quien`() {
-        assertTrue(HerramientasRules.limite(Perfil.DIRECCION).startsWith("Solo lectura"))
+        assertTrue(HerramientasRules.limite(Perfil.DIRECCION).startsWith("Aquí solo consultas"))
+        assertFalse(HerramientasRules.limite(Perfil.DIRECCION).contains("Iván"))
         assertTrue(HerramientasRules.limite(Perfil.PERSONAL).contains("pides"))
         assertTrue(HerramientasRules.limite(Perfil.ADMINISTRA).contains("computadora"))
         assertFalse(HerramientasRules.limite(Perfil.PERSONAL).contains("computadora"))

@@ -11,6 +11,8 @@ import mx.nexara.mobile.nativeapp.data.api.ResumenEscalacionDto
 import mx.nexara.mobile.nativeapp.data.api.ResumenReglasDto
 import mx.nexara.mobile.nativeapp.data.api.RevisionVigilanteDto
 import mx.nexara.mobile.nativeapp.data.api.SeccionDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 
 /**
  * El Centro de control en palabras: las mismas frases que la web (`apps/web/lib/control-api.ts`), para que el
@@ -35,23 +37,21 @@ object ControlRules {
 
     // ───────────────────────── Fechas ─────────────────────────
 
-    private val MESES = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-
     fun instante(iso: String?): Instant? = iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
+    /** «3 dic» (con año solo si no es el actual), en la fecha de México; los meses salen como en toda la app. */
     fun diaCorto(i: Instant?, ahora: Instant, zona: ZoneId = ZONA): String {
         if (i == null) return "Sin fecha"
-        val d = i.atZone(zona).toLocalDate()
-        val base = "${d.dayOfMonth} ${MESES[d.monthValue - 1]}"
-        return if (d.year == ahora.atZone(zona).year) base else "$base ${d.year}"
+        return NxFormat.fechaCorta(i.atZone(zona).toLocalDate(), ahora.atZone(zona).toLocalDate())
     }
 
-    fun horaCorta(i: Instant?, zona: ZoneId = ZONA): String {
-        if (i == null) return ""
-        val t = i.atZone(zona)
-        val h = t.hour % 12
-        return "${if (h == 0) 12 else h}:${"%02d".format(t.minute)} ${if (t.hour < 12) "a. m." else "p. m."}"
-    }
+    /** «22:53» en 24 h y hora de México; nunca «10:53 p. m.». */
+    fun horaCorta(i: Instant?, zona: ZoneId = ZONA): String =
+        if (i == null) "" else NxFormatoCampo.hora(i, zona)
+
+    /** «Actualizado 3 dic, 22:53». */
+    fun actualizadoTexto(i: Instant?, ahora: Instant, zona: ZoneId = ZONA): String =
+        if (i == null) "Sin fecha de actualización" else "Actualizado ${diaCorto(i, ahora, zona)}, ${horaCorta(i, zona)}"
 
     fun diasDesde(i: Instant?, ahora: Instant, zona: ZoneId = ZONA): Long? =
         i?.let { maxOf(0, ChronoUnit.DAYS.between(it.atZone(zona).toLocalDate(), ahora.atZone(zona).toLocalDate())) }
@@ -92,13 +92,13 @@ object ControlRules {
             val id = g.id.orEmpty()
             Hallazgo(
                 id = id,
-                regla = "Regla ${id.removePrefix("R").removePrefix("r")}",
+                regla = id,
                 area = AREAS[g.area] ?: g.area.orEmpty(),
                 importante = g.importante == true,
                 titulo = g.debe.orEmpty(),
                 registros = if (g.hayMas == true) "$n+" else n.toString(),
                 desde = if (desde != null) diaCorto(desde, ahora, zona) else "Sin fecha",
-                hace = if (desde != null) "rota ${haceDias(diasDesde(desde, ahora, zona))}" else "todavía no se guarda desde cuándo",
+                hace = if (desde != null) "sin corregir ${haceDias(diasDesde(desde, ahora, zona))}" else "todavía no se guarda desde cuándo",
             )
         }.sortedWith(compareByDescending<Hallazgo> { it.importante }.thenBy { it.id.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.id })
         return Hallazgos(filas, todas.size, filas.count { it.importante }, r.sinDato ?: 0)
@@ -168,10 +168,8 @@ object ControlRules {
         "pago" to ("Un pago sigue en borrador" to "pagos siguen en borrador"),
     )
 
-    fun horasTexto(h: Double): String {
-        val r = (h * 10).roundToInt() / 10.0
-        return "${if (r % 1.0 == 0.0) r.toInt().toString() else r.toString()} h de jornada"
-    }
+    /** Horas de trabajo como duración legible: 27.9 → «27 h 54 min», 12 → «12 h». */
+    fun horasTexto(h: Double): String = NxFormatoCampo.duracion((h.coerceAtLeast(0.0) * 60).roundToInt())
 
     data class Grupo(val fuente: String, val titulo: String, val horas: List<Double>, val masVieja: Double, val nota: String, val soloSeCuenta: Boolean)
     data class Atoradas(val grupos: List<Grupo>, val total: Int, val masVieja: Double, val avisa: Boolean, val horasAviso: Double, val horasSuperior: Double)
@@ -224,47 +222,84 @@ object ControlRules {
 
     // ───────────────────────── Las tres preguntas ─────────────────────────
 
+    /**
+     * Una de las tres cifras de arriba: [cifra] grande y [detalle] corto (cabe en dos renglones de una
+     * celda de tres). [unidad] dice qué se cuenta y es para lectores de pantalla. Sin siglas ni jerga:
+     * «datos por corregir», no «reglas rotas»; «detenidas», no «atoradas en aprobaciones».
+     */
     data class Respuesta(val cifra: String, val unidad: String, val detalle: String, val alerta: Boolean)
     data class Tres(val encontro: Respuesta?, val hizo: Respuesta?, val espera: Respuesta?)
+
+    private fun cuenta(n: Int, uno: String, varios: String): String = "$n ${if (n == 1) uno else varios}"
 
     fun tres(r: ResumenControlDto, ahora: Instant, zona: ZoneId = ZONA): Tres {
         val h = (bloque(r.hallazgos) as? Bloque.Listo)?.let { hallazgos(it.datos, ahora, zona) }
         val g = (bloque(r.reglas) as? Bloque.Listo)?.let { reglas(it.datos, ahora, zona) }
         val a = (bloque(r.escalacion) as? Bloque.Listo)?.let { atoradas(it.datos) }
-        val p = (bloque(r.pendientes) as? Bloque.Listo)?.datos?.size
         val activas = g?.filas?.count { it.modo == "activa" } ?: 0
-        val totalEspera = (a?.total ?: 0) + (p ?: 0)
         return Tres(
             encontro = h?.let {
                 Respuesta(
-                    it.filas.size.toString(), if (it.filas.size == 1) "regla rota" else "reglas rotas",
-                    if (it.filas.isEmpty()) "Las ${it.reglas} reglas se cumplen" else "${it.importantes} ${if (it.importantes == 1) "importante" else "importantes"} · de ${it.reglas} reglas",
-                    it.importantes > 0,
+                    cifra = it.filas.size.toString(),
+                    unidad = if (it.filas.size == 1) "dato por corregir" else "datos por corregir",
+                    detalle = when {
+                        it.filas.isEmpty() -> "todo en orden"
+                        it.importantes == 0 -> "ninguno importante"
+                        else -> cuenta(it.importantes, "importante", "importantes")
+                    },
+                    alerta = it.importantes > 0,
                 )
             },
             hizo = g?.let {
                 Respuesta(
-                    activas.toString(), if (activas == 1) "regla activa" else "reglas activas",
-                    when {
-                        it.botonRojo -> "Las reglas nuevas están apagadas"
-                        it.aprendiendo == 0 -> "Ninguna regla aprendiendo"
-                        else -> "${it.aprendiendo} ${if (it.aprendiendo == 1) "regla aprendiendo" else "reglas aprendiendo"}, " +
-                            when (it.listas) { 0 -> "ninguna lista"; 1 -> "1 lista para decidir"; else -> "${it.listas} listas para decidir" }
+                    cifra = activas.toString(),
+                    unidad = if (activas == 1) "función activa" else "funciones activas",
+                    detalle = when {
+                        it.botonRojo -> "en pausa"
+                        it.listas > 0 -> cuenta(it.listas, "lista para activar", "listas para activar")
+                        it.aprendiendo > 0 -> "${it.aprendiendo} en prueba"
+                        else -> "nada en prueba"
                     },
-                    false,
+                    alerta = false,
                 )
             },
-            espera = if (a == null && p == null) null else Respuesta(
-                totalEspera.toString(), if (totalEspera == 1) "pendiente" else "pendientes",
-                when {
-                    a != null && a.total > 0 -> "${a.total} ${if (a.total == 1) "atorada" else "atoradas"} en aprobaciones · la más vieja, ${horasTexto(a.masVieja)}"
-                    (p ?: 0) > 0 -> "$p ${if (p == 1) "decisión pide" else "decisiones piden"} tu sí"
-                    else -> "Nada espera tu decisión"
-                },
-                a != null && a.total > 0,
-            ),
+            // Solo lo que se decide desde el teléfono (firmas detenidas). Los pendientes de ingeniería del
+            // API (`control/resumen` → `pendientes`) no se cuentan ni se enseñan aquí.
+            espera = a?.let {
+                Respuesta(
+                    cifra = it.total.toString(),
+                    unidad = if (it.total == 1) "firma detenida" else "firmas detenidas",
+                    detalle = if (it.total == 0) "nada detenido" else cuenta(it.total, "detenida", "detenidas"),
+                    alerta = it.total > 0,
+                )
+            },
         )
     }
+
+    // ───────────────────────── Plazo de lo que espera ─────────────────────────
+
+    enum class NivelPlazo { EN_TIEMPO, AVISO, VENCIDO }
+
+    data class Plazo(val nivel: NivelPlazo, val texto: String)
+
+    /**
+     * Dónde va lo más viejo de un grupo contra los plazos de aviso: sustituye a la «escalera» de puntos
+     * negros. Una palabra y un color solo cuando urge (aviso = ámbar, vencido = rojo).
+     */
+    fun plazo(masVieja: Double, horasAviso: Double, horasSuperior: Double): Plazo = when {
+        masVieja >= horasSuperior -> Plazo(NivelPlazo.VENCIDO, "Pasó el plazo de ${horasTexto(horasSuperior)}")
+        masVieja >= horasAviso -> Plazo(NivelPlazo.AVISO, "Pasó ${horasTexto(horasAviso)}")
+        else -> Plazo(NivelPlazo.EN_TIEMPO, "Dentro del plazo")
+    }
+
+    /** Qué pasa con lo detenido, en una frase y sin hablar de «escalación». */
+    fun explicacionAvisos(a: Atoradas): String =
+        if (a.avisa) {
+            "Pasadas ${horasTexto(a.horasAviso)} sin respuesta se avisa a quien decide, y a las " +
+                "${horasTexto(a.horasSuperior)}, a su superior. Cuenta solo horas de trabajo."
+        } else {
+            "Los avisos automáticos están apagados: por ahora no se avisa a nadie. Cuenta solo horas de trabajo."
+        }
 
     /** ¿El botón rojo está oprimido? Lo dicen los dos bloques que lo leen; basta con uno. */
     fun botonRojo(r: ResumenControlDto): Boolean =
@@ -274,6 +309,6 @@ object ControlRules {
     fun palabraPosicion(p: String?): String = POSICIONES[p] ?: "Apagado"
 
     /** Fecha de un «pide tu sí» (AAAA-MM-DD). */
-    fun desdeDia(dia: String?): String =
-        dia?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { "desde el ${it.dayOfMonth} ${MESES[it.monthValue - 1]}" } ?: ""
+    fun desdeDia(dia: String?, hoy: LocalDate = NxFormat.hoyMexico()): String =
+        dia?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { "desde el ${NxFormat.fechaCorta(it, hoy)}" } ?: ""
 }

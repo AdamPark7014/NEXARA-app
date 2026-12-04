@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,8 @@ import mx.nexara.mobile.nativeapp.data.api.SugerenciaComplejidadDto
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 
-private val BordeEstandar = Color(0xFFE2E8F0)
+private val BordeEstandar: Color
+    @Composable @ReadOnlyComposable get() = NxColors.Border
 
 /**
  * Tiempo estándar al asignar a otra persona (`TiempoEstandarCampo.tsx` de la web): lo que se
@@ -157,7 +159,7 @@ internal fun TiempoEstandarCampo(
                     onClick = { escribir((n - 1).coerceAtLeast(0).takeIf { it > 0 }?.toString().orEmpty()) },
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(48.dp),
-                ) { Text("−", fontSize = 20.sp) }
+                ) { Text("−", fontSize = 22.sp) }
                 OutlinedTextField(
                     value = cantidad,
                     onValueChange = { escribir(it.filter(Char::isDigit).take(4)) },
@@ -170,7 +172,7 @@ internal fun TiempoEstandarCampo(
                     onClick = { escribir((n + 1).coerceAtMost(9999).toString()) },
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.size(48.dp),
-                ) { Text("+", fontSize = 20.sp) }
+                ) { Text("+", fontSize = 22.sp) }
             }
             Text(
                 "${unidad.porUnidadMin} min por ${unidad.singular}${if (regla.baseMin > 0) " + ${regla.baseMin} min de base" else ""}.",
@@ -221,24 +223,24 @@ private fun TarjetaEstandar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(NxColors.BrandSoft)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text("Tiempo estándar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.BrandDark)
-        Text(total?.let { Complejidad.formatoMinutos(it) } ?: "—", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Slate)
+        Text(total?.let { Complejidad.formatoMinutos(it) } ?: "—", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
         resultado?.desglose.orEmpty().forEach { d ->
             Row(Modifier.fillMaxWidth()) {
-                Text(d.concepto, fontSize = 12.5.sp, color = NxColors.Muted, modifier = Modifier.weight(1f))
-                Text(Complejidad.formatoMinutos(d.minutos), fontSize = 12.5.sp, color = NxColors.Muted)
+                Text(d.concepto, fontSize = 13.sp, color = NxColors.Muted, modifier = Modifier.weight(1f))
+                Text(Complejidad.formatoMinutos(d.minutos), fontSize = 13.sp, color = NxColors.Muted)
             }
         }
         TiempoEstandar.textoFaltan(resultado?.faltan.orEmpty(), regla)?.let {
-            Text(it, fontSize = 12.5.sp, color = NxColors.Slate)
+            Text(it, fontSize = 13.sp, color = NxColors.Slate)
         }
         if (resultado?.topado == true) {
-            Text("Pasa de 12 h: queda en el tope de 12 h.", fontSize = 12.5.sp, color = NxColors.Slate)
+            Text("Pasa de 12 h: queda en el tope de 12 h.", fontSize = 13.sp, color = NxColors.Slate)
         }
         if (total != null) {
             if (cambiando) {
@@ -262,11 +264,11 @@ private fun TarjetaEstandar(
                     lineHeight = 16.sp,
                     color = NxColors.Muted,
                 )
-                TextButton(onClick = onUsarEstandar) {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onUsarEstandar) {
                     Text("Usar el estándar", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
                 }
             } else {
-                TextButton(onClick = onCambiar) {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onCambiar) {
                     Text("Cambiar el tiempo (pide motivo)", color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -303,7 +305,7 @@ private fun Segmento(texto: String, selected: Boolean, onClick: () -> Unit) {
             .background(if (selected) NxColors.BrandSoft else NxColors.Card)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     )
 }

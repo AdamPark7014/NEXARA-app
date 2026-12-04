@@ -27,10 +27,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
  * sin nada asignado (y desde cuándo), sin entrada y ya salieron, y el bloque
  * «Para atender hoy» con lo último que terminó cada quien.
  */
-enum class EquipoAro(val clave: String, val etiqueta: String, val color: Long) {
-    TRABAJANDO("trabajando", "Trabajando", CoreActivityRules.VERDE),
-    RETRASO("retraso", "Con retraso", CoreActivityRules.NARANJA),
-    LIBRE("libre", "Libres", CoreActivityRules.CIAN),
+enum class EquipoAro(val clave: String, val etiqueta: String, val color: Long, val estado: String) {
+    // «Por atender» junta a quien va atrasado y a quien no tiene nada asignado: ambos piden que el encargado vaya a ver.
+    TRABAJANDO("trabajando", "Trabajando", CoreActivityRules.VERDE, "Trabajando"),
+    RETRASO("retraso", "Por atender", CoreActivityRules.NARANJA, "Por atender"),
+    LIBRE("libre", "Libres", CoreActivityRules.CIAN, "Libre"),
 }
 
 object EquipoEstado {
@@ -156,7 +157,7 @@ object EquipoEstado {
         if (enCorreccion > 0) add(Marca("Corrigiendo", CoreActivityRules.NARANJA))
         val enEspera = user.enEsperaAprobacion ?: 0
         if (enEspera > 0) {
-            add(Marca(if (enEspera == 1) "1 en espera" else "$enEspera en espera", CoreActivityRules.MORADO))
+            add(Marca(if (enEspera == 1) "1 en espera de aprobación" else "$enEspera en espera de aprobación", CoreActivityRules.MORADO))
         }
     }
 
@@ -212,7 +213,7 @@ object EquipoEstado {
      * El ámbar en una línea: «2 atrasados · 4 sin nada asignado · 4 sin entrada»
      * (+ «· 1 ya salió»). Los ceros no se dicen; si no hay nadie, «nadie pendiente».
      */
-    fun desgloseRetraso(r: Resumen): String {
+    fun desgloseRetraso(r: Resumen, separador: String = " · "): String {
         val partes = buildList {
             if (r.atrasados > 0) add("${r.atrasados} ${if (r.atrasados == 1) "atrasado" else "atrasados"}")
             if (r.sinNada > 0) add("${r.sinNada} sin nada asignado")
@@ -220,7 +221,7 @@ object EquipoEstado {
             if (r.yaSalieron > 0) add("${r.yaSalieron} ${if (r.yaSalieron == 1) "ya salió" else "ya salieron"}")
         }
         return when {
-            partes.isNotEmpty() -> partes.joinToString(" · ")
+            partes.isNotEmpty() -> partes.joinToString(separador)
             r.retraso == 0 -> "nadie pendiente"
             // Un estado que la app no conoce también es ámbar: hay que ir a ver.
             else -> "hay que ir a ver"
@@ -246,13 +247,14 @@ object EquipoEstado {
             ),
             NxMetric(
                 clave = EquipoAro.RETRASO.clave,
-                etiqueta = "Con retraso",
+                etiqueta = EquipoAro.RETRASO.etiqueta,
                 valor = r.retraso.toString(),
-                pista = desgloseRetraso(r),
+                // Un concepto por renglón: «1 atrasado» y «1 sin nada asignado» no se parten a media frase.
+                pista = desgloseRetraso(r, separador = "\n"),
                 // Color solo cuando el número pide acción (regla 6).
                 color = CoreActivityRules.NARANJA.takeIf { r.retraso > 0 },
-                // El desglose no se corta: «2 atrasados · 4 sin…» ya no dice cuántos faltan por llegar.
-                pistaLineas = 6,
+                // El desglose no se corta: cada concepto lleva su renglón y se lee completo.
+                pistaLineas = 8,
             ),
             NxMetric(
                 clave = EquipoAro.LIBRE.clave,
@@ -263,7 +265,7 @@ object EquipoEstado {
         )
     }
 
-    /** «Todos 8 · Trabajando 3 · Con retraso 2 · Libres 3» — la única barra de filtros. */
+    /** «Todos 8 · Trabajando 3 · Por atender 2 · Libres 3» — la única barra de filtros. */
     fun filtros(users: List<TeamBoardUserDto>): List<Filtro> {
         if (users.isEmpty()) return emptyList()
         val porAro = users.groupingBy { aro(it.status) }.eachCount()

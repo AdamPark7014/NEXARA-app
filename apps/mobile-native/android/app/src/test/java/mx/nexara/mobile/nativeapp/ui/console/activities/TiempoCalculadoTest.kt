@@ -28,7 +28,7 @@ class TiempoCalculadoTest {
         assertEquals("1 h 30 min", l[0].minutos)
         assertNull(l[2].minutos)
         assertEquals("Entrega a más tardar 11:20", TiempoCalculado.entrega(t, "2026-10-29T15:00:00.000Z"))
-        assertEquals("Entrega a más tardar el 29/10 a las 11:20", TiempoCalculado.entrega(t, "2026-10-28T15:00:00.000Z"))
+        assertEquals("Entrega a más tardar el ${mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.fechaCorta(java.time.LocalDate.of(2026, 10, 29))} a las 11:20", TiempoCalculado.entrega(t, "2026-10-28T15:00:00.000Z"))
         assertNull(TiempoCalculado.entrega(TiempoCalculadoDto(), null))
         assertNull(TiempoCalculado.resumen(TiempoCalculadoDto()))
     }

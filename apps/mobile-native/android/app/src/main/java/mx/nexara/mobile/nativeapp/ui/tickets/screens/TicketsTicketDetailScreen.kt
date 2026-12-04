@@ -40,7 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 
 import androidx.compose.material3.Text
 
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 
 import androidx.compose.runtime.Composable
 
@@ -415,7 +415,7 @@ fun TicketsTicketDetailScreen(
 
 
 
-        PullToRefreshBox(
+        NxPullToRefreshBox(
 
             isRefreshing = state.isRefreshing,
 
@@ -562,7 +562,7 @@ fun TicketsTicketDetailScreen(
 
                                         "Antigüedad: ${ageH}h${if (ageH >= 48) " · fuera de ventana" else ""}",
 
-                                        color = if (ageH >= 48) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (ageH >= 48) NxColors.DangerText else MaterialTheme.colorScheme.onSurfaceVariant,
 
                                         fontWeight = FontWeight.SemiBold,
 

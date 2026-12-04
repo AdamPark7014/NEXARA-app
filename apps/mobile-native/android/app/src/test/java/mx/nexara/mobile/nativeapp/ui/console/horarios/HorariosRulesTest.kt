@@ -59,8 +59,11 @@ class HorariosRulesTest {
 
     @Test
     fun `horas y checadas`() {
-        assertEquals("2 h 30", HorariosRules.horas(150))
+        // La misma duración que toda la app (NxFormatoCampo): «2 h 30 min», no «2 h 30».
+        assertEquals("2 h 30 min", HorariosRules.horas(150))
+        assertEquals("2 h", HorariosRules.horas(120))
         assertEquals("45 min", HorariosRules.horas(45))
+        assertEquals("0 min", HorariosRules.horas(null))
         assertEquals("09:56", HorariosRules.horaDe("2026-11-25T15:56:00.000Z"))
         assertNull(HorariosRules.horaDe("no es fecha"))
     }

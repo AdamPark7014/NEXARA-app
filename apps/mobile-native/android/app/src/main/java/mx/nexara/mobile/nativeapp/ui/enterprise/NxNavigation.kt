@@ -8,11 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material3.Badge
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -27,7 +29,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -107,9 +108,9 @@ fun NavGraphBuilder.nxComposable(
 }
 
 /**
- * Barra inferior de Core (canvas «App · Mi día», 28-10): blanca, con una sombra suave hacia
- * arriba; la pestaña activa va en el verde de marca (ícono relleno y texto), sin pastilla, y
- * una insignia roja con el conteo cuando hay algo pendiente. Lee el tema (no [NxColors]).
+ * Barra inferior de Core: superficie de tarjeta con un divisor neutro de 1 px arriba (sin sombra
+ * difusa); la pestaña activa va en el verde de texto de marca (ícono relleno y texto), sin
+ * pastilla, y una insignia roja con el conteo cuando hay algo pendiente. Lee el tema.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,58 +120,60 @@ fun NxBottomTabBar(
     onTabSelected: (String) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val scheme = MaterialTheme.colorScheme
-    NavigationBar(
-        containerColor = scheme.surfaceContainerLowest,
-        contentColor = scheme.onSurface,
-        tonalElevation = 0.dp,
-        modifier = Modifier.nxFlotante(RectangleShape, 12.dp),
-    ) {
-        tabs.forEach { tab ->
-            val selected = isSelected(tab.route)
-            NavigationBarItem(
-                selected = selected,
-                onClick = {
-                    if (!selected) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onTabSelected(tab.route)
-                    }
-                },
-                icon = {
-                    val glyph = if (selected) tab.selectedIcon ?: tab.icon else tab.icon
-                    val badge = tab.badge
-                    if (badge != null && badge > 0) {
-                        BadgedBox(
-                            badge = {
-                                Badge(
-                                    containerColor = scheme.error,
-                                    contentColor = scheme.onError,
-                                ) { Text(if (badge > 99) "99+" else badge.toString()) }
-                            },
-                        ) {
-                            Icon(glyph, contentDescription = "${tab.label}, $badge pendientes")
+    val c = NxTheme.colors
+    Column {
+        HorizontalDivider(color = c.border, thickness = 1.dp)
+        NavigationBar(
+            containerColor = c.card,
+            contentColor = c.fg,
+            tonalElevation = 0.dp,
+        ) {
+            tabs.forEach { tab ->
+                val selected = isSelected(tab.route)
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = {
+                        if (!selected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTabSelected(tab.route)
                         }
-                    } else {
-                        Icon(glyph, contentDescription = tab.label)
-                    }
-                },
-                label = {
-                    Text(
-                        tab.label,
-                        fontSize = tab.labelFontSize,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = scheme.primary,
-                    selectedTextColor = scheme.primary,
-                    indicatorColor = Color.Transparent,
-                    unselectedIconColor = scheme.onSurfaceVariant,
-                    unselectedTextColor = scheme.onSurfaceVariant,
-                ),
-            )
+                    },
+                    icon = {
+                        val glyph = if (selected) tab.selectedIcon ?: tab.icon else tab.icon
+                        val badge = tab.badge
+                        if (badge != null && badge > 0) {
+                            BadgedBox(
+                                badge = {
+                                    Badge(
+                                        containerColor = c.danger,
+                                        contentColor = Color.White,
+                                    ) { Text(if (badge > 99) "99+" else badge.toString()) }
+                                },
+                            ) {
+                                Icon(glyph, contentDescription = "${tab.label}, $badge pendientes")
+                            }
+                        } else {
+                            Icon(glyph, contentDescription = tab.label)
+                        }
+                    },
+                    label = {
+                        Text(
+                            tab.label,
+                            fontSize = tab.labelFontSize,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = c.brandText,
+                        selectedTextColor = c.brandText,
+                        indicatorColor = Color.Transparent,
+                        unselectedIconColor = c.fg2,
+                        unselectedTextColor = c.fg2,
+                    ),
+                )
+            }
         }
     }
 }

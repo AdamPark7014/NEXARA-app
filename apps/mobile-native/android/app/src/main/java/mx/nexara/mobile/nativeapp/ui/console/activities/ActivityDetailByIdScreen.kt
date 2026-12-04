@@ -19,8 +19,8 @@ import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
 import mx.nexara.mobile.nativeapp.ui.console.activities.activityDetailTabIndex
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxLoadingBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 
 @Composable
 fun ConsoleActivityDetailByIdScreen(
@@ -51,7 +51,7 @@ fun ConsoleActivityDetailByIdScreen(
     }
 
     when {
-        loading -> NxLoadingBlock("Cargando actividad…")
+        loading -> NxSkeletonList(itemCount = 3, itemHeight = 96.dp, modifier = Modifier.padding(16.dp))
         activity != null -> ActivityDetailScreen(
             activity = activity!!,
             onBack = onBack,
@@ -60,11 +60,10 @@ fun ConsoleActivityDetailByIdScreen(
             onOpenHistorial = onOpenHistorial,
         )
         // Un solo camino claro: reintentar (volver ya está en la barra superior).
-        else -> Column(
-            Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            NxErrorBlock(error ?: "Actividad no encontrada") { reintento++ }
-        }
+        else -> NxErrorState(
+            message = error ?: "Actividad no encontrada",
+            modifier = Modifier.fillMaxSize(),
+            onRetry = { reintento++ },
+        )
     }
 }

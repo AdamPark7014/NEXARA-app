@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.herramientas
 
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -134,13 +136,12 @@ private fun TarjetaPorAprobar(
             Text("«$it»", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
+            MoreBoton(
                 onClick = onAprobar,
                 enabled = !enviando,
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
-            ) { Text("Aprobar", fontWeight = FontWeight.Bold) }
-            OutlinedButton(
+            ) { Text("Aprobar", fontWeight = FontWeight.SemiBold) }
+            MoreBotonContorno(
                 onClick = onRechazar,
                 enabled = !enviando,
                 modifier = Modifier.weight(1f).heightIn(min = AlturaToque),
@@ -275,10 +276,10 @@ private fun TarjetaPrestamoEmpresa(
                 Text(
                     "El código para recogerla ya venció.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Danger,
+                    color = NxColors.DangerText,
                 )
             }
-            OutlinedButton(
+            MoreBotonContorno(
                 onClick = when (hecha) {
                     HerramientasRules.AccionAlmacen.ENTREGAR -> onEntregar
                     HerramientasRules.AccionAlmacen.RECIBIR -> onRecibir
@@ -287,7 +288,7 @@ private fun TarjetaPrestamoEmpresa(
                 enabled = !enviando,
                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
             ) {
-                Text(hecha.etiqueta, color = NxColors.Brand, fontWeight = FontWeight.SemiBold)
+                Text(hecha.etiqueta, color = NxColors.BrandDark, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -467,7 +468,7 @@ private fun DialogoConTexto(
         title = {
             Text(
                 titulo,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
         },
@@ -483,16 +484,15 @@ private fun DialogoConTexto(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
             }
         },
         confirmButton = {
-            Button(
+            MoreBoton(
                 onClick = { onConfirmar(texto) },
                 enabled = !enviando && listo(texto),
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
                 modifier = Modifier.heightIn(min = AlturaToque),
-            ) { Text(if (enviando) "Enviando…" else confirmar, fontWeight = FontWeight.Bold) }
+            ) { Text(if (enviando) "Enviando…" else confirmar, fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }

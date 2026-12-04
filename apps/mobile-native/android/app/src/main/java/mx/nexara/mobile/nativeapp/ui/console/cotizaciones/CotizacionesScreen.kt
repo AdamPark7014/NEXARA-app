@@ -35,6 +35,7 @@ import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
@@ -98,7 +99,7 @@ fun CotizacionesScreen(
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "filtros") {
@@ -188,12 +189,14 @@ private fun VacioDeCotizaciones(
         sinRegistros -> NxEmptyState(
             title = "Sin cotizaciones",
             subtitle = CotizacionesRules.vacioSinRegistros(esDireccion),
+            icon = IconosModulo.Cotizaciones,
         )
         consulta.isNotBlank() -> NxEmptyState(
             title = "Sin coincidencias",
             subtitle = "Ninguna cotización coincide con «$consulta».",
             actionLabel = "Limpiar búsqueda",
             onAction = { vm.buscar("") },
+            icon = IconosModulo.Cotizaciones,
         )
         else -> NxEmptyState(
             title = "Nada en «${filtro.etiqueta.lowercase()}»",
@@ -211,6 +214,7 @@ private fun VacioDeCotizaciones(
             },
             actionLabel = "Ver todas",
             onAction = { vm.cambiarFiltro(CotizacionesRules.Filtro.TODAS) },
+            icon = IconosModulo.Cotizaciones,
         )
     }
 }
@@ -227,14 +231,14 @@ private fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras) {
                 etiqueta = "Por cerrar",
                 valor = Dinero.pesos(cifras.porCerrarCentavos),
                 pie = if (cifras.porCerrar == 1) "1 enviada" else "${cifras.porCerrar} enviadas",
-                color = NxColors.Brand,
+                color = NxColors.BrandDark,
                 modifier = Modifier.weight(1f),
             )
             CifraSuelta(
                 etiqueta = "Aprobadas",
                 valor = Dinero.pesos(cifras.aprobadoCentavos),
                 pie = if (cifras.aprobadas == 1) "1 aprobada" else "${cifras.aprobadas} aprobadas",
-                color = NxColors.Success,
+                color = NxColors.SuccessText,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -256,7 +260,7 @@ private fun CifraSuelta(
         Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
         Text(
             valor,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium,
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -290,19 +294,17 @@ private fun TarjetaDeCotizacion(
             verticalAlignment = Alignment.Top,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Jerarquía: folio y cliente en seminegrita; todo lo demás, en peso normal.
                 Text(
                     cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                    ),
+                    style = MaterialTheme.typography.labelLarge.copy(fontFamily = FontFamily.Monospace),
                     color = NxColors.Slate,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     CotizacionesRules.clienteTexto(cotizacion),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     // Empresa y contacto van en renglones aparte: una empresa larga no tapa al contacto.
                     maxLines = 3,
@@ -327,8 +329,8 @@ private fun TarjetaDeCotizacion(
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(
-                CotizacionesRules.montoTexto(cotizacion),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                CotizacionesRules.montoConMoneda(cotizacion),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                 color = NxColors.Slate,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
@@ -364,14 +366,11 @@ private fun TarjetaDeCotizacion(
             }
         }
 
-        val siglas = CotizacionesRules.siglas(cotizacion)
-        val autoria = CotizacionesRules.autoriaTexto(cotizacion)
-        if (siglas.isNotEmpty() || autoria != null) {
-            // Quién la elaboró, la revisión y las siglas, cada uno en su renglón: las siglas
-            // no se pegan a «revisión 2».
+        // Quién la elaboró y la revisión. Las siglas ya no salen: son claves internas del folio
+        // («AL · JA») que nadie lee; el nombre completo dice lo mismo.
+        CotizacionesRules.autoriaTexto(cotizacion)?.let { autoria ->
             Text(
-                listOfNotNull(autoria, siglas.takeIf { it.isNotEmpty() }?.joinToString(" · "))
-                    .joinToString("\n"),
+                autoria,
                 style = MaterialTheme.typography.labelSmall,
                 color = NxColors.Muted,
                 maxLines = 3,

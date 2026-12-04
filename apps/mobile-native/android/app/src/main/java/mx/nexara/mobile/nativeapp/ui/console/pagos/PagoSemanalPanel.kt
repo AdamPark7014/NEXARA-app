@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,23 +13,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,8 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,13 +63,17 @@ import mx.nexara.mobile.nativeapp.ui.console.herramientas.BotonDeHoja
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.CampoDeFoto
 import mx.nexara.mobile.nativeapp.ui.console.horarios.HorariosRules
 import mx.nexara.mobile.nativeapp.ui.console.more.CargaUiState
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.CampoImporte
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 
 /** El detalle abierto: se carga aparte y su error no tapa la lista. */
@@ -194,25 +198,39 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
     val detalle by vm.detalle.collectAsState()
     LaunchedEffect(Unit) { vm.cargar() }
 
-    PullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
+    NxPullToRefreshBox(isRefreshing = state.refrescando, onRefresh = vm::cargar, modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             item(key = "semana") {
+                // Flechas con área táctil de 48 dp y la semana centrada entre ellas.
+                val puedeAvanzar = !lunes.plusWeeks(1).isAfter(HorariosRules.hoy())
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { vm.mover(-1) }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Semana anterior")
+                    NxTactil(onClick = { vm.mover(-1) }, descripcion = "Semana anterior") {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = NxColors.Slate)
                     }
                     Text(
                         PagoSemanalRules.titulo(lunes),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall,
                         color = NxColors.Slate,
+                        textAlign = TextAlign.Center,
                     )
-                    IconButton(onClick = { vm.mover(1) }, enabled = !lunes.plusWeeks(1).isAfter(HorariosRules.hoy())) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Semana siguiente")
+                    if (puedeAvanzar) {
+                        NxTactil(onClick = { vm.mover(1) }, descripcion = "Semana siguiente") {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Slate)
+                        }
+                    } else {
+                        // La semana de hoy es la última: la flecha queda quieta y tenue.
+                        Box(Modifier.size(NxMedidas.Tactil), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = NxColors.Muted.copy(alpha = 0.35f),
+                            )
+                        }
                     }
                 }
             }
@@ -222,21 +240,28 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
                 error != null -> item(key = "error") { NxErrorBlock(error, onRetry = vm::cargar) }
                 datos == null -> item(key = "esqueleto") { NxSkeletonList(itemCount = 5, itemHeight = 64.dp) }
                 datos.montosOcultos == true -> item(key = "oculto") {
-                    NxEmptyState(title = "Montos ocultos", subtitle = "Los montos los ven dirección y contabilidad.")
+                    NxEmptyState(
+                        title = "Montos ocultos",
+                        subtitle = "Los montos los ven dirección y contabilidad.",
+                        icon = IconosModulo.Nomina,
+                    )
                 }
                 datos.filas.isNullOrEmpty() -> item(key = "vacio") {
-                    NxEmptyState(title = "Nadie en esta semana", subtitle = "Aparecen las personas con nómina en la semana elegida.")
+                    NxEmptyState(
+                        title = PagoSemanalRules.tituloVacio(lunes),
+                        subtitle = PagoSemanalRules.SUBTITULO_VACIO,
+                        icon = IconosModulo.Nomina,
+                    )
                 }
                 else -> {
                     val (pendientes, resto) = datos.filas.partition { PagoSemanalRules.centavos(it.saldo?.saldo) > 0 }
                     item(key = "resumen") {
                         Superficie {
-                            Column(Modifier.padding(18.dp)) {
+                            Column(Modifier.padding(16.dp)) {
                                 Text("Por pagar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                                 Text(
                                     PagoSemanalRules.pesos(datos.totales?.saldo),
-                                    fontSize = 30.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.displaySmall,
                                     color = NxColors.Slate,
                                 )
                                 Text(
@@ -269,8 +294,8 @@ fun PagoSemanalPanel(modifier: Modifier = Modifier, vm: PagoSemanalViewModel = v
 
 @Composable
 private fun Superficie(content: @Composable () -> Unit) {
-    val forma = RoundedCornerShape(NxUi.RadiusLg)
-    Column(Modifier.fillMaxWidth().clip(forma).background(NxColors.Card).border(1.dp, NxUi.Border, forma)) { content() }
+    val forma = NxShapes.Card
+    Column(Modifier.fillMaxWidth().clip(forma).background(NxColors.Card).border(1.dp, NxColors.Border, forma)) { content() }
 }
 
 @Composable
@@ -281,14 +306,14 @@ private fun Fila(f: PagoFilaDto, onTocar: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClickLabel = "Ver cómo se calculó", onClick = onTocar)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 f.nombre.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleSmall,
                 color = NxColors.Slate,
             )
             Text(PagoSemanalRules.estado(f.estado), style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
@@ -328,7 +353,7 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
         ) {
             Text(
                 ui.nombre,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
             val d = ui.datos
@@ -339,8 +364,7 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
                     Text("Saldo por pagar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     Text(
                         PagoSemanalRules.pesos(d.saldo?.saldo),
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.displaySmall,
                         color = NxColors.Slate,
                     )
                     val puede = d.puedeRegistrar == true && PagoSemanalRules.centavos(d.saldo?.saldo) > 0
@@ -352,7 +376,7 @@ private fun HojaDetallePago(ui: DetallePagoUi, vm: PagoSemanalViewModel) {
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    ui.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Warning) }
+                    ui.aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.WarningText) }
                     if (puede && registrando) FormularioPago(d, ui, vm) else Calculo(d)
                 }
             }
@@ -406,7 +430,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
     CampoImporte(valor = importe, onValorChange = { importe = it }, label = "¿Cuánto?", enabled = !ui.enviando)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PagoSemanalRules.FORMAS.forEach { (clave, texto) ->
-            FilterChip(
+            NxFilterChip(
                 selected = forma == clave,
                 onClick = { forma = clave },
                 enabled = !ui.enviando,
@@ -416,7 +440,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
         }
     }
     CampoDeFoto(titulo = "Comprobante (opcional)", foto = comprobante, enabled = !ui.enviando, onTomar = { camara = true })
-    ui.errorPago?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Danger) }
+    ui.errorPago?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
     BotonDeHoja(
         texto = Dinero.parsearCentavos(importe)?.takeIf { it > 0 }?.let { "Registrar ${Dinero.pesos(it)}" } ?: "Registrar pago",
         enviando = ui.enviando,
@@ -426,7 +450,7 @@ private fun FormularioPago(d: PagoDetalleDto, ui: DetallePagoUi, vm: PagoSemanal
     Text(
         falta ?: "Queda con fecha de hoy. Puedes pagar una parte; al completar se marca pagado en la lista.",
         style = MaterialTheme.typography.bodySmall,
-        color = if (falta != null) NxColors.Warning else NxColors.Muted,
+        color = if (falta != null) NxColors.WarningText else NxColors.Muted,
     )
 
     if (camara) {

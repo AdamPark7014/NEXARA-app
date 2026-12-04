@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
 import android.graphics.Bitmap
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
@@ -74,7 +75,7 @@ fun PdfViewer(
     when {
         error != null -> Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
         doc == null -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        else -> BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFFE2E8F0))) {
+        else -> BoxWithConstraints(modifier.fillMaxSize().background(NxColors.Border)) {
             val anchoPx = with(LocalDensity.current) { maxWidth.roundToPx() }.coerceIn(320, 2048)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

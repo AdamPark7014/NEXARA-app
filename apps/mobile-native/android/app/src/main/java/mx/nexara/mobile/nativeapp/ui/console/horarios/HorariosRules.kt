@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.DiaHorarioDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 
 /** Textos y reglas de Horarios. Sin Android: se prueba solo. */
 object HorariosRules {
@@ -44,21 +45,11 @@ object HorariosRules {
         return que + quien + motivo
     }
 
-    /** «2 h», «2 h 30», «45 min». */
-    fun horas(min: Int?): String {
-        val n = (min ?: 0).coerceAtLeast(0)
-        val h = n / 60
-        val m = n % 60
-        return when {
-            h == 0 -> "$m min"
-            m == 0 -> "$h h"
-            else -> "$h h $m"
-        }
-    }
+    /** «2 h», «2 h 30 min», «45 min»: la misma duración que usa toda la app. */
+    fun horas(min: Int?): String = NxFormatoCampo.duracion(min ?: 0)
 
-    /** La hora de una checada, en México. */
-    fun horaDe(iso: String?): String? =
-        runCatching { Instant.parse(iso.orEmpty()).atZone(MX).format(DateTimeFormatter.ofPattern("HH:mm")) }.getOrNull()
+    /** La hora de una checada, en México y en 24 h («16:42»). */
+    fun horaDe(iso: String?): String? = NxFormatoCampo.horaIso(iso)
 
     /** Tres salidas cómodas para extender: las siguientes horas en punto después de la citada. */
     fun sugerenciasExtender(salida: String?): List<String> {

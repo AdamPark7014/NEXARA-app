@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 
 /**
  * «Iniciar actividad» en el detalle (ahí cae el push de «actividad nueva»).
@@ -38,35 +40,30 @@ fun IniciarActividadBanner(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(CoreActivityRules.AZUL).copy(alpha = 0.07f))
-            .border(1.dp, Color(CoreActivityRules.AZUL).copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(nxTinta(CoreActivityRules.AZUL).copy(alpha = 0.07f))
+            .border(1.dp, nxTinta(CoreActivityRules.AZUL).copy(alpha = 0.3f), RoundedCornerShape(16.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             "Te asignaron esta actividad",
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
             color = NxColors.Slate,
         )
         Text(
             "Iníciala cuando empieces: queda registrada tu hora real de inicio. " +
                 "Si no puedes hacerla, habla con tu jefe para que la reasigne.",
-            fontSize = 12.5.sp,
+            fontSize = 13.sp,
             color = NxColors.Muted,
         )
-        error?.let { Text(it, fontSize = 12.5.sp, color = Color(CoreActivityRules.ROJO)) }
-        Button(
+        error?.let { Text(it, fontSize = 13.sp, color = nxTinta(CoreActivityRules.ROJO)) }
+        NxPrimaryButton(
+            text = if (guardando) "Iniciando…" else ActivitySemaforo.ACCION_INICIAR,
             onClick = onIniciar,
             enabled = !guardando,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(CoreActivityRules.VERDE)),
-            modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-            Text(
-                if (guardando) "Iniciando…" else ActivitySemaforo.ACCION_INICIAR,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+            modifier = Modifier,
+        )
     }
 }

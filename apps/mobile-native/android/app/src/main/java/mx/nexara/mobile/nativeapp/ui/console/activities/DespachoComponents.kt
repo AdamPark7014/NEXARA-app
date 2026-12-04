@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.background
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTinta
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,10 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxIconText
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 
 /**
@@ -86,7 +90,8 @@ internal fun ReprogramarDespachoInline(
                 )
             }
             if (!open) {
-                OutlinedButton(
+                NxSecondaryButton(
+                    text = "Cambiar fecha y hora",
                     onClick = {
                         fecha = CoreActivityRules.isoToLocalInput(fechaActual)
                         motivo = ""
@@ -94,22 +99,15 @@ internal fun ReprogramarDespachoInline(
                         ok = null
                         open = true
                     },
-                ) { Text("Cambiar fecha y hora", fontSize = 13.sp) }
+                )
             }
         }
         if (!open) {
-            ok?.let { NxIconText(text = it, icon = NxGlyph.DONE.icon, fontSize = 12.5.sp, color = Color(CoreActivityRules.VERDE)) }
+            ok?.let { NxIconText(text = it, icon = NxGlyph.DONE.icon, fontSize = 13.sp, color = nxTinta(CoreActivityRules.VERDE)) }
         }
         if (open) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            NxCard {
+              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 DateTimePickerField(label = "Día y hora", value = fecha, onValueChange = { fecha = it })
                 OutlinedTextField(
                     value = motivo,
@@ -120,9 +118,11 @@ internal fun ReprogramarDespachoInline(
                     enabled = !saving,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                error?.let { Text(it, fontSize = 12.5.sp, color = Color(0xFFB91C1C)) }
+                error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    NxPrimaryButton(
+                        text = if (saving) "Guardando…" else "Guardar nueva fecha",
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             val iso = CoreActivityRules.localInputToIso(fecha)
                             if (iso == null) {
@@ -145,10 +145,10 @@ internal fun ReprogramarDespachoInline(
                             }
                         },
                         enabled = !saving,
-                        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                    ) { Text(if (saving) "Guardando…" else "Guardar nueva fecha") }
-                    OutlinedButton(onClick = { open = false }, enabled = !saving) { Text("Cancelar") }
+                    )
+                    NxSecondaryButton(text = "Cancelar", onClick = { open = false }, enabled = !saving, modifier = Modifier.weight(1f))
                 }
+              }
             }
         }
     }
@@ -157,7 +157,7 @@ internal fun ReprogramarDespachoInline(
 /**
  * Despachos que el encargado aún no reparte, con su gente para elegir.
  * Espejo de DespachoPendingPanel.tsx: la API valida el grupo y decide el rol
- * (Luis → Antonio como LEAD; Antonio/David → técnicos).
+ * (quien dirige operaciones la pasa al coordinador de soporte; los coordinadores, a los técnicos).
  */
 @Composable
 internal fun DespachoPendingPanel(
@@ -196,38 +196,38 @@ internal fun DespachoPendingPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color(CoreActivityRules.NARANJA).copy(alpha = 0.08f))
-            .border(1.dp, Color(CoreActivityRules.NARANJA).copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(NxColors.WarningSoft)
+            .border(1.dp, NxColors.Warning.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column {
-            Text("PENDIENTE DE DESPACHO", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = NxColors.Muted)
+            Text("Pendientes de repartir", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
             Text(
-                if (isLuis) "Mándala a Antonio; él elige a quién del soporte." else "Elige a quién de tu equipo ejecuta.",
+                if (isLuis) "Mándala a quien coordina soporte; esa persona elige quién la ejecuta." else "Elige a quién de tu equipo la ejecuta.",
                 fontSize = 13.sp,
-                color = NxColors.Muted,
+                color = NxColors.Fg2,
             )
         }
-        loadError?.let { Text(it, fontSize = 13.sp, color = Color(0xFFB91C1C)) }
+        loadError?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
 
         despachos.forEach { a ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
-                    .padding(12.dp),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(NxColors.Card)
+                    .border(1.dp, NxColors.Border, RoundedCornerShape(16.dp))
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val titulo = a.titulo?.takeIf { it.isNotBlank() }
                 val folio = a.anNumber?.takeIf { it.isNotBlank() }
                 Text(
                     titulo ?: folio ?: "Despacho",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
                     color = NxColors.Slate,
                 )
                 if (titulo != null && folio != null) {
@@ -260,7 +260,7 @@ internal fun DespachoPendingPanel(
                         )
                     } else {
                         Text(
-                            if (isLuis) "Elige a Antonio" else "Elige a quién asignas",
+                            if (isLuis) "Elige a quien coordina soporte" else "Elige a quién asignas",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = NxColors.Muted,
@@ -272,12 +272,12 @@ internal fun DespachoPendingPanel(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(if (checked) NxColors.BrandSoft.copy(alpha = 0.5f) else Color.White)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (checked) NxColors.BrandSoft.copy(alpha = 0.5f) else NxColors.Card)
                                     .border(
                                         1.dp,
-                                        if (checked) NxColors.Brand else Color(0xFFE2E8F0),
-                                        RoundedCornerShape(10.dp),
+                                        if (checked) NxColors.Brand else NxColors.Border,
+                                        RoundedCornerShape(8.dp),
                                     )
                                     .clickable(enabled = !saving) {
                                         selected = if (checked) selected - u.id else selected + u.id
@@ -302,14 +302,16 @@ internal fun DespachoPendingPanel(
                         supportingText = {
                             Text(
                                 "Con esto la actividad avisa cuando se pasa del tiempo.",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = NxColors.Muted,
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                        NxPrimaryButton(
+                            text = if (saving) "Asignando…" else "Asignar al equipo",
+                            modifier = Modifier.weight(1f),
                             onClick = {
                                 if (selected.isEmpty()) {
                                     msg = "Elige al menos a una persona de tu equipo" to false
@@ -341,26 +343,27 @@ internal fun DespachoPendingPanel(
                                 }
                             },
                             enabled = !saving && candidates.isNotEmpty(),
-                            colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                        ) { Text(if (saving) "Asignando…" else "Asignar al equipo") }
-                        OutlinedButton(
+                        )
+                        NxSecondaryButton(
+                            text = "Cancelar",
                             onClick = {
                                 activeId = null
                                 selected = emptySet()
                                 msg = null
                             },
                             enabled = !saving,
-                        ) { Text("Cancelar") }
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 } else {
-                    Button(
+                    NxPrimaryButton(
+                        text = "Repartir al equipo",
                         onClick = {
                             activeId = a.id
                             selected = emptySet()
                             msg = null
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-                    ) { Text("Despachar al equipo") }
+                    )
                 }
             }
         }
@@ -369,7 +372,7 @@ internal fun DespachoPendingPanel(
             Text(
                 text,
                 fontSize = 13.sp,
-                color = if (success) Color(0xFF15803D) else Color(0xFFB91C1C),
+                color = if (success) NxColors.SuccessText else NxColors.DangerText,
             )
         }
     }

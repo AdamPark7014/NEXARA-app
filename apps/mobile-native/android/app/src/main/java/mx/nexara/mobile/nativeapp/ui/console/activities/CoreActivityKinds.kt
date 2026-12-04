@@ -80,7 +80,7 @@ object CoreActivityKinds {
             ticketType = "INSTALACION", requiresSchedule = true,
         ),
         SERVICIO to KindMeta(
-            SERVICIO, "Servicio", "Cliente de servicio. Luis → Antonio → soporte.", NxGlyph.SERVICE, WITHOUT_PROJECT,
+            SERVICIO, "Servicio", "Cliente de servicio. Pasa primero por quien coordina soporte.", NxGlyph.SERVICE, WITHOUT_PROJECT,
             needsServiceClient = true, requiresSchedule = true,
         ),
         COMERCIAL to KindMeta(
@@ -370,13 +370,13 @@ object CoreActivityKinds {
         return when {
             charge == DESPACHO && kind == PROYECTO ->
                 "Despacho: puedes sumar instaladores y soporte. Si mezclas ambos, se asigna también al otro " +
-                    "coordinador (p. ej. Antonio) además de $short y a los subordinados elegidos."
+                    "coordinador (el de soporte o el de instaladores) además de $short y a quienes elijas."
             charge == DESPACHO ->
                 "Como despacho, suma a quien debe ejecutarla bajo $short. Si no eliges a nadie, queda pendiente de que él la asigne."
             kind == SERVICIO && isServicioBridgeEmail(personEmail) ->
-                "Como puente, suma a Carolina o Alejandro (día/hora ya van en el formulario)."
-            kind == SERVICIO -> "Solo soporte (Antonio, Carolina, Alejandro, Roberto)."
-            kind == OBRA -> "Solo instaladores de campo (Joan, Israel, Juan José)."
+                "Como puente, suma a quien ejecuta el soporte (el día y la hora ya van en el formulario)."
+            kind == SERVICIO -> "Solo personal de soporte."
+            kind == OBRA -> "Solo instaladores de campo."
             kind == PROYECTO ->
                 "Soporte e instaladores pueden colaborar en el proyecto. Si hay ambos lados, se suman ambos coordinadores."
             charge == EJECUCION -> "Ejecución directa de $short. Puedes sumar apoyo opcional."
@@ -627,13 +627,7 @@ object CoreActivityKinds {
         return formatHora(hh + 12, h.substring(3).toInt())
     }
 
-    /** «12:11 p. m.» */
-    fun hora12Texto(hora: String): String {
-        if (!HORA_24.matches(hora)) return hora
-        val hh = hora.substring(0, 2).toInt()
-        val h12 = if (hh % 12 == 0) 12 else hh % 12
-        return "$h12:${hora.substring(3)} ${if (hh < 12) "a. m." else "p. m."}"
-    }
+    // La pregunta «¿Quisiste decir 13:00?» se escribe en 24 h, como toda la app (nunca «1:00 p. m.»).
 
     private val ISO_UTC_MILLIS: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)

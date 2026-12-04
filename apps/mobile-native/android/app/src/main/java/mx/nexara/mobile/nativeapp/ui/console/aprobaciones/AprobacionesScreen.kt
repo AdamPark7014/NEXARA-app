@@ -1,6 +1,5 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,30 +34,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.ui.console.activities.EnEsperaRevision
+import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxDenseSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetricStrip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 
 /**
  * Aprobaciones (`/erp/approvals`) en el teléfono.
@@ -122,8 +123,14 @@ fun AprobacionesScreen(
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            // 88 abajo: nada tapa la última fila (barra de pestañas, gestos).
+            contentPadding = PaddingValues(
+                start = NxMedidas.MargenLateral,
+                end = NxMedidas.MargenLateral,
+                top = NxMedidas.MargenLateral,
+                bottom = 88.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
             // Estas dos cintas conviven con el contenido: no son estados de
             // pantalla, son avisos sobre lo que ya se ve.
@@ -152,14 +159,13 @@ fun AprobacionesScreen(
                 }
 
                 // El vacío aquí es una buena noticia y se dice como tal: nadie
-                // está detenido esperándote.
+                // está detenido esperándote. Sin botón: recargar se hace tirando de la lista.
                 NxEstadoPantalla.VACIO -> item(key = "vacio") {
                     NxEmptyState(
                         title = "No hay nada esperándote",
-                        subtitle = "Ninguna solicitud está detenida en tu firma. " +
+                        subtitle = "Ninguna solicitud espera tu firma. " +
                             "Cuando alguien te necesite, aparece aquí y te llega el aviso.",
-                        actionLabel = "Volver a revisar",
-                        onAction = vm::refrescar,
+                        icon = IconosModulo.Aprobaciones,
                     )
                 }
 
@@ -207,9 +213,9 @@ fun AprobacionesScreen(
                         )
                     }
 
-                    // Regla 8: una sola fila de filtros, sin caja y sin fondo.
+                    // Regla 8: una sola fila de filtros, sin caja y sin fondo, que llega al borde.
                     item(key = "filtros") {
-                        NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
+                        NxFilterBar(sangrado = NxMedidas.MargenLateral) {
                             AprobacionesRules.Filtro.entries.forEach { opcion ->
                                 NxFilterPill(
                                     label = opcion.etiqueta,
@@ -228,29 +234,25 @@ fun AprobacionesScreen(
                                 title = "Nada en «${filtro.etiqueta.lowercase()}»",
                                 subtitle = when (filtro) {
                                     AprobacionesRules.Filtro.ATRASADAS ->
-                                        "Ninguna lleva más de dos días parada. Vas al día."
+                                        "Ninguna lleva más de dos días sin resolver. Vas al día."
                                     AprobacionesRules.Filtro.CIERRAN ->
-                                        "Ninguna se cierra con tu firma: todas pasan a otro después de ti."
+                                        "En ninguna tu firma es la última: todas pasan a otra persona después de ti."
                                     AprobacionesRules.Filtro.TODAS ->
                                         "No hay nada en este filtro."
                                 },
                                 actionLabel = "Ver todas",
                                 onAction = { vm.alternarFiltro(AprobacionesRules.Filtro.TODAS) },
+                                icon = IconosModulo.Aprobaciones,
                             )
                         }
                     } else {
                         item(key = "cabecera") {
-                            NxDenseSectionHeader(
-                                title = filtro.etiqueta,
-                                hint = "Lo que lleva más tiempo parado, primero.",
-                                trailing = {
-                                    Text(
-                                        visibles.size.toString(),
-                                        style = MaterialTheme.typography.labelLarge
-                                            .copy(fontWeight = FontWeight.Bold),
-                                        color = NxUi.Fg2,
-                                    )
-                                },
+                            NxSectionTitle(
+                                title = nxTituloConRecuento(
+                                    if (filtro == AprobacionesRules.Filtro.TODAS) "Esperan tu aprobación" else filtro.etiqueta,
+                                    visibles.size,
+                                ),
+                                subtitle = "Lo que lleva más tiempo sin resolver, primero.",
                             )
                         }
                         items(visibles, key = { it.clave }) { fila ->
@@ -302,71 +304,58 @@ private fun SeccionEvidencias(
     onLote: () -> Unit,
     onRevisar: (Long) -> Unit,
 ) {
-    val forma = RoundedCornerShape(NxUi.RadiusLg)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(forma)
-            .background(NxColors.Card)
-            .border(1.dp, NxUi.Border, forma)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("Evidencias", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-        Text(BandejaRules.resumen(evidencias), fontSize = 13.sp, color = NxUi.Fg2)
-        val cuantas = BandejaRules.loteDe(evidencias).size
-        if (cuantas > 0) {
-            Button(
-                onClick = onLote,
-                enabled = !bloqueada,
-                modifier = Modifier.fillMaxWidth().heightIn(min = ALTO_BOTON),
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) {
-                if (enviando) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = NxColors.Card)
-                } else {
-                    Text(BandejaRules.textoBotonLote(cuantas), fontWeight = FontWeight.SemiBold)
+    NxCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Evidencias", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+            Text(BandejaRules.resumen(evidencias), style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            val cuantas = BandejaRules.loteDe(evidencias).size
+            if (cuantas > 0) {
+                NxPrimaryButton(
+                    text = BandejaRules.textoBotonLote(cuantas),
+                    onClick = onLote,
+                    enabled = !bloqueada,
+                    loading = enviando,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ALTO_BOTON),
+                )
+            }
+            val ahora = remember { java.time.Instant.now() }
+            val aLaVista = (evidencias.teTocan + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
+            aLaVista.forEach { r ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = NxMedidas.Tactil)
+                        .clickable { onRevisar(r.activityId) },
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            EnEsperaRevision.titulo(r),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = NxColors.Slate,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            EnEsperaRevision.detalle(r, ahora),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NxColors.Fg2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text("Revisar", style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
                 }
             }
-        }
-        val ahora = remember { java.time.Instant.now() }
-        val aLaVista = (evidencias.teTocan + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
-        aLaVista.forEach { r ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onRevisar(r.activityId) }
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        EnEsperaRevision.titulo(r),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = NxColors.Slate,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        EnEsperaRevision.detalle(r, ahora),
-                        fontSize = 12.5.sp,
-                        color = NxUi.Fg2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text("Revisar", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Brand)
+            val faltan = evidencias.total - aLaVista.size
+            if (faltan > 0) {
+                Text(
+                    "Y $faltan más. Las más viejas salen primero.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
+                )
             }
-        }
-        val faltan = evidencias.total - aLaVista.size
-        if (faltan > 0) {
-            Text(
-                "Y $faltan más. Las más viejas salen primero.",
-                fontSize = 12.5.sp,
-                color = NxUi.Fg2,
-            )
         }
     }
 }
@@ -374,23 +363,18 @@ private fun SeccionEvidencias(
 /** Lo que se autoriza en su propia pantalla: aquí solo se avisa cuántos esperan. */
 @Composable
 private fun FilaDeOtraPantalla(titulo: String, detalle: String, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(NxUi.RadiusLg)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(forma)
-            .background(NxColors.Card)
-            .border(1.dp, NxUi.Border, forma)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
-            Text(detalle, fontSize = 13.sp, color = NxUi.Fg2)
+    NxCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
+            }
+            Text("Abrir", style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
         }
-        Text("Abrir", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Brand)
     }
 }
 
@@ -409,23 +393,23 @@ private fun DialogoDeLote(
         onDismissRequest = onCancelar,
         title = { Text(BandejaRules.textoBotonLote(cuantas)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "Cada persona recibe su aviso, con la misma calificación y la misma nota.",
-                    fontSize = 13.sp,
-                    color = NxUi.Fg2,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                     (1..5).forEach { n ->
-                        TextButton(
+                        val activa = n <= estrellas
+                        NxTactil(
                             onClick = { estrellas = n },
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                            modifier = Modifier.semantics { contentDescription = "$n de 5 estrellas" },
+                            descripcion = "$n de 5 estrellas",
                         ) {
-                            Text(
-                                if (n <= estrellas) "★" else "☆",
-                                fontSize = 26.sp,
-                                color = if (n <= estrellas) NxColors.Brand else NxUi.Fg2,
+                            Icon(
+                                if (activa) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = null,
+                                tint = if (activa) NxColors.BrandDark else NxColors.Muted,
                             )
                         }
                     }
@@ -443,13 +427,13 @@ private fun DialogoDeLote(
             TextButton(onClick = { onConfirmar(estrellas, nota.trim()) }, enabled = valido) {
                 Text(
                     "Aprobar",
-                    fontWeight = FontWeight.Bold,
-                    color = if (valido) NxColors.Brand else NxColors.Muted,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (valido) NxColors.BrandDark else NxColors.Muted,
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar", color = NxUi.Fg2) }
+            TextButton(onClick = onCancelar) { Text("Cancelar", color = NxColors.Fg2) }
         },
         containerColor = NxColors.Card,
     )
@@ -460,7 +444,7 @@ private fun DialogoDeLote(
 /**
  * Una solicitud esperando tu firma.
  *
- * Regla 9: **una sola caja**. Dentro no hay tarjetas anidadas ni pastillas
+ * Regla 9: **una sola caja** ([NxCard]). Dentro no hay tarjetas anidadas ni pastillas
  * dentro de paneles; la jerarquía la dan el aire y la tipografía.
  */
 @Composable
@@ -471,127 +455,106 @@ private fun TarjetaDeAprobacion(
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
 ) {
-    val forma = RoundedCornerShape(NxUi.RadiusLg)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(forma)
-            .background(NxColors.Card)
-            .border(1.dp, NxUi.Border, forma)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // ── QUÉ es ───────────────────────────────────────────────────────────
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    fila.titulo,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    fila.flujo,
-                    fontSize = 12.5.sp,
-                    color = NxUi.Fg2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            // Regla 3: un punto y una palabra. Color solo cuando urge.
-            NxStatusDot(
-                text = fila.esperaTexto,
-                color = if (fila.atrasada) AprobacionesRules.ROJO else null,
-                maxLines = 2,
-            )
-        }
-
-        // ── DE QUIÉN y CUÁNTO ────────────────────────────────────────────────
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Dato(
-                etiqueta = "Solicita",
-                valor = fila.solicita,
-                pie = fila.solicitaRol,
-                modifier = Modifier.weight(1.3f),
-            )
-            Dato(
-                etiqueta = "Importe",
-                valor = fila.importe,
-                // El importe es el dato por el que se abre esta pantalla:
-                // se escribe más grande que lo que tiene al lado.
-                destacado = true,
-                modifier = Modifier.weight(1f),
-            )
-            Dato(
-                etiqueta = "Recibida",
-                valor = fila.recibida,
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Text(
-            fila.paso,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = NxColors.Slate,
-        )
-
-        if (fila.cadena.isNotEmpty()) {
-            CadenaDeFirmas(fila.cadena)
-        }
-
-        if (fila.cierraElFlujo) {
-            NxStatusDot(
-                text = "Tu firma cierra el flujo: después de ti no queda nadie.",
-                color = AprobacionesRules.AMBAR,
-                maxLines = 2,
-            )
-        }
-
-        // ── Decidir ──────────────────────────────────────────────────────────
-        //
-        // Rechazar a la izquierda, en gris y con borde; Aprobar a la derecha,
-        // más ancho y en marca. El pulgar derecho cae de forma natural sobre la
-        // acción no destructiva, y la destructiva además pide confirmación.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlinedButton(
-                onClick = onRechazar,
-                enabled = !bloqueada,
-                modifier = Modifier.weight(1f).heightIn(min = ALTO_BOTON),
-                shape = RoundedCornerShape(NxUi.Radius),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = NxUi.Fg2),
+    NxCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // ── QUÉ es ───────────────────────────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Text("Rechazar", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
-            Button(
-                onClick = onAprobar,
-                enabled = !bloqueada,
-                modifier = Modifier.weight(1.6f).heightIn(min = ALTO_BOTON),
-                shape = RoundedCornerShape(NxUi.Radius),
-                colors = ButtonDefaults.buttonColors(containerColor = NxColors.Brand),
-            ) {
-                if (enviando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = Color.White,
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        fila.titulo,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = NxColors.Slate,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                } else {
-                    Text("Aprobar", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        fila.flujo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Fg2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                // Regla 3: un punto y una palabra. Color solo cuando urge.
+                NxStatusDot(
+                    text = fila.esperaTexto,
+                    color = if (fila.atrasada) AprobacionesRules.ROJO else null,
+                    maxLines = 2,
+                )
+            }
+
+            // ── DE QUIÉN y CUÁNTO ────────────────────────────────────────────
+            // Las tres celdas con el mismo estilo de valor, para que se alineen por renglón.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Dato(
+                    etiqueta = "Solicita",
+                    valor = fila.solicita,
+                    pie = fila.solicitaRol,
+                    modifier = Modifier.weight(1.3f),
+                )
+                Dato(
+                    etiqueta = "Importe",
+                    valor = fila.importe,
+                    // El importe es el dato por el que se abre esta pantalla: seminegrita.
+                    destacado = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Dato(
+                    etiqueta = "Recibida",
+                    valor = fila.recibida,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Text(
+                fila.paso,
+                style = MaterialTheme.typography.labelMedium,
+                color = NxColors.Slate,
+            )
+
+            if (fila.cadena.isNotEmpty()) {
+                CadenaDeFirmas(fila.cadena)
+            }
+
+            if (fila.cierraElFlujo) {
+                NxStatusDot(
+                    text = "Tu firma es la última: después de ti no queda nadie.",
+                    color = AprobacionesRules.AMBAR,
+                    maxLines = 2,
+                )
+            }
+
+            // ── Decidir ──────────────────────────────────────────────────────
+            //
+            // Rechazar a la izquierda, contorno con texto de peligro; Aprobar a la derecha, más
+            // ancho y en marca. El pulgar derecho cae de forma natural sobre la acción no
+            // destructiva, y la destructiva además pide confirmación. 8 dp entre los dos.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                NxSecondaryButton(
+                    text = "Rechazar",
+                    onClick = onRechazar,
+                    enabled = !bloqueada,
+                    contentColor = NxColors.DangerText,
+                    modifier = Modifier.weight(1f).heightIn(min = ALTO_BOTON),
+                )
+                NxPrimaryButton(
+                    text = "Aprobar",
+                    onClick = onAprobar,
+                    enabled = !bloqueada,
+                    loading = enviando,
+                    modifier = Modifier.weight(1.6f).heightIn(min = ALTO_BOTON),
+                )
             }
         }
     }
@@ -615,17 +578,16 @@ private fun Dato(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            etiqueta.uppercase(),
-            fontSize = 11.sp,
-            letterSpacing = 0.4.sp,
-            fontWeight = FontWeight.Medium,
+            etiqueta,
+            style = MaterialTheme.typography.labelSmall,
             color = NxColors.Muted,
             maxLines = 1,
         )
         Text(
             valor,
-            fontSize = if (destacado) 17.sp else 14.sp,
-            fontWeight = if (destacado) FontWeight.Bold else FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (destacado) FontWeight.SemiBold else FontWeight.Normal,
+            ),
             color = NxColors.Slate,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -633,7 +595,7 @@ private fun Dato(
         pie?.takeIf { it.isNotBlank() }?.let {
             Text(
                 it,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelSmall,
                 color = NxColors.Muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -674,7 +636,7 @@ private fun CadenaDeFirmas(pasos: List<AprobacionesRules.PasoCadena>) {
                 NxStatusDot(
                     text = "${paso.numero}. ${paso.aprobador} · $situacion",
                     color = color,
-                    fontWeight = if (paso.esElTuyo) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (paso.esElTuyo) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 2,
                 )
             }
@@ -696,14 +658,13 @@ private fun PasoEnEspera(texto: String) {
     ) {
         Box(
             Modifier
-                .size(6.dp)
+                .size(8.dp)
                 .clip(CircleShape)
-                .border(1.dp, NxUi.BorderStrong, CircleShape),
+                .border(1.dp, NxColors.BorderStrong, CircleShape),
         )
         Text(
             texto,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.labelMedium,
             color = NxColors.Muted,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -723,29 +684,29 @@ private fun PasoEnEspera(texto: String) {
  */
 @Composable
 private fun CintaDeDecision(texto: String, fallo: Boolean, onCerrar: () -> Unit) {
-    val forma = RoundedCornerShape(NxUi.RadiusLg)
     val fondo = if (fallo) NxColors.DangerSoft else NxColors.SuccessSoft
-    val tinta = if (fallo) NxColors.Danger else NxColors.Success
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(forma)
-            .background(fondo)
-            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val tinta = if (fallo) NxColors.DangerText else NxColors.SuccessText
+    NxCard(
+        color = fondo,
+        borderColor = tinta.copy(alpha = 0.35f),
+        contentPadding = PaddingValues(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                if (fallo) "La decisión no se registró" else "Listo",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = tinta,
-            )
-            Text(texto, fontSize = 12.5.sp, color = NxColors.Slate)
-        }
-        TextButton(onClick = onCerrar) {
-            Text("Cerrar", fontSize = 13.sp, color = NxUi.Fg2)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (fallo) "La decisión no se registró" else "Listo",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tinta,
+                )
+                Text(texto, style = MaterialTheme.typography.bodySmall, color = NxColors.Slate)
+            }
+            TextButton(onClick = onCerrar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                Text("Cerrar", style = MaterialTheme.typography.labelMedium, color = NxColors.Fg2)
+            }
         }
     }
 }
@@ -775,18 +736,17 @@ private fun DialogoDeRechazo(
         onDismissRequest = onCancelar,
         title = { Text("¿Rechazar ${fila.titulo}?") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "La solicitud de ${fila.solicita} queda cancelada —no pasa al " +
                         "siguiente paso— y se le avisa con el motivo que escribas.",
-                    fontSize = 13.sp,
-                    color = NxUi.Fg2,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NxColors.Fg2,
                 )
                 if (fila.importeCentavos != null) {
                     Text(
                         "Importe: ${fila.importe}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelMedium,
                         color = NxColors.Slate,
                     )
                 }
@@ -804,13 +764,13 @@ private fun DialogoDeRechazo(
             TextButton(onClick = { onConfirmar(motivo.trim()) }, enabled = valido) {
                 Text(
                     "Rechazar",
-                    fontWeight = FontWeight.Bold,
-                    color = if (valido) NxColors.Danger else NxColors.Muted,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (valido) NxColors.DangerText else NxColors.Muted,
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar", color = NxUi.Fg2) }
+            TextButton(onClick = onCancelar) { Text("Cancelar", color = NxColors.Fg2) }
         },
         containerColor = NxColors.Card,
     )
@@ -819,7 +779,7 @@ private fun DialogoDeRechazo(
 /**
  * Alto de los dos botones de decisión.
  *
- * 52 dp, no los 44 de [NxUi.TouchH]: aquí se pulsa caminando y equivocarse
+ * 52 dp, no los 50 del botón estándar: aquí se pulsa caminando y equivocarse
  * cuesta cancelar la solicitud de otra persona.
  */
 private val ALTO_BOTON = 52.dp

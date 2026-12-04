@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.common
 
 import android.content.Context
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -126,7 +127,7 @@ fun ProtectedImage(
         contentScale = contentScale,
         loading = {
             Box(
-                modifier = Modifier.fillMaxSize().background(Color(0xFFE2E8F0)),
+                modifier = Modifier.fillMaxSize().background(NxColors.Border),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -135,15 +136,15 @@ fun ProtectedImage(
         error = {
             // 404 (el archivo ya no está en el servidor) u otro fallo: se dice, no se deja un hueco.
             Column(
-                modifier = Modifier.fillMaxSize().background(Color(0xFFF1F5F9)).padding(4.dp),
+                modifier = Modifier.fillMaxSize().background(NxColors.Sunken).padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Default.BrokenImage, contentDescription = null, tint = Color(0xFF94A3B8))
+                Icon(Icons.Default.BrokenImage, contentDescription = null, tint = NxColors.Muted)
                 Text(
                     "Archivo no disponible",
-                    fontSize = 10.sp,
-                    color = Color(0xFF64748B),
+                    fontSize = 12.sp,
+                    color = NxColors.Muted,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                 )
@@ -166,7 +167,7 @@ fun DataUrlImage(
     }
     val bmp = bitmap
     if (bmp == null) {
-        Box(modifier.background(Color(0xFFE2E8F0)))
+        Box(modifier.background(NxColors.Border))
         return
     }
     Image(

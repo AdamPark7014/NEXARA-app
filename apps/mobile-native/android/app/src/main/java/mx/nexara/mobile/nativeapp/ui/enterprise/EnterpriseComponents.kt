@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,21 +25,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Snackbar
@@ -48,14 +46,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -63,97 +62,112 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
 
 /**
  * Design system Enterprise compartido — KPIs, alertas, tendencias, estados vacíos.
  * Uso: dashboards y pantallas de decisión (no CRUD genérico).
  */
+
 /**
- * Tokens claros de la marca (rediseño v2, `.ai/ui-maquetas/PLAN.md` §2): el
- * teal `#1F9E84` que ya usa la web, con su escala. Las pantallas nuevas leen
- * [LocalNxColors] (que cambia con el tema); este objeto queda como la tabla
- * fija en claro para lo que todavía no se ha migrado.
+ * Colores del tema vigente. Cada propiedad lee [LocalNxColors] (que `NexaraTheme` provee
+ * claro u oscuro con los valores de [NxTokens]); por eso solo se pueden leer dentro de una
+ * función `@Composable`. Para algo estático (reglas, pruebas) se usan los de [NxTokens] directo.
  */
 object NxColors {
-    /**
-     * Valores claros de [NxTokens] (exportados desde `apps/web/app/ui-tokens.scss`).
-     * No literales: la web manda.
-     */
-    val Brand = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Brand
+    val Brand: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brand
     /** `--ui-brand-text`: texto de marca sobre fondo claro y suave. */
-    val BrandDark = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandText
-    /** `--ui-brand-press`: superficies fuertes con letras blancas. */
-    val BrandDeep = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandPress
-    /** `--ui-brand-soft`: fondo de chips, iconos y pastilla de la barra inferior. */
-    val BrandSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandSoft
-    /** `--ui-brand-soft-2`: pastilla activa, bordes de marca. */
-    val BrandSoft2 = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandSoft2
-    /** Tinte de superficie (degradados suaves, tarjetas destacadas). */
-    val BrandTint = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandSoft
-    /** Verde de hover de marca para gráficas e insignias. */
-    val Accent = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.BrandHover
+    val BrandDark: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brandText
+    /** Solo para superficies fuertes de marca con letras blancas. */
+    val BrandDeep: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brandDeep
+    val BrandSoft: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brandSoft
+    val BrandSoft2: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brandSoft2
+    val BrandTint: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brandTint
+    val Accent: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brandHover
     /** `--ui-fg`. */
-    val Slate = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Fg
-    /** `--ui-fg-3`. */
-    val Muted = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Fg3
-    val Success = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Success
-    val SuccessSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.SuccessSoft
-    val Warning = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Warning
-    val WarningSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.WarningSoft
-    val Danger = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Danger
-    val DangerSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.DangerSoft
-    val Info = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Info
-    val InfoSoft = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.InfoSoft
+    val Slate: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.fg
+    /** Texto secundario que sí hay que leer (`--ui-fg-2`). */
+    val Fg2: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.fg2
+    /** `--ui-fg-3`: el gris de apoyo más claro permitido para texto. */
+    val Muted: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.muted
+    val Success: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.success
+    val SuccessSoft: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.successSoft
+    val SuccessText: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.successText
+    val Warning: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.warning
+    val WarningSoft: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.warningSoft
+    val WarningText: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.warningText
+    val Danger: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.danger
+    val DangerSoft: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.dangerSoft
+    val DangerText: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.dangerText
+    val Info: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.info
+    val InfoSoft: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.infoSoft
+    val InfoText: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.infoText
+    val NeutralText: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.neutralText
+    val NeutralSoft: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.neutralSoft
     /** `--ui-bg`: fondo de página. */
-    val Surface = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Bg
-    val Card = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.Surface
+    val Surface: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.surface
+    val Card: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.card
+    val Sunken: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.sunken
+    val Border: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.border
+    val BorderSubtle: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.borderSubtle
+    val BorderStrong: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.borderStrong
 
     // ── Acentos de categoría (del logotipo). Son color de TIPO, nunca de estado. ──
-    /** Cielo: Redes. */
-    val CategorySky = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.AccentSky
-    /** Magenta: Acceso. */
-    val CategoryMagenta = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.AccentMagenta
-    /** Naranja: Obra. */
-    val CategoryOrange = mx.nexara.mobile.nativeapp.ui.theme.NxTokens.Light.AccentOrange
+    val CategorySky: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.categorySky
+    val CategoryMagenta: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.categoryMagenta
+    val CategoryOrange: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.categoryOrange
     /** CCTV va en el teal de marca. */
-    val CategoryCctv = Brand
+    val CategoryCctv: Color @Composable @ReadOnlyComposable get() = LocalNxColors.current.brand
 }
 
-/** Radios 12 / 16 / 20 (controles · tarjetas · hojas) y la altura del botón principal. */
+/** Radios del sistema (8 · 12 · 16 · píldora) y la altura del botón principal. */
 object NxDimens {
-    /** Tarjetas y paneles (`--ui-radius-xl` 20 de Core). */
-    val PanelRadius = 20.dp
-    /** Controles: botones, campos, chips grandes (14 del canvas). */
-    val ControlRadius = 14.dp
-    /** Hojas, tarjetas hero (banda oscura) y diálogos. */
-    val SheetRadius = 24.dp
-    val PanelElevation = 2.dp
+    /** Tarjetas y paneles. */
+    val PanelRadius = 16.dp
+    /** Controles: botones y campos grandes. */
+    val ControlRadius = 12.dp
+    /** Hojas y diálogos: la misma forma que las tarjetas. */
+    val SheetRadius = 16.dp
+    /** Sin sombra difusa: la tarjeta se define por su borde de 1 px. */
+    val PanelElevation = 0.dp
     /** Acción principal en el teléfono: se toca con el pulgar y con guantes. */
-    val PrimaryButtonHeight = 52.dp
+    val PrimaryButtonHeight = 50.dp
     /** Acción principal del dock de detalle (al alcance del pulgar). */
-    val DockButtonHeight = 56.dp
+    val DockButtonHeight = 50.dp
 }
 
 /**
- * Sombra larga y suave de las tarjetas de Core (`--ui-card-shadow` de la web): la tarjeta blanca
- * flota sobre el fondo #EEF1F5 sin borde.
+ * Antes daba a la tarjeta una sombra larga y suave; el sistema de apps pide «1 px y borde, sin
+ * halos». Dibuja el borde de 1 px por FUERA de la forma (el fondo que se pinte después lo respeta),
+ * así las tarjetas que ya lo usan quedan con el estilo único sin cambiar su código.
  */
-fun Modifier.nxFlotante(shape: Shape, elevation: Dp = 10.dp): Modifier =
-    shadow(
-        elevation = elevation,
-        shape = shape,
-        clip = false,
-        ambientColor = Color(0xFF101828).copy(alpha = 0.10f),
-        spotColor = Color(0xFF101828).copy(alpha = 0.24f),
-    )
+@Suppress("UNUSED_PARAMETER")
+fun Modifier.nxFlotante(shape: Shape, elevation: Dp = 10.dp): Modifier = composed {
+    val borde = NxColors.Border
+    Modifier.drawBehind {
+        val trazo = Stroke(width = 2.dp.toPx())
+        when (val contorno = shape.createOutline(size, layoutDirection, this)) {
+            is Outline.Rectangle -> drawRect(borde, topLeft = contorno.rect.topLeft, size = contorno.rect.size, style = trazo)
+            is Outline.Rounded -> drawRoundRect(
+                borde,
+                topLeft = Offset(contorno.roundRect.left, contorno.roundRect.top),
+                size = Size(contorno.roundRect.width, contorno.roundRect.height),
+                cornerRadius = CornerRadius(contorno.roundRect.topLeftCornerRadius.x, contorno.roundRect.topLeftCornerRadius.y),
+                style = trazo,
+            )
+            is Outline.Generic -> drawPath(contorno.path, borde, style = trazo)
+        }
+    }
+}
 
 enum class NxTone { Neutral, Success, Warning, Danger, Info, Brand }
 
@@ -167,36 +181,26 @@ fun NxBrandTopAppBarColors() = TopAppBarDefaults.topAppBarColors(
 )
 
 /**
- * Barra superior de Core (canvas de las apps, 28-10): sobre el mismo fondo #EEF1F5 de la
- * pantalla, con título e íconos oscuros. La verde con letras blancas queda para el portal.
+ * Barra superior de Core: sobre el mismo fondo de la pantalla, con título e íconos oscuros.
+ * La verde con letras blancas queda para el portal.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NxCoreTopAppBarColors() = TopAppBarDefaults.topAppBarColors(
     containerColor = NxColors.Surface,
-    scrolledContainerColor = NxColors.Card,
+    scrolledContainerColor = NxColors.Surface,
     titleContentColor = NxColors.Slate,
     navigationIconContentColor = NxColors.Slate,
     actionIconContentColor = NxColors.Slate,
 )
 
-fun NxTone.fg(): Color = when (this) {
-    NxTone.Neutral -> NxColors.Muted
-    NxTone.Success -> NxColors.Success
-    NxTone.Warning -> NxColors.Warning
-    NxTone.Danger -> NxColors.Danger
-    NxTone.Info -> NxColors.Info
-    NxTone.Brand -> NxColors.Brand
-}
+/** Color del texto (y de los íconos) de un tono: siempre el `*-text`, que cumple AA. */
+@Composable
+fun NxTone.fg(): Color = texto()
 
-fun NxTone.bg(): Color = when (this) {
-    NxTone.Neutral -> Color(0xFFF1F5F9)
-    NxTone.Success -> NxColors.SuccessSoft
-    NxTone.Warning -> NxColors.WarningSoft
-    NxTone.Danger -> NxColors.DangerSoft
-    NxTone.Info -> NxColors.InfoSoft
-    NxTone.Brand -> NxColors.BrandSoft
-}
+/** Fondo suave del tono. */
+@Composable
+fun NxTone.bg(): Color = fondo()
 
 data class NxKpi(
     val label: String,
@@ -222,57 +226,17 @@ fun NxSectionHeader(
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = NxColors.Slate,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-            }
-        }
-        trailing?.invoke()
-    }
+    NxSectionTitle(title = title, subtitle = subtitle, trailing = trailing)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NxPanelShell(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(14.dp),
+    contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(NxDimens.PanelRadius)
-    val colors = CardDefaults.cardColors(containerColor = NxColors.Card)
-    // La sombra la pone `nxFlotante`: la de Material es corta y dura.
-    val elevation = CardDefaults.cardElevation(0.dp)
-    if (onClick != null) {
-        Card(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth().nxFlotante(shape),
-            shape = shape,
-            colors = colors,
-            elevation = elevation,
-        ) {
-            Column(Modifier.padding(contentPadding), content = content)
-        }
-    } else {
-        Card(
-            modifier = modifier.fillMaxWidth().nxFlotante(shape),
-            shape = shape,
-            colors = colors,
-            elevation = elevation,
-        ) {
-            Column(Modifier.padding(contentPadding), content = content)
-        }
-    }
+    NxCard(modifier = modifier, onClick = onClick, contentPadding = contentPadding, content = content)
 }
 
 @Composable
@@ -280,17 +244,12 @@ fun NxKpiCard(
     kpi: NxKpi,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
-        colors = CardDefaults.cardColors(containerColor = NxColors.Card),
-        elevation = CardDefaults.cardElevation(NxDimens.PanelElevation),
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(kpi.label, style = MaterialTheme.typography.labelMedium, color = NxColors.Muted)
+    NxCard(modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(kpi.label, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             Text(
                 kpi.value,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineSmall,
                 color = NxColors.Slate,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -308,14 +267,14 @@ fun NxKpiCard(
                         Text(
                             kpi.delta,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = kpi.tone.fg(),
+                            color = kpi.tone.texto(),
                         )
                     }
                 }
                 if (kpi.sparkline.size >= 2) {
                     NxSparkline(
                         values = kpi.sparkline,
-                        color = kpi.tone.fg(),
+                        color = kpi.tone.punto(),
                         modifier = Modifier.width(64.dp).height(28.dp),
                     )
                 }
@@ -330,11 +289,11 @@ fun NxKpiGrid(
     columns: Int = 2,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
         items.chunked(columns).forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
             ) {
                 row.forEach { kpi ->
                     NxKpiCard(kpi = kpi, modifier = Modifier.weight(1f))
@@ -372,62 +331,73 @@ fun NxSparkline(
 
 @Composable
 fun NxAlertBanner(alert: NxAlert, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
-        colors = CardDefaults.cardColors(containerColor = alert.tone.bg()),
-        elevation = CardDefaults.cardElevation(0.dp),
+    NxCard(
+        modifier = modifier,
+        color = alert.tone.fondo(),
+        borderColor = alert.tone.punto().copy(alpha = 0.35f),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(alert.tone.fg(), RoundedCornerShape(4.dp)),
+                    .background(alert.tone.punto(), CircleShape),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     alert.title,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                 )
                 if (!alert.subtitle.isNullOrBlank()) {
-                    Text(alert.subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                    Text(alert.subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
                 }
             }
             if (alert.actionLabel != null && alert.onAction != null) {
-                TextButton(onClick = alert.onAction) {
-                    Text(alert.actionLabel, color = alert.tone.fg(), fontWeight = FontWeight.Bold)
+                TextButton(
+                    onClick = alert.onAction,
+                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+                ) {
+                    Text(alert.actionLabel, color = alert.tone.texto(), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
     }
 }
 
+/**
+ * Chip de estado: píldora con fondo `*-bg` y texto `*-text`. El mismo vocabulario en todas las
+ * pantallas («En curso», no «En Proceso»).
+ */
 @Composable
 fun NxStatusChip(text: String, tone: NxTone = NxTone.Neutral, icon: ImageVector? = null) {
     Box(
         modifier = Modifier
-            .background(tone.bg(), RoundedCornerShape(8.dp))
+            .background(tone.fondo(), NxShapes.Pill)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (icon != null) {
-                Icon(imageVector = icon, contentDescription = null, tint = tone.fg(), modifier = Modifier.size(12.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = tone.texto(), modifier = Modifier.size(14.dp))
             }
             Text(
                 text,
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = tone.fg(),
-                fontSize = 11.sp,
+                color = tone.texto(),
+                maxLines = 1,
             )
         }
     }
 }
 
+/**
+ * Estado vacío: ícono PROPIO del módulo (no la misma bandeja en todos lados), título claro, una
+ * frase de por qué y una acción coherente (o ninguna). Va centrado hacia el 35 % de la altura.
+ * Nada de «Volver a revisar» como botón primario.
+ */
 @Composable
 fun NxEmptyState(
     title: String,
@@ -437,39 +407,46 @@ fun NxEmptyState(
     icon: ImageVector? = Icons.Default.Inbox,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 36.dp, horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .background(NxColors.BrandTint, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = NxColors.Brand, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.height(4.dp))
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val arriba = if (constraints.hasBoundedHeight) {
+            (maxHeight * 0.35f - 72.dp).coerceAtLeast(24.dp)
+        } else {
+            40.dp
         }
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = NxColors.Slate,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = NxColors.Muted,
-            textAlign = TextAlign.Center,
-        )
-        if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(6.dp))
-            NxPrimaryButton(text = actionLabel, onClick = onAction, modifier = Modifier)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = arriba, bottom = 24.dp, start = 32.dp, end = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .background(NxColors.BrandSoft, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(icon, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(26.dp))
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = NxColors.Slate,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = NxColors.Fg2,
+                textAlign = TextAlign.Center,
+            )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(8.dp))
+                NxSecondaryButton(text = actionLabel, onClick = onAction, modifier = Modifier)
+            }
         }
     }
 }
@@ -488,19 +465,15 @@ fun NxLoadingBlock(message: String = "Cargando…") {
 
 @Composable
 fun NxErrorBlock(message: String, onRetry: (() -> Unit)? = null) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = NxColors.DangerSoft),
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
+    NxCard(
+        color = NxColors.DangerSoft,
+        borderColor = NxColors.Danger.copy(alpha = 0.35f),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("No se pudo cargar", fontWeight = FontWeight.SemiBold, color = NxColors.Danger)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("No se pudo cargar", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
             Text(nxFriendlyError(message), style = MaterialTheme.typography.bodySmall, color = NxColors.Slate)
             if (onRetry != null) {
-                OutlinedButton(
-                    onClick = onRetry,
-                    modifier = Modifier.heightIn(min = NxSpacing.TouchTarget),
-                ) { Text("Reintentar") }
+                NxSecondaryButton(text = "Reintentar", onClick = onRetry, modifier = Modifier)
             }
         }
     }
@@ -520,20 +493,15 @@ fun NxDecisionCard(
     onReject: () -> Unit,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
-        colors = CardDefaults.cardColors(containerColor = NxColors.Card),
-        elevation = CardDefaults.cardElevation(NxDimens.PanelElevation),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    NxCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Bold, color = NxColors.Slate)
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                     if (!subtitle.isNullOrBlank()) {
                         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     }
@@ -547,17 +515,19 @@ fun NxDecisionCard(
             }
             content?.invoke(this)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                NxPrimaryButton(
+                    text = approveLabel,
                     onClick = onApprove,
                     enabled = !acting,
-                    colors = ButtonDefaults.buttonColors(containerColor = NxColors.Success),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) { Text(approveLabel) }
-                OutlinedButton(
+                    modifier = Modifier.weight(1f),
+                )
+                NxSecondaryButton(
+                    text = rejectLabel,
                     onClick = onReject,
                     enabled = !acting,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) { Text(rejectLabel, color = NxColors.Danger) }
+                    contentColor = NxColors.DangerText,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -580,10 +550,14 @@ fun NxSearchField(
     modifier: Modifier = Modifier,
     placeholder: String = "Buscar…",
     enabled: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         placeholder = { Text(placeholder, color = NxColors.Muted) },
         leadingIcon = {
             Icon(Icons.Default.Search, contentDescription = "Buscar", tint = NxColors.Muted)
@@ -595,19 +569,22 @@ fun NxSearchField(
                 }
             }
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
         singleLine = true,
         enabled = enabled,
-        shape = RoundedCornerShape(NxDimens.PanelRadius),
+        textStyle = MaterialTheme.typography.bodyMedium,
+        shape = NxShapes.Field,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NxColors.Brand,
+            unfocusedBorderColor = NxColors.BorderStrong,
+            focusedContainerColor = NxColors.Card,
+            unfocusedContainerColor = NxColors.Card,
             cursorColor = NxColors.Brand,
-            focusedLeadingIconColor = NxColors.Brand,
+            focusedLeadingIconColor = NxColors.BrandDark,
         ),
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NxListRow(
     title: String,
@@ -619,17 +596,16 @@ fun NxListRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(NxDimens.PanelRadius)
-    val rowContent: @Composable ColumnScope.() -> Unit = {
+    NxCard(modifier = modifier, onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall,
                     color = NxColors.Slate,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -653,26 +629,6 @@ fun NxListRow(
             trailing?.invoke()
         }
     }
-    if (onClick != null) {
-        Card(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = NxColors.Card),
-            elevation = CardDefaults.cardElevation(NxDimens.PanelElevation),
-        ) {
-            Column(Modifier.padding(14.dp), content = rowContent)
-        }
-    } else {
-        Card(
-            modifier = modifier.fillMaxWidth(),
-            shape = shape,
-            colors = CardDefaults.cardColors(containerColor = NxColors.Card),
-            elevation = CardDefaults.cardElevation(NxDimens.PanelElevation),
-        ) {
-            Column(Modifier.padding(14.dp), content = rowContent)
-        }
-    }
 }
 
 @Composable
@@ -691,8 +647,8 @@ fun NxSkeletonBlock(
         ),
         label = "nxShimmerOffset",
     )
-    val base = Color(0xFFE2E8F0)
-    val highlight = Color(0xFFF8FAFC)
+    val base = NxColors.Border
+    val highlight = NxColors.Sunken
     val brush = Brush.linearGradient(
         colors = listOf(base, highlight, base),
         start = Offset(shimmer * 600f - 200f, 0f),
@@ -706,19 +662,49 @@ fun NxSkeletonBlock(
     )
 }
 
+/**
+ * Esqueleto con la forma REAL de una lista de tarjetas: la tarjeta (borde de 1 px, radio 16) con
+ * su círculo, sus dos renglones y su chip, no un bloque gris liso.
+ */
 @Composable
 fun NxSkeletonList(
     itemCount: Int = 5,
     itemHeight: Dp = 72.dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
         repeat(itemCount) {
-            NxSkeletonBlock(
-                modifier = Modifier.fillMaxWidth(),
-                height = itemHeight,
-                cornerRadius = NxDimens.PanelRadius,
-            )
+            NxSkeletonCard(altura = itemHeight)
+        }
+    }
+}
+
+/** Una tarjeta de esqueleto: círculo + dos renglones + chip; con más alto añade renglones. */
+@Composable
+fun NxSkeletonCard(altura: Dp = 72.dp, modifier: Modifier = Modifier) {
+    NxCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.heightIn(min = (altura - 32.dp).coerceAtLeast(24.dp)),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NxSkeletonBlock(Modifier.size(36.dp), height = 36.dp, cornerRadius = 18.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NxSkeletonBlock(Modifier.fillMaxWidth(0.6f), height = 14.dp)
+                    NxSkeletonBlock(Modifier.fillMaxWidth(0.4f), height = 12.dp)
+                }
+                NxSkeletonBlock(Modifier.width(56.dp), height = 22.dp, cornerRadius = 11.dp)
+            }
+            if (altura > 100.dp) {
+                NxSkeletonBlock(Modifier.fillMaxWidth(0.85f), height = 12.dp)
+                NxSkeletonBlock(Modifier.fillMaxWidth(0.55f), height = 12.dp)
+            }
         }
     }
 }
@@ -732,7 +718,6 @@ fun NxSkeletonList(
  * }
  * ```
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NxScreenScaffold(
     modifier: Modifier = Modifier,
@@ -742,7 +727,7 @@ fun NxScreenScaffold(
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = NxColors.Surface) {
         if (onRefresh != null) {
-            PullToRefreshBox(
+            NxPullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize(),
@@ -781,9 +766,9 @@ fun NxSnackbarHost(
         Snackbar(
             snackbarData = data,
             containerColor = NxColors.Slate,
-            contentColor = Color.White,
-            actionColor = NxColors.BrandSoft,
-            shape = RoundedCornerShape(NxDimens.PanelRadius),
+            contentColor = NxColors.Card,
+            actionColor = NxColors.BrandSoft2,
+            shape = NxShapes.Button,
         )
     }
 }
@@ -802,17 +787,20 @@ fun NxAppMetaFooter(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "NEXARA · $label",
+            text = "Versión ${label.removePrefix("v")}",
             style = MaterialTheme.typography.labelSmall,
             color = NxColors.Muted,
             textAlign = TextAlign.Center,
         )
         if (onOpenPrivacy != null) {
-            TextButton(onClick = onOpenPrivacy) {
+            TextButton(
+                onClick = onOpenPrivacy,
+                modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+            ) {
                 Text(
                     "Política de privacidad",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NxColors.Brand,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = NxColors.BrandDark,
                 )
             }
         }

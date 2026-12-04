@@ -5,6 +5,8 @@ import mx.nexara.mobile.nativeapp.data.api.ComidaFilaDto
 import mx.nexara.mobile.nativeapp.data.api.ComidaMiDiaDto
 import mx.nexara.mobile.nativeapp.data.api.ComidaRegistroDto
 import mx.nexara.mobile.nativeapp.data.api.ComidaResumenDto
+import mx.nexara.mobile.nativeapp.data.api.ComidaVentanaDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules.Tone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
@@ -15,26 +17,63 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
  */
 object ComidasRules {
     /**
-     * La ventana depende del horario (29-10): oficina de 3 a 4 p.m.; cuadrilla, una hora libre entre
-     * 1 y 5 p.m. y regreso según a qué hora salió. Para el jefe, que ve a los dos.
+     * La ventana depende del horario (29-10): oficina de 15:00 a 16:00; cuadrilla, una hora libre entre
+     * 13:00 y 17:00 y regreso según a qué hora salió. Para el jefe, que ve a los dos. Horas en 24 h.
      */
     const val VENTANAS_DEL_EQUIPO =
-        "Oficina de 3:00 a 4:00 p.m.; cuadrilla, una hora libre entre 1:00 y 5:00 p.m. Lo que sea fuera de su ventana trae justificación y lo apruebas o rechazas."
+        "Oficina de 15:00 a 16:00; cuadrilla, una hora libre entre 13:00 y 17:00. Lo que sea fuera de su ventana trae justificación y lo apruebas o rechazas."
 
-    /** «Ya pasó la hora de regreso (4:05 p.m.)…» con el límite que manda la API (`ventana.regresoLimite`). */
+    /** La ventana de oficina cuando el API no manda la suya. */
+    const val VENTANA_OFICINA = "15:00 a 16:00"
+
+    /** «Ya pasó la hora de regreso (16:05)…» con el límite que manda la API (`ventana.regresoLimite`). */
     fun avisoRegresoTarde(regresoLimite: String?): String {
-        val hora = horaDoce(regresoLimite)
-        val cuando = if (hora != null) " ($hora)" else ""
+        val limite = hora(regresoLimite)
+        val cuando = if (limite != null) " ($limite)" else ""
         return "Ya pasó la hora de regreso$cuando: al registrar tendrás que escribir por qué."
     }
 
-    /** ISO → «4:05 p.m.» en hora de México; null si no se entiende. */
-    fun horaDoce(iso: String?): String? {
-        val t = iso?.let { runCatching { Instant.parse(it) }.getOrNull() }
-            ?.atZone(java.time.ZoneId.of("America/Mexico_City")) ?: return null
-        val h12 = if (t.hour % 12 == 0) 12 else t.hour % 12
-        val sufijo = if (t.hour < 12) "a.m." else "p.m."
-        return "%d:%02d %s".format(h12, t.minute, sufijo)
+    /** ISO → «16:05» (24 h) en hora de México; null si no se entiende. */
+    fun hora(iso: String?): String? = NxFormatoCampo.horaIso(iso)
+
+    /**
+     * «15:00 a 16:00»: de las horas reales de la ventana; si no vienen, del texto del API pasado a
+     * 24 h; y si tampoco, la de oficina.
+     */
+    fun ventanaTexto(v: ComidaVentanaDto?): String {
+        val ini = hora(v?.inicio)
+        val fin = hora(v?.fin)
+        if (ini != null && fin != null) return "$ini a $fin"
+        return v?.texto?.takeIf { it.isNotBlank() }?.let(::horasEn24) ?: VENTANA_OFICINA
+    }
+
+    private val RANGO_12H = Regex("""(\d{1,2}):(\d{2})\s*(?:([ap])\.?\s?m\.?)?\s+a\s+(\d{1,2}):(\d{2})\s*([ap])\.?\s?m\.?""", RegexOption.IGNORE_CASE)
+    private val HORA_12H = Regex("""(\d{1,2}):(\d{2})\s*([ap])\.?\s?m\.?""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Pasa a 24 h las horas «3:00 a 4:00 p.m.» o «4:05 p.m.» de un texto (los mensajes del API vienen
+     * en 12 h): «15:00 a 16:00», «16:05». Lo que no es una hora se deja igual.
+     */
+    fun horasEn24(texto: String): String {
+        fun a24(h: Int, m: String, tarde: Boolean): String {
+            val h24 = when {
+                tarde && h < 12 -> h + 12
+                !tarde && h == 12 -> 0
+                else -> h
+            }
+            return "%02d:%s".format(h24, m)
+        }
+        val conRango = RANGO_12H.replace(texto) { r ->
+            val (h1, m1, s1, h2, m2, s2) = r.destructured
+            val tarde2 = s2.equals("p", ignoreCase = true)
+            // La primera hora hereda la mañana/tarde de la segunda, salvo que así quedara después de ella.
+            val tarde1 = if (s1.isNotEmpty()) s1.equals("p", ignoreCase = true) else if (h1.toInt() % 12 > h2.toInt() % 12) false else tarde2
+            "${a24(h1.toInt(), m1, tarde1)} a ${a24(h2.toInt(), m2, tarde2)}"
+        }
+        return HORA_12H.replace(conRango) { r ->
+            val (h, m, s) = r.destructured
+            a24(h.toInt(), m, s.equals("p", ignoreCase = true))
+        }
     }
 
     const val MIN_JUSTIFICACION = 5
@@ -50,7 +89,7 @@ object ComidasRules {
     enum class Filtro(val label: String) {
         TODOS("Todos"),
         PENDIENTES("Por aprobar"),
-        DESTIEMPO("A destiempo"),
+        DESTIEMPO("Fuera de horario"),
         COMIENDO("En comida"),
         SIN("Sin registrar"),
     }
@@ -87,14 +126,6 @@ object ComidasRules {
         registro.checkoutTime.isNullOrBlank() -> Tone("En comida", CoreActivityRules.AZUL, NxGlyph.MEAL)
         else -> Tone("Completa", CoreActivityRules.VERDE, NxGlyph.DONE)
     }
-
-    /** Color del borde izquierdo de una fila del equipo. */
-    fun colorFila(registro: ComidaRegistroDto?): Long? = estadoRevision(registro?.revisionEstado)?.color
-        ?: when {
-            registro == null -> null
-            registro.checkoutTime.isNullOrBlank() -> CoreActivityRules.AZUL
-            else -> CoreActivityRules.VERDE
-        }
 
     /** Desfase entre el reloj del servidor y el del teléfono. */
     fun offsetMs(ahoraServidor: String?, nowMs: Long): Long =

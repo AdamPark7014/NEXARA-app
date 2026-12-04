@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +45,8 @@ import mx.nexara.mobile.nativeapp.data.api.TiemposTipicosDto
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 
-private val Borde = Color(0xFFE2E8F0)
+private val Borde: Color
+    @Composable @ReadOnlyComposable get() = NxColors.Border
 
 /**
  * «Complejidad» al asignar (ComplejidadCampo.tsx de la web): cuatro niveles con el tiempo típico de
@@ -176,7 +178,7 @@ internal fun ComplejidadCampo(
                 if (estandarActivo) {
                     Text("Referencia: el tiempo lo da el estándar.", fontSize = 12.sp, color = NxColors.Muted)
                 } else if (usar != estimadoActual) {
-                    TextButton(onClick = { onForm { it.copy(tiempoEstimadoMin = usar.toString()) } }) {
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = { onForm { it.copy(tiempoEstimadoMin = usar.toString()) } }) {
                         Text(
                             "Usar ${Complejidad.formatoMinutos(usar)} como tiempo estimado",
                             color = NxColors.BrandDark,
@@ -199,7 +201,7 @@ private fun NivelBoton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .clip(shape)
@@ -216,7 +218,7 @@ private fun NivelBoton(
     ) {
         Text(
             nivel.label,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             color = NxColors.Slate,
         )
