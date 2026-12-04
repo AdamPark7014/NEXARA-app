@@ -1,170 +1,50 @@
 "use client";
 
 import { useFiltrosEnUrl } from "@/lib/regreso";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import RequestQuoteOutlinedIcon from "@mui/icons-material/RequestQuoteOutlined";
-import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
-import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
-import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
-import TaskAltOutlinedIcon from "@mui/icons-material/TaskAltOutlined";
-import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import {
-  Alert,
-  Badge,
-  Button,
-  ButtonLink,
-  DataTable,
-  EmptyState,
-  FilterChip,
-  FilterChips,
-  InfoPopover,
-  LinkButton,
-  ModulePage,
-  ModuleToolbar,
-  PersonCell,
-  SearchInput,
-  Segmented,
-  Stat,
-  StatRow,
-  StatusCell,
-  WhenCell,
-  statusTone,
-  type Column,
-  type Tone,
-} from "@/components/base";
+import { Alert, Button, ButtonLink, InfoPopover, LinkButton, SkeletonRows } from "@/components/base";
+import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
+import { BarraDeBusqueda, FichasDeEstado, Paginador } from "@/components/cotizaciones/ControlesDeLista";
+import { Ico } from "@/components/cotizaciones/iconos";
+import TablaCotizaciones from "@/components/cotizaciones/TablaCotizaciones";
 import {
   ESTADOS,
-  obtenerCotizacion,
   SEGMENTOS,
-  SEGMENTO_LABEL,
-  formatoFecha,
-  formatoMoneda,
+  obtenerCotizacion,
   listarCotizaciones,
+  urlPdfCotizacion,
   type CotizacionDetalle,
   type CotizacionRow,
   type EstadoCotizacion,
-  type Segmento,
 } from "@/lib/cotizaciones-api";
+import {
+  SIN_FILTROS,
+  agrupar,
+  contarPorEstado,
+  esAgrupacion,
+  esPeriodo,
+  guardarOrdenDeLista,
+  ordenar,
+  pasaFiltros,
+  responsablesDe,
+  resumenDeLista,
+  sumarImportes,
+  textoDeSuma,
+  type Agrupacion,
+  type FiltrosLista,
+  type Orden,
+} from "@/lib/cotizaciones-lista";
 import { partesDelFolio } from "@/lib/cotizacion-folio";
+import { triggerFileDownload } from "@/lib/file-download";
 import { formatApiError } from "@/lib/erp-api";
-import { diasDesde, medioDeEnvio } from "@/lib/hilo-negocio";
 import { DialogoGanada, DialogoPerdida } from "./_editor/ComoTermino";
 import FolioExplicado from "./_editor/FolioExplicado";
-import styles from "./cotizaciones-core.module.css";
+import s from "@/components/cotizaciones/cotizaciones.module.css";
 
-const ROL: Record<string, string> = {
-  ELABORO: "Elaboró",
-  LEVANTAMIENTO: "Levantamiento",
-  REVISO: "Revisó",
-  APROBO: "Aprobó",
-  ENVIO: "Envió",
-  REVISION_PEDIDA: "Revisión pedida",
-};
-
-const DIA = 24 * 60 * 60 * 1000;
-
-/** En el orden en que se trabajan: lo que espera respuesta va primero. */
-const FILTROS_DE_ESTADO: Array<{ id: EstadoCotizacion; label: string }> = [
-  { id: "ENVIADA", label: "Por decidir" },
-  { id: "BORRADOR", label: "Por enviar" },
-  { id: "APROBADA", label: "Ganadas" },
-  { id: "RECHAZADA", label: "Perdidas" },
-  { id: "VENCIDA", label: "Vencidas" },
-];
-
-function hace(dias: number | null): string {
-  if (dias === null) return "—";
-  if (dias === 0) return "Hoy";
-  if (dias === 1) return "1 día";
-  return `${dias} días`;
-}
-
-function medioConMayuscula(enviadaPor?: string | null): string {
-  const medio = medioDeEnvio(enviadaPor);
-  return medio ? medio[0]!.toUpperCase() + medio.slice(1) : "—";
-}
-
-/** El folio con sus piezas: clave de quien la hizo, cadena y revisión. */
-function FolioColor({ folio }: { folio: string }) {
-  const partes = partesDelFolio(folio);
-  if (!partes) return <span className={`${styles.folio} ${styles.folioViejo}`}>{folio}</span>;
-  return (
-    <span className={styles.folio} title={folio}>
-      NEX-<span className={styles.folioClave}>{partes.nomenclatura}</span>-{String(partes.consecutivo).padStart(4, "0")}
-      {partes.cadena.length ? (
-        <>
-          -<span className={styles.folioCadena}>{partes.cadena.join(".")}</span>
-        </>
-      ) : null}
-      {partes.revision > 1 ? (
-        <>
-          -<span className={styles.folioRevision}>R{partes.revision}</span>
-        </>
-      ) : null}
-    </span>
-  );
-}
-
-/** «Luis Joel Aguilar · su #7 · R2»: el folio en palabras, corto para la fila. */
-function folioEnPalabras(row: CotizacionRow): string {
-  const partes = partesDelFolio(row.folio);
-  if (!partes) return row.elaboro?.nombre ? `Hecha por ${row.elaboro.nombre}` : "Sin autor registrado";
-  return [
-    row.elaboro?.nombre || `Clave ${partes.nomenclatura}`,
-    `su #${partes.consecutivo}`,
-    partes.revision > 1 ? `revisión ${partes.revision}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/**
- * Quién intervino, en orden y sin repetir (sus siglas, con el rol al pasar el mouse). Quien la hizo ya
- * va con nombre y foto en la misma celda: si nadie más quedó registrado, no se repite.
- */
-function Intervinieron({ row }: { row: CotizacionRow }) {
-  const vistas = new Map<string, string[]>();
-  for (const p of row.intervinieron) {
-    // Quien la elaboró ya sale con nombre y foto; sus siglas solo se repiten si hizo algo más.
-    if (!p.siglas || (p.rol === "ELABORO" && p.siglas === row.elaboro?.siglas)) continue;
-    const titulo = `${p.nombre || p.siglas} · ${ROL[p.rol] ?? p.rol}`;
-    vistas.set(p.siglas, [...(vistas.get(p.siglas) ?? []), titulo]);
-  }
-  if (!vistas.size) return null;
-  return (
-    <span className={styles.siglasFila}>
-      {[...vistas.entries()].map(([siglas, titulos]) => (
-        <span key={siglas} className={styles.siglas} title={titulos.join("\n")}>
-          {siglas}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** Vigencia: la fecha límite, cuándo salió y un punto que avisa si ya venció o está por vencer. */
-function Vigencia({ row }: { row: CotizacionRow }) {
-  const dias = row.estado === "ENVIADA" ? diasDesde(row.sentAt) : null;
-  const salio =
-    dias !== null
-      ? `enviada ${dias === 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${dias} días`}`
-      : row.sentAt
-        ? `enviada ${formatoFecha(row.sentAt)}`
-        : `emitida ${formatoFecha(row.issueDate)}`;
-  let tono: Tone = "neutral";
-  if (row.estado === "VENCIDA") tono = "danger";
-  else if (row.estado === "APROBADA") tono = "success";
-  else if (row.estado === "ENVIADA") {
-    const limite = row.validUntil ? new Date(row.validUntil).getTime() : NaN;
-    tono = Number.isFinite(limite) && limite - Date.now() <= 3 * DIA ? "warning" : "info";
-  }
-  return <WhenCell time={row.validUntil ? formatoFecha(row.validUntil) : "Sin vigencia"} hint={salio} tone={tono} />;
-}
+const POR_PAGINA = 100;
+const AGRUPAR_INICIAL: Agrupacion = "semana";
 
 export default function CotizacionesPage() {
   const { token } = useUser();
@@ -172,25 +52,27 @@ export default function CotizacionesPage() {
   const [items, setItems] = useState<CotizacionRow[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [q, setQ] = useState("");
-  const [segmento, setSegmento] = useState<Segmento | null>(null);
+  const [sinPermiso, setSinPermiso] = useState(false);
+  const [filtros, setFiltros] = useState<FiltrosLista>(SIN_FILTROS);
   const [estado, setEstado] = useState<EstadoCotizacion | null>(null);
-  const [soloSinProyecto, setSoloSinProyecto] = useState(false);
+  const [agrupa, setAgrupa] = useState<Agrupacion>(AGRUPAR_INICIAL);
+  const [orden, setOrden] = useState<Orden>("recientes");
+  const [pagina, setPagina] = useState(0);
+  const [colapsados, setColapsados] = useState<ReadonlySet<string>>(new Set());
   const [decision, setDecision] = useState<{ tipo: "ganada" | "perdida"; detalle: CotizacionDetalle } | null>(null);
-  const [abriendo, setAbriendo] = useState<number | null>(null);
   const buscador = useRef<HTMLInputElement>(null);
 
   const cargar = useCallback(async () => {
     if (!token) return;
     setCargando(true);
     setError(null);
+    setSinPermiso(false);
     try {
       setItems(await listarCotizaciones(token));
     } catch (e) {
-      // Un fallo al refrescar avisa arriba, pero NO borra lo que ya estaba en
-      // pantalla: vaciar la lista deja a quien la consulta peor que antes de
-      // pulsar «Reintentar».
-      setError(formatApiError(e, "No se pudieron cargar las cotizaciones"));
+      // Un fallo al refrescar avisa arriba, pero NO borra lo que ya estaba en pantalla.
+      if ((e as { status?: number }).status === 403) setSinPermiso(true);
+      else setError(formatApiError(e, "No se pudieron cargar las cotizaciones"));
     } finally {
       setCargando(false);
     }
@@ -201,29 +83,43 @@ export default function CotizacionesPage() {
   }, [cargar]);
 
   // Los avisos de Hoy llegan aquí con el filtro puesto, y al volver de una ficha siguen los tuyos.
-  useFiltrosEnUrl({ q, segmento, estado, sinProyecto: soloSinProyecto ? "1" : null }, (leidos) => {
-    if (leidos.q) setQ(leidos.q);
-    if (leidos.segmento) setSegmento(leidos.segmento as Segmento);
-    if (leidos.estado && (ESTADOS as readonly string[]).includes(leidos.estado)) setEstado(leidos.estado as EstadoCotizacion);
-    if (leidos.sinProyecto) setSoloSinProyecto(true);
-  });
+  useFiltrosEnUrl(
+    {
+      q: filtros.q,
+      segmento: filtros.segmento,
+      estado,
+      sinProyecto: filtros.soloSinProyecto ? "1" : null,
+      periodo: filtros.periodo,
+      resp: filtros.responsables.length ? filtros.responsables.join(",") : null,
+      agrupar: agrupa === AGRUPAR_INICIAL ? null : agrupa,
+    },
+    (leidos) => {
+      setFiltros((f) => ({
+        ...f,
+        q: leidos.q ?? f.q,
+        segmento: leidos.segmento && (SEGMENTOS as readonly string[]).includes(leidos.segmento) ? leidos.segmento : f.segmento,
+        soloSinProyecto: Boolean(leidos.sinProyecto) || f.soloSinProyecto,
+        periodo: esPeriodo(leidos.periodo) ? leidos.periodo : f.periodo,
+        responsables: leidos.resp
+          ? leidos.resp
+              .split(",")
+              .map(Number)
+              .filter((n) => Number.isInteger(n))
+          : f.responsables,
+      }));
+      if (leidos.estado && (ESTADOS as readonly string[]).includes(leidos.estado)) setEstado(leidos.estado as EstadoCotizacion);
+      if (esAgrupacion(leidos.agrupar)) setAgrupa(leidos.agrupar);
+    },
+  );
 
-  const abrirDecision = async (row: CotizacionRow, tipo: "ganada" | "perdida") => {
-    if (!token) return;
-    setAbriendo(row.id);
-    setError(null);
-    try {
-      setDecision({ tipo, detalle: await obtenerCotizacion(token, row.id) });
-    } catch (e) {
-      setError(formatApiError(e, "No se pudo abrir la cotización"));
-    } finally {
-      setAbriendo(null);
-    }
-  };
-
+  const cambiarFiltros = (cambio: Partial<FiltrosLista>) => setFiltros((f) => ({ ...f, ...cambio }));
   const elegirEstado = (e: EstadoCotizacion | null) => {
-    setSoloSinProyecto(false);
+    setFiltros((f) => ({ ...f, soloSinProyecto: false }));
     setEstado(e);
+  };
+  const quitarFiltros = () => {
+    setFiltros(SIN_FILTROS);
+    setEstado(null);
   };
 
   // «/» busca, «n» abre una nueva (fuera de campos de texto).
@@ -242,286 +138,72 @@ export default function CotizacionesPage() {
     return () => window.removeEventListener("keydown", alTeclear);
   }, [router]);
 
-  const coincideTexto = useCallback(
-    (row: CotizacionRow) => {
-      const texto = q.trim().toLowerCase();
-      if (!texto) return true;
-      return [
-        row.folio,
-        row.clienteNombre,
-        row.clienteEmpresa,
-        row.projectName,
-        row.elaboro?.nombre,
-        ...row.intervinieron.map((p) => `${p.nombre} ${p.siglas}`),
-      ]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(texto));
-    },
-    [q],
-  );
-
+  // ─── Lo que se ve ────────────────────────────────────────────────────
+  const ahora = useMemo(() => new Date(), [items]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Lo que dejan pasar los filtros, antes del estado: las fichas cuentan sobre esto. */
+  const delasFacetas = useMemo(() => items.filter((r) => pasaFiltros(r, filtros, ahora)), [items, filtros, ahora]);
+  const conteo = useMemo(() => contarPorEstado(delasFacetas), [delasFacetas]);
   const visibles = useMemo(
-    () =>
-      items.filter(
-        (row) =>
-          (!segmento || row.segmento === segmento) &&
-          (!estado || row.estado === estado) &&
-          (!soloSinProyecto || (row.estado === "APROBADA" && !row.proyectoId)) &&
-          coincideTexto(row),
-      ),
-    [items, segmento, estado, soloSinProyecto, coincideTexto],
+    () => ordenar(delasFacetas.filter((r) => !estado || r.estado === estado), orden),
+    [delasFacetas, estado, orden],
   );
+  const resumen = useMemo(() => resumenDeLista(items), [items]);
+  const responsables = useMemo(() => responsablesDe(items), [items]);
 
-  const conteoSegmento = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const row of items) if ((!estado || row.estado === estado) && coincideTexto(row)) c[row.segmento] = (c[row.segmento] ?? 0) + 1;
-    return c;
-  }, [items, estado, coincideTexto]);
+  const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
+  const paginaActual = Math.min(pagina, paginas - 1);
+  const filasDePagina = useMemo(() => visibles.slice(paginaActual * POR_PAGINA, (paginaActual + 1) * POR_PAGINA), [visibles, paginaActual]);
+  const grupos = useMemo(() => agrupar(filasDePagina, agrupa, ahora), [filasDePagina, agrupa, ahora]);
+  const sumaVista = useMemo(() => sumarImportes(visibles), [visibles]);
 
-  const conteoEstado = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const row of items) if ((!segmento || row.segmento === segmento) && coincideTexto(row)) c[row.estado] = (c[row.estado] ?? 0) + 1;
-    return c;
-  }, [items, segmento, coincideTexto]);
+  // Otra vista: se vuelve a la primera página.
+  const claveDeVista = JSON.stringify([filtros, estado, orden]);
+  useEffect(() => setPagina(0), [claveDeVista]);
 
-  const cifras = useMemo(() => {
-    // Por segmento y búsqueda, no por estado: tocar un filtro no debe dejar la tira en ceros.
-    const base = items.filter((r) => (!segmento || r.segmento === segmento) && coincideTexto(r));
-    const de = (e: EstadoCotizacion) => base.filter((r) => r.estado === e);
-    const sumar = (rows: CotizacionRow[]) => rows.reduce((acc, r) => acc + Number(r.total || 0), 0);
-    const inicioDeMes = new Date();
-    inicioDeMes.setDate(1);
-    inicioDeMes.setHours(0, 0, 0, 0);
-    const esteMes = (fecha?: string | null) => Boolean(fecha) && new Date(fecha!).getTime() >= inicioDeMes.getTime();
-    const enviadas = de("ENVIADA");
-    const ganadas = de("APROBADA");
-    const ganadasDelMes = ganadas.filter((r) => esteMes(r.aceptadaAt ?? r.updatedAt));
-    return {
-      total: sumar(visibles),
-      borradores: de("BORRADOR").length,
-      enviadas: enviadas.length,
-      porCerrar: sumar(enviadas),
-      sinProyecto: ganadas.filter((r) => !r.proyectoId).length,
-      ganadasDelMes: ganadasDelMes.length,
-      montoDelMes: sumar(ganadasDelMes),
-      // Un borrador descartado también queda rechazado, pero no se perdió con nadie: nunca salió.
-      perdidasDelMes: de("RECHAZADA").filter((r) => r.sentAt && esteMes(r.updatedAt)).length,
-    };
-  }, [items, visibles, segmento, coincideTexto]);
+  // La ficha del detalle dice «3 de 10» y tiene anterior y siguiente: el orden en que se ve la lista.
+  useEffect(() => {
+    if (!cargando) guardarOrdenDeLista(agrupar(visibles, agrupa, ahora).flatMap((g) => g.filas.map((r) => r.id)));
+  }, [visibles, agrupa, ahora, cargando]);
 
+  const hayFiltros = Boolean(filtros.q.trim() || estado || filtros.segmento || filtros.periodo || filtros.responsables.length || filtros.soloSinProyecto);
+  const primeraCarga = cargando && items.length === 0;
+  /** Vacío de verdad: cero registros, no «las cifras dieron cero». */
+  const sinRegistros = !cargando && items.length === 0 && !error && !sinPermiso;
   const viejos = useMemo(() => items.filter((r) => r.necesitaRefolio).length, [items]);
-
   // El ejemplo de la explicación es una cotización real con nomenclatura, si la hay.
   const ejemplo = useMemo(
-    () =>
-      items.find((r) => partesDelFolio(r.folio)?.cadena.length) ?? items.find((r) => partesDelFolio(r.folio)) ?? null,
+    () => items.find((r) => partesDelFolio(r.folio)?.cadena.length) ?? items.find((r) => partesDelFolio(r.folio)) ?? null,
     [items],
   );
 
-  const hayFiltros = Boolean(segmento || estado || soloSinProyecto || q.trim());
-  /** El esqueleto solo en la primera carga: al refrescar, la lista se queda. */
-  const primeraCarga = cargando && items.length === 0;
-  /** Vacío de verdad: cero registros, no «las cifras dieron cero» (regla 7). */
-  const sinRegistros = !cargando && items.length === 0;
-
-  const quitarFiltros = () => {
-    setQ("");
-    setSegmento(null);
-    elegirEstado(null);
+  const abrirDecision = async (row: CotizacionRow, tipo: "ganada" | "perdida") => {
+    if (!token) return;
+    setError(null);
+    try {
+      setDecision({ tipo, detalle: await obtenerCotizacion(token, row.id) });
+    } catch (e) {
+      setError(formatApiError(e, "No se pudo abrir la cotización"));
+    }
   };
 
-  const totalEstados = ESTADOS.reduce((a, e) => a + (conteoEstado[e] ?? 0), 0);
+  const descargarPdf = async (row: CotizacionRow) => {
+    try {
+      await triggerFileDownload(urlPdfCotizacion(row.id), `${row.folio}.pdf`, { authToken: token ?? undefined, mimeType: "application/pdf" });
+    } catch (e) {
+      toast.error({ message: formatApiError(e, "No se pudo descargar el PDF") });
+    }
+  };
 
-  const columnas: Column<CotizacionRow>[] = [
-    {
-      key: "folio",
-      label: "Folio",
-      render: (row) => (
-        <span className={styles.celda}>
-          <Link href={`/erp/cotizaciones/${row.id}`} className={styles.folioLink} onClick={(e) => e.stopPropagation()}>
-            <FolioColor folio={row.folio} />
-          </Link>
-          {row.necesitaRefolio || !partesDelFolio(row.folio) ? (
-            <Badge tone="warning" size="sm" className={styles.viejo} title="Borrador de antes de la nomenclatura">
-              Sin nomenclatura
-            </Badge>
-          ) : (
-            <span className={styles.tenue}>{folioEnPalabras(row)}</span>
-          )}
-        </span>
-      ),
-    },
-    {
-      key: "cliente",
-      label: "Cliente · proyecto",
-      render: (row) => (
-        <span className={styles.celda}>
-          <span className={styles.fuerte}>{row.clienteNombre || row.clienteEmpresa || "Sin cliente"}</span>
-          <span className={styles.tenue}>
-            {row.projectName || (row.clienteEmpresa !== row.clienteNombre ? row.clienteEmpresa : "") || "—"}
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "vendedor",
-      label: "Elaboró · intervinieron",
-      render: (row) =>
-        row.elaboro?.nombre ? (
-          <PersonCell
-            name={row.elaboro.nombre}
-            size={26}
-            title={`${row.elaboro.nombre} · la elaboró`}
-            subtitle={<Intervinieron row={row} />}
-          />
-        ) : row.intervinieron.some((p) => p.siglas) ? (
-          <Intervinieron row={row} />
-        ) : (
-          <span className={styles.tenue}>—</span>
-        ),
-    },
-    {
-      key: "segmento",
-      label: "Segmento",
-      render: (row) => (
-        <Badge tone="outline" size="sm">
-          {row.segmentoEtiqueta}
-        </Badge>
-      ),
-    },
-    { key: "vigencia", label: "Vigencia", render: (row) => <Vigencia row={row} /> },
-    {
-      key: "estado",
-      label: "Estado",
-      render: (row) =>
-        row.estado === "APROBADA" && !row.proyectoId ? (
-          <span className={styles.celda}>
-            <StatusCell status={row.estado} label={row.estadoEtiqueta} size="sm" />
-            {/* Lo que falta no se esconde hasta pasar el ratón. */}
-            <LinkButton
-              onClick={(e) => {
-                e.stopPropagation();
-                void abrirDecision(row, "ganada");
-              }}
-            >
-              Crear proyecto
-            </LinkButton>
-          </span>
-        ) : (
-          <StatusCell status={row.estado} label={row.estadoEtiqueta} size="sm" />
-        ),
-    },
-    {
-      key: "total",
-      label: "Total",
-      numeric: true,
-      render: (row) => <span className={styles.total}>{formatoMoneda(row.total, row.currency ?? "MXN")}</span>,
-    },
-  ];
-
-  /** Por decidir: lo único que importa es qué dijo el cliente, y se contesta desde la fila. */
-  const columnasPorDecidir: Column<CotizacionRow>[] = [
-    {
-      key: "cotizacion",
-      label: "Cotización",
-      render: (row) => (
-        <span className={styles.celda}>
-          <Link href={`/erp/cotizaciones/${row.id}`} className={styles.fuerte} onClick={(e) => e.stopPropagation()}>
-            {row.projectName || row.clienteEmpresa || row.clienteNombre || row.folio}
-          </Link>
-          <span className={styles.tenue}>{row.clienteEmpresa || row.clienteNombre || row.folio}</span>
-        </span>
-      ),
-    },
-    { key: "medio", label: "Salió por", render: (row) => medioConMayuscula(row.enviadaPor) },
-    { key: "esperando", label: "Esperando", render: (row) => hace(diasDesde(row.sentAt)) },
-    {
-      key: "total",
-      label: "Total",
-      numeric: true,
-      render: (row) => <span className={styles.total}>{formatoMoneda(row.total, row.currency ?? "MXN")}</span>,
-    },
-    {
-      key: "termino",
-      label: "¿Cómo terminó?",
-      render: (row) => (
-        <span className={styles.comoTermino}>
-          <Button
-            size="sm"
-            variant="tonal"
-            loading={abriendo === row.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              void abrirDecision(row, "ganada");
-            }}
-          >
-            Ganada
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={abriendo === row.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              void abrirDecision(row, "perdida");
-            }}
-          >
-            Perdida
-          </Button>
-        </span>
-      ),
-    },
-  ];
-
-  const nueva = (
-    <ButtonLink variant="primary" href="/erp/cotizaciones/nueva" iconStart={<AddRoundedIcon />} kbd="N">
-      Nueva cotización
-    </ButtonLink>
-  );
-
-  let contenido: ReactNode = null;
-  if (visibles.length) {
-    contenido = (
-      <DataTable
-        className={styles.tabla}
-        ariaLabel="Cotizaciones"
-        caption="Cotizaciones"
-        columns={estado === "ENVIADA" ? columnasPorDecidir : columnas}
-        rows={visibles}
-        rowKey={(row) => row.id}
-        onRowClick={(row) => router.push(`/erp/cotizaciones/${row.id}`)}
-        loading={cargando}
-        stickyHeader={false}
-        rowActionsLabel="Abrir"
-        rowActions={
-          estado === "ENVIADA"
-            ? undefined
-            : (row) => (
-                <ButtonLink size="sm" variant="ghost" href={`/erp/cotizaciones/${row.id}`} aria-label={`Abrir ${row.folio}`}>
-                  Abrir
-                </ButtonLink>
-              )
-        }
-      />
-    );
-  } else if (items.length) {
-    contenido = (
-      <EmptyState
-        icon={<FilterAltOffOutlinedIcon />}
-        tone="neutral"
-        title="Nada con estos filtros"
-        action={<Button onClick={quitarFiltros}>Quitar filtros</Button>}
-      />
-    );
-  }
+  const cifraPorCerrar = resumen.porCerrar;
+  const cifraPorIniciar = resumen.porIniciar;
 
   return (
-    <>
-    <ModulePage
-      className={styles.wrap}
-      title="Cotizaciones"
-      icon={<RequestQuoteOutlinedIcon />}
-      tertiaryActions={
+    <div className={s.pagina}>
+      <header className={s.cabeza}>
+        <h1 className={s.titulo}>
+          Cotizaciones
+          {items.length ? <span className={s.cuenta}>{items.length === 1 ? "1 en total" : `${items.length} en total`}</span> : null}
+        </h1>
         <InfoPopover label="¿Cómo se lee un folio?" title="Cómo se lee un folio">
           <FolioExplicado
             folio={ejemplo?.folio ?? "NEX-LJ75100126-0007-JA.CE-R2"}
@@ -529,203 +211,189 @@ export default function CotizacionesPage() {
             intervinieron={ejemplo?.intervinieron ?? []}
             revision={ejemplo?.revision}
           />
-          <p className={styles.ayudaNota}>
-            El folio lo emite el servidor al crear la cotización, con la nomenclatura de RH de quien la hace y su
-            propio consecutivo. Al enviarla se agregan las siglas de quienes intervinieron (revisó, aprobó, envió)
-            y, desde el segundo envío, la revisión. El segmento no va en el folio: es un filtro.
+          <p style={{ margin: "10px 0 0" }}>
+            El folio lo emite el servidor al crear la cotización, con la nomenclatura de RH de quien la hace y su propio consecutivo. Al enviarla se
+            agregan las siglas de quienes intervinieron (revisó, aprobó, envió) y, desde el segundo envío, la revisión. El tipo no va en el folio: es un
+            filtro.
           </p>
         </InfoPopover>
-      }
-      /* Sin registros el primario vive en el vacío, que además explica de
-         dónde sale la primera: dos botones iguales no son dos caminos. */
-      primaryAction={sinRegistros && !error ? undefined : nueva}
-      stats={
-        /* Regla 7: la tira solo existe si hay registros. Cuatro celdas en cero
-           encima de un «no hay nada» ocupan el sitio de lo único que ayuda. */
-        items.length ? (
-          <StatRow ariaLabel="Resumen de cotizaciones">
-            <Stat
-              label="Por enviar"
-              icon={<EditNoteOutlinedIcon />}
-              iconTone="neutral"
-              value={cifras.borradores}
-              hint="Borradores vigentes"
-              onClick={() => elegirEstado("BORRADOR")}
-            />
-            <Stat
-              label="Por decidir"
-              icon={<SendOutlinedIcon />}
-              value={cifras.enviadas}
-              hint={cifras.enviadas ? `${formatoMoneda(cifras.porCerrar)} sin respuesta registrada` : "Enviadas, sin respuesta registrada"}
-              tone="brand"
-              onClick={() => elegirEstado("ENVIADA")}
-            />
-            <Stat
-              label="Ganadas sin proyecto"
-              icon={<AccountTreeOutlinedIcon />}
-              iconTone="neutral"
-              value={cifras.sinProyecto}
-              hint={cifras.sinProyecto ? "Falta crearlo" : "Todas tienen proyecto"}
-              onClick={() => {
-                elegirEstado("APROBADA");
-                setSoloSinProyecto(true);
-              }}
-            />
-            <Stat
-              label="Ganadas este mes"
-              icon={<TaskAltOutlinedIcon />}
-              iconTone="success"
-              value={cifras.ganadasDelMes}
-              hint={[
-                cifras.ganadasDelMes ? formatoMoneda(cifras.montoDelMes) : null,
-                cifras.perdidasDelMes
-                  ? `${cifras.ganadasDelMes ? "y" : "Y"} ${cifras.perdidasDelMes} ${cifras.perdidasDelMes === 1 ? "perdida" : "perdidas"}`
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" ") || "Ninguna todavía"}
-              onClick={() => elegirEstado("APROBADA")}
-            />
-          </StatRow>
-        ) : null
-      }
-      before={
-        viejos || error ? (
-          <div className={styles.avisos}>
-            {viejos ? (
-              <Alert
-                tone="warning"
-                icon={<WarningAmberRoundedIcon aria-hidden="true" />}
-                action={
-                  <LinkButton
-                    onClick={() => {
-                      setEstado("BORRADOR");
-                      setQ("");
-                    }}
-                  >
-                    Ver borradores
-                  </LinkButton>
-                }
-              >
-                {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
-              </Alert>
+        <span className={s.espacio} />
+        {items.length ? (
+          <div className={s.cifras} aria-label="Resumen de cotizaciones">
+            {cifraPorCerrar.cuantas ? (
+              <button type="button" className={s.cifra} onClick={() => elegirEstado("ENVIADA")} title="Ver las enviadas">
+                <span className={s.cifraRotulo}>
+                  Por cerrar · {cifraPorCerrar.cuantas === 1 ? "1 enviada" : `${cifraPorCerrar.cuantas} enviadas`}
+                </span>
+                <span className={s.cifraValor}>{textoDeSuma(cifraPorCerrar.suma) ?? cifraPorCerrar.cuantas}</span>
+              </button>
             ) : null}
-            {/* Regla 9: el aviso vive fuera de la tarjeta de la tabla. Y no
-                sustituye a la lista: si ya había filas, siguen ahí. */}
-            {error ? (
-              <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
-                {error}
-              </Alert>
+            {cifraPorIniciar.cuantas ? (
+              <button
+                type="button"
+                className={s.cifra}
+                onClick={() => {
+                  setEstado("APROBADA");
+                  cambiarFiltros({ soloSinProyecto: true });
+                }}
+                title="Ver las ganadas que faltan por arrancar"
+              >
+                <span className={s.cifraRotulo}>
+                  Ganadas · {cifraPorIniciar.cuantas === 1 ? "1 por iniciar" : `${cifraPorIniciar.cuantas} por iniciar`}
+                </span>
+                <span className={s.cifraValor}>{textoDeSuma(cifraPorIniciar.suma) ?? cifraPorIniciar.cuantas}</span>
+              </button>
             ) : null}
           </div>
-        ) : null
-      }
-      listLabel="Lista de cotizaciones"
-      toolbar={
-        <ModuleToolbar
-          search={
-            <>
-              <label htmlFor="buscar-cotizaciones" className="ui-sr-only">
-                Buscar cotizaciones
-              </label>
-              <SearchInput
-                id="buscar-cotizaciones"
-                ref={buscador}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Folio, cliente o persona"
-                shortcut="/"
-              />
-            </>
-          }
-          chips={
-            <FilterChips ariaLabel="Filtrar por estado">
-              <FilterChip active={!estado} count={totalEstados} onClick={() => elegirEstado(null)}>
-                Todas
-              </FilterChip>
-              {FILTROS_DE_ESTADO.map((f) => (
-                <FilterChip
-                  key={f.id}
-                  active={estado === f.id}
-                  count={conteoEstado[f.id] ?? 0}
-                  dot={statusTone(f.id).tone}
-                  onClick={() => elegirEstado(estado === f.id ? null : f.id)}
-                >
-                  {f.label}
-                </FilterChip>
-              ))}
-              {soloSinProyecto ? (
-                <FilterChip active onRemove={() => setSoloSinProyecto(false)}>
-                  Sin proyecto
-                </FilterChip>
-              ) : null}
-            </FilterChips>
-          }
-          end={
-            <>
-              {hayFiltros ? (
-                <span className={styles.tenue}>
-                  {visibles.length} de {items.length} · {formatoMoneda(cifras.total)}
-                </span>
-              ) : null}
-              {hayFiltros ? (
-                <Button size="sm" variant="ghost" onClick={quitarFiltros}>
-                  Quitar filtros
-                </Button>
-              ) : null}
-              <span className={styles.segmentos}>
-                <Segmented
-                  ariaLabel="Filtrar por segmento"
-                  items={[
-                    { id: "TODOS" as const, label: "Todos" },
-                    ...SEGMENTOS.map((s) => ({ id: s, label: SEGMENTO_LABEL[s], count: conteoSegmento[s] ?? 0 })),
-                  ]}
-                  value={segmento ?? "TODOS"}
-                  onChange={(id) => setSegmento(id === "TODOS" || id === segmento ? null : id)}
-                />
-              </span>
-            </>
-          }
-        />
-      }
-      loading={primeraCarga}
-      loadingRows={5}
-      empty={sinRegistros && !error}
-      emptyState={{
-        icon: <RequestQuoteOutlinedIcon />,
-        title: "Todavía no hay cotizaciones",
-        description:
-          "Elige el cliente y el proyecto, captura las partidas y la cotización toma su folio sola. Desde ahí la mandas por correo.",
-        action: (
-          <ButtonLink variant="primary" href="/erp/cotizaciones/nueva">
-            Crear la primera
+        ) : null}
+        {sinRegistros ? null : (
+          <ButtonLink variant="primary" href="/erp/cotizaciones/nueva" iconStart={<Ico nombre="plus" />} kbd="N">
+            Nueva cotización
           </ButtonLink>
-        ),
-      }}
-    >
-      {contenido}
-    </ModulePage>
-    {decision?.tipo === "ganada" ? (
-      <DialogoGanada
-        detalle={decision.detalle}
-        onCerrar={() => setDecision(null)}
-        onSinProyecto={(mensaje) => {
-          setDecision(null);
-          setError(mensaje);
-          void cargar();
-        }}
-      />
-    ) : null}
-    {decision?.tipo === "perdida" ? (
-      <DialogoPerdida
-        detalle={decision.detalle}
-        onCerrar={() => setDecision(null)}
-        onHecho={() => {
-          setDecision(null);
-          void cargar();
-        }}
-      />
-    ) : null}
-    </>
+        )}
+      </header>
+
+      {viejos || error ? (
+        <div className={s.avisos}>
+          {viejos ? (
+            <Alert
+              tone="warning"
+              action={
+                <LinkButton
+                  onClick={() => {
+                    setEstado("BORRADOR");
+                    cambiarFiltros({ q: "" });
+                  }}
+                >
+                  Ver borradores
+                </LinkButton>
+              }
+            >
+              {viejos === 1 ? "1 borrador con folio viejo" : `${viejos} borradores con folio viejo`}, sin nomenclatura.
+            </Alert>
+          ) : null}
+          {error ? (
+            <Alert tone="danger" role="alert" action={<LinkButton onClick={() => void cargar()}>Reintentar</LinkButton>}>
+              {error}
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
+
+      {sinPermiso ? (
+        <div className={s.tarjeta}>
+          <div className={s.vacio}>
+            <span className={s.vacioIcono}>
+              <Ico nombre="eye" size={22} />
+            </span>
+            <h2>No tienes permiso para ver las cotizaciones</h2>
+            <p>Tu rol no incluye este módulo. Si lo necesitas, pídeselo a quien administra los accesos.</p>
+          </div>
+        </div>
+      ) : sinRegistros ? (
+        <div className={s.tarjeta}>
+          <div className={s.vacio}>
+            <span className={s.vacioIcono}>
+              <Ico nombre="file" size={22} />
+            </span>
+            <h2>Todavía no hay cotizaciones</h2>
+            <p>Elige el cliente y el proyecto, captura las partidas y la cotización toma su folio sola. Desde ahí la mandas por correo.</p>
+            <ButtonLink variant="primary" href="/erp/cotizaciones/nueva">
+              Crear la primera
+            </ButtonLink>
+          </div>
+        </div>
+      ) : (
+        <>
+          <BarraDeBusqueda
+            ref={buscador}
+            filtros={filtros}
+            onFiltros={cambiarFiltros}
+            onQuitarTodo={quitarFiltros}
+            responsables={responsables}
+            agrupar={agrupa}
+            onAgrupar={(a) => {
+              setAgrupa(a);
+              setColapsados(new Set());
+            }}
+          />
+          <div className={s.fichasFila}>
+            <FichasDeEstado conteo={conteo} total={delasFacetas.length} activo={estado} onElegir={elegirEstado} />
+            <span className={s.espacio} />
+            {!primeraCarga && visibles.length ? (
+              <Paginador
+                desde={paginaActual * POR_PAGINA + 1}
+                hasta={paginaActual * POR_PAGINA + filasDePagina.length}
+                total={visibles.length}
+                pagina={paginaActual}
+                paginas={paginas}
+                onPagina={setPagina}
+              />
+            ) : null}
+          </div>
+
+          {primeraCarga ? (
+            <div className={s.tarjeta} aria-busy="true">
+              <div className={s.esqueleto}>
+                <SkeletonRows rows={6} label="Cargando las cotizaciones" />
+              </div>
+            </div>
+          ) : visibles.length ? (
+            <TablaCotizaciones
+              grupos={grupos}
+              agrupada={agrupa !== "ninguna"}
+              cuantas={visibles.length}
+              suma={sumaVista}
+              orden={orden}
+              onOrden={setOrden}
+              ahora={ahora}
+              acciones={{ onDecidir: (row, tipo) => void abrirDecision(row, tipo), onPdf: (row) => void descargarPdf(row) }}
+              colapsados={colapsados}
+              onColapsar={(clave) =>
+                setColapsados((previo) => {
+                  const siguiente = new Set(previo);
+                  if (siguiente.has(clave)) siguiente.delete(clave);
+                  else siguiente.add(clave);
+                  return siguiente;
+                })
+              }
+            />
+          ) : items.length ? (
+            <div className={s.tarjeta}>
+              <div className={s.vacio}>
+                <span className={s.vacioIcono}>
+                  <Ico nombre="filter" size={22} />
+                </span>
+                <h2>Nada con estos filtros</h2>
+                <p>{hayFiltros ? "Quita alguno para ver más cotizaciones." : "No hay cotizaciones que mostrar."}</p>
+                <Button onClick={quitarFiltros}>Quitar filtros</Button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+
+      {decision?.tipo === "ganada" ? (
+        <DialogoGanada
+          detalle={decision.detalle}
+          onCerrar={() => setDecision(null)}
+          onSinProyecto={(mensaje) => {
+            setDecision(null);
+            setError(mensaje);
+            void cargar();
+          }}
+        />
+      ) : null}
+      {decision?.tipo === "perdida" ? (
+        <DialogoPerdida
+          detalle={decision.detalle}
+          onCerrar={() => setDecision(null)}
+          onHecho={() => {
+            setDecision(null);
+            void cargar();
+          }}
+        />
+      ) : null}
+    </div>
   );
 }

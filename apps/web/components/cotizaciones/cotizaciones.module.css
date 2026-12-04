@@ -1,0 +1,1261 @@
+/*
+ * Cotizaciones · LISTA densa (dirección visual v2, 04-12-2026). Maqueta: direccion-v2/muestra.html, pantalla 2.
+ * Solo tokens --ui-*: claro y oscuro (body.dark) salen de ellos. Letras: 12 · 13 · 14 · 22 px. Radios: 6 · 8 · 14 · píldora.
+ */
+
+.pagina {
+  width: 100%;
+  max-width: var(--ui-content-max, 1440px);
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.avisos {
+  display: grid;
+  gap: var(--ui-s3);
+  margin-top: var(--ui-s3);
+}
+
+.avisos > * {
+  margin: 0;
+}
+
+/* ─── Encabezado: título, dos cifras y la acción ───────────────────────── */
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+}
+
+.titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-title);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ui-fg);
+}
+
+.cuenta {
+  font-family: var(--ui-font);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ui-fg-3);
+  white-space: nowrap;
+}
+
+.espacio {
+  flex: 1;
+  min-width: 0;
+}
+
+.cifras {
+  display: flex;
+  gap: 28px;
+  margin-right: 12px;
+}
+
+.cifra {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  line-height: 1.2;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cifra:hover .cifraValor {
+  color: var(--ui-brand-text);
+}
+
+.cifra:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 4px;
+}
+
+.cifraRotulo {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-fg-3);
+}
+
+.cifraValor {
+  display: block;
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-title);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  color: var(--ui-fg);
+  transition: color var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+/* ─── Búsqueda con facetas, filtros y agrupar ──────────────────────────── */
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.busca {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  color: var(--ui-fg-3);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.busca:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ui-brand), var(--ui-ring);
+}
+
+.buscaLupa {
+  flex: none;
+}
+
+.facetas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.faceta {
+  display: inline-flex;
+  height: 24px;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.facetaK,
+.facetaV {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.facetaK {
+  padding: 0 8px;
+  background: var(--ui-brand-soft-2);
+  color: var(--ui-brand-text);
+}
+
+.facetaV {
+  padding: 0 4px 0 8px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+.facetaX {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.facetaX:hover {
+  opacity: 1;
+  background: var(--ui-brand-soft-2);
+}
+
+.facetaX:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 1px;
+}
+
+.buscaCampo {
+  flex: 1;
+  min-width: 90px;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ui-fg);
+}
+
+.buscaCampo::placeholder {
+  color: var(--ui-fg-3);
+}
+
+.buscaCampo::-webkit-search-cancel-button {
+  display: none;
+}
+
+.numeroChip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ─── Fichas de estado y paginador ─────────────────────────────────────── */
+
+.fichasFila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.fichas {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ficha {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ui-fg-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex: none;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  transition: background var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+.ficha:hover {
+  background: var(--ui-hover);
+}
+
+.ficha:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 2px;
+}
+
+.fichaN {
+  font-weight: 600;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha[aria-pressed="true"] {
+  background: var(--ui-fg);
+  color: var(--ui-surface);
+  box-shadow: none;
+}
+
+.ficha[aria-pressed="true"] .fichaN {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.pagerBoton {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--ui-fg-2);
+}
+
+.pagerBoton:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+
+.pagerBoton:disabled {
+  color: var(--ui-fg-4);
+  cursor: default;
+}
+
+/* ─── Tabla ────────────────────────────────────────────────────────────── */
+
+.tarjeta {
+  margin-top: 12px;
+  background: var(--ui-surface);
+  border-radius: 14px;
+  box-shadow: var(--ui-elev-1);
+  overflow: hidden;
+  position: relative;
+  min-width: 0;
+}
+
+.desplaza {
+  overflow-x: auto;
+}
+
+.desplaza:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: -2px;
+}
+
+.tb {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--ui-fg);
+}
+
+.tb th {
+  height: 36px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-3);
+  padding: 0 10px;
+  background: var(--ui-surface);
+  box-shadow: inset 0 -1px 0 var(--ui-border);
+  white-space: nowrap;
+}
+
+.tb th.der,
+.tb td.der {
+  text-align: right;
+}
+
+.tb td {
+  height: 44px;
+  padding: 0 10px;
+  box-shadow: inset 0 1px 0 var(--ui-border);
+  vertical-align: middle;
+}
+
+.tb tbody tr.fila {
+  cursor: pointer;
+}
+
+.tb tbody tr.fila:hover td {
+  background: var(--ui-surface-2);
+}
+
+.tb tr.marcada td {
+  background: var(--ui-brand-soft);
+}
+
+.tb tr.marcada:hover td {
+  background: var(--ui-brand-soft);
+}
+
+/* Lo que espera a alguien: un filo ámbar a la izquierda. */
+.tb tr.atencion td:first-child {
+  box-shadow: inset 3px 0 0 var(--ui-warning), inset 0 1px 0 var(--ui-border);
+}
+
+.cSel {
+  width: 44px;
+  padding-left: 14px !important;
+}
+
+.cFolio {
+  min-width: 150px;
+  white-space: nowrap;
+}
+
+.cCliente {
+  min-width: 200px;
+  max-width: 0;
+  width: 100%;
+  line-height: 1.3;
+}
+
+.cTipo {
+  white-space: nowrap;
+  color: var(--ui-fg-2);
+}
+
+.cResp {
+  white-space: nowrap;
+}
+
+.cSeg {
+  white-space: nowrap;
+}
+
+.cEstado {
+  white-space: nowrap;
+}
+
+.cMonto {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.cAcc {
+  width: 44px;
+  padding: 0 6px !important;
+  text-align: right;
+}
+
+.cliente {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.cliente:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.concepto {
+  display: block;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tipoEnLinea {
+  display: none;
+}
+
+.folioEnlace {
+  display: inline-flex;
+  max-width: 100%;
+  border-radius: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.folioEnlace:hover .folio {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.folioEnlace:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 2px;
+}
+
+.folio {
+  font-family: var(--ui-font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folioClave {
+  color: var(--ui-brand-text);
+}
+
+.folioCadena {
+  color: var(--ui-violet-text);
+}
+
+.folioRevision {
+  color: var(--ui-warning-text);
+}
+
+.folioViejo {
+  color: var(--ui-fg-3);
+}
+
+.sinNomenclatura {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-warning-text);
+}
+
+.responsable {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-fg);
+  max-width: 100%;
+}
+
+.responsableNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sin {
+  color: var(--ui-fg-3);
+}
+
+.seguimiento {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-fg-3);
+}
+
+.seguimientoAviso {
+  color: var(--ui-warning-text);
+  font-weight: 600;
+}
+
+.monto {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: 0 -4px;
+}
+
+.ordenar:hover {
+  color: var(--ui-fg);
+}
+
+.ordenar:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 1px;
+}
+
+.boton3 {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ui-fg-3);
+}
+
+.boton3:hover,
+.boton3[aria-expanded="true"] {
+  background: var(--ui-hover);
+  color: var(--ui-fg);
+}
+
+.boton3:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 1px;
+}
+
+/* Encabezado de grupo con su subtotal. */
+.tb tr.grupo td {
+  height: 32px;
+  background: var(--ui-surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  box-shadow: inset 0 1px 0 var(--ui-border), inset 0 -1px 0 var(--ui-border);
+}
+
+.grupoLinea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 54px;
+}
+
+.grupoSuma {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.grupoBoton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 14px;
+  font: inherit;
+  color: inherit;
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+.grupoBoton:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 1px;
+}
+
+.grupoBoton svg {
+  transition: transform var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+.grupoBoton[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.pie {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px 0 56px;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+  box-shadow: inset 0 1px 0 var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.pieTotal {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  padding-right: 40px;
+}
+
+/* ─── Estados: cargando, vacío, error ──────────────────────────────────── */
+
+.esqueleto {
+  padding: 4px 0;
+}
+
+.esqueletoFila {
+  display: grid;
+  grid-template-columns: 44px 190px 1fr 96px 160px 110px 120px;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 16px;
+  box-shadow: inset 0 1px 0 var(--ui-border);
+}
+
+.esqueletoFila:first-child {
+  box-shadow: none;
+}
+
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.vacio h2 {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-title);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ui-fg);
+}
+
+.vacio p {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ui-fg-3);
+}
+
+.vacioIcono {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+/* ─── Barra de selección ───────────────────────────────────────────────── */
+
+.barraHost {
+  position: sticky;
+  bottom: 22px;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  pointer-events: none;
+}
+
+.barra {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  max-width: calc(100% - 16px);
+  padding: 0 8px 0 16px;
+  border-radius: 14px;
+  background: var(--ui-fg);
+  color: var(--ui-bg);
+  box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  pointer-events: auto;
+  animation: ui-fade-in var(--ui-duration-base) ease;
+}
+
+.barraCuenta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-right: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.barraCuenta small {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.barraSep {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: currentColor;
+  opacity: 0.2;
+  flex: none;
+}
+
+.barraAcciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.barraBoton {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.barraBoton:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.barraBoton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.barraBoton:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.barraQuitar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+}
+
+.barraQuitar:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.barraQuitar:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+/* ─── Panel flotante: menú de fila y filtros ───────────────────────────── */
+
+.panelFlotante {
+  position: fixed;
+  z-index: var(--ui-z-popover, 60);
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--ui-surface-3);
+  box-shadow: var(--ui-elev-pop);
+  border: 1px solid var(--ui-border);
+  font-size: 13px;
+  color: var(--ui-fg);
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.opcion svg {
+  color: var(--ui-fg-3);
+}
+
+.opcion:hover,
+.opcion:focus-visible {
+  background: var(--ui-hover);
+  outline: none;
+}
+
+.opcionPeligro,
+.opcionPeligro svg {
+  color: var(--ui-danger-text);
+}
+
+.panelTitulo {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-fg-3);
+}
+
+.eleccion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ui-fg);
+}
+
+.eleccion:hover {
+  background: var(--ui-hover);
+}
+
+.eleccion:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: -2px;
+}
+
+.eleccionMarca {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--ui-field-border);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+
+.eleccionMarca[data-cuadro="true"] {
+  border-radius: 4px;
+}
+
+.eleccion[aria-checked="true"] .eleccionMarca {
+  background: var(--ui-brand);
+  box-shadow: none;
+}
+
+.panelPie {
+  margin-top: 4px;
+  padding: 6px 4px 2px;
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.panelAncho {
+  width: 280px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+}
+
+/* ─── Avatar de iniciales (la tinta cambia en oscuro) ──────────────────── */
+
+:global(body.dark) .persona {
+  background: color-mix(in srgb, var(--ac) 24%, var(--ui-surface));
+  color: color-mix(in srgb, var(--ac) 40%, #fff);
+}
+
+/* ─── Medianos (tablet 820 y laptop 1366): se compacta ─────────────────── */
+
+@media (max-width: 1279px) {
+  .cTipo {
+    display: none;
+  }
+
+  .tipoEnLinea {
+    display: inline;
+  }
+
+  .cifras {
+    gap: 20px;
+  }
+}
+
+/* ─── Teléfono y tablet vertical: filas apiladas, sin tabla apretada ───── */
+
+@media (max-width: 899px) {
+  .cabeza {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .cifras {
+    order: 3;
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 4px 0 0;
+  }
+
+  .controles {
+    flex-wrap: wrap;
+  }
+
+  .busca {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    padding-block: 6px;
+    height: auto;
+    min-height: 44px;
+  }
+
+  .buscaCampo {
+    flex: 1 1 100%;
+    min-height: 32px;
+  }
+
+  .fichasFila {
+    flex-wrap: wrap;
+  }
+
+  .fichas {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .fichas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ficha {
+    height: 36px;
+    padding: 0 14px;
+    scroll-snap-align: start;
+  }
+
+  .pager {
+    margin-left: auto;
+  }
+
+  .tarjeta {
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .desplaza {
+    overflow: visible;
+  }
+
+  .tb,
+  .tb tbody,
+  .tb tr,
+  .tb td {
+    display: block;
+  }
+
+  .tb thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tb tr.fila {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "sel cliente monto"
+      "sel folio estado"
+      "sel seguimiento acciones";
+    align-items: center;
+    column-gap: 4px;
+    row-gap: 2px;
+    padding: 8px 4px 8px 0;
+    margin-bottom: 8px;
+    background: var(--ui-surface);
+    border-radius: 14px;
+    box-shadow: var(--ui-elev-1);
+  }
+
+  .tb tr.atencion {
+    box-shadow: inset 3px 0 0 var(--ui-warning), var(--ui-elev-1);
+  }
+
+  .tb td {
+    height: auto;
+    padding: 0;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .cSel {
+    grid-area: sel;
+    display: grid !important;
+    place-items: center;
+    padding: 0 !important;
+    width: auto;
+    align-self: stretch;
+  }
+
+  .cCliente {
+    grid-area: cliente;
+    min-width: 0;
+    max-width: none;
+    width: auto;
+  }
+
+  .cMonto {
+    grid-area: monto;
+    width: auto;
+    justify-self: end;
+    padding-right: 8px !important;
+  }
+
+  .cFolio {
+    grid-area: folio;
+    min-width: 0;
+  }
+
+  .cEstado {
+    grid-area: estado;
+    justify-self: end;
+    padding-right: 8px !important;
+  }
+
+  .cSeg {
+    grid-area: seguimiento;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .cAcc {
+    grid-area: acciones;
+    width: auto;
+    padding: 0 !important;
+  }
+
+  .cResp,
+  .cTipo {
+    display: none !important;
+  }
+
+  .tipoEnLinea {
+    display: inline;
+  }
+
+  .boton3 {
+    width: 44px;
+    height: 44px;
+    margin-block: -8px;
+  }
+
+  .tb tr.grupo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 0 12px 0 0;
+    margin: 12px 0 8px;
+    background: transparent;
+  }
+
+  .tb tr.grupo td {
+    display: block;
+    height: auto;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .grupoLinea {
+    padding-right: 0;
+  }
+
+  .grupoBoton {
+    margin-left: 0;
+  }
+
+  .pie {
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--ui-surface);
+    box-shadow: var(--ui-elev-1);
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .pieTotal {
+    padding-right: 0;
+  }
+
+  .esqueletoFila {
+    grid-template-columns: 1fr 96px;
+    background: var(--ui-surface);
+    border-radius: 14px;
+    margin-bottom: 8px;
+    box-shadow: var(--ui-elev-1);
+  }
+
+  .esqueletoFila > :nth-child(n + 3) {
+    display: none;
+  }
+
+  .barraHost {
+    bottom: 12px;
+  }
+
+  .barra {
+    flex-wrap: wrap;
+    padding: 6px 6px 6px 12px;
+    width: calc(100% - 16px);
+    justify-content: space-between;
+  }
+
+  .barraBoton {
+    height: 44px;
+  }
+
+  .barraQuitar {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra,
+  .grupoBoton svg {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ─── Botones de control (Filtros, Agrupar) ────────────────────────────── */
+
+.botonControl {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ui-fg);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  transition: background var(--ui-duration-fast) var(--ui-ease-standard);
+}
+
+.botonControl:hover,
+.botonControl[aria-expanded="true"] {
+  background: var(--ui-hover);
+}
+
+.botonControl:focus-visible {
+  outline: var(--ui-focus-outline, 2px solid var(--ui-brand));
+  outline-offset: 2px;
+}
+
+.opcionMarca {
+  width: 16px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--ui-brand-text);
+}
+
+@media (max-width: 899px) {
+  .botonControl {
+    height: 44px;
+  }
+}
