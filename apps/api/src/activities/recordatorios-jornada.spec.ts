@@ -32,23 +32,21 @@ describe('reglas de los recordatorios de jornada', () => {
     expect(necesitaActividad({ enJornada: false, enComida: false, relojCorriendo: false })).toBe(false);
   });
 
-  it('«sin actividad» insiste (Adam, 03-12): 10, 20, 30 min y luego cada 15, hasta el tope de 30 al día', () => {
+  it('«sin actividad» muele (Adam, 03-12): 5 y 10 min y luego cada 10, hasta el tope de 60 al día', () => {
     const desde = minDespues(-600);
     const ahora = (m: number) => new Date(desde.getTime() + m * 60_000);
     const tras = (...min: number[]) => min.map(ahora);
-    expect([0, 1, 2, 3, 4, 5].map(minutoDelAviso)).toEqual([10, 20, 30, 45, 60, 75]);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(9) })).toBe(false);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(10) })).toBe(true);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10), ahora: ahora(15) })).toBe(false);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10), ahora: ahora(20) })).toBe(true);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20), ahora: ahora(30) })).toBe(true);
-    // Ya no se calla tras el tercero: cada 15 min mientras siga sin actividad.
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20, 30), ahora: ahora(40) })).toBe(false);
-    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(10, 20, 30), ahora: ahora(45) })).toBe(true);
+    expect([0, 1, 2, 3, 4].map(minutoDelAviso)).toEqual([5, 10, 20, 30, 40]);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(4) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: [], ahora: ahora(5) })).toBe(true);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5), ahora: ahora(9) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5), ahora: ahora(10) })).toBe(true);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5, 10), ahora: ahora(15) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde, enviadosHoy: tras(5, 10), ahora: ahora(20) })).toBe(true);
     // Los de antes de esta racha no cuentan para el escalón, sí para el tope.
-    expect(tocaAvisoSinActividad({ desde: ahora(90), enviadosHoy: tras(10, 20, 30), ahora: ahora(100) })).toBe(true);
-    const treinta = Array.from({ length: TOPE_SIN_ACTIVIDAD_DIA }, (_, i) => ahora(i));
-    expect(tocaAvisoSinActividad({ desde: ahora(500), enviadosHoy: treinta, ahora: ahora(560) })).toBe(false);
+    expect(tocaAvisoSinActividad({ desde: ahora(90), enviadosHoy: tras(5, 10, 20), ahora: ahora(95) })).toBe(true);
+    const tope = Array.from({ length: TOPE_SIN_ACTIVIDAD_DIA }, (_, i) => ahora(i));
+    expect(tocaAvisoSinActividad({ desde: ahora(500), enviadosHoy: tope, ahora: ahora(560) })).toBe(false);
   });
 
   it('el texto dice si tiene algo abierto o nada', () => {
@@ -198,14 +196,14 @@ describe('RecordatoriosJornadaService', () => {
     );
   });
 
-  it('a los 10, 20 y 30 min: acaba de cerrar un reloj y todavía no le toca', async () => {
+  it('a los 5 y 10 min: acaba de cerrar un reloj y todavía no le toca', async () => {
     const { service, notifications } = armar({ dias: [persona(7)], cerrados: [{ userId: 7, endedAt: minDespues(-3) }] });
     await service.revisar(AHORA);
     expect(notifications.createNotification).not.toHaveBeenCalled();
   });
 
-  it('con 30 avisos hoy ya no insiste', async () => {
-    const seis = Array.from({ length: 30 }, (_, i) => ({ userId: 7, createdAt: minDespues(-600 + i * 15) }));
+  it('con 60 avisos hoy ya no insiste', async () => {
+    const seis = Array.from({ length: 60 }, (_, i) => ({ userId: 7, createdAt: minDespues(-600 + i * 10) }));
     const { service, notifications } = armar({ dias: [persona(7)], avisados: seis });
     await service.revisar(AHORA);
     expect(notifications.createNotification).not.toHaveBeenCalled();
@@ -267,7 +265,7 @@ describe('RecordatoriosJornadaService', () => {
 
   it('desde el segundo aviso ofrece dejar motivo; desde el cuarto de la racha, avisa a su jefe una vez', async () => {
     // Entró hace una hora (persona): con 3 avisos en esta racha, a los 60 min le toca el cuarto.
-    const tres = [-50, -40, -30].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
+    const tres = [-55, -50, -40].map((m) => ({ userId: 7, createdAt: minDespues(m) }));
     const { service, notifications } = armar({ dias: [persona(7)], avisados: tres, jefe: 3 });
     await service.revisar(AHORA);
     expect(notifications.createNotification).toHaveBeenCalledWith(

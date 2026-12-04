@@ -27,8 +27,8 @@ libre dado de palabra), el de actividad se callaba solo tras el tercer aviso, y 
    aceptado calla el aviso (entrada: el día; actividad: la pausa de su categoría). Objetado (con nota obligatoria):
    los avisos vuelven en el siguiente turno y a la persona le llega «Tu jefe no aceptó tu motivo». Es la misma regla
    que Adam aprobó el 30-11 para la justificación de zona. Un motivo aceptado NO es falta justificada para nómina.
-3. **Más insistencia en «sin actividad»:** 10, 20, 30 min y luego cada 15 min hasta iniciar una actividad o dejar
-   motivo (tope de 30 al día). Desde el segundo aviso el texto agrega «Si no puedes, registra tu motivo.»
+3. **Más insistencia en «sin actividad»:** 5 y 10 min después de entrar (o de cerrar su última actividad) y luego cada
+   10 min hasta iniciar una actividad o dejar motivo (tope de 60 al día). Adam, 03-12: «en cuanto entran… muele y muele». Desde el segundo aviso el texto agrega «Si no puedes, registra tu motivo.»
 4. **El jefe se entera:** sin entrada ni motivo a los 30 min de su hora, una fila en la campana del jefe directo (una
    vez al día). Sin actividad, desde el cuarto aviso de la racha, una vez por racha (abre `/erp/pizarra/<persona>`).
 5. **Rutas** (`attendance/motivos-aviso.controller.ts`): `GET /api/attendance/motivos-aviso/catalogo`,
@@ -41,7 +41,7 @@ libre dado de palabra), el de actividad se callaba solo tras el tercer aviso, y 
 | --- | --- | --- | --- |
 | No has registrado tu entrada | Persona | Push (reemplaza la tarjeta) | Cada 2 min desde su tolerancia hasta su salida |
 | Sin entrada ni motivo | Jefe directo | Campana + push | Una vez al día, a los 30 min |
-| No tienes actividad en curso | Persona | Push recordatorio | 10, 20, 30 min y cada 15 (tope 30/día) |
+| No tienes actividad en curso | Persona | Push recordatorio | 5 y 10 min y cada 10 (tope 60/día) |
 | Sigue sin actividad | Jefe directo | Campana + push | Una vez por racha, desde el 4.º aviso |
 | Motivo nuevo | Jefe directo (y quien autorizó) | Campana + push | Al registrarlo |
 | Motivo objetado | Persona | Campana + push | Al objetarlo |

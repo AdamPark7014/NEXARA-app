@@ -4,9 +4,9 @@ import { UMBRAL_POR_VENCER_MIN } from './semaforo-actividad.js';
 
 /**
  * Recordatorios durante la jornada (Adam, 29-10-2026; espaciados el 01-11, Programa Velocidad Core):
- * - Quien está en jornada sin una actividad corriendo recibe push a los 10, 20 y 30 min y luego cada 15 min
- *   hasta que inicie una actividad o deje un motivo válido (`attendance/motivos-aviso.ts`), con un tope de 30 al
- *   día. Adam, 03-12-2026: «presionar con insistencia… hasta que registre una justificación válida». Antes
+ * - Quien está en jornada sin una actividad corriendo recibe push a los 5 y 10 min y luego cada 10 min
+ *   hasta que inicie una actividad o deje un motivo válido (`attendance/motivos-aviso.ts`), con un tope de 60 al
+ *   día (Adam: «en cuanto entran… muele y muele»). Adam, 03-12-2026: «presionar con insistencia… hasta que registre una justificación válida». Antes
  *   (01-11) eran 10, 20 y 40 min con tope de 6: cada 5 min sumaban 564 en un día y se leía el 61 %.
  * - Desde el cuarto aviso de la racha sin respuesta, también a su jefe directo, una vez por racha.
  * - Quien tiene una actividad sin entregar a 30 min o menos de su límite (o ya pasada) recibe push
@@ -15,10 +15,10 @@ import { UMBRAL_POR_VENCER_MIN } from './semaforo-actividad.js';
  * Van como `recordatorio`: suenan y no ensucian la bandeja (`presupuesto-avisos.ts`).
  */
 
-export const ESCALONES_SIN_ACTIVIDAD_MIN = [10, 20, 30];
+export const ESCALONES_SIN_ACTIVIDAD_MIN = [5, 10];
 /** Después del último escalón, cada cuánto se repite. */
-export const CADA_SIN_ACTIVIDAD_MIN = 15;
-export const TOPE_SIN_ACTIVIDAD_DIA = 30;
+export const CADA_SIN_ACTIVIDAD_MIN = 10;
+export const TOPE_SIN_ACTIVIDAD_DIA = 60;
 export const CADA_POR_VENCER_MIN = 30;
 /** Desde cuánto antes del límite se insiste: lo mismo que pinta el semáforo en ámbar. */
 export const VENTANA_POR_VENCER_MIN = UMBRAL_POR_VENCER_MIN;
@@ -45,7 +45,7 @@ export function tocaAvisoSinActividad(p: { desde: Date; enviadosHoy: Date[]; aho
   return minutos >= minutoDelAviso(enEstaRacha);
 }
 
-/** A qué minuto de la racha toca el aviso número `n` (desde 0): 10, 20, 30, 45, 60, 75… */
+/** A qué minuto de la racha toca el aviso número `n` (desde 0): 5, 10, 20, 30, 40… */
 export function minutoDelAviso(n: number): number {
   const ultimo = ESCALONES_SIN_ACTIVIDAD_MIN.length - 1;
   if (n <= ultimo) return ESCALONES_SIN_ACTIVIDAD_MIN[n];
