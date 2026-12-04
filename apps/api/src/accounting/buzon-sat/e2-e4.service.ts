@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
+import { workDateParts, workDateRange } from '../../common/time/workday.js';
 import { crucesSatLibros, type CfdiCruce, type PolizaCruce } from './cruces-sat.js';
 import { armarMiCierre } from './mi-cierre.js';
 import { PLANTILLAS_DEFAULT, plantillaPorTipo } from './poliza-plantillas.js';
@@ -53,52 +54,75 @@ export class E2E4ContabilidadService {
     return { total: crucesSatLibros(cfdis, polizas).length, items: crucesSatLibros(cfdis, polizas) };
   }
 
-  async miCierre(companyIdRaw: number | null) {
+  /**
+   * «Mi cierre» del mes (FIN-13). Antes leía campos que nadie escribe (`SatCfdi.journalEntryId`,
+   * `SatCfdi.lista69B`), daba la DIOT por hecha y no filtraba por mes. Ahora cuenta lo real del mes de
+   * México que se pide (por omisión, el actual): movimientos de banco sin conciliar, CFDI recibidos sin
+   * póliza aceptada (los pagados con viático ya están cubiertos), cobros PPD sin REP y proveedores en
+   * la lista 69-B. La DIOT no se lleva en la plataforma: queda pendiente hasta que exista.
+   */
+  async miCierre(companyIdRaw: number | null, mes?: number, anio?: number) {
     const companyId = requireCompanyId(companyIdRaw);
-    const cuentas = await this.prisma.bankAccount.findMany({
-      where: { companyId },
-      select: { id: true },
-      take: 100,
-    });
+    const hoy = workDateParts(new Date());
+    const m = mes && mes >= 1 && mes <= 12 ? mes : hoy.month;
+    const y = anio && anio >= 2000 && anio <= 2100 ? anio : hoy.year;
+    const primero = `${y}-${String(m).padStart(2, '0')}-01`;
+    const ultimo = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const rangoInstante = workDateRange(primero, ultimo);
+    // Los movimientos de banco guardan el día a medianoche UTC.
+    const rangoDia = { gte: new Date(`${primero}T00:00:00.000Z`), lte: new Date(`${ultimo}T23:59:59.999Z`) };
+
+    const cuentas = await this.prisma.bankAccount.findMany({ where: { companyId }, select: { id: true }, take: 100 });
     let bancosConciliados = 0;
     for (const c of cuentas) {
       const pendientes = await this.prisma.bankTransaction.count({
-        where: { bankAccountId: c.id, reconciliation: { is: null } },
+        where: { bankAccountId: c.id, transactionDate: rangoDia, reconciliation: { is: null } },
       });
       if (pendientes === 0) bancosConciliados += 1;
     }
-    const cfdiRecibidosVigentes = await this.sat().count({
-      where: { companyId, sentido: 'recibido', estatusSat: 'vigente' },
-    });
-    const cfdiSinPoliza = await this.sat().count({
-      where: { companyId, sentido: 'recibido', estatusSat: 'vigente', journalEntryId: null },
-    });
-    const ppdRows = await this.prisma.invoice.findMany({
+
+    const baseRecibidos = {
+      companyId,
+      deletedAt: null,
+      origenSat: true,
+      type: 'ACCOUNTS_PAYABLE' as const,
+      isCancelled: false,
+      issueDate: rangoInstante,
+    };
+    const cfdiRecibidosVigentes = await this.prisma.invoice.count({ where: baseRecibidos });
+    const cfdiSinPoliza = await this.prisma.invoice.count({
       where: {
-        companyId,
-        deletedAt: null,
-        type: 'ACCOUNTS_RECEIVABLE',
-        satPaymentMethod: 'PPD',
-        isCancelled: false,
+        ...baseRecibidos,
+        NOT: [{ polizaPropuesta: { is: { estado: 'ACEPTADA' } } }, { notes: { contains: 'Pagado con el ticket de viático' } }],
       },
-      select: { totalAmount: true, paidAmount: true },
+    });
+
+    const ppdRows = await this.prisma.invoice.findMany({
+      where: { companyId, deletedAt: null, type: 'ACCOUNTS_RECEIVABLE', satPaymentMethod: 'PPD', isCancelled: false },
+      select: { id: true, payments: { where: { paymentDate: rangoInstante }, select: { cfdiPaymentUuid: true } } },
       take: 500,
     });
-    const ppd = ppdRows.length;
-    const ppdConSaldo = ppdRows.filter((r) => Number(r.paidAmount) < Number(r.totalAmount) - 0.01).length;
-    const efos69b = await this.sat().count({
-      where: { companyId, NOT: { lista69B: null } },
+    const pagosPpd = ppdRows.flatMap((r) => r.payments);
+    const repPendientes = pagosPpd.filter((p) => !p.cfdiPaymentUuid).length;
+
+    const efos69b = await this.prisma.invoice.count({
+      where: { ...baseRecibidos, supplier: { is: { lista69B: { not: null } } } },
     });
-    return armarMiCierre({
-      bancosConciliados,
-      bancosTotal: Math.max(cuentas.length, 1),
-      cfdiSinPoliza,
-      cfdiRecibidosVigentes: Math.max(cfdiRecibidosVigentes, 1),
-      repPendientes: ppdConSaldo,
-      repTotal: Math.max(ppd, 1),
-      diotPendiente: false,
-      efos69b,
-    });
+
+    return {
+      mes: m,
+      anio: y,
+      ...armarMiCierre({
+        bancosConciliados,
+        bancosTotal: cuentas.length,
+        cfdiSinPoliza,
+        cfdiRecibidosVigentes,
+        repPendientes,
+        repTotal: pagosPpd.length,
+        diotPendiente: true,
+        efos69b,
+      }),
+    };
   }
 
   async listarPlantillas(companyIdRaw: number | null) {

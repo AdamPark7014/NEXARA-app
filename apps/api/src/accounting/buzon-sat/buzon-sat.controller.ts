@@ -197,8 +197,12 @@ export class BuzonSatController {
 
   @Get('mi-cierre')
   @RBAC({ anyPermissions: VER })
-  miCierre(@CurrentCompanyId() companyId: number | null) {
-    return this.e2e4.miCierre(companyId);
+  miCierre(
+    @CurrentCompanyId() companyId: number | null,
+    @Query('mes') mes?: string,
+    @Query('anio') anio?: string,
+  ) {
+    return this.e2e4.miCierre(companyId, mes ? Number(mes) : undefined, anio ? Number(anio) : undefined);
   }
 
   @Get('plantillas-poliza')

@@ -9,11 +9,11 @@ export function armarMiCierre(input: {
 }): TableroMiCierre {
   const calcularItem = (id: string, etiqueta: string, hecho: number, total: number, href: string): ItemCierre => ({ id, etiqueta, hecho, total, href });
 
-  const itemBancos = calcularItem('bancos', 'Bancos conciliados', input.bancosConciliados, input.bancosTotal, '/erp/contabilidad/conciliacion');
-  const itemCfdi = calcularItem('cfdi', 'CFDI sin póliza', input.cfdiRecibidosVigentes - input.cfdiSinPoliza, input.cfdiRecibidosVigentes, '/erp/contabilidad/cfdi?pestana=alertas');
-  const itemRep = calcularItem('rep', 'REP pendientes', input.repTotal - input.repPendientes, input.repTotal, '/erp/contabilidad/cfdi?pestana=alertas');
-  const itemDiot = calcularItem('diot', 'DIOT', input.diotPendiente ? 0 : 1, 1, '/erp/contabilidad/reportes');
-  const itemEfos = calcularItem('efos', 'EFOS 69-B', input.efos69b === 0 ? 1 : 0, 1, '/erp/contabilidad/cfdi?pestana=alertas');
+  const itemBancos = calcularItem('bancos', 'Cuentas de banco conciliadas', input.bancosConciliados, input.bancosTotal, '/erp/contabilidad/conciliacion');
+  const itemCfdi = calcularItem('cfdi', 'CFDI recibidos con póliza', input.cfdiRecibidosVigentes - input.cfdiSinPoliza, input.cfdiRecibidosVigentes, '/erp/contabilidad/por-contabilizar');
+  const itemRep = calcularItem('rep', 'Cobros PPD con REP', input.repTotal - input.repPendientes, input.repTotal, '/erp/contabilidad/cuentas-por-cobrar');
+  const itemDiot = calcularItem('diot', 'DIOT (preséntala en el portal del SAT)', input.diotPendiente ? 0 : 1, 1, '/erp/contabilidad/reportes');
+  const itemEfos = calcularItem('efos', 'Proveedores en la lista 69-B', input.efos69b === 0 ? 1 : 0, 1, '/erp/contabilidad/buzon-sat?pestana=alertas');
 
   const items = [itemBancos, itemCfdi, itemRep, itemDiot, itemEfos];
   const sumHecho = items.reduce((acc, item) => acc + item.hecho, 0);

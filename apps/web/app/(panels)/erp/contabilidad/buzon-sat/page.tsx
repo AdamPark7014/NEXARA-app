@@ -39,6 +39,11 @@ type Item = {
 export default function BuzonSatPage() {
   const { token, user } = useUser();
   const [pestana, setPestana] = useState<Pestana>("recibidos");
+  // Las ligas de «Mi cierre» abren una pestaña con `?pestana=alertas`.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("pestana");
+    if (p && p in TITULO_PESTANA) setPestana(p as Pestana);
+  }, []);
   const [preset, setPreset] = useState<ContabilidadFechaPreset>("este_mes");
   const [rango, setRango] = useState<RangoContabilidad>(() => rangoDePresetContabilidad("este_mes"));
   const [items, setItems] = useState<Item[]>([]);
