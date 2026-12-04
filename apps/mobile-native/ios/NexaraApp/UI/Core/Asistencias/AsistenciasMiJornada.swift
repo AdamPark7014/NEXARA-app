@@ -122,6 +122,12 @@ struct MiJornadaCard: View {
 
             boton
 
+            // La salida honesta ante los avisos insistentes: dejar el motivo (lo revisa su jefe directo).
+            if let aviso = MotivosAvisoRules.avisoDelDia(esHoy: esHoy, jornadaAbierta: abierta, hayEntrada: hayEntrada) {
+                NxRowDivider()
+                MotivoAvisoFranja(aviso: aviso)
+            }
+
             if esHoy && !abierta && salidaIso != nil {
                 // Los minutos se refrescan solos mientras la ventana de 10 minutos sigue abierta.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
