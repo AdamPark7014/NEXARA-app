@@ -245,7 +245,7 @@
 .titulo {
   margin-inline: auto;
   font-family: var(--font-display);
-  font-size: clamp(34px, min(6.1vw, 9.6svh), 88px);
+  font-size: var(--t-display);
   line-height: 1.02;
   font-weight: 600;
   letter-spacing: -0.034em;
@@ -266,7 +266,7 @@
 .sub {
   margin: clamp(14px, 2.3svh, 22px) auto 0;
   max-width: 47ch;
-  font-size: clamp(16.5px, 1.38vw, 20px);
+  font-size: var(--t-lead);
   line-height: 1.5;
   letter-spacing: -0.01em;
   color: var(--fg-2);
@@ -330,7 +330,7 @@
 
 .puenteTitulo {
   padding-top: clamp(40px, 6vw, 84px);
-  font-size: clamp(15px, 1.2vw, 17px);
+  font-size: 16px;
   font-weight: 500;
   letter-spacing: -0.005em;
   color: #a9b5c5;
@@ -365,13 +365,13 @@
     gap: 5px;
   }
   .nodoNombre {
-    font-size: 12.5px;
+    font-size: 12px;
   }
   .texto {
     margin-top: 22px;
   }
   .titulo {
-    font-size: clamp(31px, 9.2vw, 44px);
+    font-size: var(--t-h2);
     letter-spacing: -0.032em;
   }
   .sub {
@@ -400,7 +400,7 @@
     width: 44px;
   }
   .nodoNombre {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 

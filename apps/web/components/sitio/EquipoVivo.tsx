@@ -73,7 +73,7 @@ export default function EquipoVivo({ prioridad = false }: { prioridad?: boolean 
       role="group"
       aria-label="Integrantes del equipo de NEXARA"
     >
-      <ul ref={fila} className={v.fila} style={{ "--n": GENTE.length } as CSSProperties}>
+      <ul ref={fila} data-scroll-x="" className={v.fila} style={{ "--n": GENTE.length } as CSSProperties}>
         {GENTE.map((x, i) => (
           <li
             key={x.clave}

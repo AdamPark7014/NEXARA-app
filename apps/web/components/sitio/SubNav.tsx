@@ -41,7 +41,7 @@ export default function SubNav({ titulo, secciones, cta }: Props) {
     <nav className={p.subnav} aria-label={`Secciones de ${titulo}`}>
       <div className={p.subnavFila}>
         <span className={p.subnavTitulo}>{titulo}</span>
-        <div className={p.subnavEnlaces}>
+        <div className={p.subnavEnlaces} data-scroll-x="">
           {secciones.map((sec) => (
             <a key={sec.id} href={`#${sec.id}`} className={p.subnavEnlace} aria-current={activa === sec.id ? "true" : undefined}>
               {sec.label}

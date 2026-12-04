@@ -92,7 +92,7 @@ export function DocumentosLegales() {
   const ruta = usePathname();
   return (
     <nav aria-label="Documentos legales">
-      <ul className={x.legalDocs}>
+      <ul className={x.legalDocs} data-scroll-x="">
         {DOCUMENTOS.map((d, i) => (
           <li key={d.href} style={{ "--c": SENALES[i % 5].color } as CSSProperties}>
             <Link href={d.href} aria-current={ruta === d.href ? "page" : undefined} data-luz="">

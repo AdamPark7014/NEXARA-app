@@ -43,7 +43,7 @@ export default function Galeria({ fotos, enlace }: { fotos: FotoGaleria[]; enlac
 
   return (
     <div className={s.galeria}>
-      <ul ref={pista} className={s.pista} onScroll={medir} aria-label="Fotografías de proyectos">
+      <ul ref={pista} data-scroll-x="" className={s.pista} onScroll={medir} aria-label="Fotografías de proyectos">
         {fotos.map((f, i) => (
           <li key={f.src} className={s.tarjeta}>
             <figure>

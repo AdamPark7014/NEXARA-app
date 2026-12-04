@@ -132,7 +132,7 @@
 
 .fichaTexto h3 {
   font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 42px);
+  font-size: var(--t-h2);
   line-height: 1.06;
   font-weight: 600;
   letter-spacing: -0.032em;
@@ -161,7 +161,7 @@
   border-radius: 999px;
   background: #fff;
   color: #070b12;
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -270,7 +270,7 @@
 .indice a {
   display: block;
   padding: 7px 0;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.35;
   color: var(--fg-2);
 }
@@ -372,7 +372,7 @@
 .notaTexto h3 {
   margin-top: 10px;
   font-family: var(--font-display);
-  font-size: clamp(22px, 2.1vw, 30px);
+  font-size: var(--t-h3);
   line-height: 1.14;
   font-weight: 600;
   letter-spacing: -0.026em;
@@ -389,7 +389,7 @@
 .notaTexto p:last-child {
   display: grid;
   grid-template-rows: 0fr;
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.5;
   color: #cbd4df;
   opacity: 0;
@@ -471,7 +471,7 @@
 .estelarTexto h2 {
   margin-top: 12px;
   font-family: var(--font-display);
-  font-size: clamp(30px, 3.8vw, 54px);
+  font-size: var(--t-h2);
   line-height: 1.05;
   font-weight: 600;
   letter-spacing: -0.036em;
@@ -507,7 +507,7 @@
 
 .legalHero > div > p:first-child {
   font-family: var(--font-display);
-  font-size: clamp(30px, 4vw, 54px);
+  font-size: var(--t-h2);
   line-height: 1.06;
   font-weight: 600;
   letter-spacing: -0.034em;
@@ -532,7 +532,7 @@
   background: rgb(14 24 38 / 0.82);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 26%, transparent);
   color: #cbd4df;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
   transition: translate 0.3s var(--ease-out), box-shadow 0.3s var(--ease), color 0.3s var(--ease);
@@ -610,7 +610,7 @@
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--fg-2);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -664,6 +664,11 @@
 @media (max-width: 560px) {
   .senales {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Tres por renglón: «Infraestructura» cabe completa en su caja. */
+  .senales button {
+    font-size: 12px;
   }
 }
 

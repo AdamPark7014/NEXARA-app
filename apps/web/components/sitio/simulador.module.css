@@ -245,7 +245,7 @@
   justify-content: center;
   gap: 6px 18px;
   margin-top: 14px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--fg-2);
 }
@@ -285,7 +285,7 @@
 
 .ayuda {
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--fg-3);
   text-align: center;
 }
@@ -301,13 +301,13 @@
 .medida {
   display: grid;
   gap: 2px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--fg-2);
 }
 
 .cifra {
   font-family: var(--font-display);
-  font-size: clamp(48px, 5vw, 64px);
+  font-size: var(--t-display);
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.032em;
@@ -343,7 +343,7 @@
   padding: 10px 14px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--rec) 7%, var(--tile));
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -366,7 +366,7 @@
 }
 
 .veredicto {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--fg-2);
 }
@@ -389,7 +389,7 @@
   background: none;
   color: var(--fg-2);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }

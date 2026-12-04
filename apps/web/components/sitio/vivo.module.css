@@ -101,7 +101,7 @@
   background: #070b12;
   box-shadow: inset 0 0 0 1px rgb(127 208 226 / 0.4), 0 10px 30px -10px rgb(0 0 0 / 0.5);
   color: #fff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   opacity: 0;
@@ -268,7 +268,7 @@
 
 .quien b {
   font-family: var(--font-display);
-  font-size: clamp(24px, 2.4vw, 34px);
+  font-size: var(--t-h3);
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.028em;
@@ -482,7 +482,7 @@
 }
 
 .puerta[data-abierta] .puertaNombre {
-  font-size: clamp(30px, 3vw, 42px);
+  font-size: var(--t-h2);
 }
 
 .puertaCuerpo {
@@ -514,7 +514,7 @@
 
 .puertaTexto {
   margin-top: 8px;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.5;
   color: rgb(255 255 255 / 0.88);
 }
@@ -529,7 +529,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -1193,7 +1193,7 @@
 .caraSolucion {
   margin-top: 14px;
   font-family: var(--font-display);
-  font-size: clamp(21px, 1.8vw, 25px);
+  font-size: var(--t-h3);
   line-height: 1.22;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -1208,7 +1208,7 @@
   background: none;
   color: var(--accent);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
 }
