@@ -3,6 +3,11 @@
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
 
+- **04-12 01:35 México (claude-code, hilo «Rediseñar la web pública de Nexara») — Capataz del sitio sin bloqueos (ronda 8, 390/1536, claro y oscuro: 27 → 18 → 9 → 3 → 2 → 1 → 0). Sin desplegar, sin migraciones.**
+  - Esta tanda: /blog sin salto al cargar (resumen de las notas abierto en el teléfono; CLS 0.33 → fuera), nombres accesibles de cámaras del tablero, botón Buscar y tarjetas que voltean iguales a su texto visible, pestañas del tablero con su tamaño compensado, filo claro en fotos de tarjeta en tema oscuro, «Saltar al contenido» con respuesta al tocar.
+  - Capataz (`C:/dev/scripts/capataz/lib/medidor.js`, fuera del repo): dentro de una animación ligada al scroll (`animation-timeline: view()`) «objetivo-chico-movil» y «objetivos-pegados» miden a tamaño real; caso en `prueba/limpia.html`. Otra sesión está metiendo reglas nuevas al capataz (antigenérico): su prueba falla por esas reglas, no por esta.
+  - Quedan graves: canon de tamaños de letra (15–17), radios (6), controles 28 px en escritorio, 3 familias en /contacto (atribución del mapa), primarios en /contacto oscuro, huecos falsos por el hero fijo, simulador de cobertura en el teléfono (manijas 36–43 px), fotos del blog en oscuro.
+
 - **04-12 00:46 México (claude-code, hilo Piloto) — `piloto.historial_deshacer` = `activo` en producción** por orden de Adam («ya quítalo de prueba… hazlo»). Producción `35a2a6a1` ya trae el arreglo de mayúsculas. Apagar: `UPDATE system_settings SET value='apagado' WHERE key='piloto.historial_deshacer'` (lo ya deshecho se queda).
 
 - **04-12 ~01:45 México (claude-code, hilo «Revisar dónde quedó Nexara» → capataz de las apps) — Rondas del capataz sobre Android e iOS hasta 10/10. Adam (04-12): «De la app, intenta llegar a 10 de 10, ponte muy estricto… que el revisor te diga por qué le falta… acepto todo». Sin migraciones, sin desplegar, apps sin publicar.**

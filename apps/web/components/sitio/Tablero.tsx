@@ -135,7 +135,7 @@ export default function Tablero() {
                     type="button"
                     className={s.camaraBoton}
                     aria-pressed={foco === c.id}
-                    aria-label={`${foco === c.id ? "Ver todas las cámaras" : "Agrandar"}: ${c.id}, ${c.lugar}`}
+                    aria-label={`${c.id} · ${c.lugar}, ${foco === c.id ? "ver todas las cámaras" : "agrandar"}`}
                     onClick={() => {
                       setAuto(false);
                       setFoco(foco === c.id ? null : c.id);

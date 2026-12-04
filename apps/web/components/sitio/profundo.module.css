@@ -406,6 +406,17 @@
   opacity: 1;
 }
 
+/* En el teléfono (sin cursor) el resumen va abierto desde el inicio: abrirlo al entrar en pantalla movía la página
+   (capataz «salto-de-diseno», CLS 0.33 en /blog). */
+@media (hover: none), (max-width: 734px) {
+  .notaTexto p:last-child {
+    grid-template-rows: 1fr;
+    margin-top: 10px;
+    opacity: 1;
+    transition: none;
+  }
+}
+
 @media (max-width: 900px) {
   .notas {
     grid-template-columns: 1fr;

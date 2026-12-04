@@ -53,7 +53,7 @@ export default function Problemas({ problemas }: { problemas: Problema[] }) {
               type="button"
               className={v.volteoBoton}
               aria-pressed={vueltas[i]}
-              aria-label={`Cómo se resuelve: ${pr.titulo}`}
+              aria-label={`${vueltas[i] ? "Ver la falla" : "Ver cómo se resuelve"}: ${pr.titulo}`}
               onClick={() => setVueltas((a) => a.map((x, n) => (n === i ? !x : x)))}
             >
               {vueltas[i] ? "Ver la falla" : "Ver cómo se resuelve"}

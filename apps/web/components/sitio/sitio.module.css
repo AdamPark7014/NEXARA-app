@@ -945,9 +945,14 @@
     gap: 12px;
   }
 
-  .demoTab {
+  /* `.sitio` delante: gana al piso táctil general de 44 px, que aquí se encoge con la escala del tablero. */
+  .sitio .demoTabs .demoTab {
     min-height: 62px;
     min-width: 62px;
+  }
+
+  .camaras {
+    gap: 12px;
   }
 }
 
@@ -2617,3 +2622,10 @@ button.tarjetaFoto {
 
 /* El tablero termina de «asentarse» en cuanto entra completo a la pantalla (antes seguía inclinado y sus botones medían menos). */
 @supports (animation-timeline: view()) { .visualGrande { animation-range: entry 0% entry 100%; } }
+
+/* Tema oscuro: las fotos de tarjeta y de figura llevan un filo claro encima, para que su orilla no se funda con la
+   noche (capataz «imagen-se-funde» en blog y nosotros). */
+:global(html[data-public-theme="dark"]) .sitio [data-luz] > img {
+  outline: 1px solid rgba(255, 255, 255, 0.14);
+  outline-offset: -1px;
+}
