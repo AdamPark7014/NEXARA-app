@@ -2444,6 +2444,11 @@ export class AccountingService {
     exchangeRate?: number;
     operationNumber?: string;
     stampComplement?: boolean;
+    /**
+     * FIN-05: el cobro ya está en el estado de cuenta. Se liga a ese movimiento real en vez de crear
+     * uno sintético (que luego salía dos veces) y no se vuelve a mover el saldo de la cuenta.
+     */
+    movimientoExistenteId?: number;
   }, userId: number, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     await this.assertDateNotInClosedPeriod(new Date(dto.paymentDate), tenantId);
@@ -2503,6 +2508,29 @@ export class AccountingService {
       const newStatus = newPaid >= total - 0.01 ? 'PAID' : 'PARTIALLY_PAID';
       const isDebit = locked.type === 'ACCOUNTS_PAYABLE';
 
+      // FIN-05: con movimiento real, se bloquea ese movimiento y se valida antes de tocar la factura:
+      // mismo sentido y que no respalde ya otro pago (reintentos y dobles clics no cobran dos veces).
+      let realMov: { id: number; companyId: number } | null = null;
+      if (dto.movimientoExistenteId) {
+        await tx.$executeRaw`SELECT id FROM bank_transactions WHERE id = ${dto.movimientoExistenteId} FOR UPDATE`;
+        const real = await tx.bankTransaction.findFirst({
+          where: { id: dto.movimientoExistenteId, ...companyWhere(tenantId) },
+          select: { id: true, isDebit: true, companyId: true },
+        });
+        if (!real) throw new NotFoundException('Movimiento de banco no encontrado');
+        if (real.isDebit !== isDebit) {
+          throw new BadRequestException(
+            isDebit ? 'Un pago a proveedor se liga a un cargo, no a un abono' : 'Un cobro se liga a un abono, no a un cargo',
+          );
+        }
+        const yaLigado = await tx.movimientoVinculo.findFirst({
+          where: { bankTransactionId: real.id, origen: 'PAGO' },
+          select: { id: true },
+        });
+        if (yaLigado) throw new BadRequestException('Este movimiento ya respalda un pago registrado');
+        realMov = { id: real.id, companyId: requireCompanyId(real.companyId) };
+      }
+
       const createdPayment = await tx.payment.create({
         data: {
           invoiceId: dto.invoiceId,
@@ -2531,7 +2559,17 @@ export class AccountingService {
         throw new BadRequestException('Conflicto al registrar el pago; reintenta');
       }
 
-      if (paymentBankAccount) {
+      if (realMov) {
+        await tx.movimientoVinculo.create({
+          data: {
+            origen: 'PAGO',
+            origenId: createdPayment.id,
+            bankTransactionId: realMov.id,
+            createdById: userId,
+            companyId: requireCompanyId(realMov.companyId),
+          },
+        });
+      } else if (paymentBankAccount) {
         const movimientoBanco = await tx.bankTransaction.create({
           data: {
             bankAccountId: paymentBankAccount.id,

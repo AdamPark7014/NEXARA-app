@@ -230,20 +230,46 @@ export function huellaMovimiento(m: {
   return `${dia}|${centavos}|${m.isDebit ? 'C' : 'A'}|${ref || desc}`;
 }
 
-/** Separa lo nuevo de lo que ya estaba (en la cuenta o repetido dentro del mismo archivo). */
+/**
+ * Separa lo nuevo de lo que ya estaba en la cuenta. Se cuenta por huella: si en la cuenta hay una
+ * comisión de $5.80 de ese día y el archivo trae dos iguales, entra una. Dos movimientos idénticos
+ * dentro del mismo archivo son legítimos (dos comisiones) y entran los dos.
+ */
 export function separarDuplicados<T extends Parameters<typeof huellaMovimiento>[0]>(
   nuevos: T[],
   existentes: Array<Parameters<typeof huellaMovimiento>[0]>,
 ): { nuevos: T[]; duplicados: T[] } {
-  const vistas = new Set(existentes.map(huellaMovimiento));
+  const quedan = new Map<string, number>();
+  for (const e of existentes) {
+    const h = huellaMovimiento(e);
+    quedan.set(h, (quedan.get(h) ?? 0) + 1);
+  }
   const out = { nuevos: [] as T[], duplicados: [] as T[] };
   for (const m of nuevos) {
     const h = huellaMovimiento(m);
-    if (vistas.has(h)) out.duplicados.push(m);
-    else {
-      vistas.add(h);
-      out.nuevos.push(m);
-    }
+    const n = quedan.get(h) ?? 0;
+    if (n > 0) {
+      quedan.set(h, n - 1);
+      out.duplicados.push(m);
+    } else out.nuevos.push(m);
   }
   return out;
+}
+
+/**
+ * Saldo final del archivo: el del movimiento más reciente. Los bancos ordenan distinto (BBVA del más
+ * nuevo al más viejo); con varios el mismo día, cuenta el orden del archivo en ese sentido.
+ */
+export function saldoFinalDelArchivo(movs: Array<{ date: string; balance?: number | null }>): number | null {
+  const con = movs.filter((m) => m.balance != null && Number.isFinite(Number(m.balance)));
+  if (!con.length) return null;
+  const dia = (m: { date: string }) => String(m.date).slice(0, 10);
+  const descendente = dia(movs[0]) > dia(movs[movs.length - 1]);
+  let mejor = descendente ? con[0] : con[con.length - 1];
+  for (const m of con) if (dia(m) > dia(mejor)) mejor = m;
+  if (!descendente) {
+    const ultimoDia = dia(mejor);
+    mejor = [...con].reverse().find((m) => dia(m) === ultimoDia) ?? mejor;
+  }
+  return Number(mejor.balance);
 }

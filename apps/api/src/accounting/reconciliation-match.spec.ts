@@ -245,6 +245,7 @@ const OTRA_EMPRESA = 9;
 
 function build(over: Record<string, any> = {}) {
   const prisma = {
+    movimientoVinculo: { findFirst: jest.fn().mockResolvedValue(null) },
     bankAccount: {
       findMany: jest.fn().mockResolvedValue([
         { id: 10, name: 'Banorte operativa', bankName: 'Banorte', currency: 'MXN', currentBalance: 0 },

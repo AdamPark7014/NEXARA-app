@@ -791,12 +791,61 @@ export class ReconciliationMatchService {
         amount: true,
         companyId: true,
         description: true,
+        transactionDate: true,
+        bankAccountId: true,
+        externalRef: true,
         reconciliation: { select: { id: true } },
       },
     });
     assertCompanyAccess(tx, tenantId, 'Transacción bancaria');
     if (tx.reconciliation) {
       throw new BadRequestException('Esta transacción ya está conciliada');
+    }
+
+    // FIN-05: conciliar contra una factura la cobra (o la paga) con este movimiento real: crea el pago,
+    // baja su saldo y lo liga al movimiento, sin inventar otro movimiento de banco.
+    let pagoId: number | null = null;
+    // Si el movimiento ya respalda un pago (reintento tras una falla, o el que creó «Registrar cobro»),
+    // no se cobra otra vez: solo se concilia.
+    const yaRespalda = await this.prisma.movimientoVinculo.findFirst({
+      where: { bankTransactionId: tx.id, origen: 'PAGO' },
+      select: { id: true },
+    });
+    if (params.candidateKind === 'INVOICE' && !yaRespalda) {
+      const factura = await this.prisma.invoice.findFirst({
+        where: { id: Number(params.candidateId), deletedAt: null, ...companyWhere(tenantId) },
+        select: { id: true, totalAmount: true, paidAmount: true, isCancelled: true, currency: true },
+      });
+      const cuenta = await this.prisma.bankAccount.findFirst({
+        where: { id: tx.bankAccountId, ...companyWhere(tenantId) },
+        select: { currency: true },
+      });
+      if (factura && cuenta && (factura.currency || 'MXN') !== (cuenta.currency || 'MXN')) {
+        throw new BadRequestException(
+          `La factura está en ${factura.currency} y la cuenta en ${cuenta.currency}: registra el cobro a mano con su tipo de cambio.`,
+        );
+      }
+      if (factura && !factura.isCancelled) {
+        const pendiente = Math.round((decimalToNumber(factura.totalAmount) - decimalToNumber(factura.paidAmount)) * 100) / 100;
+        const monto = Math.min(Math.abs(decimalToNumber(tx.amount)), pendiente);
+        if (monto > 0.009) {
+          const pago = await this.accounting.registerPayment(
+            {
+              invoiceId: factura.id,
+              amount: monto,
+              paymentDate: tx.transactionDate.toISOString().slice(0, 10),
+              method: 'SPEI',
+              reference: tx.externalRef ?? undefined,
+              bankAccountId: tx.bankAccountId,
+              notes: 'Conciliado contra el estado de cuenta',
+              movimientoExistenteId: tx.id,
+            },
+            userId,
+            tenantId,
+          );
+          pagoId = (pago as { id?: number })?.id ?? null;
+        }
+      }
     }
 
     const etiqueta = await this.describeCandidate(
@@ -823,6 +872,7 @@ export class ReconciliationMatchService {
       ok: true,
       transactionId: tx.id,
       reconciliationId: (reconciliation as { id?: number })?.id ?? null,
+      pagoId,
       notas: notes,
       conciliadoPor: userId,
       conciliadoEn: new Date().toISOString(),

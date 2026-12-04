@@ -9,6 +9,7 @@ import {
   parseCsvEstadoCuenta,
   parseExcelFilasEstadoCuenta,
   parseOfxEstadoCuenta,
+  saldoFinalDelArchivo,
   separarDuplicados,
   type MovimientoImportado,
 } from './estado-cuenta-parsers.js';
@@ -123,8 +124,7 @@ export class EstadoCuentaImportService {
       existentes.map((e) => ({ date: e.transactionDate, amount: Number(e.amount), isDebit: e.isDebit, reference: e.externalRef, description: e.description })),
     );
     const duplicadoSet = new Set(duplicados);
-    const ultimoConSaldo = [...movs].reverse().find((m) => m.balance != null);
-    const saldoArchivo = ultimoConSaldo?.balance ?? null;
+    const saldoArchivo = saldoFinalDelArchivo(movs);
     const saldoPlataforma = Number(cuenta.currentBalance ?? 0);
     const suma = (lista: MovimientoImportado[], cargo: boolean) =>
       Math.round(lista.filter((m) => m.isDebit === cargo).reduce((a, m) => a + Math.abs(m.amount), 0) * 100) / 100;
