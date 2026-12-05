@@ -15,7 +15,6 @@
  * Se monta una sola vez dentro de AppShell y escucha ⌘K / Ctrl+K en window.
  */
 
-import { grupoCore } from "./sidebar-presentation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -41,7 +40,16 @@ import {
 } from "@/lib/me-navigation";
 import { CORE_SURFACE_ONLY } from "@/lib/core-surface";
 import SearchIcon from "@mui/icons-material/Search";
-import { PaletteActionIcon } from "./ShellIcons";
+import { PaletteActionIcon, moduleIconName } from "./ShellIcons";
+import ModuloTile from "@/components/ui/ModuloTile";
+import {
+  ROTULO_TIPO,
+  fichaVecina,
+  fichasDe,
+  resaltar,
+  tipoDeResultado,
+  type FiltroPaleta,
+} from "./palette-reglas";
 import { lockScroll } from "@/components/ui/useScrollLock";
 import styles from "./CommandPalette.module.scss";
 import {
@@ -74,6 +82,10 @@ type Props = {
   navigation?: MeNavigation | null;
   onToggleDark: () => void;
   onLogout: () => void;
+  /** Abre «Asignar con IA» (solo si a esta persona le toca verlo). */
+  onAsignar?: () => void;
+  /** Ruta de «Nueva actividad» si esta persona puede crear una; la barra superior ya no la lleva cuando hay «Asignar». */
+  newActivityUrl?: string | null;
 };
 
 /**
@@ -214,6 +226,8 @@ export default function CommandPalette({
   navigation = null,
   onToggleDark,
   onLogout,
+  onAsignar,
+  newActivityUrl = null,
 }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -221,6 +235,7 @@ export default function CommandPalette({
   const [entityResults, setEntityResults] = useState<GlobalSearchResult[]>([]);
   const [entityLoading, setEntityLoading] = useState(false);
   const [entityHint, setEntityHint] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<FiltroPaleta>("todo");
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
@@ -228,6 +243,7 @@ export default function CommandPalette({
   useEffect(() => {
     if (!open) return;
     setQuery("");
+    setFiltro("todo");
     setActiveIdx(0);
     setEntityResults([]);
     setEntityHint(null);
@@ -282,7 +298,7 @@ export default function CommandPalette({
         label: m.label,
         description: m.description,
         icon: m.icon ?? "•",
-        group: `${PANEL_LABEL[m.panel]} · ${grupoCore(m.id, m.group ?? "General")}`,
+        group: ROTULO_TIPO.modulo,
         panel: m.panel,
         url: resolveCrossPanelHref(internal, userJson, current),
         keywords: [m.id, m.path],
@@ -293,12 +309,38 @@ export default function CommandPalette({
 
   const globalActions = useMemo<Action[]>(() => {
     const shared: Action[] = [
+      ...(onAsignar
+        ? [
+            {
+              id: "act:asignar-ia",
+              label: "Asignar una actividad con IA",
+              description: "Dicta o escribe lo que hay que hacer; tú revisas antes de crear nada",
+              icon: "sparkle",
+              group: ROTULO_TIPO.accion,
+              onSelect: onAsignar,
+              keywords: ["asignar", "ia", "dictar", "actividad", "voz"],
+            },
+          ]
+        : []),
+      ...(newActivityUrl
+        ? [
+            {
+              id: "act:nueva-actividad",
+              label: "Nueva actividad",
+              description: "Crearla a mano, con el formulario completo",
+              icon: "plus",
+              group: ROTULO_TIPO.accion,
+              url: newActivityUrl,
+              keywords: ["crear", "actividad", "nueva", "tarea"],
+            },
+          ]
+        : []),
       {
         id: "act:dark",
         label: "Cambiar tema (claro / oscuro)",
         description: "Modo visual de la interfaz",
         icon: "theme",
-        group: "Acciones",
+        group: ROTULO_TIPO.accion,
         onSelect: onToggleDark,
         keywords: ["tema", "dark", "light", "oscuro", "claro"],
       },
@@ -307,7 +349,7 @@ export default function CommandPalette({
         label: "Cerrar sesión",
         description: "Salir de NEXARA",
         icon: "logout",
-        group: "Acciones",
+        group: ROTULO_TIPO.accion,
         onSelect: onLogout,
         keywords: ["salir", "logout", "exit"],
       },
@@ -323,7 +365,7 @@ export default function CommandPalette({
       ...shared,
       ...(buildLegacyPanelJumpActions(user) as Action[]),
     ];
-  }, [onToggleDark, onLogout, user]);
+  }, [onToggleDark, onLogout, onAsignar, newActivityUrl, user]);
 
   const entityActions = useMemo<Action[]>(() => {
     const userJson = user ? JSON.stringify(user) : null;
@@ -342,7 +384,7 @@ export default function CommandPalette({
             ? `${searchResultTypeLabel(r.type)} · ${r.subtitle}`
             : searchResultTypeLabel(r.type),
           icon: searchResultIcon(r.type),
-          group: "Entidades",
+          group: ROTULO_TIPO[tipoDeResultado(`entity:${r.type}:${r.id}`)],
           url: resolveCrossPanelHref(raw, userJson, current),
           keywords: [r.type, r.recommendation ?? ""],
         };
@@ -388,20 +430,26 @@ export default function CommandPalette({
     return [...entityActions, ...scored].slice(0, 40);
   }, [query, allActions, entityActions]);
 
+  const fichas = useMemo(() => fichasDe(results.map((a) => a.id), filtro), [results, filtro]);
+  const visibles = useMemo(
+    () => (filtro === "todo" ? results : results.filter((a) => tipoDeResultado(a.id) === filtro)),
+    [results, filtro],
+  );
+
   const groups = useMemo(() => {
     const map = new Map<string, Action[]>();
-    for (const a of results) {
+    for (const a of visibles) {
       if (!map.has(a.group)) map.set(a.group, []);
       map.get(a.group)!.push(a);
     }
     return Array.from(map.entries());
-  }, [results]);
+  }, [visibles]);
 
-  const flatResults = results;
+  const flatResults = useMemo(() => groups.flatMap(([, items]) => items), [groups]);
 
   useEffect(() => {
     setActiveIdx(0);
-  }, [query]);
+  }, [query, filtro]);
 
   useEffect(() => {
     if (!open) return;
@@ -425,8 +473,9 @@ export default function CommandPalette({
         e.preventDefault();
         setActiveIdx(e.key === "Home" ? 0 : Math.max(0, flatResults.length - 1));
       } else if (e.key === "Tab") {
-        // El foco se queda en el buscador: las flechas mueven la selección.
+        // El foco se queda en el buscador: Tab cambia de ficha (Shift+Tab, a la anterior) y las flechas mueven la selección.
         e.preventDefault();
+        setFiltro((actual) => fichaVecina(fichas, actual, e.shiftKey ? -1 : 1));
         inputRef.current?.focus();
       } else if (e.key === "Enter") {
         e.preventDefault();
@@ -436,7 +485,7 @@ export default function CommandPalette({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, flatResults, activeIdx, onClose]);
+  }, [open, flatResults, activeIdx, onClose, fichas]);
 
   useEffect(() => {
     const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`);
@@ -485,7 +534,7 @@ export default function CommandPalette({
             className={styles.input}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar clientes, actividades, módulos…"
+            placeholder="Buscar módulo, cliente, folio o persona…"
             aria-label="Buscar"
             role="combobox"
             aria-expanded="true"
@@ -507,6 +556,28 @@ export default function CommandPalette({
             </span>
           </button>
         </div>
+
+        {fichas.length > 1 ? (
+          <div className={styles.fichas} role="group" aria-label="Filtrar por tipo">
+            {fichas.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={styles.ficha}
+                data-on={f.id === filtro ? "true" : undefined}
+                aria-pressed={f.id === filtro}
+                tabIndex={-1}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setFiltro(f.id);
+                  inputRef.current?.focus();
+                }}
+              >
+                {f.etiqueta}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div ref={listRef} className={styles.list} id={listboxId} role="listbox" aria-label="Resultados">
           {entityLoading && query.trim().length >= 2 && (
@@ -560,12 +631,13 @@ export default function CommandPalette({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => selectAction(a)}
                   >
-                    <span className={styles.optionIcon} aria-hidden="true">
-                      <PaletteActionIcon actionId={a.id} size={18} />
-                    </span>
+                    <IconoDeResultado id={a.id} />
                     <span className={styles.optionBody}>
                       <span className={styles.optionHead}>
-                        <span className={styles.optionLabel}>{a.label}</span>
+                        <span className={styles.optionLabel}>
+                          <Resaltado texto={a.label} consulta={query} />
+                        </span>
+                        {a.id === "act:asignar-ia" ? <span className={styles.etiquetaIa}>IA</span> : null}
                         {a.panel && a.panel !== "erp" && (
                           <span
                             className={styles.panelTag}
@@ -578,7 +650,7 @@ export default function CommandPalette({
                       {a.description && <span className={styles.optionDesc}>{a.description}</span>}
                     </span>
                     <span className={styles.optionEnter} aria-hidden="true">
-                      ↵
+                      ↵ Abrir
                     </span>
                   </div>
                 );
@@ -590,21 +662,60 @@ export default function CommandPalette({
         <div className={styles.foot}>
           <div className={styles.footKeys}>
             <span>
-              <Kbd>↑</Kbd> <Kbd>↓</Kbd> moverte
+              <Kbd>↑</Kbd> <Kbd>↓</Kbd> navegar
             </span>
             <span>
               <Kbd>↵</Kbd> abrir
             </span>
-            <span>
-              <Kbd>esc</Kbd> cerrar
-            </span>
+            {fichas.length > 1 ? (
+              <span>
+                <Kbd>Tab</Kbd> filtrar por tipo
+              </span>
+            ) : null}
           </div>
-          <div className={styles.footCount} aria-live="polite">
-            {flatResults.length} {flatResults.length === 1 ? "resultado" : "resultados"}
+          <div className={styles.footCount}>
+            <span className="ui-sr-only" role="status" aria-live="polite">
+              {flatResults.length} {flatResults.length === 1 ? "resultado" : "resultados"}
+            </span>
+            <span aria-hidden="true">Solo ves lo que tu rol puede abrir</span>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** El mosaico de color del resultado: el del módulo, el de la entidad o, en las acciones, el glifo de siempre. */
+function IconoDeResultado({ id }: { id: string }) {
+  const tipo = tipoDeResultado(id);
+  if (tipo === "modulo") return <ModuloTile moduleId={id.slice(4)} size={32} className={styles.mosaico} />;
+  if (tipo === "cliente") return <ModuloTile tinta="clientes" glifo={moduleIconName("erp-clients")} size={32} className={styles.mosaico} />;
+  if (tipo === "actividad") return <ModuloTile tinta="actividades" glifo={moduleIconName("mis-actividades")} size={32} className={styles.mosaico} />;
+  if (id === "act:asignar-ia") return <ModuloTile tinta="inicio" glifo="sparkle" size={32} className={styles.mosaico} />;
+  if (id === "act:nueva-actividad") return <ModuloTile tinta="actividades" glifo="plus" size={32} className={styles.mosaico} />;
+  return (
+    <span className={styles.optionIcon} aria-hidden="true">
+      <PaletteActionIcon actionId={id} size={18} />
+    </span>
+  );
+}
+
+/** Lo escrito, en verde de marca dentro del nombre del resultado. */
+function Resaltado({ texto, consulta }: { texto: string; consulta: string }) {
+  const trozos = resaltar(texto, consulta);
+  if (trozos.length === 1 && !trozos[0]!.marca) return <>{texto}</>;
+  return (
+    <>
+      {trozos.map((t, i) =>
+        t.marca ? (
+          <mark key={i} className={styles.marca}>
+            {t.texto}
+          </mark>
+        ) : (
+          <span key={i}>{t.texto}</span>
+        ),
+      )}
+    </>
   );
 }
 

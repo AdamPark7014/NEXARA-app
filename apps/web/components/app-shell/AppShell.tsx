@@ -82,7 +82,9 @@ import ShellConnectionStatus from "./ShellConnectionStatus";
 import SessionLoadingScreen from "./SessionLoadingScreen";
 import BarreraJornada from "@/components/jornada/BarreraJornada";
 import CelebracionesBanner from "./CelebracionesBanner";
-import { ModuleIcon, ShellIcon } from "./ShellIcons";
+import { ShellIcon } from "./ShellIcons";
+import ModuloTile from "@/components/ui/ModuloTile";
+import { useAsignarDisponible } from "./useAsignarDisponible";
 import {
   CHAT_MODULE_IDS,
   DEFAULT_FOLDED_GROUP_IDS,
@@ -102,6 +104,8 @@ import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 
 /** La paleta solo se descarga la primera vez que alguien la abre (⌘K o «Buscar…»). */
 const CommandPalette = dynamic(() => import("./CommandPalette"), { ssr: false });
+/** «Asignar con IA» (cajón): pesa lo del asistente, así que solo se descarga al abrirlo. */
+const AsignarConIa = dynamic(() => import("./AsignarConIa"), { ssr: false });
 
 const COLLAPSED_STORAGE_KEY = "nx-shell-collapsed";
 
@@ -198,6 +202,11 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteMounted, setPaletteMounted] = useState(false);
+  const [asignarOpen, setAsignarOpen] = useState(false);
+  const [asignarMounted, setAsignarMounted] = useState(false);
+  /** El micrófono de la barra abre el cajón ya escuchando. */
+  const [asignarDictar, setAsignarDictar] = useState(false);
+  const asignarDisponible = useAsignarDisponible(user?.token, panel === "erp");
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [serverNav, setServerNav] = useState<MeNavigation | null>(null);
   /** Dirección o quien tenga gente a su cargo con tipos concedidos: «Mi perfil» pasa a «Perfiles». */
@@ -210,6 +219,9 @@ export default function AppShell({ panel, children }: AppShellProps) {
   useEffect(() => {
     if (paletteOpen) setPaletteMounted(true);
   }, [paletteOpen]);
+  useEffect(() => {
+    if (asignarOpen) setAsignarMounted(true);
+  }, [asignarOpen]);
 
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl K");
   useEffect(() => {
@@ -273,11 +285,11 @@ export default function AppShell({ panel, children }: AppShellProps) {
   // el scroll del menú no lo recorte.
   const showRailTip = useCallback(
     (e: React.SyntheticEvent<HTMLElement>, text: string, extra?: { meta?: string; kbd?: string }) => {
-      if (!collapsed || window.matchMedia("(max-width: 900px)").matches) return;
+      if (!(collapsed || /\/chat(\/|$)/.test(pathname || "")) || window.matchMedia("(max-width: 900px)").matches) return;
       const r = e.currentTarget.getBoundingClientRect();
       setRailTip({ text, meta: extra?.meta, kbd: extra?.kbd, top: r.top + r.height / 2 });
     },
-    [collapsed],
+    [collapsed, pathname],
   );
   const hideRailTip = useCallback(() => setRailTip(null), []);
 
@@ -762,15 +774,21 @@ export default function AppShell({ panel, children }: AppShellProps) {
 
   const isChatRoute = onChatRoute;
   const isFullBleed = isChatRoute;
+  // El chat usa todo el ancho: el menú se pliega al riel de íconos (maqueta v2), sin tocar lo que la persona eligió.
+  const compact = collapsed || isChatRoute;
 
   const panelName = panelMeta.name.replace(/^NEXARA\s+/i, "");
   const avatarSrc = avatarFailed ? "" : resolveUserAvatarUrl(user.avatarUrl);
   const presence = !online || user.offlineDegraded ? "away" : "on";
   const presenceLabel = presence === "on" ? "En línea" : "Sin conexión";
-  const showNewActivity =
-    panel === "erp" &&
-    canUserAccessPath(user, NEW_ACTIVITY_PATH) &&
-    !OWN_PRIMARY_ROUTE_RE.test(pathname || "");
+  const canCreateActivity = panel === "erp" && canUserAccessPath(user, NEW_ACTIVITY_PATH);
+  // Quien tiene «Asignar» llega al formulario desde el cajón («Formulario completo»); sin él, el primario de siempre.
+  const showNewActivity = canCreateActivity && !OWN_PRIMARY_ROUTE_RE.test(pathname || "") && !asignarDisponible;
+  const abrirAsignar = (dictar: boolean) => {
+    setMobileOpen(false);
+    setAsignarDictar(dictar);
+    setAsignarOpen(true);
+  };
 
   // Panel completo sin permiso (p.ej. administrativo en /crm o diseño en /erp sin rutas)
   if (!isSuperAdmin && user && !canAccessPanel) {
@@ -790,7 +808,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
     <div
       className={`${styles.shell} nx-app-shell`}
       data-mobile-open={mobileOpen ? "true" : "false"}
-      data-collapsed={collapsed ? "true" : "false"}
+      data-collapsed={compact ? "true" : "false"}
       data-chat={isChatRoute ? "true" : "false"}
       data-panel={panel}
       style={{ "--panel-accent": panelMeta.accent } as React.CSSProperties}
@@ -870,12 +888,13 @@ export default function AppShell({ panel, children }: AppShellProps) {
             type="button"
             className={styles.collapseBtn}
             onClick={toggleCollapsed}
-            aria-label={collapsed ? "Mostrar el menú completo" : "Reducir el menú a iconos"}
+            aria-label={compact ? "Mostrar el menú completo" : "Reducir el menú a iconos"}
             aria-controls="nx-sidebar-nav"
-            aria-expanded={!collapsed}
-            title={collapsed ? "Mostrar menú" : "Reducir menú"}
+            aria-expanded={!compact}
+            title={isChatRoute ? "En el chat el menú se queda en íconos" : compact ? "Mostrar menú" : "Reducir menú"}
+            disabled={isChatRoute}
           >
-            <ShellIcon name={collapsed ? "sidebarOpen" : "sidebar"} size={16} />
+            <ShellIcon name={compact ? "sidebarOpen" : "sidebar"} size={16} />
           </button>
           {/* Solo en el cajón: cerrar sin tener que acertarle al velo. */}
           <button
@@ -1006,14 +1025,14 @@ export default function AppShell({ panel, children }: AppShellProps) {
                           className={`${styles.menuItem} ${active ? styles.active : ""}`.trim()}
                           aria-current={active ? "page" : undefined}
                           // Colapsado el renglón es solo un icono: el globo (railTip) dice el nombre.
-                          title={collapsed ? undefined : (esPerfiles ? "Tu perfil y el de tu gente" : item.description) || undefined}
+                          title={compact ? undefined : (esPerfiles ? "Tu perfil y el de tu gente" : item.description) || undefined}
                           onMouseEnter={(e) => showRailTip(e, etiqueta, { meta: count?.label })}
                           onMouseLeave={hideRailTip}
                           onFocus={(e) => showRailTip(e, etiqueta, { meta: count?.label })}
                           onBlur={hideRailTip}
                         >
                           <span className={styles.menuItemIcon} aria-hidden="true">
-                            <ModuleIcon id={item.id} size={18} />
+                            <ModuloTile moduleId={item.id} size={22} />
                           </span>
                           <span className={styles.menuItemLabel}>{etiqueta}</span>
                           {count ? (
@@ -1176,13 +1195,49 @@ export default function AppShell({ panel, children }: AppShellProps) {
           groupTitle={activeGroup?.title ?? null}
         />
 
+        {/* Buscador de la barra superior (maqueta v2): abre la misma paleta que ⌘K. En el teléfono queda el ícono. */}
+        <button
+          type="button"
+          className={styles.topSearch}
+          onClick={() => setPaletteOpen(true)}
+          aria-label="Buscar módulos, clientes, folios y personas"
+          aria-keyshortcuts="Control+K Meta+K"
+          aria-haspopup="dialog"
+          aria-expanded={paletteOpen}
+        >
+          <ShellIcon name="search" size={16} />
+          <span className={styles.topSearchLabel}>Buscar módulo, cliente, folio o persona…</span>
+          <kbd className={styles.kbd} aria-hidden="true">
+            {shortcutLabel}
+          </kbd>
+        </button>
+
         <div className={styles.topbarActions}>
           {/* Core ola1: solo NEXARA — sin selector multi-empresa (Demo). */}
           {!CORE_SURFACE_ONLY ? <CompanySwitcher compact /> : null}
 
           <ShellConnectionStatus />
 
-          {/* En escritorio el buscador vive en la barra lateral; en el teléfono, aquí. */}
+          {asignarDisponible ? (
+            <div className={styles.asignar} role="group" aria-label="Asignar con IA">
+              <button type="button" className={styles.asignarBtn} onClick={() => abrirAsignar(false)} aria-haspopup="dialog" aria-expanded={asignarOpen}>
+                <ShellIcon name="sparkle" size={16} />
+                <span className={styles.asignarLabel}>Asignar</span>
+              </button>
+              <button
+                type="button"
+                className={styles.asignarBtn}
+                onClick={() => abrirAsignar(true)}
+                aria-haspopup="dialog"
+                aria-label="Asignar dictando"
+                title="Asignar dictando"
+              >
+                <ShellIcon name="mic" size={16} />
+              </button>
+            </div>
+          ) : null}
+
+          {/* En el teléfono el buscador es solo el ícono; en escritorio vive en el centro de la barra. */}
           <button
             type="button"
             className={styles.paletteBtn}
@@ -1319,6 +1374,16 @@ export default function AppShell({ panel, children }: AppShellProps) {
           navigation={serverNav}
           onToggleDark={toggleDarkMode}
           onLogout={handleLogout}
+          onAsignar={asignarDisponible ? () => abrirAsignar(false) : undefined}
+          newActivityUrl={canCreateActivity ? NEW_ACTIVITY_PATH : null}
+        />
+      ) : null}
+      {asignarMounted ? (
+        <AsignarConIa
+          open={asignarOpen}
+          dictar={asignarDictar}
+          onClose={() => setAsignarOpen(false)}
+          formularioHref={canCreateActivity ? NEW_ACTIVITY_PATH : null}
         />
       ) : null}
       <BarreraJornada />

@@ -118,6 +118,22 @@ type EtapaPropuesta = {
  * Un dato de la tarjeta: se lee de un vistazo y el lápiz lo abre ahí mismo para cambiarlo. Lo que la
  * IA supuso lleva un punto ámbar. `obligado` = falta para confirmar: se queda abierto hasta llenarse.
  */
+/** La tarjeta de siempre en la pizarra; dentro del cajón de la barra superior, sin marco (el cajón ya lo es). */
+function Envoltura({ enPanel, children }: { enPanel: boolean; children: ReactNode }) {
+  if (enPanel) {
+    return (
+      <section className={s.caja} aria-label="Asignar con IA">
+        {children}
+      </section>
+    );
+  }
+  return (
+    <Card pad className={s.caja} aria-label="Asignar con IA">
+      {children}
+    </Card>
+  );
+}
+
 function Renglon({
   etiqueta,
   valor,
@@ -187,7 +203,17 @@ function Renglon({
  * encuentra con que no hay IA, la API manda una frase (`mensaje`) y se muestra en lugar del panel; a quien
  * no le toca no le llega nada y no ve nada.
  */
-export default function AsistenteIA({ onCreada }: { onCreada?: () => void }) {
+export default function AsistenteIA({
+  onCreada,
+  enPanel = false,
+  dictarAlAbrir = false,
+}: {
+  onCreada?: () => void;
+  /** Dentro del cajón de la barra superior: el cajón ya trae el título, así que aquí no se repite ni se enmarca. */
+  enPanel?: boolean;
+  /** Empieza a dictar en cuanto el asistente está listo (el micrófono de la barra superior). */
+  dictarAlAbrir?: boolean;
+}) {
   const { user, token } = useUser();
   const [disponible, setDisponible] = useState(false);
   /** Solo lo manda la API a quien sí puede asignar con IA y hoy no hay IA: se dice en vez de esconder el panel. */
@@ -235,6 +261,8 @@ export default function AsistenteIA({ onCreada }: { onCreada?: () => void }) {
       isSuperAdmin={Boolean(user?.isSuperAdmin)}
       v2={v2}
       onCreada={onCreada}
+      enPanel={enPanel}
+      dictarAlAbrir={dictarAlAbrir}
       verCosto={v2 === ROLES.CEO || Boolean(user?.isSuperAdmin)}
     />
   );
@@ -247,6 +275,8 @@ function Contenido({
   isSuperAdmin,
   v2,
   onCreada,
+  enPanel,
+  dictarAlAbrir,
   verCosto,
 }: {
   token: string;
@@ -255,6 +285,8 @@ function Contenido({
   isSuperAdmin: boolean;
   v2: RoleKey | null;
   onCreada?: () => void;
+  enPanel: boolean;
+  dictarAlAbrir: boolean;
   verCosto: boolean;
 }) {
   /** Desde que empieza a escribir o dictar hasta que confirma cada tarjeta. */
@@ -350,6 +382,15 @@ function Contenido({
     setError(null);
     dictado.iniciar();
   };
+
+  // El micrófono de la barra superior abre el asistente ya escuchando (una sola vez; si el navegador no deja, lo dice el aviso).
+  const dictadoPedido = useRef(false);
+  useEffect(() => {
+    if (!dictarAlAbrir || dictadoPedido.current || !dictado.soportado) return;
+    dictadoPedido.current = true;
+    base.current = "";
+    dictado.iniciar();
+  }, [dictarAlAbrir, dictado]);
 
   const ajustar = (i: number, cambio: Ajustes) => setAjustes((prev) => ({ ...prev, [i]: { ...prev[i], ...cambio } }));
 
@@ -694,13 +735,15 @@ function Contenido({
   const enUso = Boolean(texto.trim() || respuesta || ocupado);
 
   return (
-    <Card pad className={s.caja} aria-label="Asignar con IA">
+    <Envoltura enPanel={enPanel}>
       <div className={c.pila}>
-        <div className={c.fila}>
-          <AutoAwesomeOutlinedIcon className={s.icono} aria-hidden />
-          <strong>Asignar con IA</strong>
-          <span className={c.tenue}>Nada se crea hasta que confirmes.</span>
-        </div>
+        {enPanel ? null : (
+          <div className={c.fila}>
+            <AutoAwesomeOutlinedIcon className={s.icono} aria-hidden />
+            <strong>Asignar con IA</strong>
+            <span className={c.tenue}>Nada se crea hasta que confirmes.</span>
+          </div>
+        )}
 
         <div className={s.entrada}>
           {dictado.soportado ? (
@@ -1707,6 +1750,6 @@ function Contenido({
           </p>
         ) : null}
       </div>
-    </Card>
+    </Envoltura>
   );
 }

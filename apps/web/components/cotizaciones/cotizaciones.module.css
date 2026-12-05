@@ -3,6 +3,17 @@
  * Solo tokens --ui-*: claro y oscuro (body.dark) salen de ellos. Letras: 12 · 13 · 14 · 22 px. Radios: 6 · 8 · 14 · píldora.
  */
 
+/* Los botones propios arrancan sin el aspecto del navegador (borde y fondo gris): cada clase pone lo suyo encima.
+   `:where` no suma especificidad, así que cualquier regla de abajo manda. */
+:where(.botonControl, .ficha, .pagerBoton, .ordenar, .grupoBoton, .boton3, .barraBoton, .barraQuitar, .facetaX, .eleccion, .opcion) {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
 .pagina {
   width: 100%;
   max-width: var(--ui-content-max, 1440px);

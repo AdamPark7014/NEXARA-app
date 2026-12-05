@@ -6,8 +6,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
  * (`PublicSiteThemeLock`, `nexara:public-theme`) y aquí no se toca.
  *
  * Rediseño v3 (21-11): la elección de modo claro u oscuro se guarda en este equipo
- * (`nexara:panel-theme`) y, si la persona nunca eligió, se sigue el modo del sistema.
- * Antes se perdía al recargar y todos volvían a claro.
+ * (`nexara:panel-theme`). Si la persona nunca eligió, el tema es CLARO aunque el sistema esté en oscuro
+ * (Adam, 26-10 y 04-12: el oscuro solo aplica si se elige).
  */
 export const PANEL_THEME_KEY = "nexara:panel-theme";
 
@@ -30,18 +30,10 @@ function writePanelThemePreference(value: "light" | "dark") {
   }
 }
 
-function systemPrefersDark(): boolean {
-  try {
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
-  } catch {
-    return false;
-  }
-}
-
 interface ThemeContextType {
   darkMode: boolean;
   toggleDarkMode: () => void;
-  /** Lo llaman los shells de panel al montarse: aplica lo guardado o el modo del sistema. */
+  /** Lo llaman los shells de panel al montarse: aplica lo guardado o, si nunca eligió, el claro. */
   adoptPanelTheme: () => void;
 }
 
@@ -84,7 +76,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const adoptPanelTheme = useCallback(() => {
     if (typeof window === "undefined") return;
     const saved = readPanelThemePreference();
-    const dark = saved ? saved === "dark" : systemPrefersDark();
+    const dark = saved === "dark";
     hasUserThemePreference.current = true;
     syncDarkClass(dark);
     setDarkMode(dark);
