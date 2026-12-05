@@ -47,6 +47,20 @@ data class ChatReactionDto(
     val users: List<ChatReactionUserDto> = emptyList(),
 )
 
+/**
+ * Las palomitas de un mensaje PROPIO (`receipt` de `GET chat/channels/:id/messages` y de `chat:receipt`): `sent` = nadie lo tiene,
+ * `delivered` = alguien ya lo tiene, `read` = lo vieron todos los destinatarios. Solo viaja en lo que escribió quien pregunta.
+ */
+data class ChatReceiptDto(
+    val messageId: Long = 0L,
+    val state: String? = null,
+    val readCount: Int = 0,
+    val recipientCount: Int = 0,
+)
+
+/** Cuerpo de `POST chat/channels/:id/delivered` y `.../reads`. */
+data class ChatMessageIdsBody(val messageIds: List<Long>)
+
 data class ChatMessageDto(
     val id: Long = 0L,
     val channelId: Long = 0L,
@@ -61,6 +75,8 @@ data class ChatMessageDto(
     val author: ChatAuthorDto? = null,
     val replyCount: Int = 0,
     val reactions: List<ChatReactionDto> = emptyList(),
+    /** Palomitas del mensaje propio; null en lo de otros (y en lo que la API aún no cuenta). */
+    val receipt: ChatReceiptDto? = null,
 )
 
 data class ChatMessagesResponse(
@@ -324,6 +340,14 @@ interface ChatApi {
 
     @PATCH("chat/channels/{id}/read")
     suspend fun markRead(@Path("id") channelId: Long): okhttp3.ResponseBody
+
+    /** «Ya lo tengo» (dos palomitas grises en el teléfono del autor). */
+    @POST("chat/channels/{id}/delivered")
+    suspend fun markDelivered(@Path("id") channelId: Long, @Body body: ChatMessageIdsBody): okhttp3.ResponseBody
+
+    /** «Ya lo vi» (palomitas de leído en el teléfono del autor). */
+    @POST("chat/channels/{id}/reads")
+    suspend fun markSeen(@Path("id") channelId: Long, @Body body: ChatMessageIdsBody): okhttp3.ResponseBody
 
     @POST("chat/channels/{id}/messages")
     suspend fun postMessage(

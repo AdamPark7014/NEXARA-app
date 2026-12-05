@@ -37,6 +37,9 @@ class RealtimeClient {
     private val _chatMessageDeleted = MutableSharedFlow<ChatMessageDeletedEvent>(extraBufferCapacity = 32)
     val chatMessageDeleted: SharedFlow<ChatMessageDeletedEvent> = _chatMessageDeleted
 
+    private val _chatReceipts = MutableSharedFlow<ChatReceiptsEvent>(extraBufferCapacity = 32)
+    val chatReceipts: SharedFlow<ChatReceiptsEvent> = _chatReceipts
+
     private val _chatChannelUpdated = MutableSharedFlow<ChatChannelUpdatedEvent>(extraBufferCapacity = 16)
     val chatChannelUpdated: SharedFlow<ChatChannelUpdatedEvent> = _chatChannelUpdated
 
@@ -104,6 +107,11 @@ class RealtimeClient {
     private val onChatChannelActivity = Emitter.Listener { args ->
         val obj = args.firstOrNull() as? JSONObject ?: return@Listener
         _chatChannelActivity.tryEmit(obj)
+    }
+
+    private val onChatReceipt = Emitter.Listener { args ->
+        val obj = args.firstOrNull() as? JSONObject ?: return@Listener
+        obj.toChatReceiptsEvent()?.let { _chatReceipts.tryEmit(it) }
     }
 
     private val onChatMessageDeleted = Emitter.Listener { args ->
@@ -193,6 +201,7 @@ class RealtimeClient {
         s.on("chat:message", onChatMessage)
         s.on("chat:message-updated", onChatMessageUpdated)
         s.on("chat:message-deleted", onChatMessageDeleted)
+        s.on("chat:receipt", onChatReceipt)
         s.on("chat:typing", onChatTyping)
         s.on("chat:channel-activity", onChatChannelActivity)
         s.on("chat:channel-updated", onChatChannelUpdated)
@@ -258,6 +267,7 @@ class RealtimeClient {
             s.off("chat:message", onChatMessage)
             s.off("chat:message-updated", onChatMessageUpdated)
             s.off("chat:message-deleted", onChatMessageDeleted)
+            s.off("chat:receipt", onChatReceipt)
             s.off("chat:typing", onChatTyping)
             s.off("chat:channel-activity", onChatChannelActivity)
             s.off("chat:channel-updated", onChatChannelUpdated)

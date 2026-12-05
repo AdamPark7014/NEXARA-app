@@ -63,6 +63,8 @@ object RealtimeBus {
 
     val chatMessageDeleted: SharedFlow<ChatMessageDeletedEvent> = client.chatMessageDeleted
 
+    val chatReceipts: SharedFlow<ChatReceiptsEvent> = client.chatReceipts
+
     val chatChannelUpdated: SharedFlow<ChatChannelUpdatedEvent> = client.chatChannelUpdated
 
     val chatMembersChanged: SharedFlow<ChatMembersChangedEvent> = client.chatMembersChanged

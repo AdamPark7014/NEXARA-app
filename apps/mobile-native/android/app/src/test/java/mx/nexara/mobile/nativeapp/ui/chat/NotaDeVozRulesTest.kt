@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.chat
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,6 +36,26 @@ class NotaDeVozRulesTest {
         assertFalse(NotaDeVozRules.esNotaDeVoz(null))
         assertFalse(NotaDeVozRules.esNotaDeVoz("  "))
         assertEquals("nota-de-voz-42.m4a", NotaDeVozRules.nombreArchivo(42))
+    }
+
+    @Test
+    fun laDuracionViajaEnElNombreYSeLeeAntesDeBajarElAudio() {
+        // 23.4 s → «…-23s.m4a»; menos de medio segundo nunca da 0 s.
+        assertEquals("nota-de-voz-1733300000000-23s.m4a", NotaDeVozRules.nombreArchivo(1_733_300_000_000L, 23_400))
+        assertEquals("nota-de-voz-1-1s.m4a", NotaDeVozRules.nombreArchivo(1, 300))
+        assertEquals("nota-de-voz-42.m4a", NotaDeVozRules.nombreArchivo(42, null))
+        assertEquals("nota-de-voz-42.m4a", NotaDeVozRules.nombreArchivo(42, 0))
+        assertEquals(23_000L, NotaDeVozRules.duracionDeNombre("nota-de-voz-1733300000000-23s.m4a"))
+        assertEquals(65_000L, NotaDeVozRules.duracionDeNombre("Nota-de-voz-1733300000000-65s.M4A"))
+        // El nombre que hoy ya existe, el de otra app o uno que miente no inventan una duración.
+        assertNull(NotaDeVozRules.duracionDeNombre("nota-de-voz-1733300000000.m4a"))
+        assertNull(NotaDeVozRules.duracionDeNombre("audio-23s.m4a"))
+        assertNull(NotaDeVozRules.duracionDeNombre("nota-de-voz-1-0s.m4a"))
+        assertNull(NotaDeVozRules.duracionDeNombre("nota-de-voz-1-99999s.m4a"))
+        assertNull(NotaDeVozRules.duracionDeNombre(null))
+        // Ida y vuelta: lo que se graba es lo que se lee (redondeado al segundo).
+        assertEquals(7_000L, NotaDeVozRules.duracionDeNombre(NotaDeVozRules.nombreArchivo(1_733_300_000_000L, 7_400)))
+        assertTrue(NotaDeVozRules.esNotaDeVoz(NotaDeVozRules.nombreArchivo(1_733_300_000_000L, 7_400)))
     }
 
     @Test

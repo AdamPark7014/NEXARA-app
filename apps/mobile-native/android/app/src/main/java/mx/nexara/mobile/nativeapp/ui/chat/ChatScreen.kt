@@ -574,6 +574,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             RealtimeBus.chatMessageDeleted.collect { ev -> handleMessageDeleted(ev) }
         }
         viewModelScope.launch {
+            RealtimeBus.chatReceipts.collect { ev -> handleReceipts(ev) }
+        }
+        viewModelScope.launch {
             RealtimeBus.chatChannelUpdated.collect { ev -> handleChannelUpdated(ev) }
         }
         viewModelScope.launch {
@@ -632,6 +635,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             viewModelScope.launch {
                 withContext(Dispatchers.IO) { repo.markRead(msg.channelId) }
             }
+            marcarVistos(msg.channelId, listOf(msg))
         } else if (
             msg.channelId == selectedId &&
             msg.parentId != null &&
@@ -655,6 +659,28 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
+    }
+
+    /** Alguien recibió o vio mis mensajes: se actualizan las palomitas de esos mensajes, en el canal y en el hilo abierto. */
+    private fun handleReceipts(ev: mx.nexara.mobile.nativeapp.data.realtime.ChatReceiptsEvent) {
+        val porId = ev.receipts.associateBy { it.messageId }
+        _state.update { s ->
+            if (s.selectedChannel?.id != ev.channelId) s
+            else s.copy(
+                messages = s.messages.map { m -> porId[m.id]?.let { m.copy(receipt = it) } ?: m },
+                threadReplies = s.threadReplies.map { m -> porId[m.id]?.let { m.copy(receipt = it) } ?: m },
+            )
+        }
+    }
+
+    /** Ids de lo ajeno que ya marqué como visto en esta sesión: no se vuelve a mandar lo mismo en cada refresco. */
+    private val vistosEnviados = mutableSetOf<Long>()
+
+    /** Mientras la conversación está abierta, lo de los demás se da por recibido y visto (de ahí salen las palomitas del autor). */
+    private fun marcarVistos(channelId: Long, mensajes: List<ChatMessageDto>) {
+        val nuevos = mensajes.filter { it.authorId != currentUserId && vistosEnviados.add(it.id) }.map { it.id }
+        if (nuevos.isEmpty()) return
+        viewModelScope.launch { withContext(Dispatchers.IO) { repo.markSeen(channelId, nuevos) } }
     }
 
     private fun handleMessageDeleted(ev: ChatMessageDeletedEvent) {
@@ -733,7 +759,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     ): List<ChatMessageDto> {
         if (incoming.isEmpty()) return existing
         val byId = existing.associateBy { it.id }.toMutableMap()
-        incoming.forEach { byId[it.id] = it }
+        // Una edición o un eco del servidor puede llegar sin recibo: se conserva el que ya se tenía.
+        incoming.forEach { byId[it.id] = it.copy(receipt = it.receipt ?: byId[it.id]?.receipt) }
         return byId.values.sortedBy { it.id }
     }
 
@@ -1088,6 +1115,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         threadReplies = threadReplies ?: s.threadReplies,
                     )
                 }
+                // Conversación a la vista (markRead = la acaban de abrir o volvieron a ella): lo de los demás ya se vio.
+                if (markRead) marcarVistos(id, msgs)
             }.onFailure { e ->
                 _state.update { it.copy(refreshingMessages = false, messagesError = e.toUserMessage()) }
             }
@@ -3686,6 +3715,8 @@ internal fun ChatMessageCard(
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                     )
                 }
+                // Palomitas solo en lo MÍO: enviado, entregado o leído (la cuenta la hace la API).
+                if (isOwn) ChatPalomitas(receipt = msg.receipt)
             }
             // Un dato por renglón (como la web y iOS, 24bda734): la cuenta y «Ver hilo» aparte.
             if (showThreadHint && canThread && msg.replyCount > 0) {

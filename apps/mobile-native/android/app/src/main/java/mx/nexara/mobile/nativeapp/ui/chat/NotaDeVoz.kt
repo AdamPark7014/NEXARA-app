@@ -110,7 +110,23 @@ object NotaDeVozRules {
         return n.startsWith("nota-de-voz") || EXTENSIONES.any { n.endsWith(it) }
     }
 
-    fun nombreArchivo(ahoraMs: Long): String = "nota-de-voz-$ahoraMs.m4a"
+    /**
+     * «nota-de-voz-1733300000000.m4a»; con [duracionMs] lleva los segundos al final («…-23s.m4a»). El servidor guarda el nombre tal cual, y así
+     * la burbuja dice «0:23» ANTES de bajar el audio (la API no manda la duración). Lo que ya existe sin ella se lee «Nota de voz» hasta oírla.
+     */
+    fun nombreArchivo(ahoraMs: Long, duracionMs: Long? = null): String {
+        val seg = duracionMs?.takeIf { it > 0L }?.let { Math.round(it / 1000.0).coerceAtLeast(1L) }
+        return "nota-de-voz-$ahoraMs${seg?.let { "-${it}s" }.orEmpty()}.m4a"
+    }
+
+    private val SEGUNDOS_EN_NOMBRE = Regex("-(\\d{1,5})s\\.[a-z0-9]{2,4}$")
+
+    /** Los milisegundos que dice el nombre de una nota de la app; null en notas viejas, de la web o de otro origen. */
+    fun duracionDeNombre(nombre: String?): Long? {
+        val n = nombre?.trim()?.lowercase().orEmpty()
+        if (!n.startsWith("nota-de-voz")) return null
+        return SEGUNDOS_EN_NOMBRE.find(n)?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it in 1..(MAX_MS / 1000) }?.times(1000L)
+    }
 
     /** 0:07 · 1:05. */
     fun reloj(ms: Long): String {
@@ -210,7 +226,7 @@ class NotaDeVozEstado internal constructor(
                 aviso = "Mantén pulsado para grabar y suelta para enviar"
             }
             else -> {
-                val destino = File(archivo.parentFile, NotaDeVozRules.nombreArchivo(System.currentTimeMillis()))
+                val destino = File(archivo.parentFile, NotaDeVozRules.nombreArchivo(System.currentTimeMillis(), duracion))
                 alTerminar(if (archivo.renameTo(destino)) destino else archivo)
             }
         }
@@ -376,7 +392,8 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
     val scope = rememberCoroutineScope()
     val c = NxTheme.colors
     var estado by remember { mutableStateOf(Repro.LISTA) }
-    var duracion by remember { mutableLongStateOf(0L) }
+    // La duración sale del nombre («...-23s.m4a») para decirla antes de bajar el audio; al reproducir manda la del archivo.
+    var duracion by remember(nombre) { mutableLongStateOf(NotaDeVozRules.duracionDeNombre(nombre) ?: 0L) }
     var posicion by remember { mutableLongStateOf(0L) }
     var velocidad by remember { mutableFloatStateOf(1f) }
     val reproductor = remember { arrayOfNulls<MediaPlayer>(1) }
@@ -456,7 +473,8 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
                 .clickable(onClickLabel = etiquetaEstado) { alternar() },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(if (propia) Color.White.copy(alpha = 0.22f) else c.brandSoft), contentAlignment = Alignment.Center) {
+            // El botón visible mide 48 (antes 40): el círculo ES el área táctil.
+            Box(Modifier.size(NxMedidas.Tactil).clip(CircleShape).background(if (propia) Color.White.copy(alpha = 0.22f) else c.brandSoft), contentAlignment = Alignment.Center) {
                 if (estado == Repro.CARGANDO) {
                     androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = principal)
                 } else {
@@ -475,7 +493,9 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
             Text(
                 when {
                     estado == Repro.ERROR -> "No se pudo reproducir; toca para reintentar"
-                    duracion > 0L -> "${NotaDeVozRules.reloj(if (estado == Repro.REPRODUCIENDO || estado == Repro.PAUSA) posicion else duracion)} / ${NotaDeVozRules.reloj(duracion)}"
+                    // En reposo solo la duración («0:23»); mientras suena o está en pausa, «0:07 / 0:23».
+                    duracion > 0L && (estado == Repro.REPRODUCIENDO || estado == Repro.PAUSA) -> "${NotaDeVozRules.reloj(posicion)} / ${NotaDeVozRules.reloj(duracion)}"
+                    duracion > 0L -> NotaDeVozRules.reloj(duracion)
                     else -> "Nota de voz"
                 },
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),

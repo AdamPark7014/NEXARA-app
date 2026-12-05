@@ -414,9 +414,14 @@ class CapturasV2Test {
 
     // ── 3b · Chat: la conversación ───────────────────────────────────────────
 
-    private fun mensaje(id: Long, autor: Long, nombre: String, texto: String, hace: Long, adjunto: String? = null, reacciones: List<ChatReactionDto> = emptyList()) = ChatMessageDto(
+    private fun mensaje(
+        id: Long, autor: Long, nombre: String, texto: String, hace: Long, adjunto: String? = null, reacciones: List<ChatReactionDto> = emptyList(),
+        /** Solo en lo mío: `sent` · `delivered` · `read`, como lo contaría la API. */
+        recibo: String? = null,
+    ) = ChatMessageDto(
         id = id, channelId = 1, authorId = autor, body = texto, attachmentUrl = adjunto, attachmentName = adjunto?.substringAfterLast('/'),
         createdAt = ahoraCaptura.minus(hace, ChronoUnit.MINUTES).toString(), author = ChatAuthorDto(autor, nombre), reactions = reacciones,
+        receipt = recibo?.let { mx.nexara.mobile.nativeapp.data.api.ChatReceiptDto(messageId = id, state = it, readCount = if (it == "read") 1 else 0, recipientCount = 1) },
     )
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -441,9 +446,13 @@ class CapturasV2Test {
         )
         val mensajes = listOf(
             mensaje(1, 4, "Mariana López", "Buenos días. Ya llegamos a Santa Elena: son 6 nodos en planta baja.", 95),
-            mensaje(2, 3, "Diego Ramírez", "", 80, adjunto = "/uploads/chat/nota-de-voz-1.m4a"),
-            mensaje(3, 1, "Valeria Montes", "Perfecto. Cuando termines, mándame la foto del rack.", 60, reacciones = listOf(ChatReactionDto("👍", 2, listOf(3, 4)))),
+            // La duración viaja en el nombre del archivo («...-23s.m4a»): la burbuja dice «0:23» antes de bajar el audio.
+            mensaje(2, 3, "Diego Ramírez", "", 80, adjunto = "/uploads/chat/nota-de-voz-1733300000000-23s.m4a"),
+            mensaje(3, 1, "Valeria Montes", "Perfecto. Cuando termines, mándame la foto del rack.", 60, reacciones = listOf(ChatReactionDto("👍", 2, listOf(3, 4))), recibo = "read"),
             mensaje(5, 4, "Mariana López", "Valeria, ¿la puedes firmar hoy? [NEX-0010](/erp/cotizaciones/10)", 12),
+            // Mis palomitas: leído arriba, entregado (nota de voz mía) y enviado abajo.
+            mensaje(6, 1, "Valeria Montes", "", 8, adjunto = "/uploads/chat/nota-de-voz-1733300100000-9s.m4a", recibo = "delivered"),
+            mensaje(7, 1, "Valeria Montes", "Sí, en un momento la reviso.", 2, recibo = "sent"),
         )
         // Como el chat real: la lista nace pegada abajo (lo último a la vista) y lo viejo se pierde por arriba.
         androidx.compose.foundation.lazy.LazyColumn(

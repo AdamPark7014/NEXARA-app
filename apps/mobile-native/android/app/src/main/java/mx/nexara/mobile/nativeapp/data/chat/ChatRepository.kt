@@ -11,6 +11,7 @@ import mx.nexara.mobile.nativeapp.data.api.ChatChannelDto
 import mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMentionDto
 import mx.nexara.mobile.nativeapp.data.api.ChatMessageDto
+import mx.nexara.mobile.nativeapp.data.api.ChatMessageIdsBody
 import mx.nexara.mobile.nativeapp.data.api.ChatSearchHitDto
 import mx.nexara.mobile.nativeapp.data.api.ChatUploadResponse
 import mx.nexara.mobile.nativeapp.data.api.SetChatMutedBody
@@ -107,6 +108,16 @@ class ChatRepository(context: Context) {
 
     suspend fun markRead(channelId: Long) {
         runCatching { api.markRead(channelId) }
+    }
+
+    /**
+     * Dice que estos mensajes ya se vieron (la API cuenta cuántos destinatarios los abrieron y de ahí salen las palomitas del autor).
+     * Mejor esfuerzo: un fallo aquí nunca estorba al chat, y sin lo marcado simplemente no se pintan las palomitas de leído.
+     */
+    suspend fun markSeen(channelId: Long, messageIds: List<Long>) {
+        if (messageIds.isEmpty()) return
+        runCatching { api.markDelivered(channelId, ChatMessageIdsBody(messageIds)).close() }
+        runCatching { api.markSeen(channelId, ChatMessageIdsBody(messageIds)).close() }
     }
 
     suspend fun send(
