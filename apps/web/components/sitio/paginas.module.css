@@ -1407,3 +1407,11 @@ span.datoIcono {
     grid-column: auto;
   }
 }
+
+/* Teléfono de lado (alto ≤ 500 px): el submenú no se queda pegado; con la barra de arriba se comía media pantalla y
+   tapaba las cámaras del simulador (capataz «boton-tapado» a 844 × 390). */
+@media (max-height: 500px) {
+  .subnav {
+    position: static;
+  }
+}
