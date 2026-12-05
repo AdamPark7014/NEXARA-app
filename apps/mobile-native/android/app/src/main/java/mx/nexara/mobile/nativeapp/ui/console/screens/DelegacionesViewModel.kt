@@ -22,6 +22,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 data class DelegacionesUiState(
     val cargando: Boolean = true,
     val error: String? = null,
+    /** El servidor dice que este rol no decide aprobaciones (403 al listar): «Cuando no esté» no aplica y no se enseña (ni su error en crudo). */
+    val noAplica: Boolean = false,
     val dadas: List<DelegacionDto> = emptyList(),
     val recibidas: List<DelegacionDto> = emptyList(),
     /** El día de México que dice el servidor (para pintar «Programada» y «Vigente» sin fiarse del reloj del teléfono). */
@@ -69,7 +71,12 @@ class DelegacionesViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                _state.update { it.copy(cargando = false, error = e.toUserMessage("No se pudieron cargar tus delegaciones")) }
+                if (e is retrofit2.HttpException && e.code() == 403) {
+                    // La matriz de roles del servidor no deja a este rol decidir aprobaciones: no hay nada que delegar.
+                    _state.update { it.copy(cargando = false, noAplica = true, error = null) }
+                } else {
+                    _state.update { it.copy(cargando = false, error = e.toUserMessage("No se pudieron cargar tus delegaciones")) }
+                }
             }
         }
     }

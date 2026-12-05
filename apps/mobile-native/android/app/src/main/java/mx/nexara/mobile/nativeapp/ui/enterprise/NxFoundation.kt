@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
@@ -177,7 +178,8 @@ private fun NxButtonContent(text: String, loading: Boolean, icon: ImageVector?, 
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
     }
-    Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    // Un rótulo largo («No puedo iniciar una actividad: dejar motivo») baja a un segundo renglón centrado en vez de quedar cortado.
+    Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
 }
 
 // ── Estados de pantalla ─────────────────────────────────────────────────────

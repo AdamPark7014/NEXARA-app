@@ -313,6 +313,18 @@ fun MyProfileScreen(
     val Slate = NxColors.Slate
     val Sub = NxColors.Muted
 
+    // «Cuando no esté»: el servidor decide qué roles deciden aprobaciones (matriz de roles). Quien no, recibe 403 y no ve ni «Tus aprobaciones» ni «Cuando no esté».
+    val delegacionesVm: DelegacionesViewModel? = if (DelegacionesRules.puedeDelegar(user)) {
+        viewModel(
+            key = "delegaciones-${user?.id}",
+            factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                    DelegacionesViewModel(context.applicationContext as android.app.Application) as T
+            },
+        )
+    } else null
+    val delegacionesEstado = delegacionesVm?.state?.collectAsState()?.value
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // «Mis datos» vive plegado: un muro de campos entre la foto y los ajustes era la pantalla de escritorio apilada.
@@ -346,7 +358,9 @@ fun MyProfileScreen(
             PlatformAccounts.isNonEmployeeEmail(user.email)
         // El rol de dirección (CEO) tampoco checa; ve «Tus aprobaciones». Quien puede decidir aprobaciones las ve y puede ofrecer «Cuando no esté».
         val sinChecador = cuentaDireccion || PlatformAccounts.esDireccion(user.email, user.roleKey)
-        val puedeDelegar = DelegacionesRules.puedeDelegar(user)
+        // Dirección lo ve siempre; el resto, cuando el servidor ya contestó que su rol sí decide aprobaciones (mientras carga, no se pinta para que no parpadee).
+        val puedeDelegar = delegacionesVm != null && delegacionesEstado != null && !delegacionesEstado.noAplica &&
+            (sinChecador || !delegacionesEstado.cargando)
         val conFirma = sinChecador || puedeDelegar
         // Posición del bloque «Mis datos» (hero + semana o firma + resumen), para llevar ahí a «Completar».
         val conSemana = !sinChecador && !user.isClient && !user.isBranchUser
@@ -388,18 +402,8 @@ fun MyProfileScreen(
                 )
             }
         }
-        if (puedeDelegar) {
-            item(key = "cuando-no-este") {
-                val delegacionesVm: DelegacionesViewModel = viewModel(
-                    key = "delegaciones-${user.id}",
-                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                            DelegacionesViewModel(context.applicationContext as android.app.Application) as T
-                    },
-                )
-                PerfilCuandoNoEsta(delegacionesVm)
-            }
+        if (puedeDelegar && delegacionesVm != null) {
+            item(key = "cuando-no-este") { PerfilCuandoNoEsta(delegacionesVm) }
         }
 
         // ── Mis accesos: asistencia y horas, viáticos y gastos, recibos de nómina (cada uno con la tinta de su módulo) ──

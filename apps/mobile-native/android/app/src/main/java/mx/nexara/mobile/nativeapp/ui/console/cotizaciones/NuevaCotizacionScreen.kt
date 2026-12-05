@@ -230,7 +230,15 @@ internal fun NuevaCotizacionContenido(
                     }
                 }
             }
-            DockGuardar(b = b, guardando = s.guardando, reintentoRevision = s.creadaId != null, onGuardar = onGuardar)
+            DockGuardar(
+                b = b,
+                guardando = s.guardando,
+                reintentoRevision = s.creadaId != null,
+                total = NuevaCotizacionRules.filasDeTotales(s.totales, s.valores)?.firstOrNull { it.destacada }?.centavos,
+                calculando = s.calculando,
+                moneda = s.valores.moneda,
+                onGuardar = onGuardar,
+            )
         }
     }
 }
@@ -424,13 +432,36 @@ private fun SeccionRevision(revisores: List<RevisorDto>?, elegido: Long?, onEleg
 
 /** El botón que guarda, pegado abajo: dice por qué no se puede (en una frase) y, con revisión pedida, lo dice en el botón. */
 @Composable
-private fun DockGuardar(b: Borrador, guardando: Boolean, reintentoRevision: Boolean, onGuardar: () -> Unit) {
+private fun DockGuardar(
+    b: Borrador,
+    guardando: Boolean,
+    reintentoRevision: Boolean,
+    total: Long? = null,
+    calculando: Boolean = false,
+    moneda: String = "MXN",
+    onGuardar: () -> Unit,
+) {
     val c = NxTheme.colors
     val faltante = NuevaCotizacionRules.faltante(b)
     Column(
         Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // El total del servidor siempre a la vista: al agregar partidas el bloque «Totales» queda abajo del pliegue y el dato que se busca es este.
+        if (total != null) {
+            Row(
+                Modifier.fillMaxWidth().alpha(if (calculando) 0.55f else 1f).semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Total · $moneda", style = MaterialTheme.typography.titleSmall, color = c.fg2, modifier = Modifier.weight(1f))
+                Text(
+                    Dinero.pesos(total),
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                    color = c.fg,
+                    maxLines = 1,
+                )
+            }
+        }
         if (faltante != null && !reintentoRevision) {
             Text(faltante, style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
