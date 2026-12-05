@@ -37,7 +37,14 @@ object InicioCeoRules {
         if (users.isEmpty()) return null
         val r = EquipoEstado.resumen(users)
         return EquipoHoy(
-            enJornada = (r.total - r.sinEntrada).coerceAtLeast(0),
+            // «En jornada» es quien checó entrada y no ha checado salida: la misma cuenta que la pantalla de Asistencia. Antes se restaba solo
+            // «sin entrada» de quien no tiene nada abierto y quien tenía trabajo asignado pero no había llegado contaba como dentro (13 contra 11).
+            // Con la API vieja (sin `entradaHoyAt`) no hay cómo saberlo y se queda la cuenta de antes.
+            enJornada = if (users.all { it.jornadaHoyConocida }) {
+                users.count { !it.entradaHoyAt.isNullOrBlank() && it.salidaHoyAt.isNullOrBlank() }
+            } else {
+                (r.total - r.sinEntrada).coerceAtLeast(0)
+            },
             total = r.total,
             trabajando = r.trabajando,
             sinActividad = r.sinNada,

@@ -693,7 +693,7 @@ internal fun JornadaTarjeta(
                     Text("Comida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
                 TextButton(onClick = onSalida, enabled = !loading, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Terminar mi jornada", color = c.brandText, style = MaterialTheme.typography.labelLarge)
+                    Text("Registrar salida", color = c.brandText, style = MaterialTheme.typography.labelLarge)
                 }
             }
             if (minutosDeshacer != null) {
@@ -745,7 +745,7 @@ internal fun JornadaTarjeta(
                     onClick = onEntrada,
                 )
                 InicioRules.Jornada.EN_JORNADA -> JornadaBoton(
-                    text = "Terminar mi jornada",
+                    text = "Registrar salida",
                     icon = null,
                     primario = false,
                     loading = loading,

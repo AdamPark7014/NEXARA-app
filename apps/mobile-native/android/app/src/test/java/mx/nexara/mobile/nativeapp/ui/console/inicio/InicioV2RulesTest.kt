@@ -45,6 +45,14 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun laFraseCuentaLoMismoQueElModuloAprobaciones() {
+        val evidencias = espera(origen = InicioV2Rules.Origen.EVIDENCIAS, centavos = null, id = null)
+        val frase = InicioV2Rules.resumenDelDia(listOf(espera(centavos = 1_000_00), espera(centavos = 500_00), evidencias))
+        assertEquals("las evidencias por validar son otra fila, no una aprobación más", "2 aprobaciones esperan · $1,500.00", frase)
+        assertEquals("Solo quedan evidencias y pagos por revisar", InicioV2Rules.resumenDelDia(listOf(evidencias)))
+    }
+
+    @Test
     fun lasComparaciones() {
         assertEquals("▲ 4 vs semana pasada", InicioV2Rules.comparar(86, 82)!!.texto)
         assertEquals(true, InicioV2Rules.comparar(86, 82)!!.sube)

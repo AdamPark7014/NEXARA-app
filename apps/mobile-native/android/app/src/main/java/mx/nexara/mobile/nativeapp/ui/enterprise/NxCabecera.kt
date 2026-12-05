@@ -140,6 +140,9 @@ fun NxLargeTopBar(
     onAvatar: (() -> Unit)? = null,
     descripcionAvatar: String = "Mi perfil",
     acciones: (@Composable RowScope.() -> Unit)? = null,
+    /** La campana de todas las pantallas raíz (la misma de Inicio, con su insignia); sin [onCampana] no se pinta. */
+    unreadCount: Int = 0,
+    onCampana: (() -> Unit)? = null,
 ) {
     val f = estado.fraccion
     val alto = with(LocalDensity.current) { estado.alturaPx.toDp() }
@@ -167,6 +170,7 @@ fun NxLargeTopBar(
                 overflow = TextOverflow.Ellipsis,
             )
             if (acciones != null) acciones()
+            if (onCampana != null) NxBellButton(unreadCount = unreadCount, onClick = onCampana)
             if (avatar != null) {
                 Box(
                     Modifier

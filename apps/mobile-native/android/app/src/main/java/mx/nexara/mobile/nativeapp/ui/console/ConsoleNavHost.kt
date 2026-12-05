@@ -653,8 +653,7 @@ fun ConsoleNavHost(
             badgeNeutro = tab.route == ConsoleRoutes.Activities,
         )
     }
-    // La cabecera grande (título de 34 que se encoge, avatar a la izquierda) es de las pestañas raíz; la
-    // campana vive solo en Inicio. El detalle sigue con la barra de siempre y su flecha de volver.
+    // La cabecera grande (título de 34 que se encoge, campana y avatar a la derecha) es de las pestañas raíz (la campana va en todas, como en Inicio). El detalle sigue con la barra de siempre y su flecha de volver.
     val conCabeceraGrande = esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
     CompositionLocalProvider(LocalNxCabeceraAcciones provides cabeceraDestino) {
     Scaffold(
@@ -668,6 +667,8 @@ fun ConsoleNavHost(
                     avatar = { NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) },
                     onAvatar = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
                     acciones = cabeceraDestino.contenido,
+                    unreadCount = unreadCount,
+                    onCampana = { navController.navigate(ConsoleRoutes.Notifications) { launchSingleTop = true } },
                 )
             } else if (!enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
                 NxTopBar(

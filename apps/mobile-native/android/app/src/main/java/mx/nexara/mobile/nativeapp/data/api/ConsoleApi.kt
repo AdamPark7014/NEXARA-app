@@ -533,7 +533,7 @@ data class AttendanceRegisterRequest(
      * convierte en el motivo «Sin ubicación: …» que ven los jefes.
      */
     val ubicacionFalla: String? = null,
-    /** La persona ya vio qué se detiene en la hoja de «Terminar mi jornada»: no se vuelve a frenar. */
+    /** La persona ya vio qué se detiene en la hoja de «Registrar salida»: no se vuelve a frenar. */
     val confirmada: Boolean? = null,
     val photoBase64: String,
 )

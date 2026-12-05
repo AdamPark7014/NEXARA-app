@@ -104,7 +104,7 @@ internal fun TerminarJornadaContenido(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("¿Terminar tu jornada?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
+        Text("¿Registrar tu salida?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = c.fg)
         Text(
             if (nota != null) "Es tu salida del día. Tu actividad sigue abierta." else "Es tu salida del día.",
             fontSize = 15.sp,

@@ -448,26 +448,24 @@ internal fun BotonDePdf(
     onDescartarError: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (principal) {
-            MoreBoton(
-                onClick = onAbrir,
-                enabled = !descargando,
-                modifier = Modifier.fillMaxWidth(),
-            ) { ContenidoBotonPdf(descargando, colorProgreso = NxColors.Card) }
-        } else {
-            MoreBotonContorno(
-                onClick = onAbrir,
-                enabled = !descargando,
-                modifier = Modifier.fillMaxWidth(),
-            ) { ContenidoBotonPdf(descargando, colorProgreso = NxColors.Brand) }
+        // Los dos PDF son del mismo tamaño y llevan el mismo ícono, lado a lado: el final es el de enviar al cliente; el interno trae costo y margen.
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            if (principal) {
+                MoreBoton(onClick = onAbrir, enabled = !descargando, modifier = Modifier.weight(1f)) {
+                    ContenidoBotonPdf(descargando, colorProgreso = NxColors.Card)
+                }
+            } else {
+                MoreBotonContorno(onClick = onAbrir, enabled = !descargando, modifier = Modifier.weight(1f)) {
+                    ContenidoBotonPdf(descargando, colorProgreso = NxColors.Brand)
+                }
+            }
+            MoreBotonContorno(onClick = onAbrirInterno, enabled = !descargando, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("PDF interno")
+            }
         }
-        MoreBotonContorno(
-            onClick = onAbrirInterno,
-            enabled = !descargando,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("PDF interno (costo y margen)")
-        }
+        Text("El interno trae costo y margen: es solo para ti.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         if (error != null) {
             NxErrorBlock(error, onRetry = { onDescartarError(); onAbrir() })
         }
@@ -483,7 +481,7 @@ private fun ContenidoBotonPdf(descargando: Boolean, colorProgreso: androidx.comp
             color = colorProgreso,
         )
         Spacer(Modifier.size(10.dp))
-        Text("Bajando el PDF…")
+        Text("Bajando…")
     } else {
         Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))

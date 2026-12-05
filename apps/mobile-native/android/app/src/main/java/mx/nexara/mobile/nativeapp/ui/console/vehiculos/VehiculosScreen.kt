@@ -479,7 +479,7 @@ internal fun SolicitudRow(solicitud: SolicitudResumenDto) {
             solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
         ).joinToString(" → ").ifBlank { null },
         meta = solicitud.entregaEstatus?.takeIf { it.isNotBlank() }?.let { "Entrega: ${NxStatusLabels.label(it).lowercase()}" },
-        chipText = if (estatus.isBlank()) "Pendiente" else NxStatusLabels.label(estatus),
+        chipText = if (estatus.isBlank()) "Pendiente" else NxStatusLabels.labelFemenino(estatus),
         chipTone = tono,
     )
 }

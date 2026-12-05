@@ -13,6 +13,7 @@ import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
 import mx.nexara.mobile.nativeapp.data.api.DecisionRespuestaDto
 import mx.nexara.mobile.nativeapp.data.api.WfPasoDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.etiquetaCategoria
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
@@ -68,6 +69,16 @@ object AprobacionesRules {
 
     /** El importe listo para leer: `"$12,345.67"`, o [SIN_DATO] si no hay cifra. */
     fun pesos(valor: String?): String = centavos(valor)?.let { Dinero.pesos(it) } ?: SIN_DATO
+
+    /**
+     * La segunda línea que manda el servidor trae la categoría tal cual la guarda («Caseta y comida · ALIMENTACION»):
+     * lo que viene en mayúsculas es una clave, no un texto; se dice con el nombre de la pantalla de viáticos («Comidas»).
+     */
+    fun detalleLegible(detalle: String): String =
+        detalle.split(" · ").joinToString(" · ") { parte ->
+            val t = parte.trim()
+            if (t.length > 3 && t.all { it.isLetter() } && t == t.uppercase()) etiquetaCategoria(t) else t
+        }
 
     /**
      * Cuánto vale la solicitud, en centavos. `null` cuando el API no lo manda,
@@ -356,7 +367,7 @@ object AprobacionesRules {
             titulo = if (conFolio) tituloServidor!! else instancia?.entityId?.let { "$tipo $it" } ?: tipo,
             detalle = listOfNotNull(
                 tituloServidor.takeIf { !conFolio && it != null },
-                dto.resumen?.detalle?.trim()?.takeIf { it.isNotEmpty() },
+                dto.resumen?.detalle?.trim()?.takeIf { it.isNotEmpty() }?.let(::detalleLegible),
             ).joinToString(" · ").ifBlank { null },
             cubresA = cubresA(dto.delegadoDe),
             cubresANombre = dto.delegadoDe?.nombre?.trim()?.takeIf { it.isNotEmpty() },

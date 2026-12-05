@@ -1288,7 +1288,7 @@ private fun MiJornadaCard(
                 NxPrimaryButton(
                     text = when {
                         state.checkInLoading -> "Registrando…"
-                        siguiente == "salida" -> "Terminar mi jornada"
+                        siguiente == "salida" -> "Registrar salida"
                         else -> "Registrar entrada"
                     },
                     onClick = {

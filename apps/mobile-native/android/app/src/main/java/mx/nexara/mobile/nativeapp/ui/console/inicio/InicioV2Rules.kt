@@ -117,12 +117,17 @@ object InicioV2Rules {
         else -> Clase.GENERAL
     }
 
-    /** «6 aprobaciones esperan · $305,732.50», «1 aprobación espera» o «Nada espera tu aprobación». */
+    /**
+     * «5 aprobaciones esperan · $105,773.70», «1 aprobación espera» o «Nada espera tu aprobación».
+     * Cuenta lo MISMO que el módulo Aprobaciones (las del flujo de aprobación): las evidencias por validar y los pagos en borrador
+     * son otra cosa, tienen su propia fila en la lista y no se suman aquí (antes la frase decía 6 y el módulo 5).
+     */
     fun resumenDelDia(esperas: List<Espera>): String {
-        val n = esperas.size
-        if (n == 0) return "Nada espera tu aprobación"
+        val aprobaciones = esperas.filter { it.origen == Origen.WORKFLOW }
+        val n = aprobaciones.size
+        if (n == 0) return if (esperas.isEmpty()) "Nada espera tu aprobación" else "Solo quedan evidencias y pagos por revisar"
         val verbo = if (n == 1) "aprobación espera" else "aprobaciones esperan"
-        val conImporte = esperas.mapNotNull { it.importeCentavos }
+        val conImporte = aprobaciones.mapNotNull { it.importeCentavos }
         // Solo se suma si TODAS traen importe: una suma parcial sería una cifra falsa.
         val total = if (conImporte.size == n) " · ${Dinero.pesos(conImporte.sum())}" else ""
         return "$n $verbo$total"

@@ -469,6 +469,17 @@ object NxStatusLabels {
         "WAITING" to "En espera",
     )
 
+    /**
+     * El estatus concuerda con el sustantivo: una solicitud, una cotización o una actividad están «Aprobada» y «Rechazada»;
+     * un viático, un gasto o un pago, «Aprobado». Las claves del servidor vienen en masculino, así que aquí se pasan al femenino.
+     */
+    fun labelFemenino(raw: String?): String {
+        val masculino = label(raw)
+        // Solo la palabra suelta que es un participio o un adjetivo de estado; «En curso» o «Esperando al cliente» no cambian.
+        val participio = !masculino.contains(' ') && (masculino.endsWith("ado") || masculino.endsWith("ido") || masculino == "Abierto" || masculino == "Nuevo")
+        return if (participio) masculino.dropLast(1) + "a" else masculino
+    }
+
     fun label(raw: String?): String {
         val s = raw?.trim().orEmpty()
         if (s.isEmpty() || s == "null") return "Sin estatus"

@@ -43,6 +43,20 @@ class InicioCeoRulesTest {
     }
 
     @Test
+    fun enJornadaEsQuienChecoEntradaYNoSalida_comoEnAsistencia() {
+        val users = listOf(
+            TeamBoardUserDto(id = 1, nombre = "A", status = "activo", entradaHoyAtJson = "2026-10-29T14:00:00Z"),
+            // Tiene trabajo asignado para la tarde pero no ha llegado: no está en jornada (antes se contaba por su estatus).
+            TeamBoardUserDto(id = 2, nombre = "B", status = "activo", entradaHoyAtJson = null),
+            TeamBoardUserDto(id = 3, nombre = "C", status = "libre", entradaHoyAtJson = "2026-10-29T14:00:00Z", salidaHoyAt = "2026-10-29T16:00:00Z"),
+            TeamBoardUserDto(id = 4, nombre = "D", status = "sin_actividad", entradaHoyAtJson = null),
+        )
+        val e = r.equipoHoy(users)!!
+        assertEquals(4, e.total)
+        assertEquals("solo A checó entrada y sigue dentro", 1, e.enJornada)
+    }
+
+    @Test
     fun pendientesSoloLoQueTieneAlgo() {
         val revisiones = listOf(
             RevisionPendienteDto(activityId = 1, enviadaAt = "2026-10-27T18:00:00Z"),
