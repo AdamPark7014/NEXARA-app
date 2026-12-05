@@ -256,6 +256,19 @@ object InicioRules {
         return (base ?: 0L) + ((ahoraMs - cargadoMs) / 1000L).coerceAtLeast(0L)
     }
 
+    /**
+     * El tiempo de una actividad en curso como se dice en el sistema: «36 min», «1 h 05 min», «2 h» (sin segundos: la
+     * jornada de arriba habla en «0:49 h» y la lista en minutos; un reloj con segundos era un segundo formato).
+     */
+    fun tiempoCorrido(segundos: Long): String {
+        val min = (segundos.coerceAtLeast(0L) / 60).toInt()
+        return when {
+            min < 60 -> "$min min"
+            min % 60 == 0 -> "${min / 60} h"
+            else -> "${min / 60} h %02d min".format(min % 60)
+        }
+    }
+
     /** «5:40:12». */
     fun reloj(segundos: Long): String {
         val s = segundos.coerceAtLeast(0L)

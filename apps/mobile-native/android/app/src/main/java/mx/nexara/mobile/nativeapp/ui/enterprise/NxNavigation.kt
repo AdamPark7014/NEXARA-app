@@ -50,6 +50,16 @@ import androidx.navigation.compose.composable
 
 private const val NxNavAnimMs = 220
 
+/**
+ * Teléfono acostado (ancho > alto y menos de 900 dp): la navegación pasa a un riel a la izquierda y las pantallas
+ * raíz compactan su cabecera y reparten su contenido en dos columnas, porque de 390 dp de alto sobran ~150.
+ */
+@Composable
+fun nxEsHorizontalCompacto(): Boolean {
+    val c = androidx.compose.ui.platform.LocalConfiguration.current
+    return c.screenWidthDp > c.screenHeightDp && c.screenWidthDp < 900
+}
+
 /** Tope de la escala de letra de las etiquetas de la barra inferior (ver [NxBottomTabBar]): 5 pestañas de 78 dp no admiten más. */
 const val NxBarraEscalaMaxima = 1.0f
 

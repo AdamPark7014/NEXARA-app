@@ -39,17 +39,17 @@ object ModulosRules {
 
     /** Los doce módulos, en el orden en que se pintan dentro de su familia. */
     val CATALOGO: List<Modulo> = listOf(
-        Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -26.0, null),
+        Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -28.0, null),
         extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
-        extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 26.0),
-        extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -24.0),
-        extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 18.0),
+        extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 20.0),
+        extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -26.0),
+        extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 14.0),
         extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, 0.0),
-        extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -24.0),
-        extra(CoreExtraModule.VEHICULOS, NxFamiliaModulo.RECURSOS, 16.0),
-        extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, 28.0),
-        extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, 2.0),
-        extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, 54.0),
+        extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -18.0),
+        extra(CoreExtraModule.VEHICULOS, NxFamiliaModulo.RECURSOS, 14.0),
+        extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, 14.0),
+        extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, -8.0),
+        extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, -30.0),
         extra(CoreExtraModule.CONTROL, NxFamiliaModulo.PLATAFORMA, 0.0, corta = "Control"),
     )
 

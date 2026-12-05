@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -257,24 +258,34 @@ internal fun ModulosContenido(
                     }
                 }
             } else if (restantes.isNotEmpty()) {
-                // Una sola cuadrícula de 4 columnas con TODOS los módulos a la vista (la maqueta): el color de cada
-                // mosaico ya dice su familia; partirla en cinco listas de uno o dos dejaba media pantalla vacía.
+                // Cuadrículas de 4 columnas por FAMILIA (Clientes y obra · Equipo · Recursos · Dinero · Plataforma), cada
+                // una con su rótulo de 13: el color dice la familia y el rótulo la nombra, como pide la dirección v2.
                 item(key = "todos") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         NxSectionTitle(title = if (favoritos.isEmpty() && !editando) "Módulos" else "Más módulos")
-                        familias.flatMap { it.second }.chunked(4).forEach { fila ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                fila.forEach { m ->
-                                    CeldaMosaico(
-                                        modulo = m,
-                                        tinta = tintas.getValue(m.clave),
-                                        esFavorito = m.clave in favoritos.map { it.clave },
-                                        editando = editando,
-                                        onClick = { if (editando) alternar(m) else abrir(m) },
-                                        modifier = Modifier.weight(1f),
-                                    )
+                        familias.forEach { (familia, modulos) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    familia.titulo,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = NxColors.Muted,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                                modulos.chunked(4).forEach { fila ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                        fila.forEach { m ->
+                                            CeldaMosaico(
+                                                modulo = m,
+                                                tinta = tintas.getValue(m.clave),
+                                                esFavorito = m.clave in favoritos.map { it.clave },
+                                                editando = editando,
+                                                onClick = { if (editando) alternar(m) else abrir(m) },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+                                    }
                                 }
-                                repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -396,11 +407,15 @@ private fun TileFavorito(
         if (cifra != null) {
             // La cifra y su pie en dos líneas fijas: los mosaicos de una fila quedan del mismo alto.
             Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                // La cifra se achica hasta caber: un importe nunca pierde su último dígito (letra grande incluida).
+                var tamano by remember(cifra.valor) { mutableStateOf(22f) }
                 Text(
                     cifra.valor,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = tamano.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                     color = NxColors.Slate,
                     maxLines = 1,
+                    softWrap = false,
+                    onTextLayout = { if (it.hasVisualOverflow && tamano > 13f) tamano -= 1f },
                 )
                 Text(cifra.pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

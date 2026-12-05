@@ -33,7 +33,8 @@ internal object CapturaMarco {
 @Composable
 internal fun BarraDeEstadoDeCaptura() {
     Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(java.time.LocalTime.now(java.time.ZoneId.of("America/Mexico_City")).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")), style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
+        // Siempre las 09:41 (la entrada del técnico es 08:52 y lleva 0:49 h): las capturas cuentan la misma mañana.
+        Text("09:41", style = MaterialTheme.typography.labelMedium, color = NxColors.Slate)
         Spacer(Modifier.weight(1f))
         Icon(Icons.Filled.Wifi, null, tint = NxColors.Slate, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))

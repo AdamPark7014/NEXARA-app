@@ -262,6 +262,11 @@ internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl) {
                 focusedContainerColor = NxColors.Card,
                 unfocusedContainerColor = NxColors.Card,
                 cursorColor = NxColors.Brand,
+                // Mientras se transcribe o la IA piensa el campo no se edita, pero lo dicho se sigue leyendo (no gris de «apagado»).
+                disabledTextColor = NxColors.Slate,
+                disabledBorderColor = NxColors.BorderStrong,
+                disabledContainerColor = NxColors.Card,
+                disabledPlaceholderColor = NxColors.Muted,
             ),
         )
 
@@ -589,8 +594,13 @@ internal fun TarjetaPropuesta(
     var horaAbierta by remember { mutableStateOf(false) }
     val tipos = (tiposPermitidos ?: CoreActivityKinds.ALL).let { if (p.tipo !in it) it + p.tipo else it }
 
-    NxCard(contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Una sola propuesta va directo sobre la hoja (una caja dentro de otra era ruido); con varias, cada una en su tarjeta.
+    val envolver: @Composable (@Composable () -> Unit) -> Unit = { cuerpo ->
+        if (total > 1) NxCard(contentPadding = PaddingValues(0.dp)) { Box(Modifier.padding(16.dp)) { cuerpo() } } else cuerpo()
+    }
+    var masOpciones by remember { mutableStateOf(false) }
+    envolver {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (total > 1) Text("Actividad ${p.indice + 1} de $total", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             CampoTexto(p.titulo, "Título", !bloqueada, minLineas = 1) { v -> vm.editar(p.indice) { it.copy(titulo = v) } }
 
@@ -631,21 +641,23 @@ internal fun TarjetaPropuesta(
                     principal = "Cliente",
                     secundario = p.clienteNombre ?: p.clienteNuevo?.let { "«$it» no está registrado" } ?: p.textoCliente ?: "Sin cliente",
                     onClick = if (bloqueada || clientes.isEmpty()) null else ({ selector = Selector.Cliente }),
+                    separador = p.proyectoNombre != null,
                 )
-                if (p.proyectoNombre != null) NxFila(principal = "Proyecto", secundario = p.proyectoNombre, flecha = false)
-                NxFila(
-                    principal = "Cuándo",
-                    secundario = AsistenteIaRules.textoCuando(p.dia, p.hora, hoy),
-                    onClick = if (bloqueada) null else ({ fechaAbierta = true }),
-                    separador = false,
-                )
+                if (p.proyectoNombre != null) NxFila(principal = "Proyecto", secundario = p.proyectoNombre, flecha = false, separador = false)
             }
-            if (!bloqueada) {
-                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
-                    NxFilterChip(selected = p.dia == hoy.toString(), onClick = { vm.editar(p.indice) { it.copy(dia = hoy.toString()) } }, label = { Text("Hoy") })
-                    NxFilterChip(selected = p.dia == hoy.plusDays(1).toString(), onClick = { vm.editar(p.indice) { it.copy(dia = hoy.plusDays(1).toString()) } }, label = { Text("Mañana") })
-                    NxFilterChip(selected = false, onClick = { horaAbierta = true }, label = { Text(p.hora?.let { "Hora: $it" } ?: "Elegir hora") })
-                }
+            Etiqueta("Cuándo")
+            NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                val esHoy = p.dia == hoy.toString()
+                val esManana = p.dia == hoy.plusDays(1).toString()
+                NxFilterChip(selected = esHoy, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(dia = hoy.toString()) } }, label = { Text("Hoy") })
+                NxFilterChip(selected = esManana, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(dia = hoy.plusDays(1).toString()) } }, label = { Text("Mañana") })
+                NxFilterChip(
+                    selected = !esHoy && !esManana && p.dia != null,
+                    enabled = !bloqueada,
+                    onClick = { fechaAbierta = true },
+                    label = { Text(if (!esHoy && !esManana && p.dia != null) AsistenteIaRules.textoCuando(p.dia, null, hoy) else "Otra fecha") },
+                )
+                NxFilterChip(selected = p.hora != null, enabled = !bloqueada, onClick = { horaAbierta = true }, label = { Text(p.hora?.let { "A las $it" } ?: "Elegir hora") })
             }
 
             Etiqueta("Cuánto tiempo")
@@ -659,19 +671,38 @@ internal fun TarjetaPropuesta(
                 CampoTexto(p.motivoCambioTiempo, "¿Por qué cambias el tiempo?", !bloqueada, minLineas = 1) { v -> vm.editar(p.indice) { it.copy(motivoCambioTiempo = v) } }
             }
 
-            Etiqueta("Complejidad")
-            NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
-                Complejidad.NIVELES.forEach { n ->
-                    NxFilterChip(selected = p.complejidad == n.id, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(complejidad = n.id) } }, label = { Text(n.label) })
-                }
+            // Lo que casi nunca se toca va plegado, con su resumen a la vista: menos filas de chips en la hoja.
+            val resumenMas = listOfNotNull(
+                Complejidad.NIVELES.firstOrNull { it.id == p.complejidad }?.label?.let { "Complejidad $it".lowercase().replaceFirstChar { c -> c.uppercase() } },
+                CoreActivityKinds.PRIORIDADES.firstOrNull { it.value == p.prioridad }?.label?.let { "prioridad ${it.lowercase()}" },
+            ).joinToString(" · ")
+            TextButton(
+                onClick = { masOpciones = !masOpciones },
+                modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil),
+            ) {
+                Text(
+                    if (masOpciones) "Menos opciones" else "Más opciones" + if (resumenMas.isNotBlank()) " · $resumenMas" else "",
+                    color = NxColors.BrandDark,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
-            Etiqueta("Prioridad")
-            NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
-                CoreActivityKinds.PRIORIDADES.forEach { pr ->
-                    NxFilterChip(selected = p.prioridad == pr.value, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(prioridad = pr.value) } }, label = { Text(pr.label) })
+            if (masOpciones) {
+                Etiqueta("Complejidad")
+                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                    Complejidad.NIVELES.forEach { n ->
+                        NxFilterChip(selected = p.complejidad == n.id, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(complejidad = n.id) } }, label = { Text(n.label) })
+                    }
                 }
+                Etiqueta("Prioridad")
+                NxChipCarousel(contentPadding = PaddingValues(0.dp), fade = NxColors.Card) {
+                    CoreActivityKinds.PRIORIDADES.forEach { pr ->
+                        NxFilterChip(selected = p.prioridad == pr.value, enabled = !bloqueada, onClick = { vm.editar(p.indice) { it.copy(prioridad = pr.value) } }, label = { Text(pr.label) })
+                    }
+                }
+                CampoTexto(p.indicaciones, "Indicaciones (opcional)", !bloqueada, minLineas = 2) { v -> vm.editar(p.indice) { it.copy(indicaciones = v) } }
             }
-            CampoTexto(p.indicaciones, "Indicaciones (opcional)", !bloqueada, minLineas = 2) { v -> vm.editar(p.indice) { it.copy(indicaciones = v) } }
 
             if (p.herramientas.isNotEmpty()) Text("Lleva: ${p.herramientas.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)
             if (p.ayudantes.isNotEmpty()) Text("Con: ${p.ayudantes.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = NxColors.Fg2)

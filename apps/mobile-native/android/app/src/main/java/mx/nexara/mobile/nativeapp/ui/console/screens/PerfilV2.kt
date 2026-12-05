@@ -48,7 +48,8 @@ import mx.nexara.mobile.nativeapp.ui.theme.NxTema
 object PerfilV2Rules {
     data class DiaSemana(val letra: String, val minutos: Int, val esHoy: Boolean, val futuro: Boolean)
 
-    private val LETRAS = listOf("L", "M", "M", "J", "V")
+    // Tres letras: «M» y «M» (martes y miércoles) eran el mismo renglón; así se leen los cinco días.
+    private val LETRAS = listOf("Lun", "Mar", "Mié", "Jue", "Vie")
 
     /** Lunes de la semana de [hoy]. */
     fun lunesDe(hoy: LocalDate): LocalDate = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong())

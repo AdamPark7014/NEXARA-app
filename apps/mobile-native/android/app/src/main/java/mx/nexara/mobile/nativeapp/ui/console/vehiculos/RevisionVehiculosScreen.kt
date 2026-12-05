@@ -259,17 +259,23 @@ private fun androidx.compose.foundation.lazy.LazyListScope.incidencias(
         }
     } else {
         item(key = "incidencias") {
+            // La fila solo cuenta y se toca («Revisar ›»); lo que se decide (cobro, a reparación, cerrar) vive en la hoja:
+            // una lista con 1 a 3 botones por renglón era un formulario de escritorio apilado.
+            var abierta by remember { mutableStateOf<Long?>(null) }
             NxGrupo {
                 visibles.forEachIndexed { i, inc ->
-                    FilaIncidencia(
-                        inc = inc,
-                        separador = i < visibles.lastIndex,
-                        ocupada = state.incidenciaOcupada == inc.id,
-                        puedeCobrar = puedeCobrar,
-                        onAvanzar = onAvanzar,
-                        onDecidirCobro = onDecidirCobro,
-                    )
+                    FilaIncidencia(inc = inc, separador = i < visibles.lastIndex, onAbrir = { abierta = inc.id })
                 }
+            }
+            visibles.firstOrNull { it.id == abierta }?.let { inc ->
+                HojaIncidencia(
+                    inc = inc,
+                    ocupada = state.incidenciaOcupada == inc.id,
+                    puedeCobrar = puedeCobrar,
+                    onCerrar = { abierta = null },
+                    onAvanzar = { onAvanzar(inc); abierta = null },
+                    onDecidirCobro = { aprobar -> onDecidirCobro(inc, aprobar); abierta = null },
+                )
             }
         }
     }
@@ -334,7 +340,9 @@ private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Un
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             NxSecondaryButton(text = "Descartar", onClick = { onDescartar(h) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
-            NxPrimaryButton(text = "Confirmar daño", onClick = { onConfirmar(h) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
+            // Con varios daños en la lista un botón lleno por tarjeta son varios primarios: aquí ambos van de contorno y la
+            // decisión de verdad (con costo y quién paga) se llena en la hoja, que sí lleva el primario.
+            NxSecondaryButton(text = "Confirmar daño", onClick = { onConfirmar(h) }, contentColor = NxColors.BrandDark, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
         }
     }
 }
@@ -367,62 +375,93 @@ private fun FotoAntesDespues(titulo: String, url: String?, descripcion: String, 
 // ── Una incidencia ──────────────────────────────────────────────────────────
 
 @Composable
-private fun FilaIncidencia(
-    inc: IncidenciaVehiculoDto,
-    separador: Boolean,
-    ocupada: Boolean,
-    puedeCobrar: Boolean,
-    onAvanzar: (IncidenciaVehiculoDto) -> Unit,
-    onDecidirCobro: (IncidenciaVehiculoDto, Boolean) -> Unit,
-) {
+private fun FilaIncidencia(inc: IncidenciaVehiculoDto, separador: Boolean, onAbrir: () -> Unit) {
     val c = NxTheme.colors
     val costo = RevisionVehiculosRules.costoTexto(inc)
     val cobro = RevisionVehiculosRules.cobroTexto(inc)
+    NxFila(
+        principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
+        secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
+            .filter { it.isNotBlank() }.joinToString(" · "),
+        maxLineasSecundario = 3,
+        fin = {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                costo?.let {
+                    Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg, maxLines = 1)
+                }
+                NxStatusChip(RevisionVehiculosRules.etiquetaEstatus(inc.estatus), RevisionVehiculosRules.tonoEstatus(inc.estatus))
+            }
+        },
+        flecha = true,
+        separador = separador,
+        onClick = onAbrir,
+        extra = cobro?.let {
+            {
+                val quienPaga = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga)
+                Text(
+                    listOfNotNull("Paga: $quienPaga", cobro).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (inc.cobroEstatus == "PENDIENTE") c.warningText else c.muted,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * Lo que se decide de una incidencia: con cobro por aprobar, «Aprobar cobro» es la acción de la hoja y «No cobrar» la
+ * decisión en texto de peligro; sin cobro, la acción es el paso siguiente («A reparación» / «Cerrar»).
+ */
+@Composable
+private fun HojaIncidencia(
+    inc: IncidenciaVehiculoDto,
+    ocupada: Boolean,
+    puedeCobrar: Boolean,
+    onCerrar: () -> Unit,
+    onAvanzar: () -> Unit,
+    onDecidirCobro: (aprobar: Boolean) -> Unit,
+) {
+    val c = NxTheme.colors
     val accion = RevisionVehiculosRules.accionSiguiente(inc.estatus)
     val decideCobro = puedeCobrar && inc.cobroEstatus == "PENDIENTE"
-    Column(Modifier.fillMaxWidth()) {
-        NxFila(
-            principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
-            secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
-                .filter { it.isNotBlank() }.joinToString(" · "),
-            maxLineasSecundario = 3,
-            fin = {
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    costo?.let {
-                        Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg, maxLines = 1)
-                    }
-                    NxStatusChip(RevisionVehiculosRules.etiquetaEstatus(inc.estatus), RevisionVehiculosRules.tonoEstatus(inc.estatus))
-                }
-            },
-            flecha = false,
-            separador = false,
-            extra = cobro?.let {
-                {
-                    val quienPaga = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga)
-                    Text(
-                        listOfNotNull("Paga: $quienPaga", cobro).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (inc.cobroEstatus == "PENDIENTE") c.warningText else c.muted,
-                    )
-                }
-            },
-        )
-        // Botones de verdad (48 de alto) y a todo el ancho de la fila, no textos sueltos metidos en la columna del
-        // texto: las dos decisiones de cobro lado a lado y, debajo, el paso siguiente de la incidencia.
-        if (decideCobro || accion != null) {
-            Column(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (decideCobro) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        NxSecondaryButton(text = "No cobrar", onClick = { onDecidirCobro(inc, false) }, enabled = !ocupada, contentColor = c.dangerText, modifier = Modifier.weight(1f).heightIn(min = NxMedidas.Tactil))
-                        NxPrimaryButton(text = "Aprobar cobro", onClick = { onDecidirCobro(inc, true) }, enabled = !ocupada, modifier = Modifier.weight(1f).heightIn(min = NxMedidas.Tactil))
-                    }
-                }
-                if (accion != null) {
-                    NxSecondaryButton(text = accion, onClick = { onAvanzar(inc) }, enabled = !ocupada, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil))
+    val costo = RevisionVehiculosRules.costoTexto(inc)
+    val cobro = RevisionVehiculosRules.cobroTexto(inc)
+    NxSheet(
+        onDismiss = onCerrar,
+        titulo = RevisionVehiculosRules.unidadDeIncidencia(inc),
+        subtitulo = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc)).filter { it.isNotBlank() }.joinToString(" · "),
+        etiquetaAccion = when {
+            decideCobro -> "Aprobar cobro"
+            accion != null -> accion
+            else -> null
+        },
+        onAccion = when {
+            decideCobro -> ({ onDecidirCobro(true) })
+            accion != null -> onAvanzar
+            else -> null
+        },
+        accionHabilitada = !ocupada,
+        accionCargando = ocupada,
+        etiquetaDestructiva = if (decideCobro) "No cobrar" else null,
+        onDestructiva = if (decideCobro) ({ onDecidirCobro(false) }) else null,
+        etiquetaCancelar = "Cerrar",
+    ) {
+        NxGrupo(color = NxColors.Surface) {
+            NxFila(principal = "Estado", secundario = RevisionVehiculosRules.etiquetaEstatus(inc.estatus), flecha = false)
+            if (costo != null) NxFila(principal = "Costo", secundario = costo, flecha = false)
+            NxFila(
+                principal = "Quién paga",
+                secundario = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga) + (cobro?.let { " · $it" } ?: ""),
+                flecha = false,
+                separador = decideCobro && accion != null,
+            )
+            // Con cobro por aprobar, el paso siguiente sigue disponible aquí (no se pierde al mover la acción principal).
+            if (decideCobro && accion != null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp)) {
+                    NxSecondaryButton(text = accion, onClick = onAvanzar, enabled = !ocupada, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil))
                 }
             }
         }
-        if (separador) androidx.compose.material3.HorizontalDivider(color = c.borderSubtle, thickness = 0.5.dp, modifier = Modifier.padding(start = NxMedidas.MargenLateral))
     }
 }
 

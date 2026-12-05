@@ -17,7 +17,7 @@ class PerfilV2RulesTest {
     fun laSemanaVaDeLunesAViernesConHoyMarcado() {
         val dias = listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 450), AttendanceDayDto("2026-12-04T00:00:00Z", 60))
         val s = PerfilV2Rules.semana(dias, viernes)
-        assertEquals(listOf("L", "M", "M", "J", "V"), s.map { it.letra })
+        assertEquals(listOf("Lun", "Mar", "Mié", "Jue", "Vie"), s.map { it.letra })
         assertEquals(listOf(480, 450, 0, 0, 60), s.map { it.minutos })
         assertEquals(listOf(false, false, false, false, true), s.map { it.esHoy })
         assertTrue(s.none { it.futuro })

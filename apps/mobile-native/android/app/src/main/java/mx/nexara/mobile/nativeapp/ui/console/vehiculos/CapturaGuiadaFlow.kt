@@ -419,12 +419,19 @@ internal fun CapturaGuiadaPantalla(
             ) {
                 if (imagen != null) {
                     Image(bitmap = imagen, contentDescription = actual.etiqueta, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    Icon(
-                        Icons.Outlined.CheckCircle,
-                        contentDescription = "Lista",
-                        tint = androidx.compose.ui.graphics.Color.White,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(26.dp),
-                    )
+                    // Sobre una foto clara el blanco desaparece: el ícono va en un disco oscuro (≥ 3:1 con cualquier foto).
+                    Box(
+                        Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.CheckCircle,
+                            contentDescription = "Lista",
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (esVuelta) Icons.Outlined.Videocam else NxGlyph.PHOTO.icon, contentDescription = null, tint = c.brandText, modifier = Modifier.size(40.dp))

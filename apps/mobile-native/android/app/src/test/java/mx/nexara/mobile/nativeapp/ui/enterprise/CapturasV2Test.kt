@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -129,13 +131,16 @@ class CapturasV2Test {
 
     // ── Marco ───────────────────────────────────────────────────────────────
 
-    private val pestanas get() = listOf(
+    /** La insignia del Chat cuadra con el estado de la pantalla: sin conversaciones o con error, no hay conteo. */
+    private fun pestanasCon(chat: Int?) = listOf(
         NxBottomTab("inicio", Icons.Outlined.Home, "Inicio", selectedIcon = Icons.Filled.Home),
-        NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox, badge = 3),
-        NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat, badge = canales.count { it.unreadCount > 0 }),
+        NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox, badge = 3, badgeNeutro = true),
+        NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat, badge = chat),
         NxBottomTab("asis", Icons.Outlined.Schedule, "Asistencia", selectedIcon = Icons.Filled.Schedule),
         NxBottomTab("mas", Icons.Outlined.GridView, "Módulos", selectedIcon = Icons.Filled.GridView),
     )
+
+    private val pestanas get() = pestanasCon(canales.count { it.unreadCount > 0 })
 
     /**
      * Pinta [contenido] en un teléfono de 390 × 844 dp (la pantalla real, con su barra de estado de 28 dp) y deja el PNG.
@@ -149,18 +154,35 @@ class CapturasV2Test {
         /** Escala de letra del teléfono (1.3 = «letra grande» de Ajustes). */
         letra: Float = 1f,
         alto: Int = CapturaMarco.PANTALLA_DP,
+        /** La pestaña que marca el riel lateral cuando el teléfono va acostado. */
+        pestana: String = "inicio",
         contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
     ) {
         val altoActual = mutableIntStateOf(alto)
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale = letra)) {
+            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+            // La altura de PANTALLA que ven los componentes (el 35 % de un vacío, el modo acostado) es la del teléfono
+            // capturado, no la de los 1180 dp del lienzo de Robolectric.
+            val cfgTelefono = remember(alto) { android.content.res.Configuration(cfg).apply { screenHeightDp = alto } }
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale = letra),
+                androidx.compose.ui.platform.LocalConfiguration provides cfgTelefono,
+            ) {
                 NexaraTheme(darkTheme = oscuro) {
                     Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
                         Column(Modifier.fillMaxWidth().height(altoActual.intValue.dp)) {
                             BarraDeEstadoDeCaptura()
-                            contenido()
+                            if (nxEsHorizontalCompacto()) {
+                                // Teléfono acostado: riel a la izquierda (como ConsoleNavHost) y la pantalla sin barra inferior.
+                                androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
+                                    NxRailTabs(tabs = pestanas, isSelected = { it == pestana }, onTabSelected = {})
+                                    Column(Modifier.weight(1f)) { contenido() }
+                                }
+                            } else {
+                                contenido()
+                            }
                         }
                     }
                 }
@@ -204,8 +226,10 @@ class CapturasV2Test {
     }
 
     @Composable
-    private fun BarraInferior(seleccionada: String) {
-        NxBottomTabBar(tabs = pestanas, isSelected = { it == seleccionada }, onTabSelected = {})
+    private fun BarraInferior(seleccionada: String, chat: Int? = canales.count { it.unreadCount > 0 }) {
+        // Acostado la navegación es el riel lateral: no hay barra inferior.
+        if (nxEsHorizontalCompacto()) return
+        NxBottomTabBar(tabs = pestanasCon(chat), isSelected = { it == seleccionada }, onTabSelected = {})
     }
 
     // ── 1 · Módulos ─────────────────────────────────────────────────────────
@@ -352,17 +376,20 @@ class CapturasV2Test {
 
     // ── 3 · Chat ────────────────────────────────────────────────────────────
 
+    /** «Ahora» de todas las capturas: las 09:41 de hoy en México (la mañana que cuenta la maqueta). */
+    private val ahoraCaptura: Instant = Instant.parse(hoyMexicoA(9, 41))
+
     private val canales = listOf(
-        ChatChannelDto(1, "operaciones", "PUBLIC", unreadCount = 3, lastMessageAt = Instant.now().minus(20, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Mariana: Listo, ya quedó el tablero de la planta"),
-        ChatChannelDto(2, "Diego Ramírez Soto", "DIRECT", unreadCount = 1, lastMessageAt = Instant.now().minus(1, ChronoUnit.HOURS).toString(), lastMessagePreview = "Nota de voz · 0:23"),
-        ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = Instant.now().minus(2, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
-        ChatChannelDto(4, "Andrea Salgado", "DIRECT", lastMessageAt = Instant.now().minus(3, ChronoUnit.HOURS).toString(), lastMessagePreview = "Autorizado, que salga hoy"),
-        ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = Instant.now().minus(5, ChronoUnit.HOURS).toString(), lastMessagePreview = "Emilio: Llegó el pedido de cable UTP"),
-        ChatChannelDto(6, "dirección", "PRIVATE", lastMessageAt = Instant.now().minus(30, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: La revisó y la aprobó"),
+        ChatChannelDto(1, "operaciones", "PUBLIC", unreadCount = 3, lastMessageAt = ahoraCaptura.minus(20, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Mariana: Listo, ya quedó el tablero de la planta"),
+        ChatChannelDto(2, "Diego Ramírez Soto", "DIRECT", unreadCount = 1, lastMessageAt = ahoraCaptura.minus(1, ChronoUnit.HOURS).toString(), lastMessagePreview = "Nota de voz · 0:23"),
+        ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
+        ChatChannelDto(4, "Andrea Salgado", "DIRECT", lastMessageAt = ahoraCaptura.minus(3, ChronoUnit.HOURS).toString(), lastMessagePreview = "Autorizado, que salga hoy"),
+        ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = ahoraCaptura.minus(5, ChronoUnit.HOURS).toString(), lastMessagePreview = "Emilio: Llegó el pedido de cable UTP"),
+        ChatChannelDto(6, "dirección", "PRIVATE", lastMessageAt = ahoraCaptura.minus(30, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: La revisó y la aprobó"),
     )
 
     @Composable
-    private fun androidx.compose.foundation.layout.ColumnScope.ChatLista() {
+    private fun androidx.compose.foundation.layout.ColumnScope.ChatLista(conMiniReproductor: Boolean = false) {
         CabeceraGrande("Chat") { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje")
@@ -375,6 +402,8 @@ class CapturasV2Test {
                 }
             }
         }
+        // Con una actividad corriendo, el mini-reproductor se sienta sobre la barra inferior de cualquier pestaña.
+        if (conMiniReproductor) MiniReproductor(a = enCurso, onAbrir = {}, onPausar = {})
         BarraInferior("chat")
     }
 
@@ -386,12 +415,12 @@ class CapturasV2Test {
 
     private fun mensaje(id: Long, autor: Long, nombre: String, texto: String, hace: Long, adjunto: String? = null, reacciones: List<ChatReactionDto> = emptyList()) = ChatMessageDto(
         id = id, channelId = 1, authorId = autor, body = texto, attachmentUrl = adjunto, attachmentName = adjunto?.substringAfterLast('/'),
-        createdAt = Instant.now().minus(hace, ChronoUnit.MINUTES).toString(), author = ChatAuthorDto(autor, nombre), reactions = reacciones,
+        createdAt = ahoraCaptura.minus(hace, ChronoUnit.MINUTES).toString(), author = ChatAuthorDto(autor, nombre), reactions = reacciones,
     )
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Composable
-    private fun androidx.compose.foundation.layout.ColumnScope.ChatConversacion() {
+    private fun androidx.compose.foundation.layout.ColumnScope.ChatConversacion(grabando: Boolean = false) {
         val canal = ChatChannelDto(1, "operaciones", "PUBLIC", memberCount = 9)
         androidx.compose.material3.TopAppBar(
             colors = NxCoreTopAppBarColors(),
@@ -413,7 +442,6 @@ class CapturasV2Test {
             mensaje(1, 4, "Mariana López", "Buenos días. Ya llegamos a Santa Elena: son 6 nodos en planta baja.", 95),
             mensaje(2, 3, "Diego Ramírez", "", 80, adjunto = "/uploads/chat/nota-de-voz-1.m4a"),
             mensaje(3, 1, "Valeria Montes", "Perfecto. Cuando termines, mándame la foto del rack.", 60, reacciones = listOf(ChatReactionDto("👍", 2, listOf(3, 4)))),
-            mensaje(4, 5, "Rodrigo Palacios", "Rack listo, falta etiquetar.", 40),
             mensaje(5, 4, "Mariana López", "Valeria, ¿la puedes firmar hoy? [NEX-0010](/erp/cotizaciones/12)", 12),
         )
         // Como el chat real: la lista nace pegada abajo (lo último a la vista) y lo viejo se pierde por arriba.
@@ -430,11 +458,36 @@ class CapturasV2Test {
             }
             item { ChatDateDivider("Hoy") }
         }
-        ChatComposeBar(
-            draft = "", onDraftChange = {}, onSend = {}, onPickActivity = {}, onPickEvidence = {}, attachMenuExpanded = false,
-            onAttachClick = {}, onAttachMenuDismiss = {}, onPickImage = {}, onPickPdf = {}, placeholder = "Escribe un mensaje", sending = false, uploading = false,
-            nota = mx.nexara.mobile.nativeapp.ui.chat.rememberNotaDeVoz {},
-        )
+        if (grabando) {
+            // El compositor mientras se mantiene pulsado el micrófono: punto rojo, reloj, onda y qué gesto hace qué.
+            androidx.compose.material3.Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
+                shape = NxShapes.Card,
+                color = NxColors.Card,
+                border = androidx.compose.foundation.BorderStroke(1.dp, NxColors.BorderStrong),
+            ) {
+                androidx.compose.foundation.layout.Row(Modifier.padding(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    mx.nexara.mobile.nativeapp.ui.chat.BarraGrabandoContenido(
+                        bloqueada = false,
+                        ms = 14_000L,
+                        ondas = List(mx.nexara.mobile.nativeapp.ui.chat.NotaDeVozRules.BARRAS) { i -> (0.2f + 0.7f * kotlin.math.abs(kotlin.math.sin(i * 0.55f))).coerceIn(0.08f, 1f) },
+                        onCancelar = {},
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(Modifier.size(NxMedidas.Tactil), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(NxColors.Brand), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            androidx.compose.material3.Icon(Icons.Filled.Mic, contentDescription = "Soltar para enviar", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+            }
+        } else {
+            ChatComposeBar(
+                draft = "", onDraftChange = {}, onSend = {}, onPickActivity = {}, onPickEvidence = {}, attachMenuExpanded = false,
+                onAttachClick = {}, onAttachMenuDismiss = {}, onPickImage = {}, onPickPdf = {}, placeholder = "Escribe un mensaje", sending = false, uploading = false,
+                nota = mx.nexara.mobile.nativeapp.ui.chat.rememberNotaDeVoz {},
+            )
+        }
     }
 
     /** Una sesión de dirección de ejemplo: la tarjeta de la cotización ofrece «Aprobar» solo a quien le toca. */
@@ -451,6 +504,8 @@ class CapturasV2Test {
 
     @Test fun conversacionClaro() { sesionDeDireccion(); capturar("3-chat-conversacion", false) { ChatConversacion() } }
     @Test fun conversacionOscuro() { sesionDeDireccion(); capturar("3-chat-conversacion", true) { ChatConversacion() } }
+    @Test fun conversacionGrabandoClaro() { sesionDeDireccion(); capturar("11-chat-nota-de-voz-grabando", false) { ChatConversacion(grabando = true) } }
+    @Test fun conversacionGrabandoOscuro() { sesionDeDireccion(); capturar("11-chat-nota-de-voz-grabando", true) { ChatConversacion(grabando = true) } }
 
     // ── 4 · Perfil ──────────────────────────────────────────────────────────
 
@@ -459,12 +514,12 @@ class CapturasV2Test {
         NxTopBar(title = "Mi perfil", onBack = {})
         val oscuroPerfil = NxTheme.colors.isDark
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PerfilHero("Valeria Montes Rivera", null, "Directora general", "NEXARA")
+            if (direccion) PerfilHero("Valeria Montes Rivera", null, "Directora general", "Dirección · Puebla")
+            else PerfilHero("Diego Ramírez Soto", null, "Técnico de campo", "Instalaciones · Puebla")
             if (direccion) {
                 PerfilFirma(FirmaSemana(destrabo = 11, maxEsperaHoras = 2, aprobaciones = 24, importeTexto = "$412,000", minutosPromedio = 18))
-            } else {
-                PerfilSemana(PerfilV2Rules.semana(listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 85)), java.time.LocalDate.of(2026, 12, 4)))
             }
+            PerfilSemana(PerfilV2Rules.semana(listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 85)), java.time.LocalDate.of(2026, 12, 4)))
             val oscuroTema = NxTheme.colors.isDark
             PerfilAccesos(
                 listOf(
@@ -514,6 +569,8 @@ class CapturasV2Test {
                 }
             }
         }
+        // Pantalla hija de «Módulos»: la barra sigue y esa pestaña queda marcada.
+        BarraInferior("mas")
     }
 
     @Test fun cotizacionesClaro() = capturar("5-cotizaciones", false, completa = true) { Cotizaciones() }
@@ -580,29 +637,32 @@ class CapturasV2Test {
         minutosPlan = 120.0, minutosReales = 36.0, semaforo = "verde", enCurso = true,
         sesionAbiertaDesde = Instant.now().minus(36, ChronoUnit.MINUTES).toString(),
     )
+    /** Hoy a las [h]:[m] de México como instante: la lista «Lo que sigue» no depende de la hora en que corre la prueba. */
+    private fun hoyMexicoA(h: Int, m: Int): String =
+        java.time.LocalDate.now(java.time.ZoneId.of("America/Mexico_City")).atTime(h, m).atZone(java.time.ZoneId.of("America/Mexico_City")).toInstant().toString()
+
     private val siguientes = listOf(
-        MyActivityItemDto(id = 157, titulo = "Revisión de cámaras perimetrales", estatus = "Pendiente", coreKind = "tarea", cliente = "Parque Industrial San José", fechaInicio = Instant.now().plus(2, ChronoUnit.HOURS).toString(), minutosPlan = 60.0),
-        MyActivityItemDto(id = 158, titulo = "Instalación de lector facial", estatus = "Pendiente", coreKind = "servicio", cliente = "Hotel Casa Azul", fechaInicio = Instant.now().plus(5, ChronoUnit.HOURS).toString(), minutosPlan = 90.0),
+        MyActivityItemDto(id = 157, titulo = "Revisión de cámaras perimetrales", estatus = "Pendiente", coreKind = "tarea", cliente = "Parque Industrial San José", fechaInicio = hoyMexicoA(11, 30), minutosPlan = 60.0),
+        MyActivityItemDto(id = 158, titulo = "Instalación de lector facial", estatus = "Pendiente", coreKind = "servicio", cliente = "Hotel Casa Azul", fechaInicio = hoyMexicoA(13, 30), minutosPlan = 90.0),
     )
 
     @Composable
-    private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico(conMiniReproductor: Boolean = false) {
+    private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = "Diego Ramírez", fotoUrl = null, onAvatar = {})
-            JornadaLinea("En jornada · entrada ${java.time.LocalTime.now(java.time.ZoneId.of("America/Mexico_City")).minusMinutes(49).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))} · GPS activo", "0:49 h", enJornada = true)
+            JornadaLinea("En jornada · entrada 08:52 · GPS activo", "0:49 h", enJornada = true)
             AhoraTarjeta(a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {})
             AccesosRapidos(extras = listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS), onAbrir = {})
             androidx.compose.material3.Text("Lo que sigue hoy", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = NxColors.Slate)
             SiguientesCard(items = siguientes, onOpen = {})
         }
-        if (conMiniReproductor) MiniReproductor(a = enCurso, onAbrir = {}, onPausar = {})
-        BarraInferior(if (conMiniReproductor) "chat" else "inicio")
+        BarraInferior("inicio")
     }
 
     @Test fun tecnicoClaro() = capturar("7-inicio-tecnico", false, completa = true) { InicioTecnico() }
     @Test fun tecnicoOscuro() = capturar("7-inicio-tecnico", true) { InicioTecnico() }
-    @Test fun miniReproductorClaro() = capturar("7-mini-reproductor", false) { InicioTecnico(conMiniReproductor = true) }
-    @Test fun miniReproductorOscuro() = capturar("7-mini-reproductor", true) { InicioTecnico(conMiniReproductor = true) }
+    @Test fun miniReproductorClaro() = capturar("7-mini-reproductor", false) { ChatLista(conMiniReproductor = true) }
+    @Test fun miniReproductorOscuro() = capturar("7-mini-reproductor", true) { ChatLista(conMiniReproductor = true) }
 
 
     // ── 12 · Letra grande (1.3×) y horizontal ────────────────────────────────
@@ -616,13 +676,13 @@ class CapturasV2Test {
     @Test fun modulosLetraGrande() = capturar("12-letra-grande-modulos", false, letra = 1.3f) { Modulos() }
 
     @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
-    @Test fun tecnicoHorizontal() = capturar("12-horizontal-tecnico", false, alto = 390) { InicioTecnico() }
+    @Test fun tecnicoHorizontal() = capturar("12-horizontal-tecnico", false, alto = 390, pestana = "inicio") { InicioTecnico() }
 
     @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
-    @Test fun directorHorizontal() = capturar("12-horizontal-director", false, alto = 390) { InicioDirector() }
+    @Test fun directorHorizontal() = capturar("12-horizontal-director", false, alto = 390, pestana = "inicio") { InicioDirector() }
 
     @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
-    @Test fun conversacionHorizontal() { sesionDeDireccion(); capturar("12-horizontal-conversacion", false, alto = 390) { ChatConversacion() } }
+    @Test fun conversacionHorizontal() { sesionDeDireccion(); capturar("12-horizontal-conversacion", false, alto = 390, pestana = "chat") { ChatConversacion() } }
 
 
     // ── 13 · Estados: cargando, error, sin conexión, vacío ───────────────────
@@ -643,13 +703,13 @@ class CapturasV2Test {
     }
     @Test fun estadoErrorClaro() = capturar("13-estado-error-chat", false) {
         CabeceraGrande("Chat")
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { NxErrorState(message = null, onRetry = {}) }
-        BarraInferior("chat")
+        Box(Modifier.weight(1f).fillMaxWidth()) { NxErrorState(message = null, onRetry = {}, modifier = Modifier.nxCentradoAl35()) }
+        BarraInferior("chat", chat = null)
     }
     @Test fun estadoErrorOscuro() = capturar("13-estado-error-chat", true) {
         CabeceraGrande("Chat")
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) { NxErrorState(message = null, onRetry = {}) }
-        BarraInferior("chat")
+        Box(Modifier.weight(1f).fillMaxWidth()) { NxErrorState(message = null, onRetry = {}, modifier = Modifier.nxCentradoAl35()) }
+        BarraInferior("chat", chat = null)
     }
     @Test fun estadoSinConexionClaro() = capturar("13-estado-sin-conexion", false) {
         mx.nexara.mobile.nativeapp.ui.shared.OfflineBanner(isOffline = true, pendingMutations = 3, onSyncNow = {})
@@ -657,17 +717,17 @@ class CapturasV2Test {
     }
     @Test fun estadoVacioChatClaro() = capturar("13-estado-vacio-chat", false) {
         CabeceraGrande("Chat") { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             NxEmptyState(title = "Aún no hay conversaciones", subtitle = "Empieza una con tu equipo desde el lápiz de arriba.", icon = Icons.AutoMirrored.Outlined.Chat)
         }
-        BarraInferior("chat")
+        BarraInferior("chat", chat = null)
     }
     @Test fun estadoVacioChatOscuro() = capturar("13-estado-vacio-chat", true) {
         CabeceraGrande("Chat") { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             NxEmptyState(title = "Aún no hay conversaciones", subtitle = "Empieza una con tu equipo desde el lápiz de arriba.", icon = Icons.AutoMirrored.Outlined.Chat)
         }
-        BarraInferior("chat")
+        BarraInferior("chat", chat = null)
     }
 
     @Composable

@@ -619,8 +619,7 @@ fun ConsoleNavHost(
     // (contorno + insignia numérica) solo en las pantallas raíz. Sin franja de colores debajo.
     LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
     // Teléfono horizontal: la navegación pasa a un riel a la izquierda (la barra inferior se comería 80 dp de 390).
-    val configuracion = androidx.compose.ui.platform.LocalConfiguration.current
-    val horizontal = configuracion.screenWidthDp > configuracion.screenHeightDp && configuracion.screenWidthDp < 900
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()
     val tabsConInsignias = tabs.map { tab ->
         NxBottomTab(
             route = tab.route,

@@ -158,10 +158,13 @@ internal fun AhoraTarjeta(
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
     val avance = InicioRules.avancePlan(a, segundos)
     val (estado, tono) = estadoAhora(a)
-    val pie = InicioRules.pieBanda(a) ?: if (segundos == null) "Programada para hoy" else null
+    // El contador de evidencia manda en la tarjeta («Evidencia 2 de 4»): dice cuánto falta para poder terminar.
+    val evidencia = InicioRules.avance(a)?.let { (hechos, total) -> "Evidencia $hechos de $total" }
+    val pie = listOfNotNull(InicioRules.pieBanda(a), evidencia).joinToString(" · ").ifEmpty { null }
+        ?: if (segundos == null) "Programada para hoy" else null
 
-    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()
+    val info: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             // Toda la fila abre la actividad: la flecha lo dice (antes la tarjeta no parecía tocable).
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetalle),
@@ -203,7 +206,7 @@ internal fun AhoraTarjeta(
                 },
             ) {
                 Text(
-                    segundos?.let { InicioRules.reloj(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
+                    segundos?.let { InicioRules.tiempoCorrido(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
                     style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                     color = c.fg,
                 )
@@ -220,9 +223,11 @@ internal fun AhoraTarjeta(
                     )
                 }
             }
+    }
+    val acciones: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             accionError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
-            // Con letra grande los dos botones se apilan (ancho completo): «Pausar» nunca se corta.
-            val apilar = LocalDensity.current.fontScale >= 1.3f
+            // Con letra grande (o el teléfono acostado) los dos botones se apilan (ancho completo): «Pausar» nunca se corta.
+            val apilar = horizontal || LocalDensity.current.fontScale >= 1.3f
             val principal: @Composable (Modifier) -> Unit = { mod ->
                 NxPrimaryButton(
                     text = InicioRules.etiquetaCorta(accion),
@@ -251,6 +256,16 @@ internal fun AhoraTarjeta(
                 }
             }
             InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+    }
+    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+        if (horizontal) {
+            // Acostado: la actividad a la izquierda y sus acciones a la derecha; la tarjeta cabe en ~200 dp de alto.
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { info() }
+                Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { acciones() }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { info(); acciones() }
         }
     }
 }
@@ -306,7 +321,7 @@ fun MiniReproductor(
             InicioRules.lugar(a)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         Text(
-            segundos?.let { InicioRules.reloj(it) } ?: "",
+            segundos?.let { InicioRules.tiempoCorrido(it) } ?: "",
             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
             color = c.fg,
             modifier = Modifier.clearAndSetSemantics { },

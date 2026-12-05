@@ -138,7 +138,10 @@ internal fun InicioCeoContenido(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
+    // Cada bloque aparte: en vertical van uno bajo otro; con el teléfono acostado se reparten en dos columnas
+    // (lo que resume el día a la izquierda, lo que hay que decidir a la derecha) para que no se pierda bajo el pliegue.
+    val horizontal = mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()
+    val bloqueFrase: @Composable () -> Unit = {
         // 1 · La frase del día.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -159,6 +162,8 @@ internal fun InicioCeoContenido(
             }
         }
 
+    }
+    val bloqueCifras: @Composable () -> Unit = {
         // 2 · Dos cifras con comparación.
         Cifras(ceo, onPizarra, onDesempeno)
 
@@ -166,6 +171,8 @@ internal fun InicioCeoContenido(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText, modifier = Modifier.semantics { contentDescription = it })
         }
 
+    }
+    val bloqueEspera: @Composable () -> Unit = {
         // 3 · Esperan tu aprobación.
         if (esperas.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,8 +190,18 @@ internal fun InicioCeoContenido(
             }
         }
 
+    }
+    val bloqueEquipo: @Composable () -> Unit = {
         // 4 · Equipo por excepción.
         if (equipo.total > 0) EquipoExcepcionSeccion(equipo, onPersona, onPizarra)
+    }
+    if (horizontal) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueCifras(); bloqueEquipo() }
+            Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueEspera() }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) { bloqueFrase(); bloqueCifras(); bloqueEspera(); bloqueEquipo() }
     }
 
     hoja?.let { e ->

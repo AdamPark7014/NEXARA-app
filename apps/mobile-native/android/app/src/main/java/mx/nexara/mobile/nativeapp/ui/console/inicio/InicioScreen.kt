@@ -403,6 +403,36 @@ internal fun InicioHeader(
     onAvatar: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
+    // Teléfono acostado: una sola línea de 56 («Hola, Valeria · viernes 4 de diciembre»), no los ~100 dp de la vertical.
+    if (mx.nexara.mobile.nativeapp.ui.enterprise.nxEsHorizontalCompacto()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (nombre != null) {
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape)
+                        .then(if (onAvatar != null) Modifier.clickable(onClick = onAvatar) else Modifier)
+                        .semantics { contentDescription = "Mi perfil" },
+                    contentAlignment = Alignment.Center,
+                ) { mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = fotoUrl?.let { toAbsoluteAssetUrl(it) }, lado = 40.dp) }
+            }
+            Text(
+                titulo,
+                fontFamily = InterTight,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = c.fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(fecha, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications, modifier = Modifier.offset(x = 12.dp))
+        }
+        return
+    }
     // Inicio puede usar el título grande (28), pero la campana es la MISMA de todas las pantallas
     // raíz: ícono de contorno con la insignia numérica, sin círculo flotante.
     Row(

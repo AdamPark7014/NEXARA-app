@@ -90,13 +90,22 @@ object NxOklch {
     }
 }
 
-/** Las cinco familias del lanzador de módulos y su tono base (grados OKLCH). */
-enum class NxFamiliaModulo(val titulo: String, val tonoBase: Double, val croma: Double = NxOklch.C_MODULO) {
+/**
+ * Las cinco familias del lanzador de módulos y su tono base (grados OKLCH). Plataforma (Control) no es un gris
+ * plano: va en una tinta marina oscura (como el «Centro de control» de la maqueta), con luminosidad propia.
+ */
+enum class NxFamiliaModulo(
+    val titulo: String,
+    val tonoBase: Double,
+    val croma: Double = NxOklch.C_MODULO,
+    val luminosidad: Double = NxOklch.L_MODULO,
+    val luminosidadOscuro: Double = NxOklch.L_MODULO,
+) {
     CLIENTES_OBRA("Clientes y obra", 252.0),
-    EQUIPO("Equipo", 172.0),
-    RECURSOS("Recursos", 46.0),
-    DINERO("Dinero", 302.0),
-    PLATAFORMA("Plataforma", 250.0, croma = 0.035),
+    EQUIPO("Equipo", 168.0),
+    RECURSOS("Recursos", 32.0),
+    DINERO("Dinero", 318.0),
+    PLATAFORMA("Plataforma", 256.0, croma = 0.06, luminosidad = 0.40, luminosidadOscuro = 0.50),
 }
 
 /** Una tinta lista para pintar: relleno del mosaico (glifo blanco encima) y su versión suave para fondos. */
@@ -111,7 +120,7 @@ object NxTintas {
     fun deModulo(familia: NxFamiliaModulo, variacion: Double, oscuro: Boolean): NxTinta {
         val croma = familia.croma * if (oscuro) NxOklch.CROMA_OSCURO else 1.0
         val tono = familia.tonoBase + variacion
-        val relleno = NxOklch.aColor(NxOklch.L_MODULO, croma, tono)
+        val relleno = NxOklch.aColor(if (oscuro) familia.luminosidadOscuro else familia.luminosidad, croma, tono)
         val suave = NxOklch.aColor(if (oscuro) 0.30 else 0.95, croma * if (oscuro) 0.6 else 0.25, tono)
         return NxTinta(relleno, suave)
     }

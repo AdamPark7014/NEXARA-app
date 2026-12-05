@@ -299,23 +299,40 @@ internal fun BotonNotaDeVoz(estado: NotaDeVozEstado, enabled: Boolean, modifier:
 /** La barra que sustituye al campo de texto mientras se graba: punto rojo, reloj, onda y qué gesto hace qué. */
 @Composable
 internal fun BarraGrabandoNota(estado: NotaDeVozEstado, modifier: Modifier = Modifier) {
+    BarraGrabandoContenido(
+        bloqueada = estado.fase == FaseNota.BLOQUEADA,
+        ms = estado.ms,
+        ondas = estado.ondas,
+        onCancelar = { estado.cancelar() },
+        modifier = modifier,
+    )
+}
+
+/** La barra de grabación sin estado propio: se pinta igual en la app y en las capturas de la JVM. */
+@Composable
+internal fun BarraGrabandoContenido(
+    bloqueada: Boolean,
+    ms: Long,
+    ondas: List<Float>,
+    onCancelar: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = NxTheme.colors
-    val bloqueada = estado.fase == FaseNota.BLOQUEADA
     Row(modifier.heightIn(min = 48.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(c.danger))
         Text(
-            NotaDeVozRules.reloj(estado.ms),
+            NotaDeVozRules.reloj(ms),
             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
             color = c.fg,
-            modifier = Modifier.semantics { contentDescription = "Grabando, ${NotaDeVozRules.reloj(estado.ms)}" },
+            modifier = Modifier.semantics { contentDescription = "Grabando, ${NotaDeVozRules.reloj(ms)}" },
         )
         Row(Modifier.weight(1f).height(28.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            estado.ondas.forEach { a ->
+            ondas.forEach { a ->
                 Box(Modifier.weight(1f).fillMaxHeight(a.coerceIn(0.08f, 1f)).clip(RoundedCornerShape(2.dp)).background(c.brand.copy(alpha = 0.85f)))
             }
         }
         if (bloqueada) {
-            TextButton(onClick = { estado.cancelar() }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+            TextButton(onClick = { onCancelar() }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
                 Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = c.dangerText, modifier = Modifier.size(20.dp))
                 Text("Cancelar", color = c.dangerText, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 4.dp))
             }

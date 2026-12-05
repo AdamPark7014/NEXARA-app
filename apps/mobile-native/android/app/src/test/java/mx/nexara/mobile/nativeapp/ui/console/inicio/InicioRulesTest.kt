@@ -173,4 +173,12 @@ class InicioRulesTest {
         )
         assertNull(InicioRules.pieBanda(act(2)))
     }
+
+    @Test
+    fun tiempoCorrido_diceMinutosYHorasSinSegundos() {
+        assertEquals("0 min", InicioRules.tiempoCorrido(-5))
+        assertEquals("36 min", InicioRules.tiempoCorrido(36 * 60 + 59))
+        assertEquals("1 h 05 min", InicioRules.tiempoCorrido(65 * 60))
+        assertEquals("2 h", InicioRules.tiempoCorrido(2 * 3600 + 30))
+    }
 }
