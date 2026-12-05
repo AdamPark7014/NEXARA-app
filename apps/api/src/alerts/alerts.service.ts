@@ -108,10 +108,14 @@ export class AlertsService {
 
   async checkMarginAlerts() {
     try {
+      // ALM-05: el proyecto que ya pasó a operación se vigila con su costo real (libro de costos,
+      // `common/cron/proyecto-costos-avisos.service.ts`); aquí solo quedan los que no tienen proyecto
+      // operativo, con los costos que se capturaron en venta.
       const projects = await this.prisma.salesProject.findMany({
-        where: { status: { in: ['IN_PROGRESS', 'CLOSED'] } },
+        where: { status: { in: ['IN_PROGRESS', 'CLOSED'] }, operationalProject: { is: null } },
         select: {
           id: true,
+          companyId: true,
           name: true,
           budget: true,
           margin: true,
@@ -143,10 +147,15 @@ export class AlertsService {
 
         if (realMarginPct < MARGIN_ALERT_THRESHOLD_PERCENT) {
           const ownerId = p.opportunity?.ownerId;
-          const targets = Array.from(new Set([
-            ...recipientIds,
-            ...(ownerId ? [ownerId] : []),
-          ]));
+          // Solo quien pertenece a la empresa del proyecto (antes avisaba a dirección de todas).
+          const deLaEmpresa = await this.prisma.user.findMany({
+            where: {
+              id: { in: Array.from(new Set([...recipientIds, ...(ownerId ? [ownerId] : [])])) },
+              companyMemberships: { some: { companyId: p.companyId } },
+            },
+            select: { id: true },
+          });
+          const targets = deLaEmpresa.map((u) => u.id);
 
           await this.fanout(
             targets,
