@@ -172,7 +172,7 @@ export default async function PropuestaProyectos() {
                   ))}
                 </div>
                 {SOLUCION_DE[c.sector] ? (
-                  <Link href={`/soluciones/${SOLUCION_DE[c.sector]}`} className={s.enlace} style={{ marginTop: 20, fontSize: 15 }}>
+                  <Link href={`/soluciones/${SOLUCION_DE[c.sector]}`} className={s.enlace} style={{ marginTop: 12, minHeight: 44 }}>
                     Ver la solución para {c.sector.toLowerCase()}
                     <Flecha />
                   </Link>

@@ -59,6 +59,17 @@
   translate: 0 0;
 }
 
+/* Sin foco no existe para la vista ni para el dedo (patrón de solo lector): antes quedaba fuera de pantalla con su
+   tamaño completo y el capataz lo contaba como un botón que «no responde al tocarlo». */
+.barra .saltar:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .barra .saltar:active {
   background: var(--btn-hover);
   box-shadow: inset 0 0 0 2px var(--accent);

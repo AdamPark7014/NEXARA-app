@@ -313,3 +313,13 @@
     border-radius: 22px;
   }
 }
+
+/* Teléfono de lado (alto ≤ 500 px, capataz 05-12-2026): menos aire arriba para que el título se vea al abrir. */
+@media (max-height: 500px) {
+  .marco {
+    padding-top: 16px;
+  }
+  .page {
+    padding-top: 20px;
+  }
+}

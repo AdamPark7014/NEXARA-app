@@ -421,6 +421,11 @@
   }
 
   .plano {
+    min-width: 0;
+  }
+
+  /* Solo el dibujo se desliza de lado; la leyenda y la ayuda quedan fijas debajo (carrusel de 44 % del alto, no 58 %). */
+  .lienzo {
     overflow-x: auto;
     margin-inline: calc(-1 * var(--gutter, 16px));
     padding: 12px var(--gutter, 16px);

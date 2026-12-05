@@ -731,3 +731,42 @@
   outline: 1px solid rgba(255, 255, 255, 0.16);
   outline-offset: -1px;
 }
+
+/*
+ * Teléfono de lado (alto ≤ 500 px, capataz 05-12-2026): el centro legal ocupaba 580 px y el título del documento
+ * quedaba fuera de la primera pantalla. Aquí el hero queda en un renglón de pastillas, sin el título «Centro legal» ni los hexágonos.
+ */
+@media (max-height: 500px) {
+  /* Con los atributos gana al relleno del hero de las páginas (`.sitio .hero`). */
+  .legalHero[data-hero-noche][aria-label] {
+    padding-top: 76px;
+    padding-bottom: 16px;
+  }
+  .legalHero > div > p:first-child {
+    display: none;
+  }
+  .legalDocs {
+    margin-top: 0;
+  }
+  .legalDocs a {
+    flex-direction: row;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+  .legalDocs span {
+    display: none;
+  }
+}
+
+/* La quinta señal del formulario no queda sola en su renglón cuando caben dos por fila: ocupa el renglón completo. */
+@container campos (max-width: 619px) {
+  .senales {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .senales button:last-of-type:nth-of-type(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: center;
+    min-height: 64px;
+  }
+}

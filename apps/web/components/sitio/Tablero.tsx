@@ -146,7 +146,7 @@ export default function Tablero() {
                     <img
                       src={c.src}
                       srcSet={c.srcSet}
-                      sizes="(max-width: 734px) 45vw, 310px"
+                      sizes="(max-width: 734px) 45vw, 460px"
                       alt=""
                       width={640}
                       height={440}

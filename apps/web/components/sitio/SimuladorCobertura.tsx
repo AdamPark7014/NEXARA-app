@@ -212,7 +212,8 @@ export default function SimuladorCobertura() {
 
   return (
     <div className={c.simulador}>
-      <div className={c.plano} data-scroll-x="">
+      <div className={c.plano}>
+        <div className={c.lienzo} data-scroll-x="">
         <svg
           ref={svg}
           viewBox={`0 0 ${ANCHO} ${ALTO}`}
@@ -248,8 +249,8 @@ export default function SimuladorCobertura() {
           </defs>
 
           {/* Piso con retícula de plano arquitectónico */}
-          <rect x="20" y="20" width="600" height="360" className={c.piso} />
-          <rect x="20" y="20" width="600" height="360" fill="url(#sim-cuadricula)" />
+          <rect x="20" y="20" width="600" height="360" className={c.piso} pointerEvents="none" />
+          <rect x="20" y="20" width="600" height="360" fill="url(#sim-cuadricula)" pointerEvents="none" />
 
           {/* Zonas de riesgo: verde cuando quedan cubiertas */}
           {zonas.map((z) => (
@@ -361,6 +362,7 @@ export default function SimuladorCobertura() {
             );
           })}
         </svg>
+        </div>
         <ul className={c.leyenda} aria-hidden="true">
           <li>
             <i className={c.leyendaMuro} /> Muro
