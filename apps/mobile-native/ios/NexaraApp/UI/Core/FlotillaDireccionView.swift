@@ -320,7 +320,19 @@ private struct FilaSolicitudVehiculo: View {
                 titulo: FlotillaRules.vehiculoDe(solicitud),
                 detalles: detalles,
                 chipTexto: "Por aprobar",
-                chipTono: .warning
+                chipTono: .warning,
+                pie: {
+                    // El verbo de la fila: qué pasa al tocarla.
+                    HStack(spacing: 4) {
+                        Text("Revisar")
+                            .font(NxV2Type.secundarioFuerte)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(NxColors.brandText)
+                    .padding(.top, 6)
+                }
             )
             .contentShape(Rectangle())
         }

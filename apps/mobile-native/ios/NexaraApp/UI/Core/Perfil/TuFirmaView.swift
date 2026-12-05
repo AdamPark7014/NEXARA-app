@@ -116,7 +116,7 @@ struct TuFirmaView: View {
                     .frame(height: 4)
                 if barra.altura > 0 {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(barra.esActual ? NxColors.brand : NxColors.brand.opacity(0.5))
+                        .fill(barra.esActual ? NxColors.brand : NxColors.brand.opacity(0.8))
                         .frame(height: CGFloat(max(6.0, 40.0 * barra.altura)))
                 }
             }
@@ -148,7 +148,7 @@ struct TuFirmaView: View {
                     }
                     NxProgressBar(
                         valor: maximo > 0 ? Double(barra.valor) / Double(maximo) : 0,
-                        tint: barra.esActual ? NxColors.brand : NxColors.brand.opacity(0.5),
+                        tint: barra.esActual ? NxColors.brand : NxColors.brand.opacity(0.8),
                         mostrarNumero: false,
                         altura: 8
                     )

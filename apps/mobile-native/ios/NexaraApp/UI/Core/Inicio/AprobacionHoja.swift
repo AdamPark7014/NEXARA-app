@@ -55,7 +55,22 @@ struct AprobacionHoja: View {
                 encabezado
                 detalle
                 avisos
-                acciones
+                // El motivo del rechazo pide teclado: va dentro del desplazamiento; los dos botones, en la barra fija.
+                if rechazando { panelDeRechazo }
+            }
+        }
+        // «Aprobar» y «Rechazar» siempre a la vista y dentro de la zona segura de abajo: antes quedaban a 10 pt del borde
+        // (debajo del indicador de inicio) cuando el contenido era más alto que la hoja.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !rechazando {
+                botones
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+                    .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
+                    }
             }
         }
         .task {
@@ -140,15 +155,6 @@ struct AprobacionHoja: View {
                 .foregroundStyle(NxColors.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("aprobacion-hoja-error")
-        }
-    }
-
-    @ViewBuilder
-    private var acciones: some View {
-        if rechazando {
-            panelDeRechazo
-        } else {
-            botones
         }
     }
 

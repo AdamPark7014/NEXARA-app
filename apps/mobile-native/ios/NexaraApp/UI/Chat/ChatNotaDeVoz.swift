@@ -506,7 +506,7 @@ struct ChatV2Onda: View {
     private func colorDeBarra(_ indice: Int) -> Color {
         guard let avance else { return color }
         let hecha = (Double(indice) + 1) / Double(max(alturas.count, 1)) <= avance
-        return hecha ? color : NxColors.muted.opacity(0.45)
+        return hecha ? color : NxColors.muted.opacity(0.75)
     }
 }
 

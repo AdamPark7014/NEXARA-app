@@ -116,22 +116,6 @@ final class StoreScreenshotsUITests: XCTestCase {
         guard relanzar(direccion: false, asistente: nil, oscuro: false) else { return }
         capturar(6, "inicio-tecnico")
 
-        if irAPestana(.chat) {
-            let tituloChat = tituloActual()
-            let fila = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
-            if tocarSiExiste([fila], timeout: 8) {
-                Thread.sleep(forTimeInterval: 1.5)
-                capturar(4, "chat")
-                volver(a: tituloChat)
-            } else {
-                omitir("chat: no se encontro una conversacion que abrir")
-                adjuntarJerarquia("dbg-sin-chat")
-            }
-        } else {
-            omitir("chat: no se encontro la pestana")
-        }
-
         if irAPestana(.mas) {
             capturar(3, "modulos")
             let raizMas = tituloActual()
@@ -152,6 +136,24 @@ final class StoreScreenshotsUITests: XCTestCase {
         } else {
             omitir("modulos / cotizaciones / vehiculos: no se encontro la pestana Módulos")
             adjuntarJerarquia("dbg-sin-mas")
+        }
+
+        // El chat va AL FINAL de la sesión del técnico: abrir una conversación la marca como leída y la insignia de la barra
+        // bajaría de 4 a 1 en las capturas que vengan después (el número tiene que ser el mismo en todas).
+        if irAPestana(.chat) {
+            let tituloChat = tituloActual()
+            let fila = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            if tocarSiExiste([fila], timeout: 8) {
+                Thread.sleep(forTimeInterval: 1.5)
+                capturar(4, "chat")
+                volver(a: tituloChat)
+            } else {
+                omitir("chat: no se encontro una conversacion que abrir")
+                adjuntarJerarquia("dbg-sin-chat")
+            }
+        } else {
+            omitir("chat: no se encontro la pestana")
         }
 
         // Dirección en oscuro: el mismo inicio con el tema oscuro.

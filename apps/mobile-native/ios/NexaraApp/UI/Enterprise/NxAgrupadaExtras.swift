@@ -75,7 +75,7 @@ struct NxAccionesEnFila: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: NxSpacing.xl) { botones }
+            HStack(spacing: NxSpacing.s) { botones }
             VStack(alignment: .leading, spacing: 0) { botones }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,11 +85,16 @@ struct NxAccionesEnFila: View {
     private var botones: some View {
         ForEach(acciones) { a in
             Button(action: a.accion) {
+                // Pastilla de 36 pt a la vista dentro de 44 pt tocables: se ve que es un botón (de texto suelto no se
+                // sabía dónde tocar) y no crece más la fila.
                 Text(a.titulo)
                     .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(a.habilitada ? NxColors.brandText : NxColors.muted)
                     .lineLimit(1)
-                    .frame(minHeight: NxMetrics.minTap, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .background(a.habilitada ? NxColors.brandSoft : Color.clear, in: Capsule())
+                    .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(NxPressableStyle())

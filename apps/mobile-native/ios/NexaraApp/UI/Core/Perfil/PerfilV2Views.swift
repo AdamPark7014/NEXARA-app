@@ -158,7 +158,7 @@ struct PerfilSemanaView: View {
                     }
                     NxProgressBar(
                         valor: maximo > 0 ? Double(dia.minutos) / Double(maximo) : 0,
-                        tint: dia.esHoy ? NxColors.brand : NxColors.brand.opacity(0.5),
+                        tint: dia.esHoy ? NxColors.brand : NxColors.brand.opacity(0.8),
                         mostrarNumero: false,
                         altura: 8
                     )

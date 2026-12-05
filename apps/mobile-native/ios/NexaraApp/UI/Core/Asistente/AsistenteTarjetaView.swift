@@ -389,6 +389,18 @@ struct AsistenteTarjeta: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) { contenido() }
         }
+        // El último chip que no cabe se desvanece en el borde en vez de salir cortado a media palabra («1 h 3»).
+        .mask(
+            LinearGradient(
+                stops: [
+                    .init(color: .black, location: 0),
+                    .init(color: .black, location: 0.9),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        )
     }
 
     private var tipoSeccion: some View {

@@ -1228,16 +1228,6 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         if irA("tab-chat", "Chat") {
             capturar("oscuro-chat")
-            let raiz = tituloActual()
-            let filaDeChat = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
-            if abrirPrimeraFila([filaDeChat]) {
-                Thread.sleep(forTimeInterval: 0.8)
-                capturar("oscuro-chat-conversacion")
-                volver(a: raiz)
-            } else {
-                omitir("oscuro-chat-conversacion: no se abrió ningún canal")
-            }
         }
         guard irA("tab-mas", "Módulos") else {
             omitir("oscuro-modulos: no hay pestaña")
@@ -1267,6 +1257,20 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         abrirDelHub("modulos-erp-aprobaciones", "Aprobaciones", nombre: "oscuro-aprobaciones", raiz: raizMas, conScroll: true)
         abrirDelHub("modulos-erp-vehiculos", "Vehículos", nombre: "oscuro-vehiculos", raiz: raizMas, conScroll: true)
+        // La conversación va al final: abrirla marca el canal como leído y la insignia del Chat bajaría de 4 a 1 en las
+        // capturas que vinieran después.
+        if irA("tab-chat", "Chat") {
+            let raiz = tituloActual()
+            let filaDeChat = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            if abrirPrimeraFila([filaDeChat]) {
+                Thread.sleep(forTimeInterval: 0.8)
+                capturar("oscuro-chat-conversacion")
+                volver(a: raiz)
+            } else {
+                omitir("oscuro-chat-conversacion: no se abrió ningún canal")
+            }
+        }
         cerrarRecorrido()
     }
 

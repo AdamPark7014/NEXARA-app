@@ -321,7 +321,8 @@ private struct FichaNodoDeEtapa: View {
                     .fill(tinta.relleno)
                     .frame(width: lado * 0.36, height: lado * 0.36)
             case .pendiente:
-                Circle().strokeBorder(NxColors.borderStrong, lineWidth: 2)
+                // Una etapa que aun no llega: anillo a 3:1 (borderStrong medía 1.5:1 y parecía un control apagado).
+                Circle().strokeBorder(NxColors.muted.opacity(0.7), lineWidth: 2)
             case .mala:
                 Circle().fill(tono == .aviso ? NxColors.warningSoft : NxColors.dangerSoft)
                 Circle().strokeBorder(tono == .aviso ? NxColors.warning : NxColors.danger, lineWidth: 2)
