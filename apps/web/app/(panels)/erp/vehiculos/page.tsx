@@ -8,10 +8,10 @@ import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
 import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
-import { ButtonLink, SkeletonRows } from "@/components/base";
+import { ButtonLink, PageHead, SkeletonRows, Stat, StatRow, Tabs, type StatTone, type TabItem } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { Aviso } from "@/components/mesa-contable/piezas";
-import { Barra, KpiBanda, c, v } from "@/components/vehiculos/piezas";
+import { Barra, c, v } from "@/components/vehiculos/piezas";
 import { pesos, pesos2 } from "@/lib/costos";
 import { formatApiError } from "@/lib/erp-api";
 import { usePantallaChica } from "@/lib/recursos-ui";
@@ -50,6 +50,16 @@ import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico"
 const SECCION_COMPACTA = { "--ui-section-title": "var(--ui-text-base)" } as CSSProperties;
 
 type Filtro = "todos" | "disponibles" | "uso" | "fuera";
+
+type SeccionVehiculos = "flotilla" | "mis" | "revision" | "mapa";
+const RUTA_SECCION: Record<SeccionVehiculos, string> = {
+  flotilla: VEHICULOS_PATH,
+  mis: MIS_VEHICULOS_PATH,
+  revision: VEHICULOS_REVISION_PATH,
+  mapa: VEHICULOS_GPS_PATH,
+};
+
+type CifraFlotilla = { texto: string; cifra: string | number; tono: StatTone };
 
 function grupoDe(v: VehiculoFlota): Exclude<Filtro, "todos"> | null {
   if (v.disponible) return "disponibles";
@@ -142,6 +152,30 @@ export default function VehiculosPage() {
     }
     return { total: vehiculos.length, ...cuenta };
   }, [vehiculos]);
+
+  // Las cifras del encabezado: el costo del mes para quien ve dinero; para el resto, cuántos vehículos hay y en qué estado.
+  const cifras: CifraFlotilla[] =
+    veCostos && datosMes
+      ? [
+          { cifra: pesos(datosMes.resumen.costoMes), texto: "Costo de la flotilla en el mes", tono: "default" },
+          { cifra: km(datosMes.resumen.km), texto: "Recorridos, de las fotos del tablero", tono: "default" },
+          { cifra: pesos2(datosMes.resumen.porKm), texto: "Por kilómetro, en promedio", tono: "default" },
+          { cifra: pesos(datosMes.resumen.aIndirectos), texto: "Se va a indirectos", tono: "warning" },
+        ]
+      : [
+          { cifra: kpis.total, texto: "Vehículos", tono: "default" },
+          { cifra: kpis.disponibles, texto: "Disponibles", tono: "success" },
+          { cifra: kpis.uso, texto: "En uso", tono: "default" },
+          ...(kpis.fuera > 0 ? [{ cifra: kpis.fuera, texto: "Fuera de servicio", tono: "warning" as const }] : []),
+          ...(datosMes?.resumen ? [{ cifra: km(datosMes.resumen.km), texto: "Recorridos en el mes", tono: "default" as const }] : []),
+        ];
+
+  const seccionesVisibles: TabItem<SeccionVehiculos>[] = [
+    { id: "flotilla", label: "Flotilla" },
+    { id: "mis", label: "Mis vehículos" },
+    ...(puedeRevisarVehiculos(user) ? [{ id: "revision" as const, label: "Revisión" }] : []),
+    ...(verGps ? [{ id: "mapa" as const, label: "Mapa" }] : []),
+  ];
 
   const visibles = useMemo(() => {
     const q = busquedaDiferida.trim().toLowerCase();
@@ -299,19 +333,12 @@ export default function VehiculosPage() {
           />
         </div>
       ) : null}
-      <header className={`${c.band} ${styles.bandaCore}`}>
-        <div className={c.bandHead}>
-          <div>
-            <div className={`${c.crumb} ${styles.migaBanda}`}>{datosMes ? nombreMes(datosMes.mes) : "Core · Vehículos"}</div>
-            <h1 className={`${c.bandTitle} ${styles.tituloPagina}`}>Vehículos</h1>
-            <p className={c.bandSub}>Cuánto cuesta cada kilómetro, a qué trabajo se fue y cuándo le toca servicio a cada vehículo.</p>
-          </div>
-          <div className={v.acciones}>
-            {puedeAlta && (
-              <ButtonLink href={`${VEHICULOS_PATH}/nuevo`} variant="primary">
-                Agregar vehículo
-              </ButtonLink>
-            )}
+      <PageHead
+        eyebrow={datosMes ? nombreMes(datosMes.mes) : "Core · Vehículos"}
+        title="Vehículos"
+        description="Cuánto cuesta cada kilómetro, a qué trabajo se fue y cuándo le toca servicio a cada vehículo."
+        secondaryActions={
+          <>
             <Button variant="ghost" onClick={() => void cargar()} disabled={cargando}>
               {cargando && cargadoUnaVez ? "Actualizando…" : "Actualizar"}
             </Button>
@@ -320,45 +347,31 @@ export default function VehiculosPage() {
                 GPS
               </Button>
             )}
-          </div>
-        </div>
-        <div className={c.kpis}>
-          {veCostos && datosMes ? (
-            <>
-              <KpiBanda cifra={pesos(datosMes.resumen.costoMes)} texto="Costo de la flotilla en el mes" />
-              <KpiBanda cifra={km(datosMes.resumen.km)} texto="Recorridos, de las fotos del tablero" />
-              <KpiBanda cifra={pesos2(datosMes.resumen.porKm)} texto="Por kilómetro, en promedio" />
-              <KpiBanda cifra={pesos(datosMes.resumen.aIndirectos)} texto="Se va a indirectos" tono="atencion" />
-            </>
-          ) : (
-            <>
-              <KpiBanda cifra={kpis.total} texto="Vehículos" />
-              <KpiBanda cifra={kpis.disponibles} texto="Disponibles" tono="ok" />
-              <KpiBanda cifra={kpis.uso} texto="En uso" />
-              {kpis.fuera > 0 && <KpiBanda cifra={kpis.fuera} texto="Fuera de servicio" tono="atencion" />}
-              {datosMes?.resumen ? <KpiBanda cifra={km(datosMes.resumen.km)} texto="Recorridos en el mes" /> : null}
-            </>
-          )}
-        </div>
-        <nav className={c.tabs} aria-label="Vehículos">
-          <Link href={VEHICULOS_PATH} className={`${c.tab} ${styles.tabBanda}`} aria-current="page">
-            Flotilla
-          </Link>
-          <Link href={MIS_VEHICULOS_PATH} className={`${c.tab} ${styles.tabBanda}`}>
-            Mis vehículos
-          </Link>
-          {puedeRevisarVehiculos(user) && (
-            <Link href={VEHICULOS_REVISION_PATH} className={`${c.tab} ${styles.tabBanda}`}>
-              Revisión
-            </Link>
-          )}
-          {verGps && (
-            <Link href={VEHICULOS_GPS_PATH} className={`${c.tab} ${styles.tabBanda}`}>
-              Mapa
-            </Link>
-          )}
-        </nav>
-      </header>
+          </>
+        }
+        primaryAction={
+          puedeAlta ? (
+            <ButtonLink href={`${VEHICULOS_PATH}/nuevo`} variant="primary">
+              Agregar vehículo
+            </ButtonLink>
+          ) : undefined
+        }
+        tabs={
+          <Tabs
+            ariaLabel="Vehículos"
+            value="flotilla"
+            onChange={(id) => router.push(RUTA_SECCION[id])}
+            todasVisibles
+            items={seccionesVisibles}
+          />
+        }
+      />
+
+      <StatRow ariaLabel="Resumen de la flotilla" cols={cifras.length}>
+        {cifras.map((k) => (
+          <Stat as="article" key={k.texto} label={k.texto} value={k.cifra} tone={k.tono} loading={cargando && !cargadoUnaVez && !datosMes} />
+        ))}
+      </StatRow>
 
       {error && cargadoUnaVez && (
         <InlineAlert

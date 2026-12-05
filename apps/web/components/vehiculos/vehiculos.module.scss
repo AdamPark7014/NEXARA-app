@@ -650,6 +650,8 @@ article.kpiBanda {
 }
 
 .selectorMes {
+  flex: 0 0 auto;
+  width: auto;
   min-height: 36px;
   padding: 0 10px;
   border: 1px solid var(--ui-border-strong);

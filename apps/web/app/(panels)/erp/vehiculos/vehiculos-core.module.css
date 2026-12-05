@@ -9,22 +9,6 @@
   min-width: 0;
 }
 
-/* Capataz: el mismo título (22) que el resto del ERP, sea cual sea el de la banda de Costos. */
-.wrap .bandaCore h1.tituloPagina {
-  font-size: var(--ui-text-title);
-  letter-spacing: -0.02em;
-}
-
-/* Texto de lectura a 14 px (el de la banda de Costos va a 13): el cuerpo del erp en teléfono es 14–16. */
-.wrap .bandaCore .migaBanda {
-  font-size: var(--ui-text-base);
-}
-
-/* Pestañas de la banda con espacios de la rejilla de 4 px (traían 6 y 13). */
-.wrap .bandaCore .tabBanda {
-  padding: 8px 12px;
-}
-
 .migas {
   font-size: 0.75rem;
   color: var(--text-secondary);
