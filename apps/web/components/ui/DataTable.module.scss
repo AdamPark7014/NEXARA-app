@@ -598,6 +598,54 @@
   border-bottom-color: color-mix(in srgb, var(--ui-border) 45%, transparent);
 }
 
+/* Densidad compacta de verdad (capataz 05-12-2026): el canon de ERP (Odoo, ERPNext, Linear) es de 32 a 44 px por
+   fila; con 12 px de aire arriba y abajo una fila con foto pasaba de 57 px (y de 69 px con el dedo, donde el
+   objetivo táctil es de 44). La altura mínima de la celda fija la fila y el separador pasa a una sombra interior
+   para que no sume un píxel. En teléfono con tarjetas (≤ 767 px y `data-phone-cards`) no aplica. */
+@mixin filaCompacta {
+  tbody td {
+    height: 40px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ui-border) 45%, transparent);
+  }
+
+  tbody tr:last-child td {
+    box-shadow: none;
+  }
+}
+
+@mixin filaCompactaTactil {
+  tbody td {
+    height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+.wrap:not([data-phone-cards="true"]) .table[data-density="compact"] {
+  @include filaCompacta;
+}
+
+@media (min-width: 768px) {
+  .wrap[data-phone-cards="true"] .table[data-density="compact"] {
+    @include filaCompacta;
+  }
+}
+
+@media (pointer: coarse) {
+  .wrap:not([data-phone-cards="true"]) .table[data-density="compact"] {
+    @include filaCompactaTactil;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 768px) {
+  .wrap[data-phone-cards="true"] .table[data-density="compact"] {
+    @include filaCompactaTactil;
+  }
+}
+
 .wrap {
   box-shadow: none;
 }

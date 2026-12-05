@@ -104,6 +104,27 @@
   overflow-wrap: anywhere;
 }
 
+/* Tabla: hora y marca en un solo renglón (la fila mide 44 px). */
+.horaConMarca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  white-space: nowrap;
+}
+
+.marcaCompacta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s1);
+}
+
+.estadoCelda {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  white-space: nowrap;
+}
+
 .tiempo {
   font-weight: 650;
   font-variant-numeric: tabular-nums;

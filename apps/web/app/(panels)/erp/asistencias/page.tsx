@@ -245,9 +245,29 @@ function TiempoJornada({ m }: { m: Fila }) {
 }
 
 /** Marcas del servidor en una checada: sin conexión, revisar, fuera de sitio, cierre, corregida. */
-function InsigniasChecada({ checada }: { checada?: ChecadaValidable }) {
+function InsigniasChecada({ checada, compacta = false }: { checada?: ChecadaValidable; compacta?: boolean }) {
   const insignias = insigniasChecada(checada);
   if (!insignias.length) return null;
+  if (compacta) {
+    // En la tabla la fila mide 44 px: una sola marca en un renglón (la más grave) y «+N»; el motivo completo
+    // va en el `title` y en el detalle del día.
+    const orden: InsigniaChecada["clave"][] = ["fuera-sitio", "revisar", "offline", "cierre", "corregida"];
+    const [principal, ...resto] = [...insignias].sort((a, b) => orden.indexOf(a.clave) - orden.indexOf(b.clave));
+    const texto = principal.clave === "revisar" ? "Revisar" : principal.clave === "fuera-sitio" ? "Fuera de sitio" : principal.texto;
+    const completo = insignias.map((i) => (i.detalle ? `${i.texto}: ${i.detalle}` : i.texto)).join("\n");
+    return (
+      <span className={styles.marcaCompacta}>
+        <Badge tone={TONO_INSIGNIA[principal.clave]} size="sm" title={completo}>
+          {texto}
+        </Badge>
+        {resto.length ? (
+          <Badge tone="neutral" size="sm" title={completo}>
+            +{resto.length}
+          </Badge>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className={styles.insignias}>
       {insignias.map((i) => (
@@ -744,9 +764,13 @@ export default function ErpAsistenciasPage() {
         const c = checadaDelTipo(m.attendances, "entrada");
         return (
           <WhenCell
-            time={horaCorta(m.checkIn)}
+            time={
+              <span className={styles.horaConMarca}>
+                {horaCorta(m.checkIn)}
+                <InsigniasChecada checada={c} compacta />
+              </span>
+            }
             tone={tonoChecada(m.checkIn, c, "success")}
-            hint={insigniasChecada(c).length ? <InsigniasChecada checada={c} /> : undefined}
           />
         );
       },
@@ -758,9 +782,13 @@ export default function ErpAsistenciasPage() {
         const c = checadaDelTipo(m.attendances, "salida");
         return (
           <WhenCell
-            time={horaCorta(m.checkOut)}
+            time={
+              <span className={styles.horaConMarca}>
+                {horaCorta(m.checkOut)}
+                <InsigniasChecada checada={c} compacta />
+              </span>
+            }
             tone={tonoChecada(m.checkOut, c, "info")}
-            hint={insigniasChecada(c).length ? <InsigniasChecada checada={c} /> : undefined}
           />
         );
       },
@@ -772,7 +800,7 @@ export default function ErpAsistenciasPage() {
       render: (m) => {
         const aviso = avisoUbicacion(m.sinUbicacion, esHoy);
         return (
-          <>
+          <span className={styles.estadoCelda}>
             <StatusBadge
               label={etiquetaTrabajandoSinEntrada(m, sinEntradaIds) ?? ESTADO_META[m.estado].label}
               tone={etiquetaTrabajandoSinEntrada(m, sinEntradaIds) ? "danger" : ESTADO_META[m.estado].tone}
@@ -780,13 +808,12 @@ export default function ErpAsistenciasPage() {
               title={etiquetaTrabajandoSinEntrada(m, sinEntradaIds) ?? (m.falta ? `Falta justificada · ${m.falta.motivo}` : undefined)}
             />
             {aviso ? (
-              <span className={styles.insignias}>
-                <Badge tone={aviso.tono} size="sm" title={aviso.detalle} className={styles.insignia}>
-                  {aviso.texto}
-                </Badge>
-              </span>
+              // Mismo renglón que el estado; el rango de horas completo va en el title y en el detalle del día.
+              <Badge tone={aviso.tono} size="sm" title={`${aviso.texto}\n${aviso.detalle}`}>
+                {aviso.texto.replace(/ desde .*$| \d.*$/, "")}
+              </Badge>
             ) : null}
-          </>
+          </span>
         );
       },
     },
