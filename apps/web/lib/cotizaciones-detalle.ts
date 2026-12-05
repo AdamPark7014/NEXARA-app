@@ -7,7 +7,8 @@
  * Módulo puro para poder probarlo.
  */
 import type { CostoDeHoy, CotizacionDetalle, HiloNegocio, PartidaCotizacion } from "./cotizaciones-api";
-import { importeDeLinea } from "./cotizacion-documento";
+import { brutoDeLinea, importeDeLinea, porcentajeMargen } from "./cotizacion-documento";
+import { margenModoGuardado, type MargenModo } from "./cotizacion-valores";
 
 /* ─── Etapas ───────────────────────────────────────────────────────────── */
 
@@ -157,25 +158,65 @@ export type DesgloseDeTotal = {
   iva: number;
   /** «16 %» si todas las partidas llevan la misma tasa; `null` si no. */
   tasaIva: number | null;
-  /** Lo que sobra entre subtotal + IVA y el total (el margen sobre el total, por ejemplo). `null` si cuadra. */
+  /**
+   * Lo que sobra entre el desglose y el total (el margen sobre el total, por ejemplo). `null` si cuadra.
+   * Con el margen antes del IVA el desglose ya incluye descuento, IEPS y retenciones, y esto es casi siempre `null`.
+   */
   ajuste: number | null;
   total: number;
   conIva: boolean;
+  /** Dónde se aplicó el margen de la cotización: una guardada sin el dato es `DESPUES_IVA`, la forma de siempre. */
+  margenModo: MargenModo;
+  /**
+   * Solo con el margen antes del IVA, que ya va dentro del subtotal: subtotal − descuento + IVA + IEPS − retenciones =
+   * total. En la forma de siempre estos tres son `null` (el subtotal y el IVA van sin margen y manda `ajuste`).
+   */
+  descuento: number | null;
+  ieps: number | null;
+  retenciones: number | null;
+  /** Solo con el margen antes del IVA y un margen puesto: lo que el margen suma al subtotal («Incluye margen 20 %: $400.00»). */
+  margenIncluido: { porcentaje: number; monto: number } | null;
 };
 
-export function desgloseDeTotal(d: Pick<CotizacionDetalle, "subtotal" | "taxTotal" | "total" | "conIva" | "items">): DesgloseDeTotal {
+const centavos = (n: number) => Math.round(n * 100) / 100;
+
+export function desgloseDeTotal(
+  d: Pick<
+    CotizacionDetalle,
+    "subtotal" | "taxTotal" | "total" | "conIva" | "items" | "marginMode" | "marginPercent" | "discountTotal" | "iepsTotal" | "retentionTotal"
+  >,
+): DesgloseDeTotal {
   const subtotal = Number(d.subtotal || 0);
   const iva = Number(d.taxTotal || 0);
   const total = Number(d.total || 0);
-  const resto = Math.round((total - subtotal - iva) * 100) / 100;
   const tasas = new Set(d.items.map((p) => Number(p.tax ?? 16)));
-  return {
+  const comun = {
     subtotal,
     iva,
     tasaIva: tasas.size === 1 ? [...tasas][0]! : null,
-    ajuste: Math.abs(resto) > 0.01 ? resto : null,
     total,
     conIva: d.conIva !== false,
+  };
+  if (margenModoGuardado(d.marginMode) !== "ANTES_IVA") {
+    const resto = centavos(total - subtotal - iva);
+    return { ...comun, ajuste: Math.abs(resto) > 0.01 ? resto : null, margenModo: "DESPUES_IVA", descuento: null, ieps: null, retenciones: null, margenIncluido: null };
+  }
+  const descuento = centavos(Number(d.discountTotal || 0));
+  const ieps = centavos(Number(d.iepsTotal || 0));
+  const retenciones = centavos(Number(d.retentionTotal || 0));
+  const resto = centavos(total - (subtotal - descuento + iva + ieps - retenciones));
+  // Lo que el margen sumó al subtotal: el guardado (ya con margen) menos las partidas tal como se capturaron.
+  const porcentaje = porcentajeMargen(d.marginPercent);
+  const sinMargen = centavos(d.items.reduce((suma, p) => suma + brutoDeLinea(p), 0));
+  const monto = centavos(subtotal - sinMargen);
+  return {
+    ...comun,
+    ajuste: Math.abs(resto) > 0.01 ? resto : null,
+    margenModo: "ANTES_IVA",
+    descuento,
+    ieps,
+    retenciones,
+    margenIncluido: porcentaje != null && porcentaje !== 0 && sinMargen > 0 && monto !== 0 ? { porcentaje, monto } : null,
   };
 }
 
@@ -190,12 +231,12 @@ export type Indicador = { id: string; tono: "ok" | "aviso"; titulo: string; text
  * «Cliente al corriente» y la meta de margen de la empresa no existen en la API: no se pintan.
  */
 export function indicadoresDe(
-  d: Pick<CotizacionDetalle, "marginPercent">,
+  d: Pick<CotizacionDetalle, "marginPercent" | "marginMode">,
   costos: Record<number, CostoDeHoy> | null,
 ): Indicador[] {
   const lista: Indicador[] = [];
   if (d.marginPercent != null && Number.isFinite(Number(d.marginPercent))) {
-    lista.push({ id: "margen", tono: "ok", titulo: `Margen ${Number(d.marginPercent).toLocaleString("es-MX", { maximumFractionDigits: 2 })} %`, texto: "Sobre el total con IVA" });
+    lista.push({ id: "margen", tono: "ok", titulo: `Margen ${Number(d.marginPercent).toLocaleString("es-MX", { maximumFractionDigits: 2 })} %`, texto: margenModoGuardado(d.marginMode) === "ANTES_IVA" ? "Antes del IVA: sube el subtotal" : "Sobre el total con IVA" });
   }
   const cambiaron = Object.values(costos ?? {});
   if (cambiaron.length) {

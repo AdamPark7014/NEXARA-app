@@ -6,7 +6,7 @@
  * `apps/api/src/cotizaciones/objetivo-plantilla.ts`), las subsecciones de alcance con sus viñetas,
  * los importes de las partidas y qué cambió desde el último guardado.
  */
-import { VALORES_RESPALDO, valoresVigentes, type ValoresPorOmision } from "@/lib/cotizacion-valores";
+import { VALORES_RESPALDO, margenModoGuardado, valoresVigentes, type MargenModo, type ValoresPorOmision } from "@/lib/cotizacion-valores";
 import type { AvisoCt } from "@/lib/aviso-costo-ct";
 import {
   CLAVES_TERMINO,
@@ -411,36 +411,89 @@ export function partidasParaApi(partidas: PartidaEditor[]): PartidaCotizacion[] 
     }));
 }
 
+/** Cantidad × precio + mano de obra, antes del descuento. */
+export const brutoDeLinea = (p: Pick<PartidaCotizacion, "qty" | "unitPrice" | "laborHours" | "laborRate">): number =>
+  Number(p.qty || 0) * Number(p.unitPrice || 0) + Number(p.laborHours || 0) * Number(p.laborRate || 0);
+
 /** Importe antes de IVA de un renglón (cantidad × precio + mano de obra − descuento). */
 export function importeDeLinea(p: Pick<PartidaCotizacion, "qty" | "unitPrice" | "laborHours" | "laborRate" | "discount">): number {
-  const base = Number(p.qty || 0) * Number(p.unitPrice || 0) + Number(p.laborHours || 0) * Number(p.laborRate || 0);
+  const base = brutoDeLinea(p);
   return base - base * (Number(p.discount || 0) / 100);
 }
 
 export type Totales = {
+  /** Con `margenModo` `ANTES_IVA` ya trae el margen dentro. */
   subtotal: number;
   /** false = el cliente no requiere factura: `iva` es 0. */
   conIva: boolean;
+  /** Con `margenModo` `ANTES_IVA` es el IVA de lo que ya lleva margen. */
   iva: number;
-  /** Subtotal + IVA, antes del margen. */
+  /** Subtotal + IVA, sin margen. */
   baseConIva: number;
+  /** Dónde se aplicó el margen. */
+  margenModo: MargenModo;
   margenPorcentaje: number | null;
+  /** Lo que el margen suma al total, con el IVA que causa. Con `ANTES_IVA` es informativo: ya va dentro de subtotal e IVA. */
   margenMonto: number;
-  /** baseConIva × (1 + margen/100). Sin margen, es baseConIva. */
+  /** Lo que el margen suma al subtotal, antes de impuestos. 0 si el margen va después del IVA. */
+  margenSubtotal: number;
+  /** (subtotal + IVA sin redondear) × (1 + margen/100), el mismo número en los dos modos y el que guarda la API. Sin margen, es baseConIva. */
   total: number;
   porGrupo: Record<GrupoPartida, number>;
 };
 
-/** `conIva` false: el cliente no requiere factura, sin IVA (cada partida conserva su tasa). */
-export function totalesDePartidas(partidas: PartidaCotizacion[], margen?: number | null, conIva = true): Totales {
+/** `round2` de la API (`cotizacion-totals.ts`), con EPSILON: solo para repartir el margen igual que ella. */
+const redondeoApi = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+/**
+ * Espejo de `conMargenAntesDelIva` de la API (`apps/api/src/cotizaciones/cotizacion-totals.ts`): subtotal, descuento
+ * e IVA × (1 + margen/100), cada uno a centavos, y el total es el mismo de siempre (base × factor). Si los centavos
+ * no suman ese total, la diferencia (uno o dos centavos) cae en el IVA, o en el subtotal si no hay IVA. Se parte de
+ * las sumas sin redondear, como ella. El editor no captura IEPS ni retenciones: no entran aquí.
+ */
+function margenAntesDelIva(base: { bruto: number; descuento: number; iva: number; total: number }, pct: number) {
+  const factor = 1 + pct / 100;
+  const escalar = (n: number) => redondeoApi(n * factor);
+  const total = redondeoApi(base.total * factor);
+  let subtotal = escalar(base.bruto);
+  let iva = escalar(base.iva);
+  const descuento = escalar(base.descuento);
+  const diferencia = redondeoApi(total - (subtotal - descuento + iva));
+  if (diferencia !== 0) {
+    if (iva > 0) iva = redondeoApi(iva + diferencia);
+    else subtotal = redondeoApi(subtotal + diferencia);
+  }
+  return { subtotal, descuento, iva, total };
+}
+
+/**
+ * `conIva` false: el cliente no requiere factura, sin IVA (cada partida conserva su tasa).
+ * `margenModo`: dónde se aplica el margen general; sin él, la forma de siempre (después del IVA). Con `ANTES_IVA` el
+ * margen sube el subtotal y el IVA, y subtotal + IVA = total.
+ */
+export function totalesDePartidas(
+  partidas: PartidaCotizacion[],
+  margen?: number | null,
+  conIva = true,
+  margenModo?: MargenModo | null,
+): Totales {
   const porGrupo: Record<GrupoPartida, number> = { EQUIPOS: 0, MATERIALES: 0, MANO_DE_OBRA: 0 };
   let subtotal = 0;
   let iva = 0;
+  // Las sumas sin redondear de la API (bruto, descuento, IVA y total), con su misma aritmética por renglón.
+  let bruto = 0;
+  let descuento = 0;
+  let totalSinRedondear = 0;
   for (const p of partidas) {
     if (!String(p.name ?? "").trim()) continue;
     const linea = importeDeLinea(p);
+    const brutoLinea = brutoDeLinea(p);
+    const impuesto = conIva ? linea * (Number(p.tax ?? 16) / 100) : 0;
     subtotal += linea;
-    if (conIva) iva += linea * (Number(p.tax ?? 16) / 100);
+    iva += impuesto;
+    bruto += brutoLinea;
+    descuento += brutoLinea * (Number(p.discount || 0) / 100);
+    totalSinRedondear += linea + impuesto;
     const grupo = (p.grupo as GrupoPartida) || "EQUIPOS";
     porGrupo[grupo] = (porGrupo[grupo] ?? 0) + linea;
   }
@@ -448,15 +501,28 @@ export function totalesDePartidas(partidas: PartidaCotizacion[], margen?: number
   const ivaR = redondeo(iva);
   const baseConIva = redondeo(subtotalR + ivaR);
   const margenPorcentaje = porcentajeMargen(margen);
-  const total =
-    margenPorcentaje == null || margenPorcentaje === 0 ? baseConIva : redondeo(baseConIva * (1 + margenPorcentaje / 100));
+  const modo = margenModoGuardado(margenModo);
+  const antes =
+    modo === "ANTES_IVA" && margenPorcentaje != null && margenPorcentaje !== 0
+      ? margenAntesDelIva({ bruto, descuento, iva, total: totalSinRedondear }, margenPorcentaje)
+      : null;
+  // El total con margen sale de la suma sin redondear (como `totalConMargen` de la API), en los dos modos: así es el
+  // mismo número antes o después del IVA y el mismo que guarda la API, sin el centavo que dejaba redondear antes de multiplicar.
+  const total = antes
+    ? antes.total
+    : margenPorcentaje == null || margenPorcentaje === 0
+      ? baseConIva
+      : redondeoApi(totalSinRedondear * (1 + margenPorcentaje / 100));
+  const subtotalFinal = antes ? redondeo(antes.subtotal - antes.descuento) : subtotalR;
   return {
-    subtotal: subtotalR,
+    subtotal: subtotalFinal,
     conIva,
-    iva: ivaR,
+    iva: antes ? antes.iva : ivaR,
     baseConIva,
+    margenModo: modo,
     margenPorcentaje,
     margenMonto: redondeo(total - baseConIva),
+    margenSubtotal: redondeo(subtotalFinal - subtotalR),
     total,
     porGrupo: {
       EQUIPOS: redondeo(porGrupo.EQUIPOS),
@@ -528,6 +594,11 @@ export type DocumentoCotizacion = {
    * 20 → total final = (subtotal + IVA) × 1.20. No reescribe el precio de cada partida.
    */
   marginPercent: number | null;
+  /**
+   * Dónde se aplica el margen: antes del IVA (sube el subtotal) o después (se suma al final). Es el mismo total.
+   * Las cotizaciones nuevas nacen en `ANTES_IVA`; una guardada sin el campo es `DESPUES_IVA`.
+   */
+  marginMode: MargenModo;
   /** Lleva IVA: el cliente requiere factura. Apagado, la cotización sale sin IVA. */
   conIva: boolean;
   /** Tiempo de entrega legado (`Cotizacion.deliveryTime`). Si las condiciones no traen el suyo, el PDF lo usa. */
@@ -619,6 +690,7 @@ export function documentoVacio(
     validUntil: sumarDias(emision, valores.validityDays),
     depositPercent: valores.depositPercent,
     marginPercent: valores.marginPercent,
+    marginMode: valores.marginMode,
     conIva: true,
     deliveryTime: "",
     partidas: [],
@@ -638,6 +710,7 @@ export function documentoConValoresPorOmision(doc: DocumentoCotizacion, valores:
     validUntil: sumarDias(doc.issueDate, valores.validityDays),
     depositPercent: valores.depositPercent,
     marginPercent: valores.marginPercent,
+    marginMode: valores.marginMode,
   };
 }
 
@@ -665,6 +738,8 @@ export function documentoDesdeDetalle(d: CotizacionDetalle): DocumentoCotizacion
     validUntil: fechaCorta(d.validUntil),
     depositPercent: Number(d.depositPercent ?? 50),
     marginPercent: porcentajeMargen(d.marginPercent),
+    // Una cotización guardada que no trae el campo calcula como siempre: después del IVA.
+    marginMode: margenModoGuardado(d.marginMode),
     conIva: d.conIva !== false,
     deliveryTime: d.deliveryTime?.trim() ?? "",
     partidas: partidasDesdeApi(d.items),
@@ -752,6 +827,7 @@ export function payloadDeDocumento(doc: DocumentoCotizacion): GuardarCotizacion 
     alcanceBloques: bloquesParaApi(doc.bloques),
     depositPercent: Math.min(100, Math.max(0, Math.round(Number(doc.depositPercent) || 0))),
     marginPercent: porcentajeMargen(doc.marginPercent),
+    marginMode: margenModoGuardado(doc.marginMode),
     conIva: doc.conIva !== false,
     note: escribirTerminos(doc.terminos),
     items: partidasParaApi(doc.partidas),

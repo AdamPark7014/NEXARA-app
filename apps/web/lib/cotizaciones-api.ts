@@ -8,6 +8,7 @@
 import type { HiloCobro, HiloFactura } from "./hilo-negocio";
 import { buildApiUrl } from "@/lib/api-base";
 import type { CondicionesSugeridas, Moneda, OpcionesCotizacion } from "@/lib/cotizacion-personalizacion";
+import type { MargenModo } from "@/lib/cotizacion-valores";
 
 export const SEGMENTOS = ["COMERCIAL", "OBRA", "LICITACION", "SERVICIO"] as const;
 export type Segmento = (typeof SEGMENTOS)[number];
@@ -290,11 +291,21 @@ export type CotizacionDetalle = {
   depositPercent?: number;
   /** Porcentaje sobre el total ya con IVA. 20 → total × 1.20. Null = sin margen. */
   marginPercent?: number | null;
+  /**
+   * Dónde se aplica `marginPercent`. Una cotización guardada que no trae el campo (o trae otra cosa) es
+   * `DESPUES_IVA`, la forma de siempre: usa `margenModoGuardado` para leerlo.
+   */
+  marginMode?: MargenModo | null;
   /** Lleva IVA (el cliente requiere factura). false = sin IVA ni retenciones. */
   conIva?: boolean;
   currency?: string | null;
+  /** Con `marginMode` `ANTES_IVA` ya trae el margen dentro; el total es el mismo en los dos modos. */
   subtotal: number;
+  /** Lo guardado: descuento, IEPS y retenciones (la API los devuelve con la cotización). */
+  discountTotal?: number | null;
   taxTotal: number;
+  iepsTotal?: number | null;
+  retentionTotal?: number | null;
   total: number;
   rejectedReason?: string | null;
   rejectedByName?: string | null;
@@ -375,6 +386,8 @@ export type GuardarCotizacion = {
   depositPercent?: number;
   /** Porcentaje sobre el total ya con IVA. `null` lo quita. */
   marginPercent?: number | null;
+  /** Dónde se aplica el margen. Sin el campo, la API conserva el guardado (una cotización nueva nace en `ANTES_IVA`). */
+  marginMode?: MargenModo;
   /** Lleva IVA (el cliente requiere factura). false = sin IVA ni retenciones. */
   conIva?: boolean;
   /** Términos reescritos por quien cotiza (solo los que cambió), con sus títulos. */

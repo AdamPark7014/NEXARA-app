@@ -5,16 +5,40 @@
  * solo se leen. `VALORES_RESPALDO` son los de siempre (20 %, 50 %, 15 días): se usan mientras la API no contesta o si
  * contesta algo ilegible, para que el editor abra igual que antes. Sin dependencias: lo usan el documento y la tabla.
  */
+/**
+ * Dónde se aplica el margen general de la cotización (`Cotizacion.marginMode` de la API, decisión de Adam del 05-12-2026).
+ * - `ANTES_IVA`: el margen sube el subtotal y el IVA se calcula sobre eso.
+ * - `DESPUES_IVA`: la forma de siempre; subtotal e IVA van sin margen y el margen se suma al final.
+ * El total es el mismo en los dos: cambia cómo se reparte.
+ */
+export type MargenModo = "ANTES_IVA" | "DESPUES_IVA";
+
+/** Con lo que nace una cotización nueva. */
+export const MARGEN_MODO_NUEVA: MargenModo = "ANTES_IVA";
+
+/** Lo que se asume de una cotización guardada que no trae el campo: la forma de siempre. */
+export const MARGEN_MODO_HEREDADA: MargenModo = "DESPUES_IVA";
+
+/** Lo que no sea exactamente `ANTES_IVA` es la forma de siempre (igual que `margenModoGuardado` de la API). */
+export const margenModoGuardado = (valor: unknown): MargenModo => (valor === "ANTES_IVA" ? "ANTES_IVA" : MARGEN_MODO_HEREDADA);
+
 export type ValoresPorOmision = {
-  /** Sobre el total ya con IVA: 20 → total × 1.20. */
+  /** 20 → el total × 1.20; si va antes o después del IVA lo dice `marginMode`. */
   marginPercent: number;
+  /** Dónde se aplica el margen. Una API que no lo dice (o una vieja) deja el de las cotizaciones nuevas. */
+  marginMode: MargenModo;
   /** Anticipo, entero de 0 a 100. */
   depositPercent: number;
   /** Días de validez desde la emisión. */
   validityDays: number;
 };
 
-export const VALORES_RESPALDO: ValoresPorOmision = Object.freeze({ marginPercent: 20, depositPercent: 50, validityDays: 15 });
+export const VALORES_RESPALDO: ValoresPorOmision = Object.freeze({
+  marginPercent: 20,
+  marginMode: MARGEN_MODO_NUEVA,
+  depositPercent: 50,
+  validityDays: 15,
+});
 
 let vigentes: ValoresPorOmision = VALORES_RESPALDO;
 
@@ -42,6 +66,8 @@ export function leerValores(crudo: unknown): ValoresPorOmision {
   const vigencia = dentro(o.validityDays, 1, 365);
   return {
     marginPercent: margen ?? VALORES_RESPALDO.marginPercent,
+    // Solo los dos valores que la API conoce; cualquier otra cosa (o nada) deja el de las cotizaciones nuevas.
+    marginMode: o.marginMode === "ANTES_IVA" || o.marginMode === "DESPUES_IVA" ? o.marginMode : VALORES_RESPALDO.marginMode,
     depositPercent: anticipo != null ? Math.round(anticipo) : VALORES_RESPALDO.depositPercent,
     validityDays: vigencia != null ? Math.round(vigencia) : VALORES_RESPALDO.validityDays,
   };
@@ -55,5 +81,6 @@ export function adoptarValores(crudo: unknown): ValoresPorOmision {
 
 export const sonLosDeSiempre = (v: ValoresPorOmision): boolean =>
   v.marginPercent === VALORES_RESPALDO.marginPercent &&
+  v.marginMode === VALORES_RESPALDO.marginMode &&
   v.depositPercent === VALORES_RESPALDO.depositPercent &&
   v.validityDays === VALORES_RESPALDO.validityDays;
