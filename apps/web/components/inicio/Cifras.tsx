@@ -103,7 +103,7 @@ function CeldaSinAcceso({ etiqueta, texto }: { etiqueta: string; texto: string }
 }
 
 /**
- * Tres cifras con comparación (maqueta: «Por cerrar», «Aprobadas», «Actividades a tiempo»). Cada una carga y
+ * Tres cifras con comparación (maqueta: «Por cerrar», «Ganadas», «Actividades a tiempo»). Cada una carga y
  * falla por su cuenta; sin periodo anterior no hay flecha; las series (mini gráfica) no existen en la API.
  */
 export default function Cifras({
@@ -141,12 +141,12 @@ export default function Cifras({
       {cotizaciones.sinPermiso ? (
         <>
           <CeldaSinAcceso etiqueta="Por cerrar" texto="Tu rol no ve las cotizaciones." />
-          <CeldaSinAcceso etiqueta="Aprobadas" texto="Tu rol no ve las cotizaciones." />
+          <CeldaSinAcceso etiqueta="Ganadas" texto="Tu rol no ve las cotizaciones." />
         </>
       ) : cotizaciones.cargando ? (
         <>
           <CeldaEsqueleto etiqueta="Por cerrar" />
-          <CeldaEsqueleto etiqueta="Aprobadas" />
+          <CeldaEsqueleto etiqueta="Ganadas" />
         </>
       ) : dePesos ? (
         <>
@@ -156,7 +156,7 @@ export default function Cifras({
       ) : (
         <>
           <CeldaFalla etiqueta="Por cerrar" mensaje={cotizaciones.error ?? "No pudimos cargar las cotizaciones."} onReintentar={() => void cotizaciones.recargar()} />
-          <CeldaFalla etiqueta="Aprobadas" mensaje="Dependen de las cotizaciones." onReintentar={() => void cotizaciones.recargar()} />
+          <CeldaFalla etiqueta="Ganadas" mensaje="Dependen de las cotizaciones." onReintentar={() => void cotizaciones.recargar()} />
         </>
       )}
 

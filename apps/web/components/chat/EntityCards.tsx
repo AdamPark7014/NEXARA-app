@@ -6,6 +6,7 @@ import type { ShellIconName } from "@/components/app-shell/ShellIcons";
 import type { TintaModulo } from "@/lib/tintas-modulo";
 import styles from "./chat-v2.module.css";
 import { apiFetch } from "./chat-utils";
+import { folioCorto } from "@/lib/cotizacion-folio";
 import { tonoDeEstado } from "./folios";
 import {
   ETIQUETA_TIPO,
@@ -182,7 +183,7 @@ export function LigaCard({ liga, token }: { liga: RefLiga; token: string }) {
 
   const tipo = datos?.tipo ?? liga.tipo;
   const nombre = datos?.folio || datos?.titulo || liga.folio || "";
-  const encabezado = `${ETIQUETA_TIPO[tipo]}${(datos?.folio ?? liga.folio) ? ` ${datos?.folio ?? liga.folio}` : ""}`;
+  const encabezado = `${ETIQUETA_TIPO[tipo]}${(datos?.folio ?? liga.folio) ? ` ${folioCorto(datos?.folio ?? liga.folio)}` : ""}`;
 
   if (!datos) {
     return (

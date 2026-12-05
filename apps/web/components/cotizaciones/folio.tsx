@@ -2,13 +2,17 @@ import { partesDelFolio } from "@/lib/cotizacion-folio";
 import type { CotizacionRow } from "@/lib/cotizaciones-api";
 import s from "./cotizaciones.module.css";
 
-/** El folio con sus piezas: clave de quien la hizo, consecutivo, cadena de quienes intervinieron y revisión. */
+/**
+ * El folio con sus piezas: clave de quien la hizo, consecutivo, cadena de quienes intervinieron y revisión.
+ * Si RH no ha dado la clave completa (relleno de ceros) se escriben solo las dos iniciales: `NEX-RA-0001`; el folio
+ * entero queda en el `title`.
+ */
 export function FolioColor({ folio }: { folio: string }) {
   const partes = partesDelFolio(folio);
   if (!partes) return <span className={`${s.folio} ${s.folioViejo}`}>{folio}</span>;
   return (
     <span className={s.folio} title={folio}>
-      NEX-<span className={s.folioClave}>{partes.nomenclatura}</span>-{String(partes.consecutivo).padStart(4, "0")}
+      NEX-<span className={s.folioClave}>{partes.claveCompleta ? partes.nomenclatura : partes.siglas}</span>-{String(partes.consecutivo).padStart(4, "0")}
       {partes.cadena.length ? (
         <>
           -<span className={s.folioCadena}>{partes.cadena.join(".")}</span>

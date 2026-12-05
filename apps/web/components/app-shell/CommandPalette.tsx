@@ -30,6 +30,7 @@ import { resolveCrossPanelHref, isCrossPanelHref, detectCurrentPanelId } from "@
 import type { UserAccessInput } from "@/lib/user-access";
 import { fetchGlobalSearch, type GlobalSearchResult } from "@/lib/search-api";
 import { formatoMoneda, listarCotizaciones, type CotizacionRow } from "@/lib/cotizaciones-api";
+import { folioCorto } from "@/lib/cotizacion-folio";
 import { canUserAccessPath } from "@/lib/user-access";
 import {
   searchResultIcon,
@@ -391,7 +392,7 @@ export default function CommandPalette({
     () =>
       cotizacionesHalladas.map((c) => ({
         id: `entity:cotizacion:${c.id}`,
-        label: [c.folio, c.clienteEmpresa || c.clienteNombre].filter(Boolean).join(" · "),
+        label: [folioCorto(c.folio), c.clienteEmpresa || c.clienteNombre].filter(Boolean).join(" · "),
         description: [c.projectName, c.estadoEtiqueta, formatoMoneda(c.total, c.currency || "MXN")].filter(Boolean).join(" · "),
         icon: "quote",
         group: ROTULO_TIPO.cotizacion,

@@ -239,7 +239,7 @@ describe("tres cifras", () => {
     expect(porCerrar.delta).toBeNull();
   });
 
-  it("«Aprobadas» suma lo que se aprobó en el periodo y lo compara con el anterior", () => {
+  it("«Ganadas» suma lo que se ganó en el periodo y lo compara con el anterior", () => {
     const { aprobadas } = cifrasDeCotizaciones(
       [
         cot({ id: 1, estado: "APROBADA", total: 184_396, aceptadaAt: "2026-12-01T18:00:00.000Z", proyectoId: null }),
@@ -251,14 +251,14 @@ describe("tres cifras", () => {
       "2026-12-04",
     );
     expect(aprobadas.valor).toBe("$300,904.00");
-    expect(aprobadas.pie).toBe("2 aprobadas · 2 por iniciar en obra");
+    expect(aprobadas.pie).toBe("2 ganadas · 2 por iniciar en obra");
     expect(aprobadas.delta).toEqual({ texto: "20 %", sube: true, contra: "semana pasada" });
   });
 
-  it("sin aprobadas en el periodo no inventa nada", () => {
+  it("sin ganadas en el periodo no inventa nada", () => {
     const { aprobadas, porCerrar } = cifrasDeCotizaciones([], rangos, "2026-12-04");
     expect(aprobadas.valor).toBe("$0.00");
-    expect(aprobadas.pie).toBe("Ninguna aprobada en el periodo");
+    expect(aprobadas.pie).toBe("Ninguna ganada en el periodo");
     expect(aprobadas.delta).toBeNull();
     expect(porCerrar.pie).toBe("Ninguna cotización enviada");
   });
@@ -365,13 +365,13 @@ describe("actividad en vivo", () => {
     expect(r[2]!.hora).toBe("ayer 16:00");
   });
 
-  it("muestra cuatro avisos como máximo y arregla el doble punto de «p. m..»", () => {
+  it("muestra cuatro avisos como máximo y arregla el doble punto de «p. m..» y escribe la hora en 24 h", () => {
     const muchos = Array.from({ length: 6 }, (_, k) =>
       item({ id: `m${k}`, at: `2026-12-04T15:${10 + k}:00.000Z`, title: "Nuevo inicio de sesión", subtitle: "Entraste el vie 4 dic, 7:43 p. m.. Si no fuiste tú, cambia tu contraseña." }),
     );
     const r = actividadReciente(muchos, AHORA);
     expect(r).toHaveLength(4);
-    expect(r[0]!.detalle).toBe("Entraste el vie 4 dic, 7:43 p. m. Si no fuiste tú, cambia tu contraseña.");
+    expect(r[0]!.detalle).toBe("Entraste el vie 4 dic, 19:43. Si no fuiste tú, cambia tu contraseña.");
     expect(sinPuntoDoble("Listo...")).toBe("Listo...");
   });
 

@@ -145,6 +145,8 @@ export default function ProyectosPage() {
   const qDiferida = useDeferredValue(q);
   const [estado, setEstado] = useState<EstadoProyecto | "">("");
   const [salud, setSalud] = useState<FiltroSalud>("");
+  /** La cifra «Con sobrecosto» filtra la lista a los proyectos cuyo costo real pasó de lo cotizado. */
+  const [soloSobrecosto, setSoloSobrecosto] = useState(false);
   useEffect(() => { if (new URLSearchParams(window.location.search).get("incompletos") === "1") setSalud("INCOMPLETO"); }, []);
   const [responsable, setResponsable] = useState("");
   /** Filtro por cliente: el id del cliente de operación, que es al que se liga el proyecto. */
@@ -152,6 +154,8 @@ export default function ProyectosPage() {
   const [vista, setVista] = useState<Vista>("proyectos");
   /** Clientes de proyecto del padrón. `null`: aún no llegan, o este puesto no los puede listar. */
   const [clientes, setClientes] = useState<SalesClient[] | null>(null);
+  /** El padrón ya contestó (bien o mal): hasta entonces la fila de pestañas se aparta para que la página no brinque al llegar. */
+  const [clientesResuelto, setClientesResuelto] = useState(false);
   const buscador = useRef<HTMLInputElement>(null);
 
   // Enlaces del tablero: /erp/proyectos?estado=ACTIVE&salud=RIESGO. Al volver de una ficha siguen los tuyos.
@@ -207,13 +211,18 @@ export default function ProyectosPage() {
     listSalesClients(token, { sector: "PROYECTO" })
       .then((filas) => {
         if (!vivo) return;
+        setClientesResuelto(true);
         setClientes(
           filas
             .filter((c) => c && typeof c.name === "string")
             .sort((a, b) => a.name.localeCompare(b.name, "es")),
         );
       })
-      .catch(() => vivo && setClientes(null));
+      .catch(() => {
+        if (!vivo) return;
+        setClientesResuelto(true);
+        setClientes(null);
+      });
     return () => {
       vivo = false;
     };
@@ -288,8 +297,14 @@ export default function ProyectosPage() {
   }, [items, qDiferida, responsable, cliente]);
 
   const visibles = useMemo(
-    () => porTexto.filter((p) => (estado ? p.status === estado : p.status !== "CANCELLED") && cumpleSalud(p, salud)),
-    [porTexto, estado, salud],
+    () =>
+      porTexto.filter(
+        (p) =>
+          (estado ? p.status === estado : p.status !== "CANCELLED") &&
+          cumpleSalud(p, salud) &&
+          (!soloSobrecosto || (esVigente(p) && Boolean(costoPorId.get(p.id)?.sobrecosto))),
+      ),
+    [porTexto, estado, salud, soloSobrecosto, costoPorId],
   );
 
   const conteos = useMemo(() => {
@@ -328,8 +343,9 @@ export default function ProyectosPage() {
     [items],
   );
 
-  const hayFiltros = Boolean(q.trim() || estado || salud || responsable || cliente);
+  const hayFiltros = Boolean(q.trim() || estado || salud || responsable || cliente || soloSobrecosto);
   const quitarFiltros = () => {
+    setSoloSobrecosto(false);
     setQ("");
     setEstado("");
     setSalud("");
@@ -493,7 +509,14 @@ export default function ProyectosPage() {
       value={vista}
       onChange={cambiarVista}
     />
-  ) : null;
+  ) : clientesResuelto ? null : (
+    <Tabs
+      ariaLabel="Vista"
+      items={[{ id: "proyectos" as const, label: "Proyectos", icon: AccountTreeOutlinedIcon, count: items.length }]}
+      value="proyectos"
+      onChange={cambiarVista}
+    />
+  );
 
   const encabezado = {
     className: styles.pagina,
@@ -643,13 +666,26 @@ export default function ProyectosPage() {
       stats={
         // Siempre se pintan (en ceros si no hay proyectos): ver Clientes.
         <StatRow cols={6} ariaLabel="Cartera de proyectos">
-            <Stat label="Con sobrecosto" value={errorCostos ? "—" : conSobrecosto} hint="costo real mayor al cotizado" tone={conSobrecosto ? "danger" : "default"} loading={cargandoCostos} />
+            <Stat
+              label="Con sobrecosto"
+              value={errorCostos ? "—" : conSobrecosto}
+              hint="costo real mayor al cotizado"
+              tone={conSobrecosto ? "danger" : "default"}
+              loading={cargandoCostos}
+              onClick={() => {
+                setEstado("");
+                setSalud("");
+                setSoloSobrecosto(!soloSobrecosto);
+              }}
+              pressed={soloSobrecosto}
+            />
             <Stat
               label="Incompletos"
               value={String(incompletosCount)}
               hint="les falta información"
               tone={incompletosCount > 0 ? "danger" : "default"}
-              onClick={incompletosCount > 0 ? () => setSalud("INCOMPLETO") : undefined}
+              onClick={() => setSalud(salud === "INCOMPLETO" ? "" : "INCOMPLETO")}
+              pressed={salud === "INCOMPLETO"}
             />
             <Stat
               label="En curso"
@@ -747,6 +783,11 @@ export default function ProyectosPage() {
                   {f.etiqueta}
                 </FilterChip>
               ))}
+              {soloSobrecosto ? (
+                <FilterChip active count={conSobrecosto} dot="danger" title="Quitar este filtro" onClick={() => setSoloSobrecosto(false)}>
+                  Con sobrecosto
+                </FilterChip>
+              ) : null}
             </FilterChips>
             <div className={`${styles.selects} ${v2.selects}`}>
               <Select

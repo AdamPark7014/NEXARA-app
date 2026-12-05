@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { irASeccion } from "@/lib/ir-a-seccion";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import CelebrationIcon from "@mui/icons-material/Celebration";
@@ -261,6 +262,7 @@ export default function MisActividadesPage() {
             }
             meterMax={open.length || undefined}
             hint={open.length ? undefined : "nada pendiente"}
+            onClick={() => irASeccion("cola-por-hacer")}
           />
           <Stat
             label="Urgentes"
@@ -270,6 +272,7 @@ export default function MisActividadesPage() {
             icon={<PriorityHighIcon />}
             iconTone={urgentes ? "danger" : "neutral"}
             semaforo={atrasadas ? "rojo" : porVencer ? "ambar" : "verde"}
+            onClick={() => irASeccion("cola-por-hacer")}
           />
           <Stat
             label="Hechas hoy"
@@ -278,6 +281,10 @@ export default function MisActividadesPage() {
             hint={done.length ? "bien hecho" : "todavía ninguna"}
             icon={<TaskAltIcon />}
             iconTone="success"
+            onClick={() => {
+              setShowDone(true);
+              irASeccion(done.length ? "hechas-hoy" : "cola-por-hacer");
+            }}
           />
           {seguimiento.length ? (
             <Stat
@@ -286,6 +293,7 @@ export default function MisActividadesPage() {
               hint="ya las repartiste"
               icon={<VisibilityOutlinedIcon />}
               iconTone="info"
+              onClick={() => irASeccion("en-seguimiento")}
             />
           ) : null}
         </StatRow>
@@ -322,7 +330,7 @@ export default function MisActividadesPage() {
       ) : null}
 
       {!loading && open.length === 0 && !error ? (
-        <Card>
+        <Card id="cola-por-hacer">
           <EmptyState
             icon={<CelebrationIcon />}
             tone="success"
@@ -341,7 +349,7 @@ export default function MisActividadesPage() {
       ) : null}
 
       {open.length ? (
-        <section className={m.cola} aria-label="Por hacer">
+        <section id="cola-por-hacer" className={m.cola} aria-label="Por hacer">
           {open.map((a, i) => {
             const pr = priorityUi(a.prioridad);
             const est = estatusUi(a.estatus);
@@ -531,7 +539,7 @@ export default function MisActividadesPage() {
       ) : null}
 
       {seguimiento.length ? (
-        <Card pad={false} className={m.bloque}>
+        <Card id="en-seguimiento" pad={false} className={m.bloque}>
           <div className={m.bloqueCabeza}>
             <CardHead
               title={`En seguimiento (${seguimiento.length})`}
@@ -610,7 +618,7 @@ export default function MisActividadesPage() {
       ) : null}
 
       {done.length ? (
-        <Card pad={false} className={m.bloque}>
+        <Card id="hechas-hoy" pad={false} className={m.bloque}>
           <Button
             variant="ghost"
             fullWidth

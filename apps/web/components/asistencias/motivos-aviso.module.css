@@ -14,6 +14,19 @@
   border-top: 1px solid var(--ui-border-subtle);
 }
 
+/* Lugar de la franja mientras la API contesta: lo mismo que mide ya puesta (texto a dos renglones y el botón de 44 px). */
+.franjaReserva {
+  min-height: 116px;
+  margin-top: var(--ui-s4);
+  border-top: 1px solid transparent;
+}
+
+@media (min-width: 720px) {
+  .franjaReserva {
+    min-height: 77px;
+  }
+}
+
 .franjaTexto {
   margin: 0;
   color: var(--ui-fg-2);

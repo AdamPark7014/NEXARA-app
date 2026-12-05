@@ -218,6 +218,8 @@ export default function AsistenteIA({
   const [disponible, setDisponible] = useState(false);
   /** Solo lo manda la API a quien sí puede asignar con IA y hoy no hay IA: se dice en vez de esconder el panel. */
   const [sinIa, setSinIa] = useState<string | null>(null);
+  /** La API ya contestó (con o sin aviso): hasta entonces se aparta el lugar del aviso para que nada salte al llegar. */
+  const [resuelto, setResuelto] = useState(false);
   const [personas, setPersonas] = useState<PersonaAsignable[]>([]);
   const v2 = useMemo(() => resolveV2RoleKey(user), [user]);
 
@@ -227,6 +229,7 @@ export default function AsistenteIA({
     estadoAsistente(token)
       .then((r) => {
         if (!vivo) return;
+        setResuelto(true);
         if (!r.disponible) {
           // Sin mensaje (quien no puede usarlo, o una API vieja) no se muestra nada, como siempre.
           const frase = typeof r.mensaje === "string" ? r.mensaje.trim() : "";
@@ -239,7 +242,7 @@ export default function AsistenteIA({
           .then((lista) => vivo && setPersonas(Array.isArray(lista) ? lista : []))
           .catch(() => undefined);
       })
-      .catch(() => undefined);
+      .catch(() => vivo && setResuelto(true));
     return () => {
       vivo = false;
     };
@@ -247,8 +250,9 @@ export default function AsistenteIA({
 
   if (!token) return null;
   if (!disponible) {
+    if (!resuelto && !enPanel) return <div className={c.reservaAviso} aria-hidden="true" />;
     return sinIa ? (
-      <p className={c.tenue} role="status">
+      <p className={`${c.tenue} ${c.avisoIa}`} role="status">
         {sinIa}
       </p>
     ) : null;

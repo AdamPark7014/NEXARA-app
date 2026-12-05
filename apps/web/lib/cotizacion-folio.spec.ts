@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cadenaAlEnviar, explicarFolio, folioAlEnviar, partesDelFolio } from "./cotizacion-folio";
+import { acortarFolios, cadenaAlEnviar, explicarFolio, folioAlEnviar, folioCorto, partesDelFolio } from "./cotizacion-folio";
 
 describe("partes del folio", () => {
   it("separa clave, consecutivo, cadena y revisión", () => {
@@ -75,5 +75,21 @@ describe("folio al enviar", () => {
 
   it("un folio viejo sale tal cual", () => {
     expect(folioAlEnviar({ folio: "NXR-2026-763366", participantes: ["JA"], yaEnviada: false })).toBe("NXR-2026-763366");
+  });
+});
+
+describe("folio corto", () => {
+  it("quita el relleno de ceros de la clave de RH y deja las iniciales", () => {
+    expect(folioCorto("NEX-RA00000000-0001")).toBe("NEX-RA-0001");
+    expect(folioCorto("NEX-RA00000000-0003-JA.CE-R2")).toBe("NEX-RA-0003-JA.CE-R2");
+  });
+  it("con la clave completa o un folio viejo no toca nada", () => {
+    expect(folioCorto("NEX-LJ75100126-0007")).toBe("NEX-LJ75100126-0007");
+    expect(folioCorto("NXR-2026-0004")).toBe("NXR-2026-0004");
+    expect(folioCorto(null)).toBe("");
+  });
+  it("acorta los folios dentro de un texto", () => {
+    expect(acortarFolios("La cotización NEX-RA00000000-0003 para Hotel expirará")).toBe("La cotización NEX-RA-0003 para Hotel expirará");
+    expect(acortarFolios("NEX-LJ75100126-0007 sigue igual")).toBe("NEX-LJ75100126-0007 sigue igual");
   });
 });

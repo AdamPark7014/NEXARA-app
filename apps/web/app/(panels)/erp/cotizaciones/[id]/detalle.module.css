@@ -41,6 +41,11 @@
   white-space: nowrap;
 }
 
+.punto,
+.cliente {
+  display: inline;
+}
+
 .espacio {
   flex: 1;
 }
@@ -168,6 +173,48 @@
 .etapa[data-estado="mala"] {
   background: var(--ui-danger-bg);
   color: var(--ui-danger-text);
+}
+
+/* Etapas en el teléfono: cinco barras y «Paso 2 de 5 · Enviada» (no un carril que se corta). */
+.pasos {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.pasosBarras {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pasoBarra {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-border);
+}
+
+.pasoBarra[data-estado="hecha"] {
+  background: var(--ui-brand);
+  opacity: 0.45;
+}
+
+.pasoBarra[data-estado="actual"] {
+  background: var(--ui-brand);
+}
+
+.pasoBarra[data-estado="mala"] {
+  background: var(--ui-danger);
+}
+
+.pasoTexto {
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--ui-fg-2);
 }
 
 /* ─── Cuerpo: contenido + historial lateral ─────────────────────────────── */
@@ -587,6 +634,41 @@
 }
 
 @media (max-width: 720px) {
+  /* Encabezado del teléfono: volver, estado y posición en la lista arriba; debajo el folio chico y el cliente grande. */
+  .cabeza {
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  .titulo {
+    order: 5;
+    flex-basis: 100%;
+    margin-top: 4px;
+  }
+
+  .titulo .folio {
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--ui-font);
+    font-size: var(--ui-text-sm);
+    letter-spacing: 0;
+  }
+
+  .titulo .punto {
+    display: none;
+  }
+
+  .titulo .cliente {
+    display: block;
+    font-size: var(--ui-text-title);
+  }
+
+  /* El primario y el secundario se reparten el ancho; el menú «Más» queda a la derecha. */
+  .acciones > button:not(.botonMas) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .resumen {
     grid-template-columns: minmax(0, 1fr);
     padding: 16px;

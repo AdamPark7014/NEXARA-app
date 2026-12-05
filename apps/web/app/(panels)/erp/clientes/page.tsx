@@ -289,6 +289,8 @@ export default function ClientesHubPage() {
               value={cifras.total}
               hint={nombreSector(sector).toLowerCase()}
               icon={<GroupsOutlinedIcon />}
+              onClick={() => setEstado("TODOS")}
+              pressed={estado === "TODOS"}
               loading={primeraCarga}
             />
             <Stat
@@ -299,6 +301,8 @@ export default function ClientesHubPage() {
               tone="success"
               meter={cifras.total ? [{ value: cifras.activos, tone: "success" }] : undefined}
               meterMax={cifras.total || undefined}
+              onClick={() => setEstado(estado === "ACTIVOS" ? "TODOS" : "ACTIVOS")}
+              pressed={estado === "ACTIVOS"}
               loading={primeraCarga}
             />
             <Stat
@@ -307,6 +311,8 @@ export default function ClientesHubPage() {
               hint="se conservan con su historial"
               icon={<PauseCircleOutlineRoundedIcon />}
               iconTone="neutral"
+              onClick={() => setEstado(estado === "INACTIVOS" ? "TODOS" : "INACTIVOS")}
+              pressed={estado === "INACTIVOS"}
               loading={primeraCarga}
             />
             <Stat
@@ -315,6 +321,8 @@ export default function ClientesHubPage() {
               hint="faltan datos para facturar"
               icon={<ReceiptLongOutlinedIcon />}
               tone={cifras.sinRfc ? "warning" : "default"}
+              onClick={() => setEstado(estado === "SIN_RFC" ? "TODOS" : "SIN_RFC")}
+              pressed={estado === "SIN_RFC"}
               loading={primeraCarga}
             />
           </StatRow>

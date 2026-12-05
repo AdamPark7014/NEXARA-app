@@ -968,6 +968,7 @@ export default function ErpAsistenciasPage() {
           value={<LiveTotal jornadas={jornadas} />}
           icon={<ScheduleOutlinedIcon aria-hidden="true" />}
           hint="Todo tu equipo junto, en vivo"
+          href={KPIS_PATH}
           loading={cargandoEquipo}
         />
       </StatRow>

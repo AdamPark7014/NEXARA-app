@@ -109,11 +109,25 @@ describe("ficha de cotización v2", () => {
   it("borrador al que le falta el cliente: lo siguiente es editar y se dice qué falta", async () => {
     servidor({ ...BASE, clientName: "", salesClientId: null });
     render(<CotizacionDetallePage />);
-    expect(await screen.findByText(/Para enviarla falta: el cliente\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Para enviarla: pon el cliente\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Enviar al cliente" })).toBeDisabled();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Editar" }));
     expect(empujar).toHaveBeenCalledWith(expect.stringContaining("/erp/cotizaciones/7?editar=1"));
+  });
+
+  it("con un cliente escrito pero sin vincular, el aviso lo nombra y la tarjeta lo marca", async () => {
+    servidor({ ...BASE, clientName: "Clínica Santa Elena", salesClientId: null });
+    render(<CotizacionDetallePage />);
+    expect(await screen.findByText(/vincula «Clínica Santa Elena» a un cliente de Clientes/)).toBeInTheDocument();
+    expect(screen.getByText("Sin vincular")).toBeInTheDocument();
+  });
+
+  it("el folio con la clave de RH en ceros se lee corto y conserva el entero en el título", async () => {
+    servidor({ ...BASE, folio: "NEX-RA00000000-0001", quoteNumber: "NEX-RA00000000-0001" });
+    render(<CotizacionDetallePage />);
+    const folio = await screen.findByText("NEX-RA-0001");
+    expect(folio).toHaveAttribute("title", "NEX-RA00000000-0001");
   });
 
   it("enviada: lo que falta es la respuesta del cliente (la ganamos / la perdimos)", async () => {

@@ -159,6 +159,7 @@ export function Card({
   className,
   style,
   as: Tag = "section",
+  id,
   ...aria
 }: {
   children: ReactNode;
@@ -166,10 +167,12 @@ export function Card({
   className?: string;
   style?: CSSProperties;
   as?: "section" | "div" | "article";
+  /** Para que una cifra clave pueda llevar hasta aquí (`irASeccion`). */
+  id?: string;
   "aria-label"?: string;
 }) {
   return (
-    <Tag className={[s.card, pad ? s.cardPad : "", className].filter(Boolean).join(" ")} style={style} {...aria}>
+    <Tag id={id} className={[s.card, pad ? s.cardPad : "", className].filter(Boolean).join(" ")} style={style} {...aria}>
       {children}
     </Tag>
   );

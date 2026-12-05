@@ -13,6 +13,7 @@ import type { ShellIconName } from "@/components/app-shell/ShellIcons";
 import type { ActivityFeedItem } from "@/lib/activity-feed-api";
 import type { GrupoBandeja } from "@/lib/bandeja";
 import type { CotizacionRow } from "@/lib/cotizaciones-api";
+import { acortarFolios } from "@/lib/cotizacion-folio";
 import { textoCubres } from "@/lib/delegaciones-reglas";
 import type { KpisEquipoResponse } from "@/lib/kpis-equipo";
 import type { MeetingRow } from "@/lib/meetings-api";
@@ -397,7 +398,7 @@ function diaDe(iso: string | null | undefined): string | null {
 const enRango = (dia: string | null, r: Rango) => dia != null && dia >= r.desde && dia <= r.hasta;
 
 /**
- * «Por cerrar» (enviadas sin respuesta, vigentes) y «Aprobadas» (las que aceptó el cliente en el periodo, con
+ * «Por cerrar» (enviadas sin respuesta, vigentes) y «Ganadas» (las que aceptó el cliente en el periodo, con
  * su comparación). «Por cerrar» es un saldo de hoy: no tiene periodo anterior y por eso va sin flecha.
  */
 export function cifrasDeCotizaciones(
@@ -426,8 +427,8 @@ export function cifrasDeCotizaciones(
   const sinProyecto = aprobadasTodas.filter((r) => r.proyectoId == null).length;
   const pieAprobadas =
     delPeriodo.length === 0
-      ? "Ninguna aprobada en el periodo"
-      : plural(delPeriodo.length, "aprobada", "aprobadas");
+      ? "Ninguna ganada en el periodo"
+      : plural(delPeriodo.length, "ganada", "ganadas");
 
   return {
     porCerrar: {
@@ -440,7 +441,7 @@ export function cifrasDeCotizaciones(
     },
     aprobadas: {
       clave: "aprobadas",
-      etiqueta: "Aprobadas",
+      etiqueta: "Ganadas",
       valor: pesos(suma(delPeriodo)),
       pie: `${pieAprobadas}${sinProyecto > 0 ? ` · ${sinProyecto} por iniciar en obra` : ""}`,
       delta: compararPorcentaje(suma(delPeriodo), suma(delAnterior), rangos.contra),
@@ -583,6 +584,21 @@ export function sinPuntoDoble(texto: string): string {
   return texto.replace(/(?<!\.)\.{2}(?!\.)/g, ".");
 }
 
+/** «11:17 p. m.» → «23:17»: los avisos del servidor traen 12 h; el panel escribe las horas en 24 h (maqueta). */
+export function horasEn24(texto: string): string {
+  return texto.replace(/\b(\d{1,2}):(\d{2})\s*([ap])\.?\s*m\b(\.{1,2})?/gi, (todo: string, h: string, m: string, p: string, puntos: string | undefined, donde: number, entero: string) => {
+    const hh = (Number(h) % 12) + (p.toLowerCase() === "p" ? 12 : 0);
+    // El punto de «p. m.» a veces también cierra la frase: si sigue otra oración, se conserva como punto final.
+    const cierra = Boolean(puntos) && /^\s+[A-ZÁÉÍÓÚÑ¿¡]/.test(entero.slice(donde + todo.length));
+    return `${String(hh).padStart(2, "0")}:${m}${cierra || puntos === ".." ? "." : ""}`;
+  });
+}
+
+/** Un aviso del servidor listo para pintar: un solo punto, horas en 24 h y folios sin el relleno de la clave de RH. */
+export function limpiarAviso(texto: string): string {
+  return acortarFolios(sinPuntoDoble(horasEn24(texto)));
+}
+
 /**
  * Corta un texto largo en una palabra entera y lo cierra con «…» (nunca a media palabra). Un recorte por CSS
  * (`line-clamp`) deja el texto sobrante debajo del siguiente renglón y las pantallas lo leen como texto encimado;
@@ -642,8 +658,8 @@ export function actividadReciente(items: readonly ActivityFeedItem[], ahora: Dat
         tinta: estilo.tinta,
         glifo: estilo.glifo,
         actor: i.actorName?.trim() || null,
-        titulo: sinPuntoDoble(i.title.trim()),
-        detalle: i.subtitle ? sinPuntoDoble(i.subtitle.trim()) || null : null,
+        titulo: limpiarAviso(i.title.trim()),
+        detalle: i.subtitle ? limpiarAviso(i.subtitle.trim()) || null : null,
         hora: dias <= 0 ? horaCorta(d) : `ayer ${horaCorta(d)}`,
         at: i.at,
         href: i.deepLink && i.deepLink.startsWith("/erp/") ? i.deepLink : null,

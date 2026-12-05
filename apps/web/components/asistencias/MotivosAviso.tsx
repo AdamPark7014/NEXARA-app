@@ -218,7 +218,8 @@ export function DejarMotivo({ token, aviso }: { token: string; aviso: AvisoConMo
 
 /** Según su jornada: sin entrada abierta, motivo de «sin entrada»; con jornada, de «sin actividad». */
 export function MotivoDelDia({ token }: { token: string }) {
-  const [aviso, setAviso] = useState<AvisoConMotivo | null>(null);
+  // `undefined`: la API aún no contesta. Se aparta el lugar de la franja para que lo de abajo no brinque al llegar.
+  const [aviso, setAviso] = useState<AvisoConMotivo | null | undefined>(undefined);
   useEffect(() => {
     if (!token) return;
     let vivo = true;
@@ -229,6 +230,7 @@ export function MotivoDelDia({ token }: { token: string }) {
       vivo = false;
     };
   }, [token]);
+  if (aviso === undefined) return <div className={s.franjaReserva} aria-hidden="true" />;
   return aviso ? <DejarMotivo token={token} aviso={aviso} /> : null;
 }
 

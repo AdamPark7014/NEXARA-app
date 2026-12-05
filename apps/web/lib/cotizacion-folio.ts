@@ -44,6 +44,29 @@ export function partesDelFolio(folio: string | null | undefined): PartesFolio | 
   };
 }
 
+/**
+ * El folio como se lee de un vistazo. Cuando RH todavía no dio la clave completa, el relleno de ocho ceros
+ * (`NEX-RA00000000-0001`) es ruido que tapa lo útil: se muestra `NEX-RA-0001` (las dos iniciales y el consecutivo).
+ * Con la clave completa el folio no se toca. El folio entero sigue en el `title`, en el PDF y en el servidor.
+ */
+export function folioCorto(folio: string | null | undefined): string {
+  const original = String(folio ?? "").trim();
+  const partes = partesDelFolio(original);
+  if (!partes || partes.claveCompleta) return original;
+  return (
+    `NEX-${partes.siglas}-${String(partes.consecutivo).padStart(4, "0")}` +
+    (partes.cadena.length ? `-${partes.cadena.join(".")}` : "") +
+    (partes.revision > 1 ? `-R${partes.revision}` : "")
+  );
+}
+
+const FOLIO_RELLENO = /\bNEX-([A-Z]{2})0{8}-(\d{4,})/g;
+
+/** Acorta los folios con clave de RH en ceros dentro de un texto libre (avisos del servidor, mensajes). */
+export function acortarFolios(texto: string | null | undefined): string {
+  return String(texto ?? "").replace(FOLIO_RELLENO, "NEX-$1-$2");
+}
+
 export type PersonaFolio = { nombre?: string | null; siglas?: string | null; clave?: string | null };
 
 export type PiezaFolio = {

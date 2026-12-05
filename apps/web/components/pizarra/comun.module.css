@@ -93,6 +93,12 @@
   color: var(--ui-fg-2);
 }
 
+/* El aviso de «Asignar con IA» llega cuando contesta la API: se aparta su lugar (dos renglones) para que nada brinque. */
+.reservaAviso,
+.avisoIa {
+  min-height: calc(2 * var(--ui-lh-meta));
+}
+
 .pista {
   margin: 0;
   font-size: var(--ui-fs-caption);

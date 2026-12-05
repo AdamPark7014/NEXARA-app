@@ -37,6 +37,7 @@ import {
 } from "@/lib/cotizaciones-detalle";
 import { fechaLarga, leerOrdenDeLista, seguimientoDe, tonoDeEstado, vecinosEnLista } from "@/lib/cotizaciones-lista";
 import { esCorreo } from "@/lib/cotizacion-documento";
+import { folioCorto } from "@/lib/cotizacion-folio";
 import { formatApiError } from "@/lib/erp-api";
 import { triggerFileDownload } from "@/lib/file-download";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
@@ -79,6 +80,14 @@ const ICONO: Partial<Record<AccionDeDetalle, Parameters<typeof Ico>[0]["nombre"]
   proyecto: "folder",
   editor: "pencil",
 };
+
+/** Lo que falta para enviar, dicho como una tarea y con el nombre del cliente a la vista. */
+function explicarFalta(falta: string, cliente: string): string {
+  if (falta === "elegir o crear el cliente") return `vincula «${cliente}» a un cliente de Clientes (elígelo o créalo en Editar)`;
+  if (falta === "el cliente") return "pon el cliente";
+  if (falta === "al menos una partida") return "agrega al menos una partida";
+  return falta;
+}
 
 /**
  * Una cotización de Core, de un vistazo (dirección visual v2). Arriba: folio, cliente y estado; los botones del flujo
@@ -135,6 +144,8 @@ export default function DetalleCotizacion({
   }, [detalle, veCostos, lista]);
 
   const etapas = useMemo(() => etapasDe(detalle), [detalle]);
+  const indiceActual = Math.max(0, etapas.findIndex((e) => e.estado === "actual" || e.estado === "mala"));
+  const pasoActual = `Paso ${indiceActual + 1} de ${etapas.length} · ${etapas[indiceActual]?.label ?? ""}`;
   const renglones = useMemo(() => renglonesDe(detalle.items, costos), [detalle.items, costos]);
   const desglose = useMemo(() => desgloseDeTotal(detalle), [detalle]);
   const indicadores = useMemo(() => indicadoresDe(detalle, costos), [detalle, costos]);
@@ -234,8 +245,10 @@ export default function DetalleCotizacion({
   const inhabilitada = (a: AccionDeDetalle) => a === "enviar" && !lista;
   const peligrosa = (a: AccionDeDetalle) => a === "perdida" || a === "descartar";
 
-  const botones = [plan.principal, ...plan.secundarias];
-  const enMenu = plan.menu;
+  // En el teléfono caben el primario, un secundario y el menú: lo demás pasa al menú «Más acciones».
+  const todos = [plan.principal, ...plan.secundarias];
+  const botones = movil ? todos.slice(0, 2) : todos;
+  const enMenu = movil ? [...todos.slice(2), ...plan.menu] : plan.menu;
 
   return (
     <div className={s.pagina}>
@@ -244,7 +257,9 @@ export default function DetalleCotizacion({
           <Ico nombre="left" size={16} />
         </ButtonLink>
         <h1 className={s.titulo}>
-          <span className={s.folio}>{detalle.folio}</span> · {cliente}
+          <span className={s.folio} title={detalle.folio}>{folioCorto(detalle.folio)}</span>
+          <span className={s.punto}> · </span>
+          <span className={s.cliente}>{cliente}</span>
         </h1>
         <span className="nx-chip" data-tone={tonoDeEstado(detalle.estado)}>
           <i />
@@ -322,17 +337,30 @@ export default function DetalleCotizacion({
             }
           </Desplegable>
         ) : null}
-        <ol className={s.etapas} aria-label="Etapas" data-scroll-x tabIndex={0}>
-          {etapas.map((e) => (
-            <li key={e.id} className={s.etapa} data-estado={e.estado} aria-current={e.estado === "actual" ? "step" : undefined}>
-              {e.estado === "hecha" ? <Ico nombre="check" size={13} strokeWidth={2.6} /> : null}
-              {e.label}
-            </li>
-          ))}
-        </ol>
+        {movil ? (
+          <div className={s.pasos} role="group" aria-label={`Etapas: ${pasoActual}`}>
+            <ol className={s.pasosBarras}>
+              {etapas.map((e) => (
+                <li key={e.id} className={s.pasoBarra} data-estado={e.estado} aria-current={e.estado === "actual" ? "step" : undefined}>
+                  <span className="ui-sr-only">{e.label}</span>
+                </li>
+              ))}
+            </ol>
+            <span className={s.pasoTexto}>{pasoActual}</span>
+          </div>
+        ) : (
+          <ol className={s.etapas} aria-label="Etapas" data-scroll-x tabIndex={0}>
+            {etapas.map((e) => (
+              <li key={e.id} className={s.etapa} data-estado={e.estado} aria-current={e.estado === "actual" ? "step" : undefined}>
+                {e.estado === "hecha" ? <Ico nombre="check" size={13} strokeWidth={2.6} /> : null}
+                {e.label}
+              </li>
+            ))}
+          </ol>
+        )}
         {detalle.estado === "BORRADOR" && !lista ? (
           <p id="falta-para-enviar" className={s.pista}>
-            Para enviarla falta: {faltas.join(", ")}.
+            Para enviarla: {faltas.map((f) => explicarFalta(f, cliente)).join("; ")}.
           </p>
         ) : null}
       </div>
@@ -391,7 +419,14 @@ export default function DetalleCotizacion({
             <dl className={s.campos}>
               <div className={s.campo}>
                 <dt>Cliente</dt>
-                <dd>{cliente}</dd>
+                <dd>
+                  {cliente}
+                  {detalle.clientName?.trim() && !detalle.salesClientId ? (
+                    <span className="nx-chip" data-tone="warn" title="Todavía no está elegido de la lista de Clientes: hace falta para enviarla">
+                      Sin vincular
+                    </span>
+                  ) : null}
+                </dd>
               </div>
               {responsable ? (
                 <div className={s.campo}>
