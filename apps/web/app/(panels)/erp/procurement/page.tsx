@@ -144,6 +144,10 @@ export default function ProcurementPage() {
   const [searchQ, setSearchQ] = useState("");
   const busqueda = useDeferredValue(searchQ);
   const [filterPoStatus, setFilterPoStatus] = useState("");
+  // La cifra de arriba que está abriendo su lista (una por pestaña): tocarla otra vez la suelta.
+  const [vistaKpi, setVistaKpi] = useState<{ tab: ProcTab; id: string } | null>(null);
+  const kpiActivo = vistaKpi && vistaKpi.tab === tab ? vistaKpi.id : null;
+  const alternarKpi = (id: string) => setVistaKpi((v) => (v && v.tab === tab && v.id === id ? null : { tab, id }));
   const [filterReqStatus, setFilterReqStatus] = useState("");
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [aprobandoId, setAprobandoId] = useState<string | null>(null);
@@ -323,8 +327,12 @@ export default function ProcurementPage() {
       );
     }
     if (filterPoStatus) rows = rows.filter((o) => o.status === filterPoStatus);
+    // Cada cifra de arriba abre la lista que la compone.
+    if (kpiActivo === "porAprobar") rows = rows.filter((o) => o.status === "DRAFT");
+    else if (kpiActivo === "abiertas" || kpiActivo === "monto") rows = rows.filter((o) => ocAbierta(o.status));
+    else if (kpiActivo === "atrasadas") rows = rows.filter((o) => ocAbierta(o.status) && (diasHasta(o.expectedDate) ?? 0) < 0);
     return sortHighlight(rows, highlightId);
-  }, [orders, highlightId, busqueda, filterPoStatus]);
+  }, [orders, highlightId, busqueda, filterPoStatus, kpiActivo]);
 
   const visibleReqs = useMemo(() => {
     let rows = requisitions;
@@ -338,8 +346,11 @@ export default function ProcurementPage() {
       );
     }
     if (filterReqStatus) rows = rows.filter((r) => r.status === filterReqStatus);
+    if (kpiActivo === "pendientes") rows = rows.filter((r) => r.status === "PENDING");
+    else if (kpiActivo === "urgentes") rows = rows.filter((r) => r.status === "PENDING" && (r.priority === "URGENT" || r.priority === "CRITICAL" || r.priority === "HIGH"));
+    else if (kpiActivo === "aprobadas") rows = rows.filter((r) => r.status === "APPROVED");
     return sortHighlight(rows, highlightId);
-  }, [requisitions, highlightId, busqueda, filterReqStatus]);
+  }, [requisitions, highlightId, busqueda, filterReqStatus, kpiActivo]);
 
   const visibleReceipts = useMemo(() => {
     let rows = receipts;
@@ -356,19 +367,30 @@ export default function ProcurementPage() {
       const id = Number(highlightId);
       if (!Number.isNaN(id)) rows = rows.filter((r) => r.id === id);
     }
+    if (kpiActivo === "esteMes") {
+      const ahora = new Date();
+      rows = rows.filter((r) => {
+        const f = aFechaLocal(r.receiptDate);
+        return Boolean(f && f.getMonth() === ahora.getMonth() && f.getFullYear() === ahora.getFullYear());
+      });
+    } else if (kpiActivo === "costos") rows = rows.filter((r) => costosExtra(r) > 0);
     return rows;
-  }, [receipts, highlightId, busqueda]);
+  }, [receipts, highlightId, busqueda, kpiActivo]);
 
   const visibleRfqs = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return rfqs;
-    return rfqs.filter(
+    let rows = rfqs;
+    if (kpiActivo === "esperando") rows = rows.filter((r) => r.status === "SENT" || r.status === "DRAFT");
+    else if (kpiActivo === "conPrecios") rows = rows.filter((r) => r.status === "QUOTED");
+    else if (kpiActivo === "adjudicadas") rows = rows.filter((r) => r.status === "AWARDED");
+    if (!q) return rows;
+    return rows.filter(
       (r) =>
         (r.rfqNumber ?? "").toLowerCase().includes(q) ||
         (r.requisition?.title ?? "").toLowerCase().includes(q) ||
         (r.requisition?.reqNumber ?? "").toLowerCase().includes(q),
     );
-  }, [rfqs, busqueda]);
+  }, [rfqs, busqueda, kpiActivo]);
 
   const ordenesAbiertas = useMemo(() => orders.filter((o) => ocAbierta(o.status)), [orders]);
 
@@ -1354,34 +1376,36 @@ export default function ProcurementPage() {
             <div className={s.kpis}>
               {tab === "orders" && cifras && (
                 <>
-                  <KpiCard label="Por aprobar" value={cifras.porAprobar} variant={cifras.porAprobar > 0 ? "warning" : "neutral"} />
-                  <KpiCard label="Abiertas" value={cifras.abiertas} hint="sin recibir completas" variant="accent" />
-                  <KpiCard label="Atrasadas" value={cifras.atrasadas} hint="pasó su fecha de entrega" variant={cifras.atrasadas > 0 ? "danger" : "positive"} />
-                  <KpiCard label="Monto abierto" value={<span className={s.num}>{pesos(cifras.montoAbierto, { enteros: true })}</span>} />
+                  <KpiCard label="Por aprobar" value={cifras.porAprobar} variant={cifras.porAprobar > 0 ? "warning" : "neutral"} onClick={() => alternarKpi("porAprobar")} selected={kpiActivo === "porAprobar"} />
+                  <KpiCard label="Abiertas" value={cifras.abiertas} hint="sin recibir completas" variant="accent" onClick={() => alternarKpi("abiertas")} selected={kpiActivo === "abiertas"} />
+                  <KpiCard label="Atrasadas" value={cifras.atrasadas} hint="pasó su fecha de entrega" variant={cifras.atrasadas > 0 ? "danger" : "positive"} onClick={() => alternarKpi("atrasadas")} selected={kpiActivo === "atrasadas"} />
+                  <KpiCard label="Monto abierto" value={<span className={s.num}>{pesos(cifras.montoAbierto, { enteros: true })}</span>} onClick={() => alternarKpi("monto")} selected={kpiActivo === "monto"} />
                 </>
               )}
               {tab === "requisitions" && (
                 <>
-                  <KpiCard label="Por aprobar" value={cifrasReq.pendientes} variant={cifrasReq.pendientes > 0 ? "warning" : "positive"} />
-                  <KpiCard label="Urgentes por aprobar" value={cifrasReq.urgentes} variant={cifrasReq.urgentes > 0 ? "danger" : "neutral"} />
-                  <KpiCard label="Aprobadas" value={cifrasReq.aprobadas} hint="listas para cotizar o comprar" variant="accent" />
+                  <KpiCard label="Por aprobar" value={cifrasReq.pendientes} variant={cifrasReq.pendientes > 0 ? "warning" : "positive"} onClick={() => alternarKpi("pendientes")} selected={kpiActivo === "pendientes"} />
+                  <KpiCard label="Urgentes por aprobar" value={cifrasReq.urgentes} variant={cifrasReq.urgentes > 0 ? "danger" : "neutral"} onClick={() => alternarKpi("urgentes")} selected={kpiActivo === "urgentes"} />
+                  <KpiCard label="Aprobadas" value={cifrasReq.aprobadas} hint="listas para cotizar o comprar" variant="accent" onClick={() => alternarKpi("aprobadas")} selected={kpiActivo === "aprobadas"} />
                 </>
               )}
               {tab === "rfq" && (
                 <>
-                  <KpiCard label="Esperando precios" value={cifrasRfq.esperando} variant={cifrasRfq.esperando > 0 ? "warning" : "neutral"} />
-                  <KpiCard label="Con precios" value={cifrasRfq.conPrecios} hint="listas para adjudicar" variant="accent" />
-                  <KpiCard label="Adjudicadas" value={cifrasRfq.adjudicadas} variant="positive" />
+                  <KpiCard label="Esperando precios" value={cifrasRfq.esperando} variant={cifrasRfq.esperando > 0 ? "warning" : "neutral"} onClick={() => alternarKpi("esperando")} selected={kpiActivo === "esperando"} />
+                  <KpiCard label="Con precios" value={cifrasRfq.conPrecios} hint="listas para adjudicar" variant="accent" onClick={() => alternarKpi("conPrecios")} selected={kpiActivo === "conPrecios"} />
+                  <KpiCard label="Adjudicadas" value={cifrasRfq.adjudicadas} variant="positive" onClick={() => alternarKpi("adjudicadas")} selected={kpiActivo === "adjudicadas"} />
                 </>
               )}
               {tab === "receipts" && (
                 <>
-                  <KpiCard label="Recepciones" value={receipts.length} />
-                  <KpiCard label="Este mes" value={cifrasRecepciones.esteMes} variant="accent" />
+                  <KpiCard label="Recepciones" value={receipts.length} onClick={() => setVistaKpi(null)} selected={kpiActivo === null} ariaLabel="Todas las recepciones" />
+                  <KpiCard label="Este mes" value={cifrasRecepciones.esteMes} variant="accent" onClick={() => alternarKpi("esteMes")} selected={kpiActivo === "esteMes"} />
                   <KpiCard
                     label="Costos de importación"
                     value={<span className={s.num}>{pesos(cifrasRecepciones.extra, { enteros: true })}</span>}
                     hint="flete, seguro, aranceles y otros"
+                    onClick={() => alternarKpi("costos")}
+                    selected={kpiActivo === "costos"}
                   />
                 </>
               )}
@@ -1488,7 +1512,7 @@ export default function ProcurementPage() {
                     }]
                   : []
             }
-            onClear={() => { setSearchQ(""); setFilterPoStatus(""); setFilterReqStatus(""); }}
+            onClear={() => { setSearchQ(""); setFilterPoStatus(""); setFilterReqStatus(""); setVistaKpi(null); }}
             resultCount={
               primeraCarga
                 ? null
@@ -1675,7 +1699,7 @@ export default function ProcurementPage() {
                 columns={rfqColumns}
                 rows={visibleRfqs}
                 rowKey={(r) => r.id}
-                emptyTitle={busqueda ? "Ninguna cotización coincide" : "Aún no hay cotizaciones"}
+                emptyTitle={busqueda || kpiActivo ? "Ninguna cotización coincide" : "Aún no hay cotizaciones"}
                 emptyDescription="Pide precios a varios proveedores a partir de una requisición y compáralos antes de crear la orden de compra."
                 emptyAction={cfg.canCreate ? <Button size="sm" variant="primary" onClick={abrirRfqForm}>Pedir cotización</Button> : undefined}
               />
@@ -1685,15 +1709,15 @@ export default function ProcurementPage() {
                 rows={visibleOrders}
                 rowKey={(o) => o.id}
                 onRowClick={(o) => void loadOrderDetail(o.id)}
-                emptyTitle={busqueda || filterPoStatus ? "Ninguna orden coincide" : "Aún no hay órdenes de compra"}
+                emptyTitle={busqueda || filterPoStatus || kpiActivo ? "Ninguna orden coincide" : "Aún no hay órdenes de compra"}
                 emptyDescription={
-                  busqueda || filterPoStatus
+                  busqueda || filterPoStatus || kpiActivo
                     ? "Prueba con otra búsqueda o quita el filtro de estado."
                     : "Crea una orden directa o aprueba una requisición para generar la primera."
                 }
                 emptyAction={
-                  busqueda || filterPoStatus ? (
-                    <Button size="sm" variant="secondary" onClick={() => { setSearchQ(""); setFilterPoStatus(""); }}>Quitar filtros</Button>
+                  busqueda || filterPoStatus || kpiActivo ? (
+                    <Button size="sm" variant="secondary" onClick={() => { setSearchQ(""); setFilterPoStatus(""); setVistaKpi(null); }}>Quitar filtros</Button>
                   ) : cfg.canCreate ? (
                     <Button size="sm" variant="primary" onClick={abrirPoForm}>Nueva orden de compra</Button>
                   ) : (
@@ -1707,15 +1731,15 @@ export default function ProcurementPage() {
                 rows={visibleReqs}
                 rowKey={(r) => r.id}
                 onRowClick={(r) => void loadReqDetail(r.id)}
-                emptyTitle={busqueda || filterReqStatus ? "Ninguna requisición coincide" : "Aún no hay requisiciones"}
+                emptyTitle={busqueda || filterReqStatus || kpiActivo ? "Ninguna requisición coincide" : "Aún no hay requisiciones"}
                 emptyDescription={
-                  busqueda || filterReqStatus
+                  busqueda || filterReqStatus || kpiActivo
                     ? "Prueba con otra búsqueda o quita el filtro de estado."
                     : "Pide aquí materiales o servicios; compras los cotiza y genera la orden."
                 }
                 emptyAction={
-                  busqueda || filterReqStatus ? (
-                    <Button size="sm" variant="secondary" onClick={() => { setSearchQ(""); setFilterReqStatus(""); }}>Quitar filtros</Button>
+                  busqueda || filterReqStatus || kpiActivo ? (
+                    <Button size="sm" variant="secondary" onClick={() => { setSearchQ(""); setFilterReqStatus(""); setVistaKpi(null); }}>Quitar filtros</Button>
                   ) : cfg.canCreate ? (
                     <Button size="sm" variant="primary" onClick={abrirReqForm}>Nueva requisición</Button>
                   ) : undefined
@@ -1726,7 +1750,7 @@ export default function ProcurementPage() {
                 columns={receiptColumns}
                 rows={visibleReceipts}
                 rowKey={(r) => r.id}
-                emptyTitle={busqueda ? "Ninguna recepción coincide" : "Aún no hay recepciones"}
+                emptyTitle={busqueda || kpiActivo ? "Ninguna recepción coincide" : "Aún no hay recepciones"}
                 emptyDescription="Cuando llegue mercancía, regístrala contra su orden de compra: entra al almacén y genera la cuenta por pagar."
                 emptyAction={
                   cfg.canCreate ? (

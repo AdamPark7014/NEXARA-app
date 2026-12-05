@@ -18,7 +18,6 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, ty
 import { usePathname, useRouter } from "next/navigation";
 import { Alert, Button, FilterChip, FilterChips, SearchInput } from "@/components/base";
 import { useUser } from "@/components/UserContext";
-import { PERMISSIONS, hasAnyPermission } from "@/lib/permissions";
 import {
   buscarInventario,
   esErrorSinAcceso,
@@ -235,9 +234,7 @@ export default function BusquedaRapidaInventario({
   if (sinAcceso) return null;
 
   const texto = q.trim();
-  // Los chips ocupan su lugar desde la primera pintura si la persona ve el almacén (la misma regla de la API: stock.view); si llegaban
-  // con la respuesta empujaban toda la pantalla de abajo.
-  const filtros = filtrosVisibles(respuesta ? respuesta.incluyeAlmacen : hasAnyPermission(user, [PERMISSIONS.STOCK_VIEW]));
+  const filtros = filtrosVisibles(respuesta?.incluyeAlmacen ?? false);
   const soloFueraDeTabla = tablaDebajo && !chipElegido;
   const resultados = (respuesta?.resultados ?? []).filter((r) => !soloFueraDeTabla || r.origen !== "articulo");
   const mostrarLista = (texto !== "" || chipElegido) && !error && (!soloFueraDeTabla || resultados.length > 0);
