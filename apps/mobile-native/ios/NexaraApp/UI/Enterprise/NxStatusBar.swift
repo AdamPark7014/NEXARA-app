@@ -32,8 +32,10 @@ enum NxVentana {
     static func pintarFondo() {
         for escena in UIApplication.shared.connectedScenes {
             guard let ventanas = (escena as? UIWindowScene)?.windows else { continue }
-            for ventana in ventanas where ventana.backgroundColor != NxColors.uiSurface {
-                ventana.backgroundColor = NxColors.uiSurface
+            for ventana in ventanas {
+                if ventana.backgroundColor != NxColors.uiSurface { ventana.backgroundColor = NxColors.uiSurface }
+                // Botones de las alertas del sistema («Permitir», «Cancelar»): verde de texto de marca, 6.4:1.
+                if ventana.tintColor != NxColors.uiBrandText { ventana.tintColor = NxColors.uiBrandText }
             }
         }
     }

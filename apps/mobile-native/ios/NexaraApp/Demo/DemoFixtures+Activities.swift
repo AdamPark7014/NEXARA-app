@@ -834,10 +834,12 @@ extension DemoStore {
             ]
         }
         let executor = DemoData.person(executorId(a))
+        // Creada y asignada quedan en el pasado (ayer por la tarde a más tardar): con `isoEnJornada` caían «hoy a las 11:41»,
+        // después de las 09:41 del demo.
         var events: [DemoJSON] = [
-            dj(["id": "\(id)-1", "at": isoEnJornada(a.startMin - 600), "kind": "creada", "title": "Actividad creada",
+            dj(["id": "\(id)-1", "at": iso(min(a.startMin - 600, -1031)), "kind": "creada", "title": "Actividad creada",
                 "subtitle": "Por \(DemoData.person(a.creatorId).corto)", "icon": "🆕"]),
-            dj(["id": "\(id)-2", "at": isoEnJornada(a.startMin - 590), "kind": "asignada", "title": "Asignada a \(executor.corto)",
+            dj(["id": "\(id)-2", "at": iso(min(a.startMin - 590, -1021)), "kind": "asignada", "title": "Asignada a \(executor.corto)",
                 "subtitle": a.indicaciones, "icon": "👤"]),
         ]
         if DemoStore.dispatchedIds.contains(a.id) {

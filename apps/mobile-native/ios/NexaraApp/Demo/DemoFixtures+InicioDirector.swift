@@ -58,13 +58,16 @@ extension DemoStore {
         if method == "GET", parts == ["accounting", "dinero"] {
             return (200, fxDineroInicio())
         }
-        guard DemoMode.inicioDireccion else { return nil }
+        // Un solo mundo de aprobaciones: la persona del demo tiene las MISMAS en «Mi día» (módulo Aprobaciones y favoritos)
+        // que en el Inicio de dirección (antes eran 4 y 7). Un rol de campo (`NEXARA_DEMO_ROL`) sigue con las suyas.
+        let direccion = DemoMode.inicioDireccion
+        guard direccion || (DemoMode.rol == nil && parts.first == "workflow") else { return nil }
         let estado = DirectorDemoEstado.shared
         if estado.epoch != epoch {
             estado.epoch = epoch
             estado.decididas = []
         }
-        if method == "GET", parts == ["me", "board"] {
+        if direccion, method == "GET", parts == ["me", "board"] {
             return (200, fxBoardDeDireccion(now: DemoClock.now))
         }
         guard parts.first == "workflow" else { return nil }

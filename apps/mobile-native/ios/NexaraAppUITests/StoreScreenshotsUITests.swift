@@ -85,6 +85,8 @@ final class StoreScreenshotsUITests: XCTestCase {
         app.launchEnvironment["TZ"] = "America/Mexico_City"
         // Hoy a las 09:41, congelado (`DemoClock`): las capturas de tienda salen siempre iguales.
         app.launchEnvironment["NEXARA_DEMO_RELOJ"] = "fijo"
+        // Un día hábil fijo (viernes): «hoy» no depende del día en que corra el CI.
+        app.launchEnvironment["NEXARA_DEMO_DIA"] = "2026-12-04"
         app.launch()
     }
 

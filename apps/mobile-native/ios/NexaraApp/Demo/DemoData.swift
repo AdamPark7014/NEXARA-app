@@ -248,7 +248,7 @@ enum DemoData {
         DemoActivity(id: 5156, folio: "AN-0156", titulo: "Cableado de nodos, planta baja",
                      kind: "servicio", clientServiceId: 4106, projectId: nil, ownerId: 1, creatorId: 1,
                      prioridad: "alta", estatus: "En Proceso", startMin: hora(9, 4), maxMin: hora(11, 30), finMin: nil,
-                     avance: 30, evidencia: "EVIDENCE_PHOTOS",
+                     avance: 20, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Tender y etiquetar los 12 nodos de la planta baja y probar cada salida.",
                      estimadoMin: 120, descripcion: "Cableado de red del área de consultorios."),
         DemoActivity(id: 5153, folio: "AN-0153", titulo: "Reporte semanal de indicadores",

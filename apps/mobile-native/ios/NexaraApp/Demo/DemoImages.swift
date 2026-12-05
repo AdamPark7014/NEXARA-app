@@ -247,9 +247,10 @@ enum DemoImages {
         text("GASOLINERA DEMO", in: CGRect(x: paper.minX, y: paper.minY + 18, width: paper.width, height: 26), size: 18, color: rgb(0.15, 0.17, 0.20), weight: .bold)
         text("Ticket de muestra", in: CGRect(x: paper.minX, y: paper.minY + 46, width: paper.width, height: 20), size: 13, color: rgb(0.40, 0.43, 0.48), weight: .regular)
         let lines: [(String, String)] = [
-            ("Magna 24.6 L", "$ 598.00"),
-            ("IVA incluido", "$ 82.48"),
-            ("Bomba 04", "—"),
+            // Lo mismo que lee el demo en `fxTicketLeido`: 52.3 L a $24.50 = $1,281.35 (IVA 16 % incluido: $176.74).
+            ("Magna 52.3 L", "$ 1,281.35"),
+            ("Precio por litro", "$ 24.50"),
+            ("IVA incluido", "$ 176.74"),
             ("Pago", "Efectivo"),
         ]
         var y = paper.minY + 96
@@ -265,7 +266,7 @@ enum DemoImages {
         cg.addLine(to: CGPoint(x: paper.maxX - 18, y: y + 6))
         cg.strokePath()
         text("TOTAL", in: CGRect(x: paper.minX + 18, y: y + 22, width: 120, height: 28), size: 20, color: rgb(0.10, 0.12, 0.15), weight: .bold, align: .left)
-        text("$ 598.00", in: CGRect(x: paper.maxX - 178, y: y + 22, width: 160, height: 28), size: 20, color: rgb(0.10, 0.12, 0.15), weight: .bold, align: .right)
+        text("$ 1,281.35", in: CGRect(x: paper.maxX - 178, y: y + 22, width: 160, height: 28), size: 20, color: rgb(0.10, 0.12, 0.15), weight: .bold, align: .right)
     }
 
     /// Retrato genérico para las fotos de asistencia y de comida.

@@ -256,7 +256,7 @@ struct NxCountBadge: View {
             .lineLimit(1)
             .padding(.horizontal, 5)
             .frame(minWidth: 18, minHeight: 18)
-            .background(NxColors.danger, in: Capsule())
+            .background(NxColors.insignia, in: Capsule())
             .accessibilityHidden(true)
     }
 }

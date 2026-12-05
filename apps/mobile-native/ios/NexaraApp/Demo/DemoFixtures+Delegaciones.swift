@@ -58,6 +58,11 @@ extension DemoStore {
         delegacionesAsegurar()
         let estado = DelegacionesDemoEstado.shared
         let hoy = DemoClock.day(DemoClock.now)
+        if method == "GET", parts.count == 3, parts[2] == "candidatos" {
+            // Activos que sí aprueban (coordinación y mandos medios), sin la persona del demo.
+            let candidatos = [101, 103, 107].map { dj(["id": $0, "nombre": DemoData.person($0).nombre]) }
+            return (200, candidatos)
+        }
         if method == "GET", parts.count == 3, parts[2] == "mias" {
             return (200, fxDelegacionesMias(estado, hoy: hoy))
         }

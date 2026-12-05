@@ -66,6 +66,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         app.launchEnvironment["TZ"] = "America/Mexico_City"
         // Hoy a las 09:41, congelado: entradas 08:5x, juntas sin empalmar y cronómetros quietos (`DemoClock`).
         app.launchEnvironment["NEXARA_DEMO_RELOJ"] = "fijo"
+        // Un día hábil fijo (viernes): «hoy» no depende del día en que corra el CI.
+        app.launchEnvironment["NEXARA_DEMO_DIA"] = "2026-12-04"
         app.launch()
     }
 
@@ -183,6 +185,20 @@ final class ParityScreenshotsUITests: XCTestCase {
             return
         }
         registrarConFotoDemo("entrada")
+        Thread.sleep(forTimeInterval: 1.5)
+
+        // Con el reloj congelado una entrada recién registrada daría «09:41 a 09:41 · 0 min» al salir. La salida se
+        // captura con la jornada abierta de siempre (entrada 08:52, 49 min): se relanza el demo normal.
+        app.terminate()
+        app.launchEnvironment.removeValue(forKey: "NEXARA_DEMO_SIN_ENTRADA")
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-salida-sin-shell-2")
+            XCTFail("No aparece la barra de pestañas en el demo")
+            return
+        }
         Thread.sleep(forTimeInterval: 1.5)
 
         guard tocarSiExiste(textoTocable("Terminar mi jornada"), timeout: 8) else {

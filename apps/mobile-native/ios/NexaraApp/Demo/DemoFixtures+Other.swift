@@ -981,7 +981,7 @@ extension DemoStore {
     func fxFlotilla() -> DemoJSON {
         dj(["vehiculos": [
             dj(["id": 11, "nombre": "Ford Ranger", "placas": "DEM-123-A", "estatus": "En uso", "activo": true, "disponible": false,
-                "conductor": dj(["id": 101, "nombre": DemoData.person(101).nombre]), "odometroUltimo": 48210, "combustibleUltimoPct": 75]),
+                "conductor": dj(["id": DemoMode.meId, "nombre": DemoData.me.nombre]), "odometroUltimo": 48210, "combustibleUltimoPct": 75]),
             dj(["id": 12, "nombre": "Nissan NP300", "placas": "DEM-456-B", "estatus": "Disponible", "activo": true, "disponible": true,
                 "odometroUltimo": 63120, "combustibleUltimoPct": 50]),
             dj(["id": 13, "nombre": "Chevrolet Aveo", "placas": "DEM-789-C", "estatus": "Disponible", "activo": true, "disponible": true,

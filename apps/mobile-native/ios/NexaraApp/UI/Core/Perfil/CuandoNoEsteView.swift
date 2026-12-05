@@ -623,7 +623,10 @@ struct DelegarAprobacionesHoja: View {
 
     private func cargarPersonas() async {
         if personas.isEmpty {
-            let lista = await CoreRepository.shared.personasAsignables()
+            // Primero los candidatos que la API ya filtró (activos que sí aprueban, sin mí); si el servidor es viejo
+            // o no contesta, la lista de personas asignables de siempre.
+            var lista = (try? await DelegacionesRepository.shared.candidatos()) ?? []
+            if lista.isEmpty { lista = await CoreRepository.shared.personasAsignables() }
             personas = lista.sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
         }
         cargandoPersonas = false

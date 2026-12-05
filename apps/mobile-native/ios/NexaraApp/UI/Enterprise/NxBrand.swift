@@ -53,22 +53,40 @@ enum NxColors {
     static let fg4 = muted
 
     // ── Superficies y bordes ────────────────────────────────────────────────
+    // Capa PROPIA de iOS sobre los tokens generados (`NxTokens`, que sale de `ui-tokens.scss` y también lo consume
+    // Android): el oscuro es el grafito de la maqueta (fondo < tarjeta < elevada, #0b0f14 / #131a22 / #1a222c, en vez
+    // del azul marino de la web) y el contorno de campos y chips es el `--ui-field-border` de la web (3:1), que el
+    // exportador de tokens todavía no trae. Cuando el exportador los incluya, esta capa se reduce a `dyn(Light, Dark)`.
+    private static let oscuroFondo = rgb(0x0B0F14)
+    private static let oscuroTarjeta = rgb(0x131A22)
+    private static let oscuroElevada = rgb(0x1A222C)
     /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
-    static let surface = dyn(NxTokens.Light.bg, NxTokens.Dark.bg)
+    static let surface = dyn(NxTokens.Light.bg, oscuroFondo)
     /// El mismo fondo, como `UIColor` dinámico (para lo que SwiftUI no pinta: el fondo de la ventana).
     static let uiSurface = UIColor { traits in
-        UIColor(traits.userInterfaceStyle == .dark ? NxTokens.Dark.bg : NxTokens.Light.bg)
+        UIColor(traits.userInterfaceStyle == .dark ? oscuroFondo : NxTokens.Light.bg)
+    }
+    /// El verde de texto de marca, como `UIColor` dinámico: el tinte de las ventanas (alertas y hojas del sistema), que con
+    /// el verde de relleno (#168570) daban 4.06:1 sobre el fondo gris de la alerta.
+    static let uiBrandText = UIColor { traits in
+        UIColor(traits.userInterfaceStyle == .dark ? NxTokens.Dark.brandText : NxTokens.Light.brandText)
     }
     /// Tarjetas (`--ui-surface`).
-    static let card = dyn(NxTokens.Light.surface, NxTokens.Dark.surface)
+    static let card = dyn(NxTokens.Light.surface, oscuroTarjeta)
+    /// Lo que flota sobre la pantalla (hojas): en claro es el fondo; en oscuro, un peldaño por encima de la tarjeta
+    /// (con el fondo de la pantalla la hoja no se distinguía: 1.03:1).
+    static let elevada = dyn(NxTokens.Light.bg, oscuroElevada)
     /// Superficie hundida (pista de progreso, campo de solo lectura).
-    static let sunken = dyn(NxTokens.Light.surface2, NxTokens.Dark.surface2)
+    static let sunken = dyn(NxTokens.Light.surface2, rgb(0x0E1319))
     /// Borde por omisión de tarjeta, campo y botón secundario.
-    static let border = dyn(NxTokens.Light.border, NxTokens.Dark.border)
+    static let border = dyn(NxTokens.Light.border, rgb(0x252F3B))
     /// Separadores internos (entre filas, entre celdas).
-    static let borderSubtle = dyn(NxTokens.Light.borderSubtle, NxTokens.Dark.borderSubtle)
-    /// Divisor de sección, contorno de campos y botones de contorno.
-    static let borderStrong = dyn(NxTokens.Light.borderStrong, NxTokens.Dark.borderStrong)
+    static let borderSubtle = dyn(NxTokens.Light.borderSubtle, rgb(0x1D2630))
+    /// Divisor de sección, contorno de campos, chips y botones de contorno: 3:1 contra la superficie (WCAG 1.4.11).
+    static let borderStrong = dyn(rgb(0x7D8799), rgb(0x5F6E85))
+    /// Rojo de la insignia con número (blanco encima): el mismo #dc2626 en claro y en oscuro (4.8:1; el rojo
+    /// claro del oscuro, #ef4444, daba 3.8:1).
+    static let insignia = rgb(0xDC2626)
 
     // ── Semánticos ──────────────────────────────────────────────────────────
     /// RELLENOS (fondos, puntos, barras). Para letra: `successText` y compañía.

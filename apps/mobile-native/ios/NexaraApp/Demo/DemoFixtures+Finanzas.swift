@@ -190,7 +190,7 @@ extension DemoStore {
     private var finSemillasDeCotizacion: [FinCotizacionSemilla] {
         [
             FinCotizacionSemilla(
-                id: 7312, consecutivo: 12, estado: "ENVIADA", segmento: "SERVICIO", clienteId: 3102,
+                id: 7312, consecutivo: 10, estado: "ENVIADA", segmento: "SERVICIO", clienteId: 3102,
                 contacto: "Arq. Lucía Ferrer", proyecto: "Renovación de climas · torre B",
                 alcance: "Sustitución de 6 equipos minisplit inverter en habitaciones de la torre B, con desmontaje y retiro de los equipos actuales.",
                 emitidaHaceDias: 3, vigenciaDias: 15, enviadaHaceDias: 2, elaboroId: 101, revisoId: 1,
@@ -203,7 +203,7 @@ extension DemoStore {
                 ]
             ),
             FinCotizacionSemilla(
-                id: 7311, consecutivo: 11, estado: "ENVIADA", segmento: "OBRA", clienteId: 3101,
+                id: 7311, consecutivo: 8, estado: "ENVIADA", segmento: "OBRA", clienteId: 3101,
                 contacto: "Ing. Roberto Salinas", proyecto: "Cableado estructurado · piso 4",
                 alcance: "Red de voz y datos categoría 6 para 64 nodos, con gabinete, organizadores y certificación de cada nodo.",
                 // Vigencia de 14 días: vence en 2 días («Vence en 2 días» en la lista v2 de Cotizaciones).
@@ -218,7 +218,7 @@ extension DemoStore {
                 ]
             ),
             FinCotizacionSemilla(
-                id: 7310, consecutivo: 10, estado: "BORRADOR", segmento: "COMERCIAL", clienteId: 3106,
+                id: 7310, consecutivo: 12, estado: "BORRADOR", segmento: "COMERCIAL", clienteId: 3106,
                 contacto: "Dra. Elena Pacheco", proyecto: "CCTV para recepción y estacionamiento",
                 alcance: "Ocho cámaras IP de 4 MP con grabador de 30 días, monitor en recepción y app para dirección.",
                 emitidaHaceDias: 0, vigenciaDias: 15, enviadaHaceDias: nil, elaboroId: 1, revisoId: nil,
@@ -231,7 +231,7 @@ extension DemoStore {
                 ]
             ),
             FinCotizacionSemilla(
-                id: 7309, consecutivo: 9, estado: "BORRADOR", segmento: "LICITACION", clienteId: 3105,
+                id: 7309, consecutivo: 11, estado: "BORRADOR", segmento: "LICITACION", clienteId: 3105,
                 contacto: "Lic. Óscar Medina", proyecto: "Alumbrado perimetral LED",
                 alcance: "Sustitución de 40 luminarias de vapor de sodio por LED de 150 W en el perímetro del parque.",
                 emitidaHaceDias: 1, vigenciaDias: 20, enviadaHaceDias: nil, elaboroId: 103, revisoId: nil,
@@ -253,7 +253,7 @@ extension DemoStore {
                 ]
             ),
             FinCotizacionSemilla(
-                id: 7305, consecutivo: 5, estado: "APROBADA", segmento: "OBRA", clienteId: 3104,
+                id: 7305, consecutivo: 4, estado: "APROBADA", segmento: "OBRA", clienteId: 3104,
                 contacto: "C.P. Martha Gil", proyecto: "Tablero general de baja tensión",
                 alcance: "Suministro e instalación de tablero general con interruptor principal de 800 A y medición.",
                 emitidaHaceDias: 34, vigenciaDias: 30, enviadaHaceDias: 33, elaboroId: 108, revisoId: 103,
@@ -265,7 +265,7 @@ extension DemoStore {
                 ]
             ),
             FinCotizacionSemilla(
-                id: 7304, consecutivo: 4, estado: "RECHAZADA", segmento: "COMERCIAL", clienteId: 3103,
+                id: 7304, consecutivo: 5, estado: "RECHAZADA", segmento: "COMERCIAL", clienteId: 3103,
                 contacto: "Mtra. Laura Benítez", proyecto: "Control de acceso para alumnos",
                 alcance: "Torniquetes con lector facial en la entrada principal y reporte de asistencia para la dirección.",
                 emitidaHaceDias: 26, vigenciaDias: 15, enviadaHaceDias: 25, elaboroId: 105, revisoId: 101,

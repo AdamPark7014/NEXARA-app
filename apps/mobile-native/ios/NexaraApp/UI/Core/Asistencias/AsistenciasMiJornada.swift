@@ -106,7 +106,7 @@ struct MiJornadaCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     // El tiempo corrido se refresca cada 30 s mientras la jornada está abierta.
                     TimelineView(.periodic(from: .now, by: 30)) { context in
-                        Text(ayuda(ahora: context.date))
+                        Text(ayuda(ahora: NxClock.resolve(context.date)))
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .monospacedDigit()
@@ -131,7 +131,7 @@ struct MiJornadaCard: View {
             if esHoy && !abierta && salidaIso != nil {
                 // Los minutos se refrescan solos mientras la ventana de 10 minutos sigue abierta.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    if let minutos = TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahora: context.date) {
+                    if let minutos = TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahora: NxClock.resolve(context.date)) {
                         NxSecondaryButton(
                             "Deshacer mi salida · quedan \(minutos) min",
                             enabled: !vm.checkInLoading,

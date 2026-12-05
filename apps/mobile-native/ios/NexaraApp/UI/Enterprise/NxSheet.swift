@@ -108,12 +108,12 @@ struct NxSheet<Content: View>: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
-        .background(NxColors.surface.ignoresSafeArea())
+        .background(NxColors.elevada.ignoresSafeArea())
         .interactiveDismissDisabled(dismissDisabled || swipeDisabled)
         .presentationDetents(size.detents)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
-        .presentationBackground(NxColors.surface)
+        .presentationBackground(NxColors.elevada)
     }
 
     /// Cancelar · título · acción. Los dos lados miden lo mismo para que el título quede en el centro.
@@ -135,7 +135,7 @@ struct NxSheet<Content: View>: View {
                         .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .leading)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NxBotonDeBarra())
                 .disabled(dismissDisabled)
                 Spacer(minLength: 8)
                 if let actionLabel, let onAction {
@@ -153,7 +153,7 @@ struct NxSheet<Content: View>: View {
                         .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap, alignment: .trailing)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(NxBotonDeBarra())
                     .disabled(!actionEnabled || actionLoading)
                     .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
                 }
@@ -482,5 +482,14 @@ extension NxFormat {
     /// «$305,733 MXN» sin centavos, para KPIs.
     static func mxnResumenEntero(_ value: Double) -> String {
         "\(mxnWhole(value)) MXN"
+    }
+}
+
+/// Estilo de los botones de la barra de una hoja. `.plain` atenúa a la mitad un botón desactivado (la letra gris de
+/// «Guardar» bajaba a 2.1:1); este lo deja en su color (`muted`, 5.6:1) y solo cambia al presionar.
+struct NxBotonDeBarra: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }

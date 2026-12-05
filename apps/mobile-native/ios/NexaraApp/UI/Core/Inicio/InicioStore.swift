@@ -83,7 +83,7 @@ final class InicioStore: ObservableObject {
     /// El tablero de dirección: cinco consultas a la vez, cada una por su lado (si una falla,
     /// su sección no se pinta). `enVivo` = lo pidió un aviso en vivo, no la persona: se espacia.
     func cargarCeo(enVivo: Bool = false) async {
-        let ahora = Date()
+        let ahora = NxClock.now
         if enVivo, ceo != nil, let previa = ceoCargadoEn, ahora.timeIntervalSince(previa) < 30 { return }
         ceoCargadoEn = ahora
         if ceo == nil { ceoCargando = true }
@@ -121,7 +121,7 @@ final class InicioStore: ObservableObject {
 
     /// Al cargar Inicio y, con `enVivo` (lo pidió un aviso en vivo), a lo más cada 10 min.
     func cargarFestivos(enVivo: Bool = false) async {
-        let ahora = Date()
+        let ahora = NxClock.now
         if enVivo, let previa = festivosCargadoEn, ahora.timeIntervalSince(previa) < 10 * 60 { return }
         festivosCargadoEn = ahora
         // Si falla se queda lo último; la pantalla lo ignora si ya no es de hoy.

@@ -45,8 +45,17 @@ enum DemoClock {
             bySettingHour: horaDeAncla.hora,
             minute: horaDeAncla.minuto,
             second: 0,
-            of: Date()
+            of: diaDeAncla()
         ) ?? Date()
+    }
+
+    /// Con el reloj congelado y `NEXARA_DEMO_DIA=AAAA-MM-DD` (capturas de paridad y de tienda), el «hoy» del demo es ese
+    /// día —un día hábil, no el sábado en que corra el CI—; sin la variable o con una fecha ilegible, es el día real.
+    private static func diaDeAncla() -> Date {
+        guard relojFijoPedido,
+              let texto = ProcessInfo.processInfo.environment["NEXARA_DEMO_DIA"],
+              let dia = date(fromDay: texto) else { return Date() }
+        return dia
     }
 
     /// Vuelve a empezar (entrada al demo). Devuelve el instante de referencia, que es el `epoch` del demo:

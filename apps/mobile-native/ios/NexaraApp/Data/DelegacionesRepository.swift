@@ -199,6 +199,16 @@ final class DelegacionesRepository {
         return try Self.leerMias(data)
     }
 
+    /// A quién puedo delegar: activos que sí pueden aprobar, sin mí (`GET workflow/delegaciones/candidatos` → `[{ id, nombre }]`).
+    /// Lanza si el servidor es viejo (404) o el rol no delega (403): quien llama cae en la lista de personas asignables.
+    func candidatos() async throws -> [PersonaAsignable] {
+        let data = try await ApiClient.shared.get("workflow/delegaciones/candidatos")
+        return ApiClient.decodeMapList(data).compactMap { fila -> PersonaAsignable? in
+            guard let id = ActivityParse.int(fila["id"]) else { return nil }
+            return PersonaAsignable(id: id, nombre: ActivityParse.str(fila["nombre"]))
+        }
+    }
+
     /// Delega mis aprobaciones. Solo en línea. Repetir exactamente la misma delegación devuelve la que ya existe.
     func crear(_ cuerpo: DelegacionNueva) async throws -> Delegacion {
         try await CoreRepository.requireOnline()

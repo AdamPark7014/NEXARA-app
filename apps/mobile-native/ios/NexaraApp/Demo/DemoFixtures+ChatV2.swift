@@ -65,7 +65,7 @@ extension DemoStore {
     func seedChatV2() {
         convertirEnNotaDeVoz(messageId: 7005, segundos: 9)
         // El folio es el de la cotización 7312 en `DemoFixtures+Finanzas` (consecutivo 12).
-        agregarCotizacion(messageId: 7006, folio: "NEX-VM75100126-0012", cotizacionId: 7312)
+        agregarCotizacion(messageId: 7006, folio: "NEX-VM75100126-0010", cotizacionId: 7312)
         // Un hilo ya leído: Valeria le responde a Sofía y ella contesta. La respuesta cita su mensaje en el hilo.
         agregarRespuestaDeHilo(canal: 201, id: 7010, autor: 1, padre: 7003, haceMinutos: 27,
                                texto: "Perfecto, Sofía. Avísame en cuanto tengas las medidas de las aulas.")

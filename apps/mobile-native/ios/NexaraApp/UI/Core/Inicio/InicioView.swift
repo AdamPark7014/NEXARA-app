@@ -453,7 +453,7 @@ private struct InicioHeader: View {
     let onOpenNotifications: () -> Void
 
     private var lineaFecha: String {
-        let fecha = InicioRules.fechaLarga(Date())
+        let fecha = InicioRules.fechaLarga(NxClock.now)
         guard grande, let saludo else { return fecha }
         return "\(saludo) · \(fecha)"
     }
