@@ -3077,17 +3077,16 @@ button.cvTema:hover {
 }
 
 @media (max-width: 640px) {
-  /* Encabezado en dos filas: nombre y tema arriba; las acciones, con sus 44 px, abajo y a la derecha. */
+  /* Encabezado de un solo renglón: volver, cara, nombre y tema, y las dos acciones que quedan (buscar y «Más»). */
   .cvHead {
-    flex-wrap: wrap;
-    padding: 8px 12px;
-    row-gap: 4px;
+    flex-wrap: nowrap;
+    padding: 8px 8px 8px 4px;
+    row-gap: 0;
   }
 
   .cvAcciones {
-    order: 3;
-    flex: 1 1 100%;
-    justify-content: flex-end;
+    flex: none;
+    gap: 0;
   }
 
   .messagesInner {

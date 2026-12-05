@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import styles from "./chat-v2.module.css";
 import { Avatar, MonoCanal, type EstadoPunto } from "./ChatAtoms";
 import { ChatIcon } from "./ChatIcons";
@@ -73,6 +74,8 @@ export default function ChannelHeaderV2({
   onPickHit,
   onMobileBack,
 }: Props) {
+  /** Teléfono: el encabezado cabe en un renglón; fijados y detalles pasan al menú «Más». */
+  const movil = useAnchoMenorQue(641);
   const readOnly = Boolean(detail?.readOnly);
   const isDirect = detail?.kind === "DIRECT";
   const [editingTopic, setEditingTopic] = useState(false);
@@ -227,27 +230,31 @@ export default function ChannelHeaderV2({
           >
             <ChatIcon name="search" size={18} />
           </button>
-          <button
-            type="button"
-            className={`${styles.iconBtn} ${showPins ? styles.iconBtnOn : ""}`}
-            aria-label={pinnedCount > 0 ? `Fijados, ${pinnedCount}` : "Fijados"}
-            aria-pressed={showPins}
-            aria-controls={showPins ? PANEL_IDS.pins : undefined}
-            data-tip="Mensajes fijados"
-            onClick={onTogglePins}
-          >
-            <ChatIcon name="pushpin" size={18} />
-          </button>
-          <button
-            type="button"
-            className={`${styles.iconBtn} ${styles.iconBtnLine} ${infoOpen ? styles.iconBtnOn : ""}`}
-            aria-label="Detalles del canal"
-            aria-pressed={infoOpen}
-            data-tip="Detalles del canal"
-            onClick={onToggleInfo}
-          >
-            <ChatIcon name="sidebar" size={18} />
-          </button>
+          {movil ? null : (
+            <>
+              <button
+                type="button"
+                className={`${styles.iconBtn} ${showPins ? styles.iconBtnOn : ""}`}
+                aria-label={pinnedCount > 0 ? `Fijados, ${pinnedCount}` : "Fijados"}
+                aria-pressed={showPins}
+                aria-controls={showPins ? PANEL_IDS.pins : undefined}
+                data-tip="Mensajes fijados"
+                onClick={onTogglePins}
+              >
+                <ChatIcon name="pushpin" size={18} />
+              </button>
+              <button
+                type="button"
+                className={`${styles.iconBtn} ${styles.iconBtnLine} ${infoOpen ? styles.iconBtnOn : ""}`}
+                aria-label="Detalles del canal"
+                aria-pressed={infoOpen}
+                data-tip="Detalles del canal"
+                onClick={onToggleInfo}
+              >
+                <ChatIcon name="sidebar" size={18} />
+              </button>
+            </>
+          )}
           <div className={styles.menuAnchor}>
             <button
               ref={menuBtnRef}
@@ -263,6 +270,13 @@ export default function ChannelHeaderV2({
             </button>
             {menuOpen ? (
               <div ref={menuRef} className={styles.menu} role="menu" aria-label="Opciones del canal">
+                {movil ? (
+                  <>
+                    {menuItem(pinnedCount > 0 ? `Mensajes fijados (${pinnedCount})` : "Mensajes fijados", "pushpin", onTogglePins)}
+                    {menuItem("Detalles del canal", "sidebar", onToggleInfo)}
+                    <div className={styles.menuSep} role="separator" />
+                  </>
+                ) : null}
                 {!readOnly
                   ? menuItem(detail?.muted ? "Reactivar avisos del canal" : "Silenciar canal", detail?.muted ? "bell" : "bellOff", onToggleMute)
                   : null}
