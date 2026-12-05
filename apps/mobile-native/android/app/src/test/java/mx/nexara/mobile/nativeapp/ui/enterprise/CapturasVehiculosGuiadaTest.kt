@@ -68,6 +68,10 @@ class CapturasVehiculosGuiadaTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /** «Ahora» de las capturas: las 09:41 de hoy en México (como el resto de la dirección v2); nada queda en el futuro. */
+    private val AHORA: java.time.Instant = java.time.LocalDate.now(java.time.ZoneId.of("America/Mexico_City"))
+        .atTime(9, 41).atZone(java.time.ZoneId.of("America/Mexico_City")).toInstant()
+
     private fun capturar(nombre: String, oscuro: Boolean, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -82,6 +86,8 @@ class CapturasVehiculosGuiadaTest {
         }
         repeat(8) { compose.mainClock.advanceTimeByFrame() }
         compose.mainClock.advanceTimeBy(500)
+        // Las fotos de ejemplo se decodifican en otro hilo: se les da tiempo real para que no salgan como cuadros vacíos.
+        repeat(12) { Thread.sleep(250); compose.mainClock.advanceTimeBy(120) }
         val raiz = compose.activity.window.decorView.rootView
         val bitmap = Bitmap.createBitmap(raiz.width, raiz.height, Bitmap.Config.ARGB_8888)
         raiz.draw(Canvas(bitmap))
@@ -118,16 +124,16 @@ class CapturasVehiculosGuiadaTest {
             id = 1, controlId = 10, zona = "puerta-trasera-derecha", etiquetaZona = "Puerta trasera derecha",
             descripcion = "Abolladura de unos 12 cm en la puerta, no estaba en la foto de salida", severidad = "media",
             confianza = 0.87, fotoSalidaUrl = dataUrl(imagen(false, "")), fotoDevolucionUrl = dataUrl(imagen(true, "")),
-            estatus = "PROPUESTO", createdAt = java.time.Instant.now().minusSeconds(3000).toString(),
+            estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(3000).toString(),
             control = ControlDeHallazgoDto(
                 id = 10, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), encargado = PersonaRefDto(7, "Diego Ramírez"),
-                fechaFin = java.time.Instant.now().minusSeconds(3300).toString(), actividad = ActividadCortaDto(156, "AN-0156", "Cableado de nodos, planta baja"),
+                fechaFin = AHORA.minusSeconds(3300).toString(), actividad = ActividadCortaDto(156, "AN-0156", "Cableado de nodos, planta baja"),
             ),
         ),
         HallazgoDanoDto(
             id = 2, controlId = 11, zona = "facia-frontal", etiquetaZona = "Fascia frontal", descripcion = "Raspón superficial en la esquina izquierda",
-            severidad = "leve", confianza = 0.64, estatus = "PROPUESTO", createdAt = java.time.Instant.now().minusSeconds(6600).toString(),
-            control = ControlDeHallazgoDto(id = 11, vehiculo = UnidadRefDto(2, "Kia Rio", "ABC-45-67"), solicitante = PersonaRefDto(8, "Brenda López"), fechaFin = java.time.Instant.now().minusSeconds(6900).toString()),
+            severidad = "leve", confianza = 0.64, estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(6600).toString(),
+            control = ControlDeHallazgoDto(id = 11, vehiculo = UnidadRefDto(2, "Kia Rio", "ABC-45-67"), solicitante = PersonaRefDto(8, "Brenda López"), fechaFin = AHORA.minusSeconds(6900).toString()),
         ),
     )
 
@@ -196,8 +202,8 @@ class CapturasVehiculosGuiadaTest {
 
     private val uso = UsoDeActividadDto(
         id = 1, estatus = "En uso", unidad = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), solicitante = PersonaRefDto(5, "Ana Torres"),
-        encargado = PersonaRefDto(7, "Diego Ramírez"), regresoPrevisto = java.time.Instant.now().plusSeconds(10800).toString(),
-        salida = MomentoRegistradoDto(en = java.time.Instant.now().minusSeconds(14400).toString(), km = 48215),
+        encargado = PersonaRefDto(7, "Diego Ramírez"), regresoPrevisto = AHORA.plusSeconds(10800).toString(),
+        salida = MomentoRegistradoDto(en = AHORA.minusSeconds(5400).toString(), km = 48215),
     )
 
     @Test fun bloqueVehiculoFueraClaro() = capturar("9-actividad-vehiculo-fuera", false) {
@@ -206,7 +212,7 @@ class CapturasVehiculosGuiadaTest {
 
     @Test fun bloqueVehiculoDevueltoOscuro() = capturar("9-actividad-vehiculo-devuelto", true) {
         val devuelto = uso.copy(
-            estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = java.time.Instant.now().minusSeconds(1500).toString(), km = 48335), kmRecorridos = 120, kmEsperados = 90,
+            estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = AHORA.minusSeconds(1500).toString(), km = 48335), kmRecorridos = 120, kmEsperados = 90,
             alertasKm = listOf(AlertaKmDto(tipo = "KM_DE_MAS", mensaje = "Recorrió 30 km más de lo esperado para esta actividad")),
             danos = DanosResumenDto(estatus = "REVISAR", propuestos = 1, confirmados = 0),
             incidencias = listOf(IncidenciaResumenDto(id = 1)), costoIncidencias = 4800.0, costoViaje = 1250.0,

@@ -566,7 +566,7 @@ fun NxSearchField(
         onValueChange = onValueChange,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        placeholder = { Text(placeholder, color = NxColors.Muted) },
+        placeholder = { Text(placeholder, color = NxColors.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
         leadingIcon = {
             Icon(Icons.Default.Search, contentDescription = "Buscar", tint = NxColors.Muted)
         },

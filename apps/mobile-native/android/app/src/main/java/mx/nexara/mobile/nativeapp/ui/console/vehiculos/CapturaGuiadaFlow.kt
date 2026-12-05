@@ -515,7 +515,7 @@ private fun PasoKmYGasolina(
         NxFormTextField(
             value = km,
             onValueChange = onKm,
-            label = "Kilometraje",
+            label = "Kilometraje (km)",
             keyboardType = KeyboardType.Number,
             error = km.trim().toIntOrNull()?.takeIf { kmAnterior != null && it < kmAnterior }
                 ?.let { "Es menor al último registro de la unidad ($kmAnterior km)" },

@@ -632,7 +632,7 @@ private fun JornadaHero(
             onDeshacer = { vm.deshacerSalida() },
             compacta = compacta,
             lineaCompacta = InicioV2Rules.lineaJornada(true, fmtHoraCorta(inicioIso), state.gpsActivo),
-            trabajadoCompacto = InicioRules.horasMinutos(trabajadoMs),
+            trabajadoCompacto = InicioRules.tiempoCorrido(trabajadoMs / 1000L),
         )
         state.checkInMessage?.takeIf { it.isNotBlank() }?.let { msg ->
             Row(

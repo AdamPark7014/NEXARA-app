@@ -154,7 +154,7 @@ fun AsignarConIaSheet(
                 onReintentar = { vm.abrir(state.texto) },
             )
             FaseAsistente.PROPUESTAS -> Propuestas(state, vm, onDismiss, onFormularioNormal)
-            else -> Entrada(state, vm)
+            else -> Entrada(state, vm, onCancelar = onDismiss)
         }
     }
 }
@@ -198,7 +198,7 @@ internal fun NoDisponible(mensaje: String, onFormularioNormal: () -> Unit, onRei
 // ── Entrada: micrófono y texto ──────────────────────────────────────────────
 
 @Composable
-internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl) {
+internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl, onCancelar: (() -> Unit)? = null) {
     val context = LocalContext.current
     val haptics = rememberNxHaptics()
     var permisoPedido by remember { mutableStateOf(false) }
@@ -316,6 +316,12 @@ internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // La hoja se cierra también con un texto «Cancelar» (como el resto de hojas), no solo arrastrándola.
+            if (onCancelar != null) {
+                TextButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil)) {
+                    Text("Cancelar", color = NxColors.Fg2, style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

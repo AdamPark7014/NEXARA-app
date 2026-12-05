@@ -215,11 +215,11 @@ class CapturasV2Test {
 
     
     @Composable
-    private fun CabeceraGrande(titulo: String, acciones: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null) {
+    private fun CabeceraGrande(titulo: String, persona: String = "Valeria Montes Rivera", acciones: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null) {
         NxLargeTopBar(
             titulo = titulo,
             estado = rememberNxCabeceraEstado(),
-            avatar = { NxAvatar("Valeria Montes Rivera", lado = 40.dp) },
+            avatar = { NxAvatar(persona, lado = 40.dp) },
             onAvatar = {},
             acciones = acciones,
         )
@@ -325,11 +325,11 @@ class CapturasV2Test {
 
     @Test fun iaReposoClaro() = capturar("2-asignar-ia-entrada", false) {
         val e = AsistenteUiState(fase = FaseAsistente.REPOSO, texto = "Asigna a Diego revisar las cámaras de Santa Elena mañana a las 9")
-        HojaIa(e) { Entrada(e, control) }
+        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
     }
     @Test fun iaReposoOscuro() = capturar("2-asignar-ia-entrada", true) {
         val e = AsistenteUiState(fase = FaseAsistente.REPOSO)
-        HojaIa(e) { Entrada(e, control) }
+        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
     }
     @Test fun iaGrabandoClaro() = capturar("2-asignar-ia-grabando", false) {
         val e = AsistenteUiState(fase = FaseAsistente.GRABANDO, msGrabados = 7_400, ondas = List(AsistenteIaRules.BARRAS_ONDA) { (0.12f + 0.78f * kotlin.math.abs(kotlin.math.sin(it * 0.9f + 1f)) * (0.55f + 0.45f * kotlin.math.cos(it * 0.31f))).coerceIn(0.08f, 1f) })
@@ -341,7 +341,7 @@ class CapturasV2Test {
     }
     @Test fun iaPensandoClaro() = capturar("2-asignar-ia-pensando", false) {
         val e = AsistenteUiState(fase = FaseAsistente.PENSANDO, texto = "Asigna a Diego revisar las cámaras de Santa Elena mañana a las 9")
-        HojaIa(e) { Entrada(e, control) }
+        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
     }
     @Test fun iaPropuestaClaro() = capturar("2-asignar-ia-propuesta", false) {
         val e = propuestasDeEjemplo()
@@ -362,7 +362,7 @@ class CapturasV2Test {
             falla = AsistenteIaRules.Falla.SIN_MICROFONO,
             mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_MICROFONO),
         )
-        HojaIa(e) { Entrada(e, control) }
+        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
     }
     @Test fun iaSinConexionClaro() = capturar("2-asignar-ia-sin-conexion", false) {
         val e = AsistenteUiState(
@@ -371,7 +371,7 @@ class CapturasV2Test {
             falla = AsistenteIaRules.Falla.SIN_CONEXION,
             mensajeFalla = AsistenteIaRules.mensaje(AsistenteIaRules.Falla.SIN_CONEXION),
         )
-        HojaIa(e) { Entrada(e, control) }
+        HojaIa(e) { Entrada(e, control, onCancelar = {}) }
     }
 
     // ── 3 · Chat ────────────────────────────────────────────────────────────
@@ -390,7 +390,8 @@ class CapturasV2Test {
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.ChatLista(conMiniReproductor: Boolean = false) {
-        CabeceraGrande("Chat") { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
+        // El mini-reproductor es de quien tiene la actividad en curso (Diego): la cabecera lleva su cara.
+        CabeceraGrande("Chat", persona = if (conMiniReproductor) "Diego Ramírez" else "Valeria Montes Rivera") { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje")
             NxChipCarousel(modifier = Modifier.nxSangrado(NxMedidas.MargenLateral)) {
@@ -433,16 +434,16 @@ class CapturasV2Test {
         )
         androidx.compose.material3.HorizontalDivider(color = NxColors.Border)
         val tarjetas = mapOf(
-            "/erp/cotizaciones/12" to ChatTarjetaLigaDto(
-                ref = "/erp/cotizaciones/12", tipo = "cotizacion", acceso = true, folio = "NEX-0010", titulo = "Clínica Santa Elena",
-                estado = "Enviada", detalle = listOf("CCTV para recepción y estacionamiento"), monto = ChatLigaMontoDto(total = 51063.20, moneda = "MXN"), href = "/erp/cotizaciones/12",
+            "/erp/cotizaciones/10" to ChatTarjetaLigaDto(
+                ref = "/erp/cotizaciones/10", tipo = "cotizacion", acceso = true, folio = "NEX-0010", titulo = "Clínica Santa Elena",
+                estado = "Borrador", detalle = listOf("CCTV para recepción y estacionamiento"), monto = ChatLigaMontoDto(total = 51063.20, moneda = "MXN"), href = "/erp/cotizaciones/10",
             ),
         )
         val mensajes = listOf(
             mensaje(1, 4, "Mariana López", "Buenos días. Ya llegamos a Santa Elena: son 6 nodos en planta baja.", 95),
             mensaje(2, 3, "Diego Ramírez", "", 80, adjunto = "/uploads/chat/nota-de-voz-1.m4a"),
             mensaje(3, 1, "Valeria Montes", "Perfecto. Cuando termines, mándame la foto del rack.", 60, reacciones = listOf(ChatReactionDto("👍", 2, listOf(3, 4)))),
-            mensaje(5, 4, "Mariana López", "Valeria, ¿la puedes firmar hoy? [NEX-0010](/erp/cotizaciones/12)", 12),
+            mensaje(5, 4, "Mariana López", "Valeria, ¿la puedes firmar hoy? [NEX-0010](/erp/cotizaciones/10)", 12),
         )
         // Como el chat real: la lista nace pegada abajo (lo último a la vista) y lo viejo se pierde por arriba.
         androidx.compose.foundation.lazy.LazyColumn(
@@ -519,7 +520,12 @@ class CapturasV2Test {
             if (direccion) {
                 PerfilFirma(FirmaSemana(destrabo = 11, maxEsperaHoras = 2, aprobaciones = 24, importeTexto = "$412,000", minutosPromedio = 18))
             }
-            PerfilSemana(PerfilV2Rules.semana(listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 85)), java.time.LocalDate.of(2026, 12, 4)))
+            val dias = if (direccion) {
+                listOf(AttendanceDayDto("2026-11-30", 545), AttendanceDayDto("2026-12-01", 520), AttendanceDayDto("2026-12-02", 555), AttendanceDayDto("2026-12-03", 530), AttendanceDayDto("2026-12-04", 49))
+            } else {
+                listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 49))
+            }
+            PerfilSemana(PerfilV2Rules.semana(dias, java.time.LocalDate.of(2026, 12, 4)))
             val oscuroTema = NxTheme.colors.isDark
             PerfilAccesos(
                 listOf(
@@ -530,7 +536,7 @@ class CapturasV2Test {
             )
             NxGrupo {
                 NxFila(
-                    principal = "Mis datos personales", secundario = "Faltan 3: Teléfono, curp, rfc",
+                    principal = "Mis datos personales", secundario = if (direccion) "Todo al día" else "Faltan 3: teléfono, CURP y RFC",
                     inicio = { NxMosaico(ModulosRules.tintaDe(CoreExtraModule.KPIS_EQUIPO.key, oscuroTema), Icons.Outlined.Edit, lado = 40.dp) },
                     onClick = {}, separador = false,
                 )
@@ -549,7 +555,7 @@ class CapturasV2Test {
     private val hoyIso = java.time.LocalDate.now().toString()
     private val cotizaciones = listOf(
         CotizacionResumenDto(id = 1, folio = "NEX-0013", clienteEmpresa = "Corporativo Atlixco", projectName = "Control de acceso, 12 puertas", estado = "ENVIADA", total = "154593.00", currency = "MXN", sentAt = hoyIso, validUntil = java.time.LocalDate.now().plusDays(2).toString()),
-        CotizacionResumenDto(id = 2, folio = "NEX-0010", clienteEmpresa = "Clínica Santa Elena", projectName = "CCTV para recepción y estacionamiento", estado = "ENVIADA", total = "51063.20", currency = "MXN", sentAt = hoyIso, validUntil = java.time.LocalDate.now().plusDays(9).toString()),
+        CotizacionResumenDto(id = 10, folio = "NEX-0010", clienteEmpresa = "Clínica Santa Elena", projectName = "CCTV para recepción y estacionamiento", estado = "BORRADOR", total = "51063.20", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 3, folio = "NEX-0009", clienteEmpresa = "Parque Industrial San José", projectName = "Alumbrado perimetral LED", estado = "BORRADOR", total = "247312.00", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 4, folio = "NEX-0007", clienteEmpresa = "Hotel Casa Azul", projectName = "Videovigilancia IP, 24 cámaras", estado = "ENVIADA", total = "142540.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(10).toString(), validUntil = java.time.LocalDate.now().plusDays(6).toString()),
         CotizacionResumenDto(id = 5, folio = "NEX-0008", clienteEmpresa = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", estado = "APROBADA", total = "184300.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(12).toString()),
@@ -609,7 +615,7 @@ class CapturasV2Test {
             aprobacion(2, "EXPENSE", 482, "1840.00", "Rodrigo Palacios", "Técnico", 2),
             aprobacion(3, "VIATIC", 311, "950.00", "Brenda López", "Técnica", 1),
             aprobacion(4, "EXPENSE", 490, "3200.00", "Joel Hernández", "Técnico", 30),
-            aprobacion(5, "QUOTE", 12, "51063.20", "Mariana López", "Ventas", 3),
+            aprobacion(5, "QUOTE", 10, "51063.20", "Mariana López", "Ventas", 3),
         ),
         pagos = emptyList(),
         kpis = kpis(86.0),
@@ -650,7 +656,7 @@ class CapturasV2Test {
     private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = "Diego Ramírez", fotoUrl = null, onAvatar = {})
-            JornadaLinea("En jornada · entrada 08:52 · GPS activo", "0:49 h", enJornada = true)
+            JornadaLinea("En jornada · entrada 08:52 · GPS activo", "49 min", enJornada = true)
             AhoraTarjeta(a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {})
             AccesosRapidos(extras = listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS), onAbrir = {})
             androidx.compose.material3.Text("Lo que sigue hoy", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = NxColors.Slate)

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 
@@ -40,7 +41,8 @@ fun MoreBoton(
             contentColor = Color.White,
             // Deshabilitado legible: gris sobre gris con contraste AA.
             disabledContainerColor = NxColors.Border,
-            disabledContentColor = NxColors.Muted,
+            // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
+            disabledContentColor = if (NxTheme.colors.isDark) NxColors.Fg2 else NxColors.Muted,
         ),
         contentPadding = contentPadding,
         content = content,
@@ -64,7 +66,8 @@ fun MoreBotonContorno(
         border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = contentColor,
-            disabledContentColor = NxColors.Muted,
+            // En oscuro el gris de apoyo sobre el gris del botón da 4.36:1: se sube a fg-2 para llegar a AA (4.5:1).
+            disabledContentColor = if (NxTheme.colors.isDark) NxColors.Fg2 else NxColors.Muted,
         ),
         contentPadding = contentPadding,
         content = content,
