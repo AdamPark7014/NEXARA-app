@@ -213,6 +213,8 @@ class AuthRepository(
         // Sin red (o 5xx) se conserva el menú que ya había: ahora se relee en cada
         // vuelta a primer plano, y borrarlo dejaba «Más» con lo de todo el personal.
         val nav = runCatching { api.meNavigation() }.getOrNull() ?: return user.copy(companyId = companyId)
+        // Los parámetros de la empresa (radio de zona, foto, lote, jornada) quedan guardados para usarse sin red; sin ellos (API vieja) rige lo de siempre.
+        runCatching { mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresaStore(appContext).recibir(companyId, nav.parametros) }
 
         return user.copy(
             companyId = companyId,
@@ -312,6 +314,8 @@ class AuthRepository(
         sessionStore.clear()
         RealtimeBus.stop()
         runCatching { NexaraOffline.apiCache().clear() }
+        // Las reglas de la empresa no pasan a quien entre después en este teléfono.
+        runCatching { mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresaStore(appContext).olvidar() }
         // En un teléfono compartido, quien entre después no debe ver los chats ni avisos del anterior.
         runCatching { mx.nexara.mobile.nativeapp.push.NexaraPushRenderer.clearAll(appContext) }
         if (!bearer.isNullOrBlank()) {

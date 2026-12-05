@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
 import mx.nexara.mobile.nativeapp.data.api.LoteItemDto
 import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
+import mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresa
 
 /**
  * La bandeja de Aprobaciones junta lo que espera tu firma, venga de donde venga.
@@ -12,8 +13,10 @@ import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
  * Sin Android: se prueba en la JVM (`BandejaRulesTest`). Espejo: `BandejaRules.swift`.
  */
 object BandejaRules {
-    /** Lo que acepta la API de una sola vez. */
-    const val TOPE_LOTE = 50
+    /** Lo que se aprueba de una sola vez: 50 de fábrica; el de la empresa (`evidencias.lote_max` de `me/navigation`) sale de [topeLote]. */
+    const val TOPE_LOTE = ParametrosEmpresa.LOTE_MAX_FABRICA
+
+    fun topeLote(): Int = ParametrosEmpresa.loteMax
     const val NOTA_LOTE = "Revisado en lote: todo correcto."
     const val MIN_NOTA = 5
     const val FILAS_A_LA_VISTA = 5
@@ -42,7 +45,7 @@ object BandejaRules {
 
     /** Sin persona no hay a quién aprobarle: esa fila se abre y se revisa una por una. */
     fun loteDe(e: Evidencias): List<LoteItemDto> =
-        e.teTocan.mapNotNull { r -> r.persona?.id?.let { LoteItemDto(r.activityId, it) } }.take(TOPE_LOTE)
+        e.teTocan.mapNotNull { r -> r.persona?.id?.let { LoteItemDto(r.activityId, it) } }.take(topeLote())
 
     fun textoBotonLote(cuantas: Int): String =
         if (cuantas == 1) "Aprobar 1" else "Aprobar $cuantas en lote"

@@ -183,7 +183,7 @@ object AsistenteIaRules {
     /** Día y hora de México → instante ISO en UTC (México no tiene horario de verano desde 2022). */
     fun aIso(dia: String, hora: String?): String? {
         val d = runCatching { LocalDate.parse(dia) }.getOrNull() ?: return null
-        val h = runCatching { LocalTime.parse(hora?.takeIf { it.isNotBlank() } ?: CoreActivityKinds.DEFAULT_HORA) }.getOrNull() ?: return null
+        val h = runCatching { LocalTime.parse(hora?.takeIf { it.isNotBlank() } ?: CoreActivityKinds.horaDeOficina()) }.getOrNull() ?: return null
         return ZonedDateTime.of(d, h, CoreActivityKinds.MEXICO).withZoneSameInstant(ZoneOffset.UTC)
             .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"))
     }

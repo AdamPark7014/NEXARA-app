@@ -334,8 +334,8 @@ fun EvidenceCaptureFlow(
                 ?.also { geocerca = it }
             if (cerca?.exigeMismaUbicacion == true) {
                 val distancia = ActivityGeofence.distanciaAlInicio(cerca, lat, lng)
-                if (distancia != null && distancia > (cerca.radioM ?: ActivityGeofence.RADIO_M)) {
-                    pendingError = ActivityGeofence.mensajeSalida(distancia, cerca.radioM ?: ActivityGeofence.RADIO_M)
+                if (distancia != null && distancia > (cerca.radioM ?: ActivityGeofence.radioM())) {
+                    pendingError = ActivityGeofence.mensajeSalida(distancia, cerca.radioM ?: ActivityGeofence.radioM())
                     return false
                 }
             }
@@ -1305,7 +1305,7 @@ private fun evidencePhotoFromUri(context: Context, uri: Uri): GeoPhoto {
     }
     var sample = 1
     val edge = maxOf(bounds.outWidth, bounds.outHeight)
-    while (edge / sample > LivePhotoEncoding.MAX_EDGE_PX * 2) sample *= 2
+    while (edge / sample > LivePhotoEncoding.maxEdgePx() * 2) sample *= 2
     val decoded = BitmapFactory.decodeByteArray(
         bytes,
         0,
@@ -1313,7 +1313,7 @@ private fun evidencePhotoFromUri(context: Context, uri: Uri): GeoPhoto {
         BitmapFactory.Options().apply { inSampleSize = sample },
     ) ?: throw IllegalArgumentException("No se pudo leer la imagen: usa JPG o PNG.")
     val normalized = LivePhotoEncoding.normalize(decoded, 0)
-    var quality = LivePhotoEncoding.JPEG_QUALITY
+    var quality = LivePhotoEncoding.calidadJpeg()
     var dataUrl = LivePhotoEncoding.toJpegDataUrl(normalized, quality)
     while (dataUrl.substringAfter(',').length * 3 / 4 > MAX_EVIDENCE_JPEG_BYTES && quality > 35) {
         quality -= 10

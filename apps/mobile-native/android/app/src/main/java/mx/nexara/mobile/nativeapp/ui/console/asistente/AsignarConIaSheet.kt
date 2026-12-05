@@ -785,7 +785,7 @@ internal fun TarjetaPropuesta(
         ) { DatePicker(state = estado) }
     }
     if (horaAbierta) {
-        val (h, m) = (p.hora ?: CoreActivityKinds.DEFAULT_HORA).split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 10) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        val (h, m) = (p.hora ?: CoreActivityKinds.horaDeOficina()).split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 10) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
         val estado = rememberTimePickerState(initialHour = h, initialMinute = m, is24Hour = true)
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { horaAbierta = false },

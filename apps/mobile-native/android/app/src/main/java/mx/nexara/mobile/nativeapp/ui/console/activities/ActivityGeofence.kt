@@ -65,6 +65,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresa
 
 /**
  * Geocerca de actividades — espejo de `apps/api/src/activities/geofence/geocerca.ts`:
@@ -74,8 +75,11 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
  * tarea sí —menos recolección, entrega y compra de material—; comercial no.
  */
 object ActivityGeofence {
-    /** 500 m y no 100: un sitio grande (un Walmart) no cabe en 100 m. */
-    const val RADIO_M = 500
+    /** 500 m y no 100: un sitio grande (un Walmart) no cabe en 100 m. Es el valor de fábrica: el de la empresa sale de [radioM]. */
+    const val RADIO_M = ParametrosEmpresa.RADIO_GEOCERCA_FABRICA
+
+    /** El radio de la empresa (`actividades.radio_geocerca_m` de `me/navigation`); sin dato, [RADIO_M]. */
+    fun radioM(): Int = ParametrosEmpresa.radioGeocercaM
 
     private const val RADIO_TIERRA_M = 6_371_000.0
 
@@ -87,7 +91,7 @@ object ActivityGeofence {
         return (2 * RADIO_TIERRA_M * asin(min(1.0, sqrt(h)))).roundToInt()
     }
 
-    fun mensajeSalida(distancia: Int, radio: Int = RADIO_M): String =
+    fun mensajeSalida(distancia: Int, radio: Int = radioM()): String =
         "La salida se registra donde iniciaste la actividad: estás a $distancia m y el máximo es $radio m; " +
             "regresa al punto de inicio o justifica tu salida de zona para tomar la foto de salida."
 
@@ -145,7 +149,7 @@ fun GeocercaActividadCard(
         return
     }
     if (e.origen == null) return
-    val radio = e.radioM ?: ActivityGeofence.RADIO_M
+    val radio = e.radioM ?: ActivityGeofence.radioM()
     val alertas = e.alertas.orEmpty()
     val abierta = alertas.firstOrNull { it.abierta == true && it.status != "JUSTIFICADA" }
 

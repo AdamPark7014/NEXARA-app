@@ -23,6 +23,11 @@ class NexaraApplication : Application(), ImageLoaderFactory {
         // Canales antes que nada: un push con la app cerrada arranca el proceso
         // directo en NexaraFirebaseService, sin pasar por MainActivity.
         NexaraNotifications.ensureChannels(this)
+        // Las reglas de la empresa (radio de zona, foto, lote, jornada) de la sesión guardada: están desde el primer segundo, también sin red.
+        runCatching {
+            mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresaStore(this)
+                .cargar(mx.nexara.mobile.nativeapp.data.SessionStore(this).load()?.companyId)
+        }
         // Nombre del teléfono para los avisos de inicio de sesión («desde Galaxy S24 Ultra»).
         mx.nexara.mobile.nativeapp.data.api.ApiClient.deviceDisplayName = runCatching {
             android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.DEVICE_NAME)

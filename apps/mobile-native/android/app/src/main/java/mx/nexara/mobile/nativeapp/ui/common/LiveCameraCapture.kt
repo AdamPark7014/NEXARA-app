@@ -84,6 +84,7 @@ import mx.nexara.mobile.nativeapp.util.DeviceCoords
 import mx.nexara.mobile.nativeapp.util.DeviceLocation
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
+import mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresa
 
 /**
  * Foto tomada con la cámara en vivo, lista para mandarse como data URL con su ubicación.
@@ -111,12 +112,21 @@ const val GPS_REQUIRED_MESSAGE = "No se pudo obtener tu ubicación: activa el GP
 /** Vista previa, antes de enviar. Una frase: si no se ve bien porque salió oscura o movida, se toma otra. */
 const val AVISO_REVISAR_FOTO = "Si no se ve bien porque salió oscura o movida, toma otra."
 
-/** Mismo tamaño y calidad que la web (grabFrame): lado mayor 1280 px, JPEG 0.6. */
+/**
+ * Mismo tamaño y calidad que la web (grabFrame): lado mayor 1280 px, JPEG 0.6, que son los valores de fábrica; los de la empresa
+ * (`evidencias.foto_max_px` y `evidencias.foto_calidad` de `me/navigation`) salen de [maxEdgePx] y [calidadJpeg].
+ */
 object LivePhotoEncoding {
-    const val MAX_EDGE_PX = 1280
+    const val MAX_EDGE_PX = ParametrosEmpresa.FOTO_MAX_PX_FABRICA
     const val JPEG_QUALITY = 60
 
-    fun normalize(src: Bitmap, rotationDegrees: Int, maxEdge: Int = MAX_EDGE_PX): Bitmap {
+    /** El lado mayor al que se reduce cada foto, según la empresa (1280 de fábrica). */
+    fun maxEdgePx(): Int = ParametrosEmpresa.fotoMaxPx
+
+    /** La calidad JPEG de cada foto, según la empresa (60 de fábrica). */
+    fun calidadJpeg(): Int = ParametrosEmpresa.fotoCalidadPct
+
+    fun normalize(src: Bitmap, rotationDegrees: Int, maxEdge: Int = maxEdgePx()): Bitmap {
         val w = src.width
         val h = src.height
         val scale = minOf(1f, maxEdge.toFloat() / maxOf(w, h).coerceAtLeast(1))
@@ -130,7 +140,7 @@ object LivePhotoEncoding {
         return out
     }
 
-    fun toJpegDataUrl(bitmap: Bitmap, quality: Int = JPEG_QUALITY): String {
+    fun toJpegDataUrl(bitmap: Bitmap, quality: Int = calidadJpeg()): String {
         val stream = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, quality, stream)
         return "data:image/jpeg;base64," + Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)

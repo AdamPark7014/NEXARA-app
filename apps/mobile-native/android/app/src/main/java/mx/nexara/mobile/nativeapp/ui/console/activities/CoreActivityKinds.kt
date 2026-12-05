@@ -14,6 +14,7 @@ import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.data.api.CreateActivityRequest
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
+import mx.nexara.mobile.nativeapp.data.parametros.ParametrosEmpresa
 
 /**
  * Alta de actividad Core sin nada de Android, para probarla en JVM.
@@ -46,8 +47,14 @@ object CoreActivityKinds {
     const val TAREA_OTRO_PREFIX = "Otro: "
     const val TAREA_OTRO_NOMBRE_MIN = 3
     const val TAREA_OTRO_NOMBRE_MAX = 60
-    /** Sin la entrada de quien ejecuta (dirección no tiene horario): la de la oficina. */
-    const val DEFAULT_HORA = "10:00"
+    /** Sin la entrada de quien ejecuta (dirección no tiene horario): la de la oficina. Es la de fábrica; la de la empresa sale de [horaDeOficina]. */
+    const val DEFAULT_HORA = ParametrosEmpresa.JORNADA_ENTRADA_FABRICA
+
+    /** La hora de entrada de la oficina según la empresa (`jornada.entrada` de `me/navigation`); sin dato, [DEFAULT_HORA]. */
+    fun horaDeOficina(): String = ParametrosEmpresa.jornadaEntrada
+
+    /** La hora de salida de la oficina según la empresa (`jornada.salida`); sin dato, las 18:00. */
+    fun horaDeSalidaDeOficina(): String = ParametrosEmpresa.jornadaSalida
     const val DEFAULT_PRIORIDAD = "Media"
     const val DEFAULT_EVIDENCE_PHOTOS = 4
 
@@ -398,7 +405,7 @@ object CoreActivityKinds {
         /** yyyy-MM-dd */
         val fecha: String = "",
         /** HH:mm, hora de México */
-        val hora: String = DEFAULT_HORA,
+        val hora: String = horaDeOficina(),
         /**
          * «Entregar a más tardar» (HH:mm, mismo día). Vacío = el límite es el fin del día; con valor,
          * la fecha máxima y la entrega esperada quedan a esa hora (semáforo, KPI y cierre).
@@ -503,7 +510,7 @@ object CoreActivityKinds {
 
     /** El compromiso vale solo si es después de la hora de inicio (`compromisoValido` de la web). */
     fun compromisoValido(hora: String, compromiso: String): Boolean =
-        compromiso.isEmpty() || (Regex("^\\d{2}:\\d{2}$").matches(compromiso) && compromiso > hora.ifEmpty { DEFAULT_HORA })
+        compromiso.isEmpty() || (Regex("^\\d{2}:\\d{2}$").matches(compromiso) && compromiso > hora.ifEmpty { horaDeOficina() })
 
     /**
      * La hora compromiso de una actividad guardada (`horaCompromisoDe` de la web): su fecha máxima,
@@ -525,7 +532,7 @@ object CoreActivityKinds {
 
     /** Hora de la fecha máxima y la entrega esperada: el compromiso si vale; si no, la de inicio (= fin del día). */
     fun horaLimite(form: FormState): String {
-        val hora = form.hora.ifEmpty { DEFAULT_HORA }
+        val hora = form.hora.ifEmpty { horaDeOficina() }
         return if (form.horaCompromiso.isNotEmpty() && compromisoValido(hora, form.horaCompromiso)) form.horaCompromiso else hora
     }
 
@@ -578,7 +585,7 @@ object CoreActivityKinds {
         if (original?.take(10) == dia) return null
         val antes = original?.let { runCatching { Instant.parse(it) }.getOrNull() }?.atZone(zone)
         if (antes != null && antes.toLocalDate().toString() == dia) return null
-        val hora = antes?.let { formatHora(it.hour, it.minute) } ?: "18:00"
+        val hora = antes?.let { formatHora(it.hour, it.minute) } ?: horaDeSalidaDeOficina()
         return scheduleIso(dia, hora, zone)
     }
 
@@ -598,12 +605,12 @@ object CoreActivityKinds {
      * (`users/assignable` → `horaEntrada`; oficina 10:00, cuadrilla 08:00); sin dato, 10:00.
      */
     fun horaDeEntrada(horaEntrada: String?): String =
-        horaEntrada?.trim()?.take(5)?.takeIf { Regex("^\\d{2}:\\d{2}$").matches(it) } ?: DEFAULT_HORA
+        horaEntrada?.trim()?.take(5)?.takeIf { Regex("^\\d{2}:\\d{2}$").matches(it) } ?: horaDeOficina()
 
     /** "HH:mm" → (hora, minuto); [DEFAULT_HORA] si viene vacío o mal. */
     fun parseHora(hora: String?): Pair<Int, Int> {
         val t = hora?.trim()?.takeIf { it.isNotEmpty() }?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
-            ?: LocalTime.parse(DEFAULT_HORA)
+            ?: LocalTime.parse(horaDeOficina())
         return t.hour to t.minute
     }
 
