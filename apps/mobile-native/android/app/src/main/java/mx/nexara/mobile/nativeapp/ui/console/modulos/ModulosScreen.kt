@@ -357,7 +357,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultados(
                                     NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp)
                                 }
                             } else {
-                                Icon(Icons.Outlined.Search, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(24.dp))
+                                // Cliente y cotización llevan el glifo y la tinta de SU módulo (los de la lanzadera), no una lupa gris.
+                                val clave = if (r.tipo == ModulosRules.TipoResultado.COTIZACION) CoreExtraModule.COTIZACIONES.key else ModulosRules.CLAVE_CLIENTES
+                                ModulosRules.porClave(clave)?.let { m ->
+                                    NxMosaico(NxTintas.deModulo(m.familia, m.variacion, NxThemeOscuro()), m.icono(), lado = 40.dp)
+                                } ?: Icon(Icons.Outlined.Search, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(24.dp))
                             }
                         },
                     )

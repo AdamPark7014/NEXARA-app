@@ -8,6 +8,13 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import androidx.compose.foundation.layout.Arrangement
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -79,6 +86,11 @@ internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
 @Composable
 fun CotizacionesScreen(
     onAbrirCotizacion: (Long) -> Unit,
+    /** «Nueva» en la barra: abre el flujo corto de «Nueva cotización». null = no se ofrece. */
+    onNueva: (() -> Unit)? = null,
+    /** Se creó una cotización: la lista se relee y [onRecargaConsumida] apaga la marca. */
+    recargar: Boolean = false,
+    onRecargaConsumida: () -> Unit = {},
     vm: CotizacionesViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -88,6 +100,14 @@ fun CotizacionesScreen(
     val consulta by vm.consulta.collectAsState()
 
     LaunchedEffect(Unit) { vm.arrancar() }
+    LaunchedEffect(recargar) {
+        if (recargar) {
+            vm.refrescar()
+            onRecargaConsumida()
+        }
+    }
+    // «Nueva» como pastilla en la barra (la maqueta): la acción principal de la pantalla, siempre a la vista.
+    if (onNueva != null) NxCabeceraAcciones { BotonNueva(onNueva) }
 
     val todas = state.datos.orEmpty()
     val visibles = remember(todas, filtro, consulta) { CotizacionesRules.aplicar(todas, filtro, consulta) }
@@ -134,12 +154,13 @@ fun CotizacionesScreen(
             }
 
             if (state.hayDatos) {
-                if (todas.size > 6) {
+                // El buscador siempre a la vista (antes solo con más de 6): cliente, folio o quien la hizo.
+                if (todas.isNotEmpty()) {
                     item(key = "buscar") {
                         NxSearchField(
                             value = consulta,
                             onValueChange = vm::buscar,
-                            placeholder = "Buscar por cliente, folio o quien la hizo",
+                            placeholder = "Buscar cliente, folio o persona",
                         )
                     }
                 }
@@ -165,6 +186,27 @@ fun CotizacionesScreen(
 
             item(key = "alcance") { MoreNotaDeAlcance(CotizacionesRules.limite(esDireccion)) }
         }
+    }
+}
+
+/** «+ Nueva»: pastilla llena de la marca, de 48 de alto (el área táctil), para la barra de la pantalla. */
+@Composable
+internal fun BotonNueva(onClick: () -> Unit) {
+    val c = NxTheme.colors
+    Row(
+        Modifier
+            // 12 de margen a la derecha: la pastilla no se pega al borde de la pantalla.
+            .padding(end = 12.dp)
+            .heightIn(min = NxMedidas.Tactil)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+            .background(c.brand)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Crear una cotización nueva", onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Text("Nueva", style = MaterialTheme.typography.labelLarge, color = Color.White)
     }
 }
 

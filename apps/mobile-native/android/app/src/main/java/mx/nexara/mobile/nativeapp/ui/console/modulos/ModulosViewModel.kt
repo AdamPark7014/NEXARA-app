@@ -33,6 +33,9 @@ data class ModulosUiState(
  * La lanzadera: favoritos con su dato vivo y la búsqueda global. Cada fuente se pide por su lado y la que
  * falla (o que el rol no tiene) simplemente no aporta resultados; nada se rompe por una sola.
  */
+/** Con tantos folios por búsqueda basta: la lista completa está en Cotizaciones. */
+private const val MAX_COTIZACIONES_REMOTAS = 20
+
 class ModulosViewModel(app: Application) : AndroidViewModel(app) {
     val favoritosStore = ModulosFavoritosStore(app.applicationContext)
     private val aprobaciones = AprobacionesRepository(app.applicationContext)
@@ -110,8 +113,12 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         val k = async {
                             if (!conCotizaciones) return@async emptyList()
-                            if (cotizacionesCache == null) cotizacionesCache = runCatching { cotizaciones.lista() }.getOrNull()
-                            cotizacionesCache.orEmpty().filter { CotizacionesRules.coincide(it, consulta) }.mapNotNull { row ->
+                            // Los folios los busca el servidor (`cotizaciones/core?search=`: folio, cliente y quien intervino), como la lista de la web;
+                            // sin señal se cae a lo que ya se tenía cargado, filtrado aquí.
+                            val filas = runCatching { cotizaciones.buscar(consulta) }.getOrElse {
+                                cotizacionesCache.orEmpty().filter { c -> CotizacionesRules.coincide(c, consulta) }
+                            }
+                            filas.take(MAX_COTIZACIONES_REMOTAS).mapNotNull { row ->
                                 val id = row.id ?: return@mapNotNull null
                                 ModulosRules.Resultado(
                                     ModulosRules.TipoResultado.COTIZACION,

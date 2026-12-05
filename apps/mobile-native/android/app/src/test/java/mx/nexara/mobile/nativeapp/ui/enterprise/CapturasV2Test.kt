@@ -81,6 +81,7 @@ import mx.nexara.mobile.nativeapp.ui.console.asistente.Grabando
 import mx.nexara.mobile.nativeapp.ui.console.asistente.NoDisponible
 import mx.nexara.mobile.nativeapp.ui.console.asistente.Propuestas
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.BotonNueva
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CifrasDeCotizaciones
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.FilaDeCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AccesosRapidos
@@ -242,13 +243,17 @@ class CapturasV2Test {
     )
 
     @Composable
-    private fun androidx.compose.foundation.layout.ColumnScope.Modulos(lista: Boolean = false, editando: Boolean = false, consulta: String = "") {
+    private fun androidx.compose.foundation.layout.ColumnScope.Modulos(
+        lista: Boolean = false, editando: Boolean = false, consulta: String = "",
+        /** Lo que contestaron las fuentes remotas (personas, clientes y folios de `cotizaciones/core?search=`). */
+        remotos: List<ModulosRules.Resultado> = emptyList(),
+    ) {
         CabeceraGrande("Módulos")
         Box(Modifier.weight(1f)) {
             ModulosContenido(
                 visibles = todosLosModulos,
                 favoritos = ModulosRules.favoritos(null, todosLosModulos),
-                state = ModulosUiState(cifras = cifras),
+                state = ModulosUiState(cifras = cifras, remotos = remotos),
                 rol = MoreHubRules.Rol(direccion = true),
                 lista = lista || ModulosRules.usaLista(androidx.compose.ui.platform.LocalDensity.current.fontScale),
                 consulta = consulta,
@@ -271,6 +276,17 @@ class CapturasV2Test {
     @Test fun modulosLista() = capturar("1-modulos-lista-letra-grande", false) { Modulos(lista = true) }
     @Test fun modulosEditando() = capturar("1-modulos-editando", false) { Modulos(editando = true) }
     @Test fun modulosBusqueda() = capturar("1-modulos-busqueda", false) { Modulos(consulta = "alm") }
+    // Los folios los busca el servidor: «NEX-00» trae las cotizaciones con su cliente, junto a módulos, personas y clientes.
+    @Test fun modulosBusquedaFolio() = capturar("1-modulos-busqueda-folio", false) {
+        Modulos(
+            consulta = "NEX-00",
+            remotos = listOf(
+                ModulosRules.Resultado(ModulosRules.TipoResultado.COTIZACION, 10, "cotizacion-10", "NEX-0010", "Clínica Santa Elena"),
+                ModulosRules.Resultado(ModulosRules.TipoResultado.COTIZACION, 9, "cotizacion-9", "NEX-0009", "Parque Industrial San José"),
+                ModulosRules.Resultado(ModulosRules.TipoResultado.COTIZACION, 8, "cotizacion-8", "NEX-0008", "Residencial Los Cedros"),
+            ),
+        )
+    }
 
     // ── 2 · Asignar con IA y por voz ────────────────────────────────────────
 
@@ -572,12 +588,14 @@ class CapturasV2Test {
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Cotizaciones() {
-        NxTopBar(title = "Cotizaciones", onBack = {})
+        // «+ Nueva» en la barra (la acción principal de la pantalla) y el buscador siempre a la vista.
+        NxTopBar(title = "Cotizaciones", onBack = {}, actions = { BotonNueva(onClick = {}) })
         val hoy = java.time.LocalDate.now()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
             CifrasDeCotizaciones(CotizacionesRules.cifras(cotizaciones), enPesos = true)
             val conteos = CotizacionesRules.conteos(cotizaciones)
             MoreFilaDePastillas(CotizacionesRules.Filtro.entries.mapIndexed { i, f -> MorePastilla(etiqueta = f.etiqueta, conteo = conteos[f], seleccionada = i == 0, onClick = {}) })
+            NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar cliente, folio o persona")
             CotizacionesRules.porSemana(cotizaciones, hoy).forEach { (seccion, filas) ->
                 NxGrupo(titulo = seccion.titulo) {
                     filas.forEachIndexed { i, c -> FilaDeCotizacion(c, hoy, separador = i < filas.lastIndex, onAbrir = {}) }
@@ -590,6 +608,78 @@ class CapturasV2Test {
 
     @Test fun cotizacionesClaro() = capturar("5-cotizaciones", false, completa = true) { Cotizaciones() }
     @Test fun cotizacionesOscuro() = capturar("5-cotizaciones", true) { Cotizaciones() }
+
+    // ── 5b · Nueva cotización ────────────────────────────────────────────────
+
+    private val padronDeEjemplo = listOf(
+        mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(1, "Clínica Santa Elena", "Servicios Médicos Santa Elena SA de CV", status = "Activo"),
+        mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(2, "Hotel Casa Azul", "Operadora Casa Azul SA de CV", status = "Activo"),
+        mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(3, "Corporativo Atlixco", status = "Activo"),
+        mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(4, "Parque Industrial San José", "Parque Industrial San José SAPI", status = "Activo"),
+        mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(5, "Residencial Los Cedros", status = "Activo"),
+    )
+    private val revisoresDeEjemplo = listOf(
+        mx.nexara.mobile.nativeapp.data.api.RevisorDto(7, "Mariana López", "Ventas"),
+        mx.nexara.mobile.nativeapp.data.api.RevisorDto(9, "Rodrigo Palacios", "Ingeniería"),
+        mx.nexara.mobile.nativeapp.data.api.RevisorDto(12, "Andrea Salgado", "Dirección comercial"),
+    )
+    private val nuevaLlena = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(
+        borrador = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Borrador(
+            cliente = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente(1, "Clínica Santa Elena", "Servicios Médicos Santa Elena SA de CV"),
+            proyecto = "CCTV para recepción y estacionamiento",
+            partidas = listOf(
+                mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(1, "Cámara IP bala 4 MP", marca = "Hikvision", modelo = "DS-2CD2043", cantidad = 6, precioCentavos = 149_900),
+                mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(2, "NVR 16 canales 4K con disco de 4 TB", marca = "Hikvision", modelo = "DS-7616", cantidad = 1, precioCentavos = 1_249_000),
+                mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(3, "Instalación y configuración", unidad = "Servicio", cantidad = 1, precioCentavos = 450_000),
+            ),
+            revisorId = 7,
+        ),
+        revisores = revisoresDeEjemplo,
+    )
+
+    @Composable
+    private fun androidx.compose.foundation.layout.ColumnScope.NuevaCotizacion(estado: mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState) {
+        NxTopBar(title = "Nueva cotización", onBack = {})
+        Box(Modifier.weight(1f)) {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionContenido(
+                s = estado, onElegirCliente = {}, onProyecto = {}, onAgregar = {}, onCantidad = { _, _ -> }, onQuitar = {},
+                onElegirRevisor = {}, onAbrirSinRevision = {}, onGuardar = {},
+            )
+        }
+        BarraInferior("mas")
+    }
+
+    @Test fun nuevaCotizacionVaciaClaro() = capturar("5-nueva-cotizacion-vacia", false) {
+        NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState())
+    }
+    @Test fun nuevaCotizacionLlenaClaro() = capturar("5-nueva-cotizacion", false, completa = true) { NuevaCotizacion(nuevaLlena) }
+    @Test fun nuevaCotizacionLlenaOscuro() = capturar("5-nueva-cotizacion", true) { NuevaCotizacion(nuevaLlena) }
+    @Test fun nuevaCotizacionLetraGrande() = capturar("12-letra-grande-nueva-cotizacion", false, letra = 1.3f) { NuevaCotizacion(nuevaLlena) }
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun nuevaCotizacionHojaClientesClaro() = capturar("5-nueva-cotizacion-hoja-clientes", false) {
+        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null) {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteHojaContenido(
+                s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo),
+                consulta = "cl", onConsulta = {}, onReintentar = {}, onElegir = {},
+            )
+        }
+    }
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun nuevaCotizacionHojaPartidasClaro() = capturar("5-nueva-cotizacion-hoja-partidas", false) {
+        val sugerencias = moshi.adapter(Array<mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto>::class.java).fromJson(
+            """[{"name":"Cámara IP domo 4 MP","brand":"Hikvision","model":"DS-2CD2743","unit":"Pieza","unitPrice":1899,"veces":9},
+            {"name":"Cámara IP bala 4 MP","brand":"Hikvision","model":"DS-2CD2043","unit":"Pieza","unitPrice":1499,"veces":7},
+            {"name":"Cámara IP bala 8 MP","brand":"Dahua","model":"IPC-HFW","unit":"Pieza","unitPrice":2350,"veces":2}]""",
+        )!!.toList()
+        HojaDeCaptura(titulo = "Agregar partida", subtitulo = "Lo que ya cotizó tu empresa", etiquetaAccion = "Listo") {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.PartidaBuscarContenido(
+                consulta = "cámara", sugerencias = sugerencias, buscando = false, error = null,
+                agregadas = listOf("Cámara IP bala 4 MP"), onBuscar = {}, onAgregarFrecuente = {}, onEscribirAMano = {},
+            )
+        }
+    }
 
     // ── 6 · Inicio del director ─────────────────────────────────────────────
 

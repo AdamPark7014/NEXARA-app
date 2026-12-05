@@ -69,7 +69,112 @@ interface CotizacionesApi {
     /** Sin cuerpo. Una aprobada ya no se reabre. */
     @POST("cotizaciones/{id}/aprobar")
     suspend fun aprobar(@Path("id") id: Long): ResponseBody
+
+    // ── «Nueva cotización» ──────────────────────────────────────────────────
+
+    /** Crea el borrador (folio, totales y vigencia los pone el servidor). Pide `cotizaciones.access`. */
+    @POST("cotizaciones")
+    suspend fun crear(@Body body: CrearCotizacionBody): CotizacionCreadaDto
+
+    /** Lo que la empresa ya cotizó con esas letras (`q` de 2 o más): nombre, marca, modelo, unidad y precio de la última vez. */
+    @GET("cotizaciones/partidas-frecuentes")
+    suspend fun partidasFrecuentes(@Query("q") q: String, @Query("moneda") moneda: String? = null): List<PartidaFrecuenteDto>
+
+    /** A quién se le puede pedir revisión: personal activo de la empresa, sin quien pregunta. */
+    @GET("cotizaciones/revisores")
+    suspend fun revisores(): List<RevisorDto>
+
+    /** Suma a esa persona como revisora; la cotización sigue con quien la tiene. */
+    @POST("cotizaciones/{id}/pedir-revision")
+    suspend fun pedirRevision(@Path("id") id: Long, @Body body: PedirRevisionBody): ResponseBody
+
+    /** El padrón comercial: el mismo que usa el editor de la web (`sector=COMERCIAL`). */
+    @GET("ventas/clientes")
+    suspend fun clientes(@Query("sector") sector: String): List<CotizacionClienteDto>
 }
+
+/** Un cliente del padrón, con lo que la cotización copia (razón social, correo y teléfono de facturación). */
+data class CotizacionClienteDto(
+    val id: Long,
+    val name: String? = null,
+    val legalName: String? = null,
+    val billingEmail: String? = null,
+    val billingPhone: String? = null,
+    /** `Activo` · `Inactivo`; sin dato cuenta como activo. */
+    val status: String? = null,
+) {
+    val activo: Boolean get() = !status.orEmpty().trim().equals("Inactivo", ignoreCase = true)
+}
+
+/**
+ * Una partida que la empresa ya cotizó (`partidas-frecuentes`). Los importes viajan como número; se declaran `String?` y se leen con
+ * `NuevaCotizacionRules.centavosDe` (sin pasar por `Double`). Lo demás que manda el servidor (imagen, grupo, costo de hoy en CT) no se declara.
+ */
+data class PartidaFrecuenteDto(
+    val name: String? = null,
+    val description: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val unit: String? = null,
+    /** Costo interno de la última vez; `null` si el rol no lo ve o no se capturó. */
+    val unitCost: String? = null,
+    val unitPrice: String? = null,
+    /** En cuántas cotizaciones distintas salió. */
+    val veces: Int? = null,
+)
+
+data class RevisorDto(
+    val id: Long,
+    val nombre: String? = null,
+    val puesto: String? = null,
+)
+
+data class PedirRevisionBody(val userId: Long, val nota: String? = null)
+
+/** Lo que contesta `POST cotizaciones`: el id y el folio que emitió el servidor. */
+data class CotizacionCreadaDto(
+    val id: Long? = null,
+    val quoteNumber: String? = null,
+    val updatedAt: String? = null,
+)
+
+/**
+ * Cuerpo de `POST cotizaciones` (`CreateCotizacionDto`). Lo nulo no viaja (Moshi no serializa nulls): la API lo toma como «no mandado».
+ * Los valores por omisión salen de `NuevaCotizacionRules`, que copia los de `documentoVacio` de la web.
+ */
+data class CrearCotizacionBody(
+    val segmento: String,
+    val salesClientId: Long? = null,
+    val clientName: String? = null,
+    val clientCompany: String? = null,
+    val clientEmail: String? = null,
+    val clientPhone: String? = null,
+    /** `true` = el nombre no es un cliente del padrón: la API lo guarda como texto y no lo da de alta. */
+    val clienteSinAlta: Boolean? = null,
+    val trabajo: String? = null,
+    val projectName: String? = null,
+    val issueDate: String? = null,
+    val validUntil: String? = null,
+    val depositPercent: Int? = null,
+    val marginPercent: Int? = null,
+    val conIva: Boolean? = null,
+    val currency: String? = null,
+    val items: List<CotizacionPartidaBody>,
+)
+
+/** Una partida de `CotizacionItemDto`: `qty`, `discount` y `tax` son enteros; `unitPrice` y `unitCost`, números. */
+data class CotizacionPartidaBody(
+    val name: String,
+    val description: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val unit: String? = null,
+    val qty: Int,
+    val unitPrice: Double,
+    val unitCost: Double? = null,
+    val discount: Int,
+    val tax: Int,
+)
 
 /** `medio` es uno de `MEDIOS_ENVIO` del servidor (`CotizacionesRules.MedioEnvio`). */
 data class MarcarEnviadaBody(val medio: String)

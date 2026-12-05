@@ -75,6 +75,7 @@ import mx.nexara.mobile.nativeapp.ui.console.clients.ClientsListScreen
 import mx.nexara.mobile.nativeapp.ui.console.clients.NewClientScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesScreen
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionScreen
 import mx.nexara.mobile.nativeapp.ui.console.gastos.GastosScreen
 import mx.nexara.mobile.nativeapp.ui.console.herramientas.HerramientasScreen
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioScreen
@@ -149,6 +150,15 @@ internal object ConsoleRoutes {
 
     /** Cotizaciones (`/erp/cotizaciones`): lista, detalle, PDF, marcar como enviada y, a dirección, aprobar. */
     const val Cotizaciones = "console/cotizaciones"
+
+    /**
+     * «Nueva cotización» desde el teléfono (cliente → partidas → guardar el borrador). No cuelga de `console/cotizaciones/` para no competir
+     * con [CotizacionDetalle] al resolver la ruta (mismo motivo que [NuevoViatico]).
+     */
+    const val NuevaCotizacion = "console/cotizaciones-nueva"
+
+    /** Marca en la lista de Cotizaciones: se creó o cambió una y toca releerla. */
+    const val COTIZACIONES_CHANGED_KEY = "cotizaciones_cambiaron"
 
     /** Una cotización por dentro (`/erp/cotizaciones/:id`). */
     const val CotizacionDetalle = "console/cotizaciones/{id}"
@@ -587,6 +597,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Herramientas -> "Herramientas"
         ConsoleRoutes.Cotizaciones -> "Cotizaciones"
         ConsoleRoutes.CotizacionDetalle -> "Cotización"
+        ConsoleRoutes.NuevaCotizacion -> "Nueva cotización"
         ConsoleRoutes.PagosEmpleados -> "Nómina"
         ConsoleRoutes.Gastos -> "Gastos"
         ConsoleRoutes.Aprobaciones -> "Aprobaciones"
@@ -660,6 +671,8 @@ fun ConsoleNavHost(
                 NxTopBar(
                     title = currentTitle,
                     onBack = if (showBack) ({ navController.popBackStack() }) else null,
+                    // Las acciones que declara la pantalla («Nueva» en Cotizaciones) también van en la barra de las pantallas hijas.
+                    actions = { cabeceraDestino.contenido?.invoke(this) },
                 )
             }
         },
@@ -978,7 +991,10 @@ fun ConsoleNavHost(
             // módulo igual que el resto de «Más»; el permiso de verdad
             // (`cotizaciones.access`) lo decide el API, y su 403 se enseña tal
             // cual.
-            nxComposable(ConsoleRoutes.Cotizaciones, style = NxNavAnimStyle.Push) {
+            nxComposable(ConsoleRoutes.Cotizaciones, style = NxNavAnimStyle.Push) { entry ->
+                val recargar by entry.savedStateHandle
+                    .getStateFlow(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, false)
+                    .collectAsState()
                 if (CoreExtraModule.COTIZACIONES in extras) {
                     CotizacionesScreen(
                         onAbrirCotizacion = { id ->
@@ -986,6 +1002,26 @@ fun ConsoleNavHost(
                                 launchSingleTop = true
                             }
                         },
+                        // «Nueva» en la barra: un flujo corto (cliente, partidas, guardar) que deja un borrador con folio.
+                        onNueva = { navController.navigate(ConsoleRoutes.NuevaCotizacion) { launchSingleTop = true } },
+                        recargar = recargar,
+                        onRecargaConsumida = { entry.savedStateHandle[ConsoleRoutes.COTIZACIONES_CHANGED_KEY] = false },
+                    )
+                }
+            }
+            nxComposable(ConsoleRoutes.NuevaCotizacion, style = NxNavAnimStyle.Modal) {
+                if (CoreExtraModule.COTIZACIONES in extras) {
+                    NuevaCotizacionScreen(
+                        onCreada = { id ->
+                            // La lista se relee y la cotización recién guardada se abre en su ficha (sin dejar el formulario en la pila).
+                            runCatching { navController.getBackStackEntry(ConsoleRoutes.Cotizaciones) }
+                                .getOrNull()?.savedStateHandle?.set(ConsoleRoutes.COTIZACIONES_CHANGED_KEY, true)
+                            navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) {
+                                popUpTo(ConsoleRoutes.NuevaCotizacion) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onSalir = { navController.popBackStack() },
                     )
                 }
             }

@@ -1,0 +1,204 @@
+package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
+import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
+import mx.nexara.mobile.nativeapp.data.api.RevisorDto
+import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Borrador
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida
+
+/** Todo lo que pinta «Nueva cotización». El borrador vive aquí (sobrevive a girar el teléfono); nada se manda hasta «Guardar». */
+data class NuevaCotizacionUiState(
+    val borrador: Borrador = Borrador(),
+    /** El padrón de clientes; null mientras no se ha pedido. */
+    val clientes: List<CotizacionClienteDto>? = null,
+    val cargandoClientes: Boolean = false,
+    val errorClientes: String? = null,
+    val consultaPartida: String = "",
+    val sugerencias: List<PartidaFrecuenteDto> = emptyList(),
+    val buscandoPartidas: Boolean = false,
+    val errorPartidas: String? = null,
+    /** A quién se le puede pedir revisión; null mientras no se ha pedido. */
+    val revisores: List<RevisorDto>? = null,
+    val errorRevisores: String? = null,
+    val guardando: Boolean = false,
+    val error: String? = null,
+    /** La cotización ya existe en el servidor (con folio) pero la revisión no salió: se dice y se puede reintentar. */
+    val creadaId: Long? = null,
+    val creadaFolio: String? = null,
+    val errorRevision: String? = null,
+)
+
+class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = CotizacionesRepository(app.applicationContext)
+
+    private val _state = MutableStateFlow(NuevaCotizacionUiState())
+    val state: StateFlow<NuevaCotizacionUiState> = _state
+
+    private var busqueda: Job? = null
+
+    // ── Cliente ─────────────────────────────────────────────────────────────
+
+    /** El padrón se pide una vez, al abrir la hoja de clientes; filtrar es en el teléfono (cabe de sobra en memoria). */
+    fun cargarClientes(forzar: Boolean = false) {
+        val s = _state.value
+        if (s.cargandoClientes || (s.clientes != null && !forzar)) return
+        _state.update { it.copy(cargandoClientes = true, errorClientes = null) }
+        viewModelScope.launch {
+            try {
+                val lista = repo.clientes()
+                _state.update { it.copy(cargandoClientes = false, clientes = lista) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(cargandoClientes = false, errorClientes = e.toUserMessage("No se pudieron cargar los clientes")) }
+            }
+        }
+    }
+
+    fun elegirCliente(c: Cliente) = _state.update { it.copy(borrador = it.borrador.copy(cliente = c), error = null) }
+
+    fun cambiarProyecto(texto: String) = _state.update { it.copy(borrador = it.borrador.copy(proyecto = texto.take(160))) }
+
+    // ── Partidas ────────────────────────────────────────────────────────────
+
+    /** Busca en lo que la empresa ya cotizó (`partidas-frecuentes`) esperando a que termine de teclear; con menos de 2 letras no pide nada. */
+    fun buscarPartidas(texto: String) {
+        busqueda?.cancel()
+        _state.update { it.copy(consultaPartida = texto, errorPartidas = null) }
+        if (NuevaCotizacionRules.normalizar(texto).length < NuevaCotizacionRules.MIN_LETRAS_PARTIDA) {
+            _state.update { it.copy(sugerencias = emptyList(), buscandoPartidas = false) }
+            return
+        }
+        _state.update { it.copy(buscandoPartidas = true) }
+        busqueda = viewModelScope.launch {
+            delay(300)
+            try {
+                val r = repo.partidasFrecuentes(texto.trim())
+                _state.update { it.copy(buscandoPartidas = false, sugerencias = r) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(buscandoPartidas = false, sugerencias = emptyList(), errorPartidas = e.toUserMessage("No se pudo buscar en el catálogo")) }
+            }
+        }
+    }
+
+    fun limpiarBusqueda() {
+        busqueda?.cancel()
+        _state.update { it.copy(consultaPartida = "", sugerencias = emptyList(), buscandoPartidas = false, errorPartidas = null) }
+    }
+
+    fun agregarFrecuente(f: PartidaFrecuenteDto) = agregar { clave -> NuevaCotizacionRules.partidaDeFrecuente(f, clave) }
+
+    /** Una partida escrita a mano; false si no se entiende (nombre vacío, cantidad o precio inválidos). */
+    fun agregarManual(nombre: String, cantidad: String, precio: String): Boolean {
+        val clave = NuevaCotizacionRules.siguienteClave(_state.value.borrador.partidas)
+        val p = NuevaCotizacionRules.partidaManual(clave, nombre, cantidad, precio) ?: return false
+        agregar { p }
+        return true
+    }
+
+    private fun agregar(arma: (Long) -> Partida) = _state.update {
+        val clave = NuevaCotizacionRules.siguienteClave(it.borrador.partidas)
+        it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas + arma(clave)), error = null)
+    }
+
+    fun cambiarCantidad(clave: Long, cantidad: Int) = _state.update {
+        it.copy(borrador = it.borrador.copy(partidas = NuevaCotizacionRules.conCantidad(it.borrador.partidas, clave, cantidad)))
+    }
+
+    fun quitar(clave: Long) = _state.update {
+        it.copy(borrador = it.borrador.copy(partidas = NuevaCotizacionRules.sinPartida(it.borrador.partidas, clave)))
+    }
+
+    // ── Revisión ────────────────────────────────────────────────────────────
+
+    fun cargarRevisores(forzar: Boolean = false) {
+        val s = _state.value
+        if (s.revisores != null && !forzar) return
+        _state.update { it.copy(errorRevisores = null) }
+        viewModelScope.launch {
+            try {
+                val r = repo.revisores()
+                _state.update { it.copy(revisores = r) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(errorRevisores = e.toUserMessage("No se pudo cargar a quién pedir revisión")) }
+            }
+        }
+    }
+
+    fun elegirRevisor(id: Long?) = _state.update { it.copy(borrador = it.borrador.copy(revisorId = id)) }
+
+    // ── Guardar ─────────────────────────────────────────────────────────────
+
+    /**
+     * Crea el borrador y, si se eligió a alguien, le pide la revisión. Sin cola sin conexión: el folio sale del servidor y sin él no hay
+     * qué enseñar. Si la cotización se guardó y la revisión no, queda dicho (con el folio) y se puede reintentar sin duplicarla.
+     */
+    fun guardar(onListo: (Long) -> Unit) {
+        val s = _state.value
+        if (s.guardando) return
+        // Ya existe: solo falta pedir la revisión (reintento).
+        val yaCreada = s.creadaId
+        if (yaCreada != null) {
+            pedirRevision(yaCreada, s.borrador.revisorId, onListo)
+            return
+        }
+        if (!NuevaCotizacionRules.puedeGuardar(s.borrador)) return
+        _state.update { it.copy(guardando = true, error = null, errorRevision = null) }
+        viewModelScope.launch {
+            try {
+                val hoy = LocalDate.now(ZoneId.of("America/Mexico_City"))
+                val creada = repo.crear(NuevaCotizacionRules.cuerpo(s.borrador, hoy))
+                val id = creada.id
+                if (id == null || id <= 0L) {
+                    _state.update { it.copy(guardando = false, error = "El servidor no devolvió la cotización. Revisa la lista antes de volver a intentar.") }
+                    return@launch
+                }
+                _state.update { it.copy(creadaId = id, creadaFolio = creada.quoteNumber) }
+                pedirRevision(id, s.borrador.revisorId, onListo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(guardando = false, error = e.toUserMessage("No se pudo guardar la cotización")) }
+            }
+        }
+    }
+
+    private fun pedirRevision(id: Long, revisorId: Long?, onListo: (Long) -> Unit) {
+        _state.update { it.copy(guardando = true, errorRevision = null) }
+        viewModelScope.launch {
+            try {
+                if (revisorId != null) repo.pedirRevision(id, revisorId)
+                _state.update { it.copy(guardando = false) }
+                onListo(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(guardando = false, errorRevision = e.toUserMessage("No se pudo pedir la revisión")) }
+            }
+        }
+    }
+
+    /** Se queda con el borrador guardado sin pedir la revisión: abre la cotización tal cual. */
+    fun abrirSinRevision(onListo: (Long) -> Unit) {
+        _state.value.creadaId?.let(onListo)
+    }
+}

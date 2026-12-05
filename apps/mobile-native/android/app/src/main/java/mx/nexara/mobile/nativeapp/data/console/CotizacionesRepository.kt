@@ -5,7 +5,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
+import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
+import mx.nexara.mobile.nativeapp.data.api.CotizacionCreadaDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto
+import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
+import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
+import mx.nexara.mobile.nativeapp.data.api.PedirRevisionBody
+import mx.nexara.mobile.nativeapp.data.api.RevisorDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionesApi
 import mx.nexara.mobile.nativeapp.data.api.MarcarEnviadaBody
@@ -64,5 +70,27 @@ class CotizacionesRepository(context: Context) {
 
     suspend fun aprobar(id: Long) = withContext(Dispatchers.IO) {
         apiSinCola.aprobar(id).close()
+    }
+
+    /**
+     * La búsqueda de las cotizaciones por el servidor (`cotizaciones/core?search=`, folio, cliente y quien intervino): la usa la lanzadera
+     * de Módulos, donde la lista completa no está cargada. Sin cola: un resultado viejo presentado como actual es peor que ninguno.
+     */
+    suspend fun buscar(texto: String): List<CotizacionResumenDto> =
+        withContext(Dispatchers.IO) { apiSinCola.lista(texto.trim().takeIf { it.isNotEmpty() }) }
+
+    // ── «Nueva cotización» (todo sin cola: el folio sale del servidor y sin él no hay qué enseñar) ──
+
+    suspend fun clientes(): List<CotizacionClienteDto> = withContext(Dispatchers.IO) { apiSinCola.clientes("COMERCIAL") }
+
+    suspend fun partidasFrecuentes(q: String): List<PartidaFrecuenteDto> =
+        withContext(Dispatchers.IO) { apiSinCola.partidasFrecuentes(q, "MXN") }
+
+    suspend fun revisores(): List<RevisorDto> = withContext(Dispatchers.IO) { apiSinCola.revisores() }
+
+    suspend fun crear(cuerpo: CrearCotizacionBody): CotizacionCreadaDto = withContext(Dispatchers.IO) { apiSinCola.crear(cuerpo) }
+
+    suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {
+        apiSinCola.pedirRevision(id, PedirRevisionBody(userId, nota?.trim()?.takeIf { it.isNotEmpty() })).close()
     }
 }
