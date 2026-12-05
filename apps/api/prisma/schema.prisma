@@ -2859,6 +2859,16 @@ enum CotizacionSegmento {
   SERVICIO
 }
 
+/// Dónde se aplica el margen general de la cotización (`marginPercent`).
+/// ANTES_IVA: el margen sube el subtotal y el IVA, IEPS y retención se calculan sobre lo ya con margen
+/// (subtotal − descuento + impuestos − retención = total). DESPUES_IVA: el margen multiplica el total ya con
+/// impuestos y subtotal e IVA se guardan sin margen (la forma de siempre). Las cotizaciones que ya existían
+/// quedaron en DESPUES_IVA; las nuevas nacen en ANTES_IVA (el servidor lo pone al crear).
+enum MarginMode {
+  ANTES_IVA
+  DESPUES_IVA
+}
+
 /// Papel de cada persona en la cotización (se registra solo).
 enum CotizacionParticipanteRol {
   ELABORO
@@ -2921,9 +2931,12 @@ model Cotizacion {
   preparedRole    String?                  @db.VarChar(120)
   currency        String                   @default("MXN") @db.VarChar(10)
   depositPercent  Int                      @default(0)
-  /// Porcentaje sobre el total de las partidas ya con IVA. 20 → total × 1.20.
-  /// No es markup por partida. Null = el total es subtotal + IVA.
+  /// Porcentaje de margen general (20 → ×1.20). Con `marginMode` DESPUES_IVA se aplica sobre el total de las
+  /// partidas ya con IVA; con ANTES_IVA, sobre el subtotal. No es markup por partida. Null = sin margen.
   marginPercent   Decimal?                 @db.Decimal(7, 2)
+  /// Dónde se aplica `marginPercent`: antes o después del IVA. El default de la base es la forma de siempre
+  /// (DESPUES_IVA) para que ninguna cotización existente cambie ni un centavo; `create` pone ANTES_IVA.
+  marginMode      MarginMode               @default(DESPUES_IVA)
   /// Lleva IVA (el cliente requiere factura). Sin factura (false) no se suma IVA ni retenciones;
   /// cada partida conserva su tasa para cuando se vuelva a encender.
   conIva          Boolean                  @default(true)

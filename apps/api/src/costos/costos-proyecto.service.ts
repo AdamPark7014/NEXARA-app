@@ -40,6 +40,7 @@ const SELECCION_COTIZACION = {
   subtotal: true,
   discountTotal: true,
   marginPercent: true,
+  marginMode: true,
   items: {
     select: {
       grupo: true,

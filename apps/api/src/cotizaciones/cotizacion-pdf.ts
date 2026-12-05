@@ -11,7 +11,7 @@ import {
   fuente,
   loadNexaraLogo,
 } from '../common/pdf/nexara-pdf-theme.js';
-import { porcentajeMargen } from './cotizacion-totals.js';
+import { margenModoGuardado, porcentajeMargen } from './cotizacion-totals.js';
 
 /**
  * Cotización comercial — PDF producción.
@@ -81,8 +81,13 @@ export type CotizacionPdfPayload = {
   preparedRole?: string | null;
   currency: string;
   depositPercent: number;
-  /** Porcentaje sobre el total ya con IVA. 20 → el total guardado es × 1.20. */
+  /** Margen general. 20 → el total guardado es × 1.20 (el mismo total antes o después del IVA). */
   marginPercent?: number | null;
+  /**
+   * Dónde se aplicó el margen. `ANTES_IVA`: ya está dentro de `subtotal` e `taxTotal`. Sin valor o
+   * `DESPUES_IVA`: subtotal e IVA van sin margen y el margen se suma al final (la forma de siempre).
+   */
+  marginMode?: 'ANTES_IVA' | 'DESPUES_IVA';
   /** false = sin factura: no lleva IVA ni retenciones. */
   conIva?: boolean;
   note?: string | null;
@@ -557,7 +562,12 @@ const drawItemsTable = (
 const drawSummary = (ctx: PdfCtx, payload: CotizacionPdfPayload, y: number): number => {
   const { doc, margin, contentWidth } = ctx;
   const boxW = 220;
-  const rows: Array<[string, string, boolean]> = [['Subtotal', formatMoney(payload.subtotal, payload.currency), false]];
+  const margenPct = porcentajeMargen(payload.marginPercent);
+  const antesDelIva = margenModoGuardado(payload.marginMode) === 'ANTES_IVA';
+  // Con el margen antes del IVA ya va dentro del subtotal: no es un renglón más que sumar, solo se avisa.
+  const rows: Array<[string, string, boolean]> = [
+    [antesDelIva && margenPct ? `Subtotal (con margen ${margenPct}%)` : 'Subtotal', formatMoney(payload.subtotal, payload.currency), false],
+  ];
   if (payload.discountTotal > 0) {
     rows.push(['Descuentos', `− ${formatMoney(payload.discountTotal, payload.currency)}`, false]);
   }
@@ -567,8 +577,7 @@ const drawSummary = (ctx: PdfCtx, payload: CotizacionPdfPayload, y: number): num
   if ((payload.retentionTotal || 0) > 0) {
     rows.push(['Retenciones', `− ${formatMoney(payload.retentionTotal || 0, payload.currency)}`, false]);
   }
-  const margen = porcentajeMargen(payload.marginPercent);
-  if (margen) {
+  if (margenPct && !antesDelIva) {
     const base =
       payload.subtotal -
       payload.discountTotal +
@@ -576,7 +585,7 @@ const drawSummary = (ctx: PdfCtx, payload: CotizacionPdfPayload, y: number): num
       (payload.iepsTotal || 0) -
       (payload.retentionTotal || 0);
     const monto = Math.round((payload.total - base) * 100) / 100;
-    rows.push([`Margen ${margen}%`, formatMoney(monto, payload.currency), false]);
+    rows.push([`Margen ${margenPct}%`, formatMoney(monto, payload.currency), false]);
   }
   rows.push(['TOTAL', formatMoney(payload.total, payload.currency), true]);
   if (payload.depositPercent > 0) {
@@ -627,20 +636,30 @@ const drawInternalEconomics = (ctx: PdfCtx, payload: CotizacionPdfPayload, y: nu
     (payload.iepsTotal || 0) -
     (payload.retentionTotal || 0);
   const margenPct = porcentajeMargen(payload.marginPercent);
-  const margenMonto = Math.round((payload.total - baseConIva) * 100) / 100;
+  const antesDelIva = margenModoGuardado(payload.marginMode) === 'ANTES_IVA';
+  // Antes del IVA el margen ya está en el subtotal: es lo que sube el subtotal sobre las partidas.
+  // Después del IVA es lo que le falta a subtotal + IVA para llegar al total.
+  const margenMonto = antesDelIva
+    ? Math.round((payload.subtotal - sellNet) * 100) / 100
+    : Math.round((payload.total - baseConIva) * 100) / 100;
   // Margen efectivo de las partidas que sí traen costo (propio o heredado): (venta − costo) / costo.
   // Aparte del margen de la cotización (arriba): ese va sobre el total, este es lo que en realidad
   // se está dejando en las partidas donde hay costo capturado.
   const margenPartidasPct = costTotal > 0 ? Math.round(((sellNet - costTotal) / costTotal) * 10000) / 100 : null;
 
+  const filaIva: [string, string] = [
+    'IVA',
+    payload.conIva === false ? 'Sin IVA (sin factura)' : formatMoney(payload.taxTotal, payload.currency),
+  ];
+  const filaMargen: [string, string] = [
+    margenPct == null ? 'Margen' : `Margen ${margenPct}%${antesDelIva ? ' (antes del IVA)' : ''}`,
+    formatMoney(margenMonto, payload.currency),
+  ];
   const rows: Array<[string, string]> = [
     ['Costo', formatMoney(costTotal, payload.currency)],
     ['Subtotal de partidas', formatMoney(sellNet, payload.currency)],
-    ['IVA', payload.conIva === false ? 'Sin IVA (sin factura)' : formatMoney(payload.taxTotal, payload.currency)],
-    [
-      margenPct == null ? 'Margen' : `Margen ${margenPct}%`,
-      formatMoney(margenMonto, payload.currency),
-    ],
+    // Antes del IVA el margen sube el subtotal y el IVA se causa sobre eso; después, el IVA va primero.
+    ...(antesDelIva ? [filaMargen, filaIva] : [filaIva, filaMargen]),
     ['Total', formatMoney(payload.total, payload.currency)],
   ];
   if (margenPartidasPct != null) {

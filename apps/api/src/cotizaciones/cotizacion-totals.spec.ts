@@ -2,10 +2,16 @@ import {
   calculateLine,
   calculateTotals,
   factorMargen,
+  MARGEN_MODO_HEREDADA,
+  MARGEN_MODO_NUEVA,
+  MARGEN_MODOS,
+  margenModoDeEntrada,
+  margenModoGuardado,
   maxDiscountPercent,
   normalizeItems,
   porcentajeMargen,
   totalConMargen,
+  type MargenModo,
   type NormalizedCotizacionItem,
 } from './cotizacion-totals.js';
 
@@ -356,5 +362,173 @@ describe('cotización sin factura (sin IVA)', () => {
   it('la partida conserva su tasa para cuando se vuelva a encender', () => {
     calculateTotals(partidas, null, { conIva: false });
     expect(partidas[0].tax).toBe(16);
+  });
+});
+
+describe('el margen general antes o después del IVA', () => {
+  const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const ANTES = { margenModo: 'ANTES_IVA' } as const;
+  const DESPUES = { margenModo: 'DESPUES_IVA' } as const;
+  /** subtotal − descuento + IVA + IEPS − retención: lo que el cliente suma con una calculadora. */
+  const sumaDelDesglose = (t: ReturnType<typeof calculateTotals>) =>
+    round2(t.subtotal - t.discountTotal + t.taxTotal + t.iepsTotal - t.retentionTotal);
+
+  it('el caso típico (todo con IVA 16 %, sin IEPS ni retención): el mismo total en los dos modos', () => {
+    const partidas = [item({ qty: 2, unitPrice: 1000, tax: 16 })];
+    const antes = calculateTotals(partidas, 20, ANTES);
+    const despues = calculateTotals(partidas, 20, DESPUES);
+    expect(antes.total).toBe(2784);
+    expect(despues.total).toBe(2784);
+    // Antes del IVA: el margen sube el subtotal y el IVA se calcula sobre eso (16 % de 2,400).
+    expect(antes).toMatchObject({ subtotal: 2400, discountTotal: 0, taxTotal: 384, iepsTotal: 0, retentionTotal: 0, total: 2784 });
+    expect(sumaDelDesglose(antes)).toBe(antes.total);
+    // Después del IVA: subtotal e IVA sin margen, como siempre.
+    expect(despues).toMatchObject({ subtotal: 2000, taxTotal: 320, total: 2784 });
+  });
+
+  it('una cotización vieja, sin el campo, calcula exactamente como hoy', () => {
+    const partidas = [
+      item({ qty: 2, unitPrice: 1000, tax: 16 }),
+      item({ qty: 1, unitPrice: 333.33, discount: 10, tax: 16, ieps: 8, retention: 4 }),
+    ];
+    const comoHoy = calculateTotals(partidas, 20);
+    expect(calculateTotals(partidas, 20, {})).toEqual(comoHoy);
+    expect(calculateTotals(partidas, 20, { conIva: true })).toEqual(comoHoy);
+    expect(calculateTotals(partidas, 20, { margenModo: null })).toEqual(comoHoy);
+    expect(calculateTotals(partidas, 20, DESPUES)).toEqual(comoHoy);
+    // Y es el número de siempre: base sin margen × 1.20, subtotal e IVA sin margen.
+    const base = calculateTotals(partidas);
+    expect(comoHoy).toEqual({ ...base, total: round2(base.total * 1.2) });
+  });
+
+  it('el modo guardado que no sea ANTES_IVA (nada, null, otra cosa) es la forma de siempre', () => {
+    expect(MARGEN_MODO_HEREDADA).toBe('DESPUES_IVA');
+    expect(MARGEN_MODO_NUEVA).toBe('ANTES_IVA');
+    expect(MARGEN_MODOS).toEqual(['ANTES_IVA', 'DESPUES_IVA']);
+    for (const v of [undefined, null, '', 'DESPUES_IVA', 'antes_iva', 'otro', 1, {}]) expect(margenModoGuardado(v)).toBe('DESPUES_IVA');
+    expect(margenModoGuardado('ANTES_IVA')).toBe('ANTES_IVA');
+  });
+
+  it('lo que entra en un DTO: sin campo se queda sin campo (un PATCH parcial no lo borra); el texto en cualquier caja', () => {
+    expect(margenModoDeEntrada(undefined)).toBeUndefined();
+    expect(margenModoDeEntrada(null)).toBeUndefined();
+    expect(margenModoDeEntrada('')).toBeUndefined();
+    expect(margenModoDeEntrada('  antes_iva ')).toBe('ANTES_IVA');
+    expect(margenModoDeEntrada('Despues_IVA')).toBe('DESPUES_IVA');
+    // Lo desconocido pasa tal cual para que la validación lo rechace.
+    expect(margenModoDeEntrada('mitad')).toBe('MITAD');
+    expect(margenModoDeEntrada(7)).toBe(7);
+  });
+
+  it('con descuento, IEPS y retención: el total es el mismo y el desglose cuadra', () => {
+    const partidas = [
+      item({ qty: 2, unitPrice: 500, discount: 20, ieps: 8, tax: 16 }),
+      item({ qty: 1, unitPrice: 1000, tax: 16, retention: 10 }),
+      item({ qty: 1, unitPrice: 0, laborHours: 3, laborRate: 250, tax: 16, discount: 5 }),
+    ];
+    const sinMargen = calculateTotals(partidas);
+    const antes = calculateTotals(partidas, 20, ANTES);
+    const despues = calculateTotals(partidas, 20, DESPUES);
+    expect(antes.total).toBe(despues.total);
+    expect(antes.total).toBe(round2(sinMargen.total * 1.2));
+    expect(sumaDelDesglose(antes)).toBe(antes.total);
+    // Cada componente lleva el margen: es lo que se imprime y se factura.
+    expect(antes.discountTotal).toBe(round2(sinMargen.discountTotal * 1.2));
+    expect(antes.iepsTotal).toBe(round2(sinMargen.iepsTotal * 1.2));
+    expect(antes.retentionTotal).toBe(round2(sinMargen.retentionTotal * 1.2));
+    expect(antes.laborTotal).toBe(round2(sinMargen.laborTotal * 1.2));
+    // Después del IVA nada de eso lleva margen.
+    expect(despues.discountTotal).toBe(sinMargen.discountTotal);
+    expect(despues.retentionTotal).toBe(sinMargen.retentionTotal);
+  });
+
+  it('sin IVA (el cliente no pide factura): sin IVA ni retención en los dos modos y el desglose cuadra', () => {
+    const partidas = [item({ qty: 2, unitPrice: 1000, tax: 16, retention: 4 }), item({ qty: 3, unitPrice: 33.33, tax: 16, discount: 15 })];
+    const antes = calculateTotals(partidas, 20, { conIva: false, margenModo: 'ANTES_IVA' });
+    const despues = calculateTotals(partidas, 20, { conIva: false, margenModo: 'DESPUES_IVA' });
+    expect(antes.taxTotal).toBe(0);
+    expect(antes.retentionTotal).toBe(0);
+    expect(antes.total).toBe(despues.total);
+    expect(sumaDelDesglose(antes)).toBe(antes.total);
+    expect(antes.subtotal).toBeGreaterThan(despues.subtotal);
+  });
+
+  it('sin margen (nada, null o 0) los dos modos son la suma de las líneas, sin tocar nada', () => {
+    const partidas = [item({ qty: 3, unitPrice: 99.99, tax: 16, discount: 10 })];
+    const plano = calculateTotals(partidas);
+    for (const margen of [undefined, null, 0]) {
+      expect(calculateTotals(partidas, margen, ANTES)).toEqual(plano);
+      expect(calculateTotals(partidas, margen, DESPUES)).toEqual(plano);
+    }
+  });
+
+  it('margen negativo (descuento general): también cuadra', () => {
+    const partidas = [item({ qty: 2, unitPrice: 1000, tax: 16, retention: 10, ieps: 3 })];
+    const antes = calculateTotals(partidas, -5, ANTES);
+    expect(antes.total).toBe(calculateTotals(partidas, -5, DESPUES).total);
+    expect(sumaDelDesglose(antes)).toBe(antes.total);
+    expect(antes.subtotal).toBe(1900);
+  });
+
+  it('el centavo de redondeo cae en el IVA y el total sigue siendo el de siempre', () => {
+    // 3 × 33.33 y 7 × 19.99 con IVA 16 % y margen 17.5 %: cada componente redondeado no suma el total al centavo.
+    const partidas = [item({ qty: 3, unitPrice: 33.33, tax: 16 }), item({ qty: 7, unitPrice: 19.99, tax: 16 })];
+    const antes = calculateTotals(partidas, 17.5, ANTES);
+    expect(antes.total).toBe(totalConMargen(calculateTotals(partidas).total, 17.5));
+    expect(sumaDelDesglose(antes)).toBe(antes.total);
+    const iva = calculateTotals(partidas).taxTotal * 1.175;
+    expect(Math.abs(antes.taxTotal - iva)).toBeLessThan(0.02);
+  });
+
+  it('sin IVA y con redondeo difícil, el centavo cae en el subtotal y el desglose cuadra', () => {
+    for (let n = 1; n < 40; n++) {
+      const partidas = [item({ qty: n, unitPrice: 10.07 + n / 100, tax: 0 }), item({ qty: 1, unitPrice: 0.37 * n, tax: 0, discount: 7 })];
+      const antes = calculateTotals(partidas, 12.5, ANTES);
+      expect(sumaDelDesglose(antes)).toBe(antes.total);
+      expect(antes.total).toBe(totalConMargen(calculateTotals(partidas).total, 12.5));
+    }
+  });
+
+  it('1,000 cotizaciones al azar: mismo total que siempre, desglose al centavo, componentes a centavos', () => {
+    let semilla = 20261205;
+    const azar = () => {
+      semilla = (semilla * 1664525 + 1013904223) % 4294967296;
+      return semilla / 4294967296;
+    };
+    const entre = (a: number, b: number) => a + azar() * (b - a);
+    const tasa = () => [0, 8, 16][Math.floor(azar() * 3)]!;
+    for (let caso = 0; caso < 1000; caso++) {
+      const partidas = Array.from({ length: 1 + Math.floor(azar() * 6) }, () =>
+        item({
+          qty: 1 + Math.floor(azar() * 12),
+          unitPrice: round2(entre(0, 5000)),
+          laborHours: azar() < 0.3 ? round2(entre(0, 9)) : 0,
+          laborRate: azar() < 0.3 ? round2(entre(0, 600)) : 0,
+          discount: azar() < 0.4 ? Math.floor(entre(0, 30)) : 0,
+          tax: tasa(),
+          ieps: azar() < 0.15 ? 8 : 0,
+          retention: azar() < 0.2 ? Math.floor(entre(1, 11)) : 0,
+        }),
+      );
+      const margen = round2(entre(-20, 60));
+      const conIva = azar() < 0.8;
+      const antes = calculateTotals(partidas, margen, { conIva, margenModo: 'ANTES_IVA' });
+      const despues = calculateTotals(partidas, margen, { conIva, margenModo: 'DESPUES_IVA' });
+      const mensaje = JSON.stringify({ caso, margen, conIva });
+      expect(`${mensaje} ${antes.total}`).toBe(`${mensaje} ${despues.total}`);
+      expect(`${mensaje} ${sumaDelDesglose(antes)}`).toBe(`${mensaje} ${antes.total}`);
+      for (const valor of Object.values(antes)) expect(round2(valor)).toBe(valor);
+    }
+  });
+
+  it('el modo no cambia el precio ni el total de cada partida: el margen es de la cotización, no de la línea', () => {
+    const una = item({ qty: 2, unitPrice: 1000, tax: 16 });
+    expect(calculateLine(una, { margenModo: 'ANTES_IVA' })).toEqual(calculateLine(una));
+    expect(calculateLine(una, { margenModo: 'DESPUES_IVA' })).toEqual(calculateLine(una));
+  });
+
+  it('tipos: los dos modos son los únicos válidos', () => {
+    const modos: MargenModo[] = ['ANTES_IVA', 'DESPUES_IVA'];
+    expect(modos).toEqual([...MARGEN_MODOS]);
   });
 });

@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Max, Min } from 'class-validator';
-import { margenDeEntrada } from '../cotizacion-totals.js';
+import { MARGEN_MODOS, margenDeEntrada, margenModoDeEntrada, type MargenModo } from '../cotizacion-totals.js';
 import { CotizacionItemDto } from './cotizacion-item.dto.js';
 import { SEGMENTOS } from '../terminos-segmento.js';
 import { VersionEsperada } from '../../common/edicion-simultanea/version-esperada.js';
@@ -137,6 +137,16 @@ export class UpdateCotizacionDto {
   @IsOptional()
   @IsBoolean()
   conIva?: boolean;
+
+  /**
+   * Dónde se aplica `marginPercent`: `ANTES_IVA` (el margen sube el subtotal y los impuestos se calculan sobre lo
+   * ya con margen) o `DESPUES_IVA` (el total ya con IVA × (1 + margen/100), la forma de siempre).
+   * Sin el campo (o en `null`) se conserva el modo guardado: un PATCH parcial no lo borra.
+   */
+  @IsOptional()
+  @Transform(({ value }) => margenModoDeEntrada(value))
+  @IsIn(MARGEN_MODOS)
+  marginMode?: MargenModo;
 
   @IsOptional()
   @IsString()

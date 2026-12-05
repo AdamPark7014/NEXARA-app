@@ -53,9 +53,12 @@ import path from 'path';
 import {
   calculateLine,
   calculateTotals,
+  MARGEN_MODO_NUEVA,
+  margenModoGuardado,
   maxDiscountPercent,
   normalizeItems,
   porcentajeMargen,
+  type MargenModo,
   type NormalizedCotizacionItem,
   type RawCotizacionItem,
 } from './cotizacion-totals.js';
@@ -191,9 +194,17 @@ export class CotizacionesService {
     return porcentajeMargen(valor);
   }
 
-  /** `conIva` false: el cliente no requiere factura, sin IVA ni retenciones. */
-  private calculateTotals(items: NormalizedCotizacionItem[], margen?: number | null, conIva = true) {
-    return calculateTotals(items, margen, { conIva });
+  /**
+   * `conIva` false: el cliente no requiere factura, sin IVA ni retenciones. `margenModo`: dónde se aplica el
+   * margen general; sin él, la forma de siempre (después del IVA).
+   */
+  private calculateTotals(
+    items: NormalizedCotizacionItem[],
+    margen?: number | null,
+    conIva = true,
+    margenModo?: MargenModo | null,
+  ) {
+    return calculateTotals(items, margen, { conIva, margenModo });
   }
 
   private buildItemData(items: ReturnType<CotizacionesService['normalizeItems']>, conIva = true) {
@@ -281,8 +292,10 @@ export class CotizacionesService {
     // cotización sin partidas es un borrador válido (lo que no puede es enviarse así).
     const margenGeneral = this.margenGeneralDe(dto.marginPercent);
     const conIva = dto.conIva !== false;
+    // Una cotización nueva nace con el margen antes del IVA, salvo que quien cotiza elija otra cosa.
+    const marginMode = margenModoGuardado(dto.marginMode ?? MARGEN_MODO_NUEVA);
     const items = dto.items?.length ? this.normalizeItems(dto.items) : [];
-    const totals = this.calculateTotals(items, margenGeneral, conIva);
+    const totals = this.calculateTotals(items, margenGeneral, conIva, marginMode);
     const status = normalizeStatus(dto.status) || CotizacionStatus.DRAFT;
     const segmento = normalizarSegmento(dto.segmento);
 
@@ -396,6 +409,7 @@ export class CotizacionesService {
       currency: dto.currency?.trim() || 'MXN',
       depositPercent: dto.depositPercent ?? 0,
       marginPercent: margenGeneral,
+      marginMode,
       conIva,
       note: dto.note?.trim() || null,
       subtotal: round2(totals.subtotal),
@@ -932,6 +946,8 @@ export class CotizacionesService {
       currency: dto.currency?.trim(),
       depositPercent: dto.depositPercent,
       marginPercent: dto.marginPercent !== undefined ? this.margenGeneralDe(dto.marginPercent) : undefined,
+      // Sin el campo no se toca: un PATCH parcial no cambia dónde se aplica el margen.
+      marginMode: dto.marginMode != null ? margenModoGuardado(dto.marginMode) : undefined,
       conIva: dto.conIva !== undefined ? dto.conIva !== false : undefined,
       note: dto.note?.trim(),
       opciones: dto.opciones ? (opcionesAlGuardar(dto.opciones, existing?.opciones) as unknown as Prisma.InputJsonValue) : undefined,
@@ -956,11 +972,13 @@ export class CotizacionesService {
         ? this.margenGeneralDe(dto.marginPercent)
         : this.margenGeneralDe(existing.marginPercent == null ? null : Number(existing.marginPercent));
     const conIvaAlGuardar = dto.conIva !== undefined ? dto.conIva !== false : (existing as { conIva?: boolean }).conIva !== false;
+    // Una cotización sin el campo (o de antes de que existiera) sigue calculando como siempre.
+    const modoAlGuardar = margenModoGuardado(dto.marginMode ?? (existing as { marginMode?: unknown }).marginMode);
 
     if (dto.items) {
       // Quitar la última partida deja el borrador sin partidas, no es un error.
       const items = dto.items.length ? this.normalizeItems(dto.items) : [];
-      const totals = this.calculateTotals(items, margenAlGuardar, conIvaAlGuardar);
+      const totals = this.calculateTotals(items, margenAlGuardar, conIvaAlGuardar, modoAlGuardar);
       const itemData = this.buildItemData(items, conIvaAlGuardar);
 
       updateData['subtotal'] = round2(totals.subtotal);
@@ -1002,10 +1020,13 @@ export class CotizacionesService {
         throw error;
       }
       finalItems = items;
-    } else if ((dto.marginPercent !== undefined || dto.conIva !== undefined) && existing.items.length) {
-      // Solo cambió el porcentaje o el IVA: las partidas se quedan y el total se recalcula.
+    } else if (
+      (dto.marginPercent !== undefined || dto.conIva !== undefined || dto.marginMode != null) &&
+      existing.items.length
+    ) {
+      // Solo cambió el porcentaje, el IVA o dónde se aplica el margen: las partidas se quedan y el total se recalcula.
       const items = this.normalizeItems(existing.items as unknown as RawCotizacionItem[]);
-      const totals = this.calculateTotals(items, margenAlGuardar, conIvaAlGuardar);
+      const totals = this.calculateTotals(items, margenAlGuardar, conIvaAlGuardar, modoAlGuardar);
       updateData['subtotal'] = round2(totals.subtotal);
       updateData['discountTotal'] = round2(totals.discountTotal);
       updateData['taxTotal'] = round2(totals.taxTotal);
@@ -2339,6 +2360,7 @@ export class CotizacionesService {
           this.normalizeItems(quote.items as RawCotizacionItem[]),
           porcentajeMargen(quote.marginPercent),
           (quote as { conIva?: boolean }).conIva !== false,
+          margenModoGuardado(quote.marginMode),
         );
       } catch {
         totales = null;
@@ -2396,6 +2418,7 @@ export class CotizacionesService {
       currency: quote.currency,
       depositPercent: quote.depositPercent,
       marginPercent: porcentajeMargen(quote.marginPercent),
+      marginMode: margenModoGuardado(quote.marginMode),
       conIva: (quote as { conIva?: boolean }).conIva !== false,
       note: quote.note,
       subtotal: totales ? round2(totales.subtotal) : Number(quote.subtotal),

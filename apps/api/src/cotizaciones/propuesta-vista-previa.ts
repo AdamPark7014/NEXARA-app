@@ -15,7 +15,14 @@
  */
 import { BadRequestException } from '@nestjs/common';
 import { normalizarBloques } from './alcance-bloques.js';
-import { calculateLine, calculateTotals, normalizeItems, porcentajeMargen, type RawCotizacionItem } from './cotizacion-totals.js';
+import {
+  calculateLine,
+  calculateTotals,
+  margenModoGuardado,
+  normalizeItems,
+  porcentajeMargen,
+  type RawCotizacionItem,
+} from './cotizacion-totals.js';
 import { ordenarPlanos } from './planos-cotizacion.js';
 import { normalizarSegmento } from './terminos-segmento.js';
 import { opcionesAlGuardar } from './personalizacion.js';
@@ -94,6 +101,8 @@ export function borradorSobreGuardada<Q extends Record<string, any>>(guardada: Q
     marginPercent:
       dto.marginPercent !== undefined ? porcentajeMargen(dto.marginPercent) : porcentajeMargen(guardada['marginPercent']),
     conIva: dto.conIva !== undefined ? dto.conIva !== false : guardada['conIva'] !== false,
+    // Igual que `update`: sin el campo, el modo guardado (y sin él, la forma de siempre).
+    marginMode: margenModoGuardado(dto.marginMode ?? guardada['marginMode']),
     note: texto(dto.note, guardada['note']),
     // Personalización: la del borrador completa (el editor manda todas las opciones juntas).
     opciones: dto.opciones ? opcionesAlGuardar(dto.opciones, guardada['opciones']) : guardada['opciones'],
@@ -105,7 +114,7 @@ export function borradorSobreGuardada<Q extends Record<string, any>>(guardada: Q
       dto.marginPercent !== undefined ? porcentajeMargen(dto.marginPercent) : porcentajeMargen(guardada['marginPercent']);
     const items = dto.items.length ? normalizeItems(dto.items as RawCotizacionItem[]) : [];
     const conIva = mezcla['conIva'] !== false;
-    const totales = calculateTotals(items, general, { conIva });
+    const totales = calculateTotals(items, general, { conIva, margenModo: mezcla['marginMode'] });
     mezcla['items'] = items.map((item) => ({ ...item, lineTotal: redondeo(calculateLine(item, { conIva }).total) }));
     mezcla['subtotal'] = redondeo(totales.subtotal);
     mezcla['discountTotal'] = redondeo(totales.discountTotal);

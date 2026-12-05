@@ -388,11 +388,17 @@ export type VentaCotizacion = {
   subtotal: unknown;
   discountTotal: unknown;
   marginPercent?: unknown;
+  /** `ANTES_IVA`: el subtotal guardado ya trae el margen. Cualquier otra cosa (o nada): la forma de siempre. */
+  marginMode?: unknown;
 };
 
-/** Venta sin IVA de una cotización: subtotal menos descuentos, con el margen general si lo trae. */
+/**
+ * Venta sin IVA de una cotización: subtotal menos descuentos, con el margen general si lo trae. Con el margen
+ * antes del IVA (`marginMode` ANTES_IVA) el subtotal guardado ya lo incluye y no se vuelve a multiplicar.
+ */
 export function ventaSinIva(c: VentaCotizacion): number {
   const base = numero(c.subtotal) - numero(c.discountTotal);
+  if (c.marginMode === 'ANTES_IVA') return redondear(base);
   return redondear(base * (1 + numero(c.marginPercent) / 100));
 }
 

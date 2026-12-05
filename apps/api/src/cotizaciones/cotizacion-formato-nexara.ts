@@ -8,7 +8,7 @@ import path from 'path';
 import PDFDocument from 'pdfkit';
 import { PDFDocument as PDFLibDocument } from 'pdf-lib';
 import { importeConLetra } from './importe-letra.js';
-import { factorMargen } from './cotizacion-totals.js';
+import { calculateTotals, factorMargen, margenModoGuardado, type PartidaDeCalculo } from './cotizacion-totals.js';
 import { normalizarOpciones, type ReferenciasCliente } from './personalizacion.js';
 import { normalizarBloques } from './alcance-bloques.js';
 import { puntosPorOmision, TITULOS_POR_OMISION } from './alcance-por-omision.js';
@@ -215,6 +215,12 @@ type QuoteLike = {
   depositPercent?: number | null;
   /** 20 = el precio impreso ya incluye ese margen. Null o 0: el precio de la partida. */
   marginPercent?: unknown;
+  /**
+   * Dónde se aplicó el margen general. El PDF del cliente siempre imprime el precio de cada partida con el margen
+   * y el IVA sobre eso (en los dos modos), así que no cambia lo que se ve; con `ANTES_IVA` el total impreso es el
+   * mismo número que guarda la cotización, al centavo.
+   */
+  marginMode?: unknown;
   /** false = sin factura: sin IVA. */
   conIva?: boolean | null;
   currency?: string | null;
@@ -372,6 +378,17 @@ export function formatoDesdeCotizacion(quote: QuoteLike): FormatoNexara {
     // Sin factura no hay IVA, aunque la partida conserve su tasa.
     const tax = !conIva ? 0 : Number.isFinite(taxRaw) ? taxRaw : 16;
     const partidaPropia = String(item['partida'] ?? '').trim();
+    const linea: PartidaDeCalculo = {
+      qty,
+      unitPrice: precio,
+      laborHours: Number(item['laborHours'] ?? 0) || 0,
+      laborRate: Number(item['laborRate'] ?? 0) || 0,
+      discount: descuento,
+      tax,
+      // Este formato no imprime IEPS ni retención: el total que enseña tampoco los lleva.
+      ieps: 0,
+      retention: 0,
+    };
     const fila: PartidaFormato = {
       partida: partidaPropia || String(i + 1),
       numeroPropio: Boolean(partidaPropia) && partidaPropia !== String(i + 1),
@@ -385,7 +402,7 @@ export function formatoDesdeCotizacion(quote: QuoteLike): FormatoNexara {
       precioUnitario: round2(precio * factor),
       importe: round2(bruto * factor),
     };
-    return { fila, tax, bruto };
+    return { fila, tax, bruto, linea };
   });
   const partidas = crudas.map((p) => p.fila);
   const subtotalBase = round2(crudas.reduce((a, p) => a + p.bruto, 0));
@@ -395,7 +412,12 @@ export function formatoDesdeCotizacion(quote: QuoteLike): FormatoNexara {
   const tasas = new Set(crudas.map((p) => p.tax));
   const ivaPorciento = tasas.size === 1 ? [...tasas][0]! : 16;
   // Total = (subtotal + IVA) × (1 + margen/100). El centavo de redondeo cae en el IVA.
-  const total = round2((subtotalBase + ivaBase) * factor);
+  // Con el margen antes del IVA el total sale del mismo cálculo que guarda la cotización, para que el PDF y la
+  // aplicación enseñen el mismo importe (sumar por renglón redondeado se desviaba un centavo en 1 de cada 3).
+  const total =
+    factor !== 1 && margenModoGuardado(quote.marginMode) === 'ANTES_IVA'
+      ? calculateTotals(crudas.map((p) => p.linea), quote.marginPercent as number | null, { conIva: true, margenModo: 'ANTES_IVA' }).total
+      : round2((subtotalBase + ivaBase) * factor);
   if (round2(subtotal + iva) !== total) iva = round2(total - subtotal);
   const empresa = String(quote.clientCompany ?? '').trim();
   const nombre = String(quote.clientName ?? '').trim();

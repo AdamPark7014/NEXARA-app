@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
-import { margenDeEntrada } from '../cotizacion-totals.js';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { MARGEN_MODOS, margenDeEntrada, margenModoDeEntrada, type MargenModo } from '../cotizacion-totals.js';
 import { VISTA_PREVIA_MAX_PARTIDAS } from '../totales-vista-previa.js';
 
 /**
@@ -31,4 +31,14 @@ export class VistaPreviaTotalesDto {
   @IsOptional()
   @IsBoolean()
   conIva?: boolean;
+
+  /**
+   * Dónde se aplica `marginPercent`: `ANTES_IVA` (el margen sube el subtotal y los impuestos se calculan sobre lo
+   * ya con margen) o `DESPUES_IVA` (el total ya con IVA × (1 + margen/100), la forma de siempre).
+   * Por omisión, `ANTES_IVA`, como al guardar una cotización nueva.
+   */
+  @IsOptional()
+  @Transform(({ value }) => margenModoDeEntrada(value))
+  @IsIn(MARGEN_MODOS)
+  marginMode?: MargenModo;
 }

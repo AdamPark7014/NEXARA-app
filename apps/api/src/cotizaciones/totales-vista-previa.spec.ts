@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { CotizacionesService } from './cotizaciones.service.js';
+import { CreateCotizacionDto } from './dto/create-cotizacion.dto.js';
+import { UpdateCotizacionDto } from './dto/update-cotizacion.dto.js';
 import { VistaPreviaTotalesDto } from './dto/vista-previa-totales.dto.js';
 import { VISTA_PREVIA_MAX_PARTIDAS, vistaPreviaDeTotales } from './totales-vista-previa.js';
 import { VALORES_POR_OMISION_COTIZACION, valoresPorOmisionCotizacion } from './cotizacion-valores.js';
@@ -33,14 +35,16 @@ function guardador() {
   return { service, prisma };
 }
 
+type Cuerpo = { items: unknown[]; marginPercent?: number | null; depositPercent?: number; conIva?: boolean; marginMode?: 'ANTES_IVA' | 'DESPUES_IVA' };
+
 /** Lo que guarda `create` con esos mismos datos. */
-async function loGuardado(cuerpo: { items: unknown[]; marginPercent?: number | null; depositPercent?: number; conIva?: boolean }) {
+async function loGuardado(cuerpo: Cuerpo) {
   const { service, prisma } = guardador();
   await service.create({ clientName: 'Cliente', clienteSinAlta: true, ...cuerpo } as any, 15, 7, { id: 15, roleKey: 'administrativo' });
   return prisma.cotizacion.create.mock.calls[0][0].data;
 }
 
-const ESCENARIOS: Array<[string, { items: unknown[]; marginPercent?: number | null; depositPercent?: number; conIva?: boolean }]> = [
+const ESCENARIOS: Array<[string, Cuerpo]> = [
   ['una partida con IVA', { items: [partida()] }],
   ['con margen general de 20 y anticipo de 50', { items: [partida(), partida({ qty: 3, unitPrice: 333.33 })], marginPercent: 20, depositPercent: 50 }],
   ['con descuento por partida', { items: [partida({ discount: 15 }), partida({ discount: 5, unitPrice: 99.99 })], marginPercent: 10 }],
@@ -53,10 +57,19 @@ const ESCENARIOS: Array<[string, { items: unknown[]; marginPercent?: number | nu
   ['sin partidas (borrador vacío)', { items: [], marginPercent: 20, depositPercent: 50 }],
 ];
 
+// Sin el campo (como mandan las apps viejas), antes del IVA (lo nuevo) y después del IVA (lo de siempre).
+const MODOS: Array<[string, Pick<Cuerpo, 'marginMode'>]> = [
+  ['sin marginMode', {}],
+  ['antes del IVA', { marginMode: 'ANTES_IVA' }],
+  ['después del IVA', { marginMode: 'DESPUES_IVA' }],
+];
+
 describe('la vista previa de totales es el mismo cálculo que al guardar', () => {
-  it.each(ESCENARIOS)('%s', async (_nombre, cuerpo) => {
+  const casos = ESCENARIOS.flatMap(([nombre, cuerpo]) => MODOS.map(([modo, extra]): [string, Cuerpo] => [`${nombre} · ${modo}`, { ...cuerpo, ...extra }]));
+  it.each(casos)('%s', async (_nombre, cuerpo) => {
     const vista = vistaPreviaDeTotales(cuerpo);
     const guardado = await loGuardado(cuerpo);
+    expect(vista.marginMode).toBe(guardado.marginMode);
     expect(vista.subtotal).toBe(Number(guardado.subtotal));
     expect(vista.discountTotal).toBe(Number(guardado.discountTotal));
     expect(vista.taxTotal).toBe(Number(guardado.taxTotal));
@@ -70,13 +83,30 @@ describe('la vista previa de totales es el mismo cálculo que al guardar', () =>
       guardado.items.create.map((i: any) => ({ unitPrice: Number(i.unitPrice), lineTotal: Number(i.lineTotal) })),
     );
   });
+
+  it('una cotización nueva sin marginMode nace antes del IVA; con otro valor se respeta', async () => {
+    expect((await loGuardado({ items: [partida()], marginPercent: 20 })).marginMode).toBe('ANTES_IVA');
+    expect((await loGuardado({ items: [partida()], marginPercent: 20, marginMode: 'DESPUES_IVA' })).marginMode).toBe('DESPUES_IVA');
+    expect((await loGuardado({ items: [partida()], marginPercent: 20, marginMode: 'ANTES_IVA' })).marginMode).toBe('ANTES_IVA');
+  });
+
+  it('en los dos modos el total guardado es el mismo; antes del IVA subtotal − descuento + impuestos − retención = total', async () => {
+    for (const [, cuerpo] of ESCENARIOS) {
+      const antes = await loGuardado({ ...cuerpo, marginMode: 'ANTES_IVA' });
+      const despues = await loGuardado({ ...cuerpo, marginMode: 'DESPUES_IVA' });
+      expect(Number(antes.total)).toBe(Number(despues.total));
+      const suma = Number(antes.subtotal) - Number(antes.discountTotal) + Number(antes.taxTotal) + Number(antes.iepsTotal) - Number(antes.retentionTotal);
+      expect(Math.round(suma * 100) / 100).toBe(Number(antes.total));
+    }
+  });
 });
 
 describe('vistaPreviaDeTotales', () => {
-  it('desglosa un caso a mano: 2 × $1,000 con IVA, margen 20 y anticipo 50', () => {
-    const r = vistaPreviaDeTotales({ items: [partida()], marginPercent: 20, depositPercent: 50 });
+  it('desglosa un caso a mano: 2 × $1,000 con IVA, margen 20 y anticipo 50, el margen después del IVA (como siempre)', () => {
+    const r = vistaPreviaDeTotales({ items: [partida()], marginPercent: 20, depositPercent: 50, marginMode: 'DESPUES_IVA' });
     expect(r).toEqual({
       conIva: true,
+      marginMode: 'DESPUES_IVA',
       subtotal: 2000,
       discountTotal: 0,
       taxTotal: 320,
@@ -85,6 +115,7 @@ describe('vistaPreviaDeTotales', () => {
       baseConImpuestos: 2320,
       marginPercent: 20,
       marginAmount: 464,
+      marginSubtotalAmount: 0,
       total: 2784,
       depositPercent: 50,
       depositAmount: 1392,
@@ -93,9 +124,52 @@ describe('vistaPreviaDeTotales', () => {
     });
   });
 
+  it('el mismo caso con el margen antes del IVA (lo que pasa si no se manda nada): el total no se mueve y el desglose suma', () => {
+    const r = vistaPreviaDeTotales({ items: [partida()], marginPercent: 20, depositPercent: 50 });
+    expect(r).toEqual({
+      conIva: true,
+      marginMode: 'ANTES_IVA',
+      subtotal: 2400,
+      discountTotal: 0,
+      taxTotal: 384,
+      iepsTotal: 0,
+      retentionTotal: 0,
+      baseConImpuestos: 2320,
+      marginPercent: 20,
+      // Lo que el margen suma al total (con su IVA) sigue siendo 464: las apps que ya lo leen no cambian de sentido.
+      marginAmount: 464,
+      // Y lo que sube el subtotal, antes de impuestos.
+      marginSubtotalAmount: 400,
+      total: 2784,
+      depositPercent: 50,
+      depositAmount: 1392,
+      balanceAmount: 1392,
+      items: [{ unitPrice: 1000, lineTotal: 2320 }],
+    });
+    expect(r.subtotal - r.discountTotal + r.taxTotal + r.iepsTotal - r.retentionTotal).toBe(r.total);
+  });
+
+  it('con IEPS, retención, descuento y sin IVA el desglose antes del IVA también suma al total', () => {
+    const cuerpo = { items: [partida({ ieps: 8, retention: 10, discount: 15, laborHours: 2, laborRate: 300 })], marginPercent: 17.5 };
+    for (const conIva of [true, false]) {
+      const r = vistaPreviaDeTotales({ ...cuerpo, conIva, marginMode: 'ANTES_IVA' });
+      const otro = vistaPreviaDeTotales({ ...cuerpo, conIva, marginMode: 'DESPUES_IVA' });
+      expect(r.total).toBe(otro.total);
+      expect(Math.round((r.subtotal - r.discountTotal + r.taxTotal + r.iepsTotal - r.retentionTotal) * 100) / 100).toBe(r.total);
+      expect(r.marginAmount).toBe(otro.marginAmount);
+    }
+  });
+
+  it('sin margen no hay nada que repartir: los dos modos dan lo mismo', () => {
+    const a = vistaPreviaDeTotales({ items: [partida()], marginMode: 'ANTES_IVA' });
+    const d = vistaPreviaDeTotales({ items: [partida()], marginMode: 'DESPUES_IVA' });
+    expect({ ...a, marginMode: 'X' }).toEqual({ ...d, marginMode: 'X' });
+    expect(a).toMatchObject({ subtotal: 2000, taxTotal: 320, total: 2320, marginAmount: 0, marginSubtotalAmount: 0 });
+  });
+
   it('sin margen ni anticipo se calcula como guardaría: total = base y anticipo en cero', () => {
     const r = vistaPreviaDeTotales({ items: [partida()] });
-    expect(r).toMatchObject({ marginPercent: null, marginAmount: 0, total: 2320, baseConImpuestos: 2320, depositPercent: 0, depositAmount: 0, balanceAmount: 2320 });
+    expect(r).toMatchObject({ marginPercent: null, marginAmount: 0, total: 2320, baseConImpuestos: 2320, depositPercent: 0, depositAmount: 0, balanceAmount: 2320, marginMode: 'ANTES_IVA' });
   });
 
   it('el anticipo es el que imprime el PDF: total × % redondeado a centavos', () => {
@@ -135,6 +209,29 @@ describe('VistaPreviaTotalesDto', () => {
     expect(validar({ marginPercent: null })).toHaveLength(0);
     expect(plainToInstance(VistaPreviaTotalesDto, { marginPercent: '20,5' }).marginPercent).toBe(20.5);
   });
+  it('marginMode: acepta los dos modos (en cualquier caja), null o vacío (como si no viniera); rechaza lo demás', () => {
+    expect(validar({ marginMode: 'ANTES_IVA' })).toHaveLength(0);
+    expect(validar({ marginMode: 'DESPUES_IVA' })).toHaveLength(0);
+    expect(validar({ marginMode: 'antes_iva' })).toHaveLength(0);
+    expect(validar({ marginMode: null })).toHaveLength(0);
+    expect(validar({ marginMode: '' })).toHaveLength(0);
+    expect(plainToInstance(VistaPreviaTotalesDto, { marginMode: ' despues_iva ' }).marginMode).toBe('DESPUES_IVA');
+    expect(plainToInstance(VistaPreviaTotalesDto, { marginMode: null }).marginMode).toBeUndefined();
+    for (const malo of ['MITAD', 'antes', 7, true, {}]) expect(validar({ marginMode: malo }).length).toBeGreaterThan(0);
+  });
+  it('los DTO de guardar (alta y edición) validan marginMode igual', () => {
+    for (const Dto of [CreateCotizacionDto, UpdateCotizacionDto]) {
+      const v = (plano: Record<string, unknown>) =>
+        validateSync(plainToInstance(Dto, { items: [], ...plano }, { enableImplicitConversion: true }), { whitelist: true, forbidNonWhitelisted: true });
+      expect(v({ marginMode: 'ANTES_IVA' })).toHaveLength(0);
+      expect(v({ marginMode: 'despues_iva' })).toHaveLength(0);
+      expect(v({ marginMode: null })).toHaveLength(0);
+      expect(v({ marginMode: 'MITAD' }).length).toBeGreaterThan(0);
+      // Un PATCH parcial sin el campo lo deja sin definir: no lo borra.
+      expect(plainToInstance(Dto, { note: 'x' }).marginMode).toBeUndefined();
+      expect(plainToInstance(Dto, { marginMode: null }).marginMode).toBeUndefined();
+    }
+  });
   it('rechaza lo que guardar también rechazaría', () => {
     const rechazados = [
       { depositPercent: 'mucho' },
@@ -159,8 +256,8 @@ describe('VistaPreviaTotalesDto', () => {
 });
 
 describe('valores por omisión de una cotización nueva', () => {
-  it('son los de siempre de la web: margen 20, anticipo 50, vigencia 15 días, IVA 16', () => {
-    expect(valoresPorOmisionCotizacion()).toEqual({ marginPercent: 20, depositPercent: 50, validityDays: 15, taxPercent: 16, conIva: true, currency: 'MXN' });
+  it('son los de siempre de la web (margen 20, anticipo 50, vigencia 15 días, IVA 16) y el margen antes del IVA', () => {
+    expect(valoresPorOmisionCotizacion()).toEqual({ marginPercent: 20, marginMode: 'ANTES_IVA', depositPercent: 50, validityDays: 15, taxPercent: 16, conIva: true, currency: 'MXN' });
   });
   it('lo que entrega no se puede alterar desde fuera', () => {
     const copia = valoresPorOmisionCotizacion();

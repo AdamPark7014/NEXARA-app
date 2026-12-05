@@ -139,10 +139,50 @@ export type LineAmounts = {
  * Única fuente del cálculo: los totales de la cotización y el `lineTotal` que
  * se guarda por línea salen de aquí, para que no puedan discrepar.
  */
+/**
+ * Dónde se aplica el margen general de la cotización (`Cotización.marginMode`).
+ *
+ * - `ANTES_IVA`: el margen sube el subtotal y el IVA, IEPS y retención se calculan sobre lo ya con margen,
+ *   de modo que subtotal − descuento + IVA + IEPS − retención = total.
+ * - `DESPUES_IVA`: la forma de siempre. Subtotal e IVA se quedan sin margen y el total ya con impuestos se
+ *   multiplica por (1 + margen/100).
+ */
+export type MargenModo = 'ANTES_IVA' | 'DESPUES_IVA';
+
+export const MARGEN_MODOS: readonly MargenModo[] = ['ANTES_IVA', 'DESPUES_IVA'];
+
+/** Con lo que nace una cotización nueva (decisión de Adam, 05-12-2026). */
+export const MARGEN_MODO_NUEVA: MargenModo = 'ANTES_IVA';
+
+/** Lo que se asume de una cotización que no trae el campo: la forma de siempre. */
+export const MARGEN_MODO_HEREDADA: MargenModo = 'DESPUES_IVA';
+
+/**
+ * Modo de una cotización ya guardada o de un borrador viejo: lo que no sea exactamente `ANTES_IVA` es la
+ * forma de siempre, para que una cotización sin el campo calcule igual que antes.
+ */
+export function margenModoGuardado(valor: unknown): MargenModo {
+  return valor === 'ANTES_IVA' ? 'ANTES_IVA' : MARGEN_MODO_HEREDADA;
+}
+
+/**
+ * Lo que entra en un DTO. `undefined` o `null` (el campo no vino) se quedan en `undefined` para no borrar
+ * el modo en un PATCH parcial; el texto se acepta en cualquier caja. Un valor desconocido se deja tal cual
+ * para que la validación (`@IsIn(MARGEN_MODOS)`) lo rechace.
+ */
+export function margenModoDeEntrada(valor: unknown): unknown {
+  if (valor == null) return undefined;
+  if (typeof valor !== 'string') return valor;
+  const texto = valor.trim().toUpperCase();
+  return texto === '' ? undefined : texto;
+}
+
 /** Opciones de la cotización que cambian el cálculo de sus partidas. */
 export type OpcionesDeCalculo = {
   /** false = el cliente no requiere factura: sin IVA ni retenciones (la tasa de cada partida se conserva). */
   conIva?: boolean;
+  /** Dónde se aplica el margen general. Sin valor: `DESPUES_IVA`, como siempre. */
+  margenModo?: MargenModo | null;
 };
 
 /** La partida sin los impuestos de factura (IVA y retenciones). */
@@ -150,7 +190,13 @@ export function sinImpuestosDeFactura<T extends { tax: number; retention: number
   return { ...item, tax: 0, retention: 0 };
 }
 
-export function calculateLine(itemOriginal: NormalizedCotizacionItem, opciones: OpcionesDeCalculo = {}): LineAmounts {
+/** Lo que el cálculo lee de una partida: sirve la normalizada o una fila guardada con esos números. */
+export type PartidaDeCalculo = Pick<
+  NormalizedCotizacionItem,
+  'qty' | 'unitPrice' | 'laborHours' | 'laborRate' | 'discount' | 'tax' | 'ieps' | 'retention'
+>;
+
+export function calculateLine(itemOriginal: PartidaDeCalculo, opciones: OpcionesDeCalculo = {}): LineAmounts {
   const item = opciones.conIva === false ? sinImpuestosDeFactura(itemOriginal) : itemOriginal;
   const productAmount = item.qty * item.unitPrice;
   const laborAmount = item.laborHours * item.laborRate;
@@ -212,7 +258,8 @@ export function factorMargen(valor: unknown): number {
 
 /**
  * Total final = (subtotal de partidas ya con IVA, descuentos, IEPS y retención) × (1 + margen/100).
- * 100 + IVA 16 = 116; con 20 % el total es 139.20.
+ * 100 + IVA 16 = 116; con 20 % el total es 139.20. Es el total de la cotización en los dos modos del
+ * margen: antes o después del IVA solo cambia cómo se reparte (ver `calculateTotals`).
  */
 export function totalConMargen(baseConImpuestos: number, margen: unknown): number {
   const base = Number(baseConImpuestos) || 0;
@@ -287,7 +334,7 @@ function decimalJsANumero(o: { s?: number; e: number; d: number[] }): number | n
  * ahí el precio sale de costo × (1 + margen/100) — el servidor manda, no lo que haya calculado el
  * navegador. Sin uno de los dos, el precio capturado se respeta tal cual. Esto es aparte del margen
  * de la cotización (`Cotizacion.marginPercent`), que sigue sin ser un markup por renglón: se aplica
- * después, sobre el total ya con IVA (ver `calculateTotals`).
+ * a los totales, antes o después del IVA según `marginMode` (ver `calculateTotals`).
  */
 const LARGO_COLUMNA = 120;
 
@@ -346,7 +393,7 @@ export function normalizeItems(
     // Con costo y margen de la partida, el precio sale de ahí (costo × (1 + margen/100)) — la fuente
     // de verdad es el servidor, no lo que haya calculado el navegador. Sin uno de los dos, el precio
     // capturado se respeta tal cual, aunque sea igual al costo. El margen de la cotización (aparte,
-    // Cotizacion.marginPercent) no reescribe la partida: va sobre el total ya con IVA.
+    // Cotizacion.marginPercent) no reescribe la partida: se aplica a los totales (ver `calculateTotals`).
     const margenPartida = porcentajeMargen(item.marginPercent);
     const precioDeMargen = precioConMargen(pricing.unitCost, margenPartida);
     const unitPrice = precioDeMargen ?? round2(Math.max(0, Number(item.unitPrice) || 0));
@@ -401,13 +448,18 @@ export function normalizeItems(
  * Descuento sobre el subtotal; IVA, IEPS y retención sobre la base ya
  * descontada. La mano de obra entra en esa base (se cobra).
  *
- * El margen, si viene, no toca el precio de cada partida: el total final es
- * ese importe ya con IVA × (1 + margen/100). Subtotal e IVA se quedan sin
- * margen para poder enseñarlos aparte. Sin margen, el total es la suma de
- * las líneas, igual que antes.
+ * El margen, si viene, no toca el precio de cada partida (ni su `lineTotal`). Según `opciones.margenModo`:
+ *
+ * - `DESPUES_IVA` (por omisión, la forma de siempre): el total final es el importe ya con IVA ×
+ *   (1 + margen/100). Subtotal e IVA se quedan sin margen para poder enseñarlos aparte.
+ * - `ANTES_IVA`: el margen entra en el subtotal. Subtotal, descuento, IVA, IEPS, retención y mano de obra
+ *   se escalan por (1 + margen/100), así que subtotal − descuento + IVA + IEPS − retención = total. El
+ *   total es el mismo número que en `DESPUES_IVA` (la aritmética es lineal): lo que cambia es el desglose.
+ *
+ * Sin margen, el total es la suma de las líneas, igual que antes, en cualquiera de los dos modos.
  */
 export function calculateTotals(
-  items: NormalizedCotizacionItem[],
+  items: PartidaDeCalculo[],
   margen?: number | null,
   opciones: OpcionesDeCalculo = {},
 ): CotizacionTotals {
@@ -436,5 +488,36 @@ export function calculateTotals(
   );
   const pct = porcentajeMargen(margen);
   if (pct == null || pct === 0) return acc;
+  if (margenModoGuardado(opciones.margenModo) === 'ANTES_IVA') return conMargenAntesDelIva(acc, pct);
   return { ...acc, total: totalConMargen(acc.total, pct) };
+}
+
+/**
+ * Reparte el margen antes del IVA: cada componente × (1 + margen/100), a centavos, y el total es
+ * `totalConMargen` (el mismo de siempre). Si los centavos redondeados no suman ese total, la diferencia
+ * (uno o dos centavos) cae en el IVA —o en el subtotal si no hay IVA—, como ya hacía el PDF del cliente.
+ */
+function conMargenAntesDelIva(base: CotizacionTotals, pct: number): CotizacionTotals {
+  const factor = factorMargen(pct);
+  const escalar = (n: number) => round2(n * factor);
+  const total = totalConMargen(base.total, pct);
+  let subtotal = escalar(base.subtotal);
+  let taxTotal = escalar(base.taxTotal);
+  const discountTotal = escalar(base.discountTotal);
+  const iepsTotal = escalar(base.iepsTotal);
+  const retentionTotal = escalar(base.retentionTotal);
+  const diferencia = round2(total - (subtotal - discountTotal + taxTotal + iepsTotal - retentionTotal));
+  if (diferencia !== 0) {
+    if (taxTotal > 0) taxTotal = round2(taxTotal + diferencia);
+    else subtotal = round2(subtotal + diferencia);
+  }
+  return {
+    subtotal,
+    laborTotal: escalar(base.laborTotal),
+    discountTotal,
+    taxTotal,
+    iepsTotal,
+    retentionTotal,
+    total,
+  };
 }
