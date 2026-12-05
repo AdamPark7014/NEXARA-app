@@ -45,6 +45,10 @@
 }
 
 @media (max-width: 640px) {
+  /* Con el piso táctil de 44 px los chips crecen: separa las filas para que el dedo no toque el vecino. */
+  .subbarra {
+    row-gap: 12px;
+  }
   .selects {
     margin-left: 0;
     width: 100%;
