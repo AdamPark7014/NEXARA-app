@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/base";
 import ModuloTile from "@/components/ui/ModuloTile";
 import { recortar, type EventoVivo } from "@/lib/inicio-reglas";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import type { Carga } from "./useCarga";
 import s from "./inicio.module.css";
 
@@ -42,7 +43,10 @@ function Esqueleto() {
  * «Actividad en vivo»: lo más reciente del centro de avisos (`activity-feed`), que se refresca solo cada minuto
  * mientras la pestaña está a la vista. Sin el registro de auditoría (sus títulos son códigos) ni lo que aún no pasa.
  */
-export default function ActividadViva({ carga, eventos, hora }: { carga: Carga<unknown>; eventos: EventoVivo[] | null; hora: string }) {
+export default function ActividadViva({ carga, eventos: todos, hora }: { carga: Carga<unknown>; eventos: EventoVivo[] | null; hora: string }) {
+  // En el teléfono la tarjeta no puede ocupar media pantalla: tres avisos; el resto está en el centro de avisos (la campana).
+  const telefono = useAnchoMenorQue(641);
+  const eventos = todos && telefono ? todos.slice(0, 3) : todos;
   return (
     <div className={s.bloque}>
       <div className={s.cab}>

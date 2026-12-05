@@ -66,6 +66,15 @@ const ETIQUETA: Record<AccionDeDetalle, string> = {
   editor: "Abrir el editor",
 };
 
+/** En el teléfono el botón comparte el renglón con el primario y el menú (≈ 130 px): una palabra, el nombre completo va en `aria-label`. */
+const ETIQUETA_TELEFONO: Partial<Record<AccionDeDetalle, string>> = {
+  pdf: "PDF",
+  retomar: "Retomar",
+  pasar: "Pasar",
+  revisar: "Revisada",
+  revision: "Revisión",
+};
+
 const ICONO: Partial<Record<AccionDeDetalle, Parameters<typeof Ico>[0]["nombre"]>> = {
   enviar: "send",
   editar: "pencil",
@@ -309,8 +318,10 @@ export default function DetalleCotizacion({
             disabled={Boolean(ocupado) || inhabilitada(a)}
             onClick={() => ejecutar(a)}
             aria-describedby={inhabilitada(a) ? "falta-para-enviar" : undefined}
+            aria-label={movil && ETIQUETA_TELEFONO[a] ? etiquetaDe(a) : undefined}
+            title={movil && ETIQUETA_TELEFONO[a] ? etiquetaDe(a) : undefined}
           >
-            {etiquetaDe(a)}
+            {movil && ETIQUETA_TELEFONO[a] ? ETIQUETA_TELEFONO[a] : etiquetaDe(a)}
           </Button>
         ))}
         {enMenu.length ? (

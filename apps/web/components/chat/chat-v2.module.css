@@ -767,6 +767,14 @@ button.cvTema {
   cursor: pointer;
   border-radius: 6px;
 }
+/* El texto va en su propio tramo: dentro de un botón en flex (dedo) el «…» solo funciona sobre el tramo, no sobre
+   la caja; sin él el tema se salía de su botón y se encimaba con «Buscar». */
+.cvTemaTxt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 button.cvTema:hover {
   color: var(--ui-fg);
   text-decoration: underline;

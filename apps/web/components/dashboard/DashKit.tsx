@@ -232,8 +232,14 @@ export function ListRow({
     <>
       {leading}
       <div className={styles.rowMain}>
-        <div className={styles.rowTitle}>{title}</div>
-        {sub && <div className={styles.rowSub}>{sub}</div>}
+        <div className={styles.rowTitle} title={typeof title === "string" ? title : undefined}>
+          {title}
+        </div>
+        {sub && (
+          <div className={styles.rowSub} title={typeof sub === "string" ? sub : undefined}>
+            {sub}
+          </div>
+        )}
       </div>
       {trail && <div className={styles.rowTrail}>{trail}</div>}
     </>

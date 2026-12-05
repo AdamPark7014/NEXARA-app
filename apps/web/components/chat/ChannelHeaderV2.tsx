@@ -211,9 +211,9 @@ export default function ChannelHeaderV2({
                 className={styles.cvTema}
                 onClick={startTopicEdit}
                 aria-label={detail?.topic ? `Tema: ${detail.topic}. Editar tema` : "Añadir tema"}
-                title={detail?.description ?? undefined}
+                title={detail?.topic || detail?.description || undefined}
               >
-                {tema || "Añadir tema…"}
+                <span className={styles.cvTemaTxt}>{tema || "Añadir tema…"}</span>
               </button>
             )}
           </div>
