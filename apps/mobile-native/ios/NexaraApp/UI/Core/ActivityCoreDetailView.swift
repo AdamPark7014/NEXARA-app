@@ -77,6 +77,9 @@ struct ActivityCoreDetailView: View {
     @State private var eventsError: String?
     /// «Costo directo» (viáticos + material); nil hasta cargar o sin permiso para verlo.
     @State private var costo: ActividadCostoRules.Costo?
+    /// «Vehículo»: la unidad que se usó en esta actividad. Vacío = no se pinta nada (sin unidad, sin permiso, sin señal
+    /// o con la captura guiada apagada).
+    @State private var vehiculoUsos: [UsoVehiculoActividad] = []
 
     // MARK: Datos derivados
 
@@ -693,6 +696,8 @@ struct ActivityCoreDetailView: View {
                     if let cotizacion = cotizacionLigada {
                         ActivityCotizacionCard(cotizacion: cotizacion)
                     }
+                    // Vehículo: la unidad que se usó, de la salida al regreso. No pinta nada (ni un hueco) si no hubo unidad.
+                    VehiculoDeActividadBloque(usos: vehiculoUsos)
                     // Documentos en toda actividad (Adam, 29-10): PowerPoint, Excel, Word o PDF.
                     ActivityAdjuntosSection(
                         activityId: activityId,
@@ -707,6 +712,10 @@ struct ActivityCoreDetailView: View {
         .refreshable {
             recarga += 1
             teamRefresh += 1
+        }
+        // Se vuelve a leer al abrir la actividad y al recargarla.
+        .task(id: "vehiculo-\(activityId)-\(recarga)") {
+            vehiculoUsos = await VehiculoDeActividadCarga.usos(activityId: activityId)
         }
     }
 

@@ -82,6 +82,26 @@ enum GastosRules {
     /// Solo un aprobado se marca pagado (`markPagado` lo exige).
     static func puedePagar(_ gasto: Gasto) -> Bool { estadoDe(gasto) == .aprobado }
 
+    /// Tope de lo que aprueba a mano quien no es dirección, en centavos: $5,000. Espejo de
+    /// `TOPE_GASTO_SIN_DIRECCION` de `apps/api/src/expenses/autorizacion-gasto.ts` (el mismo tope del flujo
+    /// «Aprobación de gasto operativo»).
+    static let topeSinDireccionCentavos = 500_000
+
+    /// Por qué ESTA persona no puede aprobar ESTE gasto a mano, o `nil` si puede. Espejo de `motivoParaNoAutorizar`
+    /// de la API (FIN-08): nadie aprueba un gasto suyo (lo pidió o lo registró, dirección incluida) y lo de más de
+    /// $5,000 lo aprueba dirección. Rechazar no se limita: frenar un gasto nunca saca dinero. Es una pista para no
+    /// ofrecer un «Aprobar» que el servidor va a negar; su 403 sigue mandando y se enseña tal cual.
+    static func motivoParaNoAprobar(_ gasto: Gasto, miUsuarioId: Int?, esDireccion: Bool) -> String? {
+        if let yo = miUsuarioId,
+           yo == gasto.usuarioId || yo == gasto.usuario?.id || yo == gasto.createdBy?.id {
+            return "Nadie aprueba un gasto suyo: pídele a otra persona que lo apruebe."
+        }
+        if let monto = centavos(gasto.montoSolicitado), monto > topeSinDireccionCentavos, !esDireccion {
+            return "Los gastos de más de $5,000 los aprueba dirección."
+        }
+        return nil
+    }
+
     // MARK: Filtros
 
     /// Los filtros, por lo que hay que hacer con cada grupo. `rawValue` es la

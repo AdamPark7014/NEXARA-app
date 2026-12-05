@@ -189,6 +189,7 @@ final class DemoStore: @unchecked Sendable {
             messages[channel.id] = seeded
         }
         seedReactions()
+        seedChatV2()
         viaticos = seedViaticos()
     }
 

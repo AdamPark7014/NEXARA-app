@@ -1,24 +1,30 @@
 import SwiftUI
 
-/// Mi perfil — misma información que `MyProfileScreen` de Android (que a su vez sigue a
-/// `/erp/my-profile`), ordenada para leerse en el teléfono:
+/// Mi perfil v2 (dirección v2, punto 6) — misma información que `MyProfileScreen` de Android (que a su vez
+/// sigue a `/erp/my-profile`), ordenada para leerse en el teléfono:
 ///
-/// 1. Cabecera: TU foto o tus iniciales (no el logo de NEXARA), tu nombre, tu correo y tu puesto
-///    como chip (el nombre humano del puesto, nunca el rol técnico).
-/// 2. «Perfil completo al 86 %»: barra, qué te falta («Falta: NSS.») y UN botón primario
-///    «Completar perfil» que abre la edición.
-/// 3. Secciones con UN encabezado cada una y filas etiqueta/valor: Contacto, Datos personales,
-///    Trabajo y Asistencia de hoy. Las fechas salen «12 abr 1988», nunca «1988-04-12».
-/// 4. Edición (`PATCH users/profile/me`, la misma de siempre): los mismos campos con contorno, y
-///    abajo, fija, la barra «Cancelar» / «Guardar cambios» (el único primario de la pantalla
-///    mientras editas; se enciende cuando hay cambios).
-/// 5. Ajustes (bloqueo de app, cambios por enviar), «Lo que puedes hacer», Cerrar sesión con
-///    confirmación y, al pie, la versión y el aviso de privacidad.
+/// 1. Cabecera: TU foto grande (iniciales de respaldo), tu nombre, tu puesto y tu equipo. Sin banda, sin
+///    chip de puesto ni etiquetas «Dirección» / «Puebla».
+/// 2. «Tu semana» en barras L–V de 40 pt (quien checa) y «Tu impacto» (dirección, solo cuando la API trae el
+///    dato; sin dato no se inventa una frase).
+/// 3. «Perfil completo al 86 %»: barra, qué te falta («Falta: NSS.») y UN botón primario «Completar perfil» que
+///    abre la edición.
+/// 4. «Mis datos», plegado: Contacto, Datos personales, Trabajo y Asistencia de hoy. Las fechas salen
+///    «12 abr 1988», nunca «1988-04-12».
+/// 5. Edición (`PATCH users/profile/me`, la misma de siempre): los mismos campos con contorno, y abajo, fija, la
+///    barra «Cancelar» / «Guardar cambios» (el único primario de la pantalla mientras editas).
+/// 6. Ajustes (bloqueo de app, cambios por enviar), «Tamaño de letra» con vista previa, «Lo que puedes hacer»,
+///    Cerrar sesión con confirmación y, al pie, la versión y el aviso de privacidad.
 ///
+/// Listas agrupadas sin borde (`NxAgrupada`) y tipografía de sistema con Dynamic Type (`NxV2Type`).
 /// La barra con «Mi perfil» la pone quien abre la pantalla (hub «Más» o la cubierta del shell).
+///
+/// No está: «Cuando no esté» (delegar aprobaciones hasta una fecha) y el tema claro/oscuro. La API no tiene
+/// delegación de aprobaciones, y la app fuerza el tema claro (`UIUserInterfaceStyle` en Info.plist).
 struct MyProfileView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     @State private var appLockEnabled = AppLock.isEnabled
     @State private var confirmLogout = false
@@ -38,6 +44,13 @@ struct MyProfileView: View {
     @State private var aviso: String?
     @State private var editando = false
 
+    /// «Mis datos» abierto o plegado. Mientras editas siempre está abierto.
+    @State private var datosAbiertos = false
+    @State private var semana: PerfilSemanaEstado = .cargando
+    @State private var impacto: PerfilV2Rules.ImpactoSemana?
+    /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
+    @State private var pendientes = 0
+
     private let lockAvailable = AppLock.isAvailable
 
     /// Ancla de la primera sección editable, para llevarte ahí al tocar «Completar perfil».
@@ -54,20 +67,10 @@ struct MyProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                     if let user = session.currentUser {
-                        banner(user)
-                        cuerpoDelPerfil(user)
-                        ajustes
-                        if !user.permissions.isEmpty {
-                            MyProfilePermisosSection(
-                                permisos: user.permissions,
-                                accesoTotal: user.isSuperAdmin || Self.esDireccion(user.email)
-                            )
-                        }
-                        accionesDeCuenta
-                        NxAppMetaFooter(mostrarSoporte: false)
+                        contenido(user)
                     } else {
                         Text("No hay sesión activa.")
-                            .font(NxType.bodyLarge)
+                            .font(NxV2Type.cuerpo)
                             .foregroundStyle(NxColors.muted)
                     }
                 }
@@ -75,6 +78,7 @@ struct MyProfileView: View {
                 .padding(.top, NxSpacing.m)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
+            .refreshable { await recargar() }
             .onChange(of: editando) { _, ahora in
                 guard ahora else { return }
                 withAnimation { proxy.scrollTo(Self.anclaDatos, anchor: .top) }
@@ -86,6 +90,15 @@ struct MyProfileView: View {
         }
         .nxAvisoCorto($aviso)
         .task { await load() }
+        .task { await cargarSemana() }
+        .task { await cargarImpacto() }
+        .task { pendientes = OfflineMutationQueue.shared.pendingCount }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            pendientes = OfflineMutationQueue.shared.pendingCount
+        }
         .onAppear { lecturaIaPermitida = PermisoLecturaIa.concedido }
         .alert("¿Cerrar sesión?", isPresented: $confirmLogout) {
             Button("Cancelar", role: .cancel) {}
@@ -99,6 +112,47 @@ struct MyProfileView: View {
         } message: {
             Text("La solicitud de eliminación de tu cuenta y tus datos se gestiona desde la web de NEXARA. Se abrirá en tu navegador para que la completes ahí.")
         }
+    }
+
+    // MARK: Contenido
+
+    @ViewBuilder
+    private func contenido(_ user: SessionUser) -> some View {
+        let direccion = Self.cuentaDireccion(user)
+        hero(user)
+        // Dirección primero lee lo que destrabó (la frase es la protagonista); debajo, las barras de la semana.
+        if let impacto,
+           PerfilV2Rules.muestraImpacto(
+               esDireccion: CoreOrg.esDireccion(email: user.email, roleKey: user.roleKey),
+               esCliente: user.isClient,
+               esSucursal: user.isBranchUser
+           ) {
+            PerfilImpactoView(impacto: impacto)
+        }
+        if PerfilV2Rules.muestraSemana(
+            cuentaDireccion: direccion,
+            esCliente: user.isClient,
+            esSucursal: user.isBranchUser
+        ) {
+            PerfilSemanaView(
+                estado: semana,
+                onReintentar: {
+                    semana = .cargando
+                    Task { await cargarSemana() }
+                }
+            )
+        }
+        cuerpoDelPerfil(user, direccion: direccion)
+        ajustes
+        PerfilTamanoDeLetraView()
+        if !user.permissions.isEmpty {
+            MyProfilePermisosSection(
+                permisos: user.permissions,
+                accesoTotal: user.isSuperAdmin || Self.esDireccion(user.email)
+            )
+        }
+        accionesDeCuenta
+        NxAppMetaFooter(mostrarSoporte: false)
     }
 
     // MARK: Reglas
@@ -193,8 +247,8 @@ struct MyProfileView: View {
 
     // MARK: Cabecera
 
-    private func banner(_ user: SessionUser) -> some View {
-        let nombre = user.nombre.trimmingCharacters(in: .whitespaces)
+    private func hero(_ user: SessionUser) -> some View {
+        let nombre = user.nombre.trimmingCharacters(in: .whitespacesAndNewlines)
         let puesto = Self.rolLegible(
             esSuperAdmin: user.isSuperAdmin,
             esCliente: user.isClient,
@@ -202,42 +256,41 @@ struct MyProfileView: View {
             puestoPerfil: profile?.roleName,
             rolSesion: user.role
         )
-        return VStack(spacing: NxSpacing.s) {
-            NxAvatar(nombre: nombre, url: user.avatarUrl, size: 72, estilo: .marca)
-            Text(nombre.isEmpty ? "Usuario" : nombre)
-                .font(NxType.titleLarge)
-                .foregroundStyle(NxColors.fg)
-                .multilineTextAlignment(.center)
-            if !user.email.isEmpty {
-                Text(user.email)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            NxStatusChip(text: puesto, tone: .brand)
-        }
-        .padding(NxSpacing.l)
-        .frame(maxWidth: .infinity)
-        .nxCardSurface(elevation: 0)
-        .accessibilityElement(children: .combine)
+        return PerfilHeroView(
+            nombre: nombre,
+            fotoUrl: user.avatarUrl,
+            puesto: puesto,
+            equipo: PerfilV2Rules.equipo(departamento: departamento(user), puesto: puesto)
+        )
     }
 
     // MARK: Cuerpo
 
     @ViewBuilder
-    private func cuerpoDelPerfil(_ user: SessionUser) -> some View {
+    private func cuerpoDelPerfil(_ user: SessionUser, direccion: Bool) -> some View {
         if loading {
-            NxSkeletonList(itemCount: 2, itemHeight: 96)
+            PerfilEsqueleto()
         } else if let error {
-            NxErrorState(message: error, retry: { Task { await load() } })
+            errorDelPerfil(error)
         } else {
-            let direccion = Self.cuentaDireccion(user)
             if !direccion { progreso }
-            seccionContacto(editarAqui: direccion)
-            if !direccion { seccionDatosPersonales }
-            seccionTrabajo(user, direccion: direccion)
-            if !direccion { seccionAsistencia }
+            misDatos(user, direccion: direccion)
+        }
+    }
+
+    /// El perfil no llegó: error con «Reintentar» o, si es por falta de señal, «Sin conexión».
+    private func errorDelPerfil(_ mensaje: String) -> some View {
+        Group {
+            if NxEstadoDeRed.esSinConexion(mensaje) {
+                NxErrorState(
+                    title: "Sin conexión",
+                    message: mensaje,
+                    systemImage: "wifi.slash",
+                    retry: { Task { await load() } }
+                )
+            } else {
+                NxErrorState(message: mensaje, retry: { Task { await load() } })
+            }
         }
     }
 
@@ -246,34 +299,35 @@ struct MyProfileView: View {
     private var progreso: some View {
         let pct = form.completeness
         let faltan = Self.camposFaltantes(form)
-        return VStack(alignment: .leading, spacing: NxSpacing.s) {
-            // El título no repite la cifra: la dice la barra («86 %»).
-            Text("Perfil completo")
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
-                .accessibilityAddTraits(.isHeader)
-            NxProgressBar(valor: Double(pct) / 100)
-            Text(faltan.isEmpty ? "No te falta ningún dato." : "Falta: \(Self.listaNatural(faltan)).")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
-            if !editando {
-                if pct < 100 {
-                    NxPrimaryButton("Completar perfil", systemImage: "square.and.pencil") {
-                        saveMessage = nil
-                        editando = true
-                    }
-                    .padding(.top, NxSpacing.xs)
-                    .accessibilityIdentifier("profile-complete-button")
-                } else {
-                    botonEditar
+        return NxAgrupada {
+            VStack(alignment: .leading, spacing: NxSpacing.s) {
+                // El título no repite la cifra: la dice la barra («86 %»).
+                Text("Perfil completo")
+                    .font(NxV2Type.seccion)
+                    .foregroundStyle(NxColors.fg)
+                    .accessibilityAddTraits(.isHeader)
+                NxProgressBar(valor: Double(pct) / 100)
+                Text(faltan.isEmpty ? "No te falta ningún dato." : "Falta: \(Self.listaNatural(faltan)).")
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !editando {
+                    if pct < 100 {
+                        NxPrimaryButton("Completar perfil", systemImage: "square.and.pencil") {
+                            saveMessage = nil
+                            editando = true
+                        }
                         .padding(.top, NxSpacing.xs)
+                        .accessibilityIdentifier("profile-complete-button")
+                    } else {
+                        botonEditar
+                            .padding(.top, NxSpacing.xs)
+                    }
                 }
             }
+            .padding(NxSpacing.screenH)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(NxSpacing.screenH)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(elevation: 0)
     }
 
     /// Entrada a la edición cuando no hay «Completar perfil» (perfil al 100 % o cuenta de dirección).
@@ -285,22 +339,63 @@ struct MyProfileView: View {
         .accessibilityIdentifier("profile-edit-button")
     }
 
+    // MARK: Mis datos
+
+    /// El muro de campos queda plegado: entre la foto y los ajustes era la pantalla de escritorio apilada.
+    @ViewBuilder
+    private func misDatos(_ user: SessionUser, direccion: Bool) -> some View {
+        let abiertos = datosAbiertos || editando
+        NxAgrupada {
+            NxFila(
+                titulo: "Mis datos",
+                subtitulo: "Contacto, datos personales y trabajo",
+                onClick: { alternarDatos() },
+                trailing: {
+                    Image(systemName: abiertos ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
+            )
+            .accessibilityValue(abiertos ? "Abierto" : "Cerrado")
+        }
+        if abiertos {
+            seccionContacto(user, editarAqui: direccion)
+            if !direccion { seccionDatosPersonales }
+            seccionTrabajo(user, direccion: direccion)
+            if !direccion { seccionAsistencia }
+        }
+    }
+
+    private func alternarDatos() {
+        NxHaptics.tick()
+        if reducirMovimiento {
+            datosAbiertos.toggle()
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { datosAbiertos.toggle() }
+        }
+    }
+
     // MARK: Secciones
 
-    private func seccionContacto(editarAqui: Bool) -> some View {
+    private func seccionContacto(_ user: SessionUser, editarAqui: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: "Contacto")
             if editando {
-                tarjetaDeCampos {
-                    NxOutlinedCampo(label: "Teléfono", text: $form.telefono, keyboard: .phonePad, contentType: .telephoneNumber)
-                    NxOutlinedCampo(label: "Contacto de emergencia", text: $form.contactoEmergenciaNombre, contentType: .name)
-                    NxOutlinedCampo(label: "Teléfono de emergencia", text: $form.contactoEmergenciaTelefono, keyboard: .phonePad, contentType: .telephoneNumber)
+                NxAgrupada(titulo: "Contacto") {
+                    camposDeEdicion {
+                        NxOutlinedCampo(label: "Teléfono", text: $form.telefono, keyboard: .phonePad, contentType: .telephoneNumber)
+                        NxOutlinedCampo(label: "Contacto de emergencia", text: $form.contactoEmergenciaNombre, contentType: .name)
+                        NxOutlinedCampo(label: "Teléfono de emergencia", text: $form.contactoEmergenciaTelefono, keyboard: .phonePad, contentType: .telephoneNumber)
+                    }
                 }
             } else {
-                tarjetaDeFilas([
-                    ("Teléfono", form.telefono),
-                    ("Emergencia", Self.emergencia(form)),
-                ])
+                NxAgrupada(titulo: "Contacto") {
+                    filasDeDatos([
+                        ("Correo", user.email),
+                        ("Teléfono", form.telefono),
+                        ("Emergencia", Self.emergencia(form)),
+                    ])
+                }
                 if editarAqui {
                     botonEditar
                         .padding(.top, NxSpacing.xs)
@@ -312,43 +407,46 @@ struct MyProfileView: View {
 
     private var seccionDatosPersonales: some View {
         VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: "Datos personales")
             if editando {
-                tarjetaDeCampos {
-                    NxFechaCampo(label: "Fecha de nacimiento", value: $form.fechaNacimiento, hasta: NxClock.now)
-                    NxOutlinedCampo(label: "CURP", text: $form.curp, capitalization: .characters, autocorrect: false)
-                    NxOutlinedCampo(label: "RFC", text: $form.rfc, capitalization: .characters, autocorrect: false)
-                    NxOutlinedCampo(label: "Número de seguro social", text: $form.nss, keyboard: .numberPad, autocorrect: false)
-                    NxOutlinedCampo(label: "Identificación oficial (número de INE)", text: $form.ineNumero, autocorrect: false)
-                    NxOutlinedCampo(label: "Dirección", text: $form.direccion, contentType: .streetAddressLine1, multiline: true)
-                    NxOutlinedCampo(label: "Colonia", text: $form.colonia)
-                    HStack(alignment: .top, spacing: 12) {
-                        NxOutlinedCampo(label: "Ciudad", text: $form.ciudad, contentType: .addressCity)
-                        NxOutlinedCampo(label: "Estado", text: $form.estado, contentType: .addressState)
-                    }
-                    HStack(alignment: .top, spacing: 12) {
-                        NxOutlinedCampo(label: "C.P.", text: $form.codigoPostal, keyboard: .numberPad, contentType: .postalCode)
-                        NxOutlinedCampo(label: "País", text: $form.pais, contentType: .countryName)
+                NxAgrupada(titulo: "Datos personales") {
+                    camposDeEdicion {
+                        NxFechaCampo(label: "Fecha de nacimiento", value: $form.fechaNacimiento, hasta: NxClock.now)
+                        NxOutlinedCampo(label: "CURP", text: $form.curp, capitalization: .characters, autocorrect: false)
+                        NxOutlinedCampo(label: "RFC", text: $form.rfc, capitalization: .characters, autocorrect: false)
+                        NxOutlinedCampo(label: "Número de seguro social", text: $form.nss, keyboard: .numberPad, autocorrect: false)
+                        NxOutlinedCampo(label: "Identificación oficial (número de INE)", text: $form.ineNumero, autocorrect: false)
+                        NxOutlinedCampo(label: "Dirección", text: $form.direccion, contentType: .streetAddressLine1, multiline: true)
+                        NxOutlinedCampo(label: "Colonia", text: $form.colonia)
+                        HStack(alignment: .top, spacing: 12) {
+                            NxOutlinedCampo(label: "Ciudad", text: $form.ciudad, contentType: .addressCity)
+                            NxOutlinedCampo(label: "Estado", text: $form.estado, contentType: .addressState)
+                        }
+                        HStack(alignment: .top, spacing: 12) {
+                            NxOutlinedCampo(label: "C.P.", text: $form.codigoPostal, keyboard: .numberPad, contentType: .postalCode)
+                            NxOutlinedCampo(label: "País", text: $form.pais, contentType: .countryName)
+                        }
                     }
                 }
             } else {
                 // Fecha como «12 abr 1988» (nunca ISO) y cada sigla con su nombre: nadie tiene que adivinar qué es NSS.
-                tarjetaDeFilas([
-                    (
-                        "Fecha de nacimiento",
-                        form.fechaNacimiento.recortado.isEmpty ? "" : NxFormat.fechaLegible(form.fechaNacimiento, now: NxClock.now)
-                    ),
-                    ("Domicilio", Self.domicilio(form)),
-                    ("CURP", form.curp),
-                    ("RFC", form.rfc),
-                    ("Número de seguro social", form.nss),
-                    ("Identificación oficial", form.ineNumero),
-                ])
+                NxAgrupada(titulo: "Datos personales") {
+                    filasDeDatos([
+                        (
+                            "Fecha de nacimiento",
+                            form.fechaNacimiento.recortado.isEmpty ? "" : NxFormat.fechaLegible(form.fechaNacimiento, now: NxClock.now)
+                        ),
+                        ("Domicilio", Self.domicilio(form)),
+                        ("CURP", form.curp),
+                        ("RFC", form.rfc),
+                        ("Número de seguro social", form.nss),
+                        ("Identificación oficial", form.ineNumero),
+                    ])
+                }
             }
         }
     }
 
-    /// El puesto NO se repite aquí: ya está en el chip de la cabecera. «Registrado como» solo sale si el
+    /// El puesto NO se repite aquí: ya está en la cabecera. «Registrado como» solo sale si el
     /// control de acceso te tiene con un nombre distinto al de tu cuenta (si es el mismo, repetiría el título).
     private func seccionTrabajo(_ user: SessionUser, direccion: Bool) -> some View {
         var filas: [(etiqueta: String, valor: String)] = [("Departamento", departamento(user))]
@@ -364,9 +462,8 @@ struct MyProfileView: View {
                 filas.append(("Estatus del perfil", estatus))
             }
         }
-        return VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: "Trabajo")
-            tarjetaDeFilas(filas, chips: chips)
+        return NxAgrupada(titulo: "Trabajo") {
+            filasDeDatos(filas, chips: chips)
         }
     }
 
@@ -387,9 +484,8 @@ struct MyProfileView: View {
             // El texto de la API es para administradores (Integra, employeeNo); aquí va el del empleado.
             nota += " Pide a RH que vincule tu número de empleado con el control de acceso."
         }
-        return VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: "Asistencia de hoy")
-            tarjetaDeFilas(filas, nota: nota)
+        return NxAgrupada(titulo: "Asistencia de hoy", pie: nota) {
+            filasDeDatos(filas)
         }
     }
 
@@ -460,7 +556,7 @@ struct MyProfileView: View {
         VStack(spacing: NxSpacing.s) {
             if let saveMessage, !saveMessage.isEmpty {
                 Text(saveMessage)
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.dangerText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -494,44 +590,32 @@ struct MyProfileView: View {
     // MARK: Ajustes
 
     private var ajustes: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: "Ajustes")
-            VStack(spacing: 0) {
-                filaBloqueo
-                NxInsetDivider()
-                filaCambiosPorEnviar
-                if lecturaIaPermitida {
-                    NxInsetDivider()
-                    filaLecturaIa
-                }
+        NxAgrupada(titulo: "Ajustes") {
+            filaBloqueo
+            NxAgrupadaDivisor()
+            filaCambiosPorEnviar
+            if lecturaIaPermitida {
+                NxAgrupadaDivisor()
+                filaLecturaIa
             }
-            .nxCardSurface(elevation: 0)
         }
     }
 
     private var filaBloqueo: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Bloqueo de app")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                Text(lockAvailable ? "Pide Face ID, huella o código al volver a la app" : "No disponible en este dispositivo")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+        NxFila(
+            titulo: "Bloqueo de app",
+            subtitulo: lockAvailable ? "Pide Face ID, huella o código al volver a la app" : "No disponible en este dispositivo",
+            trailing: {
+                Toggle("Bloqueo de app", isOn: $appLockEnabled)
+                    .labelsHidden()
+                    .tint(NxColors.brand)
+                    .disabled(!lockAvailable)
+                    .onChange(of: appLockEnabled) { _, newValue in
+                        AppLock.isEnabled = newValue
+                        NxHaptics.tick()
+                    }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Toggle("Bloqueo de app", isOn: $appLockEnabled)
-                .labelsHidden()
-                .tint(NxColors.brand)
-                .disabled(!lockAvailable)
-                .onChange(of: appLockEnabled) { _, newValue in
-                    AppLock.isEnabled = newValue
-                }
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        )
     }
 
     private var filaCambiosPorEnviar: some View {
@@ -539,26 +623,11 @@ struct MyProfileView: View {
             OfflineQueueView()
                 .nxBrandNavBar(title: "Cambios por enviar")
         } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Cambios por enviar")
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                    Text("Lo que hiciste sin señal y aún no se manda")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, NxSpacing.screenH)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .contentShape(Rectangle())
+            NxFila(
+                titulo: "Cambios por enviar",
+                subtitulo: PerfilV2Rules.textoCola(pendientes: pendientes),
+                chevron: true
+            )
             .accessibilityElement(children: .combine)
         }
         .buttonStyle(NxPressableStyle())
@@ -566,30 +635,23 @@ struct MyProfileView: View {
 
     /// Quien dio permiso de leer sus fotos con IA lo retira aquí (`PermisoLecturaIa`).
     private var filaLecturaIa: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Lectura de fotos con IA")
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                Text("Está permitida en esta app")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+        NxFila(
+            titulo: "Lectura de fotos con IA",
+            subtitulo: "Está permitida en esta app",
+            trailing: {
+                Button {
+                    PermisoLecturaIa.quitar()
+                    lecturaIaPermitida = false
+                    NxHaptics.tick()
+                } label: {
+                    Text("Quitar permiso")
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .nxTapTarget()
+                }
+                .buttonStyle(.plain)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                PermisoLecturaIa.quitar()
-                lecturaIaPermitida = false
-            } label: {
-                Text("Quitar permiso")
-                    .font(NxType.labelLarge)
-                    .foregroundStyle(NxColors.brandText)
-                    .nxTapTarget()
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        )
     }
 
     // MARK: Cerrar sesión y eliminar cuenta
@@ -602,11 +664,12 @@ struct MyProfileView: View {
                 fullWidth: true,
                 tint: NxColors.dangerText
             ) { confirmLogout = true }
+                .accessibilityIdentifier("perfil-cerrar-sesion")
             // Exigencia de Apple (guideline 5.1.1(v)): la baja se pide desde la app y se
             // gestiona en la web, porque las cuentas las crea la organización.
             Button { confirmDeleteAccount = true } label: {
                 Text("Eliminar mi cuenta")
-                    .font(NxType.labelMedium)
+                    .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.dangerText)
                     .frame(maxWidth: .infinity)
                     .nxTapTarget()
@@ -617,71 +680,65 @@ struct MyProfileView: View {
 
     // MARK: Piezas
 
-    /// Tarjeta de filas etiqueta/valor, con un hilo entre filas y, opcional, una nota al pie.
+    /// Renglones etiqueta/valor de un grupo, con el separador fino de las listas agrupadas.
     /// `chips`: filas (por su etiqueta) cuyo valor es un ESTADO y se dibuja como chip de estado.
-    private func tarjetaDeFilas(
+    private func filasDeDatos(
         _ filas: [(etiqueta: String, valor: String)],
-        nota: String? = nil,
         chips: [String: NxTone] = [:]
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(filas.enumerated()), id: \.offset) { indice, par in
-                if indice > 0 { NxInsetDivider() }
+                if indice > 0 { NxAgrupadaDivisor() }
                 fila(par.etiqueta, par.valor, tono: chips[par.etiqueta])
-            }
-            if let nota {
-                NxInsetDivider()
-                Text(nota)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.vertical, 12)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nxCardSurface(elevation: 0)
     }
 
-    /// Tarjeta con los campos de edición, con 12 entre campos.
-    private func tarjetaDeCampos<Content: View>(@ViewBuilder _ contenido: () -> Content) -> some View {
+    /// Los campos de edición de un grupo, con 12 entre campos.
+    private func camposDeEdicion<Content: View>(@ViewBuilder _ contenido: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: NxSpacing.listGap) { contenido() }
             .padding(NxSpacing.screenH)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCardSurface(elevation: 0)
     }
 
-    /// Fila etiqueta (13 `fg-3`) / valor (15 seminegrita). Un dato vacío se dice con palabras, no con
-    /// una raya: «Sin capturar».
-    /// Con `tono`, el valor es un estado y va en un chip (no en letra suelta).
+    /// Fila etiqueta (13 `fg-3`) arriba y valor (17) debajo: cabe con letra grande y con un domicilio largo. Un
+    /// dato vacío se dice con palabras, no con una raya: «Sin capturar». Con `tono`, el valor es un estado y va
+    /// en un chip (no en letra suelta).
     private func fila(_ etiqueta: String, _ valor: String, vacio: String = "Sin capturar", tono: NxTone? = nil) -> some View {
         let texto = valor.recortado
-        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 2) {
             Text(etiqueta)
-                .font(NxType.bodySmall)
+                .font(NxV2Type.nota)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: 128, alignment: .leading)
             if let tono, !texto.isEmpty {
                 NxStatusChip(text: texto, tone: tono)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text(texto.isEmpty ? vacio : texto)
-                    .font(.system(size: 15, weight: texto.isEmpty ? .regular : .semibold))
+                    .font(NxV2Type.cuerpo)
                     .foregroundStyle(texto.isEmpty ? NxColors.muted : NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
     // MARK: Datos
 
-    private func load() async {
-        loading = true
+    /// Lo de siempre más lo de la v2, al jalar para actualizar. No pisa lo que estás editando.
+    private func recargar() async {
+        guard !editando else { return }
+        await load(refresco: true)
+        await cargarSemana()
+        await cargarImpacto()
+    }
+
+    private func load(refresco: Bool = false) async {
+        if !refresco { loading = true }
         error = nil
         saveMessage = nil
         async let identityTask = MyProfileRepository.shared.identity()
@@ -691,12 +748,41 @@ struct MyProfileView: View {
             profile = snapshot
             form = snapshot.fields
         } catch {
-            self.error = error.toUserMessage(fallback: "No se pudo cargar el perfil")
+            let mensaje = error.toUserMessage(fallback: "No se pudo cargar el perfil")
+            // Con datos ya en pantalla, un refresco fallido avisa y no los borra.
+            if refresco && profile != nil {
+                aviso = mensaje
+            } else {
+                self.error = mensaje
+            }
         }
         // Integra y el contraste híbrido son opcionales: si no contestan, el perfil sale igual.
         identity = await identityTask
         hybrid = await hybridTask
         loading = false
+    }
+
+    /// Las horas de la semana en curso (`attendance/range`). Solo la piden quienes checan.
+    private func cargarSemana() async {
+        guard let user = session.currentUser,
+              PerfilV2Rules.muestraSemana(
+                  cuentaDireccion: Self.cuentaDireccion(user),
+                  esCliente: user.isClient,
+                  esSucursal: user.isBranchUser
+              )
+        else { return }
+        do {
+            let dias = try await PerfilV2Repository.shared.semana()
+            semana = .listo(PerfilV2Rules.semana(dias: dias, hoy: NxClock.now))
+        } catch {
+            // La pantalla se fue a medias: no es un error, se vuelve a pedir al volver.
+            if Task.isCancelled { return }
+            semana = .error(error.toUserMessage(fallback: "No se pudo cargar tu semana"))
+        }
+    }
+
+    private func cargarImpacto() async {
+        impacto = await PerfilV2Repository.shared.impactoSemana()
     }
 
     private func save() async {
@@ -726,10 +812,12 @@ struct MyProfileView: View {
             profile?.fields = limpio
             form = limpio
             editando = false
+            NxHaptics.exito()
             aviso = sent
                 ? "Cambios guardados"
                 : "Guardado sin conexión; se enviará al recuperar la red."
         } catch {
+            NxHaptics.rechazo()
             saveMessage = error.toUserMessage(fallback: "No se pudo guardar")
         }
     }

@@ -36,6 +36,16 @@ final class GastosModelo: ObservableObject {
         roleKey: SessionStore.shared.currentUser?.roleKey
     )
 
+    /// Quién soy: nadie aprueba un gasto suyo, y la hoja no ofrece «Aprobar» en uno mío.
+    let miUsuarioId: Int? = SessionStore.shared.currentUser.flatMap { Int($0.id) }
+
+    /// Por qué NO puedo aprobar este gasto a mano (es mío, o es de más de $5,000 y no soy dirección); `nil` si puedo.
+    /// Es una pista; el 403 del servidor manda. Rechazar no se limita.
+    func motivoNoAprobar(_ gasto: Gasto) -> String? {
+        let esSuperAdmin = SessionStore.shared.currentUser?.isSuperAdmin ?? false
+        return GastosRules.motivoParaNoAprobar(gasto, miUsuarioId: miUsuarioId, esDireccion: esDireccion || esSuperAdmin)
+    }
+
     private let repo = GastosRepository.shared
     private var arrancado = false
     /// El filtro de entrada se pone una sola vez: un refresco no le cambia el que ya eligió.

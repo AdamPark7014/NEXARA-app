@@ -129,6 +129,8 @@ extension DemoStore {
         case "gps":
             return routeGps(method: method, parts: parts, query: query, json: json, now: now)
         case "chat":
+            // Tarjetas de ligas (cotización accionable) y notas de voz: `DemoFixtures+ChatV2`.
+            if let v2 = routeChatV2(method: method, parts: parts, json: json, body: body) { return reply(v2) }
             return routeChat(method: method, parts: parts, query: query, json: json, now: now)
         case "notifications":
             return routeNotifications(method: method, parts: parts)
@@ -517,7 +519,8 @@ extension DemoStore {
             return reply(fxHierarchyRange(from: from, to: query["to"] ?? from, now: now))
         case "range":
             let from = query["from"] ?? today
-            return reply(fxAttendanceRange(from: from, to: query["to"] ?? from))
+            // Con las horas de la semana para «Tu semana» del Perfil (`DemoFixtures+PerfilV2`).
+            return reply(fxPerfilRangoPropio(from: from, to: query["to"] ?? from, now: now))
         case "hybrid":
             return reply(fxAttendanceHybrid(now: now))
         case "horarios":
@@ -847,6 +850,10 @@ extension DemoStore {
         // Solicitudes por aprobar y dar de alta unidades (`DemoFixtures+PorRol`).
         if let porRol = routeVehiculosPorRol(method: method, parts: parts, json: json) {
             return reply(porRol.payload, status: porRol.status)
+        }
+        // Captura guiada, bloque «Vehículo» y bandeja «Revisión» (`DemoFixtures+VehiculosRevision`).
+        if let revision = routeVehiculosRevision(method: method, parts: parts, json: json) {
+            return reply(revision.payload, status: revision.status)
         }
         if method == "GET", sub == "mis-vehiculos" { return reply(fxVehicles()) }
         if method == "GET", sub == "flotilla" { return reply(fxFlotilla()) }

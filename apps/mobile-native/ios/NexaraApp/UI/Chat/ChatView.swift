@@ -1,15 +1,16 @@
 import SwiftUI
 
-/// Chat nativo iOS — paridad Android `ChatScreen` (`ui/chat/ChatScreen.kt`).
-/// Lista de conversaciones con búsqueda, filtros, menciones y «Nueva
-/// conversación»; al tocar una, la conversación se apila con su barra teal.
-/// El estado y las reglas viven en `ChatStore`.
+/// Chat nativo iOS — paridad Android `ChatScreen` (`ui/chat/ChatScreen.kt`) con la dirección v2 (04-12-2026).
+/// Lista agrupada de conversaciones SIN bordes bajo un título grande «Chat» que se encoge al desplazar (la
+/// campana solo vive en Inicio), con la búsqueda bajo el título, filtros y deslizar para fijar / marcar leído /
+/// silenciar; al tocar una, la conversación se apila. El estado y las reglas viven en `ChatStore` y `ChatV2Rules`.
 struct ChatView: View {
     var initialChannelId: Int64? = nil
     var initialMessageId: Int64? = nil
 
     @StateObject private var store = ChatStore()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
     @State private var visible = false
     @State private var listQuery = ""
@@ -35,7 +36,8 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             listScreen
-                .nxBrandNavBar(title: "Chat", showsBell: true)
+                // Una sola cabecera: el título grande de `NxPantallaGrande`. La conversación apilada trae la suya.
+                .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(isPresented: $showConversation) {
                     ChatConversationView(store: store)
                 }
@@ -81,11 +83,51 @@ struct ChatView: View {
     // MARK: Lista
 
     private var listScreen: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .bottom) {
+            NxPantallaGrande(
+                titulo: "Chat",
+                refrescar: { await store.refreshChannels() },
+                accesorio: { nuevaConversacion },
+                content: { contenidoLista }
+            )
+            if let aviso = store.avisoLista {
+                ChatV2AvisoListaVista(aviso: aviso) {
+                    if store.avisoLista?.id == aviso.id { store.avisoLista = nil }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.bottom, 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(sinMovimiento ? nil : .easeOut(duration: 0.2), value: store.avisoLista?.id)
+        .onChange(of: listQuery) { _, _ in searchingMessages = false }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat-lista")
+    }
+
+    /// «Nueva conversación»: el botón de la maqueta, en la cabecera (ya no hay botón flotante ni «+» de la barra).
+    private var nuevaConversacion: some View {
+        Button {
+            showNewConversation = true
+        } label: {
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(NxColors.brandText)
+                .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                .background(NxColors.brandSoft, in: Circle())
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Nueva conversación")
+        .accessibilityIdentifier("chat-nueva-conversacion")
+    }
+
+    private var contenidoLista: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ChatV2FranjaConexion(horaDeActualizacion: store.ultimaActualizacion)
             NxSearchField(text: $listQuery, placeholder: "Buscar conversación o mensaje")
                 .onSubmit { launchMessageSearch() }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, 8)
+                .accessibilityIdentifier("chat-buscar")
             filterRow
             if store.showMentions {
                 ChatMentionsPanel(
@@ -93,122 +135,106 @@ struct ChatView: View {
                     mentions: store.mentions,
                     onRetry: { Task { await store.loadMentions() } }
                 )
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 4)
             }
             if store.loading {
-                NxSkeletonList(itemCount: 7, itemHeight: 72)
-                    .padding(NxSpacing.screenH)
-                Spacer(minLength: 0)
+                ChatV2EsqueletoLista()
             } else {
-                channelList
+                resultados
             }
         }
-        .nxScreenBackground()
-        // «Nueva conversación» es el «+» de la barra (ya no hay botón flotante que tape la última fila).
-        .nxAddButton("Nueva conversación") { showNewConversation = true }
-        .onChange(of: listQuery) { _, _ in searchingMessages = false }
     }
 
-    /// Android `ChatFilterRow`: un filtro a la vez (tocar el activo vuelve a
-    /// «Todos») y «Menciones» abre el directorio de personas y entidades.
+    /// Android `ChatFilterRow`: un filtro a la vez (tocar el activo vuelve a «Todos») y «Menciones» abre el
+    /// directorio de personas y entidades. Las cifras salen de una sola fuente (`ChatV2Rules.conteoDeFiltro`).
     private var filterRow: some View {
         NxFilterBar {
             ForEach(ChatListFilter.allCases) { filter in
-                // «No leídos» cuenta MENSAJES sin leer, igual que la insignia de la pestaña Chat (suma de
-                // `unreadCount` de los canales): una sola regla en todas partes (ronda 2, T13). Si solo hay
-                // conversaciones marcadas como no leídas, cuenta esas.
-                let mensajesSinLeer = store.channels.reduce(0) { $0 + max(0, $1.unreadCount) }
-                let count = filter == .noLeidos && mensajesSinLeer > 0
-                    ? mensajesSinLeer
-                    : ChatListFiltering.count(store.channels, filter, store.favoriteIds)
+                let count = ChatV2Rules.conteoDeFiltro(filter, canales: store.channels, favoritos: store.favoriteIds)
                 NxFilterPill(
                     label: filter.label,
                     count: count == 0 ? nil : count,
                     selected: listFilter == filter
                 ) {
+                    NxHaptics.tick()
                     listFilter = (listFilter == filter && filter != .todos) ? .todos : filter
                 }
             }
             NxFilterPill(label: "@ Menciones", selected: store.showMentions) {
+                NxHaptics.tick()
                 store.toggleShowMentions()
             }
         }
-        .padding(.vertical, 2)
+        // Los chips llegan hasta el borde de la pantalla aunque el contenido tenga su margen.
+        .padding(.horizontal, -NxSpacing.screenH)
     }
 
-    private var channelList: some View {
-        List {
-            if trimmedQuery.count >= 2 {
-                Group {
-                    if searchingMessages {
-                        ChatSearchResultsCard(store: store) { searchingMessages = false }
-                    } else {
-                        Button(action: launchMessageSearch) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "magnifyingglass")
-                                    .font(.system(size: 15))
-                                Text("Buscar «\(trimmedQuery)» en los mensajes")
-                                    .font(NxType.labelLarge)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                            }
-                            .foregroundStyle(NxColors.brandText)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+    @ViewBuilder
+    private var resultados: some View {
+        if trimmedQuery.count >= 2 {
+            if searchingMessages {
+                ChatSearchResultsCard(store: store) { searchingMessages = false }
+            } else {
+                Button(action: launchMessageSearch) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 15))
+                        Text("Buscar «\(trimmedQuery)» en los mensajes")
+                            .font(NxV2Type.secundarioFuerte)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                     }
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
                 }
-                .chatListRow()
-            }
-            if let error = store.error {
-                NxErrorBlock(message: error) {
-                    Task {
-                        if store.channels.isEmpty { await store.loadChannels() } else { await store.refreshChannels() }
-                    }
-                }
-                .chatListRow()
-            }
-            if store.channels.isEmpty && store.error == nil {
-                NxEmptyState(
-                    title: "Aún no hay conversaciones",
-                    subtitle: "Escríbele a alguien del equipo o crea un canal para hablar de un tema.",
-                    systemImage: "bubble.left.and.bubble.right",
-                    actionLabel: "Nueva conversación",
-                    accionPrimaria: true,
-                    onAction: { showNewConversation = true }
-                )
-                .chatListRow()
-            } else if !store.channels.isEmpty && visibleChannels.isEmpty {
-                NxEmptyState(
-                    title: "Sin coincidencias",
-                    subtitle: "Ninguna conversación coincide con la búsqueda o el filtro.",
-                    systemImage: "magnifyingglass",
-                    actionLabel: "Quitar filtros",
-                    onAction: {
-                        listQuery = ""
-                        listFilter = .todos
-                        searchingMessages = false
-                    }
-                )
-                .chatListRow()
-            }
-            ForEach(visibleChannels) { channel in
-                ChatChannelListRow(
-                    channel: channel,
-                    isFavorite: store.favoriteIds.contains(channel.id),
-                    onToggleFavorite: { store.toggleFavorite(channel.id) },
-                    onOpen: { store.selectChannel(channel) }
-                )
-                .chatListRow()
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("chat-buscar-mensajes")
             }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, NxSpacing.listGap, for: .scrollContent)
-        .contentMargins(.top, 4, for: .scrollContent)
-        .refreshable { await store.refreshChannels() }
+        if let error = store.error {
+            NxErrorBlock(message: error) {
+                Task {
+                    if store.channels.isEmpty { await store.loadChannels() } else { await store.refreshChannels() }
+                }
+            }
+        }
+        if store.channels.isEmpty && store.error == nil {
+            NxEmptyState(
+                title: "Aún no hay conversaciones",
+                subtitle: "Escríbele a alguien del equipo o crea un canal para hablar de un tema.",
+                systemImage: "bubble.left.and.bubble.right",
+                actionLabel: "Nueva conversación",
+                accionPrimaria: true,
+                onAction: { showNewConversation = true }
+            )
+        } else if !store.channels.isEmpty && visibleChannels.isEmpty {
+            NxEmptyState(
+                title: "Sin coincidencias",
+                subtitle: "Ninguna conversación coincide con la búsqueda o el filtro.",
+                systemImage: "magnifyingglass",
+                actionLabel: "Quitar filtros",
+                onAction: {
+                    listQuery = ""
+                    listFilter = .todos
+                    searchingMessages = false
+                }
+            )
+        }
+        if !visibleChannels.isEmpty {
+            NxAgrupada {
+                ForEach(Array(visibleChannels.enumerated()), id: \.element.id) { indice, canal in
+                    if indice > 0 { ChatV2Divisor() }
+                    ChatV2FilaCanal(
+                        canal: canal,
+                        esFavorito: store.favoriteIds.contains(canal.id),
+                        onAbrir: { store.selectChannel(canal) },
+                        onFijar: { store.toggleFavorite(canal.id) },
+                        onLeido: { store.marcarLeido(canal.id) },
+                        onSilenciar: { store.alternarSilencio(canal.id) }
+                    )
+                }
+            }
+        }
     }
 
     // MARK: Acciones
@@ -328,113 +354,5 @@ private struct ChatListSheets: ViewModifier {
         case .direct: store.setShowDmPicker(true)
         case .channel: store.setShowCreateChannel(true)
         }
-    }
-}
-
-// MARK: - Piezas de la lista
-
-/// Fila de la lista de conversaciones (Android `ChannelListItem`): tarjeta de radio 16 con el nombre
-/// (15 seminegrita) y la hora (12), debajo el último mensaje en una línea (13, `muted`), la insignia de
-/// no leídos y la estrella de favoritos con su área táctil de 44. Sin renglón de «tipo · tema»: el tipo
-/// ya se ve en el «#» o el candado; el tema (o el puesto de la persona) solo sale si aún no hay mensajes.
-struct ChatChannelListRow: View {
-    let channel: ChatChannelRow
-    let isFavorite: Bool
-    let onToggleFavorite: () -> Void
-    let onOpen: () -> Void
-
-    private var hasUnread: Bool { channel.unreadCount > 0 }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 4) {
-            Button(action: onOpen) {
-                HStack(alignment: .center, spacing: 12) {
-                    info
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    trailing
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            Button(action: onToggleFavorite) {
-                Image(systemName: isFavorite ? "star.fill" : "star")
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(isFavorite ? NxColors.brandText : NxColors.muted)
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isFavorite ? "Quitar de favoritos" : "Añadir a favoritos")
-        }
-        .padding(.leading, NxSpacing.screenH)
-        .padding(.trailing, 4)
-        .padding(.vertical, 8)
-        .nxCardSurface(radius: NxRadius.l, elevation: 1)
-    }
-
-    /// Hora y, si hay, la insignia de no leídos (neutra de marca: el rojo es solo para alarmas).
-    private var trailing: some View {
-        VStack(alignment: .trailing, spacing: 4) {
-            if !channel.lastMessageAt.isEmpty {
-                Text(ChatTime.channelTime(channel.lastMessageAt))
-                    .font(NxType.labelSmall)
-                    .monospacedDigit()
-                    .foregroundStyle(hasUnread ? NxColors.brandText : NxColors.muted)
-                    .lineLimit(1)
-            }
-            if hasUnread {
-                // Insignia roja solo para no leídos: la misma de la pestaña y de la campana.
-                NxCountBadge(count: channel.unreadCount)
-                    .fixedSize()
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(channel.unreadCount) sin leer")
-            }
-        }
-    }
-
-    private var info: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                if let icon = ChatChannelKind.systemImage(channel.kind) {
-                    Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .accessibilityHidden(true)
-                }
-                Text(ChatChannelKind.title(channel))
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            if let preview = ChatMarkup.preview(channel.lastMessagePreview) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    if preview.isAttachment {
-                        Image(systemName: "paperclip")
-                            .accessibilityHidden(true)
-                    }
-                    Text(preview.text)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-            } else {
-                Text(ChatChannelKind.subtitle(channel))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-        }
-    }
-}
-
-private extension View {
-    /// Fila de la lista sin separador ni fondo: margen lateral de 16 y 12 entre tarjetas.
-    func chatListRow() -> some View {
-        listRowInsets(EdgeInsets(top: 6, leading: NxSpacing.screenH, bottom: 6, trailing: NxSpacing.screenH))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
     }
 }

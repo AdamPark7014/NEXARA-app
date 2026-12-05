@@ -859,6 +859,13 @@ struct ActivityDockBar: View {
 
     private var on: Bool { enabled && !loading }
 
+    /// Por qué el botón está apagado (la ayuda o el error), solo mientras está apagado.
+    private var razonApagado: String? {
+        guard !enabled, !loading else { return nil }
+        let texto = (error ?? hint ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return texto.isEmpty ? nil : texto
+    }
+
     var body: some View {
         Group {
             if secondary.isEmpty {
@@ -906,11 +913,20 @@ struct ActivityDockBar: View {
                         .padding(.trailing, 8)
                         .accessibilityHidden(true)
                 }
-                Text(label)
-                    .font(NxType.labelLarge)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .truncationMode(.tail)
+                VStack(spacing: 2) {
+                    Text(label)
+                        .font(NxType.labelLarge)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                        .truncationMode(.tail)
+                    // Nada apagado sin decir por qué: la razón va dentro del mismo botón.
+                    if let razon = razonApagado {
+                        Text(razon)
+                            .font(NxType.labelMedium)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
+                    }
+                }
             }
             .foregroundStyle(on ? Color.white : NxColors.muted)
             .padding(.horizontal, 16)

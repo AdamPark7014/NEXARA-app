@@ -1,12 +1,12 @@
 import SwiftUI
 
-// Burbuja de mensaje y piezas de la conversación — paridad Android
-// `ChatMessageCard`, `ReactionChips`, `QuickReactionPicker`,
-// `PinnedMessagesSection`, `ChatDateDivider`, `ChatUnreadDivider` y
-// `ReactionsBottomSheetContent` (`ui/chat/ChatScreen.kt`).
+// Burbuja de mensaje y piezas de la conversación — paridad Android `ChatMessageCard`, `ReactionChips`,
+// `PinnedMessagesSection`, `ChatDateDivider`, `ChatUnreadDivider` y `ReactionsBottomSheetContent`
+// (`ui/chat/ChatScreen.kt`), con la dirección v2 (04-12-2026): fondo plano, burbujas de radio 18 a un máximo
+// del 82 % del ancho, responder deslizando a la derecha, tres reacciones al mantener pulsado, cita de la
+// respuesta dentro de la burbuja, nota de voz con velocidad y la cotización como tarjeta accionable.
 
-/// Lo que se puede hacer con un mensaje. Lo arma la pantalla que lo aloja
-/// (conversación o hilo).
+/// Lo que se puede hacer con un mensaje. Lo arma la pantalla que lo aloja (conversación o hilo).
 struct ChatMessageActions {
     var onOpenThread: (ChatMessageRow) -> Void
     var onReply: (ChatMessageRow) -> Void
@@ -15,11 +15,13 @@ struct ChatMessageActions {
     var onPin: (ChatMessageRow) -> Void
     var onOpenAttachment: (_ url: String, _ name: String) -> Void
     var onShowReactors: (ChatMessageRow, String?) -> Void
+    /// «Crear actividad desde este mensaje»; `nil` si la pantalla no lo ofrece.
+    var onCrearActividad: ((ChatMessageRow) -> Void)? = nil
 }
 
-/// Reacciones rápidas (Android `QUICK_REACTIONS`).
+/// Las tres reacciones del menú de mantener pulsado (dirección v2).
 enum ChatQuickReactions {
-    static let emojis = ["👍", "❤️", "😂", "🎉"]
+    static let emojis = ["👍", "❤️", "🎉"]
 }
 
 /// Hoja «Reacciones» de un mensaje.
@@ -29,52 +31,177 @@ struct ChatReactorsItem: Identifiable {
     let initialEmoji: String?
 }
 
+// MARK: - Ancho máximo
+
+/// Limita a su hijo al 82 % del ancho que le ofrecen, sin estirarlo: una burbuja corta queda corta.
+struct ChatV2AnchoMaximo: Layout {
+    var fraccion: CGFloat = ChatV2Rules.anchoMaximoBurbuja
+
+    private func limitada(_ propuesta: ProposedViewSize) -> ProposedViewSize {
+        guard let ancho = propuesta.width, ancho.isFinite else { return propuesta }
+        return ProposedViewSize(width: ancho * fraccion, height: propuesta.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let hijo = subviews.first else { return .zero }
+        return hijo.sizeThatFits(limitada(proposal))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let hijo = subviews.first else { return }
+        let tamano = hijo.sizeThatFits(limitada(proposal))
+        hijo.place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY),
+            anchor: .topLeading,
+            proposal: ProposedViewSize(width: tamano.width, height: tamano.height)
+        )
+    }
+}
+
+// MARK: - Responder deslizando
+
+/// Deslizar un mensaje hacia la derecha lo responde (abre el hilo con la respuesta apuntada). Con VoiceOver el
+/// mismo gesto es la acción «Responder» del mensaje.
+struct ChatV2Deslizable<Content: View>: View {
+    let onResponder: () -> Void
+    let content: Content
+
+    @State private var desplazamiento: CGFloat = 0
+    @State private var avisado = false
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+
+    init(onResponder: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.onResponder = onResponder
+        self.content = content()
+    }
+
+    private var progreso: Double {
+        Double(min(desplazamiento / ChatV2Rules.umbralResponder, 1))
+    }
+
+    var body: some View {
+        content
+            .offset(x: desplazamiento)
+            .background(alignment: .leading) {
+                Image(systemName: "arrowshape.turn.up.left.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(width: 32, height: 32)
+                    .background(NxColors.brandSoft, in: Circle())
+                    .scaleEffect(0.6 + 0.4 * progreso)
+                    .opacity(progreso)
+                    .accessibilityHidden(true)
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 24, coordinateSpace: .local)
+                    .onChanged { valor in
+                        let ancho = valor.translation.width
+                        let alto = valor.translation.height
+                        guard abs(ancho) > abs(alto) || desplazamiento > 0 else { return }
+                        desplazamiento = min(max(ancho, 0), ChatV2Rules.maximoDeslizarResponder)
+                        if desplazamiento >= ChatV2Rules.umbralResponder, !avisado {
+                            avisado = true
+                            NxHaptics.tick()
+                        }
+                    }
+                    .onEnded { _ in
+                        let dispara = desplazamiento >= ChatV2Rules.umbralResponder
+                        avisado = false
+                        if sinMovimiento {
+                            desplazamiento = 0
+                        } else {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { desplazamiento = 0 }
+                        }
+                        if dispara { onResponder() }
+                    }
+            )
+    }
+}
+
+// MARK: - Acciones de VoiceOver
+
+/// Cada gesto o menú de un mensaje también es una acción de VoiceOver.
+private struct ChatV2AccionesDeVoz: ViewModifier {
+    let acciones: [(titulo: String, accion: () -> Void)]
+
+    func body(content: Content) -> some View {
+        acciones.reduce(AnyView(content)) { vista, item in
+            AnyView(vista.accessibilityAction(named: Text(item.titulo)) { item.accion() })
+        }
+    }
+}
+
+// MARK: - Burbuja
+
 struct ChatMessageCard: View {
     let msg: ChatMessageRow
     let currentUserId: Int64
     var pinned = false
     var compact = false
     var showThreadHint = true
+    /// En un mensaje directo el nombre de la otra persona no se repite sobre cada burbuja.
+    var mostrarAutor = true
+    /// El mensaje al que responde este (se ve dentro de la burbuja, en el hilo).
+    var cita: ChatV2Rules.Cita? = nil
     let actions: ChatMessageActions
-
-    @State private var showReactionPicker = false
 
     private var isOwn: Bool { msg.authorId == currentUserId }
     private var canThread: Bool { msg.isRoot }
-    /// UNA convención (SISTEMA-APPS): la mía en `brandSoft` con letra `fg` y filo de marca suave; la
-    /// ajena en tarjeta (`card`) con filo `border`. Todo el texto pasa AA sobre los dos rellenos.
-    private var bubbleColor: Color { isOwn ? NxColors.brandSoft : NxColors.card }
-    private var bubbleBorder: Color { isOwn ? NxColors.brand.opacity(0.35) : NxColors.border }
+    private var textoVisible: String {
+        ChatV2Rules.textoVisible(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
+    }
+    private var textoParaActividad: String {
+        ChatV2Rules.textoParaActividad(cuerpo: msg.body, nombreAdjunto: msg.attachmentName)
+    }
+    private var esNota: Bool {
+        ChatV2Rules.esNotaDeVoz(nombre: msg.attachmentName)
+            || (msg.attachmentName.isEmpty && ChatV2Rules.esNotaDeVoz(nombre: msg.attachmentUrl))
+    }
+
+    /// La mía en `brandSoft2` y la ajena en la superficie de tarjeta, sin borde; todo el texto pasa AA sobre
+    /// los dos rellenos.
+    private var bubbleColor: Color { isOwn ? NxColors.brandSoft2 : NxColors.card }
     private var primaryText: Color { NxColors.fg }
     private var metaText: Color { NxColors.muted }
     private var accent: Color { NxColors.brandText }
 
-    /// Radios del sistema: 16 y la esquina de la «cola» en 8.
+    /// Radio 18 con la esquina de la «cola» más cerrada.
     private var bubbleShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            topLeadingRadius: NxRadius.l,
-            bottomLeadingRadius: isOwn ? NxRadius.l : NxRadius.s,
-            bottomTrailingRadius: isOwn ? NxRadius.s : NxRadius.l,
-            topTrailingRadius: NxRadius.l,
+            topLeadingRadius: ChatV2Rules.radioBurbuja,
+            bottomLeadingRadius: isOwn ? ChatV2Rules.radioBurbuja : ChatV2Rules.radioCola,
+            bottomTrailingRadius: isOwn ? ChatV2Rules.radioCola : ChatV2Rules.radioBurbuja,
+            topTrailingRadius: ChatV2Rules.radioBurbuja,
             style: .continuous
         )
     }
 
     var body: some View {
-        bubble
-            .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
+        ChatV2AnchoMaximo(fraccion: compact ? 1 : ChatV2Rules.anchoMaximoBurbuja) {
+            bubble
+        }
+        .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
     }
 
     private var bubble: some View {
         VStack(alignment: .leading, spacing: 4) {
-            header
-            if !msg.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Text(ChatMarkup.attributed(msg.body, primary: primaryText, mention: accent))
-                    .font(NxType.bodyMedium)
-                    .tint(accent)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                // Tarjeta de cada liga bajo el texto, como la web (hasta tres por mensaje).
+            VStack(alignment: .leading, spacing: 4) {
+                header
+                if let cita {
+                    citaView(cita)
+                }
+                if !textoVisible.isEmpty {
+                    Text(ChatMarkup.attributed(textoVisible, primary: primaryText, mention: accent))
+                        .font(NxV2Type.cuerpo)
+                        .tint(accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .modifier(ChatV2AccionesDeVoz(acciones: accionesDeVoz))
+            if !textoVisible.isEmpty {
+                // Tarjeta de cada liga bajo el texto, como la web (hasta tres por mensaje); la cotización es
+                // una tarjeta accionable.
                 ChatLigaCards(body: msg.body)
                     .padding(.top, 2)
             }
@@ -82,35 +209,31 @@ struct ChatMessageCard: View {
             if !msg.reactions.isEmpty {
                 reactionChips
             }
-            if showReactionPicker {
-                quickPicker
-            }
             meta
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .frame(maxWidth: compact ? 240 : 300, alignment: .leading)
         .background(bubbleColor, in: bubbleShape)
-        .overlay(bubbleShape.stroke(bubbleBorder, lineWidth: 1))
         .contentShape(.contextMenuPreview, bubbleShape)
         // Las acciones (reaccionar, responder, editar, fijar…) van al mantener pulsado, no en un ⋮ por burbuja.
         .contextMenu { actionItems }
+        .accessibilityIdentifier("chat-mensaje-\(msg.id)")
     }
 
-    // MARK: Cabecera
+    // MARK: Cabecera y cita
 
     @ViewBuilder
     private var header: some View {
-        if !isOwn || pinned || msg.isPinned {
+        let mostrarNombre = !isOwn && mostrarAutor
+        if mostrarNombre || pinned || msg.isPinned {
             HStack(alignment: .center, spacing: 4) {
-                if !isOwn {
+                if mostrarNombre {
                     Text(msg.authorName.nilIfEmpty ?? "Usuario")
-                        .font(NxType.labelMedium.weight(.semibold))
+                        .font(NxV2Type.notaFuerte)
                         .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
-                Spacer(minLength: 0)
                 if pinned || msg.isPinned {
                     Image(systemName: "pin")
                         .font(.system(size: 12, weight: .medium))
@@ -121,21 +244,74 @@ struct ChatMessageCard: View {
         }
     }
 
-    /// Android `messageActionItems` (+ «Ver reacciones», que allá es mantener
-    /// presionado un chip).
+    /// La cita de la respuesta: barra de marca, autor y las primeras palabras del mensaje.
+    private func citaView(_ cita: ChatV2Rules.Cita) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Capsule()
+                .fill(NxColors.brand)
+                .frame(width: 3)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(cita.autor)
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(NxColors.brandText)
+                    .lineLimit(1)
+                Text(cita.texto)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg2)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(8)
+        .background(NxColors.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Respuesta a \(cita.autor): \(cita.texto)")
+        .accessibilityIdentifier("chat-cita")
+    }
+
+    // MARK: Acciones
+
+    private var accionesDeVoz: [(titulo: String, accion: () -> Void)] {
+        var lista: [(titulo: String, accion: () -> Void)] = [
+            (titulo: "Responder", accion: { actions.onReply(msg) }),
+        ]
+        for emoji in ChatQuickReactions.emojis {
+            lista.append((titulo: "Reaccionar \(emoji)", accion: { actions.onReact(msg, emoji) }))
+        }
+        if let crear = actions.onCrearActividad, !textoParaActividad.isEmpty {
+            lista.append((titulo: "Crear actividad desde este mensaje", accion: { crear(msg) }))
+        }
+        if canThread && msg.replyCount > 0 {
+            lista.append((titulo: "Ver hilo", accion: { actions.onOpenThread(msg) }))
+        }
+        return lista
+    }
+
+    /// Android `messageActionItems` (+ «Ver reacciones», que allá es mantener presionado un chip).
     @ViewBuilder
     private var actionItems: some View {
-        Button {
-            showReactionPicker = true
-        } label: {
-            Label("Reaccionar", systemImage: "face.smiling")
+        ControlGroup {
+            ForEach(ChatQuickReactions.emojis, id: \.self) { emoji in
+                Button {
+                    actions.onReact(msg, emoji)
+                } label: {
+                    Text(emoji)
+                }
+            }
         }
         Button {
             actions.onReply(msg)
         } label: {
             Label("Responder", systemImage: "arrowshape.turn.up.left")
         }
-        if isOwn {
+        if let crear = actions.onCrearActividad, !textoParaActividad.isEmpty {
+            Button {
+                crear(msg)
+            } label: {
+                Label("Crear actividad desde este mensaje", systemImage: "sparkles")
+            }
+        }
+        if isOwn && !esNota {
             Button {
                 actions.onEdit(msg)
             } label: {
@@ -172,7 +348,9 @@ struct ChatMessageCard: View {
         let url = msg.attachmentUrl.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = msg.attachmentName.nilIfEmpty ?? "Adjunto"
         if !url.isEmpty {
-            if ChatMarkup.isImage(name: msg.attachmentName, url: url) {
+            if esNota {
+                ChatNotaDeVozReproductor(url: url, nombre: msg.attachmentName.nilIfEmpty ?? url, propia: isOwn)
+            } else if ChatMarkup.isImage(name: msg.attachmentName, url: url) {
                 Button {
                     actions.onOpenAttachment(url, msg.attachmentName)
                 } label: {
@@ -205,7 +383,7 @@ struct ChatMessageCard: View {
             Text(name)
                 .lineLimit(2)
         }
-        .font(NxType.bodySmall)
+        .font(NxV2Type.secundario)
         .foregroundStyle(accent)
     }
 
@@ -229,9 +407,9 @@ struct ChatMessageCard: View {
         } label: {
             HStack(spacing: 4) {
                 Text(reaction.emoji)
-                    .font(NxType.bodyMedium)
+                    .font(NxV2Type.cuerpo)
                 Text("\(reaction.count)")
-                    .font(.system(size: 13, weight: mine ? .semibold : .medium))
+                    .font(NxV2Type.notaFuerte)
                     .monospacedDigit()
                     .foregroundStyle(mine ? NxColors.brandText : NxColors.fg2)
             }
@@ -244,38 +422,8 @@ struct ChatMessageCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(reaction.emoji) \(reaction.count)")
-    }
-
-    private var quickPicker: some View {
-        HStack(spacing: 0) {
-            ForEach(ChatQuickReactions.emojis, id: \.self) { emoji in
-                Button {
-                    actions.onReact(msg, emoji)
-                    showReactionPicker = false
-                } label: {
-                    Text(emoji)
-                        .font(.system(size: 17))
-                        .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            Spacer(minLength: 0)
-            Button {
-                showReactionPicker = false
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.fg2)
-                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Cerrar")
-        }
-        .padding(.horizontal, 4)
-        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .accessibilityLabel("\(reaction.emoji), \(reaction.count)")
+        .accessibilityHint(mine ? "Quita tu reacción" : "Reacciona igual")
     }
 
     // MARK: Pie
@@ -284,11 +432,12 @@ struct ChatMessageCard: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
                 Text(ChatTime.messageTime(msg.createdAt))
-                    .font(NxType.labelSmall)
+                    .font(NxV2Type.nota)
+                    .monospacedDigit()
                     .foregroundStyle(metaText)
                 if msg.isEdited {
                     Text("(editado)")
-                        .font(NxType.labelSmall)
+                        .font(NxV2Type.nota)
                         .italic()
                         .foregroundStyle(metaText)
                 }
@@ -297,62 +446,143 @@ struct ChatMessageCard: View {
                 Button {
                     actions.onOpenThread(msg)
                 } label: {
-                    Text("\(msg.replyCount) \(msg.replyCount == 1 ? "respuesta" : "respuestas") · Ver hilo")
-                        .font(NxType.labelMedium.weight(.semibold))
-                        .foregroundStyle(accent)
-                        .frame(minHeight: NxMetrics.minTap, alignment: .leading)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrowshape.turn.up.left")
+                            .font(.system(size: 12, weight: .semibold))
+                            .accessibilityHidden(true)
+                        Text("\(msg.replyCount) \(msg.replyCount == 1 ? "respuesta" : "respuestas") · Ver hilo")
+                    }
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(accent)
+                    .frame(minHeight: NxMetrics.minTap, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("chat-ver-hilo")
             }
         }
     }
 }
 
+// MARK: - Envío pendiente
+
+/// Un mensaje o una nota de voz que todavía no está en el servidor: sin señal se ve con su reloj; mientras
+/// sube dice «Subiendo la nota…»; si falla, con el motivo y «Reintentar».
+struct ChatPendienteBurbuja: View {
+    let pendiente: ChatPendiente
+    let onReintentar: () -> Void
+    let onDescartar: () -> Void
+
+    private var esNota: Bool { pendiente.tipo == .nota }
+
+    private var hayFallo: Bool {
+        if case .fallo = pendiente.estado { return true }
+        return false
+    }
+
+    private var icono: String {
+        switch pendiente.estado {
+        case .enviando, .enCola: return "clock"
+        case .fallo: return "exclamationmark.triangle"
+        }
+    }
+
+    var body: some View {
+        ChatV2AnchoMaximo {
+            VStack(alignment: .leading, spacing: 4) {
+                if esNota {
+                    HStack(spacing: 8) {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NxColors.brandText)
+                            .accessibilityHidden(true)
+                        Text("Nota de voz · \(ChatV2Rules.reloj(milisegundos: pendiente.duracionMs))")
+                            .font(NxV2Type.cuerpo)
+                            .monospacedDigit()
+                            .foregroundStyle(NxColors.fg)
+                    }
+                } else {
+                    Text(pendiente.texto)
+                        .font(NxV2Type.cuerpo)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    if pendiente.estado == .enviando && esNota {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: icono)
+                            .font(.system(size: 12, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                    Text(ChatV2Rules.textoDeEstado(pendiente.estado, esNota: esNota))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(NxV2Type.nota)
+                .foregroundStyle(hayFallo ? NxColors.dangerText : NxColors.fg2)
+                if hayFallo {
+                    HStack(spacing: 4) {
+                        Button("Reintentar", action: onReintentar)
+                            .buttonStyle(ChatTextButtonStyle())
+                            .accessibilityIdentifier("chat-pendiente-reintentar")
+                        Button("Descartar", action: onDescartar)
+                            .buttonStyle(ChatTextButtonStyle(color: NxColors.muted))
+                            .accessibilityIdentifier("chat-pendiente-descartar")
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                NxColors.brandSoft2.opacity(0.7),
+                in: UnevenRoundedRectangle(
+                    topLeadingRadius: ChatV2Rules.radioBurbuja,
+                    bottomLeadingRadius: ChatV2Rules.radioBurbuja,
+                    bottomTrailingRadius: ChatV2Rules.radioCola,
+                    topTrailingRadius: ChatV2Rules.radioBurbuja,
+                    style: .continuous
+                )
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat-pendiente")
+    }
+}
+
 // MARK: - Divisores
 
-/// Android `ChatDateDivider`.
+/// El día, en una cápsula centrada (la maqueta de la dirección v2): «Hoy», «Ayer», «mié 2 dic».
 struct ChatDateDivider: View {
     let label: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            line
-            Text(label)
-                .font(NxType.labelMedium.weight(.semibold))
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(1)
-            line
-        }
-        .padding(.vertical, 8)
-    }
-
-    private var line: some View {
-        Rectangle()
-            .fill(NxColors.border)
-            .frame(height: 1)
+        Text(label)
+            .font(NxV2Type.notaFuerte)
+            .foregroundStyle(NxColors.fg2)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(NxColors.card, in: Capsule())
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Android `ChatUnreadDivider`.
+/// Android `ChatUnreadDivider`: marca, no rojo; «Mensajes nuevos» no es una alarma.
 struct ChatUnreadDivider: View {
     var body: some View {
-        HStack(spacing: 12) {
-            line
-            Text("Mensajes nuevos")
-                .font(NxType.labelMedium.weight(.semibold))
-                .foregroundStyle(NxColors.brandText)
-                .lineLimit(1)
-            line
-        }
-        .padding(.vertical, 6)
-    }
-
-    /// Marca, no rojo: «Mensajes nuevos» no es una alarma.
-    private var line: some View {
-        Rectangle()
-            .fill(NxColors.brand.opacity(0.35))
-            .frame(height: 1)
+        Text("Mensajes nuevos")
+            .font(NxV2Type.notaFuerte)
+            .foregroundStyle(NxColors.brandText)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(NxColors.brandSoft, in: Capsule())
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -362,6 +592,7 @@ struct ChatUnreadDivider: View {
 struct ChatPinnedSection: View {
     let messages: [ChatMessageRow]
     let currentUserId: Int64
+    var mostrarAutor = true
     let actions: ChatMessageActions
 
     var body: some View {
@@ -371,10 +602,10 @@ struct ChatPinnedSection: View {
                     .foregroundStyle(NxColors.brandText)
                     .accessibilityHidden(true)
                 Text("Mensajes fijados")
-                    .font(NxType.titleSmall)
+                    .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(NxColors.brandText)
                 Text("\(messages.count)")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(NxV2Type.notaFuerte)
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 5)
@@ -387,6 +618,7 @@ struct ChatPinnedSection: View {
                     currentUserId: currentUserId,
                     pinned: true,
                     compact: true,
+                    mostrarAutor: mostrarAutor,
                     actions: actions
                 )
             }
@@ -462,7 +694,7 @@ struct ChatReactorsSheet: View {
 
     private func reactorRow(_ user: ChatReactionUserRow, emoji: String) -> some View {
         HStack(spacing: 10) {
-            NxAvatar(nombre: user.nombre, url: user.avatarUrl.nilIfEmpty, size: 32)
+            NxAvatar(nombre: user.nombre, url: user.avatarUrl.nilIfEmpty, size: 32, estilo: .persona)
             VStack(alignment: .leading, spacing: 1) {
                 Text(user.nombre)
                     .font(NxType.titleSmall)

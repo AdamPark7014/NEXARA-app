@@ -79,13 +79,13 @@ struct CargarGasolinaView: View {
             disabledReason: motivoApagado,
             size: .alta,
             dismissDisabled: enviando,
+            swipeDisabled: tieneAvance,
             onCancel: { if tieneAvance { confirmaSalir = true } else { dismiss() } },
             onAction: guardar
         ) {
             contenido
         }
-        // Con fotos o datos puestos, un jalón hacia abajo no tira la carga sin preguntar.
-        .interactiveDismissDisabled(tieneAvance || enviando)
+        // Con fotos o datos puestos, un jalón hacia abajo no tira la carga sin preguntar (`swipeDisabled`).
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()

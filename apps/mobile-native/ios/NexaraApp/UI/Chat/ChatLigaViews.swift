@@ -10,12 +10,22 @@ private struct ChatLigaTarjetasKey: EnvironmentKey {
     static let defaultValue: [String: ChatTarjetaLiga] = [:]
 }
 
+private struct ChatRecargarLigaKey: EnvironmentKey {
+    static let defaultValue: (String) async -> Void = { _ in }
+}
+
 extension EnvironmentValues {
     /// Tarjetas ya pedidas por el chat (`ChatStore.ligaTarjetas`). La conversación
     /// y la hoja del hilo las ponen; las burbujas las leen.
     var chatLigaTarjetas: [String: ChatTarjetaLiga] {
         get { self[ChatLigaTarjetasKey.self] }
         set { self[ChatLigaTarjetasKey.self] = newValue }
+    }
+
+    /// Vuelve a pedir una tarjeta (después de aprobar una cotización desde ella). Lo pone la conversación.
+    var chatRecargarLiga: (String) async -> Void {
+        get { self[ChatRecargarLigaKey.self] }
+        set { self[ChatRecargarLigaKey.self] = newValue }
     }
 }
 
@@ -82,6 +92,13 @@ private struct ChatLigaCard: View {
     let ref: ChatRefLiga
     let tarjeta: ChatTarjetaLiga?
 
+    /// Después de aprobar se vuelve a pedir esta tarjeta para que diga «Aprobada» (lo pone la conversación).
+    @Environment(\.chatRecargarLiga) private var recargarLiga
+    @State private var confirmando = false
+    @State private var enviando = false
+    @State private var aprobada = false
+    @State private var fallo: String?
+
     private var tipo: ChatTipoLiga { tarjeta.flatMap { ChatTipoLiga(rawValue: $0.tipo) } ?? ref.tipo }
     private var folio: String? { tarjeta?.folio ?? ref.folio }
     /// Color del icono del tipo (texto/ícono AA): comercial y dinero en marca, operación en azul.
@@ -92,59 +109,112 @@ private struct ChatLigaCard: View {
         return ref.ref.hasPrefix("/") ? ref.ref : tipo.lista
     }
 
+    // La cotización es una tarjeta ACCIONABLE (dirección v2): «Revisar» y, si le toca a quien la ve, «Aprobar».
+    private var cotizacionId: Int? {
+        tipo == .cotizacion ? ChatV2Rules.cotizacionId(de: href) : nil
+    }
+
+    private var esDireccion: Bool {
+        let usuario = SessionStore.shared.currentUser
+        return CoreOrg.esDireccion(email: usuario?.email, roleKey: usuario?.roleKey)
+    }
+
+    private var esperaAprobacion: Bool {
+        ChatV2Rules.esperaAprobacion(
+            tipo: tipo,
+            acceso: tarjeta?.acceso == true,
+            estado: tarjeta?.estado,
+            esDireccion: esDireccion
+        )
+    }
+
+    private var pideAprobar: Bool { esperaAprobacion && !aprobada }
+
+    private var conAcciones: Bool {
+        tipo == .cotizacion && cotizacionId != nil && tarjeta?.acceso == true
+    }
+
     private var descripcion: String {
         var partes = [tipo.etiqueta + (folio.map { " \($0)" } ?? "")]
         if let tarjeta, tarjeta.acceso { partes.append(tarjeta.titulo) }
-        if let estado = tarjeta?.estado { partes.append(estado) }
+        if pideAprobar {
+            partes.append(ChatV2Rules.chipEsperaAprobacion)
+        } else if aprobada {
+            partes.append("Aprobada")
+        } else if let estado = tarjeta?.estado {
+            partes.append(estado)
+        }
         if let tarjeta, !tarjeta.acceso, let motivo = tarjeta.motivo { partes.append(motivo) }
         return partes.joined(separator: ", ")
     }
 
     var body: some View {
-        Button {
-            ChatLinks.open(href)
-        } label: {
-            HStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                ChatLinks.open(href)
+            } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     encabezado
                     contenido
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .background(NxColors.card)
-            .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(descripcion)
+            .accessibilityHint("Abre el registro")
+            if conAcciones {
+                acciones
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(descripcion)
-        .accessibilityHint("Abre el registro")
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
+                .strokeBorder(NxColors.border, lineWidth: 1)
+        )
+        .alert(ChatV2Rules.tituloConfirmarAprobar, isPresented: $confirmando) {
+            Button("Aprobar") { aprobar() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text(ChatV2Rules.textoConfirmarAprobar)
+        }
+        .accessibilityIdentifier("chat-liga-\(tipo.rawValue)")
     }
 
+    // MARK: Partes
+
     private var encabezado: some View {
-        HStack(spacing: 4) {
-            Image(systemName: tipo.systemImage)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(tintaTipo)
-            Text(tipo.etiqueta)
-                .font(NxType.labelSmall.weight(.semibold))
-                .foregroundStyle(NxColors.muted)
-            if let folio, !folio.isEmpty {
-                Text(folio)
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: tipo.systemImage)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(tintaTipo)
+                Text(tipo.etiqueta)
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(NxColors.muted)
+                if let folio, !folio.isEmpty {
+                    Text(folio)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 4)
+                if !pideAprobar && !aprobada, let tarjeta, tarjeta.acceso, let estado = tarjeta.estado, !estado.isEmpty {
+                    NxStatusChip(text: estado, tone: ChatLigas.tonoDeEstado(estado).tone)
+                }
             }
-            Spacer(minLength: 4)
-            if let tarjeta, tarjeta.acceso, let estado = tarjeta.estado, !estado.isEmpty {
-                NxStatusChip(text: estado, tone: ChatLigas.tonoDeEstado(estado).tone)
+            if pideAprobar {
+                // Ámbar y en su propio renglón: «Espera tu aprobación» es lo primero que hay que ver.
+                NxStatusChip(text: ChatV2Rules.chipEsperaAprobacion, tone: .warning, systemImage: "clock")
+                    .accessibilityIdentifier("chat-cotizacion-espera")
+            } else if aprobada {
+                NxStatusChip(text: "Aprobada", tone: .success, systemImage: "checkmark.circle")
             }
         }
     }
@@ -154,13 +224,13 @@ private struct ChatLigaCard: View {
         if let tarjeta {
             if tarjeta.acceso {
                 Text(tarjeta.titulo.isEmpty ? ChatLigas.tituloGenerico(tipo, folio: folio) : tarjeta.titulo)
-                    .font(NxType.bodyMedium.weight(.semibold))
+                    .font(NxV2Type.cuerpoFuerte)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if !tarjeta.detalle.isEmpty {
                     Text(tarjeta.detalle.joined(separator: " · "))
-                        .font(NxType.bodySmall)
+                        .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)
                         .lineLimit(3)
                         .multilineTextAlignment(.leading)
@@ -168,19 +238,20 @@ private struct ChatLigaCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if let monto = tarjeta.monto {
                         Text(ChatLigas.formatoMonto(monto.total, moneda: monto.moneda))
-                            .font(NxType.labelLarge.weight(.bold))
+                            .font(NxV2Type.cuerpoFuerte)
+                            .monospacedDigit()
                             .foregroundStyle(NxColors.fg)
                         Text(monto.moneda)
-                            .font(NxType.labelSmall)
+                            .font(NxV2Type.nota)
                             .foregroundStyle(NxColors.muted)
                     }
                     Spacer(minLength: 0)
-                    abrir
+                    if !conAcciones { abrir }
                 }
             } else {
                 HStack(spacing: 4) {
                     Text(tarjeta.motivo ?? ChatLigas.sinAcceso)
-                        .font(NxType.bodySmall)
+                        .font(NxV2Type.secundario)
                         .foregroundStyle(NxColors.muted)
                     Spacer(minLength: 0)
                     abrir
@@ -188,7 +259,7 @@ private struct ChatLigaCard: View {
             }
         } else {
             Text("Cargando…")
-                .font(NxType.bodySmall)
+                .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.muted)
         }
     }
@@ -196,11 +267,60 @@ private struct ChatLigaCard: View {
     private var abrir: some View {
         HStack(spacing: 2) {
             Text("Abrir")
-                .font(NxType.labelMedium.weight(.semibold))
+                .font(NxV2Type.notaFuerte)
             Image(systemName: "arrow.up.right.square")
                 .font(.system(size: 12, weight: .semibold))
         }
         .foregroundStyle(NxColors.brandText)
+    }
+
+    /// «Revisar» (abre la cotización) y «Aprobar» (con confirmación: queda ganada y ya no se reabre), de 50 pt.
+    private var acciones: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                NxSecondaryButton("Revisar", fullWidth: true) {
+                    NxHaptics.tick()
+                    ChatLinks.open(href)
+                }
+                .accessibilityIdentifier("chat-cotizacion-revisar")
+                if pideAprobar {
+                    NxPrimaryButton("Aprobar", loading: enviando, fullWidth: true) {
+                        confirmando = true
+                    }
+                    .accessibilityIdentifier("chat-cotizacion-aprobar")
+                }
+            }
+            if aprobada {
+                Text("Cotización aprobada.")
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.successText)
+            }
+            if let fallo {
+                Text(fallo)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func aprobar() {
+        guard let id = cotizacionId, !enviando else { return }
+        enviando = true
+        fallo = nil
+        let clave = ref.ref
+        Task { @MainActor in
+            do {
+                try await CotizacionesRepository.shared.aprobar(id: id)
+                NxHaptics.exito()
+                aprobada = true
+                await recargarLiga(clave)
+            } catch {
+                NxHaptics.rechazo()
+                fallo = error.toUserMessage(fallback: "No se pudo aprobar la cotización")
+            }
+            enviando = false
+        }
     }
 }
 

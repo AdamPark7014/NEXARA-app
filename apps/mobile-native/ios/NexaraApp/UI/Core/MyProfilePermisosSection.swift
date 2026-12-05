@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// «Lo que puedes hacer»: los permisos del rol en lenguaje llano, agrupados por
-/// módulo. Un encabezado de sección (`NxSectionHeader`: título 17 y, debajo, «Según tu puesto…»)
-/// y una tarjeta con una fila por módulo; lo heredado de otros paneles va plegado bajo un botón
-/// de texto.
+/// «Lo que puedes hacer»: los permisos del rol en lenguaje llano, agrupados por módulo. Una lista agrupada sin
+/// borde (`NxAgrupada`: título 17 y, debajo, «Según tu puesto…») con una fila por módulo; lo heredado de otros
+/// paneles va plegado bajo un botón de texto.
 ///
 /// Por qué vive en el perfil y no en un ajuste escondido: cuando a alguien le sale
 /// «Sin permisos para esta acción» estando en campo, la pregunta siguiente siempre
@@ -21,6 +20,7 @@ struct MyProfilePermisosSection: View {
     private let otros: [PermissionLabels.Grupo]
 
     @State private var verOtros = false
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
 
     init(permisos: [String], accesoTotal: Bool) {
         self.accesoTotal = accesoTotal
@@ -30,39 +30,49 @@ struct MyProfilePermisosSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(
-                title: "Lo que puedes hacer",
-                subtitle: accesoTotal
-                    ? "Tienes acceso completo de dirección a NEXARA."
-                    : "Según tu puesto en la empresa."
-            )
+        NxAgrupada(
+            titulo: "Lo que puedes hacer",
+            subtitulo: accesoTotal
+                ? "Tienes acceso completo de dirección a NEXARA."
+                : "Según tu puesto en la empresa."
+        ) {
+            ForEach(Array(core.enumerated()), id: \.element.id) { indice, grupo in
+                if indice > 0 { NxAgrupadaDivisor() }
+                fila(grupo)
+            }
 
-            VStack(alignment: .leading, spacing: NxSpacing.s) {
-                ForEach(core) { fila($0) }
-
-                // Lo heredado de paneles que ya no están en la app va plegado: es ruido
-                // para quien solo quiere saber qué puede hacer desde el teléfono.
-                if !otros.isEmpty {
-                    Button {
-                        withAnimation { verOtros.toggle() }
-                    } label: {
-                        Text(textoDelPliegue)
-                            .font(NxType.labelLarge)
-                            .foregroundStyle(NxColors.brandText)
-                            .padding(.horizontal, NxSpacing.xs)
-                            .frame(minHeight: NxMetrics.minTap, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    if verOtros {
-                        ForEach(otros) { fila($0) }
+            // Lo heredado de paneles que ya no están en la app va plegado: es ruido
+            // para quien solo quiere saber qué puede hacer desde el teléfono.
+            if !otros.isEmpty {
+                if !core.isEmpty { NxAgrupadaDivisor() }
+                Button {
+                    alternar()
+                } label: {
+                    Text(textoDelPliegue)
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, NxSpacing.screenH)
+                        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if verOtros {
+                    ForEach(Array(otros.enumerated()), id: \.element.id) { _, grupo in
+                        NxAgrupadaDivisor()
+                        fila(grupo)
                     }
                 }
             }
-            .padding(NxSpacing.screenH)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .nxCardSurface(elevation: 1)
+        }
+    }
+
+    private func alternar() {
+        NxHaptics.tick()
+        if reducirMovimiento {
+            verOtros.toggle()
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) { verOtros.toggle() }
         }
     }
 
@@ -75,27 +85,28 @@ struct MyProfilePermisosSection: View {
     }
 
     /// Una fila por módulo: punto de 8 (de marca si el módulo vive en la app, gris si no), nombre
-    /// 15 seminegrita y las acciones en 13 gris, sobre superficie hundida de radio 8.
+    /// 15 seminegrita y las acciones en 13 gris. Alto mínimo 56; crece con la letra.
     private func fila(_ grupo: PermissionLabels.Grupo) -> some View {
-        HStack(alignment: .center, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
             Circle()
                 .fill(grupo.modulo.core ? NxColors.brand : NxColors.muted)
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(grupo.modulo.nombre)
-                    .font(NxType.titleSmall)
+                    .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(PermissionLabels.unirAcciones(grupo.acciones))
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, NxSpacing.screenH)
         .padding(.vertical, 10)
-        .background(NxColors.sunken, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

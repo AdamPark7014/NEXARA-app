@@ -93,9 +93,15 @@ extension DemoStore {
         // 09:35 · el mismo mensaje que cierra #operaciones (DemoData.chatSeed 201).
         DemoNoticeSeed(id: 9107, type: "CHAT_MENTION", category: "chat",
                        title: "Mariana te mencionó en #operaciones",
-                       message: "Listo, ya quedó el tablero del acceso principal. Van 5 de 8 circuitos.",
+                       message: "Listo, ya quedó la acometida del tablero. Van 2 de 8 circuitos.",
                        ago: 6, unread: true, trigger: 101, url: "",
                        entityType: "chat_channel", entityId: 201, high: false),
+        // 09:30 · la hora máxima de AN-0145. Sin «hace N min» escrito en el texto: la hora la dice la tarjeta.
+        DemoNoticeSeed(id: 9102, type: "SLA_ALERT", category: "sla-alert",
+                       title: "Javier va con retraso",
+                       message: "Cableado estructurado · Bodega Norte. Ya pasó su hora máxima.",
+                       ago: 11, unread: true, trigger: 104, url: "/erp/actividades/5145",
+                       entityType: "activity", entityId: 5145, high: true),
         // 09:11 · Paola entró 08:45.
         DemoNoticeSeed(id: 9103, type: "EVIDENCE_SUBMITTED", category: "evidence",
                        title: "Paola mandó sus evidencias",
@@ -120,12 +126,6 @@ extension DemoStore {
                        message: "Con foto y ubicación.",
                        ago: 43, unread: true, trigger: 108, url: "/erp/asistencias",
                        entityType: "attendance", entityId: 0, high: false),
-        // 08:56 · la hora máxima de AN-0145. Sin «hace N min» escrito en el texto: la hora la dice la tarjeta.
-        DemoNoticeSeed(id: 9102, type: "SLA_ALERT", category: "sla-alert",
-                       title: "Javier va con retraso",
-                       message: "Cableado estructurado · Bodega Norte. Ya pasó su hora máxima.",
-                       ago: 45, unread: true, trigger: 104, url: "/erp/actividades/5145",
-                       entityType: "activity", entityId: 5145, high: true),
         // 08:53 · Diego entró 08:50.
         DemoNoticeSeed(id: 9105, type: "ACTIVITY_STARTED", category: "activities",
                        title: "Diego empezó una actividad",

@@ -192,6 +192,7 @@ struct ChecklistVehiculoView: View {
             disabledReason: motivoApagado,
             size: .alta,
             dismissDisabled: enviando,
+            swipeDisabled: tieneAvance,
             onCancel: {
                 if paso != secuencia.first {
                     retroceder()
@@ -215,8 +216,7 @@ struct ChecklistVehiculoView: View {
                 }
             }
         }
-        // Con fotos o datos puestos, un jalón hacia abajo no tira el avance sin preguntar.
-        .interactiveDismissDisabled(tieneAvance || enviando)
+        // Con fotos o datos puestos, un jalón hacia abajo no tira el avance sin preguntar (`swipeDisabled`).
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()

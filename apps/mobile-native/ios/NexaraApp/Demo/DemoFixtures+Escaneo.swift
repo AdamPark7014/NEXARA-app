@@ -374,7 +374,7 @@ extension DemoStore {
                 // Los mismos préstamos que ve «Préstamos» (6304: el taladro venció hace 2 días; 6303: el
                 // multímetro se devuelve en 6 días), contados con el reloj fijo del demo.
                 "expectedReturnDate": iso(enUso ? -2 * 24 * 60 : 6 * 24 * 60),
-                "pickupCode": "K7Q2", "pickupExpiresAt": iso(240), "vencido": false,
+                "pickupCode": "K7Q2", "pickupExpiresAt": iso(240), "vencido": enUso,
             ])
         }
         return json

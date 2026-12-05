@@ -219,10 +219,13 @@ struct CotizacionDetalleView: View {
                 try await bloque()
                 await cargar(refresco: true)
                 actuando = false
+                // Háptico de éxito al marcar como enviada o aprobar (dirección v2).
+                NxHaptics.exito()
                 aviso = hecho
                 onCambio()
             } catch {
                 actuando = false
+                NxHaptics.rechazo()
                 errorAccion = error.toUserMessage(fallback: fallo)
             }
         }

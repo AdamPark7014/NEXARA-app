@@ -49,9 +49,23 @@ struct ViaticoDetalleView: View {
         return administra && !esMio && viatico.estaPendiente
     }
 
+    /// Pagar genera la póliza: la API pide `contabilidad.manage` (no basta administrar viáticos).
     private var puedePagar: Bool {
         guard let viatico else { return false }
-        return administra && viatico.estaAprobado
+        return ViaticoPagoRules.puedePagar(
+            estaAprobado: viatico.estaAprobado,
+            administraContabilidad: ViaticoSesion.administraContabilidad
+        )
+    }
+
+    /// Administra viáticos y el viático ya está aprobado, pero pagar es de contabilidad: se dice, no se deja un hueco.
+    private var pagaContabilidad: Bool {
+        guard let viatico else { return false }
+        return ViaticoPagoRules.avisaQuePagaContabilidad(
+            estaAprobado: viatico.estaAprobado,
+            administraViaticos: administra,
+            administraContabilidad: ViaticoSesion.administraContabilidad
+        )
     }
 
     var body: some View {
@@ -289,6 +303,13 @@ struct ViaticoDetalleView: View {
                     }
                 }
             }
+        }
+        // Pagar es de contabilidad: quien solo administra viáticos no ve el botón, pero sí quién lo hace.
+        if pagaContabilidad {
+            Text(ViaticoPagoRules.avisoPagaContabilidad)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

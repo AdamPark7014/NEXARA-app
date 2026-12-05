@@ -11,6 +11,8 @@ private func assignClean(_ text: String) -> String {
 /// `POST activities` y suma el equipo con `POST activities/:id/team`.
 struct CoreAssignActivityView: View {
     let onDone: (String) -> Void
+    /// El mensaje de chat con el que arranca el formulario («Crear actividad desde este mensaje»); vacío = el de siempre.
+    let textoInicial: String
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var session = SessionStore.shared
@@ -25,8 +27,9 @@ struct CoreAssignActivityView: View {
     @State private var headcount = 1
     @State private var loadError: String?
 
-    init(userId: Int, onDone: @escaping (String) -> Void = { _ in }) {
+    init(userId: Int, textoInicial: String = "", onDone: @escaping (String) -> Void = { _ in }) {
         self.onDone = onDone
+        self.textoInicial = textoInicial
         _targetId = State(initialValue: userId)
     }
 
@@ -229,7 +232,8 @@ struct CoreAssignActivityView: View {
                     responsableId: targetId,
                     selfAssign: false,
                     submitLabel: "Asignar actividad",
-                    onCreated: { id in await afterCreate(id) }
+                    onCreated: { id in await afterCreate(id) },
+                    textoInicial: textoInicial
                 )
                 .id(formKey)
             } else if kind != nil && !bridgeNeeded && offerCharge && charge == nil {

@@ -15,6 +15,8 @@ struct NexaraApp: App {
                     .environmentObject(appState)
             }
             .environmentObject(session)
+            // Tamaño de letra propio («Mi perfil»): se suma al del sistema para todo el texto que sigue Dynamic Type.
+            .nxTamanoDeLetra()
             .onOpenURL { url in
                 DeepLinkCoordinator.shared.ingest(url)
             }

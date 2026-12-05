@@ -14,7 +14,8 @@ struct HorariosView: View {
     @State private var aviso: String?
     @State private var cambiando: PersonaHorario?
 
-    private var hayDatos: Bool { (!gestiona || equipo != nil) && (!checa || mio != nil) }
+    /// Basta con que una de las dos cargas haya llegado: la otra falla con su aviso, no esconde lo que sí hay.
+    private var hayDatos: Bool { (gestiona && equipo != nil) || (checa && mio != nil) }
 
     var body: some View {
         ScrollView {

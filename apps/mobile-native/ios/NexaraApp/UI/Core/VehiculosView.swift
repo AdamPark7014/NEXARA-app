@@ -6,6 +6,10 @@ import SwiftUI
 /// kilometraje y gasolina); un vehículo libre del inventario también se puede
 /// sacar directo con «Salida».
 ///
+/// Con el interruptor `vehiculos.captura_guiada` de la API prendido (apagado en producción), la salida y el regreso van
+/// por `CapturaGuiadaView` (5 pasos, con video) y quien tiene `vehicles.review` ve la fila «Revisión»
+/// (`RevisionVehiculosAcceso`); apagado, nada de eso aparece y todo sigue como arriba.
+///
 /// El CEO no pide vehículos: él ve `FlotillaDireccionView`. Quien lleva el inventario
 /// (`vehicles.inventory`) además puede dar de alta unidades.
 ///
@@ -23,6 +27,12 @@ struct VehiculosView: View {
     @State private var solicitar: VehiculoFlota?
     @State private var mensaje: String?
     @State private var dandoDeAlta = false
+    /// El interruptor `vehiculos.captura_guiada` de la API (apagado en producción). Apagado, o sin saberlo todavía, todo
+    /// sigue como siempre: el check list de siete fotos y ninguna pantalla nueva.
+    @State private var capturaGuiadaActiva = false
+    @State private var interruptorConsultado = false
+    /// Daños que propuso la IA y esperan revisión (para la fila «Revisión»); `nil` = no se pudo leer.
+    @State private var porRevisar: Int?
 
     /// El API ya manda solo los libres; el demo trae también uno en uso.
     private var disponibles: [VehiculoFlota] { datos.disponibles.filter(\.disponible) }
@@ -40,10 +50,18 @@ struct VehiculosView: View {
         FlotillaRules.daDeAltaUnidades(esDireccion: esDireccion, permisos: session.currentUser?.permissions ?? [])
     }
 
+    /// La bandeja «Revisión» (daños de la IA e incidencias): solo con la captura guiada prendida y `vehicles.review`.
+    private var muestraRevision: Bool {
+        capturaGuiadaActiva && RevisionVehiculosRules.puedeRevisar(session.currentUser)
+    }
+
     var body: some View {
         Group {
             if esDireccion {
                 FlotillaDireccionView {
+                    if muestraRevision {
+                        RevisionVehiculosAcceso(porRevisar: porRevisar)
+                    }
                     if let activa = datos.activa {
                         AsignacionActivaCard(
                             activa: activa,
@@ -60,19 +78,33 @@ struct VehiculosView: View {
             await cargar()
             await cargarActividades()
         }
+        // Aparte, para que una API lenta con el interruptor no atrase la lista.
+        .task { await cargarInterruptor() }
+        // Al volver de «Revisión» el recuento ya cambió.
+        .onAppear { Task { await cargarPorRevisar() } }
         .avisoSnackbar($mensaje)
         // Las dos son `NxSheet` (la hoja única): el «Cancelar» lo pone la hoja y pregunta antes de tirar fotos.
+        // Con la captura guiada prendida, salida y regreso van por sus 5 pasos; apagada, el check list de siempre.
         .sheet(item: $checklist) { req in
-            ChecklistVehiculoView(
-                accion: req.accion,
-                vehiculo: req.vehiculo,
-                odometroInicio: req.odometroInicio,
-                encabezadoRegreso: req.encabezadoRegreso,
-                onDone: {
-                    mensaje = req.accion.esSalida ? "Salida registrada" : "Regreso registrado"
-                    Task { await cargar() }
-                }
-            )
+            if capturaGuiadaActiva {
+                CapturaGuiadaView(
+                    accion: req.accion,
+                    vehiculo: req.vehiculo,
+                    vehiculoId: req.vehiculoId,
+                    odometroInicio: req.odometroInicio,
+                    encabezadoRegreso: req.encabezadoRegreso,
+                    actividades: actividades,
+                    onDone: { alRegistrar(req) }
+                )
+            } else {
+                ChecklistVehiculoView(
+                    accion: req.accion,
+                    vehiculo: req.vehiculo,
+                    odometroInicio: req.odometroInicio,
+                    encabezadoRegreso: req.encabezadoRegreso,
+                    onDone: { alRegistrar(req) }
+                )
+            }
         }
         .sheet(item: $gasolina) { req in
             CargarGasolinaView(
@@ -102,6 +134,9 @@ struct VehiculosView: View {
         ScrollView {
             // Entre secciones 24; entre tarjetas de una sección 12.
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                if muestraRevision {
+                    RevisionVehiculosAcceso(porRevisar: porRevisar)
+                }
                 if cargando && !cargado {
                     NxSkeletonList(itemCount: 3, itemHeight: 96)
                 }
@@ -137,7 +172,8 @@ struct VehiculosView: View {
                                     abrirChecklist(ChecklistRequest(
                                         accion: .salida(asignacion: vehiculo.id, inventario: true),
                                         vehiculo: vehiculo.titulo,
-                                        odometroInicio: nil
+                                        odometroInicio: nil,
+                                        vehiculoId: vehiculo.id
                                     ))
                                 }
                             )
@@ -166,11 +202,47 @@ struct VehiculosView: View {
             .padding(.bottom, NxSpacing.screenH)
         }
         .nxScreenBackground()
-        .refreshable { await cargar() }
+        .refreshable {
+            await cargar()
+            await cargarInterruptor(forzar: true)
+        }
     }
 
+    /// Abre salida o regreso. Si todavía no se sabe si la captura guiada está prendida, se pregunta antes: abrir el
+    /// check list viejo con el interruptor prendido haría que la API rechazara la salida.
     private func abrirChecklist(_ req: ChecklistRequest) {
-        checklist = req
+        if interruptorConsultado {
+            checklist = req
+            return
+        }
+        Task { @MainActor in
+            await cargarInterruptor()
+            checklist = req
+        }
+    }
+
+    /// La API aceptó la salida o el regreso (con cualquiera de las dos capturas).
+    private func alRegistrar(_ req: ChecklistRequest) {
+        mensaje = req.accion.esSalida ? "Salida registrada" : "Regreso registrado"
+        Task { await cargar() }
+    }
+
+    /// Lee el interruptor `vehiculos.captura_guiada`. Sin respuesta cuenta como apagado: lo viejo nunca se rompe.
+    @MainActor
+    private func cargarInterruptor(forzar: Bool = false) async {
+        capturaGuiadaActiva = await CapturaGuiadaInterruptor.shared.activa(forzar: forzar)
+        interruptorConsultado = true
+        await cargarPorRevisar()
+    }
+
+    /// El recuento de la fila «Revisión»: solo se pide si se va a enseñar.
+    @MainActor
+    private func cargarPorRevisar() async {
+        guard muestraRevision else {
+            porRevisar = nil
+            return
+        }
+        porRevisar = (try? await CapturaGuiadaRepository.shared.danos(estatus: "PROPUESTO"))?.count
     }
 
     @MainActor
@@ -202,6 +274,8 @@ private struct ChecklistRequest: Identifiable {
     let odometroInicio: Int?
     /// Devolución: las líneas bajo «Regreso del vehículo».
     var encabezadoRegreso: [String]? = nil
+    /// La unidad, para que la captura guiada pida su último kilometraje; `nil` si no se sabe.
+    var vehiculoId: Int? = nil
 }
 
 /// Qué vehículo abrió «Cargar gasolina», para la hoja.
@@ -243,7 +317,8 @@ private struct AsignacionActivaCard: View {
         ChecklistRequest(
             accion: .salida(asignacion: activa.id, inventario: activa.esInventario),
             vehiculo: nombre,
-            odometroInicio: nil
+            odometroInicio: nil,
+            vehiculoId: activa.vehiculo?.id
         )
     }
 
@@ -257,7 +332,8 @@ private struct AsignacionActivaCard: View {
                 placas: activa.vehiculo?.placas,
                 actividad: activa.actividad?.titulo,
                 proyecto: activa.actividad?.proyecto
-            )
+            ),
+            vehiculoId: activa.vehiculo?.id
         )
     }
 

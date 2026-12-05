@@ -158,41 +158,53 @@ struct ChatNewConversationSheet: View {
 
 // MARK: - Adjuntar o ligar
 
-/// Hoja de UN solo botón «+» del redactor: lo que se puede adjuntar (imagen, PDF) y lo que se puede
-/// ligar en el mensaje (actividad, evidencia). Cada opción cierra la hoja y la pantalla ejecuta la acción.
-/// Hoja única (`NxSheet`) con dos grupos de filas.
+/// Hoja del «+» del redactor (dirección v2): mosaicos de 72 pt con lo que el chat ya sabe mandar o ligar:
+/// Cámara, Fotos, Archivo (PDF), Cotización, Actividad y Evidencia. No hay «Ubicación»: la API del chat solo
+/// recibe texto y un archivo, y no se inventa. El mosaico elegido cierra la hoja y la pantalla ejecuta la acción
+/// cuando la hoja terminó de cerrarse.
 struct ChatAttachSheet: View {
-    let onImage: () -> Void
-    let onPdf: () -> Void
-    let onActivity: () -> Void
-    let onEvidence: () -> Void
+    let mosaicos: [ChatV2Rules.Mosaico]
+    let onElegir: (ChatV2Rules.Mosaico) -> Void
 
     @Environment(\.dismiss) private var dismiss
 
+    private var columnas: [GridItem] {
+        [GridItem(.adaptive(minimum: 92), spacing: 12, alignment: .top)]
+    }
+
     var body: some View {
         NxSheet(title: "Adjuntar o ligar", cancelLabel: "Cerrar", size: .corta, onCancel: { dismiss() }) {
-            VStack(alignment: .leading, spacing: 16) {
-                NxFormGroup(header: "Adjuntar") {
-                    fila("Foto o imagen", "Elige una imagen de tu galería.", "photo.on.rectangle", onImage)
-                    NxInsetDivider()
-                    fila("Archivo PDF", "Adjunta un documento PDF.", "doc", onPdf)
-                }
-                NxFormGroup(header: "Ligar en el mensaje") {
-                    fila("Actividad", "Pon el folio de una actividad en el texto.", ChatTipoLiga.actividad.systemImage, onActivity)
-                    NxInsetDivider()
-                    fila("Evidencia", "Pon una evidencia de una actividad en el texto.", ChatTipoLiga.evidencia.systemImage, onEvidence)
+            LazyVGrid(columns: columnas, alignment: .center, spacing: 16) {
+                ForEach(mosaicos) { mosaico in
+                    Button {
+                        NxHaptics.tick()
+                        onElegir(mosaico)
+                    } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: mosaico.systemImage)
+                                .font(.system(size: 28, weight: .regular))
+                                .foregroundStyle(NxColors.brandText)
+                                .frame(width: ChatV2Rules.ladoMosaico, height: ChatV2Rules.ladoMosaico)
+                                .background(
+                                    NxColors.brandSoft,
+                                    in: RoundedRectangle(cornerRadius: ChatV2Rules.radioBurbuja, style: .continuous)
+                                )
+                            Text(mosaico.titulo)
+                                .font(NxV2Type.nota)
+                                .foregroundStyle(NxColors.fg)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(NxPressableStyle())
+                    .accessibilityLabel(mosaico.titulo)
+                    .accessibilityHint(mosaico.ayuda)
+                    .accessibilityIdentifier("chat-adjuntar-\(mosaico.rawValue)")
                 }
             }
         }
-    }
-
-    private func fila(_ titulo: String, _ detalle: String, _ icono: String, _ accion: @escaping () -> Void) -> some View {
-        NxFormRow(titulo, detalle: detalle, onClick: accion, trailing: {
-            Image(systemName: icono)
-                .font(.system(size: 17))
-                .foregroundStyle(NxColors.brandText)
-                .accessibilityHidden(true)
-        })
     }
 }
 

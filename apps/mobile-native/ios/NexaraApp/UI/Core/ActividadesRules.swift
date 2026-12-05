@@ -310,9 +310,9 @@ enum ActividadesSemaforo {
     /// antes con la luz verde se contradice (ronda 2), así que en ese caso no se pinta nada. Las luces
     /// ámbar y roja salen siempre. Sin plazo conocido se respeta la luz.
     static func luz(_ semaforo: String?, fechaMaxima: String?, ahora: Date = NxClock.now) -> Luz? {
-        guard let luz = luz(semaforo) else { return nil }
-        guard luz.clave == verde, let limite = CoreFormat.date(fechaMaxima) else { return luz }
-        return ActividadesTexto.diasEntre(limite, ahora) > 0 ? nil : luz
+        guard let base = luz(semaforo) else { return nil }
+        guard base.clave == verde, let limite = CoreFormat.date(fechaMaxima) else { return base }
+        return ActividadesTexto.diasEntre(limite, ahora) > 0 ? nil : base
     }
 
     /// «Plan 2 h · real 2 h 30 min»; nil sin plan ni tiempo real.

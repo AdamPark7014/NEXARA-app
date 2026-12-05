@@ -217,7 +217,7 @@ struct CasillaFotoVehiculo: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .frame(maxWidth: .infinity)
-                        .background(Color.black.opacity(0.6))
+                        .background(NxTokens.Dark.bg.opacity(0.8))
                 } else {
                     VStack(spacing: 4) {
                         Image(systemName: icono)
@@ -260,11 +260,11 @@ struct CasillaFotoVehiculo: View {
         VStack(spacing: 2) {
             Text(etiqueta)
                 .font(NxType.titleSmall)
-                .foregroundStyle(sobreFoto ? Color.white : NxColors.fg)
+                .foregroundStyle(sobreFoto ? NxTokens.Dark.fg : NxColors.fg)
             if let pie {
                 Text(pie)
                     .font(NxType.bodySmall)
-                    .foregroundStyle(sobreFoto ? Color.white.opacity(0.9) : NxColors.muted)
+                    .foregroundStyle(sobreFoto ? NxTokens.Dark.fg2 : NxColors.muted)
             }
         }
         .multilineTextAlignment(.center)

@@ -250,7 +250,7 @@ struct DesempenoPeriodo: Equatable {
             let nombre = Self.nombreDeMes.string(from: l.desde)
             let anio = Self.calendario.component(.year, from: l.desde)
             let delAnio = anio == Self.calendario.component(.year, from: ahora) ? "" : " \(anio)"
-            return nombre.prefix(1).uppercased() + nombre.dropFirst() + delAnio
+            return String(nombre.prefix(1)).uppercased() + String(nombre.dropFirst()) + delAnio
         }
     }
 
@@ -644,7 +644,9 @@ enum KpisEquipoRules {
         guard let primero = motivos.first?.trimmingCharacters(in: .whitespacesAndNewlines), !primero.isEmpty else {
             return nil
         }
-        return "Lo que más pesa: " + primero.prefix(1).lowercased() + primero.dropFirst() + "."
+        let inicial = String(primero.prefix(1)).lowercased()
+        let resto = String(primero.dropFirst())
+        return "Lo que más pesa: \(inicial)\(resto)."
     }
 
     /// Cómo se llama cada pilar del índice en palabras de campo (sin «Confiabilidad», «Calidad», «Rendimiento»

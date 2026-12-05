@@ -40,6 +40,8 @@ struct NxSheet<Content: View>: View {
     /// `false` cuando el contenido ya trae su propio `ScrollView` o `List`.
     var scrolls: Bool
     var dismissDisabled: Bool
+    /// Bloquea solo el jalón hacia abajo (el «Cancelar» sigue vivo para preguntar antes de tirar el avance).
+    var swipeDisabled: Bool
     let onCancel: () -> Void
     let onAction: (() -> Void)?
     let content: Content
@@ -54,6 +56,7 @@ struct NxSheet<Content: View>: View {
         size: NxSheetSize = .corta,
         scrolls: Bool = true,
         dismissDisabled: Bool = false,
+        swipeDisabled: Bool = false,
         onCancel: @escaping () -> Void,
         onAction: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
@@ -67,6 +70,7 @@ struct NxSheet<Content: View>: View {
         self.size = size
         self.scrolls = scrolls
         self.dismissDisabled = dismissDisabled
+        self.swipeDisabled = swipeDisabled
         self.onCancel = onCancel
         self.onAction = onAction
         self.content = content()
@@ -105,7 +109,7 @@ struct NxSheet<Content: View>: View {
             }
         }
         .background(NxColors.surface.ignoresSafeArea())
-        .interactiveDismissDisabled(dismissDisabled)
+        .interactiveDismissDisabled(dismissDisabled || swipeDisabled)
         .presentationDetents(size.detents)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
@@ -150,7 +154,7 @@ struct NxSheet<Content: View>: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .allowsHitTesting(actionEnabled && !actionLoading)
+                    .disabled(!actionEnabled || actionLoading)
                     .accessibilityHint(actionEnabled ? "" : (disabledReason ?? ""))
                 }
             }

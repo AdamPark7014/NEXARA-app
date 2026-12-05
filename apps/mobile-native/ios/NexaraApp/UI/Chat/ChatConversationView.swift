@@ -118,10 +118,11 @@ struct ChatAttachmentPresenter: ViewModifier {
     }
 }
 
-/// «Imagen» (fotos) y «PDF» (archivos) para adjuntar.
+/// «Fotos», «Cámara» y «Archivo» (PDF) para adjuntar.
 struct ChatAttachmentPickers: ViewModifier {
     @Binding var showPhotos: Bool
     @Binding var showPdf: Bool
+    @Binding var showCamera: Bool
     let onPicked: (_ data: Data, _ fileName: String, _ mimeType: String) -> Void
     let onError: (String) -> Void
 
@@ -156,23 +157,33 @@ struct ChatAttachmentPickers: ViewModifier {
                     onError("No se pudo leer el PDF")
                 }
             }
+            .fullScreenCover(isPresented: $showCamera) {
+                CameraCaptureView { image in
+                    showCamera = false
+                    guard let image else { return }
+                    guard let data = image.jpegData(compressionQuality: 0.85) else {
+                        onError("No se pudo leer la foto")
+                        return
+                    }
+                    onPicked(data, "imagen-\(Int(Date().timeIntervalSince1970)).jpg", "image/jpeg")
+                }
+                .ignoresSafeArea()
+            }
     }
 }
 
 // MARK: - Barra para escribir
 
-/// Un solo botón «+» (44 pt) que abre la hoja con todo lo que se puede adjuntar o ligar en el mensaje
-/// (imagen, PDF, actividad, evidencia). La opción elegida se ejecuta cuando la hoja ya terminó de
-/// cerrarse: una foto o un archivo no se pueden presentar mientras otra hoja se está yendo.
+/// Un solo botón «+» (44 pt) que abre la hoja de mosaicos de 72 pt con todo lo que se puede adjuntar o ligar en
+/// el mensaje (cámara, fotos, PDF, cotización, actividad, evidencia). El mosaico elegido se ejecuta cuando la
+/// hoja ya terminó de cerrarse: una foto o un archivo no se pueden presentar mientras otra hoja se está yendo.
 struct ChatAttachButton: View {
     let enabled: Bool
-    let onPickImage: () -> Void
-    let onPickPdf: () -> Void
-    let onPickActivity: () -> Void
-    let onPickEvidence: () -> Void
+    let mosaicos: [ChatV2Rules.Mosaico]
+    let onPick: (ChatV2Rules.Mosaico) -> Void
 
     @State private var showSheet = false
-    @State private var pending: (() -> Void)?
+    @State private var pending: ChatV2Rules.Mosaico?
 
     var body: some View {
         Button {
@@ -180,71 +191,103 @@ struct ChatAttachButton: View {
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(enabled ? NxColors.fg2 : NxColors.muted)
+                .foregroundStyle(enabled ? NxColors.brandText : NxColors.muted)
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel("Adjuntar o ligar")
+        .accessibilityIdentifier("chat-mas")
         .sheet(isPresented: $showSheet, onDismiss: runPending) {
-            ChatAttachSheet(
-                onImage: { choose(onPickImage) },
-                onPdf: { choose(onPickPdf) },
-                onActivity: { choose(onPickActivity) },
-                onEvidence: { choose(onPickEvidence) }
-            )
+            ChatAttachSheet(mosaicos: mosaicos) { mosaico in
+                pending = mosaico
+                showSheet = false
+            }
         }
     }
 
-    private func choose(_ action: @escaping () -> Void) {
-        pending = action
-        showSheet = false
-    }
-
     private func runPending() {
-        guard let action = pending else { return }
+        guard let mosaico = pending else { return }
         pending = nil
-        action()
+        onPick(mosaico)
     }
 }
 
-/// Android `ChatComposeBar`: tarjeta con el «+» de adjuntar, el texto y el botón redondo de enviar
-/// (los tres de 44 pt de toque).
+/// La barra para escribir (dirección v2): «+» a la izquierda, el campo redondeado y a la derecha el micrófono
+/// (mantener = grabar, arriba = bloquear, izquierda = cancelar) o, con texto escrito, el botón de enviar. Mientras
+/// se graba, la barra de la nota sustituye al campo y el micrófono se queda donde está el dedo.
 struct ChatComposeBar: View {
     @Binding var draft: String
     let placeholder: String
     let sending: Bool
     let uploading: Bool
+    @ObservedObject var grabador: ChatNotaGrabador
+    let mosaicos: [ChatV2Rules.Mosaico]
     let onSend: () -> Void
-    let onPickImage: () -> Void
-    let onPickPdf: () -> Void
-    let onPickActivity: () -> Void
-    let onPickEvidence: () -> Void
+    let onPick: (ChatV2Rules.Mosaico) -> Void
+    let onNota: (ChatNotaGrabada) -> Void
 
-    private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !sending && !uploading
-    }
-
+    private var hayTexto: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var canSend: Bool { hayTexto && !sending && !uploading }
     private var canAttach: Bool { !sending && !uploading }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
-            ChatAttachButton(
-                enabled: canAttach,
-                onPickImage: onPickImage,
-                onPickPdf: onPickPdf,
-                onPickActivity: onPickActivity,
-                onPickEvidence: onPickEvidence
+        VStack(alignment: .leading, spacing: 4) {
+            if let aviso = grabador.aviso {
+                Text(aviso)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .padding(.horizontal, 20)
+                    .task(id: aviso) {
+                        try? await Task.sleep(nanoseconds: 3_500_000_000)
+                        if grabador.aviso == aviso { grabador.aviso = nil }
+                    }
+            }
+            HStack(alignment: .bottom, spacing: 6) {
+                if grabador.grabando {
+                    ChatV2BarraGrabando(grabador: grabador)
+                        .background(NxColors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .strokeBorder(NxColors.border, lineWidth: 1)
+                        )
+                } else {
+                    ChatAttachButton(enabled: canAttach, mosaicos: mosaicos, onPick: onPick)
+                    campo
+                }
+                derecha
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .modifier(ChatV2DialogoMicrofono(grabador: grabador))
+    }
+
+    private var campo: some View {
+        TextField("", text: $draft, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
+            .lineLimit(1...5)
+            .font(NxV2Type.cuerpo)
+            .foregroundStyle(NxColors.fg)
+            .tint(NxColors.brand)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: NxMetrics.minTap)
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(NxColors.border, lineWidth: 1)
             )
-            TextField("", text: $draft, prompt: Text(placeholder).foregroundColor(NxColors.muted), axis: .vertical)
-                .lineLimit(1...4)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-                .tint(NxColors.brand)
-                .padding(.vertical, 10)
-                .frame(minHeight: NxMetrics.minTap)
-                .accessibilityLabel(placeholder)
+            .accessibilityLabel(placeholder)
+            .accessibilityIdentifier("chat-campo-mensaje")
+    }
+
+    /// Enviar la nota bloqueada, enviar el texto o el micrófono: el último es el que se queda bajo el dedo.
+    @ViewBuilder
+    private var derecha: some View {
+        if grabador.fase == .bloqueada {
+            ChatV2BotonEnviarNota(grabador: grabador, onNota: onNota)
+        } else if hayTexto {
             Button(action: onSend) {
                 Image(systemName: "paperplane.fill")
                     .font(.system(size: 17, weight: .semibold))
@@ -257,12 +300,23 @@ struct ChatComposeBar: View {
             .buttonStyle(.plain)
             .disabled(!canSend)
             .accessibilityLabel("Enviar")
+            .accessibilityIdentifier("chat-enviar")
+        } else {
+            ChatV2BotonMicrofono(grabador: grabador, habilitado: canAttach, onNota: onNota)
+                .overlay(alignment: .top) {
+                    if grabador.fase == .grabando {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(NxColors.fg2)
+                            .frame(width: 40, height: 40)
+                            .background(NxColors.card, in: Circle())
+                            .overlay(Circle().strokeBorder(NxColors.border, lineWidth: 1))
+                            .offset(y: -64)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
-        .padding(.leading, 2)
-        .padding(.trailing, 2)
-        .nxCardSurface(radius: NxRadius.l, elevation: 1)
-        .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 8)
     }
 }
 
@@ -279,10 +333,10 @@ struct ChatReplyPreviewBar: View {
                 .accessibilityLabel("Respondiendo")
             VStack(alignment: .leading, spacing: 1) {
                 Text("Respondiendo a \(author)")
-                    .font(NxType.labelMedium.weight(.semibold))
+                    .font(NxV2Type.notaFuerte)
                     .foregroundStyle(NxColors.fg)
                 Text(ChatMarkup.readable(text))
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
             }
@@ -312,12 +366,18 @@ struct ChatConversationView: View {
     @ObservedObject private var ligaSheets = ChatLigaSheets.shared
 
     @StateObject private var viewer = ChatAttachmentViewer()
+    /// La nota de voz del redactor (mantener el micrófono).
+    @StateObject private var grabador = ChatNotaGrabador()
+    @ObservedObject private var red = NetworkMonitor.shared
     @State private var draft = ""
     @State private var showPhotos = false
     @State private var showPdf = false
+    @State private var showCamera = false
     @State private var confirmLeave = false
     @State private var reactors: ChatReactorsItem?
     @State private var scrollToTop = 0
+    /// «Crear actividad desde este mensaje».
+    @State private var crearOrigen: ChatActividadOrigen?
 
     private var channel: ChatChannelRow? { store.selectedChannel }
     private var title: String { channel.map(ChatChannelKind.title) ?? "" }
@@ -340,6 +400,7 @@ struct ChatConversationView: View {
     var body: some View {
         withSheets(screen)
             .environment(\.chatLigaTarjetas, store.ligaTarjetas)
+            .environment(\.chatRecargarLiga, { ref in await store.recargarLiga(ref) })
             .onChange(of: draft) { _, value in
                 if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { store.notifyDraftChanged() }
             }
@@ -349,6 +410,20 @@ struct ChatConversationView: View {
                 if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { draft = texto }
                 store.draftRestore = nil
             }
+            // Cola sin conexión: lo guardado se ve con su reloj y sale solo al volver la señal.
+            .onReceive(
+                NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
+                    .receive(on: DispatchQueue.main)
+            ) { _ in
+                store.colaCambio(pendientesEnCola: OfflineMutationQueue.shared.pendingCount)
+            }
+            .onChange(of: red.isOnline) { _, enLinea in
+                if enLinea { store.reintentarNotasPendientes() }
+            }
+            .onAppear {
+                grabador.alAlcanzarTope = { nota in store.enviarNota(nota) }
+            }
+            .onDisappear { grabador.cancelar() }
     }
 
     private var screen: some View {
@@ -378,6 +453,7 @@ struct ChatConversationView: View {
         .modifier(ChatAttachmentPickers(
             showPhotos: $showPhotos,
             showPdf: $showPdf,
+            showCamera: $showCamera,
             onPicked: { data, name, mime in upload(data: data, fileName: name, mimeType: mime) },
             onError: { store.messagesError = $0 }
         ))
@@ -390,6 +466,9 @@ struct ChatConversationView: View {
             }
             .sheet(item: $reactors) { item in
                 ChatReactorsSheet(reactions: item.reactions, initialEmoji: item.initialEmoji)
+            }
+            .sheet(item: $crearOrigen) { origen in
+                ChatCrearActividadSheet(origen: origen, store: store, onCerrar: { crearOrigen = nil })
             }
             .sheet(isPresented: inviteBinding) {
                 ChatColleaguesSheet(
@@ -549,7 +628,7 @@ struct ChatConversationView: View {
             let typing = store.typingLabel
             if !typing.isEmpty {
                 Text(typing)
-                    .font(NxType.labelSmall)
+                    .font(NxV2Type.nota)
                     .foregroundStyle(NxColors.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
@@ -572,14 +651,30 @@ struct ChatConversationView: View {
                     : (store.isGeneral ? ChatAsistente.placeholderGeneral : "Escribe un mensaje…"),
                 sending: store.sending,
                 uploading: store.uploading,
+                grabador: grabador,
+                mosaicos: mosaicos,
                 onSend: send,
-                onPickImage: { showPhotos = true },
-                onPickPdf: { showPdf = true },
-                onPickActivity: { store.openEntityPicker(kind: "ACTIVITY") },
-                onPickEvidence: { store.openEntityPicker(kind: "EVIDENCE") }
+                onPick: elegir,
+                onNota: { nota in store.enviarNota(nota) }
             )
         }
         .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
+    }
+
+    /// Los mosaicos del «+»: la cámara solo sale si el teléfono la tiene.
+    private var mosaicos: [ChatV2Rules.Mosaico] {
+        ChatV2Rules.mosaicos(camaraDisponible: UIImagePickerController.isSourceTypeAvailable(.camera))
+    }
+
+    private func elegir(_ mosaico: ChatV2Rules.Mosaico) {
+        switch mosaico {
+        case .camara: showCamera = true
+        case .fotos: showPhotos = true
+        case .archivo: showPdf = true
+        case .cotizacion: store.openEntityPicker(kind: "QUOTE")
+        case .actividad: store.openEntityPicker(kind: "ACTIVITY")
+        case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
+        }
     }
 
     // MARK: Acciones
@@ -592,7 +687,8 @@ struct ChatConversationView: View {
             onEdit: { store.setEditingMessage($0) },
             onPin: { msg in Task { await store.pinMessage(msg.id) } },
             onOpenAttachment: { url, name in viewer.open(url: url, name: name) },
-            onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) }
+            onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
+            onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) }
         )
     }
 
@@ -709,13 +805,14 @@ private struct ChatMessageList: View {
                         ChatPinnedSection(
                             messages: store.pinnedMessages,
                             currentUserId: store.currentUserId,
+                            mostrarAutor: !(store.selectedChannel?.isDirect ?? false),
                             actions: actions
                         )
                     }
                     // Cargando con la forma de las burbujas; sin mensajes, un vacío con su ícono (la burbuja).
                     if store.messages.isEmpty && store.messagesError == nil {
                         if store.refreshingMessages {
-                            NxSkeletonList(itemCount: 4, itemHeight: 64)
+                            ChatV2EsqueletoMensajes()
                         } else {
                             NxEmptyState(
                                 title: "Aún no hay mensajes",
@@ -741,6 +838,11 @@ private struct ChatMessageList: View {
                     proxy.scrollTo("m-\(lastId)", anchor: .bottom)
                 }
             }
+            // Un mensaje o una nota que apenas se manda (o se guarda sin señal) se ve al final.
+            .onChange(of: store.pendientes.count) { _, _ in
+                guard let ultimo = store.conversationItems.last?.id else { return }
+                withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(ultimo, anchor: .bottom) }
+            }
             .onChange(of: store.jumpTargetId) { _, target in
                 guard let target else { return }
                 Task {
@@ -763,7 +865,21 @@ private struct ChatMessageList: View {
         case .unread:
             ChatUnreadDivider()
         case .message(let msg):
-            ChatMessageCard(msg: msg, currentUserId: store.currentUserId, actions: actions)
+            // Deslizar a la derecha responde; en un mensaje directo no se repite el nombre de la otra persona.
+            ChatV2Deslizable(onResponder: { actions.onReply(msg) }) {
+                ChatMessageCard(
+                    msg: msg,
+                    currentUserId: store.currentUserId,
+                    mostrarAutor: !(store.selectedChannel?.isDirect ?? false),
+                    actions: actions
+                )
+            }
+        case .pendiente(let pendiente):
+            ChatPendienteBurbuja(
+                pendiente: pendiente,
+                onReintentar: { store.reintentarPendiente(pendiente.id) },
+                onDescartar: { store.descartarPendiente(pendiente.id) }
+            )
         }
     }
 }
@@ -779,9 +895,26 @@ struct ChatThreadSheet: View {
     @State private var draft = ""
     @State private var showPhotos = false
     @State private var showPdf = false
+    @State private var showCamera = false
     @State private var reactors: ChatReactorsItem?
+    @State private var crearOrigen: ChatActividadOrigen?
 
     private var busy: Bool { store.sending || store.uploading }
+
+    private var mosaicos: [ChatV2Rules.Mosaico] {
+        ChatV2Rules.mosaicos(camaraDisponible: UIImagePickerController.isSourceTypeAvailable(.camera))
+    }
+
+    private func elegir(_ mosaico: ChatV2Rules.Mosaico) {
+        switch mosaico {
+        case .camara: showCamera = true
+        case .fotos: showPhotos = true
+        case .archivo: showPdf = true
+        case .cotizacion: store.openEntityPicker(kind: "QUOTE")
+        case .actividad: store.openEntityPicker(kind: "ACTIVITY")
+        case .evidencia: store.openEntityPicker(kind: "EVIDENCE")
+        }
+    }
 
     @Environment(\.dismiss) private var dismiss
 
@@ -800,6 +933,7 @@ struct ChatThreadSheet: View {
         }
         .environment(\.openURL, OpenURLAction { ChatLinks.handle($0) })
         .environment(\.chatLigaTarjetas, store.ligaTarjetas)
+        .environment(\.chatRecargarLiga, { ref in await store.recargarLiga(ref) })
         .sheet(item: cotizacionBinding) { item in
             ChatCotizacionSheet(item: item) { ligaSheets.cotizacion = nil }
         }
@@ -807,11 +941,15 @@ struct ChatThreadSheet: View {
         .modifier(ChatAttachmentPickers(
             showPhotos: $showPhotos,
             showPdf: $showPdf,
+            showCamera: $showCamera,
             onPicked: { data, name, mime in upload(data: data, fileName: name, mimeType: mime) },
             onError: { viewer.error = $0 }
         ))
         .sheet(item: $reactors) { item in
             ChatReactorsSheet(reactions: item.reactions, initialEmoji: item.initialEmoji)
+        }
+        .sheet(item: $crearOrigen) { origen in
+            ChatCrearActividadSheet(origen: origen, store: store, onCerrar: { crearOrigen = nil })
         }
         .sheet(item: editingBinding) { msg in
             ChatEditMessageSheet(
@@ -849,8 +987,15 @@ struct ChatThreadSheet: View {
             Text("\(count) \(count == 1 ? "respuesta" : "respuestas")")
                 .font(NxType.labelMedium)
                 .foregroundStyle(NxColors.muted)
+            // Cada respuesta cita el mensaje al que responde, dentro de su burbuja.
             ForEach(store.threadReplies) { reply in
-                ChatMessageCard(msg: reply, currentUserId: store.currentUserId, showThreadHint: false, actions: actions)
+                ChatMessageCard(
+                    msg: reply,
+                    currentUserId: store.currentUserId,
+                    showThreadHint: false,
+                    cita: ChatV2Rules.cita(de: store.threadRoot),
+                    actions: actions
+                )
             }
         }
     }
@@ -873,13 +1018,7 @@ struct ChatThreadSheet: View {
     private var replyActions: some View {
         let vacio = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return HStack(spacing: 8) {
-            ChatAttachButton(
-                enabled: !busy,
-                onPickImage: { showPhotos = true },
-                onPickPdf: { showPdf = true },
-                onPickActivity: { store.openEntityPicker(kind: "ACTIVITY") },
-                onPickEvidence: { store.openEntityPicker(kind: "EVIDENCE") }
-            )
+            ChatAttachButton(enabled: !busy, mosaicos: mosaicos, onPick: elegir)
             Spacer(minLength: 0)
             NxPrimaryButton("Responder", systemImage: "paperplane.fill", enabled: !(vacio || busy), fullWidth: false, action: send)
                 .accessibilityLabel("Enviar respuesta")
@@ -894,7 +1033,8 @@ struct ChatThreadSheet: View {
             onEdit: { store.setEditingMessage($0) },
             onPin: { msg in Task { await store.pinMessage(msg.id) } },
             onOpenAttachment: { url, name in viewer.open(url: url, name: name) },
-            onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) }
+            onShowReactors: { msg, emoji in reactors = ChatReactorsItem(reactions: msg.reactions, initialEmoji: emoji) },
+            onCrearActividad: { msg in crearOrigen = ChatActividadOrigen(mensaje: msg) }
         )
     }
 

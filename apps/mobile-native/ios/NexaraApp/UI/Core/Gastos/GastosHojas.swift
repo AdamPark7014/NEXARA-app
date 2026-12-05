@@ -63,6 +63,8 @@ struct HojaDeGasto: View {
             )
         }
         if GastosRules.puedeAutorizar(gasto) {
+            // Un gasto mío o de más de $5,000 sin ser dirección: no se ofrece «Aprobar» (la hoja dice por qué).
+            if modelo.motivoNoAprobar(gasto) != nil { return nil }
             return AccionDeHoja(etiqueta: "Aprobar", habilitada: !modelo.enviando, motivo: nil, ejecutar: { modelo.autorizar(id) })
         }
         if GastosRules.puedePagar(gasto) {
@@ -202,6 +204,13 @@ struct HojaDeGasto: View {
                 .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText))
                 .disabled(modelo.enviando)
             } else if GastosRules.puedeAutorizar(gasto) {
+                // El servidor negaría esta aprobación (FIN-08): se dice por qué en vez de ofrecer un botón que falla.
+                if let motivoNoAprobar = modelo.motivoNoAprobar(gasto) {
+                    Text(motivoNoAprobar)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.warningText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 NxSecondaryButton("Rechazar", enabled: !modelo.enviando, fullWidth: true, tint: NxColors.dangerText) {
                     pidiendoMotivo = true
                 }

@@ -209,7 +209,7 @@ struct FinanzasSnackbar: View {
     var body: some View {
         Text(mensaje)
             .font(NxType.bodyMedium)
-            .foregroundStyle(Color.white)
+            .foregroundStyle(NxColors.card)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16)

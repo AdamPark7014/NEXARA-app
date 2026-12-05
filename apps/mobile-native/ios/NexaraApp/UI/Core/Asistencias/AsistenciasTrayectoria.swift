@@ -237,6 +237,6 @@ private struct TrazoDelRecorrido: View {
                 .strokeBorder(NxColors.border, lineWidth: 1)
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Recorrido de hoy: \(points.count) puntos, del inicio al último punto")
+        .accessibilityLabel("Recorrido: \(points.count) puntos, del inicio al último punto")
     }
 }

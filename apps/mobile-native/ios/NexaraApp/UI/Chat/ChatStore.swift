@@ -61,17 +61,20 @@ enum ChatListFiltering {
     }
 }
 
-/// Elemento de la conversación: divisor de fecha, divisor «Mensajes nuevos» o mensaje.
+/// Elemento de la conversación: divisor de fecha, divisor «Mensajes nuevos», mensaje o un envío pendiente
+/// (un mensaje o una nota de voz que todavía no está en el servidor).
 enum ChatConversationItem: Identifiable {
     case day(key: String, label: String)
     case unread
     case message(ChatMessageRow)
+    case pendiente(ChatPendiente)
 
     var id: String {
         switch self {
         case .day(let key, _): return "day-\(key)"
         case .unread: return "unread-divider"
         case .message(let msg): return "m-\(msg.id)"
+        case .pendiente(let pendiente): return "p-\(pendiente.id.uuidString)"
         }
     }
 
@@ -99,6 +102,13 @@ enum ChatConversationItem: Identifiable {
         }
         return items
     }
+}
+
+/// Aviso de abajo de la lista de conversaciones («Silenciaste operaciones»), con su «Deshacer» opcional.
+struct ChatAvisoLista: Identifiable {
+    let id = UUID()
+    let mensaje: String
+    var deshacer: (() -> Void)?
 }
 
 /// Favoritos del chat: solo en este teléfono (Android `ChatFavoritesStore`).
@@ -149,6 +159,14 @@ final class ChatStore: ObservableObject {
     // MARK: Envío
     @Published private(set) var sending = false
     @Published private(set) var uploading = false
+    /// Mensajes y notas de voz que todavía no están en el servidor (sin señal, subiendo o con error).
+    @Published private(set) var pendientes: [ChatPendiente] = []
+
+    // MARK: Lista (dirección v2)
+    /// Última vez que la lista se actualizó bien: la franja «Sin conexión · 09:12» la dice.
+    @Published private(set) var ultimaActualizacion: Date?
+    /// Aviso de abajo de la lista («Silenciaste operaciones» con su «Deshacer»).
+    @Published var avisoLista: ChatAvisoLista?
 
     // MARK: Panel «Menciones» de la lista
     @Published private(set) var showMentions = false
@@ -254,7 +272,18 @@ final class ChatStore: ObservableObject {
     var isGeneral: Bool { channelSlug?.lowercased() == ChatAsistente.slugGeneral }
 
     var conversationItems: [ChatConversationItem] {
-        ChatConversationItem.build(messages, currentUserId: currentUserId, unreadBoundaryAt: unreadBoundaryAt)
+        var items = ChatConversationItem.build(messages, currentUserId: currentUserId, unreadBoundaryAt: unreadBoundaryAt)
+        // Lo pendiente de ESTE canal va al final, con su reloj (las respuestas de hilo se ven en el hilo).
+        for pendiente in pendientes where pendiente.channelId == selectedChannel?.id && pendiente.parentId == nil {
+            items.append(.pendiente(pendiente))
+        }
+        return items
+    }
+
+    /// En un mensaje directo, la otra persona (para «Crear actividad desde este mensaje»).
+    var interlocutorId: Int64? {
+        guard selectedChannel?.isDirect == true else { return nil }
+        return channelDetail?.members.first(where: { $0.id != currentUserId && $0.id > 0 })?.id
     }
 
     // MARK: Lista de canales
@@ -269,6 +298,7 @@ final class ChatStore: ObservableObject {
         do {
             channels = sorted(try await ChatRepository.shared.channels())
             loadedOnce = true
+            ultimaActualizacion = NxClock.now
         } catch {
             self.error = error.toUserMessage()
         }
@@ -288,6 +318,7 @@ final class ChatStore: ObservableObject {
             channels = sorted(list)
             loading = false
             loadedOnce = true
+            ultimaActualizacion = NxClock.now
         } catch {
             self.error = error.toUserMessage()
         }
@@ -302,6 +333,48 @@ final class ChatStore: ObservableObject {
         }
         ChatFavoritesStore.save(favoriteIds)
         channels = sorted(channels)
+    }
+
+    /// Deslizar o mantener pulsada una conversación → «Leído». La lista lo refleja al instante y el servidor se
+    /// entera después (`PATCH chat/channels/:id/read`, que falla en silencio como en Android).
+    func marcarLeido(_ channelId: Int64) {
+        guard channels.contains(where: { $0.id == channelId && ($0.unreadCount > 0 || $0.unread) }) else { return }
+        markChannelRead(channelId)
+        Task { await ChatRepository.shared.markRead(channelId: channelId) }
+    }
+
+    /// Deslizar o mantener pulsada una conversación → «Silenciar» / «Activar sonido». Se refleja al instante y,
+    /// si el servidor lo rechaza, vuelve a como estaba y lo dice. El aviso de abajo trae el «Deshacer».
+    func alternarSilencio(_ channelId: Int64) {
+        guard let canal = channels.first(where: { $0.id == channelId }),
+              ChatV2Rules.puedeSilenciar(supervisado: canal.supervised, soloLectura: canal.readOnly) else { return }
+        let objetivo = !canal.muted
+        asignarSilencio(channelId, silenciado: objetivo)
+        Task {
+            do {
+                let detalle = try await ChatRepository.shared.setChannelMuted(channelId: channelId, muted: objetivo)
+                asignarSilencio(channelId, silenciado: detalle.muted)
+                if selectedChannel?.id == channelId { channelDetail = detalle }
+                avisoLista = ChatAvisoLista(
+                    mensaje: ChatV2Rules.avisoDeSilencio(nombre: canal.name, silenciado: detalle.muted),
+                    deshacer: { [weak self] in self?.alternarSilencio(channelId) }
+                )
+            } catch {
+                asignarSilencio(channelId, silenciado: !objetivo)
+                self.error = error.toUserMessage(
+                    fallback: objetivo ? "No se pudo silenciar \(canal.name)" : "No se pudo reactivar \(canal.name)"
+                )
+            }
+        }
+    }
+
+    private func asignarSilencio(_ channelId: Int64, silenciado: Bool) {
+        channels = channels.map { canal in
+            guard canal.id == channelId else { return canal }
+            var copia = canal
+            copia.muted = silenciado
+            return copia
+        }
     }
 
     // MARK: Pantalla visible, sala del socket y presencia
@@ -662,6 +735,17 @@ final class ChatStore: ObservableObject {
         sending = true
         do {
             let msg = try await ChatRepository.shared.postMessage(channelId: channel.id, body: clean, parentId: effectiveParent)
+            if msg.id <= 0 {
+                // Sin señal: `ApiClient` lo guardó en la cola y lo manda al volver la conexión. Se ve en la
+                // conversación con su reloj; no se recarga (sin red solo daría un error encima).
+                agregarPendiente(ChatPendiente(
+                    id: UUID(), channelId: channel.id, parentId: effectiveParent, tipo: .texto, texto: clean,
+                    archivo: nil, nombreArchivo: "", duracionMs: 0, estado: .enCola, creadoEn: NxClock.now
+                ))
+                replyTo = nil
+                sending = false
+                return true
+            }
             applySent(msg, parentId: effectiveParent)
             sending = false
             await refreshMessages(channelId: channel.id)
@@ -671,6 +755,139 @@ final class ChatStore: ObservableObject {
             messagesError = error.toUserMessage()
             return false
         }
+    }
+
+    // MARK: Pendientes y notas de voz (dirección v2)
+
+    private func agregarPendiente(_ pendiente: ChatPendiente) {
+        pendientes.append(pendiente)
+    }
+
+    private func actualizarPendiente(_ id: UUID, _ cambio: (inout ChatPendiente) -> Void) {
+        pendientes = pendientes.map { item in
+            guard item.id == id else { return item }
+            var copia = item
+            cambio(&copia)
+            return copia
+        }
+    }
+
+    private func quitarPendiente(_ id: UUID) {
+        if let item = pendientes.first(where: { $0.id == id }), let archivo = item.archivo {
+            try? FileManager.default.removeItem(at: archivo)
+        }
+        pendientes.removeAll { $0.id == id }
+    }
+
+    /// Una nota de voz grabada: aparece al instante como «Subiendo la nota…», se sube como adjunto de audio
+    /// (`POST chat/upload`) y se manda como mensaje con ese adjunto. Si falla, queda con «Reintentar».
+    func enviarNota(_ nota: ChatNotaGrabada) {
+        guard let channel = selectedChannel else { return }
+        let ahoraMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let pendiente = ChatPendiente(
+            id: UUID(),
+            channelId: channel.id,
+            parentId: threadRoot?.id ?? replyTo?.id,
+            tipo: .nota,
+            texto: "",
+            archivo: nota.archivo,
+            nombreArchivo: ChatV2Rules.nombreDeArchivo(ahoraMs: ahoraMs, duracionMs: nota.duracionMs),
+            duracionMs: nota.duracionMs,
+            estado: .enviando,
+            creadoEn: NxClock.now
+        )
+        agregarPendiente(pendiente)
+        replyTo = nil
+        Task { await subirNota(pendiente.id) }
+    }
+
+    /// Reintenta lo que quedó con error (o esperando señal).
+    func reintentarPendiente(_ id: UUID) {
+        guard let pendiente = pendientes.first(where: { $0.id == id }) else { return }
+        actualizarPendiente(id) { $0.estado = .enviando }
+        switch pendiente.tipo {
+        case .nota:
+            Task { await subirNota(id) }
+        case .texto:
+            Task {
+                do {
+                    let msg = try await ChatRepository.shared.postMessage(
+                        channelId: pendiente.channelId, body: pendiente.texto, parentId: pendiente.parentId
+                    )
+                    if msg.id > 0 {
+                        quitarPendiente(id)
+                        applySent(msg, parentId: pendiente.parentId)
+                        await refreshMessages(channelId: pendiente.channelId)
+                    } else {
+                        actualizarPendiente(id) { $0.estado = .enCola }
+                    }
+                } catch {
+                    actualizarPendiente(id) { $0.estado = .fallo(error.toUserMessage(fallback: "No se pudo enviar")) }
+                }
+            }
+        }
+    }
+
+    func descartarPendiente(_ id: UUID) {
+        quitarPendiente(id)
+    }
+
+    private func subirNota(_ id: UUID) async {
+        guard let pendiente = pendientes.first(where: { $0.id == id }), let archivo = pendiente.archivo else { return }
+        // Sin señal no se intenta: el archivo se queda en el teléfono y se reintenta al volver la conexión.
+        guard NetworkMonitor.shared.isOnline else {
+            actualizarPendiente(id) { $0.estado = .fallo("Sin conexión. Toca Reintentar cuando haya señal.") }
+            return
+        }
+        do {
+            let datos = try Data(contentsOf: archivo)
+            let subida = try await ChatRepository.shared.uploadAttachment(
+                data: datos, fileName: pendiente.nombreArchivo, mimeType: "audio/mp4"
+            )
+            let msg = try await ChatRepository.shared.postMessage(
+                channelId: pendiente.channelId,
+                body: "",
+                parentId: pendiente.parentId,
+                attachmentUrl: subida.url,
+                attachmentName: subida.name
+            )
+            quitarPendiente(id)
+            if msg.id > 0 { applySent(msg, parentId: pendiente.parentId) }
+            NxHaptics.exito()
+            await refreshMessages(channelId: pendiente.channelId)
+        } catch {
+            actualizarPendiente(id) {
+                $0.estado = .fallo(error.toUserMessage(fallback: "No se pudo enviar la nota de voz"))
+            }
+        }
+    }
+
+    /// La cola sin conexión cambió: sin nada pendiente, los mensajes guardados ya salieron (el socket los trae
+    /// de vuelta), así que se quitan y se recarga la conversación.
+    func colaCambio(pendientesEnCola: Int) {
+        guard pendientesEnCola == 0 else { return }
+        let guardados = pendientes.filter { $0.estado == .enCola }
+        guard !guardados.isEmpty else { return }
+        let ids = Set(guardados.map(\.id))
+        pendientes.removeAll { ids.contains($0.id) }
+        if let id = selectedChannel?.id {
+            Task { await refreshMessages(channelId: id) }
+        }
+    }
+
+    /// Reintenta las notas que esperaban señal.
+    func reintentarNotasPendientes() {
+        for item in pendientes where item.tipo == .nota {
+            if case .fallo = item.estado { reintentarPendiente(item.id) }
+        }
+    }
+
+    /// Después de aprobar una cotización desde su tarjeta: se vuelve a pedir esa tarjeta para que diga «Aprobada».
+    func recargarLiga(_ ref: String) async {
+        guard let mapa = try? await ChatRepository.shared.ligas(refs: [ref]), let tarjeta = mapa[ref] else { return }
+        var nuevas = ligaTarjetas
+        nuevas[ref] = tarjeta
+        ligaTarjetas = nuevas
     }
 
     /// Sube el adjunto (`chat/upload`) y lo manda con el texto que hubiera.

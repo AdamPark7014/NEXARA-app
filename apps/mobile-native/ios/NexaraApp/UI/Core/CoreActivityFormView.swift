@@ -69,8 +69,12 @@ struct CoreActivityFormView: View {
     let submitLabel: String
     /// Recibe el id creado; lo que siga (equipo, cerrar) lo decide quien lo usa.
     let onCreated: (Int) async -> Void
+    /// Texto con el que arranca el formulario (el mensaje de «Crear actividad desde este mensaje» del chat): va
+    /// al título y, si es largo, a las indicaciones. Vacío = el formulario de siempre.
+    var textoInicial: String = ""
     /// Desde cuándo está abierto el formulario: el cronómetro de asignar.
     @State private var inicioFormulario = Date()
+    @State private var textoInicialAplicado = false
 
     @ObservedObject private var session = SessionStore.shared
     @State private var titulo = ""
@@ -283,6 +287,20 @@ struct CoreActivityFormView: View {
     /// Lo fija el estándar mientras nadie lo cambie con motivo; nil = la rueda es libre.
     private var estandarFijo: Int? { CoreTiempoEstandar.minutosFijos(envioEstandar) }
 
+    /// Pone `textoInicial` en el título (hasta 120 letras) o, si es más largo, en las indicaciones, una sola vez.
+    private func aplicarTextoInicial() {
+        guard !textoInicialAplicado else { return }
+        textoInicialAplicado = true
+        let texto = coreClean(textoInicial)
+        guard !texto.isEmpty, titulo.isEmpty, indicaciones.isEmpty else { return }
+        if texto.count <= 120 {
+            titulo = texto
+        } else {
+            titulo = coreClean(String(texto.prefix(117))) + "…"
+            indicaciones = texto
+        }
+    }
+
     var body: some View {
         Group {
             Section {
@@ -290,7 +308,10 @@ struct CoreActivityFormView: View {
                 // La complejidad se dispara desde vistas sueltas, no desde el `Group`: un
                 // modificador en el `Group` se repite en cada sección.
                 TextField("Título de la actividad", text: $titulo)
-                    .onAppear { refrescarComplejidad() }
+                    .onAppear {
+                        aplicarTextoInicial()
+                        refrescarComplejidad()
+                    }
                     .onChange(of: titulo) { _, _ in refrescarComplejidad() }
             } header: {
                 Text("Datos de la actividad")
@@ -1262,6 +1283,8 @@ struct CoreTiempoCalculadoSection: View {
 /// (`NxSheet`, alta): «Cancelar» arriba a la izquierda; la acción de guardar vive al pie del formulario.
 struct CoreSelfAssignSheet: View {
     let onCreated: (Int) -> Void
+    /// El mensaje de chat con el que arranca el alta («Crear actividad desde este mensaje»); vacío = la de siempre.
+    var textoInicial: String = ""
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var session = SessionStore.shared
@@ -1298,7 +1321,8 @@ struct CoreSelfAssignSheet: View {
                             onCreated: { id in
                                 onCreated(id)
                                 dismiss()
-                            }
+                            },
+                            textoInicial: textoInicial
                         )
                         .id(kind)
                     } else {

@@ -118,6 +118,8 @@ extension DemoStore {
     func lastMessageDate(_ channelId: Int) -> Date {
         var latest = Date.distantPast
         for message in messages[channelId] ?? [] {
+            // Las respuestas de un hilo no cuentan como «lo último» del canal (el servidor tampoco las cuenta).
+            if ((message["parentId"] as? Int) ?? 0) > 0 { continue }
             if let id = message["id"] as? Int, let when = messageDates[id], when > latest { latest = when }
         }
         return latest
@@ -140,7 +142,7 @@ extension DemoStore {
         ])
         if c.kind != "DIRECT" { json["slug"] = c.name }
         if let peer = c.peer { json["peer"] = authorJSON(peer) }
-        if let last = list.last {
+        if let last = list.last(where: { (($0["parentId"] as? Int) ?? 0) <= 0 }) {
             let body = last["body"] as? String ?? ""
             let authorId = last["authorId"] as? Int ?? DemoMode.meId
             if c.kind == "DIRECT" {
@@ -194,7 +196,8 @@ extension DemoStore {
         if let parentId, parentId > 0 {
             page = all.filter { ($0["parentId"] as? Int) == parentId }
         } else {
-            page = all
+            // La conversación solo trae los mensajes del canal; las respuestas viven en su hilo.
+            page = all.filter { (($0["parentId"] as? Int) ?? 0) <= 0 }
         }
         // El servidor manda los más recientes primero en cada página; la app los ordena.
         page.sort { lhs, rhs in

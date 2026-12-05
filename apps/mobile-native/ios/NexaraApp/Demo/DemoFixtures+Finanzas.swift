@@ -193,7 +193,8 @@ extension DemoStore {
                 id: 7311, consecutivo: 11, estado: "ENVIADA", segmento: "OBRA", clienteId: 3101,
                 contacto: "Ing. Roberto Salinas", proyecto: "Cableado estructurado · piso 4",
                 alcance: "Red de voz y datos categoría 6 para 64 nodos, con gabinete, organizadores y certificación de cada nodo.",
-                emitidaHaceDias: 9, vigenciaDias: 30, enviadaHaceDias: 8, elaboroId: 108, revisoId: 103,
+                // Vigencia de 14 días: vence en 2 días («Vence en 2 días» en la lista v2 de Cotizaciones).
+                emitidaHaceDias: 12, vigenciaDias: 14, enviadaHaceDias: 11, elaboroId: 108, revisoId: 103,
                 revision: 2, actividadId: nil, rechazo: nil,
                 partidas: [
                     FinPartida(grupo: "EQUIPOS", nombre: "Switch administrable 48 puertos PoE+", unidad: "pza", cantidad: 2, precio: 18_900, costo: 14_100),

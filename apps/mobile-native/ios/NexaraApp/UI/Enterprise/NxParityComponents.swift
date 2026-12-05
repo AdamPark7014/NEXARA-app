@@ -469,19 +469,11 @@ struct NxSkeletonBlock: View {
     var body: some View {
         let sinMovimiento = reduceMotion || Self.quieto
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: sinMovimiento)) { timeline in
-            GeometryReader { geo in
-                let segundos = timeline.date.timeIntervalSinceReferenceDate
-                let fase = CGFloat(segundos.truncatingRemainder(dividingBy: 1.2) / 1.2)
-                let ancho = max(geo.size.width, 1)
-                // Mismo barrido que Android (600 px → 230 pt, banda de ±76 pt).
-                let inicio = (fase * 230 - 76) / ancho
-                let fin = (fase * 230 + 76) / ancho
-                LinearGradient(
-                    colors: sinMovimiento ? [Self.base, Self.base] : [Self.base, Self.brillo, Self.base],
-                    startPoint: UnitPoint(x: inicio, y: 0.5),
-                    endPoint: UnitPoint(x: fin, y: 0.5)
-                )
-            }
+            // Sin degradado (SISTEMA-APPS): relleno plano que respira entre la base y el brillo.
+            let segundos = timeline.date.timeIntervalSinceReferenceDate
+            let fase = segundos.truncatingRemainder(dividingBy: 1.2) / 1.2
+            let respiro = sinMovimiento ? 0.0 : 0.5 - 0.5 * cos(fase * 2 * Double.pi)
+            Self.base.overlay(Self.brillo.opacity(0.7 * respiro))
         }
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
@@ -1232,13 +1224,28 @@ extension View {
 ///
 /// `borde` dibuja un aro de 2 (el de la foto de perfil del hub).
 struct NxAvatar: View {
-    enum Estilo { case suave, marca }
+    /// `persona` (dirección v2): iniciales blancas sobre una de 8 tintas apagadas que sale del nombre (la
+    /// misma persona, el mismo color, en las dos apps). `punto` es el estado: un círculo de 12 pt.
+    enum Estilo { case suave, marca, persona }
 
     let nombre: String
     var url: String? = nil
     var size: CGFloat = 44
     var estilo: Estilo = .suave
     var borde: Color? = nil
+    var punto: Color? = nil
+
+    private var relleno: Color {
+        switch estilo {
+        case .suave: return NxColors.brandSoft
+        case .marca: return NxColors.brand
+        case .persona: return NxTintas.dePersona(nombre)
+        }
+    }
+
+    private var letras: Color {
+        estilo == .suave ? NxColors.brandText : Color.white
+    }
 
     var body: some View {
         Group {
@@ -1246,13 +1253,13 @@ struct NxAvatar: View {
                 AuthenticatedImage(url: url, contentMode: .fill, background: NxColors.brandSoft)
             } else {
                 ZStack {
-                    Circle().fill(estilo == .marca ? NxColors.brand : NxColors.brandSoft)
+                    Circle().fill(relleno)
                     Text(Self.iniciales(nombre))
                         .font(.system(
-                            size: size * (estilo == .marca ? 0.31 : 0.34),
-                            weight: estilo == .marca ? .bold : .heavy
+                            size: size * (estilo == .suave ? 0.34 : 0.31),
+                            weight: estilo == .suave ? .heavy : .bold
                         ))
-                        .foregroundStyle(estilo == .marca ? Color.white : NxColors.brandText)
+                        .foregroundStyle(letras)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
@@ -1263,6 +1270,15 @@ struct NxAvatar: View {
         .overlay {
             if let borde {
                 Circle().strokeBorder(borde, lineWidth: 2)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let punto {
+                Circle()
+                    .fill(punto)
+                    .frame(width: 12, height: 12)
+                    .overlay(Circle().strokeBorder(NxColors.card, lineWidth: 2))
+                    .offset(x: 2, y: 2)
             }
         }
         .accessibilityHidden(true)

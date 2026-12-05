@@ -14,22 +14,25 @@ extension CotizacionesRules.Estado {
     }
 }
 
-/// Cotizaciones (`/erp/cotizaciones`) en el teléfono — espejo de
-/// `CotizacionesScreen.kt`.
+/// Cotizaciones v2 (`/erp/cotizaciones`, dirección v2 punto 7) en el teléfono — espejo de `CotizacionesScreen.kt`.
 ///
-/// La web trae una tabla de nueve columnas y el editor completo de la propuesta.
-/// Aquí no se cotiza: se consulta. Cada cotización es una tarjeta que contesta,
-/// en este orden, **de quién es y cuánto** (cliente y monto), **en qué
-/// va** (el estado) y **si urge** (una enviada a punto de vencer). El folio es un dato
-/// secundario: va en 13 gris al pie, después del cliente, y sin letra monoespaciada.
+/// La web trae una tabla de nueve columnas y el editor completo de la propuesta. Aquí no se cotiza: se consulta.
+/// De arriba abajo: una tira de DOS cifras (lo que está por cerrar y lo aprobado; «MXN» una sola vez), los
+/// filtros, y la lista agrupada SIN borde con los periodos fijos «Esta semana» y «Antes». Cada fila contesta, en
+/// este orden, **de quién es** (el cliente es el título), **cuánto** (el monto, a la derecha, en columna
+/// tabular, es el protagonista), **en qué va** (el estado, en chip, debajo del monto) y **si urge** («Vence en
+/// 2 días» en ámbar, solo en las enviadas). Sin avatar ni folio: el folio vive en el detalle.
 ///
-/// Un fallo al refrescar no borra lo que ya se veía: la primera carga fallida
-/// es un bloque de error; un refresco fallido deja los datos y avisa en una cinta.
-/// El filtro y la búsqueda no vuelven a pedir nada al servidor.
+/// Deslizar una fila abre sus acciones. Hoy solo hay una que la API y la app soportan: «Ya la envié», en los
+/// borradores. «Duplicar» y «Archivar» no existen todavía (API). La acción también es una acción de VoiceOver.
 ///
-/// Va dentro del `NavigationStack` del hub «Más» (o de la cubierta del shell):
-/// aquí no se crea otro. La barra teal la pone quien abre la pantalla; el
-/// detalle que se apila desde aquí la recibe en `navigationDestination`.
+/// Un fallo al refrescar no borra lo que ya se veía: la primera carga fallida es un bloque de error (o «Sin
+/// conexión»); un refresco fallido deja los datos y avisa en una cinta. El filtro y la búsqueda no vuelven a
+/// pedir nada al servidor.
+///
+/// Va dentro del `NavigationStack` del hub «Más» (o de la cubierta del shell): aquí no se crea otro. La barra
+/// con «Cotizaciones» la pone quien abre la pantalla; el detalle que se apila desde aquí la recibe en
+/// `navigationDestination`. Crear una cotización se hace en la computadora: no hay botón «Nueva».
 struct CotizacionesView: View {
     @State private var datos: [CotizacionResumen]?
     @State private var cargando = true
@@ -40,6 +43,13 @@ struct CotizacionesView: View {
     @State private var arrancado = false
     @State private var destino: CotizacionDestino?
 
+    // «Ya la envié» desde la fila (deslizar).
+    @State private var porEnviar: CotizacionPorEnviar?
+    @State private var medioElegido: CotizacionesRules.MedioEnvio?
+    @State private var enviando = false
+    @State private var errorEnvio: String?
+    @State private var aviso: String?
+
     private var hayDatos: Bool { datos != nil }
     private var todas: [CotizacionResumen] { datos ?? [] }
 
@@ -47,62 +57,80 @@ struct CotizacionesView: View {
         let todas = self.todas
         let visibles = CotizacionesRules.aplicar(todas, filtro: filtro, consulta: consulta)
         let conteos = CotizacionesRules.conteos(todas)
-        // El aviso de vigencia se calcula contra el día de hoy (en México); se
-        // fija una vez por dibujo para que todas las tarjetas cuenten igual.
+        // El aviso de vigencia y los periodos se calculan contra el día de hoy (en México); se fija una vez por
+        // dibujo para que todas las filas cuenten igual.
         let hoy = CotizacionesRules.hoyEnMexico()
+        let grupos = CotizacionesRules.porSemana(visibles, hoy: hoy)
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                // De borde a borde: el primer chip al margen de 16 y el último se desvanece, no se corta.
-                FilaDePastillasDeCotizacion(
-                    conteos: conteos,
-                    seleccion: filtro,
-                    onSelect: { filtro = $0 }
-                )
-                .nxSangradoHorizontal()
-
+            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap, pinnedViews: [.sectionHeaders]) {
                 if let aviso = avisoRefresco {
                     MoreAvisoDesactualizado(mensaje: aviso, onCerrar: { avisoRefresco = nil })
+                        .padding(.horizontal, NxSpacing.screenH)
                 }
 
                 if cargando && !hayDatos {
-                    NxSkeletonList(itemCount: 4, itemHeight: 132)
+                    EsqueletoDeCotizaciones()
+                        .padding(.horizontal, NxSpacing.screenH)
                 }
 
-                // Error y vacío nunca coinciden: el error solo existe cuando no
-                // hay nada cargado, y el vacío solo cuando la carga sí llegó.
+                // Error y vacío nunca coinciden: el error solo existe cuando no hay nada cargado, y el vacío solo
+                // cuando la carga sí llegó.
                 if let error, !hayDatos {
-                    NxErrorState(message: error, retry: { Task { await cargar(refresco: hayDatos) } })
+                    errorDeCarga(error)
+                        .padding(.horizontal, NxSpacing.screenH)
                 }
 
                 if hayDatos {
                     if !todas.isEmpty {
-                        CifrasDeCotizaciones(cifras: CotizacionesRules.cifras(todas))
+                        TiraDeCotizaciones(
+                            cifras: CotizacionesRules.cifras(todas),
+                            enPesos: CotizacionesRules.todasEnPesos(todas)
+                        )
+                        .padding(.horizontal, NxSpacing.screenH)
+
+                        // De borde a borde: el primer chip al margen de 16 y el último se desvanece, no se corta.
+                        FilaDePastillasDeCotizacion(
+                            conteos: conteos,
+                            seleccion: filtro,
+                            onSelect: { nuevo in
+                                NxHaptics.tick()
+                                filtro = nuevo
+                            }
+                        )
                     }
 
                     if todas.count > 6 {
-                        NxSearchField(text: $consulta, placeholder: "Buscar por folio, cliente o quien la hizo")
+                        NxSearchField(text: $consulta, placeholder: "Buscar por cliente, folio o quien la hizo")
+                            .padding(.horizontal, NxSpacing.screenH)
                     }
 
                     if visibles.isEmpty {
                         vacio(sinRegistros: todas.isEmpty)
+                            .padding(.horizontal, NxSpacing.screenH)
                     } else {
-                        // Sin «· 8»: la cuenta ya la dice el chip del filtro.
-                        MoreCabecera(
-                            titulo: filtro.etiqueta,
-                            subtitulo: "De la más reciente a la más vieja"
-                        )
-                        ForEach(visibles, id: \.claveLista) { cotizacion in
-                            TarjetaDeCotizacion(cotizacion: cotizacion, hoy: hoy) {
-                                if let id = cotizacion.id { destino = CotizacionDestino(id: id) }
+                        ForEach(grupos) { grupo in
+                            Section {
+                                NxAgrupada {
+                                    ForEach(Array(grupo.filas.enumerated()), id: \.element.claveLista) { indice, cotizacion in
+                                        if indice > 0 { NxAgrupadaDivisor() }
+                                        filaDe(cotizacion, hoy: hoy)
+                                    }
+                                }
+                                .padding(.horizontal, NxSpacing.screenH)
+                                .padding(.bottom, NxSpacing.listGap)
+                            } header: {
+                                CabeceraDePeriodo(titulo: grupo.seccion.titulo)
                             }
                         }
                     }
                 }
 
                 MoreNotaDeAlcance(texto: CotizacionesRules.limite)
+                    .padding(.horizontal, NxSpacing.screenH)
             }
-            .padding(NxSpacing.screenH)
+            .padding(.top, NxSpacing.xs)
+            .padding(.bottom, NxSpacing.sectionGap)
         }
         .nxScreenBackground()
         .refreshable { await cargar(refresco: true) }
@@ -119,13 +147,127 @@ struct CotizacionesView: View {
             )
             .nxBrandNavBar(title: "Cotización")
         }
+        // Hoja única del sistema: «Cancelar» a la izquierda, la acción a la derecha (apagada hasta elegir, y dice
+        // por qué) y la selección VISIBLE con paloma.
+        .sheet(item: $porEnviar) { item in
+            hojaDeEnvio(item)
+        }
+        .avisoSnackbar($aviso)
+    }
+
+    // MARK: Fila
+
+    /// La fila, con su acción al deslizar solo si la tiene.
+    @ViewBuilder
+    private func filaDe(_ cotizacion: CotizacionResumen, hoy: CotizacionesRules.Dia) -> some View {
+        let fila = FilaDeCotizacion(cotizacion: cotizacion, hoy: hoy) {
+            if let id = cotizacion.id {
+                NxHaptics.tick()
+                destino = CotizacionDestino(id: id)
+            }
+        }
+        if CotizacionesRules.puedeMarcarEnviada(cotizacion), let id = cotizacion.id {
+            NxSwipeFila(trailing: [accionEnviar(id: id, cliente: CotizacionesRules.clientePrincipal(cotizacion))]) {
+                fila
+            }
+        } else {
+            fila
+        }
+    }
+
+    private func accionEnviar(id: Int, cliente: String) -> NxAccionDeslizar {
+        NxAccionDeslizar(id: "enviar-\(id)", titulo: "Ya la envié", systemImage: "paperplane.fill", fondo: NxColors.brand) {
+            medioElegido = nil
+            errorEnvio = nil
+            porEnviar = CotizacionPorEnviar(id: id, cliente: cliente)
+        }
+    }
+
+    // MARK: Ya la envié
+
+    private func hojaDeEnvio(_ item: CotizacionPorEnviar) -> some View {
+        NxSheet(
+            title: "¿Cómo salió?",
+            actionLabel: "Marcar como enviada",
+            actionEnabled: medioElegido != nil && !enviando,
+            actionLoading: enviando,
+            disabledReason: "Elige cómo se la mandaste al cliente",
+            dismissDisabled: enviando,
+            onCancel: { porEnviar = nil },
+            onAction: {
+                guard let medio = medioElegido else { return }
+                marcarEnviada(item, medio)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("\(item.cliente): con eso le damos seguimiento y te avisamos antes de que venza.")
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup {
+                    NxChoiceList(
+                        opciones: CotizacionesRules.MedioEnvio.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta) },
+                        seleccion: medioElegido,
+                        onSelect: { medio in
+                            NxHaptics.tick()
+                            medioElegido = medio
+                        }
+                    )
+                }
+                if let errorEnvio {
+                    Text(errorEnvio)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    /// Nada es optimista: el estado cambia cuando el servidor confirma y se relee la lista.
+    private func marcarEnviada(_ item: CotizacionPorEnviar, _ medio: CotizacionesRules.MedioEnvio) {
+        guard !enviando else { return }
+        enviando = true
+        errorEnvio = nil
+        Task { @MainActor in
+            do {
+                try await CotizacionesRepository.shared.marcarEnviada(id: item.id, medio: medio)
+                NxHaptics.exito()
+                enviando = false
+                porEnviar = nil
+                aviso = "Cotización marcada como enviada."
+                await cargar(refresco: true)
+            } catch {
+                NxHaptics.rechazo()
+                enviando = false
+                errorEnvio = error.toUserMessage(fallback: "No se pudo marcar como enviada")
+            }
+        }
+    }
+
+    // MARK: Estados
+
+    /// La primera carga falló: error con «Reintentar» o, si es por falta de señal, «Sin conexión».
+    private func errorDeCarga(_ mensaje: String) -> some View {
+        Group {
+            if NxEstadoDeRed.esSinConexion(mensaje) {
+                NxErrorState(
+                    title: "Sin conexión",
+                    message: mensaje,
+                    systemImage: "wifi.slash",
+                    retry: { Task { await cargar(refresco: false) } }
+                )
+            } else {
+                NxErrorState(message: mensaje, retry: { Task { await cargar(refresco: false) } })
+            }
+        }
     }
 
     /// El vacío, que es distinto según por qué está vacío.
     ///
-    /// Sin registros es una empresa que todavía no cotiza; con registros pero sin
-    /// coincidencias es un filtro o una búsqueda, y lo útil es el botón que lo
-    /// deshace. Decir «no hay cotizaciones» con treinta detrás de un filtro sería mentir.
+    /// Sin registros es una empresa que todavía no cotiza; con registros pero sin coincidencias es un filtro o una
+    /// búsqueda, y lo útil es el botón que lo deshace. Decir «no hay cotizaciones» con treinta detrás de un filtro
+    /// sería mentir.
     @ViewBuilder
     private func vacio(sinRegistros: Bool) -> some View {
         if sinRegistros {
@@ -137,7 +279,12 @@ struct CotizacionesView: View {
                         roleKey: SessionStore.shared.currentUser?.roleKey
                     )
                 ),
-                systemImage: "doc.text"
+                systemImage: "doc.text",
+                actionLabel: "Actualizar",
+                onAction: {
+                    NxHaptics.tick()
+                    Task { await cargar(refresco: true) }
+                }
             )
         } else if !consulta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             NxEmptyState(
@@ -206,6 +353,31 @@ struct CotizacionDestino: Identifiable, Hashable {
     let id: Int
 }
 
+/// La cotización a la que se le está diciendo «Ya la envié» (`sheet(item:)` pide `Identifiable`).
+private struct CotizacionPorEnviar: Identifiable, Hashable {
+    let id: Int
+    let cliente: String
+}
+
+// MARK: - Periodo fijo
+
+/// «Esta semana» / «Antes»: queda pegado arriba mientras se recorre su grupo. El fondo es opaco para que las filas
+/// no se vean pasar por debajo.
+private struct CabeceraDePeriodo: View {
+    let titulo: String
+
+    var body: some View {
+        Text(titulo)
+            .font(NxV2Type.seccion)
+            .foregroundStyle(NxColors.fg)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, NxSpacing.screenH + NxSpacing.xs)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(NxColors.surface)
+    }
+}
+
 // MARK: - Pastillas de filtro
 
 /// El carrusel de filtros ÚNICO del sistema (`NxFilterBar` + `NxFilterPill`): chip de 36 pt con 44 de
@@ -230,110 +402,224 @@ private struct FilaDePastillasDeCotizacion: View {
     }
 }
 
-// MARK: - Cifras
+// MARK: - Tira de cifras
 
-/// Lo que está en la mesa y lo que ya se ganó, en UNA tira (dos celdas): cifra neutra en `fg`, que el
-/// color se reserva para lo que pide acción. Los importes llevan la moneda («$297,134.00 MXN»: resumen de
-/// dinero) y la pista NO repite cuántas son: eso ya lo dicen los chips de arriba.
-private struct CifrasDeCotizaciones: View {
+/// Lo que está en la mesa y lo que ya se ganó, en UNA tira de 72 pt con dos cifras de 22 en negrita (tabulares).
+/// «MXN» se dice una sola vez, arriba; ni la tira ni las filas repiten la moneda. La cifra va en `fg`: el color se
+/// reserva para lo que pide acción. Cuántas son lo dicen los chips de abajo, no esta tira.
+private struct TiraDeCotizaciones: View {
     let cifras: CotizacionesRules.Cifras
+    let enPesos: Bool
+
+    @Environment(\.dynamicTypeSize) private var tamano
 
     var body: some View {
-        NxMetricStrip(items: [
-            NxMetric(
-                clave: "porCerrar",
-                etiqueta: "Por cerrar",
-                valor: "\(Dinero.pesos(cifras.porCerrarCentavos)) MXN",
-                pista: "Enviadas, esperan respuesta"
-            ),
-            NxMetric(
-                clave: "aprobadas",
-                etiqueta: "Aprobadas",
-                valor: "\(Dinero.pesos(cifras.aprobadoCentavos)) MXN",
-                pista: "Ya ganadas"
-            ),
-        ])
+        VStack(alignment: .leading, spacing: 6) {
+            if enPesos {
+                Text("Montos en MXN")
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .padding(.horizontal, NxSpacing.xs)
+            }
+            NxAgrupada {
+                celdas
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, NxSpacing.s)
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            }
+        }
+    }
+
+    /// Con letra muy grande las dos cifras no caben lado a lado: una debajo de la otra.
+    @ViewBuilder
+    private var celdas: some View {
+        if tamano.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) {
+                celda(etiqueta: "Por cerrar", centavos: cifras.porCerrarCentavos)
+                celda(etiqueta: "Aprobadas", centavos: cifras.aprobadoCentavos)
+            }
+        } else {
+            HStack(alignment: .top, spacing: NxSpacing.m) {
+                celda(etiqueta: "Por cerrar", centavos: cifras.porCerrarCentavos)
+                celda(etiqueta: "Aprobadas", centavos: cifras.aprobadoCentavos)
+            }
+        }
+    }
+
+    private func celda(etiqueta: String, centavos: Int) -> some View {
+        let partes = CotizacionesRules.partesDeImporte(centavos)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(etiqueta)
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.fg2)
+            HStack(alignment: .lastTextBaseline, spacing: 0) {
+                Text(partes.entero)
+                    .font(NxV2Type.cifra)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                Text(partes.decimales)
+                    .font(NxV2Type.secundarioFuerte)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.muted)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(etiqueta): \(partes.entero)\(partes.decimales) pesos")
     }
 }
 
-// MARK: - Tarjeta
+// MARK: - Fila
 
-/// Una cotización con jerarquía de lectura: cliente (15 seminegrita) con el chip de estado, el concepto en
-/// 13 `muted`, el monto con su moneda («$51,063.20 MXN») y la fecha, la alarma de vigencia si toca y, al pie,
-/// el folio con quién la elaboró en 13 secundario. Sin siglas de iniciales (no dicen nada a quien no las
-/// conoce) y sin letra monoespaciada: el folio ya no es el protagonista de la tarjeta.
-private struct TarjetaDeCotizacion: View {
+/// Una cotización en la lista agrupada: el cliente es el título (con el concepto debajo), el monto va a la derecha
+/// en columna tabular —es el protagonista— con el estado en chip debajo, y «Vence en 2 días» en ámbar solo en las
+/// enviadas. Sin avatar ni folio. Con letra muy grande la fila pasa a una sola columna.
+private struct FilaDeCotizacion: View {
     let cotizacion: CotizacionResumen
     let hoy: CotizacionesRules.Dia
     let onAbrir: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var tamano
+
     var body: some View {
-        let estado = CotizacionesRules.estadoDe(cotizacion)
-        let vigencia = CotizacionesRules.vigenciaTexto(cotizacion, hoy: hoy)
-        let vigenciaTono: NxTone = CotizacionesRules.vigenciaVencida(cotizacion, hoy: hoy) ? .danger : .warning
-        let monto = CotizacionesRules.montoPartes(cotizacion)
+        Button(action: onAbrir) {
+            contenido
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, NxSpacing.s + 2)
+                .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CotizacionesRules.etiquetaAccesible(cotizacion, hoy: hoy))
+        .accessibilityHint("Abre la cotización")
+        .accessibilityIdentifier("cotizacion-fila")
+    }
 
-        MoreTarjeta(onClick: onAbrir) {
-            HStack(alignment: .top, spacing: NxSpacing.s) {
-                VStack(alignment: .leading, spacing: 2) {
-                    // Empresa si hay; si no, el contacto. El contacto no se repite en la lista (está en el detalle).
-                    Text(CotizacionesRules.clientePrincipal(cotizacion))
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                    if let concepto = CotizacionesRules.conceptoTexto(cotizacion) {
-                        Text(concepto)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(2)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: CotizacionesRules.etiquetaEstado(cotizacion), tone: estado.tono)
-                    .fixedSize()
+    @ViewBuilder
+    private var contenido: some View {
+        if tamano.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                textos
+                monto
+                chip
             }
-
-            HStack(alignment: .lastTextBaseline, spacing: 6) {
-                Text(monto.monto)
-                    .font(NxType.titleMedium)
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(1)
-                if let moneda = monto.moneda {
-                    Text(moneda)
-                        .font(NxType.labelMedium)
-                        .foregroundStyle(NxColors.muted)
+        } else {
+            HStack(alignment: .top, spacing: NxSpacing.m) {
+                textos
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 6) {
+                    monto
+                    chip
                 }
-                Spacer(minLength: 8)
-                if let fecha = CotizacionesRules.fechaTexto(cotizacion) {
-                    Text(fecha)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
-
-            // La única alarma de la lista: una enviada que se acaba (o ya se acabó).
-            if let vigencia {
-                HStack(alignment: .center, spacing: 6) {
-                    Image(systemName: "clock.badge.exclamationmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .frame(width: 14, height: 14)
-                        .accessibilityHidden(true)
-                    Text(vigencia)
-                        .font(.system(size: 12, weight: .semibold))
-                }
-                .foregroundStyle(vigenciaTono.fg)
-            }
-
-            if let pie = CotizacionesRules.pieTexto(cotizacion) {
-                Text(pie)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .accessibilityHint("Abre la cotización")
+    }
+
+    /// Cliente, concepto y, si urge, la vigencia.
+    private var textos: some View {
+        let vigencia = CotizacionesRules.vigenciaTexto(cotizacion, hoy: hoy)
+        let vencida = CotizacionesRules.vigenciaVencida(cotizacion, hoy: hoy)
+        let tono: NxTone = vencida ? .danger : .warning
+        return VStack(alignment: .leading, spacing: 2) {
+            // Empresa si hay; si no, el contacto. El contacto no se repite en la lista (está en el detalle).
+            Text(CotizacionesRules.clientePrincipal(cotizacion))
+                .font(NxV2Type.cuerpoFuerte)
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            if let concepto = CotizacionesRules.conceptoTexto(cotizacion) {
+                Text(concepto)
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            // La única alarma de la lista: una enviada que se acaba (o ya se acabó). El texto la dice: el color
+            // solo acompaña.
+            if let vigencia {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: "clock.badge.exclamationmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text(vigencia)
+                        .font(NxV2Type.notaFuerte)
+                }
+                .foregroundStyle(tono.fg)
+                .padding(.top, 2)
+            }
+        }
+    }
+
+    /// El protagonista: el monto, tabular y a la derecha, sin «MXN» (se dice una vez arriba).
+    private var monto: some View {
+        Text(CotizacionesRules.montoDeFila(cotizacion))
+            .font(Font.system(.title3, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(NxColors.fg)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private var chip: some View {
+        NxStatusChip(
+            text: CotizacionesRules.etiquetaEstado(cotizacion),
+            tone: CotizacionesRules.estadoDe(cotizacion).tono
+        )
+        .fixedSize()
+    }
+}
+
+// MARK: - Esqueleto
+
+/// Lo que se ve mientras llega la lista: la tira y cinco filas con la forma real (cliente y concepto a la izquierda,
+/// monto y chip a la derecha).
+private struct EsqueletoDeCotizaciones: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            NxAgrupada {
+                HStack(alignment: .top, spacing: NxSpacing.m) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        VStack(alignment: .leading, spacing: 6) {
+                            NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s)
+                                .frame(maxWidth: 80, alignment: .leading)
+                            NxSkeletonBlock(height: 22, cornerRadius: NxRadius.s)
+                                .frame(maxWidth: 130, alignment: .leading)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, NxSpacing.s)
+                .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            }
+            NxAgrupada {
+                ForEach(0..<5, id: \.self) { indice in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    HStack(alignment: .top, spacing: NxSpacing.m) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            NxSkeletonBlock(height: 16, cornerRadius: NxRadius.s)
+                                .frame(maxWidth: 170, alignment: .leading)
+                            NxSkeletonBlock(height: 13, cornerRadius: NxRadius.s)
+                                .frame(maxWidth: 120, alignment: .leading)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .trailing, spacing: 8) {
+                            NxSkeletonBlock(height: 18, cornerRadius: NxRadius.s)
+                                .frame(width: 84)
+                            NxSkeletonBlock(height: 20, cornerRadius: 10)
+                                .frame(width: 60)
+                        }
+                    }
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, NxSpacing.s + 2)
+                    .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cargando cotizaciones")
     }
 }
