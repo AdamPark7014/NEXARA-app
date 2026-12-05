@@ -14,7 +14,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 100svh;
+  /* Con tope: una ventana muy alta (captura de página completa, pantallas verticales) no estira el escenario a miles de
+     px y empuja el resto de la página fuera de la vista (capataz 05-12-2026, 844 × 390). */
+  min-height: min(100svh, 1400px);
   /* La barra de navegación (64 px, sticky) flota sobre el escenario. */
   margin-top: -64px;
   padding: calc(64px + clamp(6px, 2svh, 26px)) 0 clamp(30px, 5.4svh, 68px);

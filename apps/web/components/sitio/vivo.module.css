@@ -1333,3 +1333,14 @@
     font-size: 14px;
   }
 }
+
+/*
+ * Retratos recortados sobre la noche (capataz 05-12-2026): sin marco, la orilla del retrato que no está elegido se
+ * perdía con el fondo oscuro. Cada columna lleva un panel tenue con su orilla de 1 px; el elegido conserva su halo.
+ */
+.fila img {
+  border-radius: 16px;
+  background: linear-gradient(to top, color-mix(in srgb, var(--fg) 7%, transparent), color-mix(in srgb, var(--fg) 2%, transparent));
+  outline: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  outline-offset: -1px;
+}

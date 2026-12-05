@@ -117,7 +117,7 @@ export default function MapaInteractivo({ inicial = "Puebla" }: { inicial?: stri
     <div ref={raiz} className={m.marco} data-viva={visible ? "" : undefined} style={{ "--c": info.color } as CSSProperties}>
       <div className={m.lienzo} data-inclina="4" onPointerLeave={() => setEncima(null)}>
         <span className={m.radar} aria-hidden="true" />
-        <svg viewBox="35 18 935 615" aria-hidden="true">
+        <svg viewBox="35 18 935 615" role="img" aria-label="Mapa de México con los estados donde trabajamos">
           <defs>
             <pattern id="mapa-puntos" width="9" height="9" patternUnits="userSpaceOnUse">
               <circle cx="2" cy="2" r="1.05" className={m.punto} />

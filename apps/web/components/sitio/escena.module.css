@@ -81,7 +81,7 @@
   border-radius: var(--radius-lg);
   background: #0a111c;
   /* La orilla se marca encima de la foto: los renders y las fotos de noche no se funden con la tarjeta. */
-  outline: 1px solid rgba(255, 255, 255, 0.16);
+  outline: 1px solid rgba(255, 255, 255, 0.22);
   outline-offset: -1px;
 }
 

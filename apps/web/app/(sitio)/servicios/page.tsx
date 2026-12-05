@@ -347,7 +347,8 @@ export default function PropuestaServicios() {
                     {/* Render decorativo de fondo, corrido a la derecha para que la mini interfaz no tape el objeto. */}
                     <div
                       className={es.fondoRender}
-                      aria-hidden="true"
+                      role="img"
+                      aria-label={`Ilustración de ${sv.nav.toLowerCase()}`}
                       style={{ backgroundImage: `image-set(url(/fotos/${sv.render}-1200.webp) 1x, url(/fotos/${sv.render}-1920.webp) 2x)` }}
                     />
                     <div className={es.arteFlota}>{sv.arte}</div>

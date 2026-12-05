@@ -770,3 +770,9 @@
     min-height: 64px;
   }
 }
+
+/* La nota estelar del blog: su orilla de abajo se perdía con la noche en oscuro (capataz 05-12-2026). */
+.estelar {
+  outline: 1px solid rgb(127 208 226 / 0.34);
+  outline-offset: -1px;
+}
