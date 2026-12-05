@@ -14,8 +14,13 @@ struct CapturedGeoPhoto: Identifiable {
 }
 
 enum CorePhotoProcessing {
-    /// JPEG de máximo 1280 px por lado y calidad 0.6, como la web.
-    static func jpeg(from image: UIImage, maxDimension: CGFloat = 1280, quality: CGFloat = 0.6) -> Data? {
+    /// JPEG del tamaño y la calidad de la empresa (`evidencias.foto_max_px` y `evidencias.foto_calidad` en
+    /// `me/navigation`); sin ellos, 1280 px por lado y calidad 0.6, como la web.
+    static func jpeg(
+        from image: UIImage,
+        maxDimension: CGFloat = CGFloat(ParametrosEmpresa.actual.fotoMaxPx),
+        quality: CGFloat = CGFloat(ParametrosEmpresa.actual.fotoCalidad)
+    ) -> Data? {
         let size = image.size
         let longest = max(size.width, size.height)
         guard longest > 0 else { return nil }

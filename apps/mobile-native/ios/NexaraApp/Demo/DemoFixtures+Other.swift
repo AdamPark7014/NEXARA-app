@@ -1159,6 +1159,17 @@ extension DemoStore {
             "panels": ["erp"],
             "moduleKeys": DemoData.navModules,
             "webModuleIds": [String](),
+            // Valores de fábrica de la empresa (`apps/api/src/parametros/catalogo.ts`).
+            "parametros": dj([
+                "jornada.entrada": "10:00",
+                "jornada.salida": "18:00",
+                "jornada.gracia_min": 15,
+                "asistencia.radio_sitio_m": 300,
+                "actividades.radio_geocerca_m": 500,
+                "evidencias.foto_max_px": 1280,
+                "evidencias.foto_calidad": 0.6,
+                "evidencias.lote_max": 100,
+            ]),
         ])
     }
 

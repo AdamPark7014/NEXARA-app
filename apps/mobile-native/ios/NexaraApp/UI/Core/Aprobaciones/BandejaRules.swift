@@ -6,8 +6,9 @@ import Foundation
 /// leía `workflow/my-pending`, que nunca ha tenido filas; las evidencias viven en `me/revisiones`.
 /// Espejo de `BandejaRules.kt`.
 enum BandejaRules {
-    /// Lo que acepta la API de una sola vez.
-    static let topeLote = 50
+    /// Lo que acepta la API de una sola vez: `evidencias.lote_max` de la empresa (`me/navigation`) o, si no llegó,
+    /// los 50 de siempre.
+    static var topeLote: Int { ParametrosEmpresa.actual.loteMax }
     static let notaLote = "Revisado en lote: todo correcto."
     static let minNota = 5
     /// Cuántas evidencias se enseñan en su sección (al pie de la pantalla): con más, «Y N más».

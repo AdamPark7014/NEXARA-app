@@ -31,6 +31,9 @@ struct SessionUser: Codable, Equatable {
     var navPaths: [String]? = nil
     /// Tenant activo — se manda como `X-Company-Id` (paridad Android).
     var companyId: Int64? = nil
+    /// `parametros` de `GET /me/navigation`: los valores de la empresa que la app usa sin red (radio de la zona,
+    /// tamaño de foto, hora de entrada…). Ver `ParametrosEmpresa`. nil = la API no los mandó: rigen los de siempre.
+    var parametros: [String: ParametroValor]? = nil
     /// ISO-8601 de caducidad del JWT; `maybeExtendSession` lo usa.
     var expiresAt: String? = nil
 }

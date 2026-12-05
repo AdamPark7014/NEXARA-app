@@ -9,9 +9,10 @@ import Foundation
 // `GET activity-evidence/:id/geocerca`.
 
 enum ActivityGeofence {
-    /// Radio de la zona alrededor del punto de inicio (`RADIO_ACTIVIDAD_M`).
-    /// 500 m y no 100: un sitio grande (un Walmart) no cabe en 100 m.
-    static let radioM = 500
+    /// Radio de la zona alrededor del punto de inicio (`RADIO_ACTIVIDAD_M`): el de la empresa
+    /// (`actividades.radio_geocerca_m` en `me/navigation`) o, si no llegó, 500 m y no 100: un sitio grande (un
+    /// Walmart) no cabe en 100 m.
+    static var radioM: Int { ParametrosEmpresa.actual.radioGeocercaM }
 
     private static let radioTierraM = 6_371_000.0
 

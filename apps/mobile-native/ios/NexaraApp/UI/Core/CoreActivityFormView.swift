@@ -34,10 +34,10 @@ enum CoreSchedule {
         return calendar.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: day)
     }
 
-    /// Hora límite que se propone al prender «Entregar a más tardar»: las 18:00 de ese día o,
-    /// si ya empieza después, una hora tras el inicio.
+    /// Hora límite que se propone al prender «Entregar a más tardar»: la salida de la empresa
+    /// (`jornada.salida`, por omisión las 18:00) de ese día o, si ya empieza después, una hora tras el inicio.
     static func compromisoPorOmision(inicio: Date) -> Date {
-        if let cierre = at(day: inicio, hhmm: "18:00"), cierre > inicio { return cierre }
+        if let cierre = at(day: inicio, hhmm: ParametrosEmpresa.actual.jornadaSalida), cierre > inicio { return cierre }
         return inicio.addingTimeInterval(3600)
     }
 }

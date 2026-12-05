@@ -639,8 +639,8 @@ enum CoreActivityRules {
     // MARK: Entregar a más tardar (`apps/web/lib/ops-activity-form.ts`)
 
     /// Hora de inicio cuando no se conoce la entrada de quien ejecuta (dirección no tiene
-    /// horario): la de la oficina.
-    static let horaPorOmision = "10:00"
+    /// horario): la de la oficina (`jornada.entrada` de la empresa; sin dato, 10:00).
+    static var horaPorOmision: String { ParametrosEmpresa.actual.jornadaEntrada }
 
     /// Hora de inicio por omisión al asignar (29-10): la entrada de quien ejecuta, como la web
     /// (`users/assignable` → `horaEntrada`; oficina 10:00, cuadrilla 08:00); sin dato, 10:00.
@@ -690,7 +690,7 @@ enum CoreActivityRules {
         guard let nuevoDia else { return nil }
         let antes = ActivityDetailFormat.parse(original)
         if let antes, NxHoraMexico.dia(antes) == NxHoraMexico.dia(nuevoDia) { return nil }
-        let hora = antes.map { CoreSchedule.hhmm($0) } ?? "18:00"
+        let hora = antes.map { CoreSchedule.hhmm($0) } ?? ParametrosEmpresa.actual.jornadaSalida
         guard let fecha = CoreSchedule.at(day: nuevoDia, hhmm: hora) else { return nil }
         return CoreFormat.isoString(fecha)
     }

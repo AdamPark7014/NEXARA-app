@@ -13,7 +13,7 @@ import XCTest
 ///   33-34 herramientas de dirección · 35-39 herramientas del personal y «Pedir préstamo» · 40 quien administra
 ///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
-///   67-69 estados vacíos · 70-72 estados cargando · 73-83 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
+///   67-69 estados vacíos · 70-72 estados cargando · 73-84 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
 /// Identificadores que usa (los pone la app):
@@ -999,10 +999,15 @@ final class ParityScreenshotsUITests: XCTestCase {
         abrirAsignarConIa(modo: "sinia", base: 74, nombre: "asignar-ia-sin-ia")
     }
 
+    /// La hoja recién abierta: micrófono grande (mantener para hablar, candado para manos libres) y el campo de texto.
+    func testAsignarConIaInicio() throws {
+        abrirAsignarConIa(modo: "", base: 83, nombre: "asignar-ia-inicio")
+    }
+
     private func abrirAsignarConIa(modo: String, base: Int, nombre: String) {
         app.terminate()
         app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
-        app.launchEnvironment["NEXARA_DEMO_ASISTENTE"] = modo
+        if !modo.isEmpty { app.launchEnvironment["NEXARA_DEMO_ASISTENTE"] = modo }
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
