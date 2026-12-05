@@ -3,8 +3,8 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
-  NotFoundException,
-} from '@nestjs/common';
+  NotFoundException, Optional} from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { Cron } from '@nestjs/schedule';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { ROLES, ROLES_ENCARGADOS_DE_AREA, type RoleKey } from '../common/rbac/roles.v2.js';
@@ -78,6 +78,7 @@ export class SupervisionService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly activities: ActivitiesService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
 
@@ -394,6 +395,7 @@ export class SupervisionService {
   }
 
   private async armarResumenPersonas(supervisorId: number, companyId: number, fechaIso: string) {
+    const jornadaEmpresa = (await this.parametros?.jornada(companyId).catch(() => null)) ?? null;
     const fechaCol = parseFechaIso(fechaIso);
     const users = await this.usuariosEmpresa(companyId);
     const arbol = subarbolIds(supervisorId, users);
@@ -512,7 +514,7 @@ export class SupervisionService {
         orgRoleKey: u.orgRoleKey ?? null,
         tipoContrato: u.tipoContrato,
       });
-      const horario = horarioDePersona(plantilla, u.horario ?? null);
+      const horario = horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa);
       const entrada = entradaPorUser.get(id);
       row.checo = Boolean(entrada);
       if (entrada && horario.entrada) {

@@ -26,9 +26,9 @@ export type DefParametro = {
 };
 
 export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
-  { clave: 'jornada.entrada', etiqueta: 'Hora de entrada', ayuda: 'A partir de esta hora cuenta el retardo.', grupo: 'Jornada', tipo: 'hora', porOmision: '10:00', publico: true },
-  { clave: 'jornada.salida', etiqueta: 'Hora de salida', ayuda: 'Lo trabajado después cuenta como extra (con autorización).', grupo: 'Jornada', tipo: 'hora', porOmision: '18:00', publico: true },
-  { clave: 'jornada.gracia_min', etiqueta: 'Tolerancia de entrada', ayuda: 'Minutos después de la entrada que aún no son retardo.', grupo: 'Jornada', tipo: 'entero', porOmision: 15, min: 0, max: 60, unidad: 'min', publico: true },
+  { clave: 'jornada.entrada', activo: true, etiqueta: 'Hora de entrada', ayuda: 'A partir de esta hora cuenta el retardo.', grupo: 'Jornada', tipo: 'hora', porOmision: '10:00', publico: true },
+  { clave: 'jornada.salida', activo: true, etiqueta: 'Hora de salida', ayuda: 'Lo trabajado después cuenta como extra (con autorización).', grupo: 'Jornada', tipo: 'hora', porOmision: '18:00', publico: true },
+  { clave: 'jornada.gracia_min', activo: true, etiqueta: 'Tolerancia de entrada', ayuda: 'Minutos después de la entrada que aún no son retardo.', grupo: 'Jornada', tipo: 'entero', porOmision: 15, min: 0, max: 60, unidad: 'min', publico: true },
   { clave: 'asistencia.radio_sitio_m', activo: true, etiqueta: 'Radio del sitio al checar', ayuda: 'Distancia máxima al sitio para que la checada cuente como en el lugar.', grupo: 'Asistencia', tipo: 'entero', porOmision: 300, min: 50, max: 2000, unidad: 'm', publico: true },
   { clave: 'actividades.radio_geocerca_m', activo: true, etiqueta: 'Radio de la zona de la actividad', ayuda: 'Quien inicia una actividad debe terminarla dentro de este radio.', grupo: 'Actividades', tipo: 'entero', porOmision: 500, min: 100, max: 5000, unidad: 'm', publico: true },
   { clave: 'evidencias.foto_max_px', etiqueta: 'Tamaño máximo de foto', ayuda: 'Lado mayor al que se reduce cada foto antes de subirla.', grupo: 'Evidencias', tipo: 'entero', porOmision: 1280, min: 640, max: 4096, unidad: 'px', publico: true },

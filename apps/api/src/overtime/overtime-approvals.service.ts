@@ -3,12 +3,12 @@
  * Los candidatos salen de las mismas reglas que `me/kpis-equipo.ts`
  * (`minutosExtra` por día). Solo el estado APROBADO entra al preview de pago.
  */
+import { ParametrosService } from '../parametros/parametros.service.js';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+  NotFoundException, Optional} from '@nestjs/common';
 import { esDireccion } from '../me/equipo-alcance.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
@@ -34,7 +34,7 @@ const DIA_MS = 24 * 3_600_000;
 
 @Injectable()
 export class OvertimeApprovalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly parametros?: ParametrosService) {}
 
   private toDate(value?: string | null) {
     if (!value) return null;
@@ -178,6 +178,7 @@ export class OvertimeApprovalsService {
     }
 
     const candidates: Array<{ userId: number; fecha: string; minutos: number }> = [];
+    const jornadaEmpresa = (await this.parametros?.jornada(tenantId).catch(() => null)) ?? null;
     for (const u of users) {
       const plantilla = resolveAccessScheduleKey({
         isActive: u.isActive,
@@ -185,7 +186,7 @@ export class OvertimeApprovalsService {
         orgRoleKey: u.role?.orgRoleKey ?? null,
         tipoContrato: u.tipoContrato,
       });
-      const horario = horarioDePlantilla(plantilla);
+      const horario = horarioDePlantilla(plantilla, jornadaEmpresa);
       if (horario.jornadaOrdinariaMin == null) continue;
 
       const { dias } = calculaKpisPersona({

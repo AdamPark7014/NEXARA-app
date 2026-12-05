@@ -1,4 +1,5 @@
 import { contarEs } from '../common/contar-es.js';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
@@ -15,6 +16,7 @@ export class HrService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly aprobaciones?: SolicitudAprobacionService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   // ── Leave Requests ────────────────────────────────────────────────
@@ -441,6 +443,7 @@ export class HrService {
       return d && d >= since12m;
     });
 
+    const jornadaEmpresa = (await this.parametros?.jornada(tenantId).catch(() => null)) ?? null;
     // Puntualidad en America/Mexico_City, contra la horaEntrada de cada quien.
     //
     // Antes era `timestamp.getHours()` contra un 09:15 fijo. `getHours()` es la
@@ -475,13 +478,14 @@ export class HrService {
       const propio = propioPorUsuario.get(e.userId);
       const horaEntrada = propio?.horaEntrada ?? null;
       // Sin hora propia y sin plantilla con horario (24/7, visitante): no hay retardo.
-      if (!expectedStartHm(plantilla.key, horaEntrada)) continue;
+      if (!expectedStartHm(plantilla.key, horaEntrada, jornadaEmpresa)) continue;
       entradasConHorario += 1;
       if (
         isLateVsSchedule(e.timestamp.toISOString(), plantilla.key, {
           horaEntrada,
           graceMinutes: propio?.graciaMin ?? null,
           tz: WORKDAY_TIMEZONE,
+          jornada: jornadaEmpresa,
         })
       ) {
         lateByUser.set(e.userId, (lateByUser.get(e.userId) ?? 0) + 1);

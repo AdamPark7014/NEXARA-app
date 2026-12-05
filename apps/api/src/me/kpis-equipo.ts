@@ -50,7 +50,7 @@
 import { resumenJornada } from '../attendance/horario/resumen-jornada.js';
 import { productividadDia } from '../attendance/horario/productividad.js';
 import { horaCierreAutomatico } from '../attendance/asistencia-confiable.js';
-import { expectedEndHm, expectedStartHm, RETARDO_GRACE_MINUTES } from '../attendance/attendance-hybrid.match.js';
+import { expectedEndHm, expectedStartHm, RETARDO_GRACE_MINUTES, type JornadaEmpresa } from '../attendance/attendance-hybrid.match.js';
 import {
   WORKDAY_TIMEZONE,
   parseWorkDate,
@@ -161,13 +161,13 @@ export type HorarioKpi = {
 };
 
 /** Horario a partir de la plantilla que ya decide retardos en avisos y RH. */
-export function horarioDePlantilla(clave?: string | null): HorarioKpi {
-  const entrada = expectedStartHm(clave);
+export function horarioDePlantilla(clave?: string | null, jornada?: JornadaEmpresa | null): HorarioKpi {
+  const entrada = expectedStartHm(clave, null, jornada);
   return {
     clave: clave ?? null,
     entrada,
-    salida: expectedEndHm(clave),
-    graciaMin: RETARDO_GRACE_MINUTES,
+    salida: expectedEndHm(clave, jornada),
+    graciaMin: jornada?.graciaMin ?? RETARDO_GRACE_MINUTES,
     jornadaOrdinariaMin: entrada ? JORNADA_ORDINARIA_MIN : null,
     diasLaborables: entrada ? DIAS_LABORABLES : [],
     personalizado: false,
@@ -201,8 +201,12 @@ export function horaValida(valor?: string | null): string | null {
  * daba (dirección 24/7, visitante): para eso está el editor. Poner la hora de entrada es
  * justamente decir «a esta persona sí se le mide».
  */
-export function horarioDePersona(clave?: string | null, propio?: HorarioPropio | null): HorarioKpi {
-  const base = horarioDePlantilla(clave);
+export function horarioDePersona(
+  clave?: string | null,
+  propio?: HorarioPropio | null,
+  jornadaEmpresa?: JornadaEmpresa | null,
+): HorarioKpi {
+  const base = horarioDePlantilla(clave, jornadaEmpresa);
   if (!propio) return base;
 
   const entrada = horaValida(propio.horaEntrada) ?? base.entrada;

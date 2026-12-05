@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional} from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { NotificationsService } from './notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { getRequestCompanyId } from '../common/tenant/tenant-context.js';
@@ -60,6 +61,7 @@ export class NotificationHierarchyService {
   constructor(
     private readonly notificationsService: NotificationsService,
     private readonly prisma: PrismaService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /**
@@ -183,6 +185,7 @@ export class NotificationHierarchyService {
       // Si el editor le guardó horaEntrada, manda esa. Si no, la plantilla (10:00).
       // graciaMin guardada sustituye los 15 minutos; si no viene, se quedan.
       let horarioEsperado: string | null = null;
+      const jornadaEmpresa = entrada ? (await this.parametros?.jornadaDeUsuario(userId).catch(() => null)) ?? null : null;
       if (entrada) {
         const plantilla = buildAccessScheduleAssignment({
           employeeNumber: user.employeeNumber,
@@ -198,9 +201,10 @@ export class NotificationHierarchyService {
             horaEntrada,
             graceMinutes: graciaMin,
             tz: WORKDAY_TIMEZONE,
+            jornada: jornadaEmpresa,
           })
         ) {
-          horarioEsperado = expectedStartHm(plantilla.key, horaEntrada);
+          horarioEsperado = expectedStartHm(plantilla.key, horaEntrada, jornadaEmpresa);
         }
       }
 

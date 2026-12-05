@@ -96,6 +96,13 @@ export const RETARDO_GRACE_MINUTES = 15;
 export const JORNADA_ENTRADA_HM = '10:00';
 export const JORNADA_SALIDA_HM = '18:00';
 
+/**
+ * Jornada de la empresa (parámetros `jornada.entrada`, `jornada.salida` y `jornada.gracia_min`,
+ * pantalla «Reglas de la empresa»). Es el respaldo de quien no tiene horario propio; sin ella
+ * rigen 10:00, 18:00 y 15 min.
+ */
+export type JornadaEmpresa = { entrada: string; salida: string; graciaMin: number };
+
 /** ¿La plantilla ACS ERP mide horario? 24/7 y visitante no marcan retardo. */
 function plantillaConHorario(scheduleKey?: ScheduleLateKey): boolean {
   const key = String(scheduleKey || '').trim().toLowerCase();
@@ -115,9 +122,9 @@ export function horaEntradaGuardada(valor?: string | null): string | null {
  * Minutos de gracia de `work_schedules.graciaMin`.
  * Si no viene, o no es un número ≥ 0, quedan los 15 de siempre.
  */
-export function graciaMinGuardada(valor?: number | null): number {
+export function graciaMinGuardada(valor?: number | null, jornada?: JornadaEmpresa | null): number {
   if (typeof valor !== 'number' || !Number.isFinite(valor) || valor < 0) {
-    return RETARDO_GRACE_MINUTES;
+    return jornada?.graciaMin ?? RETARDO_GRACE_MINUTES;
   }
   return Math.round(valor);
 }
@@ -132,15 +139,16 @@ export function graciaMinGuardada(valor?: number | null): number {
 export function expectedStartHm(
   scheduleKey?: ScheduleLateKey,
   horaEntrada?: string | null,
+  jornada?: JornadaEmpresa | null,
 ): string | null {
   const propia = horaEntradaGuardada(horaEntrada);
   if (propia) return propia;
-  return plantillaConHorario(scheduleKey) ? JORNADA_ENTRADA_HM : null;
+  return plantillaConHorario(scheduleKey) ? horaEntradaGuardada(jornada?.entrada) ?? JORNADA_ENTRADA_HM : null;
 }
 
 /** Hora de salida esperada (HH:MM) según plantilla ACS ERP; null = sin horario. Informativa. */
-export function expectedEndHm(scheduleKey?: ScheduleLateKey): string | null {
-  return plantillaConHorario(scheduleKey) ? JORNADA_SALIDA_HM : null;
+export function expectedEndHm(scheduleKey?: ScheduleLateKey, jornada?: JornadaEmpresa | null): string | null {
+  return plantillaConHorario(scheduleKey) ? horaEntradaGuardada(jornada?.salida) ?? JORNADA_SALIDA_HM : null;
 }
 
 /**
@@ -150,16 +158,16 @@ export function expectedEndHm(scheduleKey?: ScheduleLateKey): string | null {
 export function isLateVsSchedule(
   atIso: string | null | undefined,
   scheduleKey?: ScheduleLateKey,
-  opts?: { graceMinutes?: number | null; tz?: string; horaEntrada?: string | null },
+  opts?: { graceMinutes?: number | null; tz?: string; horaEntrada?: string | null; jornada?: JornadaEmpresa | null },
 ): boolean {
   if (!atIso) return false;
-  const hm = expectedStartHm(scheduleKey, opts?.horaEntrada);
+  const hm = expectedStartHm(scheduleKey, opts?.horaEntrada, opts?.jornada);
   if (!hm) return false;
   const at = new Date(atIso);
   if (Number.isNaN(at.getTime())) return false;
 
   const tz = opts?.tz || WORKDAY_TIMEZONE;
-  const grace = graciaMinGuardada(opts?.graceMinutes) * 60_000;
+  const grace = graciaMinGuardada(opts?.graceMinutes, opts?.jornada) * 60_000;
   const [hh, mm] = hm.split(':').map((n) => Number(n));
   if (!Number.isFinite(hh) || !Number.isFinite(mm)) return false;
 
@@ -230,8 +238,10 @@ export function hybridTimeFlags(opts: {
   scheduleKey?: ScheduleLateKey;
   /** `work_schedules.horaEntrada`. Vacía o inválida: manda la plantilla. */
   horaEntrada?: string | null;
-  /** `work_schedules.graciaMin`. Si no viene, 15 minutos. */
+  /** `work_schedules.graciaMin`. Si no viene, la de la empresa (15 min de fábrica). */
   graciaMin?: number | null;
+  /** Jornada de la empresa, respaldo de quien no tiene horario propio. */
+  jornada?: JornadaEmpresa | null;
 }): HybridFlag[] {
   const flags: HybridFlag[] = [];
   const hasErp = Boolean(opts.erpCheckIn);
@@ -265,6 +275,7 @@ export function hybridTimeFlags(opts: {
     isLateVsSchedule(arrival, opts.scheduleKey, {
       horaEntrada: opts.horaEntrada,
       graceMinutes: opts.graciaMin,
+      jornada: opts.jornada,
       tz: WORKDAY_TIMEZONE,
     })
   ) {

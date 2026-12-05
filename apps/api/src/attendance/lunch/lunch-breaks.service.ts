@@ -3,6 +3,7 @@ import {
   rechazoComidaSinSalida,
   rechazoComidaYaCompletada,
 } from '../mensajes-checada';
+import { ParametrosService } from '../../parametros/parametros.service.js';
 import { Injectable, BadRequestException, ForbiddenException, NotFoundException, Optional } from '@nestjs/common';
 import type { LunchBreak } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -50,6 +51,7 @@ export class LunchBreaksService {
     private notificationHierarchy: NotificationHierarchyService,
     /** Regla en aprendizaje `idempotencia_comida`. Opcional: sin ella todo se porta como siempre. */
     @Optional() private readonly reglas?: ReglasNuevasService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /** ¿La regla de repetidos actúa aquí? Sin el servicio, o si falla, no (comportamiento de siempre). */
@@ -118,7 +120,8 @@ export class LunchBreaksService {
       orgRoleKey: u.role?.orgRoleKey ?? null,
       tipoContrato: u.tipoContrato,
     });
-    return ventanaDeComida(horarioDePersona(plantilla, u.horario ?? null));
+    const jornadaEmpresa = (await this.parametros?.jornadaDeUsuario(userId).catch(() => null)) ?? null;
+    return ventanaDeComida(horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa));
   }
 
   /** Instante del día de `ref` a un minuto del día. */

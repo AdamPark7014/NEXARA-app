@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ComplejidadService } from '../ai/complejidad/complejidad.service.js';
@@ -47,6 +48,7 @@ export class TiemposActividadService {
   constructor(
     @Optional() private readonly complejidad?: ComplejidadService,
     @Optional() private readonly prisma?: PrismaService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /**
@@ -127,7 +129,8 @@ export class TiemposActividadService {
       });
       if (u) {
         const plantilla = resolveAccessScheduleKey({ isActive: true, roleKey: u.roleKey, orgRoleKey: u.role?.orgRoleKey ?? null, tipoContrato: u.tipoContrato });
-        jornada = jornadaDeHorario(horarioDePersona(plantilla, u.horario ?? null));
+        const jornadaEmpresa = (await this.parametros?.jornadaDeUsuario(userId).catch(() => null)) ?? null;
+        jornada = jornadaDeHorario(horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa));
       }
     } catch (error) {
       this.logger.warn(`sin horario de ${userId}: ${(error as Error).message}`);

@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, Optional } from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -54,10 +55,12 @@ export class FestivosService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /** Integrantes activos de la empresa: sin cuentas de plataforma ni el equipo ficticio de la demo. */
   private async integrantes(tenantId: number): Promise<Integrante[]> {
+    const jornadaEmpresa = (await this.parametros?.jornada(tenantId).catch(() => null)) ?? null;
     const users = await this.prisma.user.findMany({
       where: { isActive: true, companyMemberships: { some: { companyId: tenantId } } },
       select: {
@@ -88,7 +91,7 @@ export class FestivosService {
           puesto: u.puesto ?? null,
           avatarUrl: u.avatarUrl ?? null,
           // Dirección (24/7) no tiene horario: no se le exige nada en un festivo ni se le avisa.
-          conHorario: horarioDePersona(plantilla, u.horario ?? null).entrada != null,
+          conHorario: horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa).entrada != null,
         };
       });
   }

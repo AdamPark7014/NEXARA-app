@@ -53,6 +53,6 @@ describe('ParametrosService', () => {
 
   it('un parámetro que el sistema aún no lee no se deja guardar', async () => {
     const { s } = armar([]);
-    await expect(s.guardar(1, 'jornada.entrada', '09:00', 7)).rejects.toThrow(/todavía está fijo/);
+    await expect(s.guardar(1, 'avisos.plan_hora', '16:00', 7)).rejects.toThrow(/todavía está fijo/);
   });
 });

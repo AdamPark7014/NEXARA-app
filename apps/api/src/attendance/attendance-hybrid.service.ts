@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional} from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { IntegraPushService } from '../integra/integra-push.service';
 import { AttendanceService } from './attendance.service';
@@ -50,6 +51,7 @@ export class AttendanceHybridService {
     private readonly prisma: PrismaService,
     private readonly integraPush: IntegraPushService,
     private readonly attendanceService: AttendanceService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   async getHybridDay(
@@ -60,6 +62,7 @@ export class AttendanceHybridService {
   ) {
     if (!date) throw new BadRequestException('Fecha requerida (YYYY-MM-DD)');
     const tenantId = requireCompanyId(companyId);
+    const jornada = (await this.parametros?.jornada(tenantId).catch(() => null)) ?? null;
     const day = this.parseDate(date);
     if (Number.isNaN(day.getTime())) {
       throw new BadRequestException('Fecha inválida');
@@ -249,6 +252,7 @@ export class AttendanceHybridService {
         scheduleKey,
         horaEntrada,
         graciaMin,
+        jornada,
       });
       if (!keys.length) flags.unshift('sin_numero_empleado');
 
@@ -268,7 +272,7 @@ export class AttendanceHybridService {
         flags,
         suggestion,
         scheduleKey,
-        expectedStart: expectedStartHm(scheduleKey, horaEntrada),
+        expectedStart: expectedStartHm(scheduleKey, horaEntrada, jornada),
         user: {
           id: u.id,
           nombre: u.nombre,

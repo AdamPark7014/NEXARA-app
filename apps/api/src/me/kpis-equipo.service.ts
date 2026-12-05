@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional} from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
@@ -215,6 +216,7 @@ export class KpisEquipoService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly teamBoard: TeamBoardService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /** `desde`/`hasta` en `AAAA-MM-DD` (por omisión, hoy), con el tope de días. */
@@ -530,6 +532,7 @@ export class KpisEquipoService {
   ): Promise<Map<number, DatosPersona>> {
     const out = new Map<number, DatosPersona>();
     if (!userIds.length) return out;
+    const jornadaEmpresa = (await this.parametros?.jornada(companyId).catch(() => null)) ?? null;
 
     const ini = new Date(workDayStart(parseWorkDate(rango.desde)).getTime() - DIA_MS);
     const fin = new Date(workDayEnd(parseWorkDate(rango.hasta)).getTime() + DIA_MS);
@@ -689,7 +692,7 @@ export class KpisEquipoService {
       });
       out.set(u.id, {
         // Sin fila propia esto devuelve exactamente la plantilla de siempre.
-        horario: horarioDePersona(plantilla, horarios.get(u.id) ?? null),
+        horario: horarioDePersona(plantilla, horarios.get(u.id) ?? null, jornadaEmpresa),
         fechaIngreso: u.fechaIngreso ?? null,
         checadas: [],
         comidas: [],

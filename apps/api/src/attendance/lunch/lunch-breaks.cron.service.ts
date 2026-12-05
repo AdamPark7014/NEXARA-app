@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { ParametrosService } from '../../parametros/parametros.service.js';
 import { Cron } from '@nestjs/schedule';
 import { NotificationType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -25,6 +26,7 @@ export class LunchBreaksCronService {
     private prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     @Optional() private readonly horarioSvc?: HorarioService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /**
@@ -83,12 +85,19 @@ export class LunchBreaksCronService {
     const yaSalida = new Set(avisados.filter((n) => n.type === NotificationType.LUNCH_CHECKIN).map((n) => n.userId));
     const yaRegreso = new Set(avisados.filter((n) => n.type === NotificationType.LUNCH_CHECKOUT).map((n) => n.userId));
     const minuto = minutoDelDia(ahora);
+    const jornadasEmpresa = new Map<number | null, Awaited<ReturnType<NonNullable<typeof this.parametros>['jornada']>> | null>();
+    const jornadaEmpresaDe = async (companyId: number | null | undefined) => {
+      const k = companyId ?? null;
+      if (!jornadasEmpresa.has(k)) jornadasEmpresa.set(k, (await this.parametros?.jornada(k).catch(() => null)) ?? null);
+      return jornadasEmpresa.get(k) ?? null;
+    };
 
     for (const u of usuarios) {
       if (isNonEmployeeEmail(u.email) || sinChecador(u) || /\.invalid$/i.test(String(u.email ?? '').trim())) continue;
       let horario = horarioDePersona(
         resolveAccessScheduleKey({ isActive: true, roleKey: u.roleKey, orgRoleKey: u.role?.orgRoleKey ?? null, tipoContrato: u.tipoContrato }),
         u.horario ?? null,
+        await jornadaEmpresaDe(empresaDe.get(u.id)),
       );
       const companyId = empresaDe.get(u.id);
       if (this.horarioSvc && companyId != null) {

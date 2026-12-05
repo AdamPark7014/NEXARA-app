@@ -49,6 +49,27 @@ export class ParametrosService {
     return String(leerValor(def, (await this.crudos(companyId)).get(clave)));
   }
 
+  /**
+   * Jornada de la empresa para quien no tiene horario propio (respaldo de retardos, KPIs, comida y
+   * extra). Mientras nadie la cambie es 10:00, 18:00 y 15 min.
+   */
+  async jornada(companyId: number | null): Promise<{ entrada: string; salida: string; graciaMin: number }> {
+    const [entrada, salida, graciaMin] = await Promise.all([
+      this.texto('jornada.entrada', companyId),
+      this.texto('jornada.salida', companyId),
+      this.numero('jornada.gracia_min', companyId),
+    ]);
+    return { entrada, salida, graciaMin };
+  }
+
+  /** La jornada de la empresa principal de una persona (para lo que no trae la empresa a la mano). */
+  async jornadaDeUsuario(userId: number): Promise<{ entrada: string; salida: string; graciaMin: number }> {
+    const m = await this.prisma.userCompany
+      .findFirst({ where: { userId }, orderBy: [{ isDefault: 'desc' }, { id: 'asc' }], select: { companyId: true } })
+      .catch(() => null);
+    return this.jornada(m?.companyId ?? null);
+  }
+
   /** Para la pantalla: cada parámetro con su valor vigente y si es el de fábrica. */
   async todos(companyId: number | null) {
     const crudos = await this.crudos(companyId);

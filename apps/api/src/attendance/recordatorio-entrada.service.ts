@@ -1,4 +1,5 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -63,6 +64,7 @@ export class RecordatorioEntradaService {
     private readonly notifications: NotificationsService,
     private readonly push: PushDispatchService,
     @Optional() private readonly horarioSvc?: HorarioService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   @Cron('* * * * *', { name: 'asistencia-recordatorio-entrada' })
@@ -103,6 +105,9 @@ export class RecordatorioEntradaService {
 
     // Primero, sin consultar nada más, quién podría estar en su ventana (en fin de semana, como si
     // tuviera guardia): de noche y fuera de horario la corrida termina aquí.
+    const jornadasEmpresa = new Map<number, Awaited<ReturnType<NonNullable<typeof this.parametros>['jornada']>> | null>(
+      await Promise.all(empresas.map(async (id) => [id, (await this.parametros?.jornada(id).catch(() => null)) ?? null] as const)),
+    );
     const candidatos: Candidato[] = [];
     for (const u of usuarios) {
       // Cuentas de plataforma y el equipo ficticio del tenant de demo de las tiendas (`@demo.invalid`).
@@ -114,7 +119,7 @@ export class RecordatorioEntradaService {
         tipoContrato: u.tipoContrato,
       });
       const empresa = empresaDe(u);
-      let horario = horarioDePersona(plantilla, u.horario ?? null);
+      let horario = horarioDePersona(plantilla, u.horario ?? null, empresa != null ? jornadasEmpresa.get(empresa) ?? null : null);
       if (this.horarioSvc && empresa != null) {
         try {
           const citado = await this.horarioSvc.horarioDeTolerante(u.id, workDateKey(ahora), empresa);
