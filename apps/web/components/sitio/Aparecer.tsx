@@ -24,10 +24,11 @@ export default function Aparecer() {
     if (!pendientes.length) return;
     const temporizadores: number[] = [];
 
-    const observador = new IntersectionObserver(
-      (entradas) => {
-        const entran = entradas.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement);
+    const mostrados = new Set<HTMLElement>();
+    const mostrar = (entran: HTMLElement[]) => {
         entran.forEach((el, i) => {
+          if (mostrados.has(el)) return;
+          mostrados.add(el);
           observador.unobserve(el);
           const espera = Math.min(i * PASO_MS, TOPE_MS);
           el.setAttribute("data-entrando", "");
@@ -40,15 +41,32 @@ export default function Aparecer() {
             }, DURACION_MS + espera + 50),
           );
         });
-      },
+    };
+    const observador = new IntersectionObserver(
+      (entradas) => mostrar(entradas.filter((e) => e.isIntersecting).map((e) => e.target as HTMLElement)),
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
     );
+    // Un salto de scroll largo (tecla Fin, enlace a un ancla, rueda rápida) puede dejar un bloque atrás sin que el
+    // observador lo vea cruzar: todo lo que ya quedó arriba del borde inferior aparece también (capataz
+    // «contenido-invisible», 04-12-2026).
+    let cuadro = 0;
+    const alDesplazar = () => {
+      if (cuadro) return;
+      cuadro = requestAnimationFrame(() => {
+        cuadro = 0;
+        const pasados = pendientes.filter((n) => !mostrados.has(n) && n.getBoundingClientRect().top < window.innerHeight);
+        if (pasados.length) mostrar(pasados);
+      });
+    };
+    window.addEventListener("scroll", alDesplazar, { passive: true });
     for (const n of pendientes) {
       n.setAttribute("data-oculto", "");
       observador.observe(n);
     }
     return () => {
       observador.disconnect();
+      window.removeEventListener("scroll", alDesplazar);
+      if (cuadro) cancelAnimationFrame(cuadro);
       temporizadores.forEach((t) => window.clearTimeout(t));
       for (const n of pendientes) {
         n.removeAttribute("data-oculto");

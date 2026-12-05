@@ -583,7 +583,8 @@
 
 .senales {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Tantas columnas como quepan con «Infraestructura» completa (5 en escritorio ancho, 2 en un teléfono de 360). */
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
   gap: 8px;
   margin: 26px 0 4px;
   padding: 0;
@@ -662,13 +663,8 @@
 }
 
 @media (max-width: 560px) {
-  .senales {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  /* Tres por renglón: «Infraestructura» cabe completa en su caja. */
   .senales button {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 

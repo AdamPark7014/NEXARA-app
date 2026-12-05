@@ -943,6 +943,14 @@
     min-height: 44px;
     min-width: 44px;
   }
+
+  .demoTabs {
+    gap: 12px;
+  }
+
+  .camaras {
+    gap: 12px;
+  }
 }
 
 /* En el teléfono el tablero se dibuja a escala (~0.73): las pestañas se agrandan para que en pantalla midan 44 px

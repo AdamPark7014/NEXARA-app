@@ -569,3 +569,10 @@
     display: none;
   }
 }
+
+/* Pantallas táctiles (tablet): 8 px entre los enlaces de la barra para no tocar el vecino (capataz a 1180). */
+@media (pointer: coarse) {
+  .nav {
+    gap: 8px;
+  }
+}

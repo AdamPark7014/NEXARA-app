@@ -1391,3 +1391,19 @@ span.datoIcono {
 
 /* Teléfono: el pie de foto del mosaico va debajo de la foto, no encima (capataz 02-12-2026, rediseño). */
 @media (max-width: 734px) { .heroPieza { display: flex; flex-direction: column; } .heroPieza img { flex: 1 1 auto; min-height: 0; } .heroPieza figcaption { position: static; align-self: flex-start; margin: 8px; background: rgb(10 18 32 / 0.9); } }
+
+/* Tablet (735–1180 px): el mosaico de Proyectos va en 2 × 2 parejo; las piezas angostas dejaban el rótulo encima de
+   una foto de 250 px (capataz «elementos-encimados» a 820/844). */
+@media (min-width: 735px) and (max-width: 1180px) {
+  .heroMosaico {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 220px);
+    height: auto;
+  }
+
+  .heroPieza:first-child,
+  .heroPieza:nth-child(2) {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}

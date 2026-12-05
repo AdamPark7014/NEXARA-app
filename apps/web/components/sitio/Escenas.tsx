@@ -53,7 +53,8 @@ export function ServiciosEscena() {
         <ul className={e.rejilla}>
           {SERVICIOS.map((sv) => {
             const sn = senal(sv.id);
-            const img = foto(sv.render, sv.grande ? "(max-width: 734px) 100vw, (max-width: 1100px) 50vw, 620px" : "(max-width: 734px) 100vw, (max-width: 1100px) 50vw, 410px");
+            // En tablet el quinto servicio ocupa las dos columnas: pide el ancho completo.
+            const img = foto(sv.render, sv.grande ? "(max-width: 734px) 100vw, (max-width: 1100px) 50vw, 620px" : sv.id === "software" ? "(max-width: 1100px) 100vw, 410px" : "(max-width: 734px) 100vw, (max-width: 1100px) 50vw, 410px");
             return (
               <li key={sv.id} className={sv.grande ? e.grande : undefined} data-aparecer>
                 <Link href={ruta(`/servicios#${sv.id}`)} className={e.tarjeta} style={{ "--c": sn.color } as CSSProperties}>
