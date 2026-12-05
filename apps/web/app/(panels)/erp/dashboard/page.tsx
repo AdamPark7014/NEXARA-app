@@ -12,7 +12,6 @@ import {
   DashCol,
   StatStrip,
   DashPanel,
-  BarList,
   ListRow,
   DashPill,
   DashEmpty,
@@ -25,6 +24,7 @@ import { listMyPendingApprovals, labelForEntityType, type PendingApproval } from
 import { formatApiError } from "@/lib/erp-api";
 import { resolveV2RoleKey } from "@/lib/user-access";
 import { cargarDinero, puedeVerDinero } from "@/lib/dinero-api";
+import { ETIQUETA_NIVEL, TONO_NIVEL, areasDeHoy } from "@/lib/hoy-areas";
 import { statsDeDinero } from "@/lib/dinero-reglas";
 import { useCarga } from "@/components/inicio/useCarga";
 import { ROLES } from "@/lib/rbac";
@@ -134,96 +134,8 @@ function shortcutsForRole(role: string | null | undefined): { list: Shortcut[]; 
   return { list: SHORTCUTS.executive, executive: true };
 }
 
-const clampScore = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("es-MX")} ${n === 1 ? one : many}`;
 const compactMxn = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", notation: "compact" });
-
-type HealthDomain = { name: string; health: number; note: string; variant: "positive" | "warning" | "danger" };
-
-/** Índices estimados de salud por área, derivados del resumen ejecutivo. */
-function buildHealthDomains(exec: ExecutiveDashboard, porCobrar: number | null): HealthDomain[] {
-  const { headlineKpis, operations, finance, procurement, maintenance } = exec;
-
-  let sales = 85;
-  if (headlineKpis.revenueMoMChange < -10) sales -= 20;
-  else if (headlineKpis.revenueMoMChange > 10) sales += 10;
-  if (headlineKpis.pipelineCount < 3) sales -= 10;
-
-  let ops = 90;
-  if (operations.otOverdue > 5) ops -= 20;
-  else if (operations.otOverdue > 0) ops -= operations.otOverdue * 3;
-
-  let fin = 85;
-  if (finance.overdueInvoices > 10) fin -= 20;
-  else if (finance.overdueInvoices > 0) fin -= finance.overdueInvoices * 2;
-
-  let proc = 88;
-  if (procurement.lowStockItems > 3) proc -= 15;
-  else if (procurement.lowStockItems > 0) proc -= procurement.lowStockItems * 3;
-  if (procurement.pendingPOs > 5) proc -= 10;
-
-  let support = 92;
-  if (operations.ticketsOpen > 10) support -= 15;
-  else if (operations.ticketsOpen > 0) support -= operations.ticketsOpen;
-
-  const change = headlineKpis.revenueMoMChange;
-  const domains: Array<Omit<HealthDomain, "variant">> = [
-    {
-      name: "Ventas",
-      health: clampScore(sales),
-      note: headlineKpis.pipelineCount > 0
-        ? `${plural(headlineKpis.pipelineCount, "oportunidad activa", "oportunidades activas")} · ${change >= 0 ? "+" : ""}${change}% vs mes anterior`
-        : "Sin oportunidades activas",
-    },
-    {
-      name: "Operación",
-      health: clampScore(ops),
-      note: operations.otOverdue > 0
-        ? `${plural(operations.otOverdue, "orden de trabajo vencida", "órdenes de trabajo vencidas")} · ${plural(operations.activeProjects, "proyecto activo", "proyectos activos")}`
-        : `${plural(operations.otOpen, "orden de trabajo abierta", "órdenes de trabajo abiertas")} · ${plural(operations.activeProjects, "proyecto activo", "proyectos activos")}`,
-    },
-    {
-      name: "Finanzas",
-      health: clampScore(fin),
-      note: [
-        // El importe por cobrar es de contabilidad (`accounting/dinero`): sin permiso, la nota no lo dice.
-        porCobrar === null ? null : porCobrar > 0 ? `${compactMxn.format(porCobrar)} por cobrar` : "Cobranza al día",
-        finance.overdueInvoices > 0 ? plural(finance.overdueInvoices, "factura vencida", "facturas vencidas") : null,
-      ].filter(Boolean).join(" · "),
-    },
-    {
-      name: "Almacén y compras",
-      health: clampScore(proc),
-      note: procurement.lowStockItems > 0
-        ? `${plural(procurement.lowStockItems, "producto bajo mínimo", "productos bajo mínimo")} · ${plural(procurement.pendingPOs, "orden de compra pendiente", "órdenes de compra pendientes")}`
-        : `${plural(procurement.pendingPOs, "orden de compra pendiente", "órdenes de compra pendientes")} de aprobar`,
-    },
-    {
-      name: "Soporte",
-      health: clampScore(support),
-      note: `${plural(operations.ticketsOpen, "ticket abierto", "tickets abiertos")} · ${plural(maintenance.activeContracts, "contrato de mantenimiento", "contratos de mantenimiento")}`,
-    },
-    { name: "Personas", health: 90, note: plural(exec.teamSize, "colaborador", "colaboradores") },
-  ];
-
-  return domains.map((d) => ({
-    ...d,
-    variant: d.health >= 85 ? "positive" : d.health >= 70 ? "warning" : "danger",
-  }));
-}
-
-const HEALTH_COLOR: Record<HealthDomain["variant"], string> = {
-  positive: "var(--success)",
-  warning: "var(--warning)",
-  danger: "var(--danger)",
-};
-
-/** Mismo semáforo para el TEXTO: el naranja y el rojo de relleno no llegan a 4.5:1 como letra (capataz 02-12-2026). */
-const HEALTH_TEXT: Record<HealthDomain["variant"], string> = {
-  positive: "var(--ui-success-text, var(--success))",
-  warning: "var(--ui-warning-text, var(--warning))",
-  danger: "var(--ui-danger-text, var(--danger))",
-};
 
 function greetingFor(hour: number) {
   // De 0 a 5 h también es «Buenas noches» (07-11: a las 00:26 decía «Buenos días»).
@@ -281,8 +193,8 @@ export default function ErpDashboardPage() {
 
   const approvals = useMemo(() => (pendings ?? []).slice(0, 6).map(pendingToApproval), [pendings]);
   const dineroDatos = dinero.datos;
-  const healthDomains = useMemo(
-    () => (exec ? buildHealthDomains(exec, verDinero && dineroDatos ? dineroDatos.porCobrar : null) : null),
+  const areas = useMemo(
+    () => (exec ? areasDeHoy(exec, verDinero && dineroDatos ? dineroDatos.porCobrar : null) : null),
     [exec, verDinero, dineroDatos],
   );
   const statsDinero = useMemo(
@@ -301,7 +213,6 @@ export default function ErpDashboardPage() {
   const pendingTotal = pendings?.length ?? 0;
   const statSkeleton = <DashSkeleton width={96} height={26} />;
   const change = exec?.headlineKpis.revenueMoMChange ?? 0;
-  const weakDomains = healthDomains?.filter((d) => d.variant !== "positive") ?? [];
 
   return (
     <DashPage>
@@ -455,47 +366,29 @@ export default function ErpDashboardPage() {
             </DashPanel>
 
             <DashPanel
-              title="Salud por área"
+              title="Por área"
               subtitle={
                 exec
-                  ? `Índice estimado · actualizado a las ${new Date(exec.generatedAt).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}`
-                  : "Índice estimado de 0 a 100"
+                  ? `Según tus cifras de hoy · actualizado a las ${new Date(exec.generatedAt).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })}`
+                  : "Qué pide atención en cada parte del negocio"
               }
+              flush
             >
-              {!healthDomains ? (
+              {!areas ? (
                 loading ? (
-                  <DashSkeleton rows={6} height={10} gap={16} />
+                  <DashSkeleton rows={5} height={14} gap={16} />
                 ) : (
-                  <DashEmpty title="Sin datos por ahora" description="No pudimos calcular los indicadores por área." />
+                  <DashEmpty title="Sin datos por ahora" description="No pudimos leer las cifras por área." />
                 )
               ) : (
-                <>
-                  <BarList
-                    max={100}
-                    items={healthDomains.map((d) => ({
-                      label: d.name,
-                      value: d.health,
-                      display: `${d.health}%`,
-                      color: HEALTH_COLOR[d.variant],
-                    }))}
+                areas.map((a) => (
+                  <ListRow
+                    key={a.clave}
+                    title={a.nombre}
+                    sub={a.nota}
+                    trail={<DashPill tone={TONO_NIVEL[a.nivel]}>{ETIQUETA_NIVEL[a.nivel]}</DashPill>}
                   />
-                  {weakDomains.length > 0 ? (
-                    <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
-                      {weakDomains.map((d) => (
-                        <li key={d.name} style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
-                          <strong style={{ color: HEALTH_TEXT[d.variant], fontWeight: 650 }}>
-                            {d.variant === "danger" ? "Atender" : "Vigilar"}
-                          </strong>{" "}
-                          {d.name}: {d.note}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--text-tertiary)" }}>
-                      Todas las áreas están en verde (85 o más).
-                    </p>
-                  )}
-                </>
+                ))
               )}
             </DashPanel>
           </div>
