@@ -132,7 +132,7 @@ struct InicioDirectorV2Contenido: View {
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
-                    title: filas.isEmpty ? "Piden tu decisión" : "Piden tu decisión · \(modelo.esperasVisibles.count)",
+                    title: "Piden tu decisión",
                     subtitle: hayDeslizables ? "Desliza para aprobar lo rutinario" : nil
                 ) {
                     if let onOpenAprobaciones {

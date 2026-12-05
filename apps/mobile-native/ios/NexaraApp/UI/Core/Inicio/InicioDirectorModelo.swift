@@ -125,11 +125,13 @@ final class InicioDirectorModelo: ObservableObject {
     var cifrasDelDia: [InicioV2Rules.Cifra] {
         var lista: [InicioV2Rules.Cifra] = []
         if hayDatosDeEspera {
-            let esperas = esperasVisibles
+            // «Por aprobar» abre Aprobaciones: cuenta lo mismo que esa pantalla y que el mosaico de Módulos (solo el
+            // flujo). Las evidencias y los pagos tienen su fila abajo, pero no suman a esta cifra.
+            let esperas = esperasVisibles.filter { $0.origen == .workflow }
             let importes = esperas.compactMap { $0.importeCentavos }
             var pie = "esperan tu decisión"
             if esperas.isEmpty {
-                pie = "nada pendiente"
+                pie = "nada por aprobar"
             } else if importes.count == esperas.count {
                 // Solo se suma si TODAS traen importe: una suma parcial sería una cifra falsa.
                 pie = "\(Dinero.pesos(importes.reduce(0, +))) en total"

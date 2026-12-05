@@ -382,7 +382,7 @@ struct EvidenceCaptureFlowView: View {
                     NxProgressBar(valor: min(max(pct, 0), 100) / 100)
                 }
                 if porCampos {
-                    camposCard
+                    NxAgrupada { camposCard }
                 }
                 if let general = noVacio(flow?.activity?.indicaciones) ?? noVacio(fallbackIndicaciones) {
                     ActivitySoftNote(text: general, title: "Indicaciones generales")
@@ -395,7 +395,7 @@ struct EvidenceCaptureFlowView: View {
                     ActivityPreviousProgressCard(item: item, coreKind: coreKind)
                 }
                 ForEach(Array(steps.enumerated()), id: \.element) { index, step in
-                    stepCard(step, number: index + 1)
+                    NxAgrupada { stepCard(step, number: index + 1) }
                 }
                 if flow?.isDone(CoreEvidence.entryPhoto) == true {
                     ActivityGeofenceCard(activityId: activityId, refreshToken: geofenceRefresh)
