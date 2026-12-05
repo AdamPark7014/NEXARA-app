@@ -110,6 +110,8 @@ extension DemoStore {
     ) -> DemoReply {
         let head = parts.first ?? ""
         let isGet = method == "GET"
+        // Inicio de dirección v2 (`DemoFixtures+InicioDirector`): dinero, y con `NEXARA_DEMO_CEO=1` las firmas y el tablero.
+        if let director = routeInicioDirector(method: method, parts: parts, json: json) { return reply(director.payload, status: director.status) }
         switch head {
         case "me":
             return routeMe(method: method, parts: parts, query: query, json: json, now: now)
@@ -199,6 +201,8 @@ extension DemoStore {
                 }
                 if method == "POST", parts[2] == "sugerir" { return reply(fxSugerirComplejidad(json)) }
             }
+            // Asignar con IA y por voz (`DemoFixtures+Asistente`): estado, interpretar y dictado.
+            if let asistente = routeAsistente(method: method, parts: parts, json: json) { return reply(asistente.payload, status: asistente.status) }
             return empty()
         case "festivos":
             // `festivos/mio` (`DemoFixtures+Festivos`): `null` salvo con `NEXARA_DEMO_FESTIVO`.

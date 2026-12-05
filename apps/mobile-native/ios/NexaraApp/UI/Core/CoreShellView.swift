@@ -33,7 +33,7 @@ private enum CoreShellOverlay: Identifiable {
 }
 
 /// Las 5 pestañas del rediseño v2, en este orden: Inicio · Actividades · Chat ·
-/// Asistencia · Más. Inicio y Más las tiene todo el personal; las otras tres
+/// Asistencia · Módulos (la lanzadera; `mas` es su clave de siempre). Inicio y Más las tiene todo el personal; las otras tres
 /// solo si el rol abre ese módulo (`CoreNavigation`). Clientes y Mi perfil
 /// viven en «Más» (sus enlaces no cambian).
 private enum CoreShellTab: String, Hashable, CaseIterable {
@@ -46,7 +46,7 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
         case .actividades: return "Actividades"
         case .chat: return "Chat"
         case .asistencias: return "Asistencia"
-        case .mas: return "Más"
+        case .mas: return "Módulos"
         }
     }
 
@@ -57,7 +57,7 @@ private enum CoreShellTab: String, Hashable, CaseIterable {
         case .actividades: return "Actividades"
         case .chat: return "Chat"
         case .asistencias: return "Asistencia"
-        case .mas: return "Más"
+        case .mas: return "Módulos"
         }
     }
 
@@ -201,6 +201,12 @@ struct CoreShellView: View {
                 DemoBanner()
                     .padding(.bottom, NxSpacing.xs)
             }
+            // Mini-reproductor (v2): la actividad en curso sobre la barra en las pestañas que no son Inicio.
+            MiniReproductorHost(
+                store: inicio,
+                esInicio: selected == .inicio,
+                onAbrir: { id in present(.activity(id: id, tab: nil)) }
+            )
             NxBottomBar(
                 items: tabs.map { tab in
                     NxBottomBarItem(
@@ -257,7 +263,9 @@ struct CoreShellView: View {
                     onOpenAprobaciones: abrirExtra(.aprobaciones),
                     onOpenPagos: abrirExtra(.pagosEmpleados),
                     onOpenDesempeno: abrirExtra(.kpisEquipo),
-                    onOpenPersona: { present(.person(userId: $0)) }
+                    onOpenPersona: { present(.person(userId: $0)) },
+                    onOpenExtra: { modulo in abrirExtra(modulo)?() },
+                    onOpenChat: { userId in abrirChatDirecto(userId: userId) }
                 )
             }
         case .chat:
@@ -278,12 +286,12 @@ struct CoreShellView: View {
                 .nxBrandNavBar(title: CoreShellTab.asistencias.barTitle, showsBell: true)
             }
         case .mas:
+            // La lanzadera «Módulos» trae su propio título grande y su perfil: sin barra superior.
             NavigationStack {
-                CoreMoreHubView(
+                ModulosView(
                     modules: extraModules,
                     showClientes: modules.contains(.clientes)
                 )
-                .nxBrandNavBar(title: CoreShellTab.mas.barTitle, showsBell: true)
             }
         }
     }
@@ -411,6 +419,21 @@ struct CoreShellView: View {
     private func abrirExtra(_ module: CoreExtraModule) -> (() -> Void)? {
         guard extraModules.contains(module), CoreExtraDestination.tienePantallaNativa(module) else { return nil }
         return { present(.extra(module)) }
+    }
+
+    /// «Chat» en una persona del equipo (Inicio de dirección): abre su mensaje directo en la pestaña de Chat.
+    private func abrirChatDirecto(userId: Int) {
+        guard modules.contains(.chat) else { return }
+        Task { @MainActor in
+            guard let canal = try? await ChatRepository.shared.openDm(userId: Int64(userId)), canal.id > 0 else {
+                selected = .chat
+                return
+            }
+            chatChannelId = canal.id
+            chatMessageId = nil
+            chatNonce += 1
+            selected = .chat
+        }
     }
 
     @MainActor

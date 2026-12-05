@@ -34,7 +34,7 @@ final class ApiClient {
 
         let cfg = URLSessionConfiguration.default
         cfg.timeoutIntervalForRequest = 30
-        cfg.timeoutIntervalForResource = 60
+        cfg.timeoutIntervalForResource = 120
         self.session = URLSession(configuration: cfg)
     }
 
@@ -237,6 +237,9 @@ final class ApiClient {
         // La sugerencia de complejidad solo sirve mientras se llena el formulario: reenviada
         // después nadie la lee y gasta una llamada a la IA.
         if path == "ai/complejidad/sugerir" { return true }
+        // Asignar con IA y por voz (v2): interpretar y transcribir son consultas del momento (el audio no se guarda en
+        // el teléfono para reenviarlo horas después). Paridad con `SOLO_EN_LINEA` de Android.
+        if path == "ai/asistente/interpretar" || path == "ai/voz/transcribir" { return true }
         // El trayecto toma la hora del servidor: encolado, la ida empezaría cuando vuelva la señal.
         if path.hasSuffix("/trayectos") || path.hasSuffix("/trayectos/terminar") { return true }
         // Vista previa del tiempo de una autoasignación: solo sirve mientras se llena el alta.
@@ -261,6 +264,10 @@ final class ApiClient {
                 || path.hasSuffix("/approve") || path.hasSuffix("/reject")
         }
         return false
+    }
+
+    private static func esConsultaDeVoz(path: String) -> Bool {
+        path == "ai/asistente/interpretar" || path == "ai/voz/transcribir"
     }
 
     /// Ruta de la petición sin el prefijo del API (`/api`), en minúsculas y sin barras en los bordes.
@@ -390,6 +397,9 @@ final class ApiClient {
     }
 
     private func performOnce(_ req: URLRequest) async throws -> Data {
+        var req = req
+        // Un dictado largo tarda más de 30 s en transcribirse e interpretarse (Android usa 60 s).
+        if Self.esConsultaDeVoz(path: relativePath(of: req)) { req.timeoutInterval = 60 }
         if DemoMode.isActive {
             return try await demoResponse(for: req)
         }

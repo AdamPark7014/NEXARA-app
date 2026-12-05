@@ -184,6 +184,15 @@ enum InicioCeoRules {
         return (isoDia.string(from: inicio), isoDia.string(from: fin))
     }
 
+    /// Los 7 días anteriores a `rangoSieteDias` (de hoy −13 a hoy −7): contra ellos se compara el índice del equipo
+    /// («▲ 4 vs semana pasada»). Espejo de `rangoSemanaAnterior` de Android.
+    static func rangoSemanaAnterior(hoy: Date = Date()) -> (desde: String, hasta: String) {
+        let fin = NxClock.resolve(hoy)
+        let desde = calendario.date(byAdding: .day, value: -13, to: fin) ?? fin
+        let hasta = calendario.date(byAdding: .day, value: -7, to: fin) ?? fin
+        return (isoDia.string(from: desde), isoDia.string(from: hasta))
+    }
+
     // MARK: «Para atender»
 
     /// Un renglón de «Para atender»: la persona, por qué y lo suyo en una línea.

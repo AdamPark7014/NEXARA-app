@@ -13,12 +13,12 @@ import XCTest
 ///   33-34 herramientas de dirección · 35-39 herramientas del personal y «Pedir préstamo» · 40 quien administra
 ///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
-///   67-69 estados vacíos · 70-72 estados cargando.
+///   67-69 estados vacíos · 70-72 estados cargando · 73-81 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
 /// Identificadores que usa (los pone la app):
 ///   tab-inicio  tab-actividades  tab-chat  tab-asistencias  tab-mas
-///   bell-button   more-profile  more-clientes  more-<clave del módulo>
+///   bell-button   modulos-perfil  modulos-clientes  modulos-<clave del módulo>
 ///
 /// Igual que la de tienda, todo es TOLERANTE: lo que no aparece se anota como
 /// omitido (con el árbol de accesibilidad adjunto) y el recorrido sigue.
@@ -36,7 +36,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         "Permitir", "Aceptar", "OK", "Allow While Using App", "Allow Once", "Allow"
     ]
 
-    /// Módulos de «Más» en el orden del hub de Android. Los que la app aún no
+    /// Módulos de «Módulos» en el orden del hub de Android. Los que la app aún no
     /// muestre se anotan como omitidos.
     private static let modulosDelHub: [(clave: String, etiqueta: String, archivo: String)] = [
         ("erp-cotizaciones", "Cotizaciones", "cotizaciones"),
@@ -91,14 +91,14 @@ final class ParityScreenshotsUITests: XCTestCase {
     func testGasolinaYRegreso() throws {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
-        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Más") else {
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos") else {
             adjuntarJerarquia("dbg-vehiculos-sin-shell")
-            XCTFail("No se llegó a «Más» en el demo")
+            XCTFail("No se llegó a «Módulos» en el demo")
             return
         }
-        guard tocarRenglonDelHub("more-erp-vehiculos", "Vehículos") else {
+        guard tocarRenglonDelHub("modulos-erp-vehiculos", "Vehículos") else {
             adjuntarJerarquia("dbg-vehiculos-sin-fila")
-            XCTFail("No se abrió «Vehículos» desde «Más»")
+            XCTFail("No se abrió «Vehículos» desde «Módulos»")
             return
         }
         numero = 61
@@ -241,11 +241,11 @@ final class ParityScreenshotsUITests: XCTestCase {
             numero = 47
         }
 
-        guard irA("tab-mas", "Más") else {
-            XCTFail("No se llegó a «Más»")
+        guard irA("tab-mas", "Módulos") else {
+            XCTFail("No se llegó a «Módulos»")
             return
         }
-        if tocarRenglonDelHub("more-erp-proyectos", "Proyectos") {
+        if tocarRenglonDelHub("modulos-erp-proyectos", "Proyectos") {
             Thread.sleep(forTimeInterval: 1.5)
             let tarjeta = app.descendants(matching: .any).matching(identifier: "proyecto-tarjeta").firstMatch
             if tarjeta.waitForExistence(timeout: 8) {
@@ -260,7 +260,7 @@ final class ParityScreenshotsUITests: XCTestCase {
                 omitir("proyecto-detalle: no aparece la tarjeta")
             }
         } else {
-            omitir("proyecto-detalle: no está en «Más»")
+            omitir("proyecto-detalle: no está en «Módulos»")
         }
 
         numero = 49
@@ -289,14 +289,14 @@ final class ParityScreenshotsUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
-        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Más") else {
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos") else {
             adjuntarJerarquia("dbg-flotilla-sin-shell")
-            XCTFail("No se llegó a «Más» en el demo de dirección")
+            XCTFail("No se llegó a «Módulos» en el demo de dirección")
             return
         }
-        guard tocarRenglonDelHub("more-erp-vehiculos", "Vehículos") else {
+        guard tocarRenglonDelHub("modulos-erp-vehiculos", "Vehículos") else {
             adjuntarJerarquia("dbg-flotilla-sin-fila")
-            XCTFail("No se abrió «Vehículos» desde «Más»")
+            XCTFail("No se abrió «Vehículos» desde «Módulos»")
             return
         }
         Thread.sleep(forTimeInterval: 1.5)
@@ -440,7 +440,7 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("chat: no hay pestaña")
         }
 
-        guard irA("tab-mas", "Más") else {
+        guard irA("tab-mas", "Módulos") else {
             omitir("mas: no hay pestaña")
             cerrarRecorrido()
             return
@@ -456,10 +456,10 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("notificaciones: no hay bell-button")
         }
 
-        abrirDelHub("more-profile", "Mi perfil", nombre: "mi-perfil", raiz: raizMas, conScroll: true)
-        abrirDelHub("more-clientes", "Clientes", nombre: "clientes", raiz: raizMas, conScroll: false)
+        abrirDelHub("modulos-perfil", "Mi perfil", nombre: "mi-perfil", raiz: raizMas, conScroll: true)
+        abrirDelHub("modulos-clientes", "Clientes", nombre: "clientes", raiz: raizMas, conScroll: false)
         for modulo in Self.modulosDelHub {
-            abrirDelHub("more-\(modulo.clave)", modulo.etiqueta, nombre: modulo.archivo, raiz: raizMas, conScroll: true)
+            abrirDelHub("modulos-\(modulo.clave)", modulo.etiqueta, nombre: modulo.archivo, raiz: raizMas, conScroll: true)
         }
 
         cerrarRecorrido()
@@ -587,21 +587,21 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("pagos-marcado")
     }
 
-    /// Relanza el demo con el rol pedido y abre un módulo de «Más». Si no llega, el fallo ya quedó dicho.
+    /// Relanza el demo con el rol pedido y abre un módulo de «Módulos». Si no llega, el fallo ya quedó dicho.
     private func abrirModulo(_ clave: String, _ etiqueta: String, rol: String?) -> Bool {
         app.terminate()
         if let rol { app.launchEnvironment["NEXARA_DEMO_ROL"] = rol }
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
         despejarAlertas()
-        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Más") else {
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos") else {
             adjuntarJerarquia("dbg-\(clave)-sin-shell")
-            XCTFail("No se llegó a «Más» en el demo")
+            XCTFail("No se llegó a «Módulos» en el demo")
             return false
         }
-        guard tocarRenglonDelHub("more-\(clave)", etiqueta) else {
+        guard tocarRenglonDelHub("modulos-\(clave)", etiqueta) else {
             adjuntarJerarquia("dbg-\(clave)-sin-fila")
-            XCTFail("No se abrió «\(etiqueta)» desde «Más»")
+            XCTFail("No se abrió «\(etiqueta)» desde «Módulos»")
             return false
         }
         Thread.sleep(forTimeInterval: 1.5)
@@ -641,7 +641,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             omitir("actividades-vacio: no hay pestaña")
         }
-        if irA("tab-mas", "Más") {
+        if irA("tab-mas", "Módulos") {
             let raizMas = tituloActual()
             if tocarSiExiste(notificaciones(), timeout: 4) {
                 Thread.sleep(forTimeInterval: 1.5)
@@ -651,14 +651,14 @@ final class ParityScreenshotsUITests: XCTestCase {
                 omitir("notificaciones-vacio: no hay bell-button")
             }
             subirAlPrincipio()
-            if tocarRenglonDelHub("more-clientes", "Clientes") {
+            if tocarRenglonDelHub("modulos-clientes", "Clientes") {
                 Thread.sleep(forTimeInterval: 1.5)
                 capturar("clientes-vacio")
             } else {
-                omitir("clientes-vacio: no se abrió desde «Más»")
+                omitir("clientes-vacio: no se abrió desde «Módulos»")
             }
         } else {
-            omitir("notificaciones-vacio y clientes-vacio: no hay «Más»")
+            omitir("notificaciones-vacio y clientes-vacio: no hay «Módulos»")
         }
     }
 
@@ -683,7 +683,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             omitir("cargando-actividades: no hay pestaña")
         }
-        if irA("tab-mas", "Más") {
+        if irA("tab-mas", "Módulos") {
             let raizMas = tituloActual()
             if tocarSiExiste(notificaciones(), timeout: 4) {
                 Thread.sleep(forTimeInterval: 1)
@@ -693,14 +693,14 @@ final class ParityScreenshotsUITests: XCTestCase {
                 omitir("cargando-notificaciones: no hay bell-button")
             }
             subirAlPrincipio()
-            if tocarRenglonDelHub("more-clientes", "Clientes") {
+            if tocarRenglonDelHub("modulos-clientes", "Clientes") {
                 Thread.sleep(forTimeInterval: 1)
                 capturar("cargando-clientes")
             } else {
-                omitir("cargando-clientes: no se abrió desde «Más»")
+                omitir("cargando-clientes: no se abrió desde «Módulos»")
             }
         } else {
-            omitir("cargando-notificaciones y cargando-clientes: no hay «Más»")
+            omitir("cargando-notificaciones y cargando-clientes: no hay «Módulos»")
         }
     }
 
@@ -717,7 +717,7 @@ final class ParityScreenshotsUITests: XCTestCase {
     private func abrirDelHub(_ id: String, _ etiqueta: String, nombre: String, raiz: String, conScroll: Bool) {
         subirAlPrincipio()
         guard tocarRenglonDelHub(id, etiqueta) else {
-            omitir("\(nombre): no se abrió desde «Más»")
+            omitir("\(nombre): no se abrió desde «Módulos»")
             return
         }
         capturar(nombre)
@@ -972,5 +972,131 @@ final class ParityScreenshotsUITests: XCTestCase {
             return true
         }
         return false
+    }
+
+    // MARK: - Dirección v2 (04-12): asignar con IA, aprobación, búsqueda de Módulos y ficha de cotización
+    //   73-75 «Asignar con IA» (propuestas · escuchando · sin IA) · 76 hoja de aprobación · 77 búsqueda de Módulos
+    //   78-80 ficha de cotización (etapas · partidas · historial)
+
+    /// Hoja «Asignar con IA y por voz» en el Inicio de dirección, ya interpretada (dos propuestas editables).
+    func testAsignarConIaPropuestas() throws {
+        abrirAsignarConIa(modo: "propuestas", base: 72, nombre: "asignar-ia-propuestas")
+    }
+
+    /// La misma hoja grabando en manos libres (ondas en vivo y candado), sin abrir el micrófono real.
+    func testAsignarConIaEscuchando() throws {
+        abrirAsignarConIa(modo: "escuchando", base: 73, nombre: "asignar-ia-escuchando")
+    }
+
+    /// La IA no responde: mensaje en español y salida al formulario normal.
+    func testAsignarConIaSinIa() throws {
+        abrirAsignarConIa(modo: "sinia", base: 74, nombre: "asignar-ia-sin-ia")
+    }
+
+    private func abrirAsignarConIa(modo: String, base: Int, nombre: String) {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
+        app.launchEnvironment["NEXARA_DEMO_ASISTENTE"] = modo
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-asignar-ia-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo de dirección")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2)
+        let boton = [
+            app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
+        ]
+        guard tocarSiExiste(boton, timeout: 10) else {
+            adjuntarJerarquia("dbg-asignar-ia-sin-boton")
+            XCTFail("No está el botón «Asignar» en el Inicio de dirección")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2.5)
+        numero = base
+        capturar(nombre)
+    }
+
+    /// Inicio de dirección: toca la primera aprobación y captura su hoja (monto, quién lo pide, Aprobar y Rechazar).
+    func testAprobacionDeDireccion() throws {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_CEO"] = "1"
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-aprobacion-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo de dirección")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2)
+        let espera = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "inicio-director-espera-")).firstMatch
+        var vueltas = 0
+        while !(espera.exists && espera.isHittable), vueltas < 3 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            vueltas += 1
+        }
+        guard espera.exists else {
+            adjuntarJerarquia("dbg-aprobacion-sin-fila")
+            XCTFail("No hay filas de «Esperan tu aprobación» en el Inicio de dirección")
+            return
+        }
+        tocar(espera)
+        Thread.sleep(forTimeInterval: 1.2)
+        numero = 75
+        capturar("aprobacion-hoja")
+    }
+
+    /// Módulos: la búsqueda global con resultados de módulos, personas, clientes y cotizaciones.
+    func testModulosBusqueda() throws {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-mas", "Módulos") else {
+            adjuntarJerarquia("dbg-modulos-busqueda-sin-shell")
+            XCTFail("No se llegó a «Módulos» en el demo")
+            return
+        }
+        let campo = app.descendants(matching: .any).matching(identifier: "modulos-buscar").firstMatch
+        guard campo.waitForExistence(timeout: 6) else {
+            adjuntarJerarquia("dbg-modulos-busqueda-sin-campo")
+            XCTFail("No está el campo de búsqueda de Módulos")
+            return
+        }
+        tocar(campo)
+        campo.typeText("co")
+        Thread.sleep(forTimeInterval: 2)
+        numero = 76
+        capturar("modulos-busqueda")
+    }
+
+    /// Ficha de cotización v2: «Etapas» por omisión, luego «Partidas» e «Historial».
+    func testCotizacionEtapas() throws {
+        guard abrirModulo("erp-cotizaciones", "Cotizaciones", rol: nil) else { return }
+        Thread.sleep(forTimeInterval: 1)
+        guard abrirPrimeraFila() else {
+            adjuntarJerarquia("dbg-cotizacion-sin-fila")
+            XCTFail("No se abrió ninguna cotización")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 77
+        capturar("cotizacion-etapas")
+        deslizarYCapturar("cotizacion-etapas-abajo")
+        if tocarSiExiste(textoTocable("Partidas"), timeout: 4) {
+            capturar("cotizacion-partidas")
+        } else {
+            omitir("cotizacion-partidas: no hay «Partidas»")
+        }
+        if tocarSiExiste(textoTocable("Historial"), timeout: 4) {
+            capturar("cotizacion-historial")
+        } else {
+            omitir("cotizacion-historial: no hay «Historial»")
+        }
+        cerrarRecorrido()
     }
 }

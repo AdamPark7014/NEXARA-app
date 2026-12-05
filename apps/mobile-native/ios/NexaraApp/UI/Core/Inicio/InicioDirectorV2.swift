@@ -1,0 +1,1108 @@
+import SwiftUI
+import UIKit
+
+/// El Inicio de DIRECCIÓN v2 (04-12-2026, `direccion-v2/CONSTRUIR-V2.md` punto 3 y `CRITICA.md`, pantalla 2): una
+/// frase que resume el día, dos cifras con su comparación, «Esperan tu aprobación» como lista agrupada (tocar abre
+/// la hoja; lo rutinario se aprueba deslizando, con «Deshacer» de 5 s), el equipo por excepción y el dinero.
+///
+/// Va DENTRO del `ScrollView` de `InicioView` (que ya trae su cabecera con campana): aquí no hay cabecera ni scroll.
+/// Lleva su propio `InicioDirectorModelo` y se recarga cuando cambia `refreshToken`. Espejo de `InicioCeoSection.kt`
+/// de Android, con las decisiones de la crítica: lista agrupada sin borde, tipografía de sistema con Dynamic Type,
+/// hápticos y acciones de VoiceOver en lugar de deslizar.
+struct InicioDirectorV2Contenido: View {
+    let store: InicioStore
+    let refreshToken: Int
+    let onOpenActividades: () -> Void
+    let onOpenAprobaciones: (() -> Void)?
+    let onOpenPagos: (() -> Void)?
+    let onOpenDesempeno: (() -> Void)?
+    let onOpenPersona: (Int) -> Void
+    let onOpenActivity: (Int, String?) -> Void
+    /// Abre el mensaje directo con la persona. Sin esto no se pinta «Chat» en las excepciones del equipo.
+    let onOpenChat: ((Int) -> Void)?
+
+    @StateObject private var modelo = InicioDirectorModelo()
+    @State private var hoja: HojaAbierta?
+    @Environment(\.accessibilityReduceMotion) private var reducirMovimiento
+
+    init(
+        store: InicioStore,
+        refreshToken: Int,
+        onOpenActividades: @escaping () -> Void,
+        onOpenAprobaciones: (() -> Void)? = nil,
+        onOpenPagos: (() -> Void)? = nil,
+        onOpenDesempeno: (() -> Void)? = nil,
+        onOpenPersona: @escaping (Int) -> Void,
+        onOpenActivity: @escaping (Int, String?) -> Void,
+        onOpenChat: ((Int) -> Void)? = nil
+    ) {
+        self.store = store
+        self.refreshToken = refreshToken
+        self.onOpenActividades = onOpenActividades
+        self.onOpenAprobaciones = onOpenAprobaciones
+        self.onOpenPagos = onOpenPagos
+        self.onOpenDesempeno = onOpenDesempeno
+        self.onOpenPersona = onOpenPersona
+        self.onOpenActivity = onOpenActivity
+        self.onOpenChat = onOpenChat
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            contenido
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: refreshToken) {
+            await modelo.cargar(semillaDe: store)
+        }
+        .sheet(item: $hoja) { abierta in
+            AprobacionHoja(
+                espera: abierta.espera,
+                motivoNoAprobar: InicioV2Rules.motivoParaNoAprobar(abierta.espera, miUsuarioId: modelo.miUsuarioId),
+                iniciarRechazando: abierta.rechazando,
+                onCerrar: { hoja = nil },
+                onDecidida: {
+                    let id = abierta.espera.aprobacionId
+                    hoja = nil
+                    Task { await modelo.hojaDecidida(id) }
+                }
+            )
+        }
+    }
+
+    // MARK: Estados
+
+    @ViewBuilder
+    private var contenido: some View {
+        switch modelo.estado {
+        case .cargando:
+            EsqueletoDirector()
+        case .error(let mensaje, let sinConexion):
+            ErrorDirector(mensaje: mensaje, sinConexion: sinConexion) {
+                Task { await modelo.reintentar() }
+            }
+        case .listo:
+            tablero
+        }
+    }
+
+    @ViewBuilder
+    private var tablero: some View {
+        if let aviso = modelo.avisoActualizar {
+            NxRefreshErrorBanner(message: aviso, onRetry: { Task { await modelo.reintentar() } })
+        }
+        encabezado
+        cifras
+        seccionEsperas
+        seccionEquipo
+        seccionDinero
+    }
+
+    // MARK: 1 · La frase del día y «Asignar»
+
+    private var encabezado: some View {
+        HStack(alignment: .top, spacing: 12) {
+            if let frase = modelo.fraseDelDia {
+                Text(frase)
+                    .font(NxV2Type.titulo)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("inicio-director-resumen")
+            } else {
+                Spacer(minLength: 0)
+            }
+            AsignarConIaBoton(onCreada: { Task { await modelo.recargar() } })
+        }
+    }
+
+    // MARK: 2 · Cifras con comparación
+
+    @ViewBuilder
+    private var cifras: some View {
+        let lista = modelo.cifras
+        if !lista.isEmpty {
+            TiraDeCifras(cifras: lista, onTocar: onOpenDesempeno)
+        }
+    }
+
+    // MARK: 3 · Esperan tu aprobación
+
+    @ViewBuilder
+    private var seccionEsperas: some View {
+        if modelo.hayDatosDeEspera || modelo.errorAprobaciones != nil {
+            let filas = modelo.filas
+            let hayDeslizables = filas.contains(where: { puedeDeslizarFila($0) })
+            let ids = filas.map { $0.id }
+            VStack(alignment: .leading, spacing: 8) {
+                NxSectionHeader(
+                    title: "Esperan tu aprobación",
+                    subtitle: hayDeslizables ? "Desliza para aprobar lo rutinario" : nil
+                )
+                .padding(.horizontal, 4)
+                if filas.isEmpty && modelo.errorAprobaciones == nil {
+                    EsperaVacia()
+                } else if !filas.isEmpty {
+                    NxAgrupada {
+                        ForEach(Array(filas.enumerated()), id: \.element.id) { indice, fila in
+                            if indice > 0 { NxAgrupadaDivisor() }
+                            filaDeLista(fila)
+                        }
+                    }
+                    .animation(reducirMovimiento ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: ids)
+                }
+                lineasDeError
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var lineasDeError: some View {
+        if let mensaje = modelo.errorAprobaciones {
+            LineaDeError(texto: mensaje, accion: "Reintentar") { Task { await modelo.reintentar() } }
+        }
+        if let mensaje = modelo.errorDecision {
+            LineaDeError(texto: mensaje, accion: "Cerrar") { modelo.errorDecision = nil }
+        }
+    }
+
+    private func puedeDeslizarFila(_ fila: InicioDirectorModelo.FilaLista) -> Bool {
+        switch fila {
+        case .espera(let espera):
+            return InicioV2Rules.puedeDeslizar(espera, miUsuarioId: modelo.miUsuarioId)
+        case .aviso:
+            return false
+        }
+    }
+
+    @ViewBuilder
+    private func filaDeLista(_ fila: InicioDirectorModelo.FilaLista) -> some View {
+        switch fila {
+        case .espera(let espera):
+            FilaEspera(
+                espera: espera,
+                puedeDeslizar: InicioV2Rules.puedeDeslizar(espera, miUsuarioId: modelo.miUsuarioId),
+                onAbrir: { abrir(espera) },
+                onAprobar: { modelo.aprobarDeslizando(espera) },
+                onRechazar: { hoja = HojaAbierta(espera: espera, rechazando: true) }
+            )
+        case .aviso(let aviso):
+            FilaAviso(aviso: aviso, onDeshacer: { modelo.deshacer(aviso.id) })
+        }
+    }
+
+    /// Lo del flujo abre su hoja; evidencias y pagos abren su módulo (o, si el rol no lo tiene, la pizarra).
+    private func abrir(_ espera: InicioV2Rules.Espera) {
+        switch espera.origen {
+        case .workflow:
+            hoja = HojaAbierta(espera: espera, rechazando: false)
+        case .evidencias:
+            (onOpenAprobaciones ?? onOpenActividades)()
+        case .pagos:
+            (onOpenPagos ?? onOpenActividades)()
+        }
+    }
+
+    // MARK: 4 · Equipo por excepción
+
+    @ViewBuilder
+    private var seccionEquipo: some View {
+        if let equipo = modelo.equipoPorExcepcion {
+            SeccionEquipo(
+                equipo: equipo,
+                onPersona: onOpenPersona,
+                onVerTodos: onOpenActividades,
+                onChat: onOpenChat
+            )
+        }
+    }
+
+    // MARK: 5 · Dinero
+
+    @ViewBuilder
+    private var seccionDinero: some View {
+        if let dinero = modelo.dinero {
+            SeccionDinero(resumen: dinero)
+        }
+    }
+}
+
+/// La hoja que se abre sobre una espera del flujo (con o sin el motivo del rechazo ya abierto).
+private struct HojaAbierta: Identifiable {
+    let espera: InicioV2Rules.Espera
+    let rechazando: Bool
+
+    var id: String { espera.clave + (rechazando ? "-rechazo" : "") }
+}
+
+// MARK: - Cifras
+
+/// Las cifras del equipo en una superficie agrupada (sin borde): valor 22 en el color de texto, su pie y la
+/// comparación («▲ 4 vs semana pasada») en verde, rojo o gris. Con letra grande pasan a una columna.
+private struct TiraDeCifras: View {
+    let cifras: [InicioV2Rules.Cifra]
+    let onTocar: (() -> Void)?
+
+    @Environment(\.dynamicTypeSize) private var tamano
+
+    var body: some View {
+        Group {
+            if tamano.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) { celdas(vertical: false) }
+            } else {
+                HStack(alignment: .top, spacing: 0) { celdas(vertical: true) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+    }
+
+    @ViewBuilder
+    private func celdas(vertical: Bool) -> some View {
+        ForEach(Array(cifras.enumerated()), id: \.element.id) { indice, cifra in
+            if indice > 0 {
+                if vertical {
+                    Rectangle()
+                        .fill(NxColors.borderSubtle)
+                        .frame(width: 1)
+                        .accessibilityHidden(true)
+                } else {
+                    NxAgrupadaDivisor()
+                }
+            }
+            celda(cifra)
+        }
+    }
+
+    @ViewBuilder
+    private func celda(_ cifra: InicioV2Rules.Cifra) -> some View {
+        if let onTocar {
+            Button(action: onTocar) {
+                CeldaCifra(cifra: cifra, tocable: true)
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(CeldaCifra.leido(cifra))
+            .accessibilityHint("Abre el desempeño del equipo")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("inicio-director-cifra-\(cifra.clave)")
+        } else {
+            CeldaCifra(cifra: cifra, tocable: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(CeldaCifra.leido(cifra))
+                .accessibilityIdentifier("inicio-director-cifra-\(cifra.clave)")
+        }
+    }
+}
+
+private struct CeldaCifra: View {
+    let cifra: InicioV2Rules.Cifra
+    let tocable: Bool
+
+    static func leido(_ cifra: InicioV2Rules.Cifra) -> String {
+        var partes = ["\(cifra.etiqueta): \(cifra.valor)", cifra.pie]
+        if let comparacion = cifra.comparacion { partes.append(comparacion.leido) }
+        return partes.joined(separator: ", ")
+    }
+
+    private func colorDe(_ comparacion: InicioV2Rules.Comparacion) -> Color {
+        switch comparacion.sube {
+        case .some(true): return NxColors.successText
+        case .some(false): return NxColors.dangerText
+        case .none: return NxColors.muted
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(cifra.etiqueta)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if tocable {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(cifra.valor)
+                .font(NxV2Type.cifra)
+                .monospacedDigit()
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(cifra.pie)
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+            if let comparacion = cifra.comparacion {
+                Text(comparacion.texto)
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(colorDe(comparacion))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Esperan tu aprobación
+
+/// Una espera: glifo con la tinta de su módulo, título, quién lo pide, el importe a la derecha y cuánto lleva
+/// esperando. Tocar abre la hoja (o el módulo); con importe conocido bajo $5,000 también se aprueba deslizando
+/// a la derecha. VoiceOver trae «Aprobar» y «Rechazar» como acciones de la fila en lugar del gesto.
+private struct FilaEspera: View {
+    let espera: InicioV2Rules.Espera
+    let puedeDeslizar: Bool
+    let onAbrir: () -> Void
+    let onAprobar: () -> Void
+    let onRechazar: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var tamano
+    @ScaledMetric(relativeTo: .body) private var lado: CGFloat = 40
+
+    var body: some View {
+        if puedeDeslizar {
+            NxSwipeFila(
+                leading: [
+                    NxAccionDeslizar(
+                        id: "aprobar",
+                        titulo: "Aprobar",
+                        systemImage: "checkmark",
+                        fondo: NxColors.brandDeep,
+                        accion: onAprobar
+                    ),
+                ]
+            ) {
+                fila
+            }
+        } else {
+            fila
+        }
+    }
+
+    private var fila: some View {
+        Button(action: onAbrir) {
+            contenido
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(etiquetaDeVoz)
+        .accessibilityHint(espera.origen == .workflow ? "Abre el detalle para decidir" : "Abre el módulo")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityActions {
+            if puedeDeslizar { Button("Aprobar", action: onAprobar) }
+            if espera.origen == .workflow { Button("Rechazar", action: onRechazar) }
+        }
+        .accessibilityIdentifier("inicio-director-espera-\(identificador)")
+    }
+
+    /// El id de la aprobación (o la clave de evidencias y pagos): `inicio-director-espera-8802`.
+    private var identificador: String {
+        if let id = espera.aprobacionId { return String(id) }
+        return espera.clave
+    }
+
+    private var contenido: some View {
+        Group {
+            if tamano.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 12) {
+                        glifo
+                        textos
+                    }
+                    derecha(alineada: .leading)
+                        .padding(.leading, lado + 12)
+                }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    glifo
+                    textos
+                    derecha(alineada: .trailing)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private var glifo: some View {
+        let estilo = Self.estilo(de: espera)
+        return ZStack {
+            RoundedRectangle(cornerRadius: lado * 0.28, style: .continuous).fill(estilo.tinta)
+            Image(systemName: estilo.simbolo)
+                .font(.system(size: lado * 0.45, weight: .semibold))
+                .foregroundStyle(Color.white)
+        }
+        .frame(width: lado, height: lado)
+        .accessibilityHidden(true)
+    }
+
+    private var textos: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(espera.titulo)
+                .font(NxV2Type.cuerpo)
+                .foregroundStyle(NxColors.fg)
+                .multilineTextAlignment(.leading)
+                .lineLimit(tamano.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(espera.solicita ?? espera.detalle)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.muted)
+                .multilineTextAlignment(.leading)
+                .lineLimit(tamano.isAccessibilitySize ? nil : 2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func derecha(alineada: HorizontalAlignment) -> some View {
+        VStack(alignment: alineada, spacing: 2) {
+            if let importe = espera.importeTexto {
+                Text(importe)
+                    .font(NxV2Type.cuerpoFuerte)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            } else if espera.origen == .workflow {
+                // Sin importe en el flujo: no se desliza y se abre para decidir; la fila lo dice en vez de callar.
+                Text("Ver detalle")
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.brandText)
+                    .lineLimit(1)
+            }
+            if let tiempo = espera.espera {
+                Text(tiempo)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(espera.atrasada ? NxColors.warningText : NxColors.muted)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    /// «OC-1187 · Distribuidora…, Andrea Salgado Núñez, $48,720.50, hace 3 días, atrasada».
+    private var etiquetaDeVoz: String {
+        var partes: [String] = [espera.titulo]
+        partes.append(espera.solicita ?? espera.detalle)
+        partes.append(espera.importeTexto ?? (espera.origen == .workflow ? "sin importe" : ""))
+        if let tiempo = espera.espera { partes.append(tiempo) }
+        if espera.atrasada { partes.append("atrasada") }
+        return partes.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// La tinta de su módulo y un glifo propio por clase: un gasto no se ve como una orden de compra.
+    private static func estilo(de espera: InicioV2Rules.Espera) -> (tinta: Color, simbolo: String) {
+        switch espera.origen {
+        case .evidencias:
+            return (ModulosRules.tintaDe(CoreExtraModule.proyectos.rawValue).relleno, "photo.on.rectangle")
+        case .pagos:
+            return (ModulosRules.tintaDe(CoreExtraModule.pagosEmpleados.rawValue).relleno, "dollarsign.circle")
+        case .workflow:
+            switch InicioV2Rules.claseDe(espera.tipo) {
+            case .gasto:
+                return (ModulosRules.tintaDe(CoreExtraModule.gastos.rawValue).relleno, "creditcard")
+            case .viatico:
+                return (ModulosRules.tintaDe(CoreExtraModule.viaticos.rawValue).relleno, "banknote")
+            case .compra:
+                return (ModulosRules.tintaDe(CoreExtraModule.almacen.rawValue).relleno, "archivebox")
+            case .cotizacion:
+                return (ModulosRules.tintaDe(CoreExtraModule.cotizaciones.rawValue).relleno, "doc.text")
+            case .general:
+                return (ModulosRules.tintaDe(CoreExtraModule.aprobaciones.rawValue).relleno, "checkmark.seal")
+            }
+        }
+    }
+}
+
+/// Lo recién aprobado deslizando: ocupa el lugar de la fila 5 s con «Deshacer». Nada ha salido todavía al servidor;
+/// al terminar la cuenta, sale la decisión. Con la petición en camino ya no se puede deshacer.
+private struct FilaAviso: View {
+    let aviso: InicioDirectorModelo.Aviso
+    let onDeshacer: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 24))
+                    .foregroundStyle(NxColors.successText)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(aviso.enviando ? "Aprobando…" : "Aprobada")
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                    Text(aviso.resumen)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.fg2)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                if aviso.enviando {
+                    ProgressView()
+                        .padding(.horizontal, 12)
+                } else {
+                    botonDeshacer
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            if !aviso.enviando {
+                barra
+            }
+        }
+        .background(NxColors.successSoft)
+        .accessibilityIdentifier("inicio-director-aviso-\(aviso.id)")
+        .onAppear {
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: "Aprobada. Puedes deshacerlo durante \(Int(InicioV2Rules.plazoDeshacer)) segundos."
+            )
+        }
+    }
+
+    private var botonDeshacer: some View {
+        TimelineView(.periodic(from: aviso.inicio, by: 0.25)) { contexto in
+            let restante = InicioV2Rules.segundosRestantes(inicio: aviso.inicio, ahora: contexto.date)
+            Button(action: onDeshacer) {
+                HStack(spacing: 8) {
+                    Text("Deshacer")
+                        .font(NxV2Type.secundarioFuerte)
+                    Text("\(InicioV2Rules.segundosVisibles(restante))")
+                        .font(NxV2Type.notaFuerte)
+                        .monospacedDigit()
+                        .frame(minWidth: 24, minHeight: 24)
+                        .background(Circle().fill(NxColors.brandText.opacity(0.12)))
+                }
+                .foregroundStyle(NxColors.brandText)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Deshacer la aprobación de \(aviso.titulo)")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("inicio-director-deshacer")
+        }
+    }
+
+    private var barra: some View {
+        TimelineView(.periodic(from: aviso.inicio, by: 0.1)) { contexto in
+            let restante = InicioV2Rules.segundosRestantes(inicio: aviso.inicio, ahora: contexto.date)
+            GeometryReader { geo in
+                NxColors.brand
+                    .frame(width: geo.size.width * CGFloat(restante / InicioV2Rules.plazoDeshacer))
+            }
+            .frame(height: 3)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Nada espera tu aprobación: ícono propio (un sello, no la bandeja de siempre) y una frase.
+private struct EsperaVacia: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                Circle().fill(NxColors.brandSoft)
+                Image(systemName: "checkmark.seal")
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(NxColors.brandText)
+            }
+            .frame(width: 56, height: 56)
+            .accessibilityHidden(true)
+            Text("Estás al día")
+                .font(NxV2Type.seccion)
+                .foregroundStyle(NxColors.fg)
+            Text("Cuando alguien pida tu firma, aparece aquí.")
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 24)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("inicio-director-espera-vacia")
+    }
+}
+
+/// Un aviso con su acción («Reintentar», «Cerrar»): lo que falló se dice, no se calla.
+private struct LineaDeError: View {
+    let texto: String
+    let accion: String
+    let onAccion: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text(texto)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.dangerText)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onAccion) {
+                Text(accion)
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 4)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Equipo por excepción
+
+/// «2 necesitan atención» con su cara, su motivo y sus botones; los que van bien, juntos y chicos; «Ver a todos».
+private struct SeccionEquipo: View {
+    let equipo: InicioV2Rules.EquipoExcepcion
+    let onPersona: (Int) -> Void
+    let onVerTodos: () -> Void
+    let onChat: ((Int) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                NxSectionHeader(title: "Equipo", subtitle: InicioV2Rules.encabezadoEquipo(equipo))
+                Button(action: onVerTodos) {
+                    Text("Ver a todos")
+                        .font(NxV2Type.secundarioFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 4)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("inicio-director-equipo-ver-todos")
+            }
+            .padding(.horizontal, 4)
+            NxAgrupada {
+                ForEach(Array(equipo.excepciones.enumerated()), id: \.element.id) { indice, excepcion in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    FilaExcepcion(
+                        excepcion: excepcion,
+                        onPersona: { onPersona(excepcion.persona.id) },
+                        onChat: accionDeChat(excepcion.persona.id)
+                    )
+                }
+                if !equipo.vanBien.isEmpty {
+                    if !equipo.excepciones.isEmpty { NxAgrupadaDivisor() }
+                    FilaVanBien(personas: equipo.vanBien, onTocar: onVerTodos)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inicio-director-equipo")
+    }
+
+    /// «Chat» solo si quien conecta la pantalla sabe abrir un mensaje directo.
+    private func accionDeChat(_ id: Int) -> (() -> Void)? {
+        guard let onChat else { return nil }
+        return { onChat(id) }
+    }
+}
+
+private struct FilaExcepcion: View {
+    let excepcion: InicioV2Rules.Excepcion
+    let onPersona: () -> Void
+    let onChat: (() -> Void)?
+
+    @Environment(\.dynamicTypeSize) private var tamano
+    @ScaledMetric(relativeTo: .body) private var lado: CGFloat = 40
+
+    private var colorDelPunto: Color {
+        switch excepcion.motivo {
+        case .atrasada: return NxColors.danger
+        case .sinActividad: return NxColors.warning
+        case .sinEntrada: return NxColors.muted
+        }
+    }
+
+    private var colorDelTexto: Color {
+        switch excepcion.motivo {
+        case .atrasada: return NxColors.dangerText
+        case .sinActividad: return NxColors.warningText
+        case .sinEntrada: return NxColors.muted
+        }
+    }
+
+    private var nombre: String { InicioV2Rules.nombreCorto(excepcion.persona.nombre) }
+    private var motivo: String { InicioV2Rules.detalleExcepcion(excepcion.motivo, excepcion.detalle) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: onPersona) {
+                HStack(alignment: .center, spacing: 12) {
+                    NxAvatar(
+                        nombre: excepcion.persona.nombre,
+                        url: excepcion.persona.avatarUrl,
+                        size: lado,
+                        estilo: .persona,
+                        punto: colorDelPunto
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(nombre)
+                            .font(NxV2Type.cuerpo)
+                            .foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(motivo)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(colorDelTexto)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NxColors.muted)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(nombre), \(motivo)")
+            .accessibilityHint("Abre su ficha")
+            .accessibilityAddTraits(.isButton)
+            if let onChat {
+                acciones(onChat: onChat)
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .accessibilityIdentifier("inicio-director-excepcion-\(excepcion.persona.id)")
+    }
+
+    private func acciones(onChat: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                NxHaptics.tick()
+                onChat()
+            } label: {
+                Label("Chat", systemImage: "bubble.left")
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.brandText)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(Capsule().strokeBorder(NxColors.borderStrong, lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Escribirle a \(nombre)")
+        }
+        .padding(.leading, tamano.isAccessibilitySize ? 0 : lado + 12)
+    }
+}
+
+/// «Los 6 que van bien»: caras de 28 encimadas y una línea; no piden nada. Tocar abre la pizarra.
+private struct FilaVanBien: View {
+    let personas: [TeamBoardUser]
+    let onTocar: () -> Void
+
+    private var visibles: [TeamBoardUser] { Array(personas.prefix(6)) }
+
+    var body: some View {
+        Button(action: onTocar) {
+            HStack(alignment: .center, spacing: 12) {
+                HStack(spacing: -10) {
+                    ForEach(visibles) { persona in
+                        NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 28, estilo: .persona, borde: NxColors.card)
+                    }
+                }
+                .accessibilityHidden(true)
+                Text(InicioV2Rules.textoVanBien(personas.count))
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(InicioV2Rules.textoVanBien(personas.count))
+        .accessibilityHint("Abre el equipo del día")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("inicio-director-equipo-van-bien")
+    }
+}
+
+// MARK: - Dinero
+
+/// Caja, por cobrar y por pagar como las cuenta el servidor (`GET accounting/dinero`): la única fuente. «MXN» una
+/// vez arriba. Sin permiso, sin red o sin dato, esta sección no existe. Si el flujo a 13 semanas se pone en rojo, el
+/// servidor lo dice y aquí se lee en ámbar bajo las cifras.
+private struct SeccionDinero: View {
+    let resumen: DineroInicioRules.Resumen
+
+    @Environment(\.dynamicTypeSize) private var tamano
+
+    private struct Dato: Identifiable {
+        let id: String
+        let etiqueta: String
+        let valor: String
+        let pie: String
+        let negativa: Bool
+    }
+
+    private var datos: [Dato] {
+        [
+            Dato(
+                id: "caja",
+                etiqueta: "Caja",
+                valor: DineroInicioRules.compacto(resumen.cajaCentavos),
+                pie: DineroInicioRules.textoCuentas(resumen.cuentas),
+                negativa: resumen.cajaCentavos < 0
+            ),
+            Dato(
+                id: "por-cobrar",
+                etiqueta: "Por cobrar",
+                valor: DineroInicioRules.compacto(resumen.porCobrarCentavos),
+                pie: "facturas abiertas",
+                negativa: false
+            ),
+            Dato(
+                id: "por-pagar",
+                etiqueta: "Por pagar",
+                valor: DineroInicioRules.compacto(resumen.porPagarCentavos),
+                pie: DineroInicioRules.textoPorPagar(resumen.componentesPorPagar),
+                negativa: false
+            ),
+        ]
+    }
+
+    private var alerta: String? { DineroInicioRules.alertaLegible(resumen.alerta) }
+
+    private var descripcion: String {
+        var texto = "Dinero: " + datos.map { "\($0.etiqueta) \($0.valor), \($0.pie)" }.joined(separator: ", ")
+        if let alerta { texto += ". \(alerta)" }
+        return texto
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            NxSectionHeader(title: "Dinero", subtitle: "MXN")
+                .padding(.horizontal, 4)
+            VStack(spacing: 0) {
+                if tamano.isAccessibilitySize {
+                    filas
+                } else {
+                    columnas
+                }
+                if let alerta {
+                    NxAgrupadaDivisor()
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(NxColors.warningText)
+                            .accessibilityHidden(true)
+                        Text(alerta)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.warningText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(descripcion)
+        .accessibilityIdentifier("inicio-director-dinero")
+    }
+
+    private var columnas: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(datos.enumerated()), id: \.element.id) { indice, dato in
+                if indice > 0 {
+                    Rectangle()
+                        .fill(NxColors.borderSubtle)
+                        .frame(width: 1)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(dato.etiqueta)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                    Text(dato.valor)
+                        .font(NxV2Type.cifra)
+                        .monospacedDigit()
+                        .foregroundStyle(dato.negativa ? NxColors.dangerText : NxColors.fg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(dato.pie)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var filas: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(datos.enumerated()), id: \.element.id) { indice, dato in
+                if indice > 0 { NxAgrupadaDivisor() }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(dato.etiqueta)
+                        .font(NxV2Type.cuerpo)
+                        .foregroundStyle(NxColors.fg)
+                    Text(dato.valor)
+                        .font(NxV2Type.cifra)
+                        .monospacedDigit()
+                        .foregroundStyle(dato.negativa ? NxColors.dangerText : NxColors.fg)
+                    Text(dato.pie)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+// MARK: - Estados
+
+/// Esqueleto con la forma real: la frase, las cifras y las filas de la lista agrupada.
+private struct EsqueletoDirector: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxSkeletonBlock(height: 26, cornerRadius: NxRadius.s)
+                .frame(maxWidth: 280, alignment: .leading)
+            HStack(spacing: 0) {
+                celda
+                Rectangle().fill(NxColors.borderSubtle).frame(width: 1)
+                celda
+            }
+            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+            VStack(alignment: .leading, spacing: 8) {
+                NxSkeletonBlock(height: 18, cornerRadius: NxRadius.s)
+                    .frame(maxWidth: 190, alignment: .leading)
+                    .padding(.horizontal, 4)
+                lista(filas: 4)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                NxSkeletonBlock(height: 18, cornerRadius: NxRadius.s)
+                    .frame(maxWidth: 120, alignment: .leading)
+                    .padding(.horizontal, 4)
+                lista(filas: 2)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cargando tu tablero")
+    }
+
+    private var celda: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s).frame(maxWidth: 90)
+            NxSkeletonBlock(height: 26, cornerRadius: NxRadius.s).frame(maxWidth: 60)
+            NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s).frame(maxWidth: 110)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func lista(filas: Int) -> some View {
+        VStack(spacing: 0) {
+            ForEach(0..<filas, id: \.self) { indice in
+                if indice > 0 { NxAgrupadaDivisor() }
+                HStack(alignment: .center, spacing: 12) {
+                    NxSkeletonBlock(height: 40, cornerRadius: 11).frame(width: 40)
+                    VStack(alignment: .leading, spacing: 8) {
+                        NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s).frame(maxWidth: 180)
+                        NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s).frame(maxWidth: 120)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .trailing, spacing: 8) {
+                        NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s).frame(width: 64)
+                        NxSkeletonBlock(height: 12, cornerRadius: NxRadius.s).frame(width: 48)
+                    }
+                }
+                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.vertical, 12)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+    }
+}
+
+/// Nada llegó: la causa y «Reintentar». Con la señal caída lo dice (y no se confunde con un fallo del servidor).
+private struct ErrorDirector: View {
+    let mensaje: String
+    let sinConexion: Bool
+    let onReintentar: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ZStack {
+                Circle().fill(NxColors.warningSoft)
+                Image(systemName: sinConexion ? "wifi.slash" : "exclamationmark.triangle")
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(NxColors.warningText)
+            }
+            .frame(width: 56, height: 56)
+            .accessibilityHidden(true)
+            Text(sinConexion ? "Sin conexión" : "No se pudo cargar tu tablero")
+                .font(NxV2Type.seccion)
+                .foregroundStyle(NxColors.fg)
+                .multilineTextAlignment(.center)
+            Text(mensaje)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            NxSecondaryButton("Reintentar", systemImage: "arrow.clockwise", action: onReintentar)
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
+        .padding(.horizontal, 24)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inicio-director-error")
+    }
+}

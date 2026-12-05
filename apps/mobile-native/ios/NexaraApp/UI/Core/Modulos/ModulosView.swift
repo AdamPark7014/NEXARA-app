@@ -1,0 +1,728 @@
+import SwiftUI
+import UIKit
+
+// MARK: - «Módulos» (dirección v2, 04-12-2026)
+//
+// La lanzadera que reemplaza al hub «Más» (quinta pestaña). Va dentro del `NavigationStack` de la pestaña y pinta
+// su propia cabecera (título grande «Módulos» que se encoge, con tu foto a la derecha), así que NO lleva
+// `nxBrandNavBar` en el shell: oculta la barra del sistema como `ChatView`.
+//
+// De arriba abajo:
+//  1. Búsqueda global (módulo, cliente, folio o persona). Con 2 letras o más consulta personas, clientes y
+//     cotizaciones; el resultado sale agrupado Módulos · Personas · Clientes · Cotizaciones (máx. 5 cada uno).
+//  2. Favoritos (hasta 4) con su dato vivo: «6 por aprobar», «$297,133 por cerrar». Se editan con «Editar».
+//  3. Las familias (Clientes y obra · Equipo · Recursos · Dinero · Plataforma) como mosaicos de color con glifo
+//     blanco; los favoritos no se repiten aquí salvo al editar. Desde la letra AX1 pasan a lista de filas.
+//  4. «Cuenta»: tu perfil (foto, nombre y puesto), Ayuda y Cerrar sesión.
+//
+// Las reglas viven en `ModulosRules`, el estado de las consultas en `ModulosModelo` y los favoritos en
+// `ModulosFavoritosStore`. A dónde va cada módulo lo decide `CoreExtraDestination`.
+
+/// A dónde se navega desde la lanzadera (se apila dentro del `NavigationStack` de la pestaña).
+enum ModulosDestino: Hashable {
+    case clientes
+    case modulo(CoreExtraModule)
+    case persona(id: Int, nombre: String)
+    case cliente(id: Int)
+    case cotizacion(id: Int)
+    case perfil
+}
+
+struct ModulosView: View {
+    let modules: [CoreExtraModule]
+    /// Clientes (`erp-clientes`) vive aquí desde el rediseño v2.
+    var showClientes: Bool = false
+
+    @ObservedObject private var session = SessionStore.shared
+    @StateObject private var favoritosStore = ModulosFavoritosStore()
+    @StateObject private var modelo = ModulosModelo()
+    @Environment(\.dynamicTypeSize) private var tamanoLetra
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+    @Environment(\.openURL) private var openURL
+
+    @State private var consulta = ""
+    @State private var editando = false
+    @State private var destino: ModulosDestino?
+    @State private var confirmarSalida = false
+
+    init(modules: [CoreExtraModule], showClientes: Bool = false) {
+        self.modules = modules
+        self.showClientes = showClientes
+    }
+
+    // MARK: Estado derivado
+
+    /// Solo lo que el rol abre y que ya tiene pantalla nativa (nada de fichas «en la web»).
+    private var visibles: [ModulosRules.Modulo] {
+        let nativos = modules.filter { CoreExtraDestination.tienePantallaNativa($0) }
+        return ModulosRules.visibles(extras: nativos, tieneClientes: showClientes)
+    }
+
+    private var rol: RolDelMenu { RolDelMenu.de(session.currentUser) }
+
+    private var usaLista: Bool { ModulosRules.usaLista(tamano: tamanoLetra) }
+
+    private var favoritos: [ModulosRules.Modulo] {
+        ModulosRules.favoritos(guardados: favoritosStore.favoritos, visibles: visibles)
+    }
+
+    private var clavesFavoritas: [String] { favoritos.map { $0.clave } }
+
+    private var consultaLimpia: String { consulta.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var enBusqueda: Bool { !consultaLimpia.isEmpty }
+
+    /// Cambia cuando cambian los favoritos o los módulos del rol: vuelve a pedir las cifras.
+    private var claveDeCifras: String {
+        let favoritas = clavesFavoritas.joined(separator: ",")
+        let delRol = modules.map { $0.rawValue }.joined(separator: ",")
+        return favoritas + "|" + delRol
+    }
+
+    private var animacion: Animation? {
+        sinMovimiento ? nil : .easeOut(duration: 0.18)
+    }
+
+    // MARK: Cuerpo
+
+    var body: some View {
+        NxPantallaGrande(
+            titulo: "Módulos",
+            refrescar: { await modelo.refrescar(favoritos: clavesFavoritas, extras: modules) },
+            accesorio: { avatarPerfil },
+            content: { contenido }
+        )
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(item: $destino) { abierto in
+            vistaDestino(abierto)
+        }
+        .task(id: claveDeCifras) {
+            await modelo.cargarCifras(favoritos: clavesFavoritas, extras: modules)
+        }
+        .task(id: consulta) {
+            await modelo.buscar(
+                consulta: consulta,
+                conClientes: showClientes,
+                conCotizaciones: modules.contains(CoreExtraModule.cotizaciones)
+            )
+        }
+        .alert("¿Cerrar sesión?", isPresented: $confirmarSalida) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Cerrar sesión", role: .destructive) { AuthRepository.shared.logout() }
+        } message: {
+            Text("Tendrás que volver a entrar con tu correo y contraseña.")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("modulos")
+    }
+
+    private var contenido: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+            NxSearchField(text: $consulta, placeholder: "Módulo, cliente, folio o persona")
+                .accessibilityIdentifier("modulos-buscar")
+            if enBusqueda {
+                resultados
+            } else {
+                bloqueDeModulos
+                cuenta
+                NxAppMetaFooter(mostrarPrivacidad: false, mostrarSoporte: false)
+            }
+        }
+        .animation(animacion, value: enBusqueda)
+        .animation(animacion, value: editando)
+        .animation(animacion, value: clavesFavoritas)
+    }
+
+    @ViewBuilder
+    private var bloqueDeModulos: some View {
+        seccionFavoritos
+        familias
+        if visibles.isEmpty {
+            NxEmptyState(
+                title: "Sin módulos",
+                subtitle: "Tu cuenta todavía no tiene módulos. Pídele a dirección que te los active.",
+                systemImage: "square.grid.2x2"
+            )
+        }
+    }
+
+    // MARK: Cabecera
+
+    /// Tu foto (o tus iniciales) junto al título: abre tu perfil. El mismo acceso está en «Cuenta».
+    @ViewBuilder
+    private var avatarPerfil: some View {
+        if let user = session.currentUser {
+            Button {
+                NxHaptics.tick()
+                destino = .perfil
+            } label: {
+                NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 40, estilo: .persona)
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityLabel("Tu perfil")
+            .accessibilityIdentifier("modulos-perfil-avatar")
+        }
+    }
+
+    // MARK: Favoritos
+
+    @ViewBuilder
+    private var seccionFavoritos: some View {
+        if !favoritos.isEmpty || editando {
+            VStack(alignment: .leading, spacing: 12) {
+                NxSectionHeader(title: "Favoritos") { botonEditar }
+                if editando {
+                    Text(ModulosRules.textoDeEdicion(cantidad: favoritos.count))
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                filasDeFavoritos
+            }
+        } else if !visibles.isEmpty {
+            botonElegirFavoritos
+        }
+    }
+
+    private var botonEditar: some View {
+        Button {
+            NxHaptics.tick()
+            editando.toggle()
+        } label: {
+            Text(editando ? "Listo" : "Editar")
+                .font(NxV2Type.cuerpoFuerte)
+                .foregroundStyle(NxColors.brandText)
+                .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("modulos-editar")
+        .accessibilityHint(editando ? "Termina de elegir favoritos" : "Elige hasta 4 módulos favoritos")
+    }
+
+    private var botonElegirFavoritos: some View {
+        Button {
+            NxHaptics.tick()
+            editando = true
+        } label: {
+            Label("Elegir favoritos", systemImage: "star")
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(NxColors.brandText)
+                .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("modulos-elegir-favoritos")
+        .accessibilityHint("Elige hasta 4 módulos para tenerlos arriba, con su cifra del día")
+    }
+
+    /// Dos mosaicos por fila (uno con letra grande). Los de una misma fila miden lo mismo de alto.
+    private var filasDeFavoritos: some View {
+        let columnas = usaLista ? 1 : 2
+        let filas = ModulosRules.partir(favoritos, de: columnas)
+        return VStack(spacing: 12) {
+            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(fila) { modulo in
+                        tileFavorito(modulo)
+                    }
+                    ForEach(0..<(columnas - fila.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Favorito: mosaico de 40, el nombre y su cifra del día (22 en negrita) o, sin dato vivo, lo que hace el módulo.
+    @ViewBuilder
+    private func tileFavorito(_ modulo: ModulosRules.Modulo) -> some View {
+        let cifra = modelo.cifras[modulo.clave]
+        let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
+        Button {
+            tocar(modulo)
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
+                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40)
+                    Spacer(minLength: 0)
+                    if editando {
+                        estrella(activa: true, lado: 28)
+                    }
+                }
+                Text(modulo.etiqueta)
+                    .font(NxV2Type.cuerpoFuerte)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                datoDeFavorito(modulo)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(NxColors.card, in: forma)
+            .contentShape(forma)
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier("modulos-\(modulo.clave)")
+        .accessibilityLabel(ModulosRules.descripcion(modulo, cifra: editando ? nil : cifra, favorito: true))
+        .accessibilityHint(editando ? "Quita de favoritos" : "Abre el módulo")
+        .accessibilityAction(named: Text("Quitar de favoritos")) { alternar(modulo) }
+    }
+
+    @ViewBuilder
+    private func datoDeFavorito(_ modulo: ModulosRules.Modulo) -> some View {
+        if let cifra = modelo.cifras[modulo.clave] {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(cifra.valor)
+                    .font(NxV2Type.cifra)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(cifra.pie)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .lineLimit(1)
+            }
+        } else if modelo.cargandoCifras && ModulosRules.tieneCifraViva(modulo) {
+            VStack(alignment: .leading, spacing: 6) {
+                NxSkeletonBlock(height: 22, cornerRadius: NxRadius.s)
+                    .frame(width: 64)
+                NxSkeletonBlock(height: 13, cornerRadius: NxRadius.s)
+                    .frame(width: 88)
+            }
+        } else {
+            Text(ModulosRules.resumen(modulo, rol: rol))
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: Familias
+
+    @ViewBuilder
+    private var familias: some View {
+        let restantes = ModulosRules.restantes(visibles: visibles, favoritos: favoritos, editando: editando)
+        let grupos = ModulosRules.porFamilia(restantes)
+        if usaLista {
+            // Letra grande: una lista por familia (los mosaicos de 4 columnas ya no caben).
+            ForEach(grupos) { grupo in
+                listaDeFamilia(grupo)
+            }
+        } else {
+            ForEach(grupos) { grupo in
+                cuadriculaDeFamilia(grupo)
+            }
+        }
+    }
+
+    private func cuadriculaDeFamilia(_ grupo: ModulosRules.Grupo) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NxSectionHeader(title: grupo.familia.titulo)
+            filasDeMosaicos(grupo.modulos)
+        }
+    }
+
+    private func filasDeMosaicos(_ modulos: [ModulosRules.Modulo]) -> some View {
+        let columnas = ModulosRules.columnasMosaico
+        let filas = ModulosRules.partir(modulos, de: columnas)
+        return VStack(spacing: 8) {
+            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(fila) { modulo in
+                        celdaMosaico(modulo)
+                    }
+                    ForEach(0..<(columnas - fila.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Un módulo de la cuadrícula: mosaico de 56 con glifo blanco y la etiqueta de 13 en una línea.
+    @ViewBuilder
+    private func celdaMosaico(_ modulo: ModulosRules.Modulo) -> some View {
+        let esFavorito = clavesFavoritas.contains(modulo.clave)
+        Button {
+            tocar(modulo)
+        } label: {
+            VStack(spacing: 6) {
+                ZStack(alignment: .topTrailing) {
+                    ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 56)
+                    if editando {
+                        estrella(activa: esFavorito, lado: 24)
+                            .offset(x: 8, y: -8)
+                    }
+                }
+                Text(modulo.etiquetaCorta)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier(editando && esFavorito ? "modulos-editar-\(modulo.clave)" : "modulos-\(modulo.clave)")
+        .accessibilityLabel(ModulosRules.descripcion(modulo, cifra: nil, favorito: esFavorito))
+        .accessibilityHint(textoDeAyuda(esFavorito: esFavorito))
+        .accessibilityAction(named: Text(esFavorito ? "Quitar de favoritos" : "Añadir a favoritos")) { alternar(modulo) }
+    }
+
+    private func listaDeFamilia(_ grupo: ModulosRules.Grupo) -> some View {
+        NxAgrupada(titulo: grupo.familia.titulo) {
+            ForEach(Array(grupo.modulos.enumerated()), id: \.element.id) { indice, modulo in
+                if indice > 0 { NxAgrupadaDivisor() }
+                filaDeModulo(modulo)
+            }
+        }
+    }
+
+    /// El mismo módulo en la lista de letra grande: mosaico de 40, nombre, lo que hace y flecha (o estrella).
+    private func filaDeModulo(_ modulo: ModulosRules.Modulo) -> some View {
+        let esFavorito = clavesFavoritas.contains(modulo.clave)
+        return NxFila(
+            titulo: modulo.etiqueta,
+            subtitulo: ModulosRules.resumen(modulo, rol: rol),
+            chevron: !editando,
+            onClick: { tocar(modulo) },
+            leading: { ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40) },
+            trailing: {
+                if editando {
+                    estrella(activa: esFavorito, lado: 28)
+                }
+            }
+        )
+        .accessibilityIdentifier(editando && esFavorito ? "modulos-editar-\(modulo.clave)" : "modulos-\(modulo.clave)")
+        .accessibilityLabel(ModulosRules.descripcion(modulo, cifra: nil, favorito: esFavorito))
+        .accessibilityHint(textoDeAyuda(esFavorito: esFavorito))
+        .accessibilityAction(named: Text(esFavorito ? "Quitar de favoritos" : "Añadir a favoritos")) { alternar(modulo) }
+    }
+
+    private func textoDeAyuda(esFavorito: Bool) -> String {
+        if editando { return esFavorito ? "Quita de favoritos" : "Añade a favoritos" }
+        return "Abre el módulo"
+    }
+
+    /// La estrella del modo «Editar»: llena (ámbar) si es favorito, de contorno si no.
+    private func estrella(activa: Bool, lado: CGFloat) -> some View {
+        Image(systemName: activa ? "star.fill" : "star")
+            .font(.system(size: lado * 0.6, weight: .semibold))
+            .foregroundStyle(activa ? NxColors.warning : NxColors.muted)
+            .frame(width: lado, height: lado)
+            .background(NxColors.card, in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    // MARK: Resultados de la búsqueda
+
+    @ViewBuilder
+    private var resultados: some View {
+        let locales = ModulosRules.resultadosDeModulos(visibles, consulta: consulta, rol: rol)
+        let grupos = ModulosRules.agruparResultados(locales + modelo.remotos)
+        if grupos.isEmpty {
+            if modelo.buscando {
+                estadoBuscando
+            } else {
+                NxEmptyState(
+                    title: "Sin resultados",
+                    subtitle: "Nada coincide con «\(consultaLimpia)». Prueba con el nombre de un módulo, un cliente, un folio o una persona.",
+                    systemImage: "magnifyingglass",
+                    actionLabel: "Borrar búsqueda",
+                    onAction: { consulta = "" }
+                )
+            }
+        } else {
+            ForEach(grupos) { grupo in
+                grupoDeResultados(grupo)
+            }
+            if modelo.buscando {
+                estadoBuscando
+            }
+        }
+    }
+
+    private var estadoBuscando: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+                .tint(NxColors.brand)
+            Text("Buscando…")
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.muted)
+        }
+        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Buscando")
+        .accessibilityIdentifier("modulos-buscando")
+    }
+
+    private func grupoDeResultados(_ grupo: ModulosRules.GrupoResultados) -> some View {
+        NxAgrupada(titulo: grupo.tipo.titulo) {
+            ForEach(Array(grupo.resultados.enumerated()), id: \.element.id) { indice, resultado in
+                if indice > 0 { NxAgrupadaDivisor() }
+                filaDeResultado(resultado)
+            }
+        }
+    }
+
+    private func filaDeResultado(_ resultado: ModulosRules.Resultado) -> some View {
+        NxFila(
+            titulo: resultado.titulo,
+            subtitulo: resultado.detalle,
+            chevron: true,
+            onClick: { abrir(resultado) },
+            leading: { iconoDeResultado(resultado) },
+            trailing: { EmptyView() }
+        )
+        .accessibilityLabel(ModulosRules.descripcion(resultado))
+        .accessibilityHint("Abre el resultado")
+        .accessibilityIdentifier("modulos-resultado-\(resultado.clave)")
+    }
+
+    @ViewBuilder
+    private func iconoDeResultado(_ resultado: ModulosRules.Resultado) -> some View {
+        switch resultado.tipo {
+        case .modulo:
+            if let modulo = ModulosRules.porClave(resultado.clave) {
+                ModulosMosaico(tinta: ModulosRules.tinta(de: modulo), simbolo: modulo.icono, lado: 40)
+            }
+        case .persona:
+            NxAvatar(nombre: resultado.titulo, size: 40, estilo: .persona)
+        case .cliente:
+            ModulosMosaico(tinta: ModulosRules.tintaDe(ModulosRules.claveClientes), simbolo: "person.2", lado: 40)
+        case .cotizacion:
+            ModulosMosaico(
+                tinta: ModulosRules.tintaDe(CoreExtraModule.cotizaciones.rawValue),
+                simbolo: "doc.text",
+                lado: 40
+            )
+        }
+    }
+
+    // MARK: Cuenta
+
+    /// «Cuenta»: tu perfil como primera fila, Ayuda (abre la página de contacto) y Cerrar sesión con la misma
+    /// confirmación que Mi perfil (`AuthRepository.logout`). Rojo de texto solo en la fila destructiva.
+    private var cuenta: some View {
+        NxAgrupada(titulo: "Cuenta") {
+            if let user = session.currentUser {
+                filaDePerfil(user)
+                NxAgrupadaDivisor()
+            }
+            Button {
+                openURL(NxAppMeta.soporteURL)
+            } label: {
+                ModulosFilaCuenta(
+                    systemImage: "questionmark.circle",
+                    titulo: "Ayuda",
+                    resumen: "Contacto y soporte",
+                    trailingSymbol: "arrow.up.right"
+                )
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityIdentifier("modulos-ayuda")
+            .accessibilityHint("Abre la página de contacto")
+            NxAgrupadaDivisor()
+            Button {
+                confirmarSalida = true
+            } label: {
+                ModulosFilaCuenta(
+                    systemImage: "rectangle.portrait.and.arrow.right",
+                    titulo: "Cerrar sesión",
+                    resumen: "",
+                    tint: NxColors.dangerText,
+                    tituloColor: NxColors.dangerText,
+                    trailingSymbol: nil
+                )
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityIdentifier("modulos-cerrar-sesion")
+        }
+    }
+
+    private func puesto(de user: SessionUser) -> String {
+        MyProfileView.rolLegible(
+            esSuperAdmin: user.isSuperAdmin,
+            esCliente: user.isClient,
+            esSucursal: user.isBranchUser,
+            puestoPerfil: nil,
+            rolSesion: user.role
+        )
+    }
+
+    private func filaDePerfil(_ user: SessionUser) -> some View {
+        Button {
+            NxHaptics.tick()
+            destino = .perfil
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 48, estilo: .persona)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(user.nombre.isEmpty ? "Tu cuenta" : user.nombre)
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(puesto(de: user))
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier("modulos-perfil")
+        .accessibilityHint("Abre tu perfil")
+    }
+
+    // MARK: Acciones
+
+    /// Fuera de edición abre el módulo; en edición marca o desmarca el favorito.
+    private func tocar(_ modulo: ModulosRules.Modulo) {
+        if editando {
+            alternar(modulo)
+        } else {
+            NxHaptics.tick()
+            destino = destinoDe(modulo)
+        }
+    }
+
+    private func destinoDe(_ modulo: ModulosRules.Modulo) -> ModulosDestino {
+        if let extra = modulo.extra { return .modulo(extra) }
+        return .clientes
+    }
+
+    /// Marca o desmarca (hasta 4). Si ya hay cuatro, no cabe: háptico de aviso y lo dice a VoiceOver.
+    private func alternar(_ modulo: ModulosRules.Modulo) {
+        let resultado = ModulosRules.alternarFavorito(actuales: clavesFavoritas, clave: modulo.clave)
+        if resultado.cupo {
+            NxHaptics.tick()
+            favoritosStore.guardar(resultado.lista)
+        } else {
+            NxHaptics.rechazo()
+            UIAccessibility.post(
+                notification: .announcement,
+                argument: ModulosRules.textoDeEdicion(cantidad: ModulosRules.maxFavoritos)
+            )
+        }
+    }
+
+    private func abrir(_ resultado: ModulosRules.Resultado) {
+        NxHaptics.tick()
+        switch resultado.tipo {
+        case .modulo:
+            if let modulo = ModulosRules.porClave(resultado.clave) {
+                destino = destinoDe(modulo)
+            }
+        case .persona:
+            destino = .persona(id: resultado.idNumero, nombre: resultado.titulo)
+        case .cliente:
+            destino = .cliente(id: resultado.idNumero)
+        case .cotizacion:
+            destino = .cotizacion(id: resultado.idNumero)
+        }
+    }
+
+    @ViewBuilder
+    private func vistaDestino(_ abierto: ModulosDestino) -> some View {
+        switch abierto {
+        case .clientes:
+            ClientesHomeView()
+                .nxBrandNavBar(title: CoreModule.clientes.title)
+        case .modulo(let modulo):
+            CoreExtraDestination(module: modulo)
+                .nxBrandNavBar(title: modulo.title)
+        case .persona(let id, let nombre):
+            TeamMemberDetailView(userId: id, nombre: nombre, isSelf: String(id) == session.currentUser?.id)
+                .nxBrandNavBar()
+        case .cliente(let id):
+            ClientesHomeView(initialClientId: id)
+                .nxBrandNavBar(title: CoreModule.clientes.title)
+        case .cotizacion(let id):
+            CotizacionDetalleView(cotizacionId: id)
+                .nxBrandNavBar(title: "Cotización")
+        case .perfil:
+            MyProfileView()
+                .nxBrandNavBar(title: CoreModule.perfil.title)
+        }
+    }
+}
+
+// MARK: - Piezas
+
+/// Mosaico de módulo: tinta de su familia (igual luminosidad en todas), glifo de línea BLANCO y radio continuo de
+/// ~22 %. Lo usan la lanzadera, los resultados de la búsqueda y, con la misma tinta, quien muestre ese módulo.
+struct ModulosMosaico: View {
+    let tinta: NxTinta
+    let simbolo: String
+    var lado: CGFloat = 56
+
+    var body: some View {
+        Image(systemName: simbolo)
+            .font(.system(size: lado * 0.46, weight: .regular))
+            .foregroundStyle(Color.white)
+            .frame(width: lado, height: lado)
+            .background(tinta.relleno, in: RoundedRectangle(cornerRadius: lado * 0.22, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// Fila de «Cuenta» (Ayuda y Cerrar sesión): baldosa de 40 con el icono de línea, nombre y, si lo hay, una línea
+/// debajo. 56 pt de alto como mínimo; toda la fila se toca.
+private struct ModulosFilaCuenta: View {
+    let systemImage: String
+    let titulo: String
+    var resumen: String = ""
+    var tint: Color = NxColors.fg2
+    var tituloColor: Color = NxColors.fg
+    var trailingSymbol: String? = "chevron.right"
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            NxIconBadge(systemName: systemImage, tint: tint, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(NxV2Type.cuerpo)
+                    .foregroundStyle(tituloColor)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !resumen.isEmpty {
+                    Text(resumen)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let trailingSymbol {
+                Image(systemName: trailingSymbol)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}

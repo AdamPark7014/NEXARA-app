@@ -31,6 +31,8 @@ final class InicioStore: ObservableObject {
     var open: [MyActivityItem] { data?.open ?? [] }
     var hechasHoy: Int { data?.doneToday.count ?? 0 }
     var actual: MyActivityItem? { InicioRules.actual(open) }
+    /// La actividad con el reloj corriendo (la del mini-reproductor sobre la barra inferior); nil si ninguna.
+    var enCurso: MyActivityItem? { InicioTecnicoV2Rules.enCurso(open) }
     var siguientes: [MyActivityItem] { InicioRules.siguientes(open, actual: actual) }
     var pendientes: Int { InicioRules.pendientes(open) }
 

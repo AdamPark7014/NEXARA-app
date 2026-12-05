@@ -1,20 +1,26 @@
 import SwiftUI
 import PDFKit
 
-/// Una cotización por dentro — espejo de `CotizacionDetalleScreen.kt`.
+/// La ficha de una cotización (dirección v2) — espejo de `CotizacionDetalleScreen.kt` y de la ficha de la web
+/// (`DetalleCotizacion.tsx`), pensada para el pulgar.
 ///
-/// El editor de la web tiene cinco secciones porque ahí se **arma** la
-/// propuesta. Aquí se consulta, así que el orden es otro: primero de quién es y
-/// cuánto, luego el PDF (el documento que el cliente ya tiene, para enseñarlo o
-/// reenviarlo), los importes, en qué se va el dinero —las partidas agrupadas en
-/// Equipos, Materiales y Mano de obra—, lo que se prometió (términos) y quién
-/// respondió por ella.
+/// De arriba abajo: la cabecera (cliente, folio, **el monto como protagonista**, el estado y «Vence en 2 días» si
+/// urge), lo que se puede hacer con ella (marcarla como enviada; dirección la aprueba), un selector de tres vistas y
+/// la vista elegida:
+///  · **Etapas** (la de siempre al abrir): las etapas reales —Borrador, Enviada, Ganada, Proyecto, Facturada— con la
+///    actual marcada y lo que falta para pasar a la siguiente; los datos para decidir (margen, descuento, anticipo,
+///    forma de pago, entrega, vigencia) y el resto de lo que se sabe de ella, lo que se prometió (términos) y quién
+///    respondió por ella.
+///  · **Partidas**: en qué se va el dinero, con «cantidad × precio» debajo del concepto, el importe a la derecha y los
+///    totales. El importe se calcula como en la web (cantidad × precio, menos descuento), no con `lineTotal`.
+///  · **Historial**: lo último que pasó con ella, y la pantalla completa donde también se escriben notas.
 ///
-/// El PDF se abre dentro de la app (visor de PDFKit con «Compartir»), nunca en
-/// el navegador.
+/// El PDF se abre dentro de la app (visor de PDFKit con «Compartir»), nunca en el navegador. Si no hay nada que decidir,
+/// el PDF final es el botón principal y va arriba; si hay, va al final y de contorno: UNO solo lleno por pantalla.
 ///
-/// Un borrador listo se marca como enviada y, para dirección, una enviada se aprueba. Lo
-/// que el servidor no permitiría en ese estado no se ofrece (`CotizacionesRules`).
+/// Un borrador listo se marca como enviada y, para dirección, una enviada se aprueba. Lo que el servidor no permitiría
+/// en ese estado no se ofrece (`CotizacionesRules` y `CotizacionEtapasRules.botones`). Las reglas de la ficha viven en
+/// `CotizacionEtapasRules` y las piezas en `CotizacionEtapasView`.
 struct CotizacionDetalleView: View {
     let cotizacionId: Int
     /// Avisa a la lista cuando cambió el estado, para que no enseñe el de antes.
@@ -41,6 +47,16 @@ struct CotizacionDetalleView: View {
     @State private var gruposCerrados: Set<String> = []
     @State private var terminosAbiertos = false
     @State private var arrancado = false
+    /// La vista de la ficha: «Etapas» abre por omisión.
+    @State private var vista: CotizacionEtapasRules.Vista = .etapas
+    @State private var historial: FichaHistorialEstado = .cargando
+    /// Sube cuando la cotización cambió, para que el historial se vuelva a pedir.
+    @State private var historialVersion = 0
+
+    /// La tinta del módulo de Cotizaciones (la misma del mosaico de «Módulos»).
+    private var tinta: NxTinta {
+        ModulosRules.tintaDe(CoreExtraModule.cotizaciones.rawValue)
+    }
 
     var body: some View {
         ScrollView {
@@ -50,40 +66,17 @@ struct CotizacionDetalleView: View {
                 }
 
                 if cargando && cotizacion == nil {
-                    NxSkeletonList(itemCount: 3, itemHeight: 150)
+                    FichaCotizacionEsqueleto()
                 }
 
                 // Error y vacío nunca coinciden: el error solo se pinta cuando no
                 // hay detalle cargado.
                 if let error, cotizacion == nil {
-                    NxErrorState(message: error, retry: { Task { await cargar(refresco: false) } })
+                    errorDeCarga(error)
                 }
 
                 if let cotizacion {
-                    CabezaDeCotizacion(cotizacion: cotizacion)
-
-                    acciones(cotizacion)
-
-                    BotonesDePdf(
-                        descargando: descargandoPdf,
-                        error: errorPdf,
-                        pdfEsPrincipal: !hayAccion(cotizacion),
-                        onAbrir: { Task { await bajarPdf(interno: false) } },
-                        onAbrirInterno: { Task { await bajarPdf(interno: true) } },
-                        onReintentar: {
-                            errorPdf = nil
-                            let interno = ultimoPdfInterno
-                            Task { await bajarPdf(interno: interno) }
-                        }
-                    )
-
-                    ImportesDeCotizacion(cotizacion: cotizacion)
-
-                    partidas(cotizacion)
-
-                    terminos(cotizacion)
-
-                    ParticipantesDeCotizacion(cotizacion: cotizacion)
+                    ficha(cotizacion)
                 }
 
                 MoreNotaDeAlcance(texto: CotizacionesRules.limite)
@@ -91,11 +84,19 @@ struct CotizacionDetalleView: View {
             .padding(16)
         }
         .nxScreenBackground()
-        .refreshable { await cargar(refresco: true) }
+        .refreshable {
+            await cargar(refresco: true)
+            if vista == .historial { await cargarHistorial() }
+        }
         .task {
             guard !arrancado else { return }
             arrancado = true
             await cargar(refresco: false)
+        }
+        // El historial se pide al abrir esa vista y otra vez si la cotización cambió; las otras dos no lo necesitan.
+        .task(id: tareaDeHistorial) {
+            guard vista == .historial else { return }
+            await cargarHistorial()
         }
         .navigationDestination(item: $pdfAbierto) { pdf in
             PDFViewerScreen(title: pdf.titulo, data: pdf.data)
@@ -140,6 +141,144 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    // MARK: Ficha
+
+    /// Cabecera, lo que se puede hacer, el selector de vistas y la vista elegida. El PDF va arriba si es lo único que
+    /// hay que hacer y al final si no.
+    @ViewBuilder
+    private func ficha(_ cotizacion: CotizacionDetalle) -> some View {
+        let botones = CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion)
+
+        FichaCotizacionCabecera(cotizacion: cotizacion)
+
+        acciones(cotizacion)
+
+        if botones.pdfEsPrincipal {
+            bloqueDePdf(pdfEsPrincipal: true)
+        }
+
+        NxSegmented(options: CotizacionEtapasRules.Vista.titulos, selectedIndex: vista.rawValue) { indice in
+            guard let nueva = CotizacionEtapasRules.Vista(rawValue: indice), nueva != vista else { return }
+            NxHaptics.tick()
+            vista = nueva
+        }
+
+        contenido(cotizacion, botones: botones)
+
+        if !botones.pdfEsPrincipal {
+            bloqueDePdf(pdfEsPrincipal: false)
+        }
+    }
+
+    @ViewBuilder
+    private func contenido(
+        _ cotizacion: CotizacionDetalle,
+        botones: CotizacionEtapasRules.BotonesDeFlujo
+    ) -> some View {
+        switch vista {
+        case .etapas:
+            contenidoDeEtapas(cotizacion, botones: botones)
+        case .partidas:
+            FichaPartidasContenido(cotizacion: cotizacion, gruposCerrados: $gruposCerrados)
+        case .historial:
+            FichaHistorialContenido(
+                cotizacionId: cotizacionId,
+                folio: cotizacion.folio,
+                estado: historial,
+                onReintentar: { Task { await cargarHistorial() } }
+            )
+        }
+    }
+
+    /// Lo que falta para avanzar, la línea de etapas, los datos para decidir y el resto de la ficha. Con una acción a la
+    /// vista (marcar como enviada, aprobar) el «siguiente paso» ya lo dice esa tarjeta: no se repite.
+    @ViewBuilder
+    private func contenidoDeEtapas(
+        _ cotizacion: CotizacionDetalle,
+        botones: CotizacionEtapasRules.BotonesDeFlujo
+    ) -> some View {
+        let hoy = CotizacionesRules.hoyEnMexico()
+        let etapas = CotizacionEtapasRules.etapas(cotizacion, hoy: hoy)
+        let paraDecidir = CotizacionEtapasRules.datosParaDecidir(cotizacion, hoy: hoy)
+        let datos = CotizacionEtapasRules.datosDeLaCotizacion(cotizacion, hoy: hoy)
+
+        if botones.accion == nil,
+           let paso = CotizacionEtapasRules.siguientePaso(cotizacion, esDireccion: esDireccion, hoy: hoy) {
+            FichaSiguientePaso(paso: paso)
+        }
+
+        if !etapas.isEmpty {
+            FichaLineaDeEtapas(etapas: etapas, tinta: tinta)
+        }
+
+        if !paraDecidir.isEmpty {
+            FichaGrupoDeDatos(titulo: "Para decidir", datos: paraDecidir)
+        }
+
+        if !datos.isEmpty {
+            FichaGrupoDeDatos(titulo: "La cotización", datos: datos)
+        }
+
+        verElProyecto(cotizacion)
+
+        terminos(cotizacion)
+
+        ParticipantesDeCotizacion(cotizacion: cotizacion)
+    }
+
+    /// De la etapa «Proyecto» a su pantalla, solo si el rol abre Proyectos (si no, la API contestaría 403).
+    @ViewBuilder
+    private func verElProyecto(_ cotizacion: CotizacionDetalle) -> some View {
+        if let proyecto = cotizacion.hilo?.proyecto,
+           let id = proyecto.id,
+           CoreNavigation.canOpenExtra(session.currentUser, .proyectos) {
+            NavigationLink {
+                ProyectoDetalleView(proyectoId: id)
+                    .nxBrandNavBar(title: "Proyecto")
+            } label: {
+                NxAgrupada {
+                    NxFila(
+                        titulo: "Ver el proyecto",
+                        subtitulo: CotizacionEtapasRules.limpio(proyecto.title),
+                        chevron: true
+                    )
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("cotizacion-ver-proyecto")
+        }
+    }
+
+    private func bloqueDePdf(pdfEsPrincipal: Bool) -> some View {
+        BotonesDePdf(
+            descargando: descargandoPdf,
+            error: errorPdf,
+            pdfEsPrincipal: pdfEsPrincipal,
+            onAbrir: { Task { await bajarPdf(interno: false) } },
+            onAbrirInterno: { Task { await bajarPdf(interno: true) } },
+            onReintentar: {
+                errorPdf = nil
+                let interno = ultimoPdfInterno
+                Task { await bajarPdf(interno: interno) }
+            }
+        )
+    }
+
+    /// La primera carga falló: error con «Reintentar» o, si es por falta de señal, «Sin conexión».
+    @ViewBuilder
+    private func errorDeCarga(_ mensaje: String) -> some View {
+        if NxEstadoDeRed.esSinConexion(mensaje) {
+            NxErrorState(
+                title: "Sin conexión",
+                message: mensaje,
+                systemImage: "wifi.slash",
+                retry: { Task { await cargar(refresco: false) } }
+            )
+        } else {
+            NxErrorState(message: mensaje, retry: { Task { await cargar(refresco: false) } })
+        }
+    }
+
     // MARK: Acciones
 
     private var esDireccion: Bool {
@@ -147,8 +286,7 @@ struct CotizacionDetalleView: View {
     }
 
     private func hayAccion(_ cotizacion: CotizacionDetalle) -> Bool {
-        CotizacionesRules.puedeMarcarEnviada(cotizacion)
-            || CotizacionesRules.puedeAprobar(cotizacion, esDireccion: esDireccion)
+        CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).accion != nil
     }
 
     /// Lo que se puede hacer con ella en este estado. Lo demás no se ofrece.
@@ -222,52 +360,13 @@ struct CotizacionDetalleView: View {
                 // Háptico de éxito al marcar como enviada o aprobar (dirección v2).
                 NxHaptics.exito()
                 aviso = hecho
+                // El historial ya tiene un movimiento más: se vuelve a pedir si está a la vista.
+                historialVersion += 1
                 onCambio()
             } catch {
                 actuando = false
                 NxHaptics.rechazo()
                 errorAccion = error.toUserMessage(fallback: fallo)
-            }
-        }
-    }
-
-    // MARK: Partidas
-
-    /// Las partidas, agrupadas como en la propuesta técnica. Los grupos llegan
-    /// abiertos: quien entra quiere ver en qué se va el dinero. Se pueden cerrar
-    /// para llegar antes al total cuando la propuesta tiene veinte conceptos.
-    @ViewBuilder
-    private func partidas(_ cotizacion: CotizacionDetalle) -> some View {
-        let grupos = CotizacionesRules.gruposConPartidas(cotizacion)
-        let total = CotizacionesRules.totalPartidas(cotizacion)
-
-        MoreCabecera(
-            titulo: "Partidas",
-            subtitulo: "Equipos, materiales y mano de obra",
-            trailing: total > 0 ? "\(total)" : nil
-        )
-
-        if grupos.isEmpty {
-            NxEmptyState(
-                title: "Sin partidas",
-                subtitle: "Esta cotización todavía no tiene conceptos capturados; se agregan desde la computadora."
-            )
-        } else {
-            // La clave lleva el índice además del grupo: dos grupos con la misma
-            // clave (o sin ninguna) no pueden compartir el interruptor.
-            ForEach(Array(grupos.enumerated()), id: \.offset) { indice, grupo in
-                let clave = "\(indice)-\(grupo.grupo ?? "")"
-                GrupoDePartidas(
-                    grupo: grupo,
-                    abierto: !gruposCerrados.contains(clave),
-                    onAlternar: {
-                        if gruposCerrados.contains(clave) {
-                            gruposCerrados.remove(clave)
-                        } else {
-                            gruposCerrados.insert(clave)
-                        }
-                    }
-                )
             }
         }
     }
@@ -355,6 +454,37 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    /// Cambia cuando se abre otra vista o cuando la cotización cambió: `.task(id:)` vuelve a correr.
+    private var tareaDeHistorial: String {
+        "\(vista.rawValue)-\(historialVersion)"
+    }
+
+    private var historialYaListo: Bool {
+        if case .listo = historial { return true }
+        return false
+    }
+
+    /// El historial de la ficha: los últimos movimientos (`expediente/Cotizacion/:id`, el mismo de la web). Si ya había
+    /// uno a la vista y la actualización falla, se queda el que se veía; si no, el error dice por qué y deja reintentar.
+    @MainActor
+    private func cargarHistorial() async {
+        if !historialYaListo { historial = .cargando }
+        do {
+            let nuevo = try await ExpedienteRepository.shared.historial(
+                tipo: "Cotizacion",
+                registroId: cotizacionId,
+                limite: 30
+            )
+            if Task.isCancelled { return }
+            historial = .listo(nuevo)
+        } catch {
+            // La vista se cambió o se cerró a la mitad: no es un fallo, no se dice nada.
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
+            if historialYaListo { return }
+            historial = .fallo(HistorialReglas.fallo(de: error))
+        }
+    }
+
     /// Descarga el PDF con la sesión y lo abre en el visor de la app.
     ///
     /// Un fallo aquí no toca el detalle que está en pantalla: se avisa aparte,
@@ -406,133 +536,6 @@ struct CotizacionPdfAbierto: Identifiable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-// MARK: - Cabeza
-
-/// Cliente, estado, folio y proyecto: de quién es esta cotización. El cliente va primero (17 seminegrita) con
-/// el chip de estado; el folio queda debajo en 13 secundario, sin letra monoespaciada.
-private struct CabezaDeCotizacion: View {
-    let cotizacion: CotizacionDetalle
-
-    var body: some View {
-        let estado = CotizacionesRules.estado(cotizacion.estado)
-
-        MoreTarjeta {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(
-                        CotizacionDetalleView.limpio(cotizacion.clientCompany)
-                            ?? CotizacionDetalleView.limpio(cotizacion.clientName)
-                            ?? "Sin cliente"
-                    )
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                    Text(CotizacionDetalleView.limpio(cotizacion.folio) ?? "Sin folio")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: CotizacionesRules.etiquetaEstado(cotizacion), tone: estado.tono)
-                    .fixedSize()
-            }
-
-            // El contacto solo si hay empresa: si no, ya es el título.
-            if CotizacionDetalleView.limpio(cotizacion.clientCompany) != nil {
-                LineaDeDato(etiqueta: "Contacto", valor: cotizacion.clientName)
-            }
-            LineaDeDato(etiqueta: "Proyecto", valor: cotizacion.projectName)
-            LineaDeDato(etiqueta: "Segmento", valor: cotizacion.segmentoEtiqueta)
-            // Fechas como en todas partes: «3 dic» (el año solo si no es el actual), nunca ISO.
-            LineaDeDato(etiqueta: "Emisión", valor: CotizacionesRules.fechaCorta(cotizacion.issueDate))
-            LineaDeDato(etiqueta: "Vigente hasta", valor: CotizacionesRules.fechaCorta(cotizacion.validUntil))
-            LineaDeDato(etiqueta: "Enviada", valor: CotizacionesRules.fechaCorta(cotizacion.sentAt))
-            LineaDeDato(etiqueta: "Al correo", valor: cotizacion.sentToEmail)
-            LineaDeDato(etiqueta: "Elaboró", valor: cotizacion.elaboro?.nombre)
-
-            if let asignacion = CotizacionesRules.asignacionTexto(cotizacion) {
-                Text(asignacion)
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.brandText)
-            }
-            if let nota = CotizacionDetalleView.limpio(cotizacion.asignadoNota) {
-                Text("«\(nota)»")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let rechazo = CotizacionesRules.rechazoTexto(cotizacion) {
-                Text(rechazo)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.dangerText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
-/// «Etiqueta — valor» en una fila (42 % / 58 %, como los pesos de Android); no
-/// se pinta nada si el valor está vacío.
-private struct LineaDeDato: View {
-    let etiqueta: String
-    let valor: String?
-
-    var body: some View {
-        if let texto = CotizacionDetalleView.limpio(valor) {
-            DosColumnas(proporcion: 0.42, espacio: 10).callAsFunction {
-                Text(etiqueta)
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text(texto)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
-}
-
-/// Dos columnas con un reparto fijo del ancho (el `Modifier.weight` de Android).
-private struct DosColumnas: Layout {
-    var proporcion: CGFloat
-    var espacio: CGFloat
-
-    private func anchos(_ total: CGFloat) -> (CGFloat, CGFloat) {
-        let disponible = max(total - espacio, 0)
-        let primero = disponible * proporcion
-        return (primero, disponible - primero)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let total = proposal.width ?? 320
-        let (a, b) = anchos(total)
-        let altoA = subviews.first?.sizeThatFits(ProposedViewSize(width: a, height: nil)).height ?? 0
-        let altoB = subviews.count > 1 ? subviews[1].sizeThatFits(ProposedViewSize(width: b, height: nil)).height : 0
-        return CGSize(width: total, height: max(altoA, altoB))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (a, b) = anchos(bounds.width)
-        if let primero = subviews.first {
-            primero.place(
-                at: CGPoint(x: bounds.minX, y: bounds.minY),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: a, height: nil)
-            )
-        }
-        if subviews.count > 1 {
-            subviews[1].place(
-                at: CGPoint(x: bounds.minX + a + espacio, y: bounds.minY),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: b, height: nil)
-            )
-        }
-    }
-}
-
 // MARK: - PDF
 
 /// El PDF de la propuesta. Mientras baja, los botones se bloquean y lo dicen; si falla,
@@ -571,156 +574,6 @@ private struct BotonesDePdf: View {
                 NxErrorBlock(message: error, onRetry: onReintentar)
             }
         }
-    }
-}
-
-// MARK: - Importes
-
-/// Subtotal, impuestos y total, con el total destacado.
-private struct ImportesDeCotizacion: View {
-    let cotizacion: CotizacionDetalle
-
-    var body: some View {
-        // La moneda siempre al lado del total («$51,063.20 MXN»); sin dato, peso mexicano.
-        let sufijo = " \(CotizacionDetalleView.limpio(cotizacion.currency)?.uppercased() ?? "MXN")"
-
-        MoreTarjeta {
-            FilaImporte(etiqueta: "Subtotal", valor: CotizacionesRules.pesos(cotizacion.subtotal))
-            FilaImporte(
-                etiqueta: "IVA",
-                valor: cotizacion.conIva == false ? "Sin IVA (sin factura)" : CotizacionesRules.pesos(cotizacion.taxTotal)
-            )
-            NxRowDivider()
-            FilaImporte(
-                etiqueta: cotizacion.conIva == false ? "Total" : "Total con IVA",
-                valor: CotizacionesRules.pesos(cotizacion.total) + sufijo,
-                destacado: true
-            )
-            if let porGrupo = textoPorGrupo {
-                Text(porGrupo)
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if cotizacion.incluyeInstalacion == false {
-                Text("Solo suministro: esta propuesta no cobra instalación.")
-                    .font(NxType.labelSmall)
-                    .foregroundStyle(NxColors.muted)
-            }
-        }
-    }
-
-    private var textoPorGrupo: String? {
-        guard let porGrupo = cotizacion.totalesPorGrupo else { return nil }
-        let partes = [
-            porGrupo.equipos.map { "equipos \(CotizacionesRules.pesos($0))" },
-            porGrupo.materiales.map { "materiales \(CotizacionesRules.pesos($0))" },
-            porGrupo.manoDeObra.map { "mano de obra \(CotizacionesRules.pesos($0))" },
-        ].compactMap { $0 }
-        return partes.isEmpty ? nil : "Por grupo: " + partes.joined(separator: " · ")
-    }
-}
-
-private struct FilaImporte: View {
-    let etiqueta: String
-    let valor: String
-    var destacado = false
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            Text(etiqueta)
-                .font(destacado ? NxType.titleSmall : NxType.bodySmall)
-                .foregroundStyle(destacado ? NxColors.fg : NxColors.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(valor)
-                .font(destacado ? NxType.titleMedium : NxType.bodySmall)
-                .foregroundStyle(NxColors.fg)
-                .multilineTextAlignment(.trailing)
-                .lineLimit(1)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Partidas
-
-/// Un grupo de partidas. Solo la cabecera abre y cierra: si toda la tarjeta
-/// fuera el interruptor, intentar leer una partida larga la cerraría de un dedazo.
-private struct GrupoDePartidas: View {
-    let grupo: CotizacionGrupo
-    let abierto: Bool
-    let onAlternar: () -> Void
-
-    var body: some View {
-        let partidas = grupo.partidas ?? []
-
-        MoreTarjeta {
-            Button(action: onAlternar) {
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(CotizacionesRules.etiquetaGrupo(grupo))
-                            .font(NxType.titleSmall)
-                            .foregroundStyle(NxColors.fg)
-                        Text(partidas.count == 1 ? "1 concepto" : "\(partidas.count) conceptos")
-                            .font(NxType.labelSmall)
-                            .foregroundStyle(NxColors.muted)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(CotizacionesRules.pesos(grupo.subtotal))
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                    Image(systemName: abierto ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .frame(width: 20, height: 20)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(abierto ? "Cerrar el grupo" : "Abrir el grupo")
-
-            if abierto {
-                ForEach(Array(partidas.enumerated()), id: \.offset) { indice, partida in
-                    if indice > 0 {
-                        NxRowDivider()
-                    }
-                    FilaDePartida(partida: partida)
-                }
-            }
-        }
-    }
-}
-
-private struct FilaDePartida: View {
-    let partida: CotizacionPartida
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(CotizacionesRules.partidaTitulo(partida))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let descripcion = CotizacionDetalleView.limpio(partida.description) {
-                    Text(descripcion)
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(4)
-                }
-                if let cantidad = CotizacionesRules.partidaCantidadTexto(partida) {
-                    Text(cantidad)
-                        .font(NxType.labelSmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Text(CotizacionesRules.partidaImporteTexto(partida))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NxColors.fg)
-                .multilineTextAlignment(.trailing)
-        }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
     }
 }
 

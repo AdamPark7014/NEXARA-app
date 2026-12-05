@@ -1,0 +1,724 @@
+import SwiftUI
+import UIKit
+
+// «Asignar con IA y por voz» (dirección v2, punto 4): una hoja con el micrófono grande (mantener para hablar,
+// deslizar arriba para manos libres, a la izquierda para cancelar, ondas en vivo) y un campo de texto; transcribe,
+// interpreta y enseña cada propuesta como tarjeta editable. «Asignar» crea con `POST activities` (permisos de
+// siempre). Sin IA, la hoja lo dice con el mensaje de la API y manda al formulario normal.
+//
+// Dos piezas para quien la conecta:
+//  - `AsignarConIaBoton`: el botón «Asignar». Solo se pinta si la API dice que esta cuenta puede usarlo.
+//  - `AsignarConIaSheet`: la hoja, por si se quiere abrir directo.
+
+// MARK: - El botón
+
+/// El botón «Asignar» (lápiz con chispa). Pregunta a la API si esta cuenta puede usar el asistente
+/// (`GET ai/asistente/estado`, `asistente.puedeUsar`): con 403, con `disponible: false` o mientras no se sabe, no se
+/// pinta (queda de tamaño cero). Al tocarlo abre `AsignarConIaSheet`. `onCreada` se llama cada vez que una actividad
+/// quedó creada, para que la lista de atrás se recargue.
+struct AsignarConIaBoton: View {
+    let onCreada: () -> Void
+
+    @ObservedObject private var acceso = AsistenteIaAcceso.shared
+    @State private var abierta = false
+
+    init(onCreada: @escaping () -> Void = {}) {
+        self.onCreada = onCreada
+    }
+
+    private var visible: Bool { acceso.estado.muestraBoton }
+
+    private var ancho: CGFloat? { visible ? nil : 0 }
+
+    private var alto: CGFloat? { visible ? nil : 0 }
+
+    var body: some View {
+        boton
+            .frame(width: ancho, height: alto)
+            .clipped()
+            .opacity(visible ? 1 : 0)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
+            .task { await acceso.refrescar() }
+            .sheet(isPresented: $abierta) {
+                AsignarConIaSheet(onCreada: onCreada)
+            }
+    }
+
+    private var boton: some View {
+        Button {
+            NxHaptics.tick()
+            abierta = true
+        } label: {
+            HStack(spacing: 6) {
+                lapizConChispa
+                Text("Asignar")
+                    .font(NxType.labelLarge)
+            }
+            .foregroundStyle(NxColors.brandText)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .background(NxColors.brandSoft, in: Capsule())
+            .frame(minHeight: NxMetrics.minTap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Asignar con IA")
+        .accessibilityHint("Dilo o escríbelo y se arma la actividad para que la revises")
+        .accessibilityIdentifier("asistente-boton")
+    }
+
+    private var lapizConChispa: some View {
+        ZStack(alignment: .topTrailing) {
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: 16, weight: .semibold))
+            Image(systemName: "sparkles")
+                .font(.system(size: 8, weight: .bold))
+                .offset(x: 5, y: -5)
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - La hoja
+
+struct AsignarConIaSheet: View {
+    private enum Paso: Equatable {
+        case principal
+        case elegirPersona
+        case formulario(id: Int, nombre: String)
+    }
+
+    let textoInicial: String
+    let onCreada: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var modelo = AsistenteIaModelo()
+    @State private var paso: Paso = .principal
+    @State private var abierto = false
+    @FocusState private var enfocado: Bool
+
+    /// - Parameters:
+    ///   - textoInicial: un mensaje de chat o una nota que se interpreta al abrir («Crear actividad desde este mensaje»).
+    ///   - onCreada: se llama cada vez que una actividad quedó creada.
+    init(textoInicial: String = "", onCreada: @escaping () -> Void = {}) {
+        self.textoInicial = textoInicial
+        self.onCreada = onCreada
+    }
+
+    var body: some View {
+        switch paso {
+        case .principal:
+            principal
+        case .elegirPersona:
+            elegirPersona
+        case .formulario(let id, let nombre):
+            formulario(id: id, nombre: nombre)
+        }
+    }
+
+    // MARK: Pasos
+
+    private var principal: some View {
+        NxSheet(
+            title: "Asignar con IA",
+            cancelLabel: modelo.hayCreadas ? "Cerrar" : "Cancelar",
+            size: .alta,
+            scrolls: false,
+            swipeDisabled: modelo.grabandoOTrabajando,
+            onCancel: { cerrar() }
+        ) {
+            contenido
+        }
+        .task { await abrirSiHaceFalta() }
+        .onChange(of: modelo.todasCreadas) { _, lista in
+            if lista && modelo.propuestas.count == 1 { cerrarTrasUnMomento() }
+        }
+        .onDisappear { modelo.cerrar() }
+    }
+
+    /// «IA no disponible» y «Mejor con el formulario normal»: se elige a quién y se abre el formulario de siempre.
+    private var elegirPersona: some View {
+        AsistenteSelectorSheet(
+            titulo: "¿A quién se la asignas?",
+            opciones: modelo.personas
+                .sorted { $0.nombre.localizedCaseInsensitiveCompare($1.nombre) == .orderedAscending }
+                .map { AsistenteOpcion(id: $0.id, titulo: $0.nombre) },
+            textoVacio: "No se pudo cargar a las personas. Revisa tu conexión e inténtalo de nuevo.",
+            onElegir: { id in
+                if let id, let elegida = modelo.persona(id: id) {
+                    paso = .formulario(id: elegida.id, nombre: elegida.nombre)
+                } else {
+                    paso = .principal
+                }
+            },
+            onCancelar: { paso = .principal }
+        )
+    }
+
+    private func formulario(id: Int, nombre: String) -> some View {
+        // El jalón hacia abajo no cierra el formulario a medias; «Cancelar» vuelve a la hoja.
+        NxSheet(
+            title: "Asignar a \(CoreFormat.shortName(nombre))",
+            size: .alta,
+            scrolls: false,
+            swipeDisabled: true,
+            onCancel: { paso = .principal }
+        ) {
+            NavigationStack {
+                CoreAssignActivityView(userId: id, textoInicial: modelo.texto) { _ in
+                    NxHaptics.exito()
+                    onCreada()
+                    dismiss()
+                }
+                .toolbar(.hidden, for: .navigationBar)
+            }
+        }
+    }
+
+    @MainActor
+    private func abrirSiHaceFalta() async {
+        guard !abierto else { return }
+        abierto = true
+        modelo.alCrear = onCreada
+        modelo.abrir(textoInicial: textoInicial)
+    }
+
+    private func cerrar() {
+        modelo.ofrecerDeshacer()
+        modelo.cerrar()
+        dismiss()
+    }
+
+    /// Con una sola propuesta, al quedar creada la hoja se cierra sola: así el «Deshacer» de 5 s se ve en la pantalla de atrás.
+    private func cerrarTrasUnMomento() {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            cerrar()
+        }
+    }
+
+    // MARK: Contenido por fase
+
+    @ViewBuilder
+    private var contenido: some View {
+        switch modelo.fase {
+        case .verificando:
+            verificando
+        case .noDisponible:
+            noDisponible
+        case .propuestas:
+            propuestasVista
+        case .reposo, .grabando, .transcribiendo, .pensando:
+            entrada
+        }
+    }
+
+    private var verificando: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NxSkeletonBlock(height: 112, cornerRadius: NxRadius.m)
+            NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s)
+                .frame(maxWidth: 220, alignment: .leading)
+            Spacer(minLength: 0)
+        }
+        .padding(NxSpacing.screenH)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cargando")
+    }
+
+    // MARK: IA no disponible
+
+    private var mensajeSinIa: String {
+        AsistenteIaRules.mensajeSinIa(delServidor: modelo.mensajeNoDisponible)
+    }
+
+    private var noDisponible: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(NxColors.warningSoft)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 24, weight: .regular))
+                        .foregroundStyle(NxTone.warning.fg)
+                }
+                .frame(width: 56, height: 56)
+                .accessibilityHidden(true)
+                Text(AsistenteIaRules.tituloSinIa(mensaje: mensajeSinIa))
+                    .font(NxType.titleMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .multilineTextAlignment(.center)
+                Text(mensajeSinIa)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxPrimaryButton("Asignar con el formulario normal") {
+                    paso = .elegirPersona
+                }
+                .accessibilityIdentifier("asistente-formulario-normal")
+                NxSecondaryButton("Reintentar", systemImage: "arrow.clockwise", fullWidth: true) {
+                    modelo.reintentar()
+                }
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 32)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    // MARK: Entrada: micrófono y texto
+
+    private var entrada: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Dilo o escríbelo. La IA arma la actividad y tú la revisas antes de asignar.")
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if modelo.explicandoMicrofono { explicacionMicrofono }
+                    campoTexto
+                    estadoDeTrabajo
+                    if let mensaje = modelo.mensajeFalla { tarjetaFalla(mensaje) }
+                    if let aviso = modelo.aviso {
+                        Text(aviso)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.successText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(NxSpacing.screenH)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            pieDeEntrada
+        }
+    }
+
+    private var campoTexto: some View {
+        TextField(
+            "Ej.: \(AsistenteIaRules.ejemplos[0])",
+            text: Binding(get: { modelo.texto }, set: { modelo.escribir($0) }),
+            axis: .vertical
+        )
+        .lineLimit(4...8)
+        .font(NxType.bodyLarge)
+        .foregroundStyle(NxColors.fg)
+        .tint(NxColors.brand)
+        .focused($enfocado)
+        .disabled(modelo.grabandoOTrabajando)
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+                .strokeBorder(enfocado ? NxColors.brand : NxColors.borderStrong, lineWidth: enfocado ? 2 : 1)
+        )
+        .accessibilityLabel("Qué hay que asignar")
+        .accessibilityIdentifier("asistente-texto")
+    }
+
+    private var explicacionMicrofono: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Para dictar necesito el micrófono")
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg)
+            Text("Solo se usa mientras mantienes el botón. Tu voz se pasa a texto y no se guarda.")
+                .font(NxType.bodyMedium)
+                .foregroundStyle(NxColors.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                NxSecondaryButton("Permitir micrófono", fullWidth: true) {
+                    Task { @MainActor in await modelo.pedirPermiso() }
+                }
+                Button {
+                    modelo.explicandoMicrofono = false
+                } label: {
+                    Text("Ahora no")
+                        .font(NxType.labelLarge)
+                        .foregroundStyle(NxColors.fg2)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var estadoDeTrabajo: some View {
+        switch modelo.fase {
+        case .grabando:
+            grabando
+        case .transcribiendo:
+            trabajando("Transcribiendo…", detalle: "Pasando tu voz a texto")
+        case .pensando:
+            pensando
+        default:
+            EmptyView()
+        }
+    }
+
+    private var grabando: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(NxColors.danger)
+                    .frame(width: 10, height: 10)
+                Text(AsistenteIaRules.temporizador(ms: modelo.msGrabados))
+                    .font(NxType.titleMedium)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+            }
+            AsistenteOnda(niveles: modelo.ondas)
+                .frame(height: 56)
+            if modelo.bloqueado {
+                Text("Manos libres: toca «Terminar» cuando acabes.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+            } else {
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock")
+                            .font(.system(size: 12))
+                        Text("Sube para manos libres · izquierda para cancelar")
+                            .font(NxType.bodySmall)
+                    }
+                    .foregroundStyle(NxColors.muted)
+                    Text("Suelta para transcribir")
+                        .font(NxType.bodyMedium)
+                        .foregroundStyle(NxColors.fg2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Grabando")
+        .accessibilityIdentifier("asistente-grabando")
+    }
+
+    private func trabajando(_ titulo: String, detalle: String) -> some View {
+        HStack(spacing: 12) {
+            ProgressView().tint(NxColors.brand)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                Text(detalle)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("asistente-trabajando")
+    }
+
+    private var pensando: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            trabajando("Pensando…", detalle: "Armando la propuesta")
+            VStack(alignment: .leading, spacing: 10) {
+                NxSkeletonBlock(height: 18, cornerRadius: NxRadius.s)
+                    .frame(maxWidth: 220, alignment: .leading)
+                NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s)
+                NxSkeletonBlock(height: 14, cornerRadius: NxRadius.s)
+                    .frame(maxWidth: 280, alignment: .leading)
+            }
+            .nxCard()
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var tonoDeFalla: NxTone {
+        switch modelo.falla {
+        case .sinConexion?, .sinMicrofono?:
+            return .warning
+        default:
+            return .danger
+        }
+    }
+
+    private var iconoDeFalla: String {
+        switch modelo.falla {
+        case .sinMicrofono?: return "mic.slash"
+        case .sinConexion?: return "wifi.slash"
+        default: return "exclamationmark.triangle"
+        }
+    }
+
+    private func tarjetaFalla(_ mensaje: String) -> some View {
+        let tono = tonoDeFalla
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: iconoDeFalla)
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(tono.fg)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(mensaje)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                if modelo.microfonoNegado && modelo.falla == .sinMicrofono {
+                    Button {
+                        GrabadorVoz.abrirAjustes()
+                    } label: {
+                        Text("Abrir Ajustes")
+                            .font(NxType.labelLarge)
+                            .foregroundStyle(tono.fg)
+                            .frame(minHeight: NxMetrics.minTap, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("asistente-abrir-ajustes")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tono.bg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("asistente-falla")
+    }
+
+    // MARK: Abajo: micrófono y «Pedir propuesta»
+
+    private var puedePedir: Bool {
+        AsistenteIaRules.textoParaInterpretar(modelo.texto) != nil
+    }
+
+    private var titulaPedir: String {
+        modelo.falla == .sinConexion ? "Reintentar" : "Pedir propuesta"
+    }
+
+    private var pieDeEntrada: some View {
+        VStack(spacing: 10) {
+            controlesDeVoz
+            if !modelo.grabandoOTrabajando {
+                NxPrimaryButton(titulaPedir, systemImage: "sparkles", enabled: puedePedir) {
+                    enfocado = false
+                    modelo.interpretar()
+                }
+                .accessibilityIdentifier("asistente-pedir")
+                Text("La IA solo propone: no se crea nada hasta que toques «Asignar».")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background(NxColors.surface)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(NxColors.border)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var controlesDeVoz: some View {
+        if !modelo.vozDisponible {
+            Text("El dictado no está disponible ahora: escribe el encargo.")
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .multilineTextAlignment(.center)
+        } else if modelo.fase == .grabando && modelo.bloqueado {
+            HStack(spacing: 12) {
+                NxSecondaryButton("Cancelar", systemImage: "xmark", fullWidth: true) {
+                    modelo.cancelarGrabacion()
+                }
+                .accessibilityIdentifier("asistente-cancelar-grabacion")
+                NxPrimaryButton("Terminar", systemImage: "checkmark") {
+                    modelo.terminarDeGrabar()
+                }
+                .accessibilityIdentifier("asistente-terminar")
+            }
+        } else if !modelo.ocupado {
+            VStack(spacing: 4) {
+                AsistenteMicrofonoBoton(
+                    grabando: modelo.fase == .grabando,
+                    onPresionar: {
+                        enfocado = false
+                        modelo.alPresionar()
+                    },
+                    onGesto: { gesto in
+                        switch gesto {
+                        case .bloquear: modelo.bloquear()
+                        case .cancelar: modelo.cancelarGrabacion()
+                        case .mantener: break
+                        }
+                    },
+                    onSoltar: { modelo.alSoltar() },
+                    onManosLibres: {
+                        enfocado = false
+                        modelo.alPresionar(manosLibres: true)
+                    }
+                )
+                if modelo.fase != .grabando {
+                    Text("Mantén para hablar · desliza arriba para manos libres")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+    }
+
+    // MARK: Propuestas
+
+    private var pendientes: [AsistentePropuesta] {
+        modelo.propuestas.filter { !$0.yaCreada }
+    }
+
+    private var haFallado: Bool {
+        pendientes.contains { propuesta in
+            if case .fallo = propuesta.creacion { return true }
+            return false
+        }
+    }
+
+    private var tituloDeAsignar: String {
+        if pendientes.count > 1 { return "Asignar todas (\(pendientes.count))" }
+        return haFallado ? "Reintentar" : "Asignar"
+    }
+
+    private var puedeAsignar: Bool {
+        !modelo.hayCreandose && !modelo.listasParaCrear.isEmpty
+    }
+
+    /// Por qué «Asignar» está apagado, o qué se queda sin asignar: nada deshabilitado sin decir por qué.
+    private var motivoDeAsignar: String? {
+        if modelo.hayCreandose { return nil }
+        if modelo.listasParaCrear.isEmpty {
+            if pendientes.count == 1, let propuesta = pendientes.first {
+                return modelo.bloqueos(de: propuesta).first
+            }
+            return pendientes.isEmpty ? nil : "Completa lo que falta en cada actividad para poder asignarlas."
+        }
+        let faltan = pendientes.count - modelo.listasParaCrear.count
+        if faltan > 0 {
+            return faltan == 1 ? "Una actividad todavía necesita datos y no se asigna." : "\(faltan) actividades todavía necesitan datos y no se asignan."
+        }
+        return nil
+    }
+
+    private var propuestasVista: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let aclaracion = modelo.aclaracion {
+                        Text(aclaracion)
+                            .font(NxType.bodyMedium)
+                            .foregroundStyle(NxColors.fg2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(modelo.propuestas) { propuesta in
+                        AsistenteTarjeta(propuesta: propuesta, total: modelo.propuestas.count, modelo: modelo)
+                    }
+                    if modelo.todasCreadas {
+                        exito
+                    } else {
+                        enlacesSecundarios
+                    }
+                }
+                .padding(NxSpacing.screenH)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            barraDeAsignar
+        }
+    }
+
+    private var exito: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(NxColors.successText)
+                .accessibilityHidden(true)
+            Text(modelo.propuestas.count == 1 ? "Listo: la actividad quedó asignada." : "Listo: \(modelo.propuestas.count) actividades asignadas.")
+                .font(NxType.titleSmall)
+                .foregroundStyle(NxColors.fg)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NxColors.successSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("asistente-exito")
+    }
+
+    private var enlacesSecundarios: some View {
+        VStack(spacing: 0) {
+            // Mientras algo se está creando, cambiar de camino cancelaría un POST ya enviado y «Reintentar» lo duplicaría.
+            if !modelo.hayCreandose {
+                if !modelo.hayCreadas {
+                    enlace("Cambiar lo que dije") {
+                        modelo.volverAEscribir()
+                    }
+                }
+                enlace("Mejor con el formulario normal") {
+                    paso = .elegirPersona
+                }
+            }
+        }
+    }
+
+    private func enlace(_ titulo: String, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            Text(titulo)
+                .font(NxType.labelLarge)
+                .foregroundStyle(NxColors.brandText)
+                .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var barraDeAsignar: some View {
+        VStack(spacing: 8) {
+            if let motivo = motivoDeAsignar {
+                Text(motivo)
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.fg2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if modelo.todasCreadas {
+                NxPrimaryButton("Cerrar") {
+                    cerrar()
+                }
+                .accessibilityIdentifier("asistente-cerrar")
+            } else {
+                NxPrimaryButton(
+                    tituloDeAsignar,
+                    systemImage: "checkmark",
+                    loading: modelo.hayCreandose,
+                    enabled: puedeAsignar
+                ) {
+                    enfocado = false
+                    modelo.crearTodas()
+                }
+                .accessibilityIdentifier("asistente-asignar")
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background(NxColors.surface)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(NxColors.border)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+        }
+    }
+}

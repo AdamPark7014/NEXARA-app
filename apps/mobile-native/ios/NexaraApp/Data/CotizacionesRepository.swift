@@ -245,10 +245,19 @@ struct CotizacionPartida: Decodable, Hashable {
     var lineTotal: String?
     var paqueteClave: String?
     var paqueteCantidad: String?
+    /// Solo en `items` (no en `grupos`): marca y modelo, el número impreso («1», «1.1»), el descuento y el IVA de la
+    /// línea. El importe NO sale de `lineTotal`: ese ya trae el IVA de la línea (`calculateLine().total`) y no
+    /// cuadra con «cantidad × precio»; ver `CotizacionEtapasRules.importeCentavos`.
+    var brand: String?
+    var model: String?
+    var partida: String?
+    var discount: String?
+    var tax: String?
 
     private enum CodingKeys: String, CodingKey {
         case id, grupo, category, name, description, unit, qty, unitPrice
         case laborHours, laborRate, lineTotal, paqueteClave, paqueteCantidad
+        case brand, model, partida, discount, tax
     }
 
     init(from decoder: Decoder) throws {
@@ -266,6 +275,11 @@ struct CotizacionPartida: Decodable, Hashable {
         lineTotal = CotizacionLectura.texto(c, .lineTotal)
         paqueteClave = CotizacionLectura.texto(c, .paqueteClave)
         paqueteCantidad = CotizacionLectura.texto(c, .paqueteCantidad)
+        brand = CotizacionLectura.texto(c, .brand)
+        model = CotizacionLectura.texto(c, .model)
+        partida = CotizacionLectura.texto(c, .partida)
+        discount = CotizacionLectura.texto(c, .discount)
+        tax = CotizacionLectura.texto(c, .tax)
     }
 }
 
@@ -361,6 +375,98 @@ struct CotizacionAsignacion: Decodable, Hashable {
     }
 }
 
+/// El proyecto que nació de la cotización ganada (`hilo.proyecto`, `hiloDe` del servidor).
+/// `status` es el de `OperationalProject`: `PLANNED` · `ACTIVE` · `ON_HOLD` · `COMPLETED`.
+struct CotizacionHiloProyecto: Decodable, Hashable {
+    var id: Int?
+    var title: String?
+    var status: String?
+
+    private enum CodingKeys: String, CodingKey { case id, title, status }
+
+    init(from decoder: Decoder) throws {
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        id = CotizacionLectura.entero(c, .id)
+        title = CotizacionLectura.texto(c, .title)
+        status = CotizacionLectura.texto(c, .status)
+    }
+}
+
+/// Su factura (`hilo.factura`): `estado` es `SIN_FACTURA` · `BORRADOR` · `FACTURADA`.
+struct CotizacionHiloFactura: Decodable, Hashable {
+    var estado: String?
+    var id: Int?
+    var folio: String?
+
+    private enum CodingKeys: String, CodingKey { case estado, id, folio }
+
+    init(from decoder: Decoder) throws {
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        estado = CotizacionLectura.texto(c, .estado)
+        id = CotizacionLectura.entero(c, .id)
+        folio = CotizacionLectura.texto(c, .folio)
+    }
+}
+
+/// Su cobro (`hilo.cobro`): `estado` es `PENDIENTE` · `PARCIAL` · `PAGADA`.
+struct CotizacionHiloCobro: Decodable, Hashable {
+    var estado: String?
+
+    private enum CodingKeys: String, CodingKey { case estado }
+
+    init(from decoder: Decoder) throws {
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        estado = CotizacionLectura.texto(c, .estado)
+    }
+}
+
+/// En qué va el negocio después de ganarla: proyecto, factura y cobro. Las etapas «Proyecto» y «Facturada» salen
+/// de aquí (`etapasDe` de la web).
+struct CotizacionHilo: Decodable, Hashable {
+    var proyecto: CotizacionHiloProyecto?
+    var factura: CotizacionHiloFactura?
+    var cobro: CotizacionHiloCobro?
+
+    private enum CodingKeys: String, CodingKey { case proyecto, factura, cobro }
+
+    init(from decoder: Decoder) throws {
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        proyecto = CotizacionLectura.objeto(c, .proyecto, CotizacionHiloProyecto.self)
+        factura = CotizacionLectura.objeto(c, .factura, CotizacionHiloFactura.self)
+        cobro = CotizacionLectura.objeto(c, .cobro, CotizacionHiloCobro.self)
+    }
+}
+
+/// Las condiciones comerciales que quien cotiza capturó (`opciones.condiciones`). Vacías = no se capturaron.
+struct CotizacionCondiciones: Decodable, Hashable {
+    var formaPago: String?
+    var tiempoEntrega: String?
+    var garantia: String?
+    var vigencia: String?
+
+    private enum CodingKeys: String, CodingKey { case formaPago, tiempoEntrega, garantia, vigencia }
+
+    init(from decoder: Decoder) throws {
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        formaPago = CotizacionLectura.texto(c, .formaPago)
+        tiempoEntrega = CotizacionLectura.texto(c, .tiempoEntrega)
+        garantia = CotizacionLectura.texto(c, .garantia)
+        vigencia = CotizacionLectura.texto(c, .vigencia)
+    }
+}
+
+/// `opciones` del detalle: de toda la personalización de la propuesta, la app solo lee las condiciones.
+struct CotizacionOpciones: Decodable, Hashable {
+    var condiciones: CotizacionCondiciones?
+
+    private enum CodingKeys: String, CodingKey { case condiciones }
+
+    init(from decoder: Decoder) throws {
+        guard let c = try? decoder.container(keyedBy: CodingKeys.self) else { return }
+        condiciones = CotizacionLectura.objeto(c, .condiciones, CotizacionCondiciones.self)
+    }
+}
+
 /// `GET cotizaciones/core/:id` (`detalleCore` → `presentar`).
 ///
 /// Trae mucho más de lo que la app enseña (objetivo, bloques de alcance, planos,
@@ -413,9 +519,26 @@ struct CotizacionDetalle: Decodable, Hashable {
     var actividades: [CotizacionActividad]?
     /// El cliente dado de alta. Sin él el servidor no la deja salir (`validarParaEnviar`).
     var salesClientId: Int? = nil
+    /// Lo que la ficha de la dirección v2 necesita para decidir (la web ya lo pinta; `presentar` lo manda siempre).
+    /// Porcentaje de margen sobre el total con IVA (`20` = 20 %); `nil` si no se capturó.
+    var marginPercent: String? = nil
+    /// Suma de los descuentos de las partidas (antes de IVA).
+    var discountTotal: String? = nil
+    /// A quién va dirigida («Atención»).
+    var atencion: String? = nil
+    /// Tiempo de entrega capturado a la antigua; las condiciones comerciales lo pisan si traen el suyo.
+    var deliveryTime: String? = nil
+    var aceptadaAt: String? = nil
+    var updatedAt: String? = nil
+    /// Proyecto, factura y cobro de lo que ya salió de esta cotización.
+    var hilo: CotizacionHilo? = nil
+    var opciones: CotizacionOpciones? = nil
+    /// Las partidas tal como se capturaron (con descuento e IVA por línea); `grupos` trae las mismas ya agrupadas.
+    var items: [CotizacionPartida]? = nil
 
     private enum CodingKeys: String, CodingKey {
         case salesClientId
+        case marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
         case id, folio, folioBase, quoteNumber, conNomenclatura, necesitaRefolio, revision
         case cadenaParticipantes, estado, estadoEtiqueta, bloqueada, segmento, segmentoEtiqueta
         case clientName, clientCompany, clientEmail, clientPhone, clientAddress, projectName, scope
@@ -471,6 +594,15 @@ struct CotizacionDetalle: Decodable, Hashable {
         participantes = CotizacionLectura.lista(c, .participantes, CotizacionParticipante.self)
         actividades = CotizacionLectura.lista(c, .actividades, CotizacionActividad.self)
         salesClientId = CotizacionLectura.entero(c, .salesClientId)
+        marginPercent = CotizacionLectura.texto(c, .marginPercent)
+        discountTotal = CotizacionLectura.texto(c, .discountTotal)
+        atencion = CotizacionLectura.texto(c, .atencion)
+        deliveryTime = CotizacionLectura.texto(c, .deliveryTime)
+        aceptadaAt = CotizacionLectura.texto(c, .aceptadaAt)
+        updatedAt = CotizacionLectura.texto(c, .updatedAt)
+        hilo = CotizacionLectura.objeto(c, .hilo, CotizacionHilo.self)
+        opciones = CotizacionLectura.objeto(c, .opciones, CotizacionOpciones.self)
+        items = CotizacionLectura.lista(c, .items, CotizacionPartida.self)
     }
 }
 
@@ -502,6 +634,31 @@ final class CotizacionesRepository {
             return try ApiClient.decodeList(data)
         }
         // Una respuesta que no es una lista no es «cero cotizaciones»: se dice.
+        throw CotizacionesErrorLegible(mensaje: "No se pudieron leer las cotizaciones que mandó el servidor.")
+    }
+
+    /// Cuántas filas se piden a la búsqueda del servidor: la lanzadera «Módulos» enseña cinco por grupo.
+    static let limiteDeBusqueda = 20
+
+    /// La búsqueda de folios y clientes por el servidor: `GET cotizaciones/core?search=<texto>&limit=20`
+    /// (`listaCore` busca, sin importar mayúsculas, en folio, cliente y empresa, igual que la lista de la web).
+    /// La usa la lanzadera «Módulos», donde la lista completa no está cargada. La lista de Cotizaciones sigue
+    /// filtrando en el teléfono (`lista()`). Sin texto no pregunta nada; sin red o con error, lanza: quien la
+    /// llama decide que no aporta resultados.
+    func buscar(texto: String) async throws -> [CotizacionResumen] {
+        let consulta = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !consulta.isEmpty else { return [] }
+        let data = try await ApiClient.shared.get(
+            "cotizaciones/core",
+            query: ["search": consulta, "limit": String(Self.limiteDeBusqueda)]
+        )
+        if let filas = try? JSONDecoder().decode([CotizacionResumen].self, from: data) {
+            return filas
+        }
+        if let objeto = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           ["items", "data", "results", "rows"].contains(where: { objeto[$0] is [Any] }) {
+            return try ApiClient.decodeList(data)
+        }
         throw CotizacionesErrorLegible(mensaje: "No se pudieron leer las cotizaciones que mandó el servidor.")
     }
 

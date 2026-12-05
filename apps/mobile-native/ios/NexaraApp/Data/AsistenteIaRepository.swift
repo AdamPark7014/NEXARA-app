@@ -1,0 +1,321 @@
+import Foundation
+
+// «Asignar con IA y por voz» (dirección v2, punto 4). Espejo de `AsistenteIaApi.kt` y de
+// `apps/web/lib/asistente-ia-api.ts`: la IA solo PROPONE; cada propuesta trae el cuerpo listo para
+// `POST activities`, que es quien crea, notifica y revisa permisos como en el alta manual.
+//
+// Todo pasa por NUESTRA API (que a su vez usa la puerta única a Claude): la app nunca habla con Anthropic.
+// Los DTO siguen la regla del resto del árbol: todo opcional, para que un campo que el servidor deje de
+// mandar no tumbe la pantalla.
+
+// MARK: - JSON flexible que se puede reenviar
+
+/// Un valor JSON cualquiera, decodificable Y codificable: el `payload` de cada propuesta viaja de ida (lo
+/// manda la IA) y de vuelta (con lo que la persona corrigió) sin perder ningún campo que la app no conozca.
+enum AsistenteJson: Codable, Hashable {
+    case string(String)
+    case int(Int)
+    case double(Double)
+    case bool(Bool)
+    case array([AsistenteJson])
+    case object([String: AsistenteJson])
+    case null
+
+    init(from decoder: Decoder) throws {
+        let contenedor = try decoder.singleValueContainer()
+        if contenedor.decodeNil() {
+            self = .null
+        } else if let valor = try? contenedor.decode(Bool.self) {
+            self = .bool(valor)
+        } else if let valor = try? contenedor.decode(Int.self) {
+            self = .int(valor)
+        } else if let valor = try? contenedor.decode(Double.self) {
+            self = .double(valor)
+        } else if let valor = try? contenedor.decode(String.self) {
+            self = .string(valor)
+        } else if let valor = try? contenedor.decode([AsistenteJson].self) {
+            self = .array(valor)
+        } else if let valor = try? contenedor.decode([String: AsistenteJson].self) {
+            self = .object(valor)
+        } else {
+            self = .null
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var contenedor = encoder.singleValueContainer()
+        switch self {
+        case .string(let valor): try contenedor.encode(valor)
+        case .int(let valor): try contenedor.encode(valor)
+        case .double(let valor): try contenedor.encode(valor)
+        case .bool(let valor): try contenedor.encode(valor)
+        case .array(let valor): try contenedor.encode(valor)
+        case .object(let valor): try contenedor.encode(valor)
+        case .null: try contenedor.encodeNil()
+        }
+    }
+
+    var stringValue: String? {
+        if case .string(let valor) = self { return valor }
+        return nil
+    }
+
+    /// Un entero, venga como número entero, como número con decimales vacíos o como texto («12»).
+    var intValue: Int? {
+        switch self {
+        case .int(let valor):
+            return valor
+        case .double(let valor):
+            return valor.isFinite && abs(valor) < 1e15 && valor.rounded() == valor ? Int(valor) : nil
+        case .string(let valor):
+            return Int(valor.trimmingCharacters(in: .whitespacesAndNewlines))
+        default:
+            return nil
+        }
+    }
+
+    var doubleValue: Double? {
+        switch self {
+        case .int(let valor):
+            return Double(valor)
+        case .double(let valor):
+            return valor.isFinite ? valor : nil
+        case .string(let valor):
+            return Double(valor.trimmingCharacters(in: .whitespacesAndNewlines))
+        default:
+            return nil
+        }
+    }
+}
+
+// MARK: - DTO de la API (`apps/api/src/ai/*`)
+
+/// `GET ai/asistente/estado`. Quien no puede usarlo recibe solo `{ disponible: false }`; a quien sí puede,
+/// la API le manda `motivo` y `mensaje` (una frase en español para mostrar tal cual) cuando la IA no está.
+struct AsistenteEstadoDto: Decodable, Equatable {
+    var disponible: Bool?
+    var modelo: String?
+    var motivo: String?
+    var mensaje: String?
+}
+
+/// `GET ai/voz/estado`: ¿hay transcriptor propio?
+struct AsistenteVozEstadoDto: Decodable, Equatable {
+    var disponible: Bool?
+}
+
+/// `POST ai/voz/transcribir` → `{ texto }`.
+struct AsistenteTranscripcionDto: Decodable, Equatable {
+    var texto: String?
+}
+
+struct AsistenteReferenciaDto: Decodable, Equatable {
+    var id: Int?
+    var nombre: String?
+}
+
+struct AsistenteAgendaDto: Decodable, Equatable {
+    /// AAAA-MM-DD en hora de México.
+    var dia: String?
+    /// HH:MM
+    var hora: String?
+    var hasta: String?
+    var horaDicha: Bool?
+    /// La hora es la entrada de quien ejecuta (no se dijo): cambia si cambia la persona.
+    var horaPorEntrada: Bool?
+    var diaDicho: Bool?
+    /// «A más tardar» (HH:MM, el mismo día).
+    var compromiso: String?
+}
+
+struct AsistenteHerramientaDto: Decodable, Equatable {
+    var descripcion: String?
+    var cantidad: Int?
+}
+
+struct AsistenteProyectoOpcionDto: Decodable, Equatable {
+    var id: Int?
+    var nombre: String?
+    var clientId: Int?
+}
+
+struct AsistenteOpcionesDto: Decodable, Equatable {
+    var clientes: [AsistenteReferenciaDto]?
+    var proyectos: [AsistenteProyectoOpcionDto]?
+}
+
+/// Una actividad que la IA propone (`PropuestaActividad` de la API).
+struct AsistentePropuestaDto: Decodable, Equatable {
+    /// `tarea` · `servicio` · `obra` · `proyecto` · `comercial` · `administrativa`.
+    var tipo: String?
+    var tipoEtiqueta: String?
+    var razonTipo: String?
+    var resumen: String?
+    var titulo: String?
+    var textoResponsable: String?
+    var responsable: AsistenteReferenciaDto?
+    var responsableCandidatos: [AsistenteReferenciaDto]?
+    var textoCliente: String?
+    var cliente: AsistenteReferenciaDto?
+    var clienteCandidatos: [AsistenteReferenciaDto]?
+    var sucursal: AsistenteReferenciaDto?
+    var proyecto: AsistenteReferenciaDto?
+    var proyectoCandidatos: [AsistenteReferenciaDto]?
+    var fechaInicio: String?
+    var agenda: AsistenteAgendaDto?
+    var duracionMin: Double?
+    /// `Alta` · `Media` · `Baja`.
+    var prioridad: String?
+    /// `ejecucion` · `despacho`.
+    var encargo: String?
+    var indicaciones: String?
+    var responsableOrigen: String?
+    var clienteNuevo: String?
+    /// `dicha` · `estimada`.
+    var duracionOrigen: String?
+    var duracionDetalle: String?
+    /// `BASICA` · `ESTANDAR` · `COMPLEJA` · `CRITICA`.
+    var complejidad: String?
+    var ayudantes: [AsistenteReferenciaDto]?
+    var herramientas: [AsistenteHerramientaDto]?
+    var cupo: Double?
+    var notaResponsable: String?
+    var notaCliente: String?
+    var faltantes: [String]?
+    var avisos: [String]?
+    /// Cuerpo listo para `POST activities`; se reenvía con lo que la persona corrigió.
+    var payload: [String: AsistenteJson]?
+}
+
+/// `POST ai/asistente/interpretar`.
+struct AsistenteRespuestaDto: Decodable, Equatable {
+    var propuestas: [AsistentePropuestaDto]?
+    var aclaracion: String?
+    var opciones: AsistenteOpcionesDto?
+}
+
+/// Persona a la que se le puede asignar, con lo que hace falta para las reglas de la tarjeta
+/// (`GET users/assignable`). No es `PersonaAsignable` (ese lleva solo id y nombre).
+struct AsistentePersona: Identifiable, Equatable, Hashable {
+    let id: Int
+    let nombre: String
+    let email: String?
+    /// `HH:MM` de su entrada (10:00 la oficina, 08:00 la cuadrilla); nil = sin horario.
+    let horaEntrada: String?
+}
+
+/// Lo que puede salir mal antes de llegar al servidor.
+enum AsistenteIaError: Error, Equatable {
+    /// Sin señal: ni se interpreta ni se transcribe «cuando vuelva» (no tiene sentido).
+    case sinConexion
+    case respuestaInvalida
+}
+
+enum AsistenteCreacionResultado: Equatable {
+    case creada(Int)
+    /// Sin señal: la actividad quedó en la cola y se manda al volver.
+    case enCola
+}
+
+// MARK: - Repositorio
+
+/// «Asignar con IA y por voz». Interpretar y transcribir NO van a la cola sin conexión (la IA no tiene sentido
+/// «cuando vuelva la señal» y el audio no debe quedarse guardado en el teléfono): se revisa la red antes de
+/// mandarlos. Crear la actividad sí usa el cliente normal: sin señal queda en la cola y se manda al volver.
+final class AsistenteIaRepository {
+    static let shared = AsistenteIaRepository()
+    private let api = ApiClient.shared
+    private init() {}
+
+    /// El API decide quién lo usa. 403 o 404 = no (la API vieja no tiene la ruta). Cualquier otro fallo
+    /// (sin señal, 500) se relanza: quien llama lo lee como «todavía no se sabe».
+    func estado() async throws -> AsistenteEstadoDto {
+        do {
+            let data = try await api.get("ai/asistente/estado")
+            return try JSONDecoder().decode(AsistenteEstadoDto.self, from: data)
+        } catch let error as ApiError {
+            if case .http(let codigo, _) = error, codigo == 403 || codigo == 404 {
+                return AsistenteEstadoDto(disponible: false)
+            }
+            throw error
+        }
+    }
+
+    /// ¿Hay transcriptor? Si no se puede saber se da por hecho que sí (el dictado dirá el motivo si falla).
+    func vozDisponible() async -> Bool {
+        guard let data = try? await api.get("ai/voz/estado"),
+              let estado = try? JSONDecoder().decode(AsistenteVozEstadoDto.self, from: data) else { return true }
+        return estado.disponible ?? true
+    }
+
+    /// No crea nada: devuelve propuestas.
+    func interpretar(_ texto: String) async throws -> AsistenteRespuestaDto {
+        try await exigirConexion()
+        struct Cuerpo: Encodable {
+            let texto: String
+        }
+        let data = try await api.postJSON(
+            "ai/asistente/interpretar",
+            body: Cuerpo(texto: texto.trimmingCharacters(in: .whitespacesAndNewlines))
+        )
+        if CoreRepository.isQueuedOffline(data) { throw AsistenteIaError.sinConexion }
+        return try AsistenteIaRules.decodificarRespuesta(data)
+    }
+
+    /// Sube el audio grabado (multipart `audio`) y devuelve el texto. El archivo temporal se borra siempre:
+    /// el audio no se guarda en el servidor ni en el teléfono.
+    func transcribir(archivo: URL) async throws -> String {
+        defer { try? FileManager.default.removeItem(at: archivo) }
+        try await exigirConexion()
+        let datos = try Data(contentsOf: archivo)
+        let data = try await api.uploadMultipart(
+            "ai/voz/transcribir",
+            fields: [:],
+            fileField: "audio",
+            fileData: datos,
+            fileName: "dictado.m4a",
+            mimeType: "audio/mp4"
+        )
+        if CoreRepository.isQueuedOffline(data) { throw AsistenteIaError.sinConexion }
+        let dto = try JSONDecoder().decode(AsistenteTranscripcionDto.self, from: data)
+        return (dto.texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// `GET users/assignable` con correo y hora de entrada. Sin las cuentas que no son de personal.
+    func personas() async throws -> [AsistentePersona] {
+        let data = try await api.get("users/assignable")
+        var lista: [AsistentePersona] = []
+        for fila in ApiClient.decodeMapList(data) {
+            guard let id = ActivityParse.int(fila["id"]) else { continue }
+            let nombre = ActivityParse.str(fila["nombre"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let correo = ActivityParse.str(fila["email"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !nombre.isEmpty, !CoreOrg.isNonEmployee(correo) else { continue }
+            let entrada = ActivityParse.str(fila["horaEntrada"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            lista.append(AsistentePersona(
+                id: id,
+                nombre: nombre,
+                email: correo.isEmpty ? nil : correo,
+                horaEntrada: entrada.isEmpty ? nil : entrada
+            ))
+        }
+        return lista
+    }
+
+    /// `POST activities` con el cuerpo de la propuesta ya corregido. Sin señal queda en la cola (`.enCola`).
+    func crear(_ payload: [String: AsistenteJson]) async throws -> AsistenteCreacionResultado {
+        let data = try await api.postJSON("activities", body: payload)
+        if CoreRepository.isQueuedOffline(data) { return .enCola }
+        let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
+        guard id > 0 else { throw CoreError.message("El servidor no devolvió la actividad creada") }
+        return .creada(id)
+    }
+
+    // MARK: Privado
+
+    private func exigirConexion() async throws {
+        // Modo demostración: todo es local, siempre «hay señal».
+        if DemoMode.isActive { return }
+        let enLinea = await NetworkMonitor.shared.isOnline
+        if !enLinea { throw AsistenteIaError.sinConexion }
+    }
+}

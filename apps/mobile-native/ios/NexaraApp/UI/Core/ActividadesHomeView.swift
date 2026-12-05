@@ -92,6 +92,12 @@ struct ActividadesHomeView: View {
         .nxAddButton("Asignar actividad", visible: FormatosRules.visible(session.currentUser)) {
             ruta = .formatos
         }
+        // «Asignar» con IA y por voz (v2): se pinta solo si la API dice que esta persona puede usarlo.
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                AsignarConIaBoton(onCreada: { Task { await cargarPizarra() } })
+            }
+        }
         .task(id: rango) { await cargarPizarra() }
         // Se deshizo una asignación desde el aviso de abajo: la pizarra se vuelve a leer.
         .onReceive(NotificationCenter.default.publisher(for: DeshacerCentro.deshecho)) { nota in

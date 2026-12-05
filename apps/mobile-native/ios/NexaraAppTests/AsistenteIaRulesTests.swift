@@ -1,0 +1,839 @@
+import XCTest
+@testable import NexaraApp
+
+/// «Asignar con IA y por voz» (dirección v2, punto 4): lectura de lo que manda la API, validación de cada propuesta,
+/// el cuerpo de `POST activities`, el equipo que se suma al crear, los textos y los mensajes por estado. Espejo de
+/// `AsistenteIaRulesTest` de Android y de `asistente-ia-api.spec.ts` de la web.
+///
+/// Calendario de las pruebas: el 4 de diciembre de 2026 es viernes (el demo vive ahí). México no tiene horario de
+/// verano desde 2022: 10:00 de México son las 16:00 UTC.
+final class AsistenteIaRulesTests: XCTestCase {
+
+    /// Una respuesta con la forma de `RespuestaAsistente` de la API (con los campos que la app no usa).
+    private static let jsonReal = #"""
+    {
+      "propuestas": [
+        {
+          "tipo": "servicio",
+          "tipoEtiqueta": "Servicio",
+          "razonTipo": "Es una revisión en el sitio de un cliente.",
+          "resumen": "Servicio para Diego Ramírez Soto en Clínica Santa Elena mañana, 10:00",
+          "titulo": "Revisión de cámaras · Clínica Santa Elena",
+          "textoResponsable": "Diego",
+          "responsable": { "id": 102, "nombre": "Diego Ramírez Soto" },
+          "responsableCandidatos": [],
+          "textoCliente": "Clínica Santa Elena",
+          "cliente": { "id": 4106, "nombre": "Clínica Santa Elena" },
+          "clienteCandidatos": [],
+          "sucursal": null,
+          "proyecto": null,
+          "proyectoCandidatos": [],
+          "fechaInicio": "2026-12-05T16:00:00.000Z",
+          "agenda": { "dia": "2026-12-05", "hora": "10:00", "hasta": null, "horaDicha": true, "diaDicho": true, "compromiso": null },
+          "duracionMin": 120,
+          "prioridad": "Media",
+          "encargo": "ejecucion",
+          "indicaciones": "Revisar las cámaras de la clínica.",
+          "responsableOrigen": "dicho",
+          "clienteNuevo": null,
+          "proyectoNuevo": null,
+          "camposEvidencia": [],
+          "complejidad": "ESTANDAR",
+          "ayudantes": [ { "id": 104, "nombre": "Javier Morales Ortega" } ],
+          "herramientas": [ { "descripcion": "Escalera", "cantidad": 2 } ],
+          "cupo": null,
+          "notaResponsable": null,
+          "notaCliente": null,
+          "duracionOrigen": "dicha",
+          "duracionDetalle": null,
+          "faltantes": [],
+          "avisos": [ "Van también: Javier Morales Ortega." ],
+          "correcciones": [ { "campo": "cliente", "de": "santa elena", "a": "Clínica Santa Elena", "como": "parecido" } ],
+          "payload": {
+            "titulo": "Revisión de cámaras · Clínica Santa Elena",
+            "indicaciones": "Revisar las cámaras de la clínica.",
+            "prioridad": "Media",
+            "estatus": "Pendiente",
+            "coreKind": "servicio",
+            "activityType": "INTERNAL",
+            "ticketType": "PREVENTIVO",
+            "workType": "ISSUE",
+            "creadoPorId": 1,
+            "evidencePhotoRequired": 4,
+            "tiempoEstimadoMin": 120,
+            "fechaInicio": "2026-12-05T16:00:00.000Z",
+            "fechaEntregaEsperada": "2026-12-05T16:00:00.000Z",
+            "fechaMaxima": "2026-12-05T16:00:00.000Z",
+            "assignmentCharge": "ejecucion",
+            "clientId": 4106,
+            "responsableId": 102,
+            "complejidad": "ESTANDAR",
+            "complejidadSugerida": "ESTANDAR"
+          }
+        }
+      ],
+      "aclaracion": null,
+      "uso": { "modelo": "claude-haiku-5-5", "tokensEntrada": 1800, "tokensSalida": 240, "usdAprox": 0.003 },
+      "opciones": {
+        "clientes": [ { "id": 4105, "nombre": "Parque Industrial San José" }, { "id": 4106, "nombre": "Clínica Santa Elena" } ],
+        "proyectos": [ { "id": 7001, "nombre": "Modernización eléctrica · Torre A", "clientId": 4101 } ],
+        "sucursales": []
+      }
+    }
+    """#
+
+    private func propuestaBase() throws -> AsistentePropuesta {
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(Self.jsonReal.utf8))
+        let dto = try XCTUnwrap(respuesta.propuestas?.first)
+        return AsistenteIaRules.aPropuesta(dto, indice: 0)
+    }
+
+    // MARK: Lo que manda la API
+
+    func testDecodificaLaRespuestaRealDeLaApi() throws {
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(Self.jsonReal.utf8))
+        XCTAssertEqual(respuesta.propuestas?.count, 1)
+        XCTAssertNil(respuesta.aclaracion)
+        XCTAssertEqual(respuesta.opciones?.clientes?.count, 2)
+        XCTAssertEqual(respuesta.opciones?.clientes?.first?.nombre, "Parque Industrial San José")
+        XCTAssertEqual(respuesta.opciones?.proyectos?.first?.clientId, 4101)
+
+        let dto = try XCTUnwrap(respuesta.propuestas?.first)
+        XCTAssertEqual(dto.tipo, "servicio")
+        XCTAssertEqual(dto.responsable?.id, 102)
+        XCTAssertEqual(dto.cliente?.nombre, "Clínica Santa Elena")
+        XCTAssertEqual(dto.agenda?.dia, "2026-12-05")
+        XCTAssertEqual(dto.agenda?.horaDicha, true)
+        XCTAssertNil(dto.agenda?.compromiso)
+        XCTAssertEqual(dto.duracionMin, 120)
+        XCTAssertEqual(dto.herramientas?.first?.cantidad, 2)
+        XCTAssertEqual(dto.ayudantes?.first?.id, 104)
+        XCTAssertEqual(dto.payload?["clientId"]?.intValue, 4106)
+        XCTAssertEqual(dto.payload?["coreKind"]?.stringValue, "servicio")
+    }
+
+    func testUnaRespuestaSinPropuestasTraeLaAclaracion() throws {
+        let json = #"{"propuestas":[],"aclaracion":"No encontré ninguna actividad en el texto: ¿qué hay que hacer y quién?"}"#
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(json.utf8))
+        XCTAssertEqual(respuesta.propuestas?.count, 0)
+        XCTAssertEqual(respuesta.aclaracion, "No encontré ninguna actividad en el texto: ¿qué hay que hacer y quién?")
+    }
+
+    func testUnCampoQueFaltaNoTumbaLaLectura() throws {
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(#"{"propuestas":[{"titulo":"Algo"}]}"#.utf8))
+        let dto = try XCTUnwrap(respuesta.propuestas?.first)
+        let propuesta = AsistenteIaRules.aPropuesta(dto, indice: 3)
+        XCTAssertEqual(propuesta.indice, 3)
+        XCTAssertEqual(propuesta.tipo, .tarea)
+        XCTAssertEqual(propuesta.titulo, "Algo")
+        XCTAssertEqual(propuesta.prioridad, "Media")
+        XCTAssertNil(propuesta.responsableId)
+        XCTAssertNil(propuesta.dia)
+        XCTAssertNil(propuesta.duracionMin)
+        XCTAssertNil(propuesta.complejidad)
+    }
+
+    func testUnaRespuestaQueNoEsJsonSeDiceComoErrorDeLectura() {
+        XCTAssertThrowsError(try AsistenteIaRules.decodificarRespuesta(Data("no es json".utf8))) { error in
+            guard let api = error as? ApiError, case .decoding = api else {
+                return XCTFail("Se esperaba ApiError.decoding y llegó \(error)")
+            }
+        }
+    }
+
+    func testElPayloadSeReenviaSinPerderNiCambiarNingunCampo() throws {
+        let respuesta = try AsistenteIaRules.decodificarRespuesta(Data(Self.jsonReal.utf8))
+        let dto = try XCTUnwrap(respuesta.propuestas?.first)
+        let payload = try XCTUnwrap(dto.payload)
+        let enviado = try JSONEncoder().encode(payload)
+        let vuelta = try JSONDecoder().decode([String: AsistenteJson].self, from: enviado)
+        XCTAssertEqual(vuelta, payload)
+        let crudo = try XCTUnwrap(JSONSerialization.jsonObject(with: enviado) as? [String: Any])
+        XCTAssertEqual(crudo["tiempoEstimadoMin"] as? Int, 120)
+        XCTAssertEqual(crudo["clientId"] as? Int, 4106)
+        XCTAssertEqual(crudo["workType"] as? String, "ISSUE")
+    }
+
+    func testElJsonFlexibleLeeNumerosYTextos() {
+        XCTAssertEqual(AsistenteJson.int(7).intValue, 7)
+        XCTAssertEqual(AsistenteJson.double(3).intValue, 3)
+        XCTAssertNil(AsistenteJson.double(3.5).intValue)
+        XCTAssertEqual(AsistenteJson.string(" 12 ").intValue, 12)
+        XCTAssertNil(AsistenteJson.string("doce").intValue)
+        XCTAssertNil(AsistenteJson.bool(true).intValue)
+        XCTAssertEqual(AsistenteJson.int(90).doubleValue, 90)
+        XCTAssertEqual(AsistenteJson.string("1.5").doubleValue, 1.5)
+        XCTAssertNil(AsistenteJson.null.doubleValue)
+    }
+
+    // MARK: De la API a la tarjeta
+
+    func testLaTarjetaSeArmaConLoQueEntendioLaIa() throws {
+        let p = try propuestaBase()
+        XCTAssertEqual(p.tipo, .servicio)
+        XCTAssertEqual(p.tipoOriginal, .servicio)
+        XCTAssertEqual(p.titulo, "Revisión de cámaras · Clínica Santa Elena")
+        XCTAssertEqual(p.responsableId, 102)
+        XCTAssertEqual(p.responsableNombre, "Diego Ramírez Soto")
+        XCTAssertEqual(p.textoResponsable, "Diego")
+        XCTAssertEqual(p.clienteId, 4106)
+        XCTAssertEqual(p.clienteNombre, "Clínica Santa Elena")
+        XCTAssertNil(p.clienteNuevo)
+        XCTAssertNil(p.proyectoId)
+        XCTAssertEqual(p.dia, "2026-12-05")
+        XCTAssertEqual(p.hora, "10:00")
+        XCTAssertTrue(p.horaDicha)
+        XCTAssertFalse(p.horaPorEntrada)
+        XCTAssertEqual(p.duracionMin, 120)
+        XCTAssertFalse(p.duracionEstimada)
+        XCTAssertEqual(p.duracionOriginalMin, 120)
+        XCTAssertEqual(p.prioridad, "Media")
+        XCTAssertEqual(p.complejidad, .estandar)
+        XCTAssertEqual(p.encargo, .ejecucion)
+        XCTAssertEqual(p.subtipo, "PREVENTIVO")
+        XCTAssertEqual(p.herramientas, ["2 × Escalera"])
+        XCTAssertEqual(p.ayudantes, [AsistenteReferencia(id: 104, nombre: "Javier Morales Ortega")])
+        XCTAssertEqual(p.avisos, ["Van también: Javier Morales Ortega."])
+        XCTAssertEqual(p.creacion, .pendiente)
+        XCTAssertFalse(p.yaCreada)
+    }
+
+    func testLoQueNoSeEntiendeSeDescartaEnVezDeTumbarLaTarjeta() {
+        var dto = AsistentePropuestaDto()
+        dto.tipo = "otra cosa"
+        dto.prioridad = "alta"
+        dto.agenda = AsistenteAgendaDto(dia: "2026-12-05T10:00", hora: "9:00")
+        dto.duracionMin = 0
+        dto.complejidad = "alta"
+        dto.payload = ["ticketTypeCustom": .string("Otro: lo que sea")]
+        let p = AsistenteIaRules.aPropuesta(dto, indice: 0)
+        XCTAssertEqual(p.tipo, .tarea)
+        XCTAssertEqual(p.prioridad, "Media")
+        XCTAssertNil(p.dia)
+        XCTAssertNil(p.hora)
+        XCTAssertNil(p.duracionMin)
+        XCTAssertNil(p.complejidad)
+        XCTAssertNil(p.subtipo)
+    }
+
+    func testLaDuracionSeRedondeaALosMinutosYLaComplejidadAceptaMinusculas() {
+        var dto = AsistentePropuestaDto()
+        dto.tipo = "tarea"
+        dto.duracionMin = 119.6
+        dto.complejidad = "estandar"
+        dto.duracionOrigen = "estimada"
+        dto.payload = ["ticketTypeCustom": .string("Levantamiento")]
+        let p = AsistenteIaRules.aPropuesta(dto, indice: 0)
+        XCTAssertEqual(p.duracionMin, 120)
+        XCTAssertEqual(p.complejidad, .estandar)
+        XCTAssertTrue(p.duracionEstimada)
+        XCTAssertEqual(p.subtipo, "Levantamiento")
+    }
+
+    func testCambiarElTipoReiniciaElSubtipo() throws {
+        let servicio = try propuestaBase()
+        let tarea = AsistenteIaRules.conTipo(servicio, .tarea)
+        XCTAssertEqual(tarea.tipo, .tarea)
+        XCTAssertNil(tarea.subtipo)
+        XCTAssertEqual(tarea.tipoOriginal, .servicio)
+        let denuevo = AsistenteIaRules.conTipo(tarea, .servicio)
+        XCTAssertEqual(denuevo.subtipo, "PREVENTIVO")
+        XCTAssertEqual(AsistenteIaRules.conTipo(servicio, .servicio), servicio)
+    }
+
+    // MARK: Qué impide crearla
+
+    func testUnaPropuestaCompletaNoTieneBloqueos() throws {
+        let p = try propuestaBase()
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), [])
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p, permitidos: [.tarea, .servicio], destinoEmail: "diego.ramirez@aurora.example"),
+            []
+        )
+    }
+
+    func testSinResponsableSinTituloSinTiempoNoSeCrea() throws {
+        var p = try propuestaBase()
+        p.responsableId = nil
+        p.titulo = "   "
+        p.duracionMin = nil
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p),
+            ["Elige a quién se le asigna.", "Indica cuánto tiempo toma.", "Escribe el título."]
+        )
+    }
+
+    func testUnServicioPideClienteRegistradoYDiaDelServicio() throws {
+        var p = try propuestaBase()
+        p.clienteId = nil
+        p.dia = nil
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p),
+            ["Un servicio necesita un cliente registrado.", "Indica el día del servicio."]
+        )
+        p.clienteNuevo = "Toks"
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p).first,
+            "«Toks» no está registrado: dalo de alta en Clientes o elige otro."
+        )
+    }
+
+    func testUnaObraOUnProyectoPidenProyectoYLaObraTambienElDia() throws {
+        var p = try propuestaBase()
+        p = AsistenteIaRules.conTipo(p, .obra)
+        p.dia = nil
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p),
+            ["Elige el proyecto (hazlo en el formulario normal).", "Indica el día de la obra."]
+        )
+        p.proyectoId = 7001
+        p.dia = "2026-12-07"
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), [])
+        p = AsistenteIaRules.conTipo(p, .proyecto)
+        p.proyectoId = nil
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), ["Elige el proyecto (hazlo en el formulario normal)."])
+    }
+
+    func testUnaTareaPideQueTareaEs() throws {
+        var p = try propuestaBase()
+        p = AsistenteIaRules.conTipo(p, .tarea)
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), ["Elige qué tarea es."])
+        p.subtipo = "Levantamiento"
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), [])
+    }
+
+    func testCambiarElTiempoEstimadoPorLaTablaPideUnMotivoConSustancia() throws {
+        var p = try propuestaBase()
+        p.duracionEstimada = true
+        p.duracionOriginalMin = 90
+        p.duracionMin = 120
+        XCTAssertTrue(AsistenteIaRules.pideMotivoDeTiempo(p))
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), ["Indica por qué cambias el tiempo estimado."])
+        p.motivoCambioTiempo = "ok"
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), ["Indica por qué cambias el tiempo estimado."])
+        p.motivoCambioTiempo = "Son más cámaras de las que dijo"
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p), [])
+        // Sin cambio, o con una duración que sí dijeron, no se pide nada.
+        p.duracionMin = 90
+        XCTAssertFalse(AsistenteIaRules.pideMotivoDeTiempo(p))
+        p.duracionMin = 150
+        p.duracionEstimada = false
+        XCTAssertFalse(AsistenteIaRules.pideMotivoDeTiempo(p))
+    }
+
+    func testLosTiposQueEsaPersonaNoRecibeSeDicen() throws {
+        let p = try propuestaBase()
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p, permitidos: [.tarea, .administrativa]),
+            ["A esta persona no se le puede asignar servicio."]
+        )
+        // Sin responsable no hay a quién compararlo todavía: solo dice que falta.
+        var sin = p
+        sin.responsableId = nil
+        XCTAssertEqual(AsistenteIaRules.bloqueos(sin, permitidos: [.tarea]), ["Elige a quién se le asigna."])
+    }
+
+    // MARK: Encargo
+
+    func testElEncargoSigueLasReglasDeAsignar() {
+        // Luis: un servicio es despacho; una tarea, ejecución directa.
+        let luisServicio = AsistenteIaRules.reglaEncargo(tipo: .servicio, destinoEmail: CoreOrg.luisEmail, elegido: nil)
+        XCTAssertEqual(luisServicio.valor, .despacho)
+        XCTAssertTrue(luisServicio.fijo)
+        XCTAssertFalse(luisServicio.ofrecer)
+        let luisTarea = AsistenteIaRules.reglaEncargo(tipo: .tarea, destinoEmail: CoreOrg.luisEmail, elegido: .despacho)
+        XCTAssertEqual(luisTarea.valor, .ejecucion)
+        XCTAssertTrue(luisTarea.fijo)
+        // David elige.
+        let david = AsistenteIaRules.reglaEncargo(tipo: .servicio, destinoEmail: CoreOrg.davidEmail, elegido: .despacho)
+        XCTAssertEqual(david.valor, .despacho)
+        XCTAssertFalse(david.fijo)
+        XCTAssertTrue(david.ofrecer)
+        // Quien no reparte: no lleva encargo.
+        let tecnico = AsistenteIaRules.reglaEncargo(tipo: .tarea, destinoEmail: CoreOrg.joanEmail, elegido: .ejecucion)
+        XCTAssertNil(tecnico.valor)
+        XCTAssertFalse(tecnico.ofrecer)
+        // Todavía no se sabe quién es: se respeta lo que traía la propuesta.
+        let sinCorreo = AsistenteIaRules.reglaEncargo(tipo: .tarea, destinoEmail: nil, elegido: .ejecucion)
+        XCTAssertEqual(sinCorreo.valor, .ejecucion)
+        XCTAssertFalse(sinCorreo.ofrecer)
+    }
+
+    func testQuienPuedeElegirElEncargoDebeElegirlo() throws {
+        var p = try propuestaBase()
+        p.encargo = nil
+        XCTAssertEqual(
+            AsistenteIaRules.bloqueos(p, destinoEmail: CoreOrg.davidEmail),
+            ["Elige si la hace en persona o la reparte a su equipo."]
+        )
+        p.encargo = .despacho
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p, destinoEmail: CoreOrg.davidEmail), [])
+        // A quien no reparte no se le pregunta.
+        p.encargo = nil
+        XCTAssertEqual(AsistenteIaRules.bloqueos(p, destinoEmail: CoreOrg.joanEmail), [])
+    }
+
+    // MARK: El cuerpo de POST /activities
+
+    func testElCuerpoMapeaTipoYSubtipoComoAsignarActividad() throws {
+        var p = try propuestaBase()
+        var cuerpo = AsistenteIaRules.payloadFinal(p, destinoEmail: "diego.ramirez@aurora.example")
+        XCTAssertEqual(cuerpo["coreKind"]?.stringValue, "servicio")
+        XCTAssertEqual(cuerpo["activityType"]?.stringValue, "INTERNAL")
+        XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "PREVENTIVO")
+        XCTAssertNil(cuerpo["ticketTypeCustom"])
+        // Correctivo.
+        p.subtipo = "CORRECTIVO"
+        cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "CORRECTIVO")
+        // Tarea: ticketType OTRO y el catálogo en ticketTypeCustom; ya no lleva proyecto.
+        p = AsistenteIaRules.conTipo(p, .tarea)
+        p.subtipo = "Levantamiento"
+        p.proyectoId = 7001
+        cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["coreKind"]?.stringValue, "tarea")
+        XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "OTRO")
+        XCTAssertEqual(cuerpo["ticketTypeCustom"]?.stringValue, "Levantamiento")
+        XCTAssertNil(cuerpo["projectId"])
+        // Obra: es CLIENT, instalación y lleva proyecto.
+        p = AsistenteIaRules.conTipo(p, .obra)
+        p.proyectoId = 7001
+        cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["activityType"]?.stringValue, "CLIENT")
+        XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "INSTALACION")
+        XCTAssertEqual(cuerpo["projectId"]?.intValue, 7001)
+        XCTAssertNil(cuerpo["ticketTypeCustom"])
+        // Comercial y administrativa: su etiqueta fija.
+        cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conTipo(p, .comercial))
+        XCTAssertEqual(cuerpo["ticketTypeCustom"]?.stringValue, "COMERCIAL")
+        cuerpo = AsistenteIaRules.payloadFinal(AsistenteIaRules.conTipo(p, .administrativa))
+        XCTAssertEqual(cuerpo["ticketTypeCustom"]?.stringValue, "ADMINISTRATIVA")
+        XCTAssertEqual(cuerpo["ticketType"]?.stringValue, "OTRO")
+    }
+
+    func testElTicketTypeDeUnProyectoSoloSeConservaSiLaIaLoPropusoProyecto() throws {
+        var dto = AsistentePropuestaDto()
+        dto.tipo = "proyecto"
+        dto.payload = ["ticketType": .string("CORRECTIVO")]
+        let proyecto = AsistenteIaRules.aPropuesta(dto, indice: 0)
+        XCTAssertEqual(AsistenteIaRules.payloadFinal(proyecto)["ticketType"]?.stringValue, "CORRECTIVO")
+        let base = try propuestaBase()
+        let desdeServicio = AsistenteIaRules.conTipo(base, .proyecto)
+        XCTAssertEqual(AsistenteIaRules.payloadFinal(desdeServicio)["ticketType"]?.stringValue, "PREVENTIVO")
+    }
+
+    func testLoQueLaPersonaCorrigioGanaSobreLoQueMandoLaIa() throws {
+        var p = try propuestaBase()
+        p.titulo = "  Revisión de cámaras del piso 2  "
+        p.responsableId = 104
+        p.clienteId = nil
+        p.prioridad = "Alta"
+        p.indicaciones = "   "
+        p.duracionMin = 90
+        p.complejidad = .compleja
+        let cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["titulo"]?.stringValue, "Revisión de cámaras del piso 2")
+        XCTAssertEqual(cuerpo["responsableId"]?.intValue, 104)
+        XCTAssertNil(cuerpo["clientId"])
+        XCTAssertEqual(cuerpo["prioridad"]?.stringValue, "Alta")
+        XCTAssertNil(cuerpo["indicaciones"])
+        XCTAssertEqual(cuerpo["tiempoEstimadoMin"]?.intValue, 90)
+        XCTAssertEqual(cuerpo["complejidad"]?.stringValue, "COMPLEJA")
+        // La complejidad que SUGIRIÓ la IA queda guardada junto a la que eligió la persona.
+        XCTAssertEqual(cuerpo["complejidadSugerida"]?.stringValue, "ESTANDAR")
+        // Lo que la app no conoce viaja tal cual.
+        XCTAssertEqual(cuerpo["workType"]?.stringValue, "ISSUE")
+        XCTAssertEqual(cuerpo["evidencePhotoRequired"]?.intValue, 4)
+        XCTAssertEqual(cuerpo["creadoPorId"]?.intValue, 1)
+    }
+
+    func testElTiempoTieneTopeDeDoceHorasYSinTiempoNoSeManda() throws {
+        var p = try propuestaBase()
+        p.duracionMin = 900
+        XCTAssertEqual(AsistenteIaRules.payloadFinal(p)["tiempoEstimadoMin"]?.intValue, 720)
+        p.duracionMin = nil
+        XCTAssertNil(AsistenteIaRules.payloadFinal(p)["tiempoEstimadoMin"])
+    }
+
+    func testElMotivoDelCambioDeTiempoSoloViajaSiAplica() throws {
+        var p = try propuestaBase()
+        p.duracionEstimada = true
+        p.duracionOriginalMin = 90
+        p.duracionMin = 120
+        p.motivoCambioTiempo = "  Son más cámaras de las que dijo  "
+        XCTAssertEqual(
+            AsistenteIaRules.payloadFinal(p)["estandarCambiadoMotivo"]?.stringValue,
+            "Son más cámaras de las que dijo"
+        )
+        p.duracionMin = 90
+        XCTAssertNil(AsistenteIaRules.payloadFinal(p)["estandarCambiadoMotivo"])
+    }
+
+    func testLasFechasSeCalculanEnHoraDeMexico() throws {
+        var p = try propuestaBase()
+        p.dia = "2026-12-05"
+        p.hora = "10:00"
+        var cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["fechaInicio"]?.stringValue, "2026-12-05T16:00:00.000Z")
+        XCTAssertEqual(cuerpo["fechaEntregaEsperada"]?.stringValue, "2026-12-05T16:00:00.000Z")
+        XCTAssertEqual(cuerpo["fechaMaxima"]?.stringValue, "2026-12-05T16:00:00.000Z")
+        // Sin hora: la entrada de quien ejecuta (08:00 la cuadrilla = 14:00 UTC).
+        p.dia = "2026-12-07"
+        p.hora = nil
+        cuerpo = AsistenteIaRules.payloadFinal(p, entradaDelResponsable: "08:00")
+        XCTAssertEqual(cuerpo["fechaInicio"]?.stringValue, "2026-12-07T14:00:00.000Z")
+        // Sin hora y sin saber la entrada: la de la oficina (10:00 = 16:00 UTC).
+        cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["fechaInicio"]?.stringValue, "2026-12-07T16:00:00.000Z")
+    }
+
+    func testElAMasTardarSoloValeDespuesDeLaHoraDeInicio() throws {
+        var p = try propuestaBase()
+        p.dia = "2026-12-05"
+        p.hora = "10:00"
+        p.compromiso = "17:00"
+        var cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["fechaInicio"]?.stringValue, "2026-12-05T16:00:00.000Z")
+        XCTAssertEqual(cuerpo["fechaEntregaEsperada"]?.stringValue, "2026-12-05T23:00:00.000Z")
+        XCTAssertEqual(cuerpo["fechaMaxima"]?.stringValue, "2026-12-05T23:00:00.000Z")
+        p.compromiso = "09:00"
+        cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertEqual(cuerpo["fechaMaxima"]?.stringValue, "2026-12-05T16:00:00.000Z")
+    }
+
+    func testElPeriodoDeVariosDiasSeLimpiaAlFijarUnSoloDia() throws {
+        var p = try propuestaBase()
+        p.payload["periodoInicio"] = .string("2026-12-05T16:00:00.000Z")
+        p.payload["periodoFin"] = .string("2026-12-09T16:00:00.000Z")
+        let cuerpo = AsistenteIaRules.payloadFinal(p)
+        XCTAssertNil(cuerpo["periodoInicio"])
+        XCTAssertNil(cuerpo["periodoFin"])
+    }
+
+    func testElEncargoDelCuerpoSigueLaReglaDeQuienRecibe() throws {
+        let p = try propuestaBase()
+        // Quien no reparte: se quita lo que mandó la IA.
+        XCTAssertNil(AsistenteIaRules.payloadFinal(p, destinoEmail: CoreOrg.joanEmail)["assignmentCharge"])
+        // Luis con un servicio: despacho, aunque la IA dijera ejecución.
+        XCTAssertEqual(
+            AsistenteIaRules.payloadFinal(p, destinoEmail: CoreOrg.luisEmail)["assignmentCharge"]?.stringValue,
+            "despacho"
+        )
+        // Todavía no se sabe quién es: se respeta lo que mandó la IA.
+        XCTAssertEqual(AsistenteIaRules.payloadFinal(p)["assignmentCharge"]?.stringValue, "ejecucion")
+    }
+
+    // MARK: El equipo al crear
+
+    func testElResponsableQuedaDeLeadConSuTiempoYLosAyudantesDeTecnico() throws {
+        var p = try propuestaBase()
+        p.duracionMin = 90
+        let cuerpo = AsistenteIaRules.payloadFinal(p, destinoEmail: "diego.ramirez@aurora.example")
+        let pasos = AsistenteIaRules.pasosEquipo(p, payload: cuerpo, destinoEmail: "diego.ramirez@aurora.example")
+        XCTAssertEqual(pasos, [
+            AsistentePasoEquipo(userId: 102, rol: "LEAD", horasPlan: 1.5, indicaciones: nil),
+            AsistentePasoEquipo(userId: 104, rol: "TECNICO", horasPlan: 1.5, indicaciones: nil),
+        ])
+    }
+
+    func testLasHorasDelPlanSeRedondeanADosDecimalesYUnAyudanteNoSeRepite() throws {
+        var p = try propuestaBase()
+        p.duracionMin = 100
+        p.ayudantes = [
+            AsistenteReferencia(id: 102, nombre: "Diego Ramírez Soto"),
+            AsistenteReferencia(id: 104, nombre: "Javier Morales Ortega"),
+            AsistenteReferencia(id: 104, nombre: "Javier Morales Ortega"),
+        ]
+        let cuerpo = AsistenteIaRules.payloadFinal(p)
+        let pasos = AsistenteIaRules.pasosEquipo(p, payload: cuerpo, destinoEmail: nil)
+        XCTAssertEqual(pasos.map { $0.userId }, [102, 104])
+        XCTAssertEqual(pasos.map { $0.horasPlan }, [1.67, 1.67])
+    }
+
+    func testElDespachoDeUnServicioAUnCoordinadorLlevaElCupo() throws {
+        var p = try propuestaBase()
+        p.responsableId = 5
+        p.cupo = 3
+        let cuerpo = AsistenteIaRules.payloadFinal(p, destinoEmail: CoreOrg.luisEmail)
+        let pasos = AsistenteIaRules.pasosEquipo(p, payload: cuerpo, destinoEmail: CoreOrg.luisEmail)
+        XCTAssertEqual(pasos.first?.userId, 5)
+        XCTAssertEqual(pasos.first?.indicaciones, "Cupo: 3 personas.")
+        p.cupo = nil
+        XCTAssertEqual(
+            AsistenteIaRules.pasosEquipo(p, payload: cuerpo, destinoEmail: CoreOrg.luisEmail).first?.indicaciones,
+            "Cupo: 1 persona."
+        )
+        // A quien no es de despacho no se le pone nota.
+        XCTAssertNil(AsistenteIaRules.pasosEquipo(p, payload: cuerpo, destinoEmail: CoreOrg.joanEmail).first?.indicaciones)
+    }
+
+    func testSinResponsableOSinTiempoNoHayEquipoQueSumar() throws {
+        let p = try propuestaBase()
+        XCTAssertEqual(AsistenteIaRules.pasosEquipo(p, payload: [:], destinoEmail: nil), [])
+        XCTAssertEqual(AsistenteIaRules.pasosEquipo(p, payload: ["responsableId": .int(102)], destinoEmail: nil), [])
+        XCTAssertEqual(AsistenteIaRules.pasosEquipo(p, payload: ["tiempoEstimadoMin": .int(60)], destinoEmail: nil), [])
+    }
+
+    // MARK: Fechas, horas y duraciones
+
+    func testElDiaSeDiceComoTodaLaApp() {
+        // 4 de diciembre de 2026 = viernes.
+        let hoy = "2026-12-04"
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-12-04", hora: "09:00", hoy: hoy), "Hoy, 09:00")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-12-05", hora: "10:00", hoy: hoy), "Mañana, 10:00")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-12-07", hora: "16:30", hoy: hoy), "lun 7 dic, 16:30")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-12-11", hora: nil, hoy: hoy), "vie 11 dic")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-09-18", hora: "08:00", hoy: hoy), "vie 18 sep, 08:00")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-12-25", hora: " ", hoy: hoy), "vie 25 dic")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: nil, hora: "10:00", hoy: hoy), "Sin día")
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2026-02-31", hora: "10:00", hoy: hoy), "Sin día")
+        // «Mañana» cruza el fin de año.
+        XCTAssertEqual(AsistenteIaRules.textoCuando(dia: "2027-01-01", hora: "10:00", hoy: "2026-12-31"), "Mañana, 10:00")
+    }
+
+    func testElDiaSiguienteRespetaMesesYAniosBisiestos() {
+        XCTAssertEqual(AsistenteIaRules.diaSiguiente("2026-12-04"), "2026-12-05")
+        XCTAssertEqual(AsistenteIaRules.diaSiguiente("2026-12-31"), "2027-01-01")
+        XCTAssertEqual(AsistenteIaRules.diaSiguiente("2026-02-28"), "2026-03-01")
+        XCTAssertEqual(AsistenteIaRules.diaSiguiente("2028-02-28"), "2028-02-29")
+        XCTAssertNil(AsistenteIaRules.diaSiguiente("2026-02-30"))
+        XCTAssertNil(AsistenteIaRules.fechaDeDia("2026-02-29"))
+        XCTAssertNotNil(AsistenteIaRules.fechaDeDia("2028-02-29"))
+        XCTAssertNil(AsistenteIaRules.fechaDeDia("5 dic"))
+    }
+
+    func testLaHoraEfectivaEsLaElegidaOLaEntradaDeQuienEjecuta() throws {
+        var p = try propuestaBase()
+        p.hora = "09:30"
+        XCTAssertEqual(AsistenteIaRules.horaEfectiva(p, entrada: "08:00"), "09:30")
+        p.hora = nil
+        XCTAssertEqual(AsistenteIaRules.horaEfectiva(p, entrada: "08:00"), "08:00")
+        XCTAssertEqual(AsistenteIaRules.horaEfectiva(p, entrada: nil), "10:00")
+        p.dia = nil
+        XCTAssertNil(AsistenteIaRules.horaEfectiva(p, entrada: "08:00"))
+    }
+
+    func testElInstanteIsoSeValidaAntesDeEnviarse() {
+        XCTAssertEqual(AsistenteIaRules.aIso(dia: "2026-12-04", hora: "09:30"), "2026-12-04T15:30:00.000Z")
+        XCTAssertEqual(AsistenteIaRules.aIso(dia: "2026-12-04", hora: nil), "2026-12-04T16:00:00.000Z")
+        XCTAssertNil(AsistenteIaRules.aIso(dia: "2026-12-04", hora: "25:00"))
+        XCTAssertNil(AsistenteIaRules.aIso(dia: "2026-13-01", hora: "10:00"))
+        XCTAssertNil(AsistenteIaRules.aIso(dia: "mañana", hora: "10:00"))
+    }
+
+    func testLaDuracionSeDiceSinSegundosNiCeros() {
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(nil), "Sin tiempo")
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(0), "Sin tiempo")
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(30), "30 min")
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(60), "1 h")
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(90), "1 h 30 min")
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(120), "2 h")
+        XCTAssertEqual(AsistenteIaRules.textoDuracion(135), "2 h 15 min")
+        XCTAssertEqual(AsistenteIaRules.duracionesMin.last, AsistenteIaRules.topeMin)
+    }
+
+    // MARK: Voz
+
+    func testElMicrofonoDistingueMantenerBloquearYCancelar() {
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: 0, dy: 0), .mantener)
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: 0, dy: -80), .bloquear)
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: -80, dy: 0), .cancelar)
+        // En diagonal gana lo que más se movió.
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: -100, dy: -80), .cancelar)
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: -80, dy: -100), .bloquear)
+        // Justo en el umbral todavía no cuenta; hacia abajo o a la derecha, nunca.
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: -72, dy: 0), .mantener)
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: 0, dy: -72), .mantener)
+        XCTAssertEqual(AsistenteIaRules.gesto(dx: 50, dy: 90), .mantener)
+    }
+
+    func testLaOndaSigueLaVozYElSilencioNoDesapareceDelTodo() {
+        XCTAssertEqual(AsistenteIaRules.nivelDeOnda(decibeles: -160), 0.06, accuracy: 0.0001)
+        XCTAssertEqual(AsistenteIaRules.nivelDeOnda(decibeles: -50), 0.06, accuracy: 0.0001)
+        XCTAssertEqual(AsistenteIaRules.nivelDeOnda(decibeles: -25), 0.53, accuracy: 0.0001)
+        XCTAssertEqual(AsistenteIaRules.nivelDeOnda(decibeles: 0), 1, accuracy: 0.0001)
+        XCTAssertEqual(AsistenteIaRules.nivelDeOnda(decibeles: 12), 1, accuracy: 0.0001)
+        let muestra = AsistenteIaRules.ondaDeMuestra(barras: AsistenteIaRules.barrasOnda)
+        XCTAssertEqual(muestra.count, 28)
+        XCTAssertTrue(muestra.allSatisfy { $0 >= 0.06 && $0 <= 1 })
+    }
+
+    func testElTemporizadorYElTopeDeLaGrabacion() {
+        XCTAssertEqual(AsistenteIaRules.temporizador(ms: 0), "0:00")
+        XCTAssertEqual(AsistenteIaRules.temporizador(ms: 7_000), "0:07")
+        XCTAssertEqual(AsistenteIaRules.temporizador(ms: 92_000), "1:32")
+        XCTAssertEqual(AsistenteIaRules.temporizador(ms: AsistenteIaRules.maxGrabacionMs), "2:00")
+        XCTAssertEqual(AsistenteIaRules.temporizador(ms: -5), "0:00")
+        XCTAssertFalse(AsistenteIaRules.grabacionUtil(ms: 699))
+        XCTAssertTrue(AsistenteIaRules.grabacionUtil(ms: 700))
+    }
+
+    func testElTextoSeCompactaYElDictadoSeSumaAlEscrito() {
+        XCTAssertEqual(AsistenteIaRules.textoParaInterpretar("  Pon   a\nDiego  "), "Pon a Diego")
+        XCTAssertNil(AsistenteIaRules.textoParaInterpretar("ab"))
+        XCTAssertNil(AsistenteIaRules.textoParaInterpretar("   "))
+        XCTAssertNil(AsistenteIaRules.textoParaInterpretar(""))
+        XCTAssertEqual(AsistenteIaRules.unirDictado(actual: "", dictado: " hola "), "hola")
+        XCTAssertEqual(
+            AsistenteIaRules.unirDictado(actual: "Pon a Diego", dictado: "mañana a las 9"),
+            "Pon a Diego mañana a las 9"
+        )
+        XCTAssertEqual(AsistenteIaRules.unirDictado(actual: " x ", dictado: "  "), "x")
+    }
+
+    func testLaBusquedaIgnoraAcentosYMayusculas() {
+        XCTAssertEqual(AsistenteIaRules.normalizar("  Ramírez SOTO "), "ramirez soto")
+        XCTAssertTrue(AsistenteIaRules.normalizar("Clínica Santa Elena").contains(AsistenteIaRules.normalizar("clinica")))
+    }
+
+    // MARK: Quién puede usarlo y qué se dice por estado
+
+    func testElBotonSoloSePintaCuandoLaApiDiceQueSi() {
+        XCTAssertEqual(AsistenteIaRules.acceso(nil), .desconocido)
+        XCTAssertFalse(AsistenteIaRules.acceso(nil).muestraBoton)
+        XCTAssertEqual(AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: true, modelo: "claude-haiku-5-5")), .disponible)
+        XCTAssertTrue(AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: true)).muestraBoton)
+        // 403 o `{ disponible: false }` sin más: esta cuenta no puede usarlo.
+        XCTAssertEqual(AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: false)), .sinAcceso)
+        XCTAssertFalse(AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: false)).muestraBoton)
+        // Puede usarlo pero la IA no está: la API trae la frase.
+        let sinIa = AsistenteEstadoDto(
+            disponible: false,
+            modelo: "claude-haiku-5-5",
+            motivo: "ia_no_disponible",
+            mensaje: "«Asignar con IA» no está disponible por ahora."
+        )
+        XCTAssertEqual(AsistenteIaRules.acceso(sinIa), .sinIa(mensaje: "«Asignar con IA» no está disponible por ahora."))
+        XCTAssertFalse(AsistenteIaRules.acceso(sinIa).muestraBoton)
+        XCTAssertEqual(
+            AsistenteIaRules.acceso(AsistenteEstadoDto(disponible: false, motivo: "ia_no_disponible")),
+            .sinIa(mensaje: nil)
+        )
+    }
+
+    func testLaFraseDeLaApiSeEnseniaTalCualSalvoQueHableDelServidor() {
+        XCTAssertEqual(
+            AsistenteIaRules.mensajeSinIa(delServidor: "«Asignar con IA» no está disponible para tu cuenta."),
+            "«Asignar con IA» no está disponible para tu cuenta."
+        )
+        XCTAssertEqual(AsistenteIaRules.mensajeSinIa(delServidor: nil), AsistenteIaRules.mensajeSinIaPorOmision)
+        XCTAssertEqual(AsistenteIaRules.mensajeSinIa(delServidor: "  "), AsistenteIaRules.mensajeSinIaPorOmision)
+        XCTAssertEqual(
+            AsistenteIaRules.mensajeSinIa(delServidor: "La IA no está configurada: falta ANTHROPIC_API_KEY en el entorno del servidor."),
+            AsistenteIaRules.mensajeSinIaPorOmision
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.tituloSinIa(mensaje: AsistenteIaRules.mensajeSinIaPorOmision),
+            "Sin IA por ahora"
+        )
+        XCTAssertEqual(
+            AsistenteIaRules.tituloSinIa(mensaje: "Se alcanzó el tope diario de consultas."),
+            "La IA no está disponible"
+        )
+    }
+
+    func testCadaFallaTieneSuFraseEnEspanol() {
+        XCTAssertEqual(
+            AsistenteIaRules.mensaje(.sinConexion),
+            "Sin conexión. Tu texto se conserva: reintenta cuando tengas señal."
+        )
+        XCTAssertEqual(AsistenteIaRules.mensaje(.tardo), "La IA tardó demasiado en contestar. Inténtalo de nuevo.")
+        XCTAssertEqual(
+            AsistenteIaRules.mensaje(.sinMicrofono),
+            "Sin permiso del micrófono. Puedes escribir el encargo o dar el permiso en Ajustes."
+        )
+        XCTAssertEqual(AsistenteIaRules.mensaje(.grabacion), "No se pudo grabar. Escribe el encargo o inténtalo otra vez.")
+        XCTAssertEqual(AsistenteIaRules.mensaje(.otra), "No se pudo interpretar. Inténtalo de nuevo.")
+        XCTAssertEqual(AsistenteIaRules.mensaje(.otra, delServidor: " Escribe qué necesitas. "), "Escribe qué necesitas.")
+        XCTAssertEqual(AsistenteIaRules.mensaje(.sinIa), AsistenteIaRules.mensajeSinIaPorOmision)
+    }
+
+    func testUnErrorDeLaApiSeClasificaSegunElEstado() {
+        // 403: esta cuenta no puede usarlo; su frase va tal cual.
+        let prohibido = AsistenteIaRules.clasificar(
+            ApiError.http(403, #"{"statusCode":403,"message":"«Asignar con IA» no está disponible para tu cuenta."}"#)
+        )
+        XCTAssertEqual(prohibido.falla, .sinIa)
+        XCTAssertEqual(prohibido.mensaje, "«Asignar con IA» no está disponible para tu cuenta.")
+        // 503 con el código de IA caída: «IA no disponible».
+        let caida = AsistenteIaRules.clasificar(
+            ApiError.http(503, #"{"statusCode":503,"message":"La IA no respondió.","code":"IA_NO_DISPONIBLE"}"#)
+        )
+        XCTAssertEqual(caida.falla, .sinIa)
+        XCTAssertEqual(caida.mensaje, "La IA no respondió.")
+        // El mensaje de despliegue no es para quien asigna.
+        let sinConfigurar = AsistenteIaRules.clasificar(
+            ApiError.http(503, #"{"message":"La IA no está configurada: falta ANTHROPIC_API_KEY en el entorno del servidor."}"#)
+        )
+        XCTAssertEqual(sinConfigurar.falla, .sinIa)
+        XCTAssertEqual(sinConfigurar.mensaje, AsistenteIaRules.mensajeSinIaPorOmision)
+        // 400: texto demasiado largo.
+        let largo = AsistenteIaRules.clasificar(
+            ApiError.http(400, #"{"message":"La instrucción no puede pasar de 2000 caracteres."}"#)
+        )
+        XCTAssertEqual(largo.falla, .otra)
+        XCTAssertEqual(largo.mensaje, "La instrucción no puede pasar de 2000 caracteres.")
+        // 401: sesión vencida.
+        let vencida = AsistenteIaRules.clasificar(ApiError.http(401, nil))
+        XCTAssertEqual(vencida.falla, .otra)
+        XCTAssertEqual(vencida.mensaje, "Sesión expirada, inicia sesión de nuevo.")
+        // La respuesta no se entendió.
+        let ilegible = AsistenteIaRules.clasificar(ApiError.decoding(URLError(.cannotParseResponse)))
+        XCTAssertEqual(ilegible.falla, .otra)
+        XCTAssertEqual(ilegible.mensaje, "La respuesta del servidor no se entendió. Inténtalo de nuevo.")
+    }
+
+    func testUnFalloDeRedEsSinConexionOTardoSegunElMotivo() {
+        let sinRed = AsistenteIaRules.clasificar(ApiError.transport(URLError(.notConnectedToInternet)))
+        XCTAssertEqual(sinRed.falla, .sinConexion)
+        XCTAssertEqual(sinRed.mensaje, AsistenteIaRules.mensaje(.sinConexion))
+        let tardo = AsistenteIaRules.clasificar(ApiError.transport(URLError(.timedOut)))
+        XCTAssertEqual(tardo.falla, .tardo)
+        XCTAssertEqual(tardo.mensaje, AsistenteIaRules.mensaje(.tardo))
+        // Un error de red que llega sin envolver.
+        XCTAssertEqual(AsistenteIaRules.clasificar(URLError(.timedOut)).falla, .tardo)
+        XCTAssertEqual(AsistenteIaRules.clasificar(URLError(.networkConnectionLost)).falla, .sinConexion)
+        // La revisión de red de antes de mandar.
+        let local = AsistenteIaRules.clasificar(AsistenteIaError.sinConexion)
+        XCTAssertEqual(local.falla, .sinConexion)
+        XCTAssertEqual(local.mensaje, AsistenteIaRules.mensaje(.sinConexion))
+    }
+
+    func testElDictadoQueFallaNoEsIaNoDisponibleYSeSigueEscribiendo() {
+        let sinTranscriptor = AsistenteIaRules.clasificar(
+            ApiError.http(503, #"{"message":"El transcriptor no respondió: intenta de nuevo."}"#),
+            transcribiendo: true
+        )
+        XCTAssertEqual(sinTranscriptor.falla, .otra)
+        XCTAssertEqual(sinTranscriptor.mensaje, "El transcriptor no respondió: intenta de nuevo.")
+        let sinConfigurar = AsistenteIaRules.clasificar(
+            ApiError.http(503, #"{"message":"El transcriptor no está configurado: falta TRANSCRIPTOR_URL en el servidor."}"#),
+            transcribiendo: true
+        )
+        XCTAssertEqual(sinConfigurar.falla, .otra)
+        XCTAssertEqual(sinConfigurar.mensaje, "El dictado no está disponible ahora: escribe el encargo.")
+        let audioMalo = AsistenteIaRules.clasificar(
+            ApiError.http(400, #"{"message":"Ese archivo no es de audio."}"#),
+            transcribiendo: true
+        )
+        XCTAssertEqual(audioMalo.falla, .otra)
+        XCTAssertEqual(audioMalo.mensaje, "Ese archivo no es de audio.")
+    }
+
+    // MARK: Estado de la creación
+
+    func testUnaPropuestaYaCreadaOEnColaNoSeEditaNiSeRepite() throws {
+        var p = try propuestaBase()
+        XCTAssertFalse(p.yaCreada)
+        XCTAssertFalse(p.creandose)
+        p.creacion = .creando
+        XCTAssertTrue(p.creandose)
+        XCTAssertFalse(p.yaCreada)
+        p.creacion = .creada(9001)
+        XCTAssertTrue(p.yaCreada)
+        p.creacion = .enCola
+        XCTAssertTrue(p.yaCreada)
+        p.creacion = .fallo("Sin permisos para esta acción.")
+        XCTAssertFalse(p.yaCreada)
+    }
+}

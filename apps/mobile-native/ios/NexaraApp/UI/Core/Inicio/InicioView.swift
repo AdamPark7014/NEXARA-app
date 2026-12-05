@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Inicio, «Mi día» (canvas «App · Mi día», 28-10): la primera pestaña.
-/// Espejo de `InicioScreen.kt` de Android (commit ace68045).
+/// Inicio, «Mi día» (canvas «App · Mi día», 28-10; dirección v2, 04-12): la primera pestaña.
+/// Espejo de `InicioScreen.kt` de Android.
 ///
-/// De arriba abajo: la fecha, «Mi día» y la campana; la tarjeta blanca de la jornada con su
-/// único botón; el único aviso que importa hoy; la actividad de ahora en la banda oscura con
-/// el reloj, el plan y la hora compromiso; y «Lo que sigue hoy». Todo sale de lo que la app ya
-/// consulta: `me/activities`, `attendance/current` y las checadas de hoy. Inicio no tiene
-/// barra superior: trae su propia cabecera.
+/// Técnico y todo el personal que no es dirección (dirección v2, punto 2): el saludo y «Mi día» con la campana; la
+/// jornada en UNA línea («En jornada · entrada 08:52 · GPS activo»; sin entrada, el botón «Registrar entrada»); el
+/// único aviso que importa hoy; la tarjeta «Ahora» (la actividad en curso, con Foto / Pausar / Terminar adentro, sin
+/// botón flotante); los accesos rápidos y «Lo que sigue hoy». Todo sale de lo que la app ya consulta:
+/// `me/activities`, `attendance/current` y las checadas de hoy. En otras pestañas, el mini-reproductor
+/// (`MiniReproductor.swift`) lleva la actividad en curso sobre la barra inferior.
+///
+/// Dirección general sigue con su tablero (`InicioCeoContenido`): esa rama no se toca aquí. Inicio no tiene barra
+/// superior: trae su propia cabecera.
 struct InicioView: View {
     @ObservedObject var store: InicioStore
     let tieneActividades: Bool
@@ -23,28 +27,40 @@ struct InicioView: View {
     var onOpenPagos: (() -> Void)? = nil
     var onOpenDesempeno: (() -> Void)? = nil
     var onOpenPersona: (Int) -> Void = { _ in }
+    /// Un acceso rápido abre su módulo. nil = Inicio lo empuja en su propia pila (`CoreExtraDestination`); el shell
+    /// puede pasar aquí su cubierta (`{ módulo in abrirExtra(módulo)?() }`) para abrirlo como cualquier enlace.
+    var onOpenExtra: ((CoreExtraModule) -> Void)? = nil
+    /// Dirección: abre el chat directo con una persona del equipo (nil = no se pinta «Chat»).
+    var onOpenChat: ((Int) -> Void)? = nil
 
     @ObservedObject private var session = SessionStore.shared
     @ObservedObject private var badge = NotificationsBadgeStore.shared
+    @ObservedObject private var red = NetworkMonitor.shared
     @StateObject private var attendance = AttendanceVM()
     @Environment(\.scenePhase) private var scenePhase
     @State private var photoType: String?
     /// Checada que espera a que se resuelva el aviso de ubicación (permiso o ubicación apagada).
     @State private var tipoPendiente: String?
     @State private var avisoUbicacion: AvisoUbicacionChecada?
-    @State private var pausando: MyActivityItem?
+    /// La hoja abierta: «Pausar» (motivo opcional) o la nota de la actividad.
+    @State private var hoja: InicioHoja?
     /// La hoja «¿Terminar tu jornada?» está abierta.
     @State private var preguntandoSalida = false
+    /// Módulo de un acceso rápido que se empuja en la pila de Inicio.
+    @State private var extraAbierto: CoreExtraModule?
+    /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
+    @State private var enCola = 0
+    /// Sube con cada recarga para que el Inicio de dirección vuelva a pedir lo suyo.
+    @State private var refreshToken = 0
 
     private var myId: Int? { session.currentUser.flatMap { Int($0.id) } }
     private var muestraJornada: Bool { tieneAsistencia && attendance.canRegisterSelf }
     private var festivoDeHoy: FestivoRules.Estado {
         FestivoRules.estado(store.festivos, hoyMexico: AttendanceClock.today())
     }
-    /// Mockup de la Ola 3: con la jornada abierta, lo de ahora va arriba y la jornada aparte.
-    private var jornadaAbajo: Bool {
-        muestraJornada && attendance.isOpen && store.actual != nil && !esDireccion
-            && tieneActividades && festivoDeHoy != .descansa
+    /// Los módulos que el rol abre y que ya tienen pantalla: de ahí salen los accesos rápidos.
+    private var extras: [CoreExtraModule] {
+        CoreNavigation.extraModules(for: session.currentUser).filter { CoreExtraDestination.tienePantallaNativa($0) }
     }
     /// Dirección general (Christian y su equivalente): el API no le da «Mis actividades»
     /// (403 «no aplica a dirección general»), así que Inicio le enseña el tablero del equipo
@@ -56,21 +72,35 @@ struct InicioView: View {
             ? DemoMode.inicioDireccion
             : CoreOrg.esDireccion(email: session.currentUser?.email, roleKey: session.currentUser?.roleKey)
     }
+    /// «Sin conexión · 09:12» o «3 cambios por enviar»; nil = todo en orden. En el demo nada sale del teléfono.
+    private var textoFranja: String? {
+        if DemoMode.isActive { return nil }
+        return InicioTecnicoV2Rules.franjaConexion(
+            enLinea: red.isOnline,
+            pendientes: enCola,
+            hora: NxFormat.time(store.cargadoEnReloj)
+        )
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 InicioHeader(
                     titulo: esDireccion ? "Tu equipo hoy" : "Mi día",
+                    saludo: esDireccion ? nil : InicioRules.saludo(session.currentUser?.nombre),
+                    grande: !esDireccion,
                     onOpenNotifications: onOpenNotifications
                 )
+                if !esDireccion, let franja = textoFranja {
+                    InicioTecnicoFranja(texto: franja, sinConexion: !red.isOnline)
+                }
                 // Festivo (mockup aprobado el 29-10): si descansa, la banda sustituye a la jornada (ese
                 // día no se checa); si le toca, la tarjeta del horario lleva el botón de entrada.
                 let festivo = festivoDeHoy
                 if festivo == .descansa, let festivos = store.festivos {
                     FestivoDescansaContenido(festivos: festivos)
                 } else if muestraJornada {
-                    if !jornadaAbajo { tarjetaJornada }
+                    tarjetaJornada
                 } else if festivo == .labora, let hoy = store.festivos?.festivoHoy {
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
@@ -105,9 +135,17 @@ struct InicioView: View {
             if esDireccion {
                 // El tablero de dirección son cinco consultas: los avisos en vivo lo espacian 30 s.
                 await store.cargarCeo(enVivo: true)
+                refreshToken += 1
             } else {
                 await store.load(enabled: tieneActividades)
             }
+        }
+        // La cola avisa desde donde la toque el reenvío (fuera del hilo principal): se recibe en el principal.
+        .onReceive(
+            NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            enCola = OfflineMutationQueue.shared.pendingCount
         }
         .fullScreenCover(isPresented: Binding(
             get: { photoType != nil },
@@ -143,12 +181,14 @@ struct InicioView: View {
         } message: { mensaje in
             Text(mensaje + "\n\n" + ChecadaRechazo.ayuda(mensaje))
         }
-        // Android `PausarPropiaDialog`: motivo opcional y «Pausar».
-        .sheet(item: $pausando) { item in
-            PausarPropiaSheet(activityId: item.id) { _ in
-                pausando = nil
-                Task { await store.load(enabled: true) }
-            }
+        // Android `PausarPropiaDialog`: motivo opcional y «Pausar». O la nota de la actividad (mantener pulsado).
+        .sheet(item: $hoja) { cual in
+            contenidoDeHoja(cual)
+        }
+        // Un acceso rápido empuja su módulo en la pila de Inicio (con su flecha de volver).
+        .navigationDestination(item: $extraAbierto) { modulo in
+            CoreExtraDestination(module: modulo)
+                .nxBrandNavBar(title: modulo.title)
         }
         // «Mejor terminar la actividad» abre esa actividad en evidencia, con la cámara del paso.
         .terminarJornadaHoja(
@@ -162,11 +202,13 @@ struct InicioView: View {
         )
     }
 
-    /// La tarjeta de la jornada: arriba si no hay entrada o actividad, y debajo de lo de ahora si no.
+    /// La jornada en una línea (técnico) o la tarjeta de siempre (dirección general): arriba si no hay entrada, y
+    /// debajo del saludo si la hay.
     private var tarjetaJornada: some View {
         InicioJornadaCard(
             vm: attendance,
             festivo: festivoDeHoy == .labora ? store.festivos?.festivoHoy : nil,
+            compacta: !esDireccion,
             onMark: { marcar($0) },
             onTerminar: { preguntandoSalida = true },
             onDeshacer: { Task { await attendance.deshacerSalida() } },
@@ -187,65 +229,87 @@ struct InicioView: View {
         }
     }
 
+    @ViewBuilder
+    private func contenidoDeHoja(_ cual: InicioHoja) -> some View {
+        switch cual {
+        case .pausar(let item):
+            PausarPropiaSheet(activityId: item.id) { _ in
+                NxHaptics.exito()
+                hoja = nil
+                Task { await store.load(enabled: true) }
+            }
+        case .nota(let item):
+            InicioNotaHoja(item: item) { hoja = nil }
+        }
+    }
+
+    /// Un acceso rápido abre su módulo: por la cubierta del shell si la dio, o en la pila de Inicio.
+    private func abrirAcceso(_ acceso: InicioTecnicoV2Rules.Acceso) {
+        if let onOpenExtra {
+            onOpenExtra(acceso.modulo)
+        } else {
+            extraAbierto = acceso.modulo
+        }
+    }
+
     // MARK: Actividades
 
     @ViewBuilder
     private var actividades: some View {
         if esDireccion {
-            // Canvas «App · Inicio CEO» (29-10): lo que ve en la web, con los mismos endpoints.
-            if let ceo = store.ceo, store.ceoError == nil, InicioCeoRules.hayAlgo(ceo) {
-                InicioCeoContenido(
-                    ceo: ceo,
-                    onPizarra: onOpenActividades,
-                    onPendiente: { abrirPendiente($0) },
-                    onDesempeno: onOpenDesempeno ?? onOpenActividades,
-                    onPersona: onOpenPersona
-                )
-            } else if store.ceo == nil && store.ceoCargando {
-                NxSkeletonList(itemCount: 3, itemHeight: 120)
-            } else {
-                // Todo falló (o no hay nada que contar): el aviso y la tarjeta de la pizarra.
-                if let error = store.ceoError {
-                    NxRefreshErrorBanner(message: error, onRetry: { Task { await store.cargarCeo() } })
-                }
-                InicioEquipoCard(onVerEquipo: tieneActividades ? Optional(onOpenActividades) : nil)
-            }
+            // Dirección v2 (04-12): resumen del día, aprobaciones con deslizar y deshacer, equipo por excepción
+            // y dinero de la fuente única. La v1 (`InicioCeoContenido`) queda como respaldo sin usar.
+            InicioDirectorV2Contenido(
+                store: store,
+                refreshToken: refreshToken,
+                onOpenActividades: onOpenActividades,
+                onOpenAprobaciones: onOpenAprobaciones,
+                onOpenPagos: onOpenPagos,
+                onOpenDesempeno: onOpenDesempeno,
+                onOpenPersona: onOpenPersona,
+                onOpenActivity: onOpenActivity,
+                onOpenChat: onOpenChat
+            )
         } else if tieneActividades {
             if store.loading && store.data == nil {
-                NxSkeletonList(itemCount: 2, itemHeight: 132)
+                InicioTecnicoEsqueleto()
             } else if let error = store.error, store.open.isEmpty {
-                NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
+                InicioTecnicoError(mensaje: error) {
+                    Task { await store.load(enabled: true) }
+                }
             } else if let actual = store.actual {
-                // Sin rótulo «Ahora»: la banda oscura ya dice qué es.
-                InicioActualCard(
+                InicioAhoraTarjeta(
                     item: actual,
-                    cargado: store.cargadoEn,
-                    enCurso: store.accionEnCurso == actual.id,
+                    cargado: store.cargadoEnReloj,
+                    ocupado: store.accionEnCurso == actual.id,
                     error: store.accionError,
+                    // Una sola acción primaria llena: si falta registrar la entrada, esa manda.
+                    principalDeLaPantalla: !(muestraJornada && !attendance.hasEntryToday && !attendance.isOpen),
                     onPrimary: { accion in Task { await primaria(accion, actual) } },
                     onPausar: {
                         store.accionError = nil
-                        pausando = actual
+                        hoja = .pausar(actual)
                     },
                     onDetalle: { onOpenActivity(actual.id, nil) },
-                    principalDeLaPantalla: !(muestraJornada && !attendance.hasEntryToday && !attendance.isOpen)
+                    onNota: { hoja = .nota(actual) }
                 )
-                if jornadaAbajo { tarjetaJornada }
                 if let error = store.error {
                     NxRefreshErrorBanner(message: error, onRetry: { Task { await store.load(enabled: true) } })
                 }
+                InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
                 let siguientes = store.siguientes
                 if !siguientes.isEmpty {
-                    InicioSectionTitle(title: "Lo que sigue hoy", action: "Ver todas", onAction: onOpenActividades)
-                    InicioSiguientesCard(items: siguientes) { onOpenActivity($0.id, nil) }
+                    InicioSiguientesLista(
+                        items: siguientes,
+                        onVerTodas: onOpenActividades,
+                        onAbrir: { onOpenActivity($0.id, nil) }
+                    )
                 } else if store.open.count <= 1 {
                     InicioVerTodasRow(onClick: onOpenActividades)
                 }
             } else {
-                VStack(alignment: .leading, spacing: NxSpacing.s) {
-                    InicioSectionTitle(title: "Ahora")
-                    InicioTodoAlDiaCard(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
-                }
+                InicioTecnicoVacio(hechasHoy: store.hechasHoy, onVerTodas: onOpenActividades)
+                InicioAccesosRapidos(extras: extras, onAbrir: { abrirAcceso($0) })
             }
             // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
             if store.data != nil, DemoMode.verQueSigue || QueSigueRules.mostrar(algoCorriendo: store.open.contains { $0.enCurso == true }) {
@@ -256,7 +320,7 @@ struct InicioView: View {
             }
         } else if !tieneAsistencia {
             // Sin Actividades ni Asistencia: Inicio no se queda en blanco.
-            InicioTodoAlDiaCard(hechasHoy: 0, onVerTodas: nil)
+            InicioTecnicoVacio(hechasHoy: 0, onVerTodas: nil)
         }
     }
 
@@ -264,6 +328,8 @@ struct InicioView: View {
 
     @MainActor
     private func reload() async {
+        enCola = OfflineMutationQueue.shared.pendingCount
+        refreshToken += 1
         // Los festivos van aparte, a la par de lo demás: si la API aún no los tiene, no retrasan nada.
         let tienda = store
         let festivos = Task { await tienda.cargarFestivos() }
@@ -292,15 +358,53 @@ struct InicioView: View {
     private func primaria(_ accion: InicioRules.Accion, _ item: MyActivityItem) async {
         switch accion.kind {
         case .reanudar:
-            _ = await store.reanudar(item.id)
+            if await store.reanudar(item.id) { NxHaptics.exito() }
         case .iniciar where accion.marcaInicio:
             if await store.iniciar(item.id) {
+                NxHaptics.exito()
                 if accion.abreCamara { EvidenciaApertura.pedirCamara(item.id) }
                 onOpenActivity(item.id, accion.tab)
             }
         default:
             if accion.abreCamara { EvidenciaApertura.pedirCamara(item.id) }
             onOpenActivity(item.id, accion.tab)
+        }
+    }
+}
+
+/// Las hojas que abre Inicio: una a la vez (varias `.sheet` sobre la misma vista se pisan).
+private enum InicioHoja: Identifiable {
+    case pausar(MyActivityItem)
+    case nota(MyActivityItem)
+
+    var id: String {
+        switch self {
+        case .pausar(let item): return "pausar-\(item.id)"
+        case .nota(let item): return "nota-\(item.id)"
+        }
+    }
+}
+
+/// La nota de una actividad (mantener pulsado «Ahora»): el historial de la actividad con su campo de nota. El API
+/// decide si esa persona puede escribir (`puedeComentar`); si no, solo lo lee.
+private struct InicioNotaHoja: View {
+    let item: MyActivityItem
+    let onCerrar: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ExpedienteHistorialView(
+                tipo: InicioTecnicoV2Rules.tipoExpedienteActividad,
+                registroId: item.id,
+                encabezado: InicioRules.titulo(item)
+            )
+            .nxBrandNavBar(title: "Nota")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cerrar", action: onCerrar)
+                        .tint(NxColors.brandText)
+                }
+            }
         }
     }
 }
@@ -338,25 +442,35 @@ private extension InicioRules.Tono {
     }
 }
 
-/// Cabecera de «Mi día»: fecha 13 gris, «Mi día» en Inter Tight 28 negrita y la campana ÚNICA de la
-/// app (`NxBellButton`: de contorno, 44 pt, con la insignia numérica de avisos sin leer), alineada al
-/// margen de 16 como el resto de la pantalla. Dirección general lee «Tu equipo hoy».
+/// Cabecera de «Mi día»: fecha 13 gris, «Mi día» y la campana ÚNICA de la app (`NxBellButton`: de contorno,
+/// 44 pt, con la insignia numérica de avisos sin leer), alineada al margen de 16 como el resto de la pantalla.
+/// Dirección general lee «Tu equipo hoy». Con `grande` (técnico v2) el título es el grande del sistema con
+/// Dynamic Type (34) y la fecha lleva el saludo: «Hola, Diego · Viernes 4 de diciembre».
 private struct InicioHeader: View {
     var titulo: String = "Mi día"
+    var saludo: String? = nil
+    var grande: Bool = false
     let onOpenNotifications: () -> Void
+
+    private var lineaFecha: String {
+        let fecha = InicioRules.fechaLarga(Date())
+        guard grande, let saludo else { return fecha }
+        return "\(saludo) · \(fecha)"
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(InicioRules.fechaLarga(Date()))
-                    .font(NxType.bodySmall)
+                Text(lineaFecha)
+                    .font(grande ? NxV2Type.nota : NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
+                    .lineLimit(grande ? 2 : 1)
                 Text(titulo)
-                    .font(NxFont.display(size: 28))
-                    .tracking(-0.5)
+                    .font(grande ? NxV2Type.pantalla : NxFont.display(size: 28))
+                    .tracking(grande ? 0 : -0.5)
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -367,45 +481,19 @@ private struct InicioHeader: View {
     }
 }
 
-/// Encabezado de sección de Inicio: el mismo del sistema (17 seminegrita) y, a la derecha, una acción
-/// de texto de 15 con 44 pt de toque.
-private struct InicioSectionTitle: View {
-    let title: String
-    var action: String? = nil
-    var onAction: (() -> Void)? = nil
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 0) {
-            Text(title)
-                .font(NxType.titleMedium)
-                .foregroundStyle(NxColors.fg)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-            if let action, let onAction {
-                Button(action: onAction) {
-                    Text(action)
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.brandText)
-                        .frame(minHeight: NxMetrics.minTap)
-                        .padding(.leading, 8)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.top, 6)
-    }
-}
-
-/// Tarjeta blanca compacta de la jornada (Android `JornadaHero` + `JornadaTarjeta`): el estado
-/// y su único botón, y la fila de comida mientras la jornada está abierta. La checada es la
-/// misma de Asistencias (foto + GPS + aviso de rechazo) a través de `AttendanceVM`.
+/// La jornada de hoy. Técnico (`compacta`): UNA línea bajo el saludo («En jornada · entrada 08:52 · GPS activo»,
+/// lo trabajado a la derecha) con «Comida» y «Terminar mi jornada» como texto; sin entrada sigue siendo la tarjeta
+/// con su botón «Registrar entrada». Dirección general: la tarjeta blanca de siempre (Android `JornadaHero` +
+/// `JornadaTarjeta`): el estado y su único botón, y la fila de comida mientras la jornada está abierta. La checada
+/// es la misma de Asistencias (foto + GPS + aviso de rechazo) a través de `AttendanceVM`.
 private struct InicioJornadaCard: View {
     @ObservedObject var vm: AttendanceVM
     @ObservedObject private var tracker = ShiftGpsTracker.shared
     /// Festivo que le toca laborar (Android `JornadaHero(festivo=…)`): su horario arriba y, sin
     /// entrada, su botón «Checar entrada» sustituye a esta tarjeta hasta que la hay.
     var festivo: Festivo? = nil
+    /// La jornada abierta o cerrada va en una línea (técnico v2); `false` = la tarjeta de siempre.
+    var compacta: Bool = false
     let onMark: (String) -> Void
     /// «Terminar mi jornada»: abre la hoja que dice qué se detiene.
     let onTerminar: () -> Void
@@ -439,7 +527,7 @@ private struct InicioJornadaCard: View {
             if festivo == nil || jornada != .sinEntrada {
                 // La cifra se refresca cada 30 s mientras la jornada está abierta.
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    tarjeta(now: context.date)
+                    cuerpo(now: context.date)
                 }
             }
             if let notice = vm.checkInNotice, !notice.isEmpty {
@@ -465,6 +553,122 @@ private struct InicioJornadaCard: View {
     private func ultima(_ punches: [AttendancePunch]) -> String? {
         punches.max { (CoreFormat.date($0.timestamp) ?? .distantPast) < (CoreFormat.date($1.timestamp) ?? .distantPast) }?.timestamp
     }
+
+    @ViewBuilder
+    private func cuerpo(now: Date) -> some View {
+        if compacta && jornada != .sinEntrada {
+            lineaDeJornada(now: now)
+        } else {
+            tarjeta(now: now)
+        }
+    }
+
+    // MARK: Una línea (técnico v2)
+
+    private func lineaDeJornada(now: Date) -> some View {
+        let entradas = vm.myPunches.filter { $0.isEntry }
+        let salidas = vm.myPunches.filter { !$0.isEntry }
+        let abierta = jornada == .enJornada
+        let inicioIso = vm.lastEntryAt ?? ultima(entradas)
+        let salidaIso = ultima(salidas)
+        let trabajado = AttendanceClock.elapsed(from: inicioIso, to: abierta ? nil : salidaIso, now: now)
+        // Una jornada abierta más de 24 h no es un cronómetro sino un olvido («Sin salida desde el 3 dic»).
+        let olvidada = abierta && InicioTecnicoV2Rules.sinSalida(segundos: trabajado)
+        let texto = textoDeLinea(abierta: abierta, olvidada: olvidada, inicioIso: inicioIso, salidaIso: salidaIso, now: now)
+        let derecha: String? = olvidada ? nil : InicioRules.tiempoJornada(trabajado)
+        let tono: NxTone = olvidada ? .warning : (abierta ? .success : .neutral)
+        // Minutos que le quedan para deshacer su salida; nil si ya no se puede.
+        let minutosDeshacer = abierta ? nil : TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahora: now)
+        return VStack(alignment: .leading, spacing: 0) {
+            InicioJornadaLinea(texto: texto, trabajado: derecha, tono: tono)
+            accionesDeLinea(abierta: abierta, minutosDeshacer: minutosDeshacer)
+        }
+    }
+
+    private func textoDeLinea(abierta: Bool, olvidada: Bool, inicioIso: String?, salidaIso: String?, now: Date) -> String {
+        if olvidada, let desde = AttendanceClock.parse(inicioIso) {
+            return NxFormat.jornadaAbierta(desde: desde, ahora: NxClock.resolve(now))
+        }
+        let entrada = ActividadesTexto.hora(inicioIso)
+        if abierta {
+            return InicioTecnicoV2Rules.lineaJornada(enJornada: true, entrada: entrada, gpsActivo: tracker.isTracking)
+        }
+        return InicioTecnicoV2Rules.lineaJornadaCompletada(entrada: entrada, salida: ActividadesTexto.hora(salidaIso))
+    }
+
+    @ViewBuilder
+    private func accionesDeLinea(abierta: Bool, minutosDeshacer: Int?) -> some View {
+        if abierta {
+            // Con letra grande los dos botones se apilan.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 4) {
+                    botonComida
+                    botonTerminar
+                    Spacer(minLength: 0)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    botonComida
+                    botonTerminar
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                botonTexto("Ver jornada", systemImage: "clock", cargando: false, accion: onVerJornada)
+                if let minutosDeshacer {
+                    botonDeshacer(minutosDeshacer)
+                }
+            }
+        }
+    }
+
+    private var botonComida: some View {
+        botonTexto("Comida", systemImage: "fork.knife", cargando: false, accion: onComida)
+    }
+
+    private var botonTerminar: some View {
+        botonTexto("Terminar mi jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
+    }
+
+    /// Acción de texto de 44 pt de toque (SISTEMA-APPS): la jornada no lleva botones de contorno.
+    private func botonTexto(_ titulo: String, systemImage: String?, cargando: Bool, accion: @escaping () -> Void) -> some View {
+        Button(action: accion) {
+            HStack(alignment: .center, spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 15, weight: .regular))
+                        .accessibilityHidden(true)
+                }
+                Text(cargando ? "Registrando…" : titulo)
+                    .font(NxV2Type.secundarioFuerte)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(NxColors.brandText)
+            .padding(.horizontal, 10)
+            .frame(minHeight: NxMetrics.minTap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .disabled(cargando)
+        .accessibilityLabel(cargando ? "Registrando" : titulo)
+    }
+
+    /// «¿Fue un error? Deshacer · quedan 8 min»: la salida se puede deshacer dentro de los 10 minutos.
+    private func botonDeshacer(_ minutos: Int) -> some View {
+        Button(action: onDeshacer) {
+            Text("¿Fue un error? Deshacer · quedan \(minutos) min")
+                .font(NxV2Type.secundarioFuerte)
+                .foregroundStyle(NxColors.brandText)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 10)
+                .frame(minHeight: NxMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .disabled(vm.checkInLoading)
+    }
+
+    // MARK: Tarjeta (sin entrada, y la de dirección general)
 
     private func tarjeta(now: Date) -> some View {
         let abierta = vm.isOpen
@@ -698,333 +902,6 @@ private struct InicioAvisoCard: View {
     }
 }
 
-/// La actividad de ahora en la banda oscura con resplandor (Android `ActualCard`, canvas «App ·
-/// Mi día»): estado y folio, el semáforo, título, lugar, el reloj grande, plan y hora
-/// compromiso, el avance contra el plan, y dos botones: pausar (o ver el detalle) y la acción
-/// principal.
-private struct InicioActualCard: View {
-    let item: MyActivityItem
-    /// Cuándo llegó `item` (`InicioStore.cargadoEn`): base del reloj que corre en el teléfono.
-    let cargado: Date
-    let enCurso: Bool
-    let error: String?
-    let onPrimary: (InicioRules.Accion) -> Void
-    let onPausar: () -> Void
-    let onDetalle: () -> Void
-    /// Una sola acción primaria por pantalla: si arriba hay un «Registrar entrada» pendiente, la de la
-    /// banda baja a contorno y la entrada manda. Con la jornada abierta la primaria es la de la banda.
-    var principalDeLaPantalla: Bool = true
-
-    private static let radio: CGFloat = NxRadius.l
-    private static let fondo = NxTokens.Dark.bg
-    /// Texto secundario sobre la banda (#C9CED8).
-    private static let tenue = NxTokens.Dark.fg2
-
-    var body: some View {
-        if item.enCurso == true {
-            // El reloj corre cada segundo mientras la actividad está en curso.
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                banda(ahora: context.date)
-            }
-        } else {
-            banda(ahora: cargado)
-        }
-    }
-
-    private func banda(ahora: Date) -> some View {
-        let accion = InicioRules.accion(item)
-        let pausable = item.despachador != true && item.sesion.puedePausar(estatus: item.estatus)
-        let segundos = InicioRules.segundosTrabajados(item, cargado: cargado, ahora: ahora)
-        let avance = InicioRules.avancePlan(item, segundos: segundos)
-        let pie = InicioRules.pieBanda(item) ?? (segundos == nil ? "Programada para hoy" : nil)
-        let lugar = [InicioRules.lugar(item), item.periodo?.texto].compactMap { $0 }.joined(separator: " · ")
-        let forma = RoundedRectangle(cornerRadius: Self.radio, style: .continuous)
-
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 8) {
-                Text(InicioRules.etiquetaBanda(item).uppercased())
-                    .font(.system(size: 12, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(NxTokens.Dark.fg2)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                // El estado ya va en la etiqueta: la pastilla dice cómo va contra el límite.
-                if let pastilla = InicioRules.pastillaBanda(item) {
-                    Text(pastilla)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 3)
-                        .background(Color.white.opacity(0.12), in: Capsule())
-                }
-            }
-            Button(action: onDetalle) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(InicioRules.titulo(item))
-                        .font(NxFont.display(size: 21))
-                        .foregroundStyle(Color.white)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !lugar.isEmpty {
-                        Text(lugar)
-                            .font(.system(size: 15))
-                            .foregroundStyle(Self.tenue)
-                            .lineLimit(2)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(NxPressableStyle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(segundos.map { InicioRules.reloj($0) } ?? (InicioRules.horaDe(item.fechaInicio) ?? "—"))
-                    .font(NxFont.display(size: 40))
-                    .monospacedDigit()
-                    .tracking(-0.8)
-                    .foregroundStyle(Color.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityLabel(segundos.map { "Tiempo trabajado \(InicioRules.reloj($0))" } ?? "Programada")
-                if let pie {
-                    Text(pie)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Self.tenue)
-                        .lineLimit(2)
-                }
-            }
-            if let avance {
-                InicioBandaAvance(avance: avance, excedida: item.excedida == true)
-            }
-            if let error {
-                Text(error)
-                    .font(.system(size: 13))
-                    .foregroundStyle(NxTokens.Dark.dangerText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            // «Terminar actividad» no se puede cortar: es la palabra que evita la confusión. Por eso
-            // la acción principal es más ancha (Android: pesos 0.7 y 1.3).
-            GeometryReader { geo in
-                let espacio: CGFloat = 10
-                let util = max(0, geo.size.width - espacio)
-                HStack(alignment: .center, spacing: espacio) {
-                    InicioBandaBoton(
-                        title: pausable ? "Pausar" : "Detalle",
-                        systemImage: pausable ? "pause.fill" : "info.circle",
-                        claro: false,
-                        action: pausable ? onPausar : onDetalle
-                    )
-                    .frame(width: util * 0.35)
-                    InicioBandaBoton(
-                        title: InicioRules.etiquetaCorta(accion),
-                        systemImage: accion.systemImage,
-                        claro: principalDeLaPantalla,
-                        loading: enCurso
-                    ) { onPrimary(accion) }
-                    .frame(width: util * 0.65)
-                }
-            }
-            .frame(height: 48)
-            if let nota = InicioRules.notaAccion(accion) {
-                Text(nota)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Self.tenue)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { InicioBandaResplandor(fondo: Self.fondo) }
-        .clipShape(forma)
-        // La sombra va fuera del recorte (si no, la corta la forma).
-        .background {
-            forma
-                .fill(Self.fondo)
-                .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
-        }
-    }
-}
-
-/// Fondo casi negro de la banda con su aurora (Android `dibujarResplandor`): verde arriba a la
-/// derecha, azul abajo a la izquierda y magenta abajo, al centro.
-private struct InicioBandaResplandor: View {
-    let fondo: Color
-
-    var body: some View {
-        GeometryReader { geo in
-            let ancho = geo.size.width
-            ZStack {
-                fondo
-                RadialGradient(
-                    colors: [NxTokens.Dark.brandText.opacity(0.55), NxTokens.Dark.brandText.opacity(0)],
-                    center: .topTrailing,
-                    startRadius: 0,
-                    endRadius: ancho * 0.85
-                )
-                RadialGradient(
-                    colors: [NxTokens.Light.info.opacity(0.45), NxTokens.Light.info.opacity(0)],
-                    center: UnitPoint(x: 0, y: 1.2),
-                    startRadius: 0,
-                    endRadius: ancho * 0.75
-                )
-                RadialGradient(
-                    colors: [NxTokens.Light.accentMagenta.opacity(0.32), NxTokens.Light.accentMagenta.opacity(0)],
-                    center: UnitPoint(x: 0.6, y: 1.3),
-                    startRadius: 0,
-                    endRadius: ancho * 0.55
-                )
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Barra de 6 del reloj contra el plan: degradado #6EC5D8 → #10A183, o naranja si ya se pasó.
-private struct InicioBandaAvance: View {
-    let avance: Double
-    let excedida: Bool
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.14))
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: excedida
-                                ? [NxTokens.Dark.warningText, NxTokens.Dark.warning]
-                                : [NxTokens.Dark.accentSky, NxTokens.Dark.brandText],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .frame(width: geo.size.width * CGFloat(min(max(avance, 0), 1)))
-            }
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Botón de 48 de la banda (Android `BandaBoton`): contorno blanco translúcido, o blanco lleno
-/// con letra oscura para la acción principal.
-private struct InicioBandaBoton: View {
-    let title: String
-    let systemImage: String
-    let claro: Bool
-    var loading: Bool = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(alignment: .center, spacing: 8) {
-                if loading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(claro ? NxTokens.Light.fg : Color.white)
-                        .frame(width: 18, height: 18)
-                } else {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(width: 19, height: 19)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            // La banda es oscura en los dos temas: la letra del botón claro es el oscuro fijo del token.
-            .foregroundStyle(claro ? NxTokens.Light.fg : Color.white)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background {
-                if claro {
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .fill(Color.white.opacity(loading ? 0.7 : 1))
-                } else {
-                    RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        }
-        .buttonStyle(NxPressableStyle())
-        .disabled(loading)
-    }
-}
-
-/// «Lo que sigue hoy» (Android `SiguientesCard`): tarjeta blanca de radio 22 con la sombra
-/// flotante; cada fila con la hora (13 SemiBold gris, tabular), el título y el detalle en un
-/// renglón («Biblioteca Central · 45 min»).
-private struct InicioSiguientesCard: View {
-    let items: [MyActivityItem]
-    let onOpen: (MyActivityItem) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                if index > 0 { NxRowDivider() }
-                fila(item)
-            }
-        }
-        .nxCardSurface()
-    }
-
-    /// El detalle de la fila («Corporativo Atlixco · 1 h 30 min») sin las partes que el título ya dice:
-    /// el cliente no se repite en dos renglones seguidos.
-    private static func detalleSinRepetir(_ item: MyActivityItem) -> String {
-        let titulo = InicioRules.titulo(item)
-        let partes = InicioRules.detalleSiguiente(item)
-            .replacingOccurrences(of: "\n", with: " · ")
-            .components(separatedBy: " · ")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !titulo.localizedCaseInsensitiveContains($0) }
-        return partes.joined(separator: " · ")
-    }
-
-    private func fila(_ item: MyActivityItem) -> some View {
-        Button {
-            onOpen(item)
-        } label: {
-            HStack(alignment: .center, spacing: 12) {
-                Text(InicioRules.horaFila(item))
-                    .font(.system(size: 13, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: 48, alignment: .leading)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(InicioRules.titulo(item))
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                    let detalle = Self.detalleSinRepetir(item)
-                    if !detalle.isEmpty {
-                        Text(detalle)
-                            .font(.system(size: 13))
-                            .foregroundStyle(NxColors.muted)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(NxColors.fg4)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(NxPressableStyle())
-    }
-}
-
 /// «Ver todas mis actividades» (Android `VerTodasRow`).
 private struct InicioVerTodasRow: View {
     let onClick: () -> Void
@@ -1070,47 +947,6 @@ private struct InicioEquipoCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Sin borde: la sombra flotante la separa del fondo.
-        .nxCardSurface(radius: 22)
-    }
-}
-
-/// «Todo al día» (Android `TodoAlDiaCard`).
-private struct InicioTodoAlDiaCard: View {
-    let hechasHoy: Int
-    let onVerTodas: (() -> Void)?
-
-    private var texto: String {
-        switch hechasHoy {
-        case 1: return "Terminaste 1 actividad hoy. Cuando te asignen algo aparecerá aquí."
-        case let n where n > 1: return "Terminaste \(n) actividades hoy. Cuando te asignen algo aparecerá aquí."
-        default: return "Cuando te asignen algo aparecerá aquí."
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 6) {
-            Image(systemName: "checkmark.circle")
-                .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(NxColors.successText)
-                .frame(width: 52, height: 52)
-                .background(NxColors.successSoft, in: Circle())
-                .accessibilityHidden(true)
-            Text("Todo al día")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(NxColors.fg)
-            Text(texto)
-                .font(.system(size: 13))
-                .foregroundStyle(NxColors.muted)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if let onVerTodas {
-                InicioVerTodasRow(onClick: onVerTodas)
-                    .padding(.top, 2)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(20)
         // Sin borde: la sombra flotante la separa del fondo.
         .nxCardSurface(radius: 22)
     }

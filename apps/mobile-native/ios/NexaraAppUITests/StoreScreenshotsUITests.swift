@@ -12,7 +12,7 @@ import XCTest
 /// datos ficticios sin red. Identificadores que usa el test (los pone la app):
 ///
 ///   tab-inicio  tab-actividades  tab-chat  tab-asistencias  tab-mas (rediseño v2)
-///   bell-button (campana)   more-clientes / more-profile (renglones del hub «Más»)
+///   bell-button (campana)   modulos-clientes / modulos-perfil (mosaicos de la lanzadera «Módulos»)
 ///
 /// Todo lo que no sea imprescindible es TOLERANTE: si un elemento no aparece se
 /// anota como omitido, se adjunta el arbol de accesibilidad (`dbg-*`) para
@@ -55,7 +55,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         static let actividades = Pestana(id: "tab-actividades", etiqueta: "Actividades")
         static let asistencias = Pestana(id: "tab-asistencias", etiqueta: "Asistencia")
         static let chat = Pestana(id: "tab-chat", etiqueta: "Chat")
-        static let mas = Pestana(id: "tab-mas", etiqueta: "Más")
+        static let mas = Pestana(id: "tab-mas", etiqueta: "Módulos")
     }
 
     // MARK: - Ciclo de vida
@@ -95,7 +95,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         despejarAlertas()
 
         // El shell (barra de pestanas) existe si el modo demo salto login y onboarding.
-        // Rediseño v2: la app arranca en Inicio; Clientes y Mi perfil viven en «Más».
+        // Rediseño v2: la app arranca en Inicio; Clientes y Mi perfil viven en «Módulos».
         guard buscar(elementosDePestana(.inicio), timeout: 30) != nil
             || buscar(elementosDePestana(.actividades), timeout: 5) != nil else {
             adjuntarJerarquia("dbg-sin-shell")
@@ -147,27 +147,27 @@ final class StoreScreenshotsUITests: XCTestCase {
             omitir("chat: no se encontro la pestana")
         }
 
-        // 7. Hub «Más» (quinta pestaña).
+        // 7. Hub «Módulos» (quinta pestaña).
         if irAPestana(.mas) {
             capturar(7, "mas-modulos")
             let tituloMas = tituloActual()
 
             // 8. Clientes (renglón del hub) y volver.
-            if tocarSiExiste(renglonDelHub("more-clientes", etiqueta: "Clientes"), timeout: 5) {
+            if tocarSiExiste(renglonDelHub("modulos-clientes", etiqueta: "Clientes"), timeout: 5) {
                 capturar(8, "clientes")
                 volver(a: tituloMas)
             } else {
-                omitir("clientes: no se encontro more-clientes en «Más»")
+                omitir("clientes: no se encontro modulos-clientes en «Módulos»")
             }
 
             // App por rol (04-11-2026): la bandeja, un proyecto abierto y viáticos.
-            if tocarSiExiste(renglonDelHub("more-aprobaciones", etiqueta: "Aprobaciones"), timeout: 5) {
+            if tocarSiExiste(renglonDelHub("modulos-erp-aprobaciones", etiqueta: "Aprobaciones"), timeout: 5) {
                 capturar(11, "aprobaciones")
                 volver(a: tituloMas)
             } else {
-                omitir("aprobaciones: no se encontro en «Más»")
+                omitir("aprobaciones: no se encontro en «Módulos»")
             }
-            if tocarSiExiste(renglonDelHub("more-proyectos", etiqueta: "Proyectos"), timeout: 5) {
+            if tocarSiExiste(renglonDelHub("modulos-erp-proyectos", etiqueta: "Proyectos"), timeout: 5) {
                 capturar(12, "proyectos")
                 let tarjeta = app.descendants(matching: .any).matching(identifier: "proyecto-tarjeta").firstMatch
                 if tocarSiExiste([tarjeta], timeout: 5) {
@@ -175,13 +175,13 @@ final class StoreScreenshotsUITests: XCTestCase {
                 }
                 volver(a: tituloMas)
             } else {
-                omitir("proyectos: no se encontro en «Más»")
+                omitir("proyectos: no se encontro en «Módulos»")
             }
-            if tocarSiExiste(renglonDelHub("more-viaticos", etiqueta: "Viáticos"), timeout: 5) {
+            if tocarSiExiste(renglonDelHub("modulos-viatics", etiqueta: "Viáticos"), timeout: 5) {
                 capturar(14, "viaticos")
                 volver(a: tituloMas)
             } else {
-                omitir("viaticos: no se encontro en «Más»")
+                omitir("viaticos: no se encontro en «Módulos»")
             }
 
             // 9. Notificaciones (campana).
@@ -194,11 +194,11 @@ final class StoreScreenshotsUITests: XCTestCase {
             }
 
             // 10. Mi perfil (renglón de arriba del hub).
-            if tocarSiExiste(renglonDelHub("more-profile", etiqueta: "Mi perfil"), timeout: 5) {
+            if tocarSiExiste(renglonDelHub("modulos-perfil", etiqueta: "Mi perfil"), timeout: 5) {
                 capturar(10, "mi-perfil")
                 volver(a: tituloMas)
             } else {
-                omitir("mi-perfil: no se encontro more-profile en «Más»")
+                omitir("mi-perfil: no se encontro modulos-perfil en «Módulos»")
             }
         } else {
             omitir("mas-modulos / clientes / notificaciones / mi-perfil: no se encontro la pestana Más")
@@ -283,7 +283,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         ]
     }
 
-    /// Un renglón del hub «Más» por identificador y, como plan B, por su etiqueta.
+    /// Un renglón del hub «Módulos» por identificador y, como plan B, por su etiqueta.
     private func renglonDelHub(_ id: String, etiqueta: String) -> [XCUIElement] {
         [
             app.descendants(matching: .any).matching(identifier: id).firstMatch,
@@ -348,7 +348,7 @@ final class StoreScreenshotsUITests: XCTestCase {
         }
     }
 
-    /// Cierra el hub «Más» o las notificaciones (pantallas completas con «Cerrar»)
+    /// Cierra el hub «Módulos» o las notificaciones (pantallas completas con «Cerrar»)
     /// y espera a que vuelva la pantalla de debajo.
     private func cerrarPantallaModal() {
         if !tocarSiExiste(botonesCerrar(), timeout: 3) {

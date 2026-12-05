@@ -1,0 +1,153 @@
+import Foundation
+
+// MARK: - Fuentes de la lanzadera
+
+/// Cada fuente se pide por su lado y la que falla (o que el rol no tiene) simplemente no aporta: devuelve `nil` y
+/// nada se rompe por una sola. Sin estado: el modelo decide qué guardar.
+enum ModulosFuentes {
+
+    /// Cuántas aprobaciones esperan a esta persona: la misma fuente que cuenta Inicio.
+    static func pendientesDeAprobacion(consultar: Bool) async -> Int? {
+        guard consultar else { return nil }
+        guard let lista = try? await AprobacionesRepository.shared.pendientes() else { return nil }
+        return lista.count
+    }
+
+    /// Quién se puede buscar como persona: la misma lista que usa «Asignar». Vacía = no aporta.
+    static func personas(previo: [PersonaAsignable]?) async -> [PersonaAsignable]? {
+        if let previo { return previo }
+        let lista = await CoreRepository.shared.personasAsignables()
+        return lista.isEmpty ? nil : lista
+    }
+
+    static func clientes(consultar: Bool, previo: [CoreSalesClient]?) async -> [CoreSalesClient]? {
+        guard consultar else { return nil }
+        if let previo { return previo }
+        return try? await ClientesRepository.shared.listAll()
+    }
+
+    /// La lista completa de cotizaciones: solo para la cifra «por cerrar» de los favoritos.
+    static func cotizaciones(consultar: Bool, previo: [CotizacionResumen]?) async -> [CotizacionResumen]? {
+        guard consultar else { return nil }
+        if let previo { return previo }
+        return try? await CotizacionesRepository.shared.lista()
+    }
+
+    /// La búsqueda de folios y clientes la hace el servidor (`GET cotizaciones/core?search=`), como la lista de la
+    /// web: ya no se baja la lista entera para filtrarla aquí. Sin red o con error devuelve `nil` y esta fuente
+    /// simplemente no aporta resultados (no se tiran los de las demás).
+    static func buscarCotizaciones(consultar: Bool, texto: String) async -> [CotizacionResumen]? {
+        guard consultar else { return nil }
+        return try? await CotizacionesRepository.shared.buscar(texto: texto)
+    }
+}
+
+// MARK: - Modelo
+
+/// La lanzadera: favoritos con su dato vivo y la búsqueda global. Las listas de personas y de clientes se guardan
+/// 5 minutos para que teclear no las pida otra vez; «jalar para actualizar» las suelta. Las cotizaciones no: se
+/// buscan en el servidor con lo que se teclea.
+@MainActor
+final class ModulosModelo: ObservableObject {
+    /// Dato vivo de los favoritos que lo tienen, por clave de módulo.
+    @Published private(set) var cifras: [String: ModulosRules.Cifra] = [:]
+    @Published private(set) var cargandoCifras = false
+    @Published private(set) var buscando = false
+    @Published private(set) var remotos: [ModulosRules.Resultado] = []
+
+    private static let esperaDeBusqueda: UInt64 = 250_000_000
+    private static let validezDelCache: TimeInterval = 300
+
+    private struct Memo<Valor> {
+        let valor: Valor
+        let cargadoEn: Date
+    }
+
+    private var personasMemo: Memo<[PersonaAsignable]>?
+    private var clientesMemo: Memo<[CoreSalesClient]>?
+
+    private func vigente<Valor>(_ memo: Memo<Valor>?) -> Valor? {
+        guard let memo else { return nil }
+        guard Date().timeIntervalSince(memo.cargadoEn) < Self.validezDelCache else { return nil }
+        return memo.valor
+    }
+
+    /// Pide el dato vivo solo de los favoritos que lo tienen (Aprobaciones y Cotizaciones) y que el rol abre.
+    /// Lo que no llega deja la cifra que ya había (o ninguna: el mosaico dice entonces lo que hace el módulo).
+    func cargarCifras(favoritos: [String], extras: [CoreExtraModule]) async {
+        let quiereAprobaciones = favoritos.contains(CoreExtraModule.aprobaciones.rawValue)
+            && extras.contains(CoreExtraModule.aprobaciones)
+        let quiereCotizaciones = favoritos.contains(CoreExtraModule.cotizaciones.rawValue)
+            && extras.contains(CoreExtraModule.cotizaciones)
+        guard quiereAprobaciones || quiereCotizaciones else { return }
+
+        cargandoCifras = true
+        async let pendientes = ModulosFuentes.pendientesDeAprobacion(consultar: quiereAprobaciones)
+        async let cotizaciones = ModulosFuentes.cotizaciones(consultar: quiereCotizaciones, previo: nil)
+        let conteo = await pendientes
+        let lista = await cotizaciones
+        cargandoCifras = false
+        if Task.isCancelled { return }
+
+        var nuevas = cifras
+        if let conteo {
+            nuevas[CoreExtraModule.aprobaciones.rawValue] = ModulosRules.cifraAprobaciones(pendientes: conteo)
+        }
+        if let lista {
+            nuevas[CoreExtraModule.cotizaciones.rawValue] = ModulosRules.cifraCotizaciones(lista: lista)
+        }
+        cifras = nuevas
+    }
+
+    /// «Jalar para actualizar»: suelta las listas guardadas y vuelve a pedir las cifras.
+    func refrescar(favoritos: [String], extras: [CoreExtraModule]) async {
+        personasMemo = nil
+        clientesMemo = nil
+        await cargarCifras(favoritos: favoritos, extras: extras)
+    }
+
+    /// Búsqueda con espera de 250 ms: personas, clientes y cotizaciones según lo que el rol abre. La vista la
+    /// llama desde `.task(id: consulta)`, así que teclear otra letra cancela la anterior. Menos de dos letras no
+    /// consulta a la red.
+    func buscar(consulta: String, conClientes: Bool, conCotizaciones: Bool) async {
+        guard ModulosRules.consultaRemota(consulta) else {
+            buscando = false
+            if !remotos.isEmpty { remotos = [] }
+            return
+        }
+        buscando = true
+        do {
+            try await Task.sleep(nanoseconds: Self.esperaDeBusqueda)
+        } catch {
+            return
+        }
+
+        let previaPersonas = vigente(personasMemo)
+        let previaClientes = vigente(clientesMemo)
+        async let personas = ModulosFuentes.personas(previo: previaPersonas)
+        async let clientes = ModulosFuentes.clientes(consultar: conClientes, previo: previaClientes)
+        // Los folios y clientes de las cotizaciones los busca el servidor con lo tecleado (no se guardan: cada texto
+        // es otra pregunta).
+        async let cotizaciones = ModulosFuentes.buscarCotizaciones(consultar: conCotizaciones, texto: consulta)
+        let listaPersonas = await personas
+        let listaClientes = await clientes
+        let listaCotizaciones = await cotizaciones
+        if Task.isCancelled { return }
+
+        if previaPersonas == nil, let listaPersonas {
+            personasMemo = Memo(valor: listaPersonas, cargadoEn: Date())
+        }
+        if previaClientes == nil, let listaClientes {
+            clientesMemo = Memo(valor: listaClientes, cargadoEn: Date())
+        }
+
+        var resultados: [ModulosRules.Resultado] = []
+        resultados += ModulosRules.resultadosDePersonas(listaPersonas ?? [], consulta: consulta)
+        resultados += ModulosRules.resultadosDeClientes(listaClientes ?? [], consulta: consulta)
+        // `resultadosDeCotizaciones` vuelve a mirar folio, cliente y empresa con lo tecleado: lo que el servidor
+        // devolvió siempre lo cumple, y así el demo (que contesta la lista entera) tampoco se desborda.
+        resultados += ModulosRules.resultadosDeCotizaciones(listaCotizaciones ?? [], consulta: consulta)
+        remotos = resultados
+        buscando = false
+    }
+}

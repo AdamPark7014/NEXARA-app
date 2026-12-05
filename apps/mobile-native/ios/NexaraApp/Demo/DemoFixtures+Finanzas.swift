@@ -432,6 +432,16 @@ extension DemoStore {
             totales[grupo] = subtotal
             grupos.append(dj(["grupo": grupo, "etiqueta": etiquetas[grupo] ?? grupo, "subtotal": subtotal, "partidas": partidas]))
         }
+        // Las partidas como se capturaron (`items`): con descuento, IVA por línea y número impreso. Su `lineTotal` va CON
+        // IVA, como el de la API real: la ficha no lo usa para el importe (calcula cantidad × precio).
+        let capturadas: [DemoJSON] = s.partidas.enumerated().map { indice, p in
+            dj([
+                "id": s.id * 100 + indice, "grupo": p.grupo, "partida": String(indice + 1),
+                "name": p.nombre, "unit": p.unidad, "qty": p.cantidad, "unitPrice": p.precio,
+                "laborHours": 0, "laborRate": 0, "discount": 0, "tax": 16,
+                "lineTotal": finRedondeo(p.cantidad * p.precio * 1.16),
+            ])
+        }
         let correo = s.contacto.lowercased()
             .folding(options: .diacriticInsensitive, locale: Locale(identifier: "es_MX"))
             .split(separator: " ").suffix(2).joined(separator: ".")
@@ -477,10 +487,34 @@ extension DemoStore {
             detalle["asignadoEn"] = finHace(dias: max(0, (s.enviadaHaceDias ?? 1) - 2), horas: 4)
         }
         detalle["grupos"] = grupos
+        detalle["items"] = capturadas
+        detalle["updatedAt"] = finHace(dias: max(0, (s.enviadaHaceDias ?? s.emitidaHaceDias) - 1), horas: 1)
+        detalle["hilo"] = finHilo(s)
+        if s.estado == "APROBADA" {
+            detalle["aceptadaAt"] = finHace(dias: max(0, (s.enviadaHaceDias ?? 1) - 1), horas: 2)
+        }
         detalle["totalesPorGrupo"] = totales
         detalle["terminos"] = dj(["modalidad": "ESTANDAR", "titulo": "Términos y condiciones", "lineas": [String](), "partes": condiciones])
         detalle["participantes"] = finParticipantes(s)
         return detalle
+    }
+
+    /// Lo que salió de una cotización ganada (`hilo`): su proyecto, su factura y su cobro. Las demás no traen nada.
+    /// Una ganada está en curso y otra ya terminó, facturada y con cobro parcial, para que la línea de etapas de la
+    /// ficha se vea en dos puntos distintos. Los ids son los de dos proyectos del demo.
+    private func finHilo(_ s: FinCotizacionSemilla) -> DemoJSON {
+        var proyecto: Any = NSNull()
+        var factura: DemoJSON = ["estado": "SIN_FACTURA", "id": NSNull(), "folio": NSNull()]
+        var cobro: DemoJSON = ["estado": "PENDIENTE"]
+        if s.estado == "APROBADA" {
+            let terminado = s.id == 7305
+            proyecto = dj(["id": terminado ? 7004 : 7001, "title": s.proyecto, "status": terminado ? "COMPLETED" : "ACTIVE"])
+            if terminado {
+                factura = dj(["estado": "FACTURADA", "id": 9100 + s.consecutivo, "folio": "A-\(1200 + s.consecutivo)"])
+                cobro = dj(["estado": "PARCIAL"])
+            }
+        }
+        return dj(["proyecto": proyecto, "factura": factura, "cobro": cobro])
     }
 
     /// El PDF de la propuesta, dibujado aquí mismo. El interno agrega costo y margen.

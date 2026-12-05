@@ -57,7 +57,7 @@
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>NEXARA solo guarda una imagen en tu galería cuando tú eliges guardarla o compartirla desde la app.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>NEXARA usa el micrófono únicamente si grabas video como evidencia de tu trabajo con la cámara.</string>
+    <string>NEXARA usa el micrófono solo cuando tú lo pides: para grabar una nota de voz en el chat, para dictar una asignación de actividad (tu voz se pasa a texto y no se guarda) o si grabas video como evidencia de tu trabajo con la cámara.</string>
     <key>NSFaceIDUsageDescription</key>
     <string>NEXARA usa Face ID para desbloquear la app y proteger la información de tu organización.</string>
     <key>UIBackgroundModes</key>
