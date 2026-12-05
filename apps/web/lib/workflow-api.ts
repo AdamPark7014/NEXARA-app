@@ -27,6 +27,10 @@ export type WorkflowApprovalRow = {
   createdAt: string;
   step?: WorkflowStepRow;
   decidedBy?: { id: number; nombre: string } | null;
+  /** Si decidió un delegado: a nombre de quién (API v2, «Cuando no esté»). `null` cuando decidió por sí mismo. */
+  enNombreDe?: { id: number; nombre: string } | null;
+  enNombreDeId?: number | null;
+  delegacionId?: number | null;
 };
 
 export type WorkflowInstanceRow = {
@@ -55,6 +59,8 @@ export type PendingApproval = WorkflowApprovalRow & {
   instance: WorkflowInstanceRow;
   /** De qué es y de cuánto (el API lo arma por tipo de entidad). Ausente en API antiguos. */
   resumen?: ApprovalSummary | null;
+  /** Si le llega por una delegación: a quién cubre y hasta cuándo. `null` (o ausente en API antiguos) = le toca por sí mismo. */
+  delegadoDe?: { id: number; nombre: string; delegacionId: number; hasta: string } | null;
 };
 
 /** Resumen legible de lo que se aprueba: título, segunda línea e importe. */
@@ -109,7 +115,7 @@ export const decideApproval = async (
   approvalId: number,
   decision: "APPROVED" | "REJECTED",
   comments?: string,
-): Promise<{ decided: boolean; complete?: boolean; cancelled?: boolean; nextStep?: number }> => {
+): Promise<{ decided: boolean; complete?: boolean; cancelled?: boolean; nextStep?: number; enNombreDe?: { id: number; nombre: string } }> => {
   return apiFetch(`workflow/approvals/${approvalId}/decide`, token, {
     method: "POST",
     body: JSON.stringify({ decision, comments }),
@@ -257,3 +263,76 @@ export function entityApprovalHref(entityType: string, entityId: number): string
       return null;
   }
 }
+
+/* ─── «Cuando no esté»: delegación de aprobaciones (API v2) ─────────────────────────────────────────── */
+
+export type EstadoDelegacion = "programada" | "vigente" | "vencida" | "cancelada";
+
+export type Delegacion = {
+  id: number;
+  delegador: { id: number; nombre: string };
+  delegado: { id: number; nombre: string };
+  /** Días de México, AAAA-MM-DD, ambos inclusive. */
+  desde: string;
+  hasta: string;
+  motivo: string;
+  estado: EstadoDelegacion;
+  canceladaAt: string | null;
+  canceladaPorId: number | null;
+  creadaAt: string;
+};
+
+export type MisDelegaciones = { hoy: string; dadas: Delegacion[]; recibidas: Delegacion[] };
+
+/** Mis delegaciones: las que di y las que me dieron. Con `historial` también lo vencido o cancelado de 90 días. */
+export const listarMisDelegaciones = async (token: string, historial = false): Promise<MisDelegaciones> => {
+  const data = (await apiFetch(`workflow/delegaciones/mias${historial ? "?historial=1" : ""}`, token, { method: "GET" })) as Partial<MisDelegaciones> | null;
+  return { hoy: data?.hoy ?? "", dadas: data?.dadas ?? [], recibidas: data?.recibidas ?? [] };
+};
+
+/** Cede mis aprobaciones a `delegadoId` entre dos días. Repetir lo mismo devuelve la que ya existe (doble toque). */
+export const crearDelegacion = async (
+  token: string,
+  cuerpo: { delegadoId: number; desde: string; hasta: string; motivo: string },
+): Promise<Delegacion> => {
+  return apiFetch("workflow/delegaciones", token, { method: "POST", body: JSON.stringify(cuerpo) });
+};
+
+/** Cancela una delegación (quien la dio, quien la recibió o la dirección). */
+export const cancelarDelegacion = async (token: string, id: number): Promise<Delegacion> => {
+  return apiFetch(`workflow/delegaciones/${id}/cancelar`, token, { method: "POST" });
+};
+
+/* ─── «Tu firma»: lo que decidí, por semana (API v2) ────────────────────────────────────────────────── */
+
+export type SemanaDeFirma = {
+  /** El lunes de la semana (AAAA-MM-DD) y su domingo. */
+  semana: string;
+  hasta: string;
+  aprobadas: number;
+  rechazadas: number;
+  montoAprobado: number;
+  montoRechazado: number;
+  sinMonto: number;
+  otraMoneda: number;
+  enNombreDe: number;
+  personasDestrabadas: number;
+  esperaPromedioHoras: number | null;
+};
+
+export type MiFirma = {
+  desde: string;
+  hasta: string;
+  /** Hoy solo `["workflow"]`: lo aprobado por rutas directas (gastos, viáticos…) todavía no entra. */
+  fuentes: string[];
+  truncado: boolean;
+  semanas: SemanaDeFirma[];
+  totales: Omit<SemanaDeFirma, "semana" | "hasta"> & { semana?: string; hasta?: string };
+};
+
+export const cargarMiFirma = async (token: string, rango?: { desde?: string; hasta?: string }): Promise<MiFirma> => {
+  const q = new URLSearchParams();
+  if (rango?.desde) q.set("desde", rango.desde);
+  if (rango?.hasta) q.set("hasta", rango.hasta);
+  return apiFetch(`workflow/mi-firma${q.toString() ? `?${q.toString()}` : ""}`, token, { method: "GET" });
+};

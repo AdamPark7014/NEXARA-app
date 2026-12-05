@@ -27,6 +27,7 @@ import {
   type ApprovalChainStep,
 } from "@/lib/workflow-api";
 import BandejaUnica from "@/components/approvals/BandejaUnica";
+import { textoCubres } from "@/lib/delegaciones-reglas";
 import type { GrupoBandeja } from "@/lib/bandeja";
 import s from "./approvals.module.css";
 
@@ -52,6 +53,8 @@ type ApprovalRow = {
   href: string | null;
   solicita: string;
   solicitaRol: string;
+  /** «Cubres a Luis · hasta el 14 dic» cuando llega por una delegación (API v2); `null` si te toca a ti. */
+  cubres: string | null;
   pasos: ApprovalChainStep[];
   prioridad: Prioridad;
   fechaSolicitud: string;
@@ -85,6 +88,7 @@ const toApprovalRow = (approval: PendingApproval): ApprovalRow => {
     href: href && href.startsWith("/erp/") ? href : null,
     solicita: inst.startedBy?.nombre ?? "Sin nombre",
     solicitaRol: inst.startedBy?.role?.nombre ?? "",
+    cubres: textoCubres(approval.delegadoDe),
     pasos: buildApprovalChain(inst, approval.id),
     prioridad,
     fechaSolicitud: formatRequestedAt(approval.createdAt),
@@ -252,8 +256,8 @@ export default function ApprovalsPage() {
     setDecideError(null);
     setNotice(null);
     try {
-      await decideApproval(token, row.approvalId, "APPROVED", undefined);
-      setNotice(`Aprobaste «${row.titulo}».`);
+      const res = await decideApproval(token, row.approvalId, "APPROVED", undefined);
+      setNotice(res?.enNombreDe ? `Aprobaste «${row.titulo}» en nombre de ${res.enNombreDe.nombre}.` : `Aprobaste «${row.titulo}».`);
       await fetchPending();
     } catch (e: unknown) {
       setDecideError(formatApiError(e, "No se pudo registrar la aprobación. Intenta de nuevo."));
@@ -275,9 +279,9 @@ export default function ApprovalsPage() {
     setDecideError(null);
     setNotice(null);
     try {
-      await decideApproval(token, target.approvalId, "REJECTED", rejectReason.trim() || undefined);
+      const res = await decideApproval(token, target.approvalId, "REJECTED", rejectReason.trim() || undefined);
       setRejectTarget(null);
-      setNotice(`Rechazaste «${target.titulo}».`);
+      setNotice(res?.enNombreDe ? `Rechazaste «${target.titulo}» en nombre de ${res.enNombreDe.nombre}.` : `Rechazaste «${target.titulo}».`);
       await fetchPending();
     } catch (e: unknown) {
       setDecideError(formatApiError(e, "No se pudo registrar el rechazo. Intenta de nuevo."));
@@ -312,9 +316,14 @@ export default function ApprovalsPage() {
       title={cfg.title}
       subtitle={cfg.subtitle}
       secondaryActions={
-        <Button variant="ghost" iconLeft="↻" onClick={() => void fetchPending()} loading={loading && data !== null} disabled={loading}>
-          Actualizar
-        </Button>
+        <>
+          <Link href="/erp/approvals/cuando-no-este" className={s.entityLink}>
+            Cuando no esté
+          </Link>
+          <Button variant="ghost" iconLeft="↻" onClick={() => void fetchPending()} loading={loading && data !== null} disabled={loading}>
+            Actualizar
+          </Button>
+        </>
       }
       filters={
         !hayFirmas ? undefined : <FilterToolbar
@@ -447,6 +456,7 @@ export default function ApprovalsPage() {
                     <span className={`${s.tag} ${a.prioridad === "Alta" ? s.tagHigh : a.prioridad === "Media" ? s.tagMedium : ""}`}>
                       Prioridad {a.prioridad.toLowerCase()}
                     </span>
+                    {a.cubres ? <span className={`${s.tag} ${s.tagCubres}`}>{a.cubres}</span> : null}
                     <span className={`${s.waiting} ${days >= 3 ? s.waitingVeryLate : days >= 1 ? s.waitingLate : ""}`}>
                       {a.fechaSolicitud}
                       {days >= 1 ? ` · ${days} ${days === 1 ? "día" : "días"} esperando` : ""}

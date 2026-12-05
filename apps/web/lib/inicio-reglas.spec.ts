@@ -412,3 +412,12 @@ describe("agenda de hoy", () => {
     ]);
   });
 });
+
+describe("aprobaciones que llegan por delegación", () => {
+  it("la fila trae «Cubres a …» solo cuando hay delegación", () => {
+    const base = { id: 7, stepId: 1, status: "PENDING" as const, createdAt: "2026-12-04T15:00:00.000Z", instance: { id: 3, entityId: 9, entityType: "Cotizacion", currentStep: 1, isComplete: false, isCancelled: false, startedAt: "2026-12-04T14:00:00.000Z", workflow: { name: "Cotización", entityType: "Cotizacion" } } };
+    expect(esperaDeWorkflow(base).cubres).toBeNull();
+    const delegada = { ...base, delegadoDe: { id: 1, nombre: "Luis", delegacionId: 101, hasta: "2026-12-14" } };
+    expect(esperaDeWorkflow(delegada).cubres).toBe("Cubres a Luis · hasta el 14 dic");
+  });
+});

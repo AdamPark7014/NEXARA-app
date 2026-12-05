@@ -72,3 +72,28 @@ describe("MessageList · hilo", () => {
     expect(singular.textContent).not.toContain("1 respuestas");
   });
 });
+
+describe("MessageList · nota de voz", () => {
+  const voz = (o: Partial<Message>) =>
+    mensaje({
+      id: 300,
+      replyCount: 0,
+      body: "Archivo: nota-de-voz-1733300000000-7s.m4a",
+      attachmentUrl: "/uploads/chat/nota.m4a",
+      attachmentName: "nota-de-voz-1733300000000-7s.m4a",
+      ...o,
+    });
+
+  it("muestra la duración que guardó la API desde el primer instante, sin esperar al audio", () => {
+    render(<MessageList list={[voz({ duracionMs: 65_000 })]} ctx={ctx(() => {})} />);
+    expect(screen.getByText("1:05")).toBeInTheDocument();
+  });
+
+  it("una nota vieja sin duracionMs la toma del nombre del archivo; sin ninguna de las dos queda en guiones", () => {
+    const { unmount } = render(<MessageList list={[voz({ duracionMs: null })]} ctx={ctx(() => {})} />);
+    expect(screen.getByText("0:07")).toBeInTheDocument();
+    unmount();
+    render(<MessageList list={[voz({ duracionMs: null, attachmentName: "audio-de-juan.m4a", body: "Archivo: audio-de-juan.m4a" })]} ctx={ctx(() => {})} />);
+    expect(screen.getByText("—:—")).toBeInTheDocument();
+  });
+});

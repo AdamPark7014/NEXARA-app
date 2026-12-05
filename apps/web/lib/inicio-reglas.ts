@@ -13,6 +13,7 @@ import type { ShellIconName } from "@/components/app-shell/ShellIcons";
 import type { ActivityFeedItem } from "@/lib/activity-feed-api";
 import type { GrupoBandeja } from "@/lib/bandeja";
 import type { CotizacionRow } from "@/lib/cotizaciones-api";
+import { textoCubres } from "@/lib/delegaciones-reglas";
 import type { KpisEquipoResponse } from "@/lib/kpis-equipo";
 import type { MeetingRow } from "@/lib/meetings-api";
 import { MEETING_TYPE_LABEL } from "@/lib/meetings-api";
@@ -114,6 +115,8 @@ export type Espera = {
   moneda: string;
   /** A dónde lleva «Revisar»: el detalle que ya existe. */
   href: string;
+  /** «Cubres a Luis · hasta el 14 dic» si llega por una delegación (API v2); ausente o `null` si te toca a ti. */
+  cubres?: string | null;
 };
 
 const quitaAcentos = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -194,6 +197,7 @@ export function esperaDeWorkflow(p: PendingApproval): Espera {
     importe,
     moneda: r?.moneda || "MXN",
     href: `/erp/approvals?highlight=${p.id}`,
+    cubres: textoCubres(p.delegadoDe),
   };
 }
 

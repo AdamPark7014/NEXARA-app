@@ -41,6 +41,12 @@ function FilaEspera({ e, ahora, onAprobar }: { e: Espera; ahora: Date; onAprobar
                   <span className={cuanto.atrasada ? s.ambar : undefined}>{cuanto.texto}</span>
                 </>
               ) : null}
+              {e.cubres ? (
+                <>
+                  {" · "}
+                  <span className={s.cubres}>{e.cubres}</span>
+                </>
+              ) : null}
             </>
           )}
         </div>

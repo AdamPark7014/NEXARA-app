@@ -24,6 +24,7 @@ import {
   ondaDeAdorno,
   relojDuracion,
 } from "./chat-visual";
+import { duracionDeMensaje } from "./chat-duracion";
 import { isJumboEmoji } from "@/lib/chat-emoji";
 import type { Message } from "./types";
 
@@ -72,10 +73,21 @@ type ListProps = {
  * Nota de voz: reproductor con onda y duración. La onda es de adorno, estable por nota (no es el
  * audio real); marca cuánto va reproducido y al pulsarla salta a ese punto.
  */
-export function NotaDeVozAdjunta({ url, nombre, semilla }: { url: string; nombre: string | null | undefined; semilla: string }) {
+export function NotaDeVozAdjunta({
+  url,
+  nombre,
+  semilla,
+  duracionMs,
+}: {
+  url: string;
+  nombre: string | null | undefined;
+  semilla: string;
+  /** Lo que dura según la API (o el nombre del archivo): se ve desde el primer instante, sin esperar al audio. */
+  duracionMs?: number | null;
+}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [sonando, setSonando] = useState(false);
-  const [duracion, setDuracion] = useState(0);
+  const [duracion, setDuracion] = useState(duracionMs ? duracionMs / 1000 : 0);
   const [posicion, setPosicion] = useState(0);
   const barras = useMemo(() => ondaDeAdorno(semilla, 28), [semilla]);
   const avance = duracion > 0 ? Math.min(1, posicion / duracion) : 0;
@@ -100,8 +112,8 @@ export function NotaDeVozAdjunta({ url, nombre, semilla }: { url: string; nombre
         ref={audioRef}
         preload="metadata"
         src={attachmentHref(url)}
-        onLoadedMetadata={(e) => setDuracion(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
-        onDurationChange={(e) => setDuracion(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onLoadedMetadata={(e) => setDuracion(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : duracionMs ? duracionMs / 1000 : 0)}
+        onDurationChange={(e) => setDuracion(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : duracionMs ? duracionMs / 1000 : 0)}
         onTimeUpdate={(e) => setPosicion(e.currentTarget.currentTime)}
         onPlay={() => setSonando(true)}
         onPause={() => setSonando(false)}
@@ -338,7 +350,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
 
         {!m.deleted && m.attachmentUrl && ctx.editingId !== m.id && !esImagen ? (
           esVoz ? (
-            <NotaDeVozAdjunta url={m.attachmentUrl} nombre={m.attachmentName} semilla={`${m.id}-${m.attachmentName ?? ""}`} />
+            <NotaDeVozAdjunta url={m.attachmentUrl} nombre={m.attachmentName} semilla={`${m.id}-${m.attachmentName ?? ""}`} duracionMs={duracionDeMensaje(m)} />
           ) : (
             <a href={attachmentHref(m.attachmentUrl)} target="_blank" rel="noreferrer" className={styles.adjArchivo}>
               <span className={styles.adjIcono}>

@@ -1,6 +1,6 @@
 import type { KindLiga } from "@/lib/ligas";
 
-export type Attachment = { url: string; name: string; mime: string; size: number };
+export type Attachment = { url: string; name: string; mime: string; size: number; /** Duración en ms si es audio (API v2); `null` si no. */ duracionMs?: number | null };
 
 export type ChannelKind = "PUBLIC" | "PRIVATE" | "DIRECT";
 
@@ -68,6 +68,8 @@ export type Message = {
   body: string;
   attachmentUrl?: string | null;
   attachmentName?: string | null;
+  /** Duración de la nota de voz en ms (API v2); `null` o ausente en notas viejas: se lee del nombre. */
+  duracionMs?: number | null;
   pinnedAt?: string | null;
   editedAt?: string | null;
   createdAt: string;

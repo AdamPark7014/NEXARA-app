@@ -95,6 +95,8 @@
 
 .tagHigh { background: var(--state-danger-bg); color: var(--state-danger-text); font-weight: 700; }
 .tagMedium { background: var(--state-warning-bg); color: var(--state-warning-text); font-weight: 700; }
+/* Lo que llega por una delegación («Cubres a Luis · hasta el 14 dic»). */
+.tagCubres { background: var(--ui-info-bg); color: var(--ui-info-text); font-weight: 600; }
 
 .waiting {
   font-size: 12px;

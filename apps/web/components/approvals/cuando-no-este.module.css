@@ -1,0 +1,248 @@
+/* «Cuando no esté» y «Tu firma» (dirección v2, API v2 del 04-12-2026). Solo tokens --ui-*; escala de letra 12 · 13 · 14 · 22. */
+
+.pagina {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.seccion {
+  display: grid;
+  min-width: 0;
+  background: var(--ui-surface);
+  border-radius: 14px;
+  box-shadow: var(--ui-elev-1);
+  overflow: hidden;
+}
+
+.cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 20px 12px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--ui-text-base);
+  font-weight: 650;
+  color: var(--ui-fg);
+}
+
+.apoyo {
+  margin: 4px 0 0;
+  max-width: 62ch;
+  font-size: var(--ui-text-base);
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+}
+
+.grupo {
+  display: grid;
+  min-width: 0;
+}
+
+.grupoTitulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 20px;
+  background: var(--ui-surface-2);
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 20px;
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+}
+
+.filaTexto {
+  min-width: 0;
+}
+
+.filaNombre {
+  font-size: var(--ui-text-base);
+  font-weight: 600;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.filaDetalle {
+  margin-top: 2px;
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+  overflow-wrap: anywhere;
+}
+
+.filaAcciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vacio {
+  margin: 0;
+  padding: 20px;
+  font-size: var(--ui-text-base);
+  line-height: 1.5;
+  color: var(--ui-fg-2);
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+}
+
+.aviso {
+  padding: 0 20px 16px;
+}
+
+.pie {
+  margin: 0;
+  padding: 12px 20px;
+  font-size: var(--ui-text-xs);
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+}
+
+.historial {
+  display: flex;
+  align-items: center;
+  padding: 8px 20px 12px;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-2);
+}
+
+/* Formulario del cuadro de diálogo */
+.formulario {
+  display: grid;
+  gap: 16px;
+}
+
+.fechas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.contador {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-fg-3);
+  text-align: right;
+}
+
+/* Tu firma */
+.firmaResumen {
+  display: grid;
+  gap: 4px;
+  padding: 0 20px 16px;
+}
+
+.firmaGrande {
+  margin: 0;
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-title);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.firmaLineas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-fg-2);
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 20px;
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+  font-size: var(--ui-text-sm);
+}
+
+.semanaEtiqueta {
+  color: var(--ui-fg-2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.barra {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ui-track);
+  overflow: hidden;
+}
+
+.barra > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--t, var(--ui-brand));
+}
+
+.semanaCifra {
+  color: var(--ui-fg);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 480px) {
+  .cabeza,
+  .fila,
+  .semana,
+  .vacio,
+  .pie,
+  .historial,
+  .grupoTitulo,
+  .firmaResumen,
+  .aviso {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .fila {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .filaAcciones {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .semana {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .barra {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .fechas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

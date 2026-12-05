@@ -864,3 +864,9 @@ a.evento:focus-visible {
     display: none;
   }
 }
+
+/* «Cubres a Luis · hasta el 14 dic»: lo que llega por una delegación se distingue de lo propio. */
+.cubres {
+  color: var(--ui-info-text);
+  font-weight: 600;
+}

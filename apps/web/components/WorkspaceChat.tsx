@@ -48,7 +48,8 @@ import MessageList, { type MessageListCtx } from "./chat/MessageList";
 import Composer from "./chat/Composer";
 import { ChannelPanel, ThreadPanel } from "./chat/ChatSidePanel";
 import { ChatIcon } from "./chat/ChatIcons";
-import { horaMensaje, type FiltroLista } from "./chat/chat-visual";
+import { duracionValida, leerDuracionDeArchivo } from "./chat/chat-duracion";
+import { esNotaDeVoz, horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import { ID_ASISTENTE, MENCION_ASISTENTE, preguntarAsistente } from "@/lib/asistente-chat-api";
 import {
@@ -1031,6 +1032,9 @@ export default function WorkspaceChat({
     try {
       const form = new FormData();
       form.append("file", file);
+      // Si es una nota de voz o un audio, la API guarda cuánto dura (así el reproductor no espera a cargar el archivo).
+      const duracion = esNotaDeVoz(file.name) || file.type.startsWith("audio/") ? await leerDuracionDeArchivo(file) : null;
+      if (duracion != null) form.append("duracionMs", String(duracion));
       const res = await fetch(buildApiUrl("chat/upload"), {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -1103,6 +1107,7 @@ export default function WorkspaceChat({
       body: text || (att?.name ? `Archivo: ${att.name}` : ""),
       attachmentUrl: att?.url ?? null,
       attachmentName: att?.name ?? null,
+      duracionMs: duracionValida(att?.duracionMs),
       createdAt: new Date().toISOString(),
       author: { id: currentUserId, nombre: currentUserName, email: "" },
       replyCount: 0,
@@ -1137,6 +1142,8 @@ export default function WorkspaceChat({
           parentId: parentId ?? null,
           attachmentUrl: att?.url ?? null,
           attachmentName: att?.name ?? null,
+          // Solo con audio y si la API ya la devolvió al subir; sin ella el servidor la deja en null.
+          ...(duracionValida(att?.duracionMs) != null ? { duracionMs: duracionValida(att?.duracionMs) } : {}),
         }),
       });
       const replaceOptimistic = (prev: Message[]) => {
