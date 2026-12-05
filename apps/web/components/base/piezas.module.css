@@ -692,3 +692,12 @@
     min-height: 44px;
   }
 }
+
+/* Una franja de cinco o seis cifras en tablet o laptop angosta va en tres columnas (en seis, las etiquetas de cada cifra no
+   cabían y se salían de su tarjeta: «Atrasados», «Cerrados»). Con teléfono ya son renglones de una sola tarjeta. */
+@media (max-width: 1279px) and (min-width: 481px) {
+  .stats[data-n="5"],
+  .stats[data-n="6"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
