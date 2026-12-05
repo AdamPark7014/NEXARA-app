@@ -32,6 +32,9 @@ import { ExecutiveBiDrillPanel } from "@/components/command-center/ExecutiveBiDr
 import TuDiaPanel from "@/components/executive/TuDiaPanel";
 import DireccionHoy from "@/components/executive/DireccionHoy";
 import { DIRECCION_VISIBLE } from "@/lib/direccion-api";
+import { cargarDinero, puedeVerDinero } from "@/lib/dinero-api";
+import { statsDeDinero } from "@/lib/dinero-reglas";
+import { useCarga } from "@/components/inicio/useCarga";
 import CadenaNegocio, { SiguientePasoNegocio } from "@/components/executive/CadenaNegocio";
 
 /**
@@ -104,6 +107,11 @@ export default function VistaEjecutiva() {
 
   const v2Role = resolveV2RoleKey(user);
 
+  // Caja, por cobrar y por pagar salen de `accounting/dinero` (una sola fuente, la de contabilidad). Sin permiso de
+  // contabilidad ni se pide ni se muestran esas cifras: el resto de la vista no cambia.
+  const verDinero = puedeVerDinero(user);
+  const dinero = useCarga(() => cargarDinero(token ?? ""), [token], { activo: Boolean(token) && verDinero, fallo: "No pudimos cargar el dinero." });
+
   useEffect(() => {
     if (!user || user.isSuperAdmin) return;
     if (v2Role && !ERP_EXECUTIVE_ROLES.has(v2Role)) router.replace("/erp/dashboard");
@@ -171,6 +179,26 @@ export default function VistaEjecutiva() {
   const momDir: "up" | "down" | "flat" = momChange > 0 ? "up" : momChange < 0 ? "down" : "flat";
   const firstName = (user.nombre || user.email || "").split(" ")[0];
 
+  // Dinero (contabilidad): caja, por cobrar y por pagar. Con permiso y mientras llega, el cuadro es un esqueleto; si la API
+  // lo niega o falla, no hay cuadro (el aviso de error del dinero va en su propio renglón abajo).
+  const d = dinero.datos;
+  const stats = d ? statsDeDinero(d, { vencidas: fin ? fin.overdueInvoices : null, formato: fmtCompact }) : null;
+  const cifrasDelDinero: Array<{ n: number; stat: Parameters<typeof StatStrip>[0]["stats"][number] }> =
+    !verDinero || dinero.sinPermiso || (!d && !dinero.cargando)
+      ? []
+      : (["Caja", "Por cobrar", "Por pagar"] as const).map((etiqueta, i) => {
+          const x = stats?.[i];
+          return {
+            n: x ? x.monto : 1,
+            stat: {
+              label: etiqueta,
+              value: x ? <Money value={x.monto} compact /> : sk,
+              sub: x?.sub,
+              tone: x?.aviso ? ("warning" as const) : ("default" as const),
+            },
+          };
+        });
+
   // Sin datos todavía se enseñan vacías mientras cargan; ya cargado, un cuadro en $0 no dice nada.
   const cifrasDinero: Array<{ n: number; stat: Parameters<typeof StatStrip>[0]["stats"][number] }> = [
     { n: kpis?.revenueMtd ?? 0, stat: {
@@ -188,21 +216,7 @@ export default function VistaEjecutiva() {
             sub: ready ? `${plural(kpis?.pipelineCount ?? 0, "oportunidad", "oportunidades")} en curso` : undefined,
             tone: "accent",
               } },
-    { n: kpis?.cashOnHand ?? 0, stat: {
-            label: "Saldo en bancos",
-            value: ready ? <Money value={kpis?.cashOnHand ?? 0} compact /> : sk,
-            sub: ready ? `Capital de trabajo ${fmtCompact(kpis?.workingCapital ?? 0)}` : undefined,
-              } },
-    { n: kpis?.arOutstanding ?? 0, stat: {
-            label: "Por cobrar",
-            value: ready ? <Money value={kpis?.arOutstanding ?? 0} compact /> : sk,
-            sub: !ready
-              ? undefined
-              : fin && fin.overdueInvoices > 0
-                ? plural(fin.overdueInvoices, "factura vencida", "facturas vencidas")
-                : `Por pagar ${fmtCompact(kpis?.apOutstanding ?? 0)}`,
-            tone: fin && fin.overdueInvoices > 0 ? "warning" : "default",
-              } },
+    ...cifrasDelDinero,
   ];
   const cifras = ready ? cifrasDinero.filter((c) => c.n !== 0) : cifrasDinero;
   const clientesClave = (data?.topAccounts ?? []).filter((c) => c.margin !== 0 || c.revenue > 0);
@@ -252,6 +266,10 @@ export default function VistaEjecutiva() {
       <TuDiaPanel token={token} />
 
       {verDireccion ? <DireccionHoy token={token} /> : null}
+
+      {verDinero && !dinero.sinPermiso && dinero.error && !dinero.datos ? (
+        <InlineAlert variant="warning" message={dinero.error} action={<Button size="sm" variant="secondary" onClick={() => void dinero.recargar()}>Reintentar</Button>} />
+      ) : null}
 
       {error && !loading && (
         <InlineAlert

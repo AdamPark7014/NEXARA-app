@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import { Button } from "@/components/base";
 import { cifraATiempo, cifrasDeCotizaciones, type CifraInicio, type Delta, type RangosComparables } from "@/lib/inicio-reglas";
 import type { CotizacionRow } from "@/lib/cotizaciones-api";
+import type { DineroResumen } from "@/lib/dinero-api";
+import { cifrasDeDinero, type CifraDeDinero } from "@/lib/dinero-reglas";
 import type { KpisEquipoResponse } from "@/lib/kpis-equipo";
 import { Icono, Triangulo } from "./iconos";
 import type { Carga } from "./useCarga";
@@ -44,6 +46,24 @@ function Celda({ cifra, actualizando }: { cifra: CifraInicio; actualizando: bool
       </div>
       <div className={s.pie}>{cifra.pie}</div>
       {cifra.delta ? <Comparacion delta={cifra.delta} /> : null}
+    </Link>
+  );
+}
+
+/** Caja, por cobrar o por pagar: lo dice `accounting/dinero`, igual que contabilidad. Sin comparación (la API no la trae). */
+function CeldaDinero({ cifra, actualizando }: { cifra: CifraDeDinero; actualizando: boolean }) {
+  return (
+    <Link href={cifra.href} className={[s.celda, actualizando ? s.actualizando : ""].filter(Boolean).join(" ")}>
+      <div className={s.etiqueta}>
+        {cifra.etiqueta}
+        <Icono nombre="chevron" size={14} />
+      </div>
+      <div className={s.cifra} data-largo={cifra.valor.length >= 13 ? "grande" : undefined}>
+        {cifra.valor}
+      </div>
+      <div className={s.pie} data-aviso={cifra.aviso ? "true" : undefined}>
+        {cifra.pie}
+      </div>
     </Link>
   );
 }
@@ -92,12 +112,15 @@ export default function Cifras({
   kpiAnterior,
   rangos,
   hoy,
+  dinero = null,
 }: {
   cotizaciones: Carga<CotizacionRow[]>;
   kpiActual: Carga<KpisEquipoResponse>;
   kpiAnterior: Carga<KpisEquipoResponse>;
   rangos: RangosComparables;
   hoy: string;
+  /** Caja, por cobrar y por pagar (`accounting/dinero`). `null` = esta persona no ve contabilidad: no se pinta nada. */
+  dinero?: Carga<DineroResumen> | null;
 }) {
   const dePesos = useMemo(
     () => (cotizaciones.datos ? cifrasDeCotizaciones(cotizaciones.datos, rangos, hoy) : null),
@@ -108,7 +131,12 @@ export default function Cifras({
     [kpiActual.datos, kpiAnterior.datos, rangos.contra],
   );
 
+  const cifrasDinero = useMemo(() => (dinero?.datos ? cifrasDeDinero(dinero.datos) : null), [dinero?.datos]);
+  // Sin permiso (lo dice el cliente o la API) no hay bloque: ni una cifra «sin acceso».
+  const verDinero = dinero !== null && !dinero.sinPermiso;
+
   return (
+    <>
     <section className={`${s.superficie} ${s.tira}`} aria-label="Cifras del periodo">
       {cotizaciones.sinPermiso ? (
         <>
@@ -142,5 +170,23 @@ export default function Cifras({
         <CeldaFalla etiqueta="Actividades a tiempo" mensaje={kpiActual.error ?? "No pudimos cargar los indicadores."} onReintentar={() => void kpiActual.recargar()} />
       )}
     </section>
+    {verDinero && dinero ? (
+      <section className={`${s.superficie} ${s.tira}`} aria-label="Dinero">
+        {cifrasDinero ? (
+          cifrasDinero.map((c) => <CeldaDinero key={c.clave} cifra={c} actualizando={dinero.actualizando} />)
+        ) : dinero.cargando ? (
+          <>
+            <CeldaEsqueleto etiqueta="Caja" />
+            <CeldaEsqueleto etiqueta="Por cobrar" />
+            <CeldaEsqueleto etiqueta="Por pagar" />
+          </>
+        ) : (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <CeldaFalla etiqueta="Dinero" mensaje={dinero.error ?? "No pudimos cargar el dinero."} onReintentar={() => void dinero.recargar()} />
+          </div>
+        )}
+      </section>
+    ) : null}
+    </>
   );
 }

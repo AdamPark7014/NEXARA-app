@@ -833,3 +833,9 @@ a.evento:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+/* «Caja» avisa en ámbar cuando la API dice que no alcanza. */
+.pie[data-aviso="true"] {
+  color: var(--ui-warning-text);
+  font-weight: 600;
+}

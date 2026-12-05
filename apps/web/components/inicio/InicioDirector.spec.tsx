@@ -26,6 +26,18 @@ const api = vi.hoisted(() => ({
   aprobarEspera: vi.fn(),
 }));
 vi.mock("@/lib/inicio-api", async (original) => ({ ...(await original<typeof import("@/lib/inicio-api")>()), ...api }));
+const dineroApi = vi.hoisted(() => ({ cargarDinero: vi.fn() }));
+vi.mock("@/lib/dinero-api", async (original) => ({ ...(await original<typeof import("@/lib/dinero-api")>()), ...dineroApi }));
+
+const DINERO = {
+  hoy: "2026-12-04",
+  caja: { total: 120_000.5, cuentas: [{ id: 1, nombre: "BBVA", saldo: 120_000.5, moneda: "MXN" }] },
+  porCobrar: 80_000,
+  porPagar: { proveedores: 30_000, nomina: 25_000, gastos: 0, viaticos: 1_840, total: 56_840 },
+  capitalDeTrabajo: 143_160.5,
+  flujo13: [],
+  alerta: null,
+};
 
 /** Viernes 4 de diciembre de 2026, 09:41 en México. */
 const AHORA = new Date("2026-12-04T15:41:00.000Z");
@@ -72,6 +84,7 @@ beforeEach(() => {
   replace.mockReset();
   push.mockReset();
   Object.values(api).forEach((f) => f.mockReset());
+  dineroApi.cargarDinero.mockReset();
   usuario = { id: 7, nombre: "Valeria Montes", email: "valeria@nexara.com.mx", role: "CEO", roleKey: "ceo", token: "tok" };
   window.localStorage.clear();
 });
@@ -223,5 +236,56 @@ describe("Inicio del director", () => {
     await montar();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nada espera tu aprobación");
     expect(screen.getAllByText("Nada espera tu aprobación")).toHaveLength(2);
+  });
+
+  describe("dinero: caja, por cobrar y por pagar salen de accounting/dinero", () => {
+    const conContabilidad = () => {
+      usuario = { id: 7, nombre: "Valeria Montes", email: "valeria@nexara.com.mx", role: "CEO", roleKey: "ceo", token: "tok", permissions: ["contabilidad.view"] };
+    };
+
+    it("con permiso de contabilidad pinta las tres cifras de la API", async () => {
+      conContabilidad();
+      datosBuenos();
+      dineroApi.cargarDinero.mockResolvedValue(DINERO);
+      await montar();
+      const dinero = within(screen.getByRole("region", { name: "Dinero" }));
+      expect(dinero.getByText("Caja")).toBeTruthy();
+      expect(dinero.getByText("$120,000.50")).toBeTruthy();
+      expect(dinero.getByText("$80,000.00")).toBeTruthy();
+      expect(dinero.getByText("$56,840.00")).toBeTruthy();
+      expect(dinero.getByText("Proveedores $30,000.00 · Nómina $25,000.00 · Viáticos $1,840.00")).toBeTruthy();
+    });
+
+    it("sin permiso de contabilidad no se pide ni se muestra nada", async () => {
+      datosBuenos();
+      await montar();
+      expect(dineroApi.cargarDinero).not.toHaveBeenCalled();
+      expect(screen.queryByRole("region", { name: "Dinero" })).toBeNull();
+    });
+
+    it("si la API contesta 403 el bloque desaparece (ni una cifra «sin acceso»)", async () => {
+      conContabilidad();
+      datosBuenos();
+      dineroApi.cargarDinero.mockRejectedValue(Object.assign(new Error(JSON.stringify({ statusCode: 403, message: "Forbidden resource" })), { status: 403 }));
+      await montar();
+      expect(screen.queryByRole("region", { name: "Dinero" })).toBeNull();
+      expect(screen.queryByText("Tu rol no ve el dinero.")).toBeNull();
+    });
+
+    it("si falla de otra manera, dice el mensaje de la API y deja reintentar sin tumbar lo demás", async () => {
+      conContabilidad();
+      datosBuenos();
+      dineroApi.cargarDinero.mockRejectedValueOnce(new Error(JSON.stringify({ message: "La contabilidad no contestó." })));
+      await montar();
+      const dinero = within(screen.getByRole("region", { name: "Dinero" }));
+      expect(dinero.getByText("La contabilidad no contestó.")).toBeTruthy();
+      expect(screen.getByText("$154,593.20")).toBeTruthy();
+      dineroApi.cargarDinero.mockResolvedValue(DINERO);
+      await act(async () => {
+        fireEvent.click(dinero.getByRole("button", { name: "Reintentar" }));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(within(screen.getByRole("region", { name: "Dinero" })).getByText("$120,000.50")).toBeTruthy();
+    });
   });
 });

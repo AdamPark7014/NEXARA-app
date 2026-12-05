@@ -24,6 +24,9 @@ import { fetchExecutiveDashboard, type ExecutiveDashboard } from "@/lib/executiv
 import { listMyPendingApprovals, labelForEntityType, type PendingApproval } from "@/lib/workflow-api";
 import { formatApiError } from "@/lib/erp-api";
 import { resolveV2RoleKey } from "@/lib/user-access";
+import { cargarDinero, puedeVerDinero } from "@/lib/dinero-api";
+import { statsDeDinero } from "@/lib/dinero-reglas";
+import { useCarga } from "@/components/inicio/useCarga";
 import { ROLES } from "@/lib/rbac";
 
 type Urgencia = "alta" | "media" | "baja";
@@ -138,7 +141,7 @@ const compactMxn = new Intl.NumberFormat("es-MX", { style: "currency", currency:
 type HealthDomain = { name: string; health: number; note: string; variant: "positive" | "warning" | "danger" };
 
 /** Índices estimados de salud por área, derivados del resumen ejecutivo. */
-function buildHealthDomains(exec: ExecutiveDashboard): HealthDomain[] {
+function buildHealthDomains(exec: ExecutiveDashboard, porCobrar: number | null): HealthDomain[] {
   const { headlineKpis, operations, finance, procurement, maintenance } = exec;
 
   let sales = 85;
@@ -183,7 +186,8 @@ function buildHealthDomains(exec: ExecutiveDashboard): HealthDomain[] {
       name: "Finanzas",
       health: clampScore(fin),
       note: [
-        headlineKpis.arOutstanding > 0 ? `${compactMxn.format(headlineKpis.arOutstanding)} por cobrar` : "Cobranza al día",
+        // El importe por cobrar es de contabilidad (`accounting/dinero`): sin permiso, la nota no lo dice.
+        porCobrar === null ? null : porCobrar > 0 ? `${compactMxn.format(porCobrar)} por cobrar` : "Cobranza al día",
         finance.overdueInvoices > 0 ? plural(finance.overdueInvoices, "factura vencida", "facturas vencidas") : null,
       ].filter(Boolean).join(" · "),
     },
@@ -241,6 +245,10 @@ export default function ErpDashboardPage() {
     [allShortcuts, hiddenModules],
   );
 
+  // Caja, por cobrar y por pagar: una sola fuente (contabilidad). Sin permiso ni se pide ni se muestra.
+  const verDinero = puedeVerDinero(user);
+  const dinero = useCarga(() => cargarDinero(token ?? ""), [token], { activo: Boolean(token) && verDinero, fallo: "No pudimos cargar el dinero." });
+
   const [now] = useState(() => new Date());
   const [exec, setExec] = useState<ExecutiveDashboard | null>(null);
   const [pendings, setPendings] = useState<PendingApproval[] | null>(null);
@@ -272,7 +280,16 @@ export default function ErpDashboardPage() {
   const retry = useCallback(() => setReloadKey((k) => k + 1), []);
 
   const approvals = useMemo(() => (pendings ?? []).slice(0, 6).map(pendingToApproval), [pendings]);
-  const healthDomains = useMemo(() => (exec ? buildHealthDomains(exec) : null), [exec]);
+  const dineroDatos = dinero.datos;
+  const healthDomains = useMemo(
+    () => (exec ? buildHealthDomains(exec, verDinero && dineroDatos ? dineroDatos.porCobrar : null) : null),
+    [exec, verDinero, dineroDatos],
+  );
+  const statsDinero = useMemo(
+    () => (dineroDatos ? statsDeDinero(dineroDatos, { vencidas: exec ? exec.finance.overdueInvoices : null, formato: (n) => compactMxn.format(n) }) : null),
+    [dineroDatos, exec],
+  );
+  const mostrarDinero = verDinero && !dinero.sinPermiso && (dinero.cargando || Boolean(dineroDatos));
   const alertCounts = useMemo(() => {
     const alerts = exec?.alerts ?? [];
     return {
@@ -358,12 +375,17 @@ export default function ErpDashboardPage() {
             sub: exec ? `${plural(exec.headlineKpis.pipelineCount, "oportunidad", "oportunidades")} en negociación` : undefined,
             tone: "accent",
           },
-          {
-            label: "Por cobrar",
-            value: exec ? <Money value={exec.headlineKpis.arOutstanding} compact /> : statSkeleton,
-            sub: exec ? plural(exec.finance.overdueInvoices, "factura vencida", "facturas vencidas") : undefined,
-            tone: exec && exec.finance.overdueInvoices > 0 ? "warning" : "default",
-          },
+          ...(mostrarDinero
+            ? (["Caja", "Por cobrar", "Por pagar"] as const).map((etiqueta, i) => {
+                const x = statsDinero?.[i];
+                return {
+                  label: etiqueta,
+                  value: x ? <Money value={x.monto} compact /> : statSkeleton,
+                  sub: x?.sub,
+                  tone: x?.aviso ? ("warning" as const) : ("default" as const),
+                };
+              })
+            : []),
           {
             label: "Proyectos en campo",
             value: exec ? exec.operations.activeProjects.toLocaleString("es-MX") : statSkeleton,

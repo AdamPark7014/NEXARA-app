@@ -24,6 +24,7 @@ import {
   type PeriodoInicio,
 } from "@/lib/inicio-reglas";
 import { fechaMx } from "@/lib/team-board-api";
+import { cargarDinero, puedeVerDinero } from "@/lib/dinero-api";
 import ActividadViva from "./ActividadViva";
 import Agenda from "./Agenda";
 import Aprobaciones from "./Aprobaciones";
@@ -104,6 +105,10 @@ export default function InicioDirector() {
   const actividad = useCarga(() => cargarActividadViva(t), [t], { activo, cadaMs: 60_000, fallo: "No pudimos cargar la actividad." });
   const agenda = useCarga(() => cargarAgenda(t, hoy), [t, hoy], { activo, cadaMs: 300_000, fallo: "No pudimos cargar tu agenda." });
 
+  // Caja, por cobrar y por pagar: una sola fuente (`accounting/dinero`); sin permiso de contabilidad ni se pide.
+  const verDinero = puedeVerDinero(user);
+  const dinero = useCarga(() => cargarDinero(t), [t], { activo: activo && verDinero, cadaMs: 300_000, fallo: "No pudimos cargar el dinero." });
+
   const aprobaciones = useAprobaciones(esperas, token);
 
   const equipo = useMemo(() => (equipoCarga.datos ? equipoPorExcepcion(equipoCarga.datos.users, ahora.getTime()) : null), [equipoCarga.datos, ahora]);
@@ -125,7 +130,7 @@ export default function InicioDirector() {
             onPeriodo={setPeriodo}
             conPeriodo={!(cotizaciones.sinPermiso && kpiActual.sinPermiso)}
           />
-          <Cifras cotizaciones={cotizaciones} kpiActual={kpiActual} kpiAnterior={kpiAnterior} rangos={rangos} hoy={hoy} />
+          <Cifras cotizaciones={cotizaciones} kpiActual={kpiActual} kpiAnterior={kpiAnterior} rangos={rangos} hoy={hoy} dinero={verDinero ? dinero : null} />
           <Aprobaciones
             carga={esperas}
             visibles={aprobaciones.visibles}
