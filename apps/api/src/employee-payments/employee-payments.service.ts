@@ -489,10 +489,35 @@ export class EmployeePaymentsService {
     const preview = await this.previewPeriod(from, to, companyId, userIds);
     const created: any[] = [];
     const skipped: Array<{ userId: number; reason: string }> = [];
+    const tenantId = requireCompanyId(companyId);
+    // FIN-06: un periodo que se encima con un pago que ya existe (no anulado) no se vuelve a generar;
+    // antes la prenómina y el control semanal podían pagar la misma semana dos veces.
+    const desde = new Date(`${preview.from}T00:00:00.000Z`);
+    const hasta = new Date(`${preview.to}T23:59:59.999Z`);
+    const encimados = await this.prisma.employeePayment.findMany({
+      where: {
+        companyId: tenantId,
+        deletedAt: null,
+        status: { not: STATUS.ANULADO },
+        userId: { in: preview.rows.map((r) => r.userId) },
+        periodFrom: { lte: hasta },
+        periodTo: { gte: desde },
+      },
+      select: { userId: true, periodFrom: true, periodTo: true },
+    });
+    const conPago = new Map(encimados.map((e) => [e.userId, e]));
 
     for (const row of preview.rows) {
       if (row.suggestedAmount == null || row.suggestedAmount <= 0) {
         skipped.push({ userId: row.userId, reason: 'sin monto sugerido' });
+        continue;
+      }
+      const ya = conPago.get(row.userId);
+      if (ya) {
+        skipped.push({
+          userId: row.userId,
+          reason: `ya tiene un pago del ${ya.periodFrom.toISOString().slice(0, 10)} al ${ya.periodTo.toISOString().slice(0, 10)}`,
+        });
         continue;
       }
       const payment = await this.create(
