@@ -1,4 +1,5 @@
 import { rechazoEntradaYaRegistrada, rechazoSalidaYaRegistrada, type RechazoChecada } from './mensajes-checada';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import {
   BadRequestException,
   Injectable,
@@ -139,6 +140,7 @@ export class AttendanceService {
     @Optional() private readonly horarioSvc?: HorarioService,
     /** Regla en aprendizaje `idempotencia_checada`. Opcional: sin ella (o si falla) todo se porta como siempre. */
     @Optional() private readonly reglas?: ReglasNuevasService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /**
@@ -1209,7 +1211,15 @@ export class AttendanceService {
   }
 
   private async sitiosPermitidos(userId: number, at: Date, tenantId: number): Promise<SitioPermitido[]> {
-    const sitios: SitioPermitido[] = [sitioOficina()];
+    // Radio de la empresa (`asistencia.radio_sitio_m`, de fábrica 300 m). La oficina conserva el de
+    // su variable de entorno si alguien lo fijó ahí.
+    const radio = this.parametros
+      ? await this.parametros.numero('asistencia.radio_sitio_m', tenantId).catch(() => RADIO_SITIO_M)
+      : RADIO_SITIO_M;
+    const oficina = sitioOficina();
+    const sitios: SitioPermitido[] = [
+      process.env.ATTENDANCE_OFFICE_RADIO_M?.trim() ? oficina : { ...oficina, radioM: radio },
+    ];
     const prisma = this.prisma as any;
     if (!prisma?.activity?.findMany || !prisma?.serviceClientBranch?.findMany) return sitios;
 
@@ -1288,7 +1298,7 @@ export class AttendanceService {
             nombre: sucursal.name || 'Sucursal del cliente',
             latitude,
             longitude,
-            radioM: RADIO_SITIO_M,
+            radioM: radio,
           });
         }
       }
