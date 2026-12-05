@@ -471,6 +471,25 @@ object AprobacionesRules {
     }
 
     /**
+     * Lo que dice bajo el título de la lista, en un renglón y con los mismos números que el Inicio: «5 esperan · $105,773.70 · 4 cierran contigo».
+     * El importe solo sale si alguna fila lo trae (nunca «$0.00» inventado); «atrasadas» solo si las hay.
+     */
+    fun resumenDeLista(filas: List<Pendiente>): String {
+        if (filas.isEmpty()) return ""
+        val c = cifras(filas)
+        return listOfNotNull(
+            if (c.pendientes == 1) "1 espera" else "${c.pendientes} esperan",
+            Dinero.pesos(c.importeCentavos).takeIf { c.conImporte > 0 },
+            when (c.cierranContigo) {
+                0 -> null
+                c.pendientes -> if (c.pendientes == 1) "cierra contigo" else "todas cierran contigo"
+                else -> "${c.cierranContigo} cierran contigo"
+            },
+            "${c.atrasadas} atrasadas".takeIf { c.atrasadas > 1 } ?: "1 atrasada".takeIf { c.atrasadas == 1 },
+        ).joinToString(" · ")
+    }
+
+    /**
      * Las celdas de arriba. Lista vacía = **no se pinta la tira** (regla 7).
      *
      * La condición es el **conteo real de filas**, no que las cifras den cero:

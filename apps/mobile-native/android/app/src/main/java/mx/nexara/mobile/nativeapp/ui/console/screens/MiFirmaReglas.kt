@@ -87,7 +87,7 @@ object MiFirmaReglas {
         if (decisiones == 0) return emptyList()
         val espera = s?.esperaPromedioHoras?.takeIf { it >= 0.0 && it.isFinite() }?.let { NxFormatoCampo.duracion(Math.round(it * 60.0)) } ?: "—"
         return listOf(
-            PerfilV2Rules.Cifra(decisiones.toString(), if (decisiones == 1) "decisión esta semana" else "decisiones esta semana"),
+            PerfilV2Rules.Cifra(decisiones.toString(), if (decisiones == 1) "decisión" else "decisiones"),
             PerfilV2Rules.Cifra(espera, "respuesta promedio"),
             PerfilV2Rules.Cifra(pesos(s?.montoAprobado) ?: "—", "monto autorizado"),
         )

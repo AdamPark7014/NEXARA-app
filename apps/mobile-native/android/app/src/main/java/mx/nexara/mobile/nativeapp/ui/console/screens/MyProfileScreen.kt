@@ -400,7 +400,7 @@ fun MyProfileScreen(
                 )
                 val firma by firmaVm.state.collectAsState()
                 Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                    PerfilCifras(firma.vista?.cifras.orEmpty())
+                    PerfilCifras(firma.vista?.cifras.orEmpty(), titulo = "Esta semana")
                     PerfilFirma(
                         vista = firma.vista,
                         cargando = firma.cargando,

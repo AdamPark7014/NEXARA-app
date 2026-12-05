@@ -60,6 +60,7 @@ import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.tintaEIconoDe
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
@@ -319,13 +320,7 @@ private fun FilaEspera(
         when (e.origen) {
             InicioV2Rules.Origen.EVIDENCIAS -> ModulosRules.tintaDe(CoreExtraModule.PROYECTOS.key, oscuro) to Icons.Outlined.PhotoLibrary
             InicioV2Rules.Origen.PAGOS -> ModulosRules.tintaDe(CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro) to Icons.Outlined.AccountBalanceWallet
-            InicioV2Rules.Origen.WORKFLOW -> when (clase) {
-                InicioV2Rules.Clase.GASTO -> ModulosRules.tintaDe(CoreExtraModule.GASTOS.key, oscuro) to IconosModulo.Gastos
-                InicioV2Rules.Clase.VIATICO -> ModulosRules.tintaDe(CoreExtraModule.VIATICOS.key, oscuro) to IconosModulo.Viaticos
-                InicioV2Rules.Clase.COMPRA -> ModulosRules.tintaDe(CoreExtraModule.ALMACEN.key, oscuro) to IconosModulo.Almacen
-                InicioV2Rules.Clase.COTIZACION -> ModulosRules.tintaDe(CoreExtraModule.COTIZACIONES.key, oscuro) to IconosModulo.Cotizaciones
-                InicioV2Rules.Clase.GENERAL -> ModulosRules.tintaDe(CoreExtraModule.APROBACIONES.key, oscuro) to Icons.AutoMirrored.Outlined.FactCheck
-            }
+            InicioV2Rules.Origen.WORKFLOW -> tintaEIconoDe(clase, oscuro)
         }
     }
     NxDeslizable(

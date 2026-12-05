@@ -109,8 +109,8 @@ class PerfilV2RulesTest {
         val s = mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 9, rechazadas = 1, montoAprobado = "184500.5", esperaPromedioHoras = 0.3)
         val c = MiFirmaReglas.cifras(s)
         assertEquals(listOf("10", "18 min", "$184,500.50"), c.map { it.valor })
-        assertEquals("decisiones esta semana", c.first().pie)
-        assertEquals("una sola decisión va en singular", "decisión esta semana", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).first().pie)
+        assertEquals("decisiones", c.first().pie)
+        assertEquals("una sola decisión va en singular", "decisión", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).first().pie)
         assertEquals("sin monto ni espera no se inventan: raya", listOf("1", "—", "—"), MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).map { it.valor })
         assertTrue("sin decisiones no hay cifras", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto()).isEmpty())
     }

@@ -144,9 +144,9 @@ fun PerfilHero(nombre: String, fotoUrl: String?, puesto: String, equipo: String?
 
 /** Tres cifras con su pie bajo la foto (maqueta v2, pantalla 6): una sola fila, separadas por una línea fina. */
 @Composable
-fun PerfilCifras(cifras: List<PerfilV2Rules.Cifra>, modifier: Modifier = Modifier) {
+fun PerfilCifras(cifras: List<PerfilV2Rules.Cifra>, modifier: Modifier = Modifier, titulo: String? = null) {
     if (cifras.isEmpty()) return
-    NxGrupo(modifier = modifier.semantics(mergeDescendants = true) { contentDescription = cifras.joinToString(". ") { "${it.valor} ${it.pie}" } }) {
+    NxGrupo(titulo = titulo, modifier = modifier.semantics(mergeDescendants = true) { contentDescription = cifras.joinToString(". ") { "${it.valor} ${it.pie}" } }) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             cifras.forEachIndexed { i, c ->
                 if (i > 0) VerticalDivider(modifier = Modifier.padding(vertical = 12.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)

@@ -382,6 +382,15 @@ class AprobacionesRulesTest {
     }
 
     @Test
+    fun `el resumen de la lista dice cuantas, cuanto y cuantas cierras tu`() {
+        assertEquals("", AprobacionesRules.resumenDeLista(emptyList()))
+        // Sin importe en el API no se inventa «$0.00»: la bandeja de prueba trae una atrasada y ninguna que cierre contigo.
+        assertEquals("1 espera · 1 atrasada", AprobacionesRules.resumenDeLista(filas(jsonBandeja)))
+        val conImporte = jsonBandeja.replace("\"currentStep\": 2,", "\"currentStep\": 2,\n          \"amount\": \"1000.25\",")
+        assertEquals("1 espera · $1,000.25 · 1 atrasada", AprobacionesRules.resumenDeLista(filas(conImporte)))
+    }
+
+    @Test
     fun `la celda de importe aparece solo cuando alguna fila trae cifra`() {
         val json = jsonBandeja.replace(
             "\"currentStep\": 2,",
