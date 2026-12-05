@@ -1248,21 +1248,20 @@ struct NxAvatar: View {
     }
 
     var body: some View {
-        Group {
+        // Las iniciales sobre el color de la persona van SIEMPRE debajo; la foto, si hay, se pinta encima cuando llega
+        // (sin círculo gris, ruedita ni ícono roto: SISTEMA-APPS, ronda 5).
+        ZStack {
+            Circle().fill(relleno)
+            Text(Self.iniciales(nombre))
+                .font(.system(
+                    size: size * (estilo == .suave ? 0.34 : 0.31),
+                    weight: estilo == .suave ? .heavy : .bold
+                ))
+                .foregroundStyle(letras)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             if let url, !url.isEmpty {
-                AuthenticatedImage(url: url, contentMode: .fill, background: NxColors.brandSoft)
-            } else {
-                ZStack {
-                    Circle().fill(relleno)
-                    Text(Self.iniciales(nombre))
-                        .font(.system(
-                            size: size * (estilo == .suave ? 0.34 : 0.31),
-                            weight: estilo == .suave ? .heavy : .bold
-                        ))
-                        .foregroundStyle(letras)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
+                NxAvatarFoto(url: url)
             }
         }
         .frame(width: size, height: size)
@@ -1292,6 +1291,36 @@ struct NxAvatar: View {
             .compactMap { $0.first }
         let texto = String(letras).uppercased()
         return texto.isEmpty ? "?" : texto
+    }
+}
+
+/// La foto de un avatar: se pide con la sesión y solo se pinta cuando ya llegó; mientras tanto, o si falla, no
+/// pinta nada y se ven las iniciales de abajo.
+private struct NxAvatarFoto: View {
+    let url: String
+
+    @State private var imagen: UIImage?
+
+    var body: some View {
+        Group {
+            if let imagen {
+                Image(uiImage: imagen)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                Color.clear
+            }
+        }
+        .task(id: url) { await cargar() }
+    }
+
+    @MainActor
+    private func cargar() async {
+        imagen = nil
+        guard !url.isEmpty else { return }
+        if let datos = try? await AuthenticatedAssetLoader.shared.data(for: url), let foto = UIImage(data: datos) {
+            imagen = foto
+        }
     }
 }
 

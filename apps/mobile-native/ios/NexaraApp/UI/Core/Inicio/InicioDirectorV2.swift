@@ -880,7 +880,7 @@ private struct FilaVanBien: View {
     var body: some View {
         Button(action: onTocar) {
             HStack(alignment: .center, spacing: 12) {
-                HStack(spacing: -10) {
+                HStack(spacing: -6) {
                     ForEach(visibles) { persona in
                         NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 28, estilo: .persona, borde: NxColors.card)
                     }
