@@ -10,7 +10,7 @@ import Foundation
 /// | Decidir  | `POST workflow/approvals/{id}/decide`  |
 ///
 /// **Permisos.** Los dos piden `workflow.view`, `workflow.manage` o
-/// `console.admin`. `decide` además comprueba que quien firma sea el aprobador
+/// `console.admin`. `decide` además comprueba que quien aprueba sea el aprobador
 /// de **ese** paso; un 403 es una respuesta legítima y se enseña tal cual.
 ///
 /// **No es idempotente.** `decide` exige que la aprobación siga `PENDING`; si
@@ -18,6 +18,14 @@ import Foundation
 /// ven la misma fila). Por eso la pantalla no borra nada hasta que el servidor
 /// confirma, y por eso **no hay cola sin conexión**: una decisión que sale tarde
 /// puede llegar cuando otro ya decidió.
+///
+/// **Delegación («cuando no esté»), API v2 §1.4.** Cada fila de `my-pending` puede traer `delegadoDe`
+/// (`{ id, nombre, delegacionId, hasta }`, `null` si la aprobación te toca por ti mismo) y la respuesta de
+/// `decide` agrega `enNombreDe` (`{ id, nombre }`) cuando decidió un delegado; en `instance.approvals[]`, cada
+/// decisión por delegación trae el mismo `enNombreDe`. Apps viejas ignoran los campos nuevos y aquí todos son
+/// opcionales: un servidor anterior sigue funcionando. Los errores nuevos de `decide` (403 «No puedes aprobar lo
+/// que tú mismo solicitaste.», «La delegación ya no está vigente.»…; 400 «Esta aprobación ya fue decidida») llegan
+/// con su `message` en español y se enseñan TAL CUAL (`toUserMessage`).
 ///
 /// Reglas de los DTO: todo anulable con valor por omisión, y todo importe como
 /// texto (un `Decimal` de Prisma llega como número o como cadena).
@@ -118,6 +126,35 @@ struct WfDefinicion: Decodable, Hashable {
     }
 }
 
+/// A quién cubres: `delegadoDe` de una fila de `GET workflow/my-pending` (API v2 §1.4). Presente solo cuando la
+/// aprobación le tocaba a otra persona (el delegador) y a ti te llega porque te delegó sus aprobaciones; `null` o
+/// ausente cuando te toca por ti mismo. Todo opcional: un campo raro no tumba la fila.
+struct WfDelegadoDe: Decodable, Hashable {
+    /// Quién delegó (el delegador).
+    var id: Int?
+    var nombre: String?
+    var delegacionId: Int?
+    /// Último día de la delegación, `AAAA-MM-DD` en hora de México.
+    var hasta: String?
+
+    init(id: Int? = nil, nombre: String? = nil, delegacionId: Int? = nil, hasta: String? = nil) {
+        self.id = id
+        self.nombre = nombre
+        self.delegacionId = delegacionId
+        self.hasta = hasta
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, nombre, delegacionId, hasta }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.wfEntero(.id)
+        nombre = try? c.decode(String.self, forKey: .nombre)
+        delegacionId = c.wfEntero(.delegacionId)
+        hasta = try? c.decode(String.self, forKey: .hasta)
+    }
+}
+
 /// Una aprobación ya registrada en la instancia: sirve para dibujar la cadena.
 struct WfAprobacion: Decodable, Hashable {
     var id: Int = 0
@@ -127,8 +164,12 @@ struct WfAprobacion: Decodable, Hashable {
     var decidedAt: String?
     var createdAt: String?
     var decidedBy: WfPersona?
+    /// Solo si la decidió un delegado: la persona en cuyo nombre aprobó («Aprobó Sofía en nombre de Luis»).
+    var enNombreDe: WfPersona?
 
-    private enum CodingKeys: String, CodingKey { case id, stepId, status, comments, decidedAt, createdAt, decidedBy }
+    private enum CodingKeys: String, CodingKey {
+        case id, stepId, status, comments, decidedAt, createdAt, decidedBy, enNombreDe
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -139,6 +180,7 @@ struct WfAprobacion: Decodable, Hashable {
         decidedAt = try? c.decode(String.self, forKey: .decidedAt)
         createdAt = try? c.decode(String.self, forKey: .createdAt)
         decidedBy = try? c.decode(WfPersona.self, forKey: .decidedBy)
+        enNombreDe = try? c.decode(WfPersona.self, forKey: .enNombreDe)
     }
 }
 
@@ -215,8 +257,12 @@ struct AprobacionPendiente: Decodable, Hashable {
     var step: WfPaso?
     var instance: WfInstancia?
     var resumen: WfResumen?
+    /// A quién cubres con esta aprobación (delegación); `nil` si te toca por ti mismo o el servidor es anterior.
+    var delegadoDe: WfDelegadoDe?
 
-    private enum CodingKeys: String, CodingKey { case id, stepId, status, comments, createdAt, step, instance, resumen }
+    private enum CodingKeys: String, CodingKey {
+        case id, stepId, status, comments, createdAt, step, instance, resumen, delegadoDe
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -228,6 +274,8 @@ struct AprobacionPendiente: Decodable, Hashable {
         step = try? c.decode(WfPaso.self, forKey: .step)
         instance = try? c.decode(WfInstancia.self, forKey: .instance)
         resumen = try? c.decode(WfResumen.self, forKey: .resumen)
+        // `null` y ausente caen igual: sin delegación.
+        delegadoDe = try? c.decode(WfDelegadoDe.self, forKey: .delegadoDe)
     }
 }
 
@@ -235,20 +283,30 @@ struct AprobacionPendiente: Decodable, Hashable {
 ///  · rechazo               → `{ decided, complete: true, cancelled: true }`
 ///  · aprobado, quedan pasos → `{ decided, complete: false, nextStep: N }`
 ///  · aprobado y cerrado     → `{ decided, complete: true }`
+/// Si decidió un delegado, cualquiera de las tres agrega `enNombreDe: { id, nombre }` (la persona a la que cubre).
 struct DecisionRespuesta: Decodable, Hashable {
     var decided: Bool = false
     var complete: Bool = false
     var cancelled: Bool = false
     var nextStep: Int?
+    /// Solo si decidió un delegado («Aprobada en nombre de Luis»); `nil` si decidió quien tenía el paso.
+    var enNombreDe: WfPersona?
 
-    init(decided: Bool = false, complete: Bool = false, cancelled: Bool = false, nextStep: Int? = nil) {
+    init(
+        decided: Bool = false,
+        complete: Bool = false,
+        cancelled: Bool = false,
+        nextStep: Int? = nil,
+        enNombreDe: WfPersona? = nil
+    ) {
         self.decided = decided
         self.complete = complete
         self.cancelled = cancelled
         self.nextStep = nextStep
+        self.enNombreDe = enNombreDe
     }
 
-    private enum CodingKeys: String, CodingKey { case decided, complete, cancelled, nextStep }
+    private enum CodingKeys: String, CodingKey { case decided, complete, cancelled, nextStep, enNombreDe }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -256,6 +314,7 @@ struct DecisionRespuesta: Decodable, Hashable {
         complete = (try? c.decode(Bool.self, forKey: .complete)) ?? false
         cancelled = (try? c.decode(Bool.self, forKey: .cancelled)) ?? false
         nextStep = c.wfEntero(.nextStep)
+        enNombreDe = try? c.decode(WfPersona.self, forKey: .enNombreDe)
     }
 }
 
@@ -290,7 +349,8 @@ final class AprobacionesRepository {
     private static let decisionAprobar = "APPROVED"
     private static let decisionRechazar = "REJECTED"
 
-    /// Lo que espera tu firma, con la cadena completa de cada solicitud.
+    /// Lo que espera tu aprobación (la tuya y, si te delegaron, la de quien cubres), con la cadena completa de cada
+    /// solicitud.
     func pendientes() async throws -> [AprobacionPendiente] {
         let data = try await api.get("workflow/my-pending")
         do {
@@ -303,8 +363,9 @@ final class AprobacionesRepository {
     /// Aprobar o rechazar un paso.
     ///
     /// Exige señal: sin conexión falla a la vista (`requireOnline`) en vez de
-    /// quedar en la cola dando por firmado algo que el servidor todavía puede
-    /// rechazar. El motivo solo viaja si trae algo.
+    /// quedar en la cola dando por aprobado algo que el servidor todavía puede
+    /// rechazar. El motivo solo viaja si trae algo. Los 400/403 del servidor suben como `ApiError.http` con su
+    /// `message` en español; quien llama lo enseña con `toUserMessage`, sin reescribirlo.
     func decidir(aprobacionId: Int, aprobar: Bool, motivo: String?) async throws -> DecisionRespuesta {
         struct Body: Encodable {
             let decision: String

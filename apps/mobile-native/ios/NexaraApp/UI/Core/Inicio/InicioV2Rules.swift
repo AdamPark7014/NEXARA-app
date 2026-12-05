@@ -43,21 +43,27 @@ enum InicioV2Rules {
         var solicitaId: Int? = nil
         /// Cuánto lleva esperando, corto («hace 5 días»): va a la derecha, bajo el importe.
         var espera: String? = nil
-        /// El importe listo para leer, con su moneda («$1,284.50», «US$2,340.00»). nil = sin importe.
+        /// El importe listo para leer, en el formato único de dinero y, si no es MXN, con su moneda
+        /// («$1,284.50», «$2,340.00 USD»). nil = sin importe.
         var importeTexto: String? = nil
         var pendiente: AprobacionesRules.Pendiente? = nil
+        /// A quién cubres con esta aprobación: «Cubres a Luis · hasta el 14 dic». nil si te toca por ti mismo.
+        var cubresA: String? = nil
+        /// Quién delegó («Luis»), para «Aprobada en nombre de Luis». nil sin delegación.
+        var delegadoNombre: String? = nil
 
         var id: String { clave }
 
         /// Aprobar deslizando: solo workflow, con importe CONOCIDO (en pesos) y bajo el umbral. Sin importe,
-        /// siempre la hoja.
+        /// siempre la hoja. Una aprobación que cubres (delegación) se desliza con las MISMAS condiciones: la regla
+        /// del servidor («no apruebas lo que tú pediste», «la delegación sigue vigente») manda con su 403.
         var sePuedeDeslizar: Bool {
             guard origen == .workflow, aprobacionId != nil, let importe = importeCentavos else { return false }
             return importe < InicioV2Rules.umbralDeslizarCentavos
         }
     }
 
-    /// Todo lo que espera la firma: primero lo del flujo (lo más viejo arriba), luego evidencias y pagos.
+    /// Todo lo que espera tu aprobación: primero lo del flujo (lo más viejo arriba), luego evidencias y pagos.
     static func esperas(
         aprobaciones: [AprobacionPendiente]?,
         revisiones: [RevisionPendiente]?,
@@ -85,7 +91,9 @@ enum InicioV2Rules {
                 solicitaId: solicitaId,
                 espera: esperaCorta(p.horasEsperando),
                 importeTexto: p.traeImporte ? p.importe : nil,
-                pendiente: p
+                pendiente: p,
+                cubresA: p.cubresA,
+                delegadoNombre: p.delegadoNombre
             ))
         }
 
@@ -128,7 +136,7 @@ enum InicioV2Rules {
         return "hace \(horas / 24) días"
     }
 
-    /// Qué glifo y qué familia de tinta lleva una espera según lo que se autoriza.
+    /// Qué glifo y qué familia de tinta lleva una espera según lo que se aprueba.
     enum Clase: Equatable {
         case gasto
         case viatico
@@ -177,11 +185,29 @@ enum InicioV2Rules {
     /// FIN-08): nadie aprueba un gasto suyo, y lo de más de $5,000 lo aprueba dirección. Rechazar nunca se limita.
     /// Es una pista para no ofrecer un «Aprobar» que el servidor va a negar; su 403 sigue mandando.
     static func motivoParaNoAprobar(_ espera: Espera, miUsuarioId: Int?, esDireccion: Bool = true) -> String? {
-        guard espera.origen == .workflow, claseDe(espera.tipo) == .gasto else { return nil }
-        if let yo = miUsuarioId, let quien = espera.solicitaId, yo == quien {
+        guard espera.origen == .workflow else { return nil }
+        return motivoParaNoAprobar(
+            clase: claseDe(espera.tipo),
+            importeCentavos: espera.importeCentavos,
+            solicitaId: espera.solicitaId,
+            miUsuarioId: miUsuarioId,
+            esDireccion: esDireccion
+        )
+    }
+
+    /// La misma regla sin depender de la forma de la fila: la usan la hoja del Inicio y el detalle de Aprobaciones.
+    static func motivoParaNoAprobar(
+        clase: Clase,
+        importeCentavos: Int?,
+        solicitaId: Int?,
+        miUsuarioId: Int?,
+        esDireccion: Bool = true
+    ) -> String? {
+        guard clase == .gasto else { return nil }
+        if let yo = miUsuarioId, let quien = solicitaId, yo == quien {
             return "Nadie aprueba un gasto suyo: pídele a otra persona que lo apruebe."
         }
-        if let monto = espera.importeCentavos, monto > GastosRules.topeSinDireccionCentavos, !esDireccion {
+        if let monto = importeCentavos, monto > GastosRules.topeSinDireccionCentavos, !esDireccion {
             return "Los gastos de más de $5,000 los aprueba dirección."
         }
         return nil

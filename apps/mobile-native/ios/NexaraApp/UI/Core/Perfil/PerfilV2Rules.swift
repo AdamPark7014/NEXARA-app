@@ -2,14 +2,13 @@ import Foundation
 
 // MARK: - Perfil v2 (dirección v2, punto 6): reglas puras
 //
-// Todo lo que el Perfil decide sin pintar nada: la semana L–V en barras, la frase de impacto de dirección, el
-// tamaño de letra propio y los textos de los estados. Sin SwiftUI, para probarlo sin pantalla
-// (`PerfilV2Tests`). Espejo de `PerfilV2Rules` de Android (`PerfilV2.kt`), con tres diferencias hechas a propósito:
-//  - La frase de impacto no dice «firma» ni «autorizados» (glosario de la crítica 04-12): habla de lo que
-//    DESTRABÓ y dinero con coma, «$412,000», nunca «$412 mil».
+// Todo lo que el Perfil decide sin pintar nada: la semana L–V en barras, el tamaño de letra propio y los textos de
+// los estados. Sin SwiftUI, para probarlo sin pantalla (`PerfilV2Tests`). Espejo de `PerfilV2Rules` de Android
+// (`PerfilV2.kt`), con dos diferencias hechas a propósito:
 //  - El tamaño de letra no multiplica un factor: SUMA pasos de Dynamic Type al tamaño del teléfono, que es la
 //    forma nativa de iOS (`TamanoDeLetra`).
 //  - Las horas del tooltip de VoiceOver usan los días completos («Lunes 8 h»), no la inicial.
+// «Tus aprobaciones» (lo que decidí, por semana) vive en `TuFirmaRules` y «Cuando no esté» en `CuandoNoEsteRules`.
 
 enum PerfilV2Rules {
 
@@ -146,11 +145,6 @@ enum PerfilV2Rules {
         !cuentaDireccion && !esCliente && !esSucursal
     }
 
-    /// El impacto de la semana es de dirección. Aun así solo se pinta cuando la API trae el dato.
-    static func muestraImpacto(esDireccion: Bool, esCliente: Bool, esSucursal: Bool) -> Bool {
-        esDireccion && !esCliente && !esSucursal
-    }
-
     // MARK: Cabecera
 
     /// El equipo es el departamento; si dice lo mismo que el puesto, no se repite.
@@ -165,53 +159,6 @@ enum PerfilV2Rules {
         let quien = nombre.trimmingCharacters(in: .whitespacesAndNewlines)
         let partes = [quien.isEmpty ? "Usuario" : quien, puesto, equipo ?? ""].filter { !$0.isEmpty }
         return partes.joined(separator: ", ")
-    }
-
-    // MARK: Impacto de dirección
-
-    /// Lo que dirección destrabó esta semana. La API todavía no lo cuenta (anotado como «API»): sin dato no se
-    /// inventa una frase, y por eso lo trae `PerfilV2Repository` como opcional.
-    struct ImpactoSemana: Equatable {
-        /// Personas a las que se les destrabó algo (esperaban una aprobación).
-        var destrabo: Int
-        /// El que más esperó, en horas enteras; `nil` si no se sabe.
-        var maxEsperaHoras: Int? = nil
-        var aprobaciones: Int
-        /// Suma de lo aprobado, en pesos; `nil` si no aplica.
-        var importe: Double? = nil
-        /// Minutos que tardó en responder, en promedio.
-        var minutosPromedio: Int? = nil
-        /// La meta de respuesta en minutos, si la empresa tiene una.
-        var metaMinutos: Int? = nil
-    }
-
-    /// La frase protagonista: «Esta semana destrabaste a 11 personas. Nadie esperó más de 2 h.»
-    static func fraseImpacto(_ impacto: ImpactoSemana) -> String {
-        guard impacto.destrabo > 0 else { return "Esta semana nadie esperó tu aprobación." }
-        let personas = impacto.destrabo == 1 ? "1 persona" : "\(impacto.destrabo) personas"
-        var frase = "Esta semana destrabaste a \(personas)."
-        if let horas = impacto.maxEsperaHoras, horas > 0 {
-            frase += " Nadie esperó más de \(NxFormat.duracion(minutos: horas * 60))."
-        }
-        return frase
-    }
-
-    /// «24 aprobaciones · $412,000». `nil` si no hubo aprobaciones.
-    static func lineaAprobaciones(_ impacto: ImpactoSemana) -> String? {
-        guard impacto.aprobaciones > 0 else { return nil }
-        let cuenta = impacto.aprobaciones == 1 ? "1 aprobación" : "\(impacto.aprobaciones) aprobaciones"
-        guard let importe = impacto.importe, importe > 0 else { return cuenta }
-        return "\(cuenta) · \(NxFormat.mxnWhole(importe))"
-    }
-
-    /// «18 min promedio, meta 1 h». `nil` si no se sabe el promedio.
-    static func lineaRespuesta(_ impacto: ImpactoSemana) -> String? {
-        guard let minutos = impacto.minutosPromedio, minutos >= 0 else { return nil }
-        var linea = "\(NxFormat.duracion(minutos: minutos)) promedio"
-        if let meta = impacto.metaMinutos, meta > 0 {
-            linea += ", meta \(NxFormat.duracion(minutos: meta))"
-        }
-        return linea
     }
 
     // MARK: Tamaño de letra

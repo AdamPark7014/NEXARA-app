@@ -326,7 +326,8 @@ final class InicioDirectorV2Tests: XCTestCase {
         let esperas = InicioV2Rules.esperas(aprobaciones: aprobaciones, revisiones: nil, pagos: nil, ahora: ahora)
         XCTAssertEqual(esperas.count, 1)
         XCTAssertNil(esperas[0].importeCentavos, "no es pesos: no entra en la suma ni se desliza")
-        XCTAssertEqual(esperas[0].importeTexto, "US$2,340.00")
+        // Otra moneda se agrega a la cifra, en el formato único de dinero (no «US$2,340.00»).
+        XCTAssertEqual(esperas[0].importeTexto, "$2,340.00 USD")
         XCTAssertFalse(esperas[0].sePuedeDeslizar)
     }
 
@@ -484,17 +485,47 @@ final class InicioDirectorV2Tests: XCTestCase {
         )
     }
 
-    func testLosPesosCompactosDelDinero() {
-        XCTAssertEqual(DineroInicioRules.compacto(0), "$0")
-        XCTAssertEqual(DineroInicioRules.compacto(29_713_400), "$297,134")
-        XCTAssertEqual(DineroInicioRules.compacto(99_999_999), "$999,999")
-        XCTAssertEqual(DineroInicioRules.compacto(100_000_000), "$1 M")
-        XCTAssertEqual(DineroInicioRules.compacto(100_500_000), "$1.01 M")
-        XCTAssertEqual(DineroInicioRules.compacto(120_000_000), "$1.2 M")
-        XCTAssertEqual(DineroInicioRules.compacto(125_000_000), "$1.25 M")
-        XCTAssertEqual(DineroInicioRules.compacto(128_431_055), "$1.28 M")
-        XCTAssertEqual(DineroInicioRules.compacto(200_000_000), "$2 M")
-        XCTAssertEqual(DineroInicioRules.compacto(-1_230_000), "-$12,300")
+    /// Dinero, un solo formato (SISTEMA-APPS, ronda 5): coma de miles, DOS decimales siempre, signo antes del peso;
+    /// nunca «$1.28 M», «$297k» ni pesos sin centavos.
+    func testElDineroTieneUnSoloFormatoCompletoConDosDecimales() {
+        XCTAssertEqual(DineroInicioRules.monto(0), "$0.00")
+        XCTAssertEqual(DineroInicioRules.monto(5), "$0.05")
+        XCTAssertEqual(DineroInicioRules.monto(29_713_400), "$297,134.00")
+        XCTAssertEqual(DineroInicioRules.monto(99_999_999), "$999,999.99")
+        XCTAssertEqual(DineroInicioRules.monto(100_000_000), "$1,000,000.00")
+        XCTAssertEqual(DineroInicioRules.monto(125_000_050), "$1,250,000.50")
+        XCTAssertEqual(DineroInicioRules.monto(128_431_055), "$1,284,310.55")
+        XCTAssertEqual(DineroInicioRules.monto(-1_230_000), "-$12,300.00")
+        XCTAssertEqual(DineroInicioRules.monto(-123_450), "-$1,234.50")
+        for centavos in [0, 29_713_400, 100_000_000, 128_431_055, -1_230_000] {
+            let texto = DineroInicioRules.monto(centavos)
+            XCTAssertFalse(texto.contains(" M"), texto)
+            XCTAssertFalse(texto.contains("k"), texto)
+            XCTAssertEqual(texto.split(separator: ".").last?.count, 2, "siempre dos decimales: \(texto)")
+        }
+    }
+
+    /// La moneda se dice una vez (en el encabezado «Dinero · MXN»): la cifra en pesos va sola y otra moneda se agrega.
+    func testLaMonedaSeAgregaSoloSiNoEsPesos() {
+        XCTAssertEqual(DineroInicioRules.monto(123_450, moneda: "MXN"), "$1,234.50")
+        XCTAssertEqual(DineroInicioRules.monto(123_450, moneda: "mxn"), "$1,234.50")
+        XCTAssertEqual(DineroInicioRules.monto(123_450, moneda: nil), "$1,234.50")
+        XCTAssertEqual(DineroInicioRules.monto(123_450, moneda: "  "), "$1,234.50")
+        XCTAssertEqual(DineroInicioRules.monto(1_000, moneda: "USD"), "$10.00 USD")
+        XCTAssertEqual(DineroInicioRules.monto(1_000, moneda: " usd "), "$10.00 USD")
+        XCTAssertEqual(DineroInicioRules.monto(-1_000, moneda: "USD"), "-$10.00 USD")
+        XCTAssertEqual(DineroInicioRules.monto(234_000, moneda: "EUR"), "$2,340.00 EUR")
+    }
+
+    func testLasTresCifrasDelBloqueDeDineroVanCompletas() throws {
+        let d = try decodificar(DineroResumen.self, jsonDinero)
+        let r = try XCTUnwrap(DineroInicioRules.resumen(d))
+        XCTAssertEqual(DineroInicioRules.monto(r.cajaCentavos), "$1,284,310.55")
+        XCTAssertEqual(DineroInicioRules.monto(r.porCobrarCentavos), "$612,480.00")
+        XCTAssertEqual(DineroInicioRules.monto(r.porPagarCentavos), "$306,700.40")
+        // Una caja en rojo lleva el signo antes del peso.
+        let enRojo = DineroResumen(cajaCentavos: -123_450, porCobrarCentavos: 0)
+        XCTAssertEqual(DineroInicioRules.resumen(enRojo).map { DineroInicioRules.monto($0.cajaCentavos) }, "-$1,234.50")
     }
 
     func testSoloQuienTienePermisoDeContabilidadVeElDinero() {

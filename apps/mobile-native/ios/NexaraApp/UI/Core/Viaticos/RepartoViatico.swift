@@ -208,7 +208,10 @@ enum Dinero {
     }
 
     /// `123456` → `"$1,234.56"`. Para leer, no para teclear.
-    static func pesos(_ centavos: Int) -> String { "$" + formatear(centavos) }
+    /// Un negativo lleva el signo antes del peso («-$1,234.56»), como pide el glosario de las apps.
+    static func pesos(_ centavos: Int) -> String {
+        centavos < 0 ? "-$" + formatear(Swift.abs(centavos)) : "$" + formatear(centavos)
+    }
 
     /// `123456` → `"$1,234.56 MXN"`: los resúmenes de dinero dicen la moneda (SISTEMA-APPS); los renglones
     /// llevan `pesos` a secas, con sus centavos.

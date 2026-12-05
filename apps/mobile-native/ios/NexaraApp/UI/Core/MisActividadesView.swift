@@ -299,8 +299,9 @@ struct MisActividadesView: View {
 
 /// Tarjeta tocable entera: número y título arriba, «cliente · folio» y cuándo/cuánto debajo, chips de
 /// estado y chevron. UNA sola señal de estado (el chip; nada de franja + borde + punto). La acción
-/// llena («Iniciar actividad», «Continuar evidencias»…) es solo la de la #1; en las demás el toque abre
-/// el detalle, donde el dock lleva la acción. Solo «Repartir» conserva su botón, de contorno.
+/// llena («Iniciar actividad», «Tomar fotos», «Terminar actividad»…: las mismas palabras que Inicio) es solo la de
+/// la #1; en las demás el toque abre el detalle, donde el dock lleva la acción. Solo «Repartir» conserva su botón,
+/// de contorno. Con la evidencia a medias, «Terminar actividad» sale apagada y dice cuánto falta.
 private struct OpenActivityCard: View {
     let a: MyActivityItem
     let index: Int
@@ -362,6 +363,12 @@ private struct OpenActivityCard: View {
     /// ¿Hay un botón en la tarjeta? La #1 lleva la acción llena; «Repartir» va de contorno en cualquiera.
     private var llevaBoton: Bool { first || accion.kind == .repartir }
 
+    /// Solo la #1 ya empezada y con pasos por hacer: «Faltan 3 de 4 pasos: fotos en sitio, formulario y foto de salida.»
+    private var motivoNoTerminar: String? {
+        guard first, ActividadesUx.terminarAparte(a) else { return nil }
+        return ActividadesUx.motivoNoTerminar(a)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button { onOpen(nil) } label: {
@@ -373,6 +380,16 @@ private struct OpenActivityCard: View {
             .accessibilityIdentifier("actividad-detalle")
             if llevaBoton {
                 boton
+            }
+            // Una acción que todavía no se puede se ve apagada y DICE por qué y cuánto falta.
+            if let motivoNoTerminar {
+                VStack(alignment: .leading, spacing: 6) {
+                    NxSecondaryButton(ActividadesUx.accionTerminar, enabled: false, fullWidth: true, action: {})
+                    Text(motivoNoTerminar)
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if let iniciarError {
                 Text(iniciarError)

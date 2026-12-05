@@ -149,13 +149,14 @@ enum ActivityDetailRules {
 
     /// Estado de la cabecera: la sesión manda («En pausa», «En curso»); si no, el
     /// estatus en palabras de campo (vocabulario único: «En curso», «Terminada», «Por empezar»).
-    /// El color es de TEXTO (`*Text`, AA): el chip lo usa de letra y de fondo suave.
+    /// El color es de TEXTO (`*Text`, AA): el chip lo usa de letra y de fondo suave. «En curso» es SIEMPRE el verde
+    /// de marca (`brandText`), igual que en Inicio y en la lista.
     static func estado(estatus: String?, sesion: SesionActividad?) -> (label: String, color: Color) {
         if sesion?.enPausa == true { return ("En pausa", NxColors.warningText) }
-        if sesion?.enCurso == true { return ("En curso", NxColors.infoText) }
+        if sesion?.enCurso == true { return ("En curso", NxColors.brandText) }
         // Antes que todo: «No cumplida» es un cierre con falla (rojo), no el gris de «Cancelada».
         if CoreStatusUI.esNoCumplida(estatus) { return ("No cumplida", NxColors.dangerText) }
-        if contains(estatus, "proceso") { return ("En curso", NxColors.infoText) }
+        if contains(estatus, "proceso") { return ("En curso", NxColors.brandText) }
         if contains(estatus, "validar") { return ("En revisión", NxColors.infoText) }
         if contains(estatus, "rechazada") { return ("Te la regresaron", NxColors.dangerText) }
         if contains(estatus, "finalizada|completada|aprobada") { return ("Terminada", NxColors.successText) }
@@ -167,7 +168,7 @@ enum ActivityDetailRules {
     static func estadoTono(_ label: String) -> NxTone {
         switch label {
         case "En pausa", "En revisión": return .warning
-        case "En curso": return .info
+        case "En curso": return .brand
         case "No cumplida", "Te la regresaron": return .danger
         case "Terminada": return .success
         default: return .neutral

@@ -245,6 +245,38 @@ enum ChatV2Rules {
         return "nota-de-voz-\(ahoraMs)-\(segundos)s.m4a"
     }
 
+    // MARK: Duración de la nota (`duracionMs` del API)
+
+    /// El API acepta de 1 ms a una hora (`DURACION_MAX_MS`); fuera de eso contesta 400 y no guarda el archivo.
+    static let duracionMinimaApiMs = 1
+    static let duracionMaximaApiMs = 3_600_000
+
+    /// La duración tal como se manda al API, o `nil` (no se manda el campo) si no es un entero de 1 a 3,600,000.
+    static func duracionParaApi(_ milisegundos: Int?) -> Int? {
+        guard let milisegundos,
+              milisegundos >= duracionMinimaApiMs,
+              milisegundos <= duracionMaximaApiMs else { return nil }
+        return milisegundos
+    }
+
+    /// Los campos de texto del multipart de `POST chat/upload`: solo `duracionMs`, y solo si es válida.
+    static func camposDeSubida(duracionMs: Int?) -> [String: String] {
+        guard let valida = duracionParaApi(duracionMs) else { return [:] }
+        return ["duracionMs": String(valida)]
+    }
+
+    /// La duración de una nota: la que guardó el API; si el mensaje no la trae (notas de antes), la que dice el
+    /// nombre del archivo («nota-de-voz-<ms>-<N>s.m4a»); y si tampoco, `nil`.
+    static func duracionDeNota(duracionMs: Int?, nombre: String) -> Int? {
+        duracionParaApi(duracionMs) ?? duracionDeNombre(nombre)
+    }
+
+    /// Lo que dice la nota ANTES de reproducirla: «0:07», o «Nota de voz» si no se sabe cuánto dura.
+    static func textoDeNotaSinReproducir(duracionMs: Int?, nombre: String) -> String {
+        guard let conocida = duracionDeNota(duracionMs: duracionMs, nombre: nombre) else { return "Nota de voz" }
+        return reloj(milisegundos: conocida)
+    }
+
     /// Los segundos que trae el nombre («…-12s.m4a» → 12 000 ms); `nil` si no los trae (notas de Android).
     static func duracionDeNombre(_ nombre: String) -> Int? {
         let base = (nombre.trimmingCharacters(in: .whitespacesAndNewlines) as NSString).deletingPathExtension
@@ -362,8 +394,9 @@ enum ChatV2Rules {
         return Int(liga.id)
     }
 
-    /// Dirección aprueba lo que está «Enviada» (`CotizacionesRules.puedeAprobar`): ahí sale el chip ámbar y el
-    /// botón «Aprobar». Para el resto de las personas la tarjeta solo se revisa.
+    /// Dirección decide lo que está «Enviada» (`CotizacionesRules.puedeGanar`): ahí sale el chip ámbar y el
+    /// botón «Aprobar» de la tarjeta (`POST cotizaciones/:id/aprobar`; en la ficha de la cotización la acción se llama
+    /// «La ganamos»). Para el resto de las personas la tarjeta solo se revisa.
     static func esperaAprobacion(tipo: ChatTipoLiga, acceso: Bool, estado: String?, esDireccion: Bool) -> Bool {
         guard tipo == .cotizacion, acceso, esDireccion else { return false }
         return CotizacionesRules.estado(estado) == .enviada

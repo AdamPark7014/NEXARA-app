@@ -6,18 +6,23 @@ import UIKit
 /// para lo de dinero grande o sin importe conocido; lo rutinario (bajo $5,000) también se aprueba deslizando desde
 /// la lista. Espejo de `AprobacionHoja.kt` de Android.
 ///
-/// La decisión la toma `AprobacionesRepository.decidir` y la API manda: un 403 o «ya fue decidida» se enseña tal
-/// cual y la hoja se queda abierta. Rechazar cancela la solicitud entera y avisa a quien la pidió, por eso pide un
+/// La decisión la toma `AprobacionesRepository.decidir` y la API manda: un 403 o «ya fue decidida» se enseña con el
+/// `message` del servidor, tal cual, y la hoja se queda abierta (y la lista se recarga: `onFalloDelServidor`). Si
+/// decide un delegado, la hoja dice a quién cubre («Cubres a Luis · hasta el 14 dic») y, al decidir, el aviso dice
+/// «Aprobada en nombre de Luis». Rechazar cancela la solicitud entera y avisa a quien la pidió, por eso pide un
 /// motivo (al menos `AprobacionesRules.minimoMotivo` letras) antes de dejar confirmar.
 struct AprobacionHoja: View {
     let espera: InicioV2Rules.Espera
-    /// Por qué esta persona no puede aprobarlo (gasto propio…): sin «Aprobar», con la razón a la vista.
+    /// Por qué esta persona no puede aprobarlo (gasto propio…): «Aprobar» queda apagado y la razón, a la vista.
     var motivoNoAprobar: String?
     /// Abre directo en el motivo del rechazo (la acción «Rechazar» de VoiceOver).
     var iniciarRechazando: Bool
     let onCerrar: () -> Void
-    /// Ya se decidió (aprobada o rechazada): quien la abrió quita la fila y recarga.
-    let onDecidida: () -> Void
+    /// Ya se decidió (aprobada o rechazada): quien la abrió quita la fila y recarga. Recibe lo que dijo el servidor
+    /// («Aprobada en nombre de Luis: el flujo queda cerrado.»).
+    let onDecidida: (String) -> Void
+    /// El servidor negó la decisión con una regla de negocio (400/403…): la fila puede haber cambiado, hay que recargar.
+    let onFalloDelServidor: (() -> Void)?
 
     @State private var enviando = false
     @State private var mensajeError: String?
@@ -30,13 +35,15 @@ struct AprobacionHoja: View {
         motivoNoAprobar: String? = nil,
         iniciarRechazando: Bool = false,
         onCerrar: @escaping () -> Void,
-        onDecidida: @escaping () -> Void
+        onDecidida: @escaping (String) -> Void,
+        onFalloDelServidor: (() -> Void)? = nil
     ) {
         self.espera = espera
         self.motivoNoAprobar = motivoNoAprobar
         self.iniciarRechazando = iniciarRechazando
         self.onCerrar = onCerrar
         self.onDecidida = onDecidida
+        self.onFalloDelServidor = onFalloDelServidor
         _rechazando = State(initialValue: iniciarRechazando)
     }
 
@@ -83,6 +90,14 @@ struct AprobacionHoja: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // Delegación: a quién cubres y hasta cuándo, discreto (tono informativo, nunca de alarma).
+            if let cubresA = espera.cubresA {
+                Text(cubresA)
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.infoText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("aprobacion-hoja-cubres")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -94,7 +109,7 @@ struct AprobacionHoja: View {
             NxAgrupada {
                 NxFila(titulo: "Lo pide", subtitulo: quienLoPide(p))
                 NxAgrupadaDivisor()
-                NxFila(titulo: "Va en", subtitulo: p.paso + (p.cierraElFlujo ? " · tu firma es la última" : ""))
+                NxFila(titulo: "Va en", subtitulo: p.paso + (p.cierraElFlujo ? " · tu aprobación es la última" : ""))
                 NxAgrupadaDivisor()
                 NxFila(titulo: "Espera", subtitulo: "\(p.esperaTexto) · llegó \(p.recibida)")
             }
@@ -139,12 +154,11 @@ struct AprobacionHoja: View {
 
     private var botones: some View {
         VStack(spacing: 12) {
-            if motivoNoAprobar == nil {
-                BotonDeHoja(titulo: "Aprobar", estilo: .primario, cargando: enviando) {
-                    decidir(aprobar: true, motivo: nil)
-                }
-                .accessibilityIdentifier("aprobacion-hoja-aprobar")
+            // Una acción que todavía no se puede se muestra APAGADA y la razón va arriba (`avisos`): no se esconde.
+            BotonDeHoja(titulo: "Aprobar", estilo: .primario, cargando: enviando, deshabilitado: motivoNoAprobar != nil) {
+                decidir(aprobar: true, motivo: nil)
             }
+            .accessibilityIdentifier("aprobacion-hoja-aprobar")
             BotonDeHoja(titulo: "Rechazar", estilo: .contornoRojo, deshabilitado: enviando) {
                 NxHaptics.tick()
                 rechazando = true
@@ -216,13 +230,17 @@ struct AprobacionHoja: View {
             do {
                 let respuesta = try await AprobacionesRepository.shared.decidir(aprobacionId: id, aprobar: aprobar, motivo: motivo)
                 if aprobar { NxHaptics.exito() } else { NxHaptics.tick() }
+                // Si decidió un delegado, el servidor trae `enNombreDe` y el aviso dice «en nombre de Luis».
                 let dicho = AprobacionesRules.mensajeDeDecision(aprobado: aprobar, respuesta: respuesta)
                 UIAccessibility.post(notification: .announcement, argument: dicho)
-                onDecidida()
+                onDecidida(dicho)
             } catch {
                 NxHaptics.rechazo()
                 enviando = false
+                // El `message` del servidor, en español y tal cual (403 «No puedes aprobar lo que tú mismo
+                // solicitaste.», 400 «Esta aprobación ya fue decidida»…). Sin cola sin conexión.
                 mensajeError = error.toUserMessage(fallback: "No se pudo registrar tu decisión")
+                if AprobacionesRules.recargaTrasFallo(error) { onFalloDelServidor?() }
             }
         }
     }

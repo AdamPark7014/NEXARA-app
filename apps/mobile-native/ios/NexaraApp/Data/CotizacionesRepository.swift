@@ -10,7 +10,13 @@ import Foundation
 /// | PDF de la propuesta | `GET cotizaciones/:id/pdf`        |
 /// | PDF interno         | `GET cotizaciones/:id/pdf/internal` |
 /// | «Ya la envié»       | `POST cotizaciones/:id/marcar-enviada` |
-/// | Aprobar (dirección) | `POST cotizaciones/:id/aprobar`   |
+/// | «La ganamos»        | `POST cotizaciones/:id/ganar`     |
+/// | «La perdimos»       | `POST cotizaciones/:id/rechazar`  |
+/// | Aprobar (Aprobaciones) | `POST cotizaciones/:id/aprobar` |
+///
+/// «La ganamos», «La perdimos» y «Aprobar» solo valen con señal: son decisiones que el servidor tiene que aceptar
+/// (`ApiClient.isOnlineOnly` debe listar `/ganar`, `/rechazar` y `/aprobar`; las dos funciones del repositorio piden
+/// señal antes de salir y no dejan nada en la cola).
 ///
 /// Se usan **las rutas de Core** (`/core`) porque el servidor ya las devuelve
 /// presentadas: estado y segmento en español, partidas agrupadas en Equipos /
@@ -612,8 +618,8 @@ struct CotizacionDetalle: Decodable, Hashable {
 ///
 /// La propuesta se arma en la computadora —objetivo, alcance, partidas, planos— y el
 /// teléfono es para consultarla, enseñarla, mandar el PDF desde donde estés, decir que
-/// ya salió y, para dirección, aprobarla. Lo que la app no hace lo dice la pantalla;
-/// ningún botón echa al navegador.
+/// ya salió y, para dirección, decir si la ganamos o la perdimos. Lo que la app no hace lo
+/// dice la pantalla; ningún botón echa al navegador.
 final class CotizacionesRepository {
     static let shared = CotizacionesRepository()
 
@@ -690,11 +696,77 @@ final class CotizacionesRepository {
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
 
-    /// `POST cotizaciones/:id/aprobar`. Solo con señal: una aprobada ya no se puede cambiar.
+    /// `POST cotizaciones/:id/aprobar`: la aprobación pura (sin proyecto). Es lo que usa la tarjeta de la cotización en
+    /// el Chat; la pantalla de la cotización usa `ganar`. Solo con señal: una ganada ya no se puede cambiar.
     func aprobar(id: Int) async throws {
         struct Vacio: Encodable {}
         try await CoreRepository.requireOnline()
         let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/aprobar", body: Vacio())
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// «La ganamos»: `POST cotizaciones/:id/ganar`, el mismo botón de la web (`ganarCotizacion`). La deja ganada y le
+    /// crea su proyecto con las partidas como alcance; si el proyecto falla, la cotización YA quedó ganada y la
+    /// respuesta trae el motivo (`errorProyecto`). Cuerpo opcional: `via` (cómo aceptó el cliente). Solo con señal.
+    /// Permiso: `cotizaciones.access`; el servidor contesta en español si el estado no lo permite (400) o si el monto
+    /// todavía espera aprobación (módulo Aprobaciones), y ese mensaje se enseña tal cual.
+    @discardableResult
+    func ganar(id: Int, via: CotizacionesRules.MedioAceptacion? = nil) async throws -> CotizacionGanadaResultado {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/ganar", body: CotizacionGanarCuerpo(via: via))
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+        return CotizacionGanadaResultado(datos: data)
+    }
+
+    /// «La perdimos»: `POST cotizaciones/:id/rechazar` con el motivo (el servidor pide al menos 5 caracteres). Solo con
+    /// señal. Un motivo muy corto ni sale: se dice aquí.
+    func perder(id: Int, motivo: String) async throws {
+        let limpio = motivo.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard CotizacionesRules.motivoDePerdidaValido(limpio) else {
+            throw CotizacionesErrorLegible(mensaje: CotizacionesRules.avisoMotivoCorto)
+        }
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/rechazar", body: CotizacionPerderCuerpo(motivo: limpio))
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+}
+
+// MARK: - «La ganamos» y «La perdimos»
+
+/// Cuerpo de `POST cotizaciones/:id/ganar`: solo `via` (opcional; sin él el servidor usa «firmó el enlace» si ya
+/// firmó). Va aparte para probar qué JSON sale.
+struct CotizacionGanarCuerpo: Encodable, Equatable {
+    let via: String?
+
+    init(via: CotizacionesRules.MedioAceptacion?) {
+        self.via = via?.rawValue
+    }
+}
+
+/// Cuerpo de `POST cotizaciones/:id/rechazar`: `{ "motivo": "Por precio" }`.
+struct CotizacionPerderCuerpo: Encodable, Equatable {
+    let motivo: String
+}
+
+/// Lo que contesta `POST cotizaciones/:id/ganar`: `{ cotizacionId, proyecto: { id, title } | null, errorProyecto }`.
+/// Se lee tolerante: una respuesta rara no tumba la pantalla (la cotización ya quedó ganada en el servidor).
+struct CotizacionGanadaResultado: Equatable {
+    let proyectoId: Int?
+    let proyectoTitulo: String?
+    /// Por qué no se pudo crear el proyecto; `nil` si se creó (o ya existía).
+    let errorProyecto: String?
+
+    init(proyectoId: Int?, proyectoTitulo: String?, errorProyecto: String?) {
+        self.proyectoId = proyectoId
+        self.proyectoTitulo = proyectoTitulo
+        self.errorProyecto = errorProyecto
+    }
+
+    init(datos: Data) {
+        let mapa = (try? JSONSerialization.jsonObject(with: datos)) as? [String: Any] ?? [:]
+        let proyecto = mapa["proyecto"] as? [String: Any]
+        proyectoId = StockParse.int(proyecto?["id"])
+        proyectoTitulo = StockParse.str(proyecto?["title"]).nilIfEmpty
+        errorProyecto = StockParse.str(mapa["errorProyecto"]).nilIfEmpty
     }
 }

@@ -4,14 +4,15 @@ import Foundation
 //  · `accounting/dinero` — caja, por cobrar y por pagar con la forma EXACTA del API (`armarDinero`: pesos con
 //    decimales, no centavos), siempre que la demo está activa;
 // y, solo con `NEXARA_DEMO_CEO=1` (la captura del tablero del director, `DemoMode.inicioDireccion`):
-//  · `workflow/my-pending` — cinco firmas con importes variados (dos bajo $5,000 que se aprueban deslizando, dos de
-//    dinero grande que van por la hoja y una sin importe) y su `decide`, que las quita de la bandeja;
+//  · `workflow/my-pending` — cinco aprobaciones con importes variados (dos bajo $5,000 que se aprueban deslizando, dos de
+//    dinero grande que van por la hoja y una sin importe) y su `decide`, que las quita de la bandeja. Una de las
+//    deslizables se cubre por delegación (`delegadoDe`) y su `decide` contesta con `enNombreDe`;
 //  · `me/board` — el mismo tablero del demo con dos personas que acaban de entregar como «libres» (terminaron hace
 //    poco y esperan validación), para que el equipo salga por excepción con DOS que necesitan atención: Javier,
 //    atrasado en la bodega, y Ricardo, que aún no registra entrada.
 // Todo cuelga del reloj del demo (hoy 09:41) y de las mismas diez personas que el resto de las pantallas.
 
-/// Lo que el usuario «hace» aquí durante el demo: las firmas ya decididas. Se vuelve a sembrar cuando cambia el
+/// Lo que el usuario «hace» aquí durante el demo: las aprobaciones ya decididas. Se vuelve a sembrar cuando cambia el
 /// `epoch` (cada entrada al demo) y solo se usa con `DemoStore.lock` tomado.
 private final class DirectorDemoEstado {
     static let shared = DirectorDemoEstado()
@@ -34,6 +35,13 @@ private struct DirectorAprobacionSemilla {
     let detalle: String?
     let monto: Double?
     let moneda: String
+    /// Si no es nil, esta aprobación se cubre por delegación: `delegadoDe` en la fila de `my-pending` y `enNombreDe`
+    /// en la respuesta de `decide` (API v2 §1.4). Es la persona que delegó, del demo (`DemoData.person`).
+    var delegadoDeId: Int? = nil
+    /// Último día de esa delegación (`AAAA-MM-DD`, hora de México).
+    var delegacionHasta: String? = nil
+    /// Si no es nil, el paso anterior al tuyo lo decidió un delegado en nombre de esta persona (`approvals[].enNombreDe`).
+    var previaEnNombreDeId: Int? = nil
 }
 
 private func dirNulo(_ valor: Any?) -> Any {
@@ -73,13 +81,19 @@ extension DemoStore {
             return (400, dj(["statusCode": 400, "message": "Esta aprobación ya fue decidida"]))
         }
         estado.decididas.insert(id)
+        var respuesta: DemoJSON
         if (json["decision"] as? String) == "REJECTED" {
-            return (200, dj(["decided": true, "complete": true, "cancelled": true]))
+            respuesta = dj(["decided": true, "complete": true, "cancelled": true])
+        } else if semilla.miPaso < semilla.pasos.count {
+            respuesta = dj(["decided": true, "complete": false, "nextStep": semilla.miPaso + 1])
+        } else {
+            respuesta = dj(["decided": true, "complete": true])
         }
-        if semilla.miPaso < semilla.pasos.count {
-            return (200, dj(["decided": true, "complete": false, "nextStep": semilla.miPaso + 1]))
+        // Decidió quien cubre: la respuesta dice en nombre de quién (la app: «Aprobada en nombre de Paola Jiménez»).
+        if let delegador = semilla.delegadoDeId {
+            respuesta["enNombreDe"] = fxDirectorDelegador(delegador)
         }
-        return (200, dj(["decided": true, "complete": true]))
+        return (200, respuesta)
     }
 
     // MARK: El tablero del equipo
@@ -104,7 +118,9 @@ extension DemoStore {
 
     /// `GET accounting/dinero` (`armarDinero`): todo en pesos con decimales. Caja = suma de las cuentas; por pagar =
     /// proveedores + nómina en borrador + gastos y viáticos aprobados sin pagar; capital de trabajo = caja + por
-    /// cobrar − por pagar. Sin `alerta`: el flujo a 13 semanas no se pone en rojo.
+    /// cobrar − por pagar. Sin `alerta`: el flujo a 13 semanas no se pone en rojo. En el Inicio se leen en el formato
+    /// único de dinero, completos: caja «$1,284,310.55», por cobrar «$612,480.00» (dos decimales aunque sean cero) y
+    /// por pagar «$306,700.40», con «MXN» una sola vez en el encabezado «Dinero · MXN».
     func fxDineroInicio() -> DemoJSON {
         let cuentas: [DemoJSON] = [
             dj(["id": 1, "nombre": "BBVA · Operación", "saldo": 912_450.20, "moneda": "MXN"]),
@@ -159,9 +175,9 @@ extension DemoStore {
         return semanas
     }
 
-    // MARK: Las firmas del director
+    // MARK: Las aprobaciones del director
 
-    /// Hoy es 09:41. Cinco firmas del flujo: un gasto de $1,284.50 (hace 5 h) y un viático de $3,950.00 (hace 27 h),
+    /// Hoy es 09:41. Cinco aprobaciones del flujo: un gasto de $1,284.50 (hace 5 h) y un viático de $3,950.00 (hace 27 h),
     /// que se aprueban deslizando; la orden de compra de $48,720.50 (3 días, atrasada) y la cotización de $247,312.00
     /// (hace 40 min), de dinero grande, que van por la hoja; y unas vacaciones, sin importe. Más las evidencias por
     /// aprobar de la pizarra, son seis esperas.
@@ -172,7 +188,10 @@ extension DemoStore {
                 pasos: ["Compras", "Dirección de Operaciones", "Finanzas"], miPaso: 2,
                 solicitanteId: 109, haceMinutos: 3 * 24 * 60 + 140,
                 titulo: "OC-1187 · Distribuidora Eléctrica del Valle", detalle: "Material para el tablero general",
-                monto: 48_720.50, moneda: "MXN"
+                monto: 48_720.50, moneda: "MXN",
+                // El primer paso (Compras) lo aprobó Paola Jiménez Castro en nombre de Mariana López (delegación):
+                // en el detalle, la cadena dice «Aprobó Paola Jiménez Castro en nombre de Mariana López».
+                previaEnNombreDeId: 101
             ),
             DirectorAprobacionSemilla(
                 id: 8805, entidad: "VACATION", entidadId: 33, flujo: "Solicitud de vacaciones",
@@ -181,11 +200,15 @@ extension DemoStore {
                 titulo: nil, detalle: nil, monto: nil, moneda: "MXN"
             ),
             DirectorAprobacionSemilla(
+                // La empresa escribió «Autorización…»: la app lo lee con el glosario («Aprobación de viáticos»).
                 id: 8812, entidad: "VIATIC", entidadId: 904, flujo: "Autorización de viáticos",
-                pasos: ["Dirección"], miPaso: 1,
+                pasos: ["Autorización Dirección"], miPaso: 1,
                 solicitanteId: 102, haceMinutos: 27 * 60,
                 titulo: "Viáticos · Hotel Casa Azul", detalle: "Dos noches de hospedaje y alimentos",
-                monto: 3_950.0, moneda: "MXN"
+                monto: 3_950.0, moneda: "MXN",
+                // Esta la cubres por delegación: «Cubres a Paola Jiménez · hasta el 14 dic». Se desliza igual (bajo
+                // $5,000 con importe conocido) y su `decide` contesta con `enNombreDe`.
+                delegadoDeId: 107, delegacionHasta: "2026-12-14"
             ),
             DirectorAprobacionSemilla(
                 id: 8811, entidad: "EXPENSE", entidadId: 3321, flujo: "Aprobación de gasto operativo",
@@ -210,6 +233,12 @@ extension DemoStore {
         return dj(["id": p.id, "nombre": p.nombre, "role": dj(["nombre": p.puesto])])
     }
 
+    /// Quien delegó, como lo manda el API en `enNombreDe`: `{ id, nombre }` (nombre y primer apellido).
+    private func fxDirectorDelegador(_ id: Int) -> DemoJSON {
+        let p = DemoData.person(id)
+        return dj(["id": p.id, "nombre": p.corto])
+    }
+
     /// Una fila de `GET workflow/my-pending` con la forma de `AprobacionPendiente`: tu paso, su instancia con la
     /// cadena de pasos y el `resumen` (de qué es y de cuánto).
     private func fxDirectorAprobacion(_ s: DirectorAprobacionSemilla) -> DemoJSON {
@@ -225,7 +254,7 @@ extension DemoStore {
                 "approverRole": dj(["nombre": nombre]),
             ]))
         }
-        // Los pasos anteriores al tuyo ya firmaron; el tuyo espera; los de después aún no existen.
+        // Los pasos anteriores al tuyo ya aprobaron; el tuyo espera; los de después aún no existen.
         var aprobaciones: [DemoJSON] = []
         for numero in 1...s.miPaso {
             let esMio = numero == s.miPaso
@@ -240,10 +269,20 @@ extension DemoStore {
                 fila["decidedAt"] = NSNull()
                 fila["decidedBy"] = NSNull()
             } else {
-                // Quien ya firmó nunca es quien pidió.
+                // Quien ya aprobó nunca es quien pidió.
                 let firmante = [107, 101, 103].first { $0 != s.solicitanteId } ?? 107
                 fila["decidedAt"] = iso(-(s.haceMinutos + 30))
                 fila["decidedBy"] = fxDirectorPersona(firmante)
+                // Decidida por delegación: `enNombreDe` (y su id) del API; si no, nulos como en el servidor.
+                if let delegador = s.previaEnNombreDeId, numero == 1 {
+                    fila["enNombreDeId"] = delegador
+                    fila["delegacionId"] = 100 + delegador
+                    fila["enNombreDe"] = fxDirectorDelegador(delegador)
+                } else {
+                    fila["enNombreDeId"] = NSNull()
+                    fila["delegacionId"] = NSNull()
+                    fila["enNombreDe"] = NSNull()
+                }
             }
             aprobaciones.append(fila)
         }
@@ -268,7 +307,17 @@ extension DemoStore {
             "createdAt": iso(-s.haceMinutos),
             "step": pasos[s.miPaso - 1],
             "instance": instancia,
+            "delegadoDe": NSNull(),
         ])
+        // `delegadoDe` de `my-pending` (API v2 §1.4): a quién cubres y hasta cuándo; `null` si te toca por ti mismo.
+        if let delegador = s.delegadoDeId {
+            fila["delegadoDe"] = dj([
+                "id": delegador,
+                "nombre": DemoData.person(delegador).corto,
+                "delegacionId": 100 + delegador,
+                "hasta": dirNulo(s.delegacionHasta),
+            ])
+        }
         if let titulo = s.titulo {
             fila["resumen"] = dj([
                 "titulo": titulo,

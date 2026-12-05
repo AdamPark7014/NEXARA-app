@@ -214,7 +214,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         return "\(FlotillaRules.km(km)) · \(r.pct) %"
     }
 
-    /// Una fila de la flotilla con SU chip: el servicio si pide atención; si no, quién la trae o que está libre.
+    /// Una fila de la flotilla con SU chip: el servicio si pide atención; si no, «En uso» (quién la trae) o «Disponible».
     private func fila(_ v: VehiculoFlota) -> some View {
         let delMes = datos?.vehiculos.first(where: { $0.id == v.id })
         let estado = delMes?.proximoServicio?.estado
@@ -229,12 +229,11 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         } else if estado == "PRONTO" {
             chip = "Servicio pronto"
             tono = .warning
-        } else if !(v.conductor?.nombre ?? "").isEmpty {
-            chip = "En uso"
-            tono = .info
         } else {
-            chip = v.disponible ? "Libre" : (v.estatus.isEmpty ? "Sin asignar" : NxStatusText.label(v.estatus))
-            tono = v.disponible ? .success : .neutral
+            // «En uso» siempre en el verde de marca; «Disponible» neutro (glosario de Vehículos).
+            let estadoDeLaUnidad = FlotillaRules.estadoDeFlotilla(v)
+            chip = estadoDeLaUnidad.texto
+            tono = nxTonoDeFlotilla(estadoDeLaUnidad.tono)
         }
         return NxListRow(
             title: v.titulo,
@@ -271,6 +270,17 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             if self.error == nil { self.error = error.toUserMessage(fallback: "No se pudo cargar el mes") }
         }
         cargando = false
+    }
+}
+
+/// Del vocabulario de las reglas al tono de color de la fila (`En uso` = verde de marca).
+private func nxTonoDeFlotilla(_ tono: FlotillaRules.Tono) -> NxTone {
+    switch tono {
+    case .exito: return .success
+    case .aviso: return .warning
+    case .info: return .info
+    case .marca: return .brand
+    case .neutro: return .neutral
     }
 }
 

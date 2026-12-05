@@ -350,10 +350,9 @@ enum ModulosRules {
         Cifra(valor: String(max(pendientes, 0)), pie: "por aprobar")
     }
 
-    /// «$297,133 por cerrar»: sin «.00» cuando son pesos cerrados (en un mosaico los centavos sobran).
+    /// «$297,133.00 por cerrar»: el dinero lleva SIEMPRE sus dos decimales (SISTEMA-APPS, ronda 5 de Android).
     static func cifraCotizaciones(porCerrar: String) -> Cifra {
-        let valor = porCerrar.hasSuffix(".00") ? String(porCerrar.dropLast(3)) : porCerrar
-        return Cifra(valor: valor, pie: "por cerrar")
+        Cifra(valor: porCerrar, pie: "por cerrar")
     }
 
     /// Lo «por cerrar» de la lista de Cotizaciones (la misma cifra que la tira de esa pantalla).

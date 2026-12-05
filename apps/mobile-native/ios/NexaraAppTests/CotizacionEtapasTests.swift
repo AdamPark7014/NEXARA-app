@@ -105,7 +105,7 @@ final class CotizacionEtapasTests: XCTestCase {
         XCTAssertEqual(etapas.map { $0.titulo }, ["Borrador", "Enviada", "Perdida"])
         XCTAssertEqual(estados(etapas), [.hecha, .hecha, .mala])
         XCTAssertEqual(etapas[2].tono, .peligro)
-        XCTAssertEqual(etapas[2].detalle, "Ana la rechazó: Muy caro")
+        XCTAssertEqual(etapas[2].detalle, "Ana la marcó como perdida: Muy caro")
         XCTAssertNil(CotizacionEtapasRules.etapaActual(etapas))
     }
 
@@ -192,17 +192,17 @@ final class CotizacionEtapasTests: XCTestCase {
     func testUnaEnviadaEsperaAlClienteYAvisaSiSeAcabaElTiempo() throws {
         let porVencer = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01","validUntil":"2026-12-06"}"#)
         let direccion = try XCTUnwrap(CotizacionEtapasRules.siguientePaso(porVencer, esDireccion: true, hoy: viernes))
-        XCTAssertEqual(direccion.titulo, "Falta tu aprobación")
-        XCTAssertEqual(direccion.texto, "Cuando el cliente la acepte, apruébala. Vence en 2 días.")
+        XCTAssertEqual(direccion.titulo, "Esperando al cliente")
+        XCTAssertEqual(direccion.texto, "Cuando el cliente responda, marca si la ganamos o la perdimos. Vence en 2 días.")
         XCTAssertTrue(direccion.urgente)
 
         let personal = try XCTUnwrap(CotizacionEtapasRules.siguientePaso(porVencer, esDireccion: false, hoy: viernes))
         XCTAssertEqual(personal.titulo, "Esperando al cliente")
-        XCTAssertEqual(personal.texto, "Dirección la aprueba cuando el cliente acepte. Vence en 2 días.")
+        XCTAssertEqual(personal.texto, "Dirección marca si la ganamos o la perdimos cuando el cliente responda. Vence en 2 días.")
 
         let conTiempo = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01","validUntil":"2026-12-30"}"#)
         let tranquila = try XCTUnwrap(CotizacionEtapasRules.siguientePaso(conTiempo, esDireccion: true, hoy: viernes))
-        XCTAssertEqual(tranquila.texto, "Cuando el cliente la acepte, apruébala.")
+        XCTAssertEqual(tranquila.texto, "Cuando el cliente responda, marca si la ganamos o la perdimos.")
         XCTAssertFalse(tranquila.urgente)
     }
 
@@ -287,16 +287,18 @@ final class CotizacionEtapasTests: XCTestCase {
         XCTAssertFalse(botones.pdfEsPrincipal)
     }
 
-    func testSoloDireccionApruebaUnaEnviada() throws {
+    func testSoloDireccionDiceSiLaGanamosOLaPerdimosDeUnaEnviada() throws {
         let enviada = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01"}"#)
         let direccion = CotizacionEtapasRules.botones(enviada, esDireccion: true)
-        XCTAssertEqual(direccion.accion, .aprobar)
+        XCTAssertEqual(direccion.accion, .ganar)
         XCTAssertTrue(direccion.mostrarBoton)
+        XCTAssertTrue(direccion.puedePerder)
         XCTAssertFalse(direccion.pdfEsPrincipal)
 
         let personal = CotizacionEtapasRules.botones(enviada, esDireccion: false)
         XCTAssertNil(personal.accion)
         XCTAssertFalse(personal.mostrarBoton)
+        XCTAssertFalse(personal.puedePerder)
         // Sin nada que decidir, el PDF final es el botón principal.
         XCTAssertTrue(personal.pdfEsPrincipal)
     }

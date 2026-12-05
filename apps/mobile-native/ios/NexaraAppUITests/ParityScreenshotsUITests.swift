@@ -129,9 +129,9 @@ final class ParityScreenshotsUITests: XCTestCase {
         _ = tocarSiExiste(textoTocable("Salir sin guardar"), timeout: 3)
         Thread.sleep(forTimeInterval: 1)
 
-        guard tocarSiExiste(textoTocable("Regreso"), timeout: 8) else {
+        guard tocarSiExiste(textoTocable("Registrar regreso"), timeout: 8) else {
             adjuntarJerarquia("dbg-sin-regreso")
-            XCTFail("No está el botón «Regreso»")
+            XCTFail("No está el botón «Registrar regreso»")
             return
         }
         for slot in ["Frente", "Trasera", "Lateral izq.", "Lateral der.", "Interior frente", "Interior atrás"] {
@@ -303,7 +303,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         numero = 54
         capturar("flotilla-direccion")
         XCTAssertFalse(app.buttons["Solicitar"].exists, "El CEO no debe ver «Solicitar»")
-        XCTAssertFalse(app.buttons["Salida"].exists, "El CEO no debe ver «Salida»")
+        XCTAssertFalse(app.buttons["Registrar salida"].exists, "El CEO no debe ver «Registrar salida»")
         let vehiculo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Ford Ranger")).firstMatch
         var vueltas = 0
         while !(vehiculo.exists && vehiculo.isHittable), vueltas < 4 {
@@ -1097,7 +1097,6 @@ final class ParityScreenshotsUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         numero = 77
         capturar("cotizacion-etapas")
-        deslizarYCapturar("cotizacion-etapas-abajo")
         if tocarSiExiste(textoTocable("Partidas"), timeout: 4) {
             capturar("cotizacion-partidas")
         } else {

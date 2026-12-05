@@ -110,7 +110,8 @@ enum InicioRules {
     /// Chip de estado de la tarjeta «Ahora»: el reloj manda sobre el estatus.
     static func estado(_ a: MyActivityItem) -> Estado {
         if a.enPausa == true { return Estado(label: "En pausa", tono: .warning) }
-        if a.enCurso == true { return Estado(label: "En curso", tono: .info) }
+        // «En curso» es SIEMPRE el verde de marca (SISTEMA-APPS, ronda 5).
+        if a.enCurso == true { return Estado(label: "En curso", tono: .success) }
         let s = (a.estatus ?? "").lowercased()
         let label = CoreStatusUI.estatus(a.estatus).label
         if CoreStatusUI.esNoCumplida(a.estatus) { return Estado(label: label, tono: .danger) }

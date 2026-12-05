@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// 1. Cabecera: TU foto grande (iniciales de respaldo), tu nombre, tu puesto y tu equipo. Sin banda, sin
 ///    chip de puesto ni etiquetas «Dirección» / «Puebla».
-/// 2. «Tu semana» en barras L–V de 40 pt (quien checa) y «Tu impacto» (dirección, solo cuando la API trae el
-///    dato; sin dato no se inventa una frase).
+/// 2. «Tus aprobaciones» (lo que decidiste esta semana y la anterior: `workflow/mi-firma`) y «Cuando no esté»
+///    (delegar tus aprobaciones: `workflow/delegaciones/*`), solo para quien aprueba; sin dato o sin permiso no se
+///    pintan ni se inventan. Después, «Tu semana» en barras L–V de 40 pt (quien checa).
 /// 3. «Perfil completo al 86 %»: barra, qué te falta («Falta: NSS.») y UN botón primario «Completar perfil» que
 ///    abre la edición.
 /// 4. «Mis datos», plegado: Contacto, Datos personales, Trabajo y Asistencia de hoy. Las fechas salen
@@ -19,8 +20,7 @@ import SwiftUI
 /// Listas agrupadas sin borde (`NxAgrupada`) y tipografía de sistema con Dynamic Type (`NxV2Type`).
 /// La barra con «Mi perfil» la pone quien abre la pantalla (hub «Más» o la cubierta del shell).
 ///
-/// No está: «Cuando no esté» (delegar aprobaciones hasta una fecha) y el tema claro/oscuro. La API no tiene
-/// delegación de aprobaciones, y la app fuerza el tema claro (`UIUserInterfaceStyle` en Info.plist).
+/// No está: el tema claro/oscuro (la app fuerza el tema claro: `UIUserInterfaceStyle` en Info.plist).
 struct MyProfileView: View {
     @EnvironmentObject var session: SessionStore
     @Environment(\.openURL) private var openURL
@@ -47,7 +47,10 @@ struct MyProfileView: View {
     /// «Mis datos» abierto o plegado. Mientras editas siempre está abierto.
     @State private var datosAbiertos = false
     @State private var semana: PerfilSemanaEstado = .cargando
-    @State private var impacto: PerfilV2Rules.ImpactoSemana?
+    /// «Tus aprobaciones» (`workflow/mi-firma`) y «Cuando no esté» (`workflow/delegaciones/mias`): cada uno se
+    /// pinta solo cuando la API trae dato (ver `TuFirmaRules.seDibuja` y `CuandoNoEsteRules.seDibuja`).
+    @State private var firma: TuFirmaEstado = .cargando
+    @State private var delegaciones: CuandoNoEsteEstado = .cargando
     /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
     @State private var pendientes = 0
 
@@ -91,7 +94,8 @@ struct MyProfileView: View {
         .nxAvisoCorto($aviso)
         .task { await load() }
         .task { await cargarSemana() }
-        .task { await cargarImpacto() }
+        .task { await cargarFirma() }
+        .task { await cargarDelegaciones() }
         .task { pendientes = OfflineMutationQueue.shared.pendingCount }
         .onReceive(
             NotificationCenter.default.publisher(for: .nexaraOfflineQueueChanged)
@@ -120,15 +124,9 @@ struct MyProfileView: View {
     private func contenido(_ user: SessionUser) -> some View {
         let direccion = Self.cuentaDireccion(user)
         hero(user)
-        // Dirección primero lee lo que destrabó (la frase es la protagonista); debajo, las barras de la semana.
-        if let impacto,
-           PerfilV2Rules.muestraImpacto(
-               esDireccion: CoreOrg.esDireccion(email: user.email, roleKey: user.roleKey),
-               esCliente: user.isClient,
-               esSucursal: user.isBranchUser
-           ) {
-            PerfilImpactoView(impacto: impacto)
-        }
+        // Quien aprueba lee primero lo que destrabó (la frase es la protagonista) y puede delegar; debajo, las barras
+        // de la semana.
+        bloquesDeAprobacion(user)
         if PerfilV2Rules.muestraSemana(
             cuentaDireccion: direccion,
             esCliente: user.isClient,
@@ -153,6 +151,25 @@ struct MyProfileView: View {
         }
         accionesDeCuenta
         NxAppMetaFooter(mostrarSoporte: false)
+    }
+
+    /// «Tus aprobaciones» y «Cuando no esté». Cada uno decide solo si se dibuja con el estado de su carga; las cuentas
+    /// de portal (cliente y sucursal) no aprueban y no los ven.
+    @ViewBuilder
+    private func bloquesDeAprobacion(_ user: SessionUser) -> some View {
+        let direccion = CoreOrg.esDireccion(email: user.email, roleKey: user.roleKey)
+        if TuFirmaRules.muestraBloque(esCliente: user.isClient, esSucursal: user.isBranchUser),
+           TuFirmaRules.seDibuja(firma, esDireccion: direccion) {
+            TuFirmaView(estado: firma, onReintentar: { reintentarFirma() })
+        }
+        if CuandoNoEsteRules.muestraBloque(esCliente: user.isClient, esSucursal: user.isBranchUser),
+           CuandoNoEsteRules.seDibuja(delegaciones, esDireccion: direccion) {
+            CuandoNoEsteView(
+                estado: delegaciones,
+                onRecargar: { recargarDelegaciones() },
+                onAviso: { aviso = $0 }
+            )
+        }
     }
 
     // MARK: Reglas
@@ -734,7 +751,8 @@ struct MyProfileView: View {
         guard !editando else { return }
         await load(refresco: true)
         await cargarSemana()
-        await cargarImpacto()
+        await cargarFirma()
+        await cargarDelegaciones()
     }
 
     private func load(refresco: Bool = false) async {
@@ -781,8 +799,34 @@ struct MyProfileView: View {
         }
     }
 
-    private func cargarImpacto() async {
-        impacto = await PerfilV2Repository.shared.impactoSemana()
+    /// Lo que decidió esta persona (`GET workflow/mi-firma`). Cualquier sesión de personal lo puede pedir: quien no
+    /// aprueba recibe ceros y el bloque no se pinta. Con 403 o 404 tampoco.
+    private func cargarFirma() async {
+        guard let user = session.currentUser,
+              TuFirmaRules.muestraBloque(esCliente: user.isClient, esSucursal: user.isBranchUser)
+        else { return }
+        if let nuevo = await TuFirmaView.cargar() { firma = nuevo }
+    }
+
+    /// Lo que delegó y lo que le delegaron (`GET workflow/delegaciones/mias`). Un 403 (este rol no aprueba) deja la
+    /// tarjeta oculta.
+    private func cargarDelegaciones() async {
+        guard let user = session.currentUser,
+              CuandoNoEsteRules.muestraBloque(esCliente: user.isClient, esSucursal: user.isBranchUser)
+        else { return }
+        if let nuevo = await CuandoNoEsteView.cargar() { delegaciones = nuevo }
+    }
+
+    /// «Reintentar» de «Tus aprobaciones»: vuelve al esqueleto y pide otra vez.
+    private func reintentarFirma() {
+        firma = .cargando
+        Task { await cargarFirma() }
+    }
+
+    /// Tras delegar, cancelar o «Reintentar»: pide otra vez la lista (con la que ya hay en pantalla mientras llega).
+    private func recargarDelegaciones() {
+        if case .error = delegaciones { delegaciones = .cargando }
+        Task { await cargarDelegaciones() }
     }
 
     private func save() async {

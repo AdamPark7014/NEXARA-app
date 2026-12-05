@@ -112,6 +112,8 @@ extension DemoStore {
         let isGet = method == "GET"
         // Inicio de dirección v2 (`DemoFixtures+InicioDirector`): dinero, y con `NEXARA_DEMO_CEO=1` las firmas y el tablero.
         if let director = routeInicioDirector(method: method, parts: parts, json: json) { return reply(director.payload, status: director.status) }
+        // «Cuando no esté» y «Tus aprobaciones» del Perfil (`DemoFixtures+Delegaciones`): delegar y lo decidido por semana.
+        if let delegaciones = routeDelegaciones(method: method, parts: parts, json: json) { return reply(delegaciones.payload, status: delegaciones.status) }
         switch head {
         case "me":
             return routeMe(method: method, parts: parts, query: query, json: json, now: now)
@@ -677,6 +679,7 @@ extension DemoStore {
                 parentId: json["parentId"] as? Int,
                 attachmentUrl: attachment,
                 attachmentName: json["attachmentName"] as? String,
+                duracionMs: (json["duracionMs"] as? NSNumber)?.intValue,
                 now: now
             )
             return reply(message)

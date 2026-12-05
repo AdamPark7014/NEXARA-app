@@ -66,7 +66,7 @@ final class AprobacionesModelo: ObservableObject {
 
     func descartarAvisoRefresco() { avisoRefresco = nil }
 
-    /// La firma viva con ese id (`nil` si ya no está: alguien la decidió).
+    /// La aprobación viva con ese id (`nil` si ya no está: alguien la decidió).
     func fila(_ aprobacionId: Int) -> AprobacionesRules.Pendiente? {
         filas.first { $0.aprobacionId == aprobacionId }
     }
@@ -95,7 +95,7 @@ final class AprobacionesModelo: ObservableObject {
             avisoRefresco = nil
         }
         do {
-            // A varios mandos el flujo de firmas les contesta 403 y aun así tienen evidencias que
+            // A varios mandos el flujo de aprobaciones les contesta 403 y aun así tienen evidencias que
             // revisar: la bandeja solo falla si no se pudo leer ninguna de las dos.
             let revisiones = try? await CoreRepository.shared.revisionesPendientes()
             var firmas: [AprobacionesRules.Pendiente]?
@@ -192,9 +192,9 @@ final class AprobacionesModelo: ObservableObject {
     }
 }
 
-// MARK: - Lo que se revisa en otra parte (al pie, después de las firmas)
+// MARK: - Lo que se revisa en otra parte (al pie, después de las aprobaciones)
 
-/// Las evidencias que esperan revisión, en su propia sección y DESPUÉS de las firmas: el encabezado dice
+/// Las evidencias que esperan revisión, en su propia sección y DESPUÉS de las aprobaciones: el encabezado dice
 /// qué son y cuántas te tocan, y cada fila abre su actividad. «Aprobar en lote» ya no vive aquí: es la
 /// acción de la barra (la única acción primaria de la pantalla).
 private struct SeccionEvidencias: View {
@@ -377,13 +377,13 @@ private struct HojaDeLote: View {
 
 /// Aprobaciones (`/erp/approvals`) en el teléfono (`AprobacionesScreen.kt`).
 ///
-/// Una sola cosa antes de la lista: los chips que filtran (Todas · Atrasadas · Tu firma es la última, con
+/// Una sola cosa antes de la lista: los chips que filtran (Todas · Atrasadas · Tu aprobación es la última, con
 /// su recuento y nada más). Después, el encabezado «Esperan tu aprobación» con UNA línea de suma en MXN y
 /// las tarjetas. Cada tarjeta dice QUÉ es, de QUIÉN, CUÁNTO y su único chip de estado, y lleva «Revisar ›»
 /// (secundario): Aprobar y Rechazar viven en el DETALLE (`AprobacionDetalleView`), donde se ve toda la
-/// cadena de firmas. «Aprobar en lote» (evidencias) es la acción de la barra.
+/// cadena de aprobaciones. «Aprobar en lote» (evidencias) es la acción de la barra.
 ///
-/// Evidencias, viáticos y gastos que esperan firma se avisan al pie, después de las firmas.
+/// Evidencias, viáticos y gastos que esperan aprobación se avisan al pie, después de las aprobaciones.
 ///
 /// Va dentro del `NavigationStack` del hub «Más»: aquí no se crea otro.
 struct AprobacionesView: View {
@@ -420,7 +420,7 @@ struct AprobacionesView: View {
                     // El vacío aquí es una buena noticia y se dice como tal; sin botón: se actualiza jalando.
                     NxEmptyState(
                         title: "Nada por aprobar",
-                        subtitle: "Cuando alguien necesite tu firma, aparece aquí y te llega un aviso.",
+                        subtitle: "Cuando alguien necesite tu aprobación, aparece aquí y te llega un aviso.",
                         systemImage: CoreExtraModule.aprobaciones.systemImage
                     )
                 case .contenido:
@@ -468,7 +468,7 @@ struct AprobacionesView: View {
         if !todas.isEmpty {
             bandejaDeFirmas(todas)
         }
-        // Con un filtro puesto solo se habla de firmas; lo demás vuelve con «Todas».
+        // Con un filtro puesto solo se habla de aprobaciones; lo demás vuelve con «Todas».
         if todas.isEmpty || modelo.filtro == .todas {
             if modelo.evidencias.total > 0 {
                 SeccionEvidencias(evidencias: modelo.evidencias)
@@ -524,8 +524,8 @@ struct AprobacionesView: View {
             )
         case .cierran:
             NxEmptyState(
-                title: "Tu firma no es la última",
-                subtitle: "En todas, después de ti firma otra persona.",
+                title: "Tu aprobación no es la última",
+                subtitle: "En todas, después de ti aprueba otra persona.",
                 systemImage: CoreExtraModule.aprobaciones.systemImage,
                 actionLabel: "Ver todas",
                 onAction: { modelo.alternarFiltro(.todas) }
@@ -540,14 +540,14 @@ struct AprobacionesView: View {
     }
 }
 
-/// `Int` no es `Hashable` con nombre propio para `navigationDestination(item:)`: la firma que se abre.
+/// `Int` no es `Hashable` con nombre propio para `navigationDestination(item:)`: la aprobación que se abre.
 struct AprobacionDestino: Hashable, Identifiable {
     let id: Int
 }
 
 // MARK: - Una pendiente
 
-/// Una solicitud esperando tu firma: una sola tarjeta (radio 16, borde 1 px, relleno 16). Arriba, QUÉ es
+/// Una solicitud esperando tu aprobación: una sola tarjeta (radio 16, borde 1 px, relleno 16). Arriba, QUÉ es
 /// (título 15 seminegrita) con su ÚNICO chip de estado («Atrasada · 3 días»); debajo, de qué se trata y DE
 /// QUIÉN, con el folio en 13 secundario al final de esa línea; abajo, CUÁNTO y «Revisar ›» (secundario).
 private struct TarjetaDeAprobacion: View {
@@ -575,6 +575,14 @@ private struct TarjetaDeAprobacion: View {
                             .font(NxType.bodySmall)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(2)
+                    }
+                    // Delegación: a quién cubres y hasta cuándo, discreto (tono informativo, nunca de alarma).
+                    if let cubresA = fila.cubresA {
+                        Text(cubresA)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(NxColors.infoText)
+                            .lineLimit(2)
+                            .accessibilityIdentifier("aprobacion-cubres-\(fila.aprobacionId)")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -613,8 +621,9 @@ private struct TarjetaDeAprobacion: View {
 
 // MARK: - Cinta del resultado
 
-/// Qué pasó con lo último que se firmó. Cuando el servidor dice que no, su texto
-/// se enseña tal cual: es la única pista de por qué no pasó nada al pulsar.
+/// Qué pasó con lo último que se decidió («Aprobada en nombre de Luis» si decidió un delegado). Cuando el
+/// servidor dice que no (403 «No puedes aprobar lo que tú mismo solicitaste.», 400 «Esta aprobación ya fue
+/// decidida»…), su texto se enseña tal cual: es la única pista de por qué no pasó nada al pulsar.
 struct CintaDeDecision: View {
     let texto: String
     let fallo: Bool

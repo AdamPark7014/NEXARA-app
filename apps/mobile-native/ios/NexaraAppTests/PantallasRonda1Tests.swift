@@ -328,7 +328,7 @@ final class PantallasRonda1Tests: XCTestCase {
     func testLosFiltrosSeNombranSinJerga() {
         XCTAssertEqual(AprobacionesRules.Filtro.todas.etiqueta, "Todas")
         XCTAssertEqual(AprobacionesRules.Filtro.atrasadas.etiqueta, "Atrasadas")
-        XCTAssertEqual(AprobacionesRules.Filtro.cierran.etiqueta, "Tu firma es la última")
+        XCTAssertEqual(AprobacionesRules.Filtro.cierran.etiqueta, "Tu aprobación es la última")
     }
 
     func testElChipDeEsperaEsUnoSoloYDiceAtrasadaSiPasoElPlazo() {

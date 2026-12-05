@@ -157,7 +157,7 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
     func testEstadoDeAsignacion_dicEnUsoNoSolicitud() {
         XCTAssertEqual(
             FlotillaRules.estadoDeAsignacion(requiereSalida: false, requiereDevolucion: true),
-            FlotillaRules.EstadoMostrado(texto: "En uso", tono: .info)
+            FlotillaRules.EstadoMostrado(texto: "En uso", tono: .marca)
         )
         XCTAssertEqual(
             FlotillaRules.estadoDeAsignacion(requiereSalida: true, requiereDevolucion: false).texto,
@@ -169,7 +169,8 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         let libre = try vehiculo(#"{"id":12,"nombre":"Nissan NP300","placas":"DEM-456-B","estatus":"Disponible","disponible":true}"#)
         let estado = FlotillaRules.estadoDeUnidad(libre, solicitudes: [])
         XCTAssertEqual(estado.texto, "Disponible")
-        XCTAssertEqual(estado.tono, .exito)
+        // El verde de marca es de «En uso»: «Disponible» va neutro (como en Android).
+        XCTAssertEqual(estado.tono, .neutro)
     }
 
     func testEstadoDeUnidad_conSolicitudPendienteNoDiceDisponible() throws {
@@ -195,10 +196,61 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
     func testEstadoDeUnidad_enUsoYMantenimientoConSusPalabras() throws {
         let enUso = try vehiculo(#"{"id":14,"nombre":"Toyota Hilux","placas":"DEM-321-D","estatus":"En uso","disponible":false}"#)
         XCTAssertEqual(FlotillaRules.estadoDeUnidad(enUso, solicitudes: []).texto, "En uso")
+        XCTAssertEqual(FlotillaRules.estadoDeUnidad(enUso, solicitudes: []).tono, .marca)
         let taller = try vehiculo(#"{"id":15,"nombre":"Ford Ranger","placas":"DEM-1","estatus":"Mantenimiento","disponible":false}"#)
         let estado = FlotillaRules.estadoDeUnidad(taller, solicitudes: [])
         XCTAssertEqual(estado.texto, "En mantenimiento")
         XCTAssertEqual(estado.tono, .aviso)
+    }
+
+    // MARK: Glosario de Vehículos (SISTEMA-APPS, ronda 5)
+
+    func testLasAccionesSeLlamanRegistrarSalidaYRegistrarRegreso() {
+        XCTAssertEqual(FlotillaRules.accionRegistrarSalida, "Registrar salida")
+        XCTAssertEqual(FlotillaRules.accionRegistrarRegreso, "Registrar regreso")
+        XCTAssertEqual(FlotillaRules.textoEnUso, "En uso")
+        XCTAssertEqual(FlotillaRules.textoDisponible, "Disponible")
+        XCTAssertEqual(FlotillaRules.textoDevuelto, "Devuelto")
+    }
+
+    func testLaFlotillaDeDireccionDiceEnUsoEnVerdeDeMarcaODisponible() throws {
+        let enUso = try vehiculo(#"{"id":14,"nombre":"Toyota Hilux","placas":"DEM-321-D","estatus":"Asignado","disponible":false,"conductor":{"id":7,"nombre":"Diego Ramírez"}}"#)
+        XCTAssertEqual(FlotillaRules.estadoDeFlotilla(enUso), FlotillaRules.EstadoMostrado(texto: "En uso", tono: .marca))
+        XCTAssertEqual(FlotillaRules.quienLoTrae(enUso), "Lo trae Diego Ramírez")
+
+        let libre = try vehiculo(#"{"id":12,"nombre":"Nissan NP300","placas":"DEM-456-B","estatus":"Disponible","disponible":true}"#)
+        XCTAssertEqual(FlotillaRules.estadoDeFlotilla(libre), FlotillaRules.EstadoMostrado(texto: "Disponible", tono: .neutro))
+        // Ya no se dice «Libre».
+        XCTAssertEqual(FlotillaRules.quienLoTrae(libre), "Disponible")
+
+        let sinDato = try vehiculo(#"{"id":15,"nombre":"Ford Ranger","placas":"DEM-1","estatus":"","disponible":false}"#)
+        XCTAssertEqual(FlotillaRules.estadoDeFlotilla(sinDato).texto, "Sin asignar")
+        XCTAssertEqual(FlotillaRules.quienLoTrae(sinDato), "Sin asignar")
+    }
+
+    func testLaUnidadEnUsoDiceAQueActividadVa() throws {
+        let completa = try JSONDecoder().decode(
+            ActividadDeViaje.self,
+            from: Data(#"{"id":5154,"folio":"NEX-AN-5154","titulo":"Revisión de cámaras","proyecto":"Hotel Casa Azul"}"#.utf8)
+        )
+        XCTAssertEqual(FlotillaRules.actividadDeLaUnidad(completa), "NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul")
+        XCTAssertEqual(FlotillaRules.destinoDeLaUnidad(completa), "Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul")
+
+        // Con lo que haya: el API manda el proyecto, no el cliente, y no se inventa.
+        let sinProyecto = try JSONDecoder().decode(ActividadDeViaje.self, from: Data(#"{"id":9,"folio":"NEX-AN-9","titulo":"  "}"#.utf8))
+        XCTAssertEqual(FlotillaRules.actividadDeLaUnidad(sinProyecto), "NEX-AN-9")
+
+        // Una salida directa de inventario no trae actividad.
+        XCTAssertNil(FlotillaRules.actividadDeLaUnidad(nil))
+        XCTAssertNil(FlotillaRules.destinoDeLaUnidad(nil))
+        let vacia = try JSONDecoder().decode(ActividadDeViaje.self, from: Data(#"{"id":1}"#.utf8))
+        XCTAssertNil(FlotillaRules.actividadDeLaUnidad(vacia))
+    }
+
+    func testElVacioDeVehiculosYaNoDiceLibres() {
+        XCTAssertFalse(FlotillaRules.vacioSinVehiculos(daDeAlta: true).contains("libres"))
+        XCTAssertFalse(FlotillaRules.vacioSinVehiculos(daDeAlta: false).contains("libres"))
+        XCTAssertTrue(FlotillaRules.vacioSinVehiculos(daDeAlta: false).contains("disponibles"))
     }
 
     func testKilometrajeYGasolinaConMilesYEspacioAntesDelPorcentaje() {

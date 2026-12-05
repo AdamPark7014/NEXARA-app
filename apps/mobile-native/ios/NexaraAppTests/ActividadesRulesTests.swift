@@ -141,7 +141,8 @@ final class ActividadesRulesTests: XCTestCase {
     }
 
     func testTonosDeChipConVocabularioUnico() {
-        XCTAssertEqual(ActividadesUx.tonoEstatus("En Proceso"), .info)
+        // «En curso» es SIEMPRE el verde de marca (Inicio, lista, detalle y pizarra).
+        XCTAssertEqual(ActividadesUx.tonoEstatus("En Proceso"), .brand)
         XCTAssertEqual(ActividadesUx.tonoEstatus("Finalizada"), .success)
         XCTAssertEqual(ActividadesUx.tonoEstatus("Por Validar"), .warning)
         XCTAssertEqual(ActividadesUx.tonoEstatus("Asignada"), .neutral)
@@ -152,6 +153,78 @@ final class ActividadesRulesTests: XCTestCase {
         XCTAssertEqual(ActividadesSemaforo.luz("verde")?.pideAccion, false)
         XCTAssertEqual(ActividadesSemaforo.luz("rojo")?.pideAccion, true)
         XCTAssertEqual(ActividadesSemaforo.luz("amarillo")?.tono, .warning)
+    }
+
+    // MARK: Una actividad empezada: la misma palabra en todas partes y lo que falta para terminarla
+
+    /// Una actividad tal como la manda la API (`GET me/activities`): solo `id` es obligatorio.
+    private func actividad(_ campos: [String: Any] = [:]) throws -> MyActivityItem {
+        var d: [String: Any] = ["id": 1]
+        for (clave, valor) in campos { d[clave] = valor }
+        let data = try JSONSerialization.data(withJSONObject: d)
+        return try JSONDecoder().decode(MyActivityItem.self, from: data)
+    }
+
+    private func empezada(_ paso: String, tipo: String = "obra") throws -> MyActivityItem {
+        try actividad([
+            "estatus": "En Proceso", "coreKind": tipo, "evidenceStatus": paso,
+            "aceptacion": "ACEPTADA", "inicioRealAt": "2026-12-04T15:00:00.000Z",
+        ])
+    }
+
+    func testElBotonDeUnaActividadEmpezadaDiceLoMismoQueInicio() throws {
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("EVIDENCE_PHOTOS"), "Tomar fotos")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("SERVICE_SHEET_DATA"), "Terminar actividad")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("EXIT_PHOTO"), "Terminar actividad")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("ENTRY_PHOTO"), "Tomar foto de inicio")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar(nil), "Tomar foto de inicio")
+        XCTAssertEqual(ActividadesUx.etiquetaContinuar("SERVICE_SHEET_PDF"), "Continuar evidencia")
+
+        // La lista (`primaryAction`) y Inicio (`InicioRules.accion`) usan la misma palabra para el mismo paso.
+        for paso in ["EVIDENCE_PHOTOS", "SERVICE_SHEET_DATA", "EXIT_PHOTO", "ENTRY_PHOTO"] {
+            let a = try empezada(paso)
+            let lista = ActividadesUx.primaryAction(a)
+            XCTAssertEqual(lista.kind, .continuar, paso)
+            XCTAssertEqual(lista.label, InicioRules.accion(a).label, "paso \(paso)")
+        }
+        XCTAssertEqual(ActividadesUx.primaryAction(try empezada("EVIDENCE_PHOTOS")).label, "Tomar fotos")
+        XCTAssertNotEqual(ActividadesUx.primaryAction(try empezada("EXIT_PHOTO")).label, "Continuar evidencias")
+    }
+
+    func testTerminarSinLaEvidenciaCompletaDiceCuantoFalta() throws {
+        XCTAssertEqual(
+            ActividadesUx.motivoNoTerminar(try empezada("EVIDENCE_PHOTOS")),
+            "Faltan 3 de 4 pasos: fotos en sitio, formulario y foto de salida."
+        )
+        XCTAssertEqual(
+            ActividadesUx.motivoNoTerminar(try empezada("SERVICE_SHEET_PDF", tipo: "servicio")),
+            "Faltan 3 de 5 pasos: hoja de servicio, formulario y foto de salida."
+        )
+        XCTAssertEqual(
+            ActividadesUx.motivoNoTerminar(try empezada("EXIT_PHOTO")),
+            "Falta 1 de 4 pasos: foto de salida."
+        )
+        // Sin saber en qué paso va, o con todo hecho, no hay nada que decir.
+        XCTAssertNil(ActividadesUx.motivoNoTerminar(try actividad([:])))
+        XCTAssertNil(ActividadesUx.motivoNoTerminar(try empezada("COMPLETED")))
+    }
+
+    func testTerminarActividadSeOfreceApagadaSoloConLaEvidenciaAMedias() throws {
+        XCTAssertTrue(ActividadesUx.terminarAparte(try empezada("EVIDENCE_PHOTOS")))
+        XCTAssertTrue(ActividadesUx.terminarAparte(try empezada("SERVICE_SHEET_PDF", tipo: "servicio")))
+        // Cuando la principal YA es «Terminar actividad» no se repite; antes de la foto de inicio no hay nada que terminar.
+        XCTAssertFalse(ActividadesUx.terminarAparte(try empezada("SERVICE_SHEET_DATA")))
+        XCTAssertFalse(ActividadesUx.terminarAparte(try empezada("EXIT_PHOTO")))
+        XCTAssertFalse(ActividadesUx.terminarAparte(try empezada("ENTRY_PHOTO")))
+        let sinIniciar = try actividad(["estatus": "Asignada", "aceptacion": "ACEPTADA", "coreKind": "obra"])
+        XCTAssertFalse(ActividadesUx.terminarAparte(sinIniciar))
+        XCTAssertEqual(ActividadesUx.accionTerminar, "Terminar actividad")
+    }
+
+    func testElDetalleTambienPintaEnCursoConElVerdeDeMarca() {
+        XCTAssertEqual(ActivityDetailRules.estadoTono("En curso"), .brand)
+        XCTAssertEqual(ActivityDetailRules.estado(estatus: "En Proceso", sesion: nil).label, "En curso")
+        XCTAssertEqual(ActivityDetailRules.estadoTono(ActivityDetailRules.estado(estatus: "En Proceso", sesion: nil).label), .brand)
     }
 
     // MARK: «En tiempo» solo si el plazo no ha pasado (ronda 2)

@@ -161,6 +161,188 @@ final class CotizacionesV2Tests: XCTestCase {
         )
     }
 
+    // MARK: Glosario único (SISTEMA-APPS, ronda 5): los nombres de la web
+
+    private func detalle(_ json: String) throws -> CotizacionDetalle {
+        try JSONDecoder().decode(CotizacionDetalle.self, from: Data(json.utf8))
+    }
+
+    func testLosEstadosSeLlamanComoEnLaWeb() throws {
+        XCTAssertEqual(CotizacionesRules.Estado.borrador.etiqueta, "Borrador")
+        XCTAssertEqual(CotizacionesRules.Estado.enviada.etiqueta, "Enviada")
+        XCTAssertEqual(CotizacionesRules.Estado.aprobada.etiqueta, "Ganada")
+        XCTAssertEqual(CotizacionesRules.Estado.rechazada.etiqueta, "Perdida")
+        XCTAssertEqual(CotizacionesRules.Estado.vencida.etiqueta, "Vencida")
+        // Aunque un servidor viejo diga «Aprobada», la app dice «Ganada»: un término por concepto.
+        let ganada = try cotizacion(#"{"id": 1, "estado": "APROBADA", "estadoEtiqueta": "Aprobada"}"#)
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(ganada), "Ganada")
+        let enEnum = try cotizacion(#"{"id": 2, "estado": "APPROVED"}"#)
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(enEnum), "Ganada")
+    }
+
+    func testUnaRechazadaEsPerdidaSiSalioYDescartadaSiNuncaSalio() throws {
+        let salio = try cotizacion(#"{"id": 1, "estado": "RECHAZADA", "sentAt": "2026-11-20T16:00:00.000Z"}"#)
+        let nuncaSalio = try cotizacion(#"{"id": 2, "estado": "RECHAZADA"}"#)
+        let sinFecha = try cotizacion(#"{"id": 3, "estado": "RECHAZADA", "sentAt": null}"#)
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(salio), "Perdida")
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(nuncaSalio), "Descartada")
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(sinFecha), "Descartada")
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(try detalle(#"{"estado":"RECHAZADA","sentAt":"2026-12-01"}"#)), "Perdida")
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(try detalle(#"{"estado":"RECHAZADA"}"#)), "Descartada")
+        // Un estado que la app no conoce usa la etiqueta del servidor; sin ella, «Sin estado».
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(try cotizacion(#"{"id": 4, "estado": "OTRO", "estadoEtiqueta": "En revisión"}"#)), "En revisión")
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(try cotizacion(#"{"id": 5, "estado": "OTRO"}"#)), "Sin estado")
+    }
+
+    func testLosFiltrosSonPorCerrarBorradoresGanadasYPerdidas() throws {
+        XCTAssertEqual(
+            CotizacionesRules.Filtro.allCases.map { $0.etiqueta },
+            ["Todas", "Por cerrar", "Borradores", "Ganadas", "Perdidas"]
+        )
+        let filas = [
+            try cotizacion(#"{"id": 1, "estado": "BORRADOR"}"#),
+            try cotizacion(#"{"id": 2, "estado": "ENVIADA"}"#),
+            try cotizacion(#"{"id": 3, "estado": "APROBADA"}"#),
+            try cotizacion(#"{"id": 4, "estado": "RECHAZADA", "sentAt": "2026-11-20"}"#),
+            try cotizacion(#"{"id": 5, "estado": "RECHAZADA"}"#),
+            try cotizacion(#"{"id": 6, "estado": "VENCIDA"}"#),
+        ]
+        let conteos = CotizacionesRules.conteos(filas)
+        XCTAssertEqual(conteos[.todas], 6)
+        XCTAssertEqual(conteos[.porCerrar], 1)
+        XCTAssertEqual(conteos[.borradores], 1)
+        XCTAssertEqual(conteos[.ganadas], 1)
+        // Perdidas = las dos rechazadas (una descartada) y la vencida.
+        XCTAssertEqual(conteos[.perdidas], 3)
+        XCTAssertEqual(CotizacionesRules.aplicar(filas, filtro: .ganadas, consulta: "").map { $0.id }, [3])
+    }
+
+    func testLasCifrasDeArribaDicenLoQueEstaPorCerrarYLoGanado() throws {
+        let filas = [
+            try cotizacion(#"{"id": 1, "estado": "ENVIADA", "total": 1000}"#),
+            try cotizacion(#"{"id": 2, "estado": "APROBADA", "total": 2500.5}"#),
+            try cotizacion(#"{"id": 3, "estado": "RECHAZADA", "total": 9999}"#),
+        ]
+        XCTAssertEqual(
+            CotizacionesRules.cifras(filas),
+            CotizacionesRules.Cifras(porCerrarCentavos: 100_000, porCerrar: 1, ganadoCentavos: 250_050, ganadas: 1)
+        )
+        // Dinero siempre con dos decimales, nunca «$297k».
+        XCTAssertEqual(Dinero.pesos(250_050), "$2,500.50")
+        XCTAssertEqual(CotizacionesRules.partesDeImporte(25_005_000).entero + CotizacionesRules.partesDeImporte(25_005_000).decimales, "$250,050.00")
+    }
+
+    func testLaFichaDiceElMontoConDosDecimalesYLaMonedaUnaVez() throws {
+        let d = try detalle(#"{"estado":"ENVIADA","total":51063.2,"taxTotal":7042.2,"conIva":true,"currency":"MXN"}"#)
+        let partes = CotizacionesRules.partesDeImporte(CotizacionEtapasRules.totalCentavos(d) ?? 0)
+        XCTAssertEqual(partes.entero + partes.decimales, "$51,063.20")
+        XCTAssertEqual(CotizacionEtapasRules.notaDelMonto(d), "MXN · IVA incluido ($7,042.20)")
+    }
+
+    // MARK: «La ganamos» y «La perdimos» (no «Aprobar»)
+
+    func testLaGanamosSoloSeOfreceAUnaEnviadaYSoloADireccion() throws {
+        for estado in ["BORRADOR", "APROBADA", "RECHAZADA", "VENCIDA", "", "OTRO"] {
+            let d = try detalle("{\"estado\":\"\(estado)\",\"sentAt\":\"2026-12-01\"}")
+            XCTAssertFalse(CotizacionesRules.puedeGanar(d, esDireccion: true), "estado «\(estado)»")
+            XCTAssertFalse(CotizacionesRules.puedePerder(d, esDireccion: true), "estado «\(estado)»")
+        }
+        let enviada = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01"}"#)
+        XCTAssertTrue(CotizacionesRules.puedeGanar(enviada, esDireccion: true))
+        XCTAssertTrue(CotizacionesRules.puedePerder(enviada, esDireccion: true))
+        XCTAssertFalse(CotizacionesRules.puedeGanar(enviada, esDireccion: false))
+        XCTAssertFalse(CotizacionesRules.puedePerder(enviada, esDireccion: false))
+        // En inglés de la base también es una enviada.
+        XCTAssertTrue(CotizacionesRules.puedeGanar(try detalle(#"{"estado":"SENT"}"#), esDireccion: true))
+    }
+
+    func testLosBotonesDelFlujoSonLaGanamosYLaPerdimos() throws {
+        let enviada = try detalle(#"{"estado":"ENVIADA","sentAt":"2026-12-01"}"#)
+        let direccion = CotizacionEtapasRules.botones(enviada, esDireccion: true)
+        XCTAssertEqual(direccion.accion, .ganar)
+        XCTAssertTrue(direccion.puedePerder)
+        let personal = CotizacionEtapasRules.botones(enviada, esDireccion: false)
+        XCTAssertNil(personal.accion)
+        XCTAssertFalse(personal.puedePerder)
+        // Un borrador listo o incompleto sigue siendo «marcar como enviada», sin «La perdimos».
+        let borrador = CotizacionEtapasRules.botones(try detalle(#"{"estado":"BORRADOR"}"#), esDireccion: true)
+        XCTAssertEqual(borrador.accion, .marcarEnviada)
+        XCTAssertFalse(borrador.puedePerder)
+    }
+
+    func testLosMotivosDeUnToqueYElCuerpoDeLaPerdida() throws {
+        XCTAssertEqual(
+            CotizacionesRules.motivosDePerdida,
+            ["Por precio", "Se fue con otro", "Por tiempo de entrega", "Ya no lo necesita", "Dejó de contestar"]
+        )
+        XCTAssertTrue(CotizacionesRules.motivosDePerdida.allSatisfy { CotizacionesRules.motivoDePerdidaValido($0) })
+        XCTAssertTrue(CotizacionesRules.motivoDePerdidaValido("12345"))
+        XCTAssertFalse(CotizacionesRules.motivoDePerdidaValido("1234"))
+        XCTAssertFalse(CotizacionesRules.motivoDePerdidaValido("     "))
+
+        let datos = try JSONEncoder().encode(CotizacionPerderCuerpo(motivo: "Por precio"))
+        let objeto = try JSONSerialization.jsonObject(with: datos)
+        XCTAssertEqual((objeto as? [String: Any])?["motivo"] as? String, "Por precio")
+    }
+
+    func testElCuerpoDeGanarLlevaComoAceptoElClienteSoloSiSeElige() throws {
+        XCTAssertEqual(
+            CotizacionesRules.MedioAceptacion.allCases.map { $0.rawValue },
+            ["FIRMA", "WHATSAPP", "CORREO", "EN_PERSONA"]
+        )
+        XCTAssertEqual(
+            CotizacionesRules.MedioAceptacion.allCases.map { $0.etiqueta },
+            ["Firmó el enlace", "Por WhatsApp", "Por correo", "En persona"]
+        )
+        let conMedio = try JSONEncoder().encode(CotizacionGanarCuerpo(via: .whatsapp))
+        let objeto = try JSONSerialization.jsonObject(with: conMedio)
+        XCTAssertEqual((objeto as? [String: Any])?["via"] as? String, "WHATSAPP")
+        let sinMedio = try JSONEncoder().encode(CotizacionGanarCuerpo(via: nil))
+        XCTAssertEqual(String(data: sinMedio, encoding: .utf8), "{}")
+    }
+
+    func testLaRespuestaDeGanarDiceSiSeCreoElProyecto() {
+        let creado = CotizacionGanadaResultado(
+            datos: Data(#"{"cotizacionId":7,"proyecto":{"id":55,"title":"Torre A"},"errorProyecto":null}"#.utf8)
+        )
+        XCTAssertEqual(creado.proyectoId, 55)
+        XCTAssertEqual(creado.proyectoTitulo, "Torre A")
+        XCTAssertNil(creado.errorProyecto)
+        XCTAssertEqual(CotizacionesRules.avisoDeGanada(errorProyecto: creado.errorProyecto), "Cotización ganada. Se creó su proyecto.")
+
+        let sinProyecto = CotizacionGanadaResultado(
+            datos: Data(#"{"cotizacionId":7,"proyecto":null,"errorProyecto":"La cotización no tiene un cliente del padrón"}"#.utf8)
+        )
+        XCTAssertNil(sinProyecto.proyectoId)
+        XCTAssertEqual(sinProyecto.errorProyecto, "La cotización no tiene un cliente del padrón")
+        XCTAssertEqual(
+            CotizacionesRules.avisoDeGanada(errorProyecto: sinProyecto.errorProyecto),
+            "Cotización ganada, pero el proyecto no se pudo crear: La cotización no tiene un cliente del padrón"
+        )
+
+        // Una respuesta ilegible no tumba nada: la cotización ya quedó ganada en el servidor.
+        let rara = CotizacionGanadaResultado(datos: Data("[]".utf8))
+        XCTAssertNil(rara.proyectoId)
+        XCTAssertNil(rara.errorProyecto)
+    }
+
+    func testPerdidaYDescartadaDicenQuienYPorQue() throws {
+        let perdida = try detalle(#"{"estado":"RECHAZADA","sentAt":"2026-12-01","rejectedReason":"Por precio","rejectedByName":"Valeria"}"#)
+        XCTAssertEqual(CotizacionesRules.rechazoTexto(perdida), "Valeria la marcó como perdida: Por precio")
+        let descartada = try detalle(#"{"estado":"RECHAZADA","rejectedReason":"Duplicada","rejectedByName":"Valeria"}"#)
+        XCTAssertEqual(CotizacionesRules.rechazoTexto(descartada), "Valeria la marcó como descartada: Duplicada")
+        XCTAssertEqual(CotizacionesRules.rechazoTexto(try detalle(#"{"estado":"RECHAZADA","sentAt":"2026-12-01","rejectedReason":"Por precio"}"#)), "Motivo: Por precio")
+        XCTAssertEqual(CotizacionesRules.rechazoTexto(try detalle(#"{"estado":"RECHAZADA","sentAt":"2026-12-01"}"#)), "Perdida sin motivo registrado.")
+        XCTAssertEqual(CotizacionesRules.rechazoTexto(try detalle(#"{"estado":"RECHAZADA"}"#)), "Descartada sin motivo registrado.")
+        XCTAssertNil(CotizacionesRules.rechazoTexto(try detalle(#"{"estado":"ENVIADA"}"#)))
+    }
+
+    func testLaPantallaNoLlamaAprobarALoQueEsGanar() {
+        XCTAssertFalse(CotizacionesRules.limite.localizedCaseInsensitiveContains("apru"))
+        XCTAssertTrue(CotizacionesRules.limite.contains("ganamos"))
+        XCTAssertFalse(CotizacionesRules.vacioSinRegistros(esDireccion: true).localizedCaseInsensitiveContains("apru"))
+    }
+
     // MARK: El demo
 
     func testElDemoTraeUnaEnviadaQueVenceEnDosDiasYElPeriodoAntes() throws {
@@ -179,5 +361,33 @@ final class CotizacionesV2Tests: XCTestCase {
         let grupos = CotizacionesRules.porSemana(filas, hoy: hoy)
         XCTAssertTrue(grupos.contains { $0.seccion == .antes })
         XCTAssertTrue(CotizacionesRules.todasEnPesos(filas))
+    }
+
+    func testElDemoHablaConLosNombresDeLaWeb() throws {
+        let respuesta = DemoStore.shared.route(method: "GET", path: "cotizaciones/core", query: [:], body: nil)
+        let filas = try JSONDecoder().decode([CotizacionResumen].self, from: respuesta.data)
+        let ganada = try XCTUnwrap(filas.first { $0.id == 7307 })
+        let perdida = try XCTUnwrap(filas.first { $0.id == 7304 })
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(ganada), "Ganada")
+        XCTAssertEqual(CotizacionesRules.etiquetaEstado(perdida), "Perdida")
+        XCTAssertEqual(ganada.estadoEtiqueta, "Ganada")
+        XCTAssertEqual(perdida.estadoEtiqueta, "Perdida")
+    }
+
+    /// Solo los caminos que no cambian el estado del demo (las otras pruebas cuentan con la enviada de siempre).
+    func testElDemoRechazaGanarOPerderLoQueNoSePuede() throws {
+        let store = DemoStore.shared
+        let ganarBorrador = store.route(method: "POST", path: "cotizaciones/7310/ganar", query: [:], body: Data("{}".utf8))
+        XCTAssertEqual(ganarBorrador.status, 400)
+        XCTAssertTrue(String(decoding: ganarBorrador.data, as: UTF8.self).contains("No se puede pasar de Borrador a Ganada."))
+
+        let ganarVencida = store.route(method: "POST", path: "cotizaciones/7302/ganar", query: [:], body: Data("{}".utf8))
+        XCTAssertEqual(ganarVencida.status, 400)
+
+        let motivoCorto = store.route(
+            method: "POST", path: "cotizaciones/7310/rechazar", query: [:], body: Data(#"{"motivo":"no"}"#.utf8)
+        )
+        XCTAssertEqual(motivoCorto.status, 400)
+        XCTAssertTrue(String(decoding: motivoCorto.data, as: UTF8.self).contains("al menos 5 caracteres"))
     }
 }

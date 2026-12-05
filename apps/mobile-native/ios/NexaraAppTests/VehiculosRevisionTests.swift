@@ -285,7 +285,7 @@ final class VehiculosRevisionTests: XCTestCase {
 
     func testElBloqueDeUnaUnidadDevueltaDiceTodoLoDeLaSalidaAlRegreso() throws {
         let uso = try decodificar(UsoVehiculoActividad.self, usoDevueltoJson)
-        XCTAssertEqual(VehiculoDeActividadRules.estadoTexto(uso), "Devuelta")
+        XCTAssertEqual(VehiculoDeActividadRules.estadoTexto(uso), "Devuelto")
         XCTAssertEqual(VehiculoDeActividadRules.estadoTono(uso), .success)
         XCTAssertEqual(VehiculoDeActividadRules.unidadTexto(uso), "Toyota Hilux")
         XCTAssertEqual(VehiculoDeActividadRules.placasTexto(uso), "DEM-321-D")
@@ -306,8 +306,8 @@ final class VehiculosRevisionTests: XCTestCase {
     func testLaUnidadQueSigueFueraLoDiceYRecuerdaElRegreso() throws {
         let uso = try decodificar(UsoVehiculoActividad.self, usoFueraJson)
         XCTAssertTrue(VehiculoDeActividadRules.sigueFuera(uso))
-        XCTAssertEqual(VehiculoDeActividadRules.estadoTexto(uso), "Fuera")
-        XCTAssertEqual(VehiculoDeActividadRules.estadoTono(uso), .warning)
+        XCTAssertEqual(VehiculoDeActividadRules.estadoTexto(uso), "En uso")
+        XCTAssertEqual(VehiculoDeActividadRules.estadoTono(uso), .brand)
         XCTAssertEqual(VehiculoDeActividadRules.respondeTexto(uso), "Javier Morales")
         XCTAssertEqual(VehiculoDeActividadRules.salidaTexto(uso, ahora: ahora), "4 dic, 08:50 · 63,120 km")
         // Sin regreso todavía: el previsto.
@@ -317,7 +317,9 @@ final class VehiculosRevisionTests: XCTestCase {
         XCTAssertNil(VehiculoDeActividadRules.costoViajeTexto(uso))
         XCTAssertNil(VehiculoDeActividadRules.incidenciasTexto(uso))
         XCTAssertFalse(VehiculoDeActividadRules.tieneDanosOIncidencias(uso))
-        XCTAssertTrue(VehiculoDeActividadRules.recordatorioFuera.contains("sigue fuera"))
+        XCTAssertTrue(VehiculoDeActividadRules.recordatorioFuera.contains("sigue en uso"))
+        XCTAssertTrue(VehiculoDeActividadRules.recordatorioFuera.contains("Registrar regreso"))
+        XCTAssertFalse(VehiculoDeActividadRules.recordatorioFuera.localizedCaseInsensitiveContains("fuera"))
     }
 
     func testSinUnidadElBloqueNoPintaNada() throws {
@@ -809,7 +811,7 @@ final class VehiculosRevisionTests: XCTestCase {
         let uso = try XCTUnwrap(fuera.usos?.first)
         XCTAssertEqual(fuera.usos?.count, 1)
         XCTAssertTrue(uso.sigueFuera)
-        XCTAssertEqual(VehiculoDeActividadRules.estadoTexto(uso), "Fuera")
+        XCTAssertEqual(VehiculoDeActividadRules.estadoTexto(uso), "En uso")
 
         let sinUnidad = try JSONDecoder().decode(
             VehiculosDeActividad.self,

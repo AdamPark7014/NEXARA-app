@@ -4,7 +4,8 @@ import SwiftUI
 /// fuente falle sola: si una no llega (o el rol no la ve, 403), su bloque no sale y las demás siguen.
 ///
 /// Fuentes (todas ya existen, ninguna es nueva):
-///  · `workflow/my-pending` (`AprobacionesRepository`) — las firmas del flujo, con importe;
+///  · `workflow/my-pending` (`AprobacionesRepository`) — las aprobaciones del flujo, con importe y, si te delegaron,
+///    a quién cubres (`delegadoDe`);
 ///  · `me/revisiones` — evidencias por aprobar; `employee-payments` — pagos en borrador;
 ///  · `me/board` — el equipo de hoy (se saca por excepción);
 ///  · `me/kpis/equipo` de los 7 días y de los 7 anteriores — las cifras y su comparación;
@@ -35,6 +36,8 @@ final class InicioDirectorModelo: ObservableObject {
         let inicio: Date
         /// Ya salió la petición: no se puede deshacer.
         var enviando: Bool = false
+        /// Quién delegó («Luis») cuando la aprobación se cubre por delegación: el aviso dice «en nombre de Luis».
+        var enNombreDe: String? = nil
     }
 
     /// Lo que se pinta en la lista de «Esperan tu aprobación»: una espera o el aviso de una recién aprobada.
@@ -65,8 +68,11 @@ final class InicioDirectorModelo: ObservableObject {
     @Published private(set) var errorAprobaciones: String?
     /// La recarga falló pero hay datos a la vista: aviso suave con «Reintentar».
     @Published private(set) var avisoActualizar: String?
-    /// Falló una decisión tomada deslizando.
+    /// Falló una decisión (deslizando o desde la hoja): el `message` del servidor, tal cual («No puedes aprobar lo
+    /// que tú mismo solicitaste.»), con el nombre de lo que se quiso aprobar delante.
     @Published var errorDecision: String?
+    /// Lo que dijo el servidor de la última decisión tomada en la hoja: «Aprobada en nombre de Luis: …».
+    @Published var avisoDecision: String?
 
     private var tareas: [Int: Task<Void, Never>] = [:]
 
@@ -287,9 +293,10 @@ final class InicioDirectorModelo: ObservableObject {
         guard let id = espera.aprobacionId, !ocultas.contains(id) else { return }
         NxHaptics.exito()
         errorDecision = nil
+        avisoDecision = nil
         ocultas.insert(id)
         let resumen = [espera.titulo, espera.importeTexto].compactMap { $0 }.joined(separator: " · ")
-        avisos.append(Aviso(id: id, titulo: espera.titulo, resumen: resumen, inicio: Date()))
+        avisos.append(Aviso(id: id, titulo: espera.titulo, resumen: resumen, inicio: Date(), enNombreDe: espera.delegadoNombre))
         let plazoNs = UInt64(InicioV2Rules.plazoDeshacerMs) * 1_000_000
         tareas[id] = Task { [self] in
             try? await Task.sleep(nanoseconds: plazoNs)
@@ -323,13 +330,20 @@ final class InicioDirectorModelo: ObservableObject {
             NxHaptics.rechazo()
             avisos.removeAll { $0.id == id }
             ocultas.remove(id)
+            // El `message` del servidor va tal cual («No puedes aprobar lo que tú mismo solicitaste.», «Esta
+            // aprobación ya fue decidida»…); solo se le antepone de qué aprobación se trata.
             let motivo = error.toUserMessage(fallback: "Inténtalo otra vez.")
             errorDecision = "No se pudo aprobar \(aviso.titulo). \(motivo)"
+            // 400/403…: la fila vuelve a la lista y se recarga, para que quede como la tiene el servidor.
+            if AprobacionesRules.recargaTrasFallo(error) { await traer() }
         }
     }
 
-    /// Se decidió desde la hoja de detalle (aprobar o rechazar): la fila se va y se recarga lo demás.
-    func hojaDecidida(_ aprobacionId: Int?) async {
+    /// Se decidió desde la hoja de detalle (aprobar o rechazar): la fila se va y se recarga lo demás. `mensaje` es lo
+    /// que dijo el servidor («Aprobada en nombre de Luis: el flujo queda cerrado.») y se enseña en la sección.
+    func hojaDecidida(_ aprobacionId: Int?, mensaje: String? = nil) async {
+        errorDecision = nil
+        avisoDecision = mensaje
         if let id = aprobacionId {
             ocultas.insert(id)
             aprobaciones?.removeAll { $0.id == id }

@@ -3,7 +3,11 @@ import Foundation
 /// Reglas de la vista de dirección de Vehículos: espejo de `FlotillaRules.kt` de Android y de
 /// `apps/web/lib/vehiculos-ficha.ts` (`repartoDelMes`, `textoServicio`, `fechaCorta`).
 ///
-/// El CEO no pide vehículos: en vez de «Solicitar» y «Salida» ve quién trae cada uno y lo que cuesta.
+/// El CEO no pide vehículos: en vez de «Solicitar» y «Registrar salida» ve quién trae cada uno y lo que cuesta.
+///
+/// Glosario único de Vehículos (SISTEMA-APPS, ronda 5): **En uso** (siempre el verde de marca) · **Disponible** ·
+/// **Devuelto**; las acciones se llaman «Registrar salida» y «Registrar regreso» (no «Salida» / «Regreso» sueltas ni
+/// «Fuera»).
 enum FlotillaRules {
     private static let meses = [
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -101,8 +105,45 @@ enum FlotillaRules {
     /// Quién lo trae, y si no, en qué está.
     static func quienLoTrae(_ v: VehiculoFlota) -> String {
         if let conductor = v.conductor?.nombre, !conductor.isEmpty { return "Lo trae \(conductor)" }
-        if v.disponible { return "Libre" }
+        if v.disponible { return textoDisponible }
         return v.estatus.isEmpty ? "Sin asignar" : v.estatus
+    }
+
+    // MARK: Glosario de Vehículos
+
+    static let textoEnUso = "En uso"
+    static let textoDisponible = "Disponible"
+    static let textoDevuelto = "Devuelto"
+    static let accionRegistrarSalida = "Registrar salida"
+    static let accionRegistrarRegreso = "Registrar regreso"
+
+    /// A qué actividad va la unidad que traigo (lo que `GET vehicles/mis-vehiculos` manda en `activa.actividad`):
+    /// «NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul», con lo que haya. El API manda el nombre del PROYECTO,
+    /// no el del cliente: no se inventa. `nil` si no hay actividad (una salida directa de inventario no la tiene).
+    static func actividadDeLaUnidad(_ actividad: ActividadDeViaje?) -> String? {
+        guard let actividad else { return nil }
+        func limpio(_ texto: String?) -> String? {
+            let recortado = (texto ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return recortado.isEmpty ? nil : recortado
+        }
+        let partes = [limpio(actividad.folio), limpio(actividad.titulo), limpio(actividad.proyecto)].compactMap { $0 }
+        return partes.isEmpty ? nil : partes.joined(separator: " · ")
+    }
+
+    /// La línea que va bajo el nombre de la unidad en uso: «Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul».
+    static func destinoDeLaUnidad(_ actividad: ActividadDeViaje?) -> String? {
+        actividadDeLaUnidad(actividad).map { "Va a \($0)" }
+    }
+
+    /// El chip de una fila de la flotilla de dirección: «En uso» (verde de marca) si alguien la trae; «Disponible» si
+    /// está libre; si no, el estado que mande el servidor.
+    static func estadoDeFlotilla(_ v: VehiculoFlota) -> EstadoMostrado {
+        if let conductor = v.conductor?.nombre, !conductor.isEmpty {
+            return EstadoMostrado(texto: textoEnUso, tono: .marca)
+        }
+        if v.disponible { return EstadoMostrado(texto: textoDisponible, tono: .neutro) }
+        let crudo = v.estatus.trimmingCharacters(in: .whitespacesAndNewlines)
+        return EstadoMostrado(texto: crudo.isEmpty ? "Sin asignar" : NxStatusText.label(crudo), tono: .neutro)
     }
 
     // MARK: Lo que se pinta en las tarjetas de «Vehículos»
@@ -164,7 +205,7 @@ enum FlotillaRules {
     /// El vehículo que traigo: «En uso» si ya salió y falta regresarlo; «Lista para salir» si
     /// todavía falta la salida.
     static func estadoDeAsignacion(requiereSalida: Bool, requiereDevolucion: Bool) -> EstadoMostrado {
-        if requiereDevolucion { return EstadoMostrado(texto: "En uso", tono: .info) }
+        if requiereDevolucion { return EstadoMostrado(texto: textoEnUso, tono: .marca) }
         if requiereSalida { return EstadoMostrado(texto: "Lista para salir", tono: .marca) }
         return EstadoMostrado(texto: "Asignado", tono: .neutro)
     }
@@ -192,10 +233,11 @@ enum FlotillaRules {
             return EstadoMostrado(texto: "Solicitud pendiente", tono: .aviso)
         }
         let crudo = vehiculo.estatus.trimmingCharacters(in: .whitespacesAndNewlines)
-        let texto = crudo.isEmpty ? (vehiculo.disponible ? "Disponible" : "Sin estado") : NxStatusText.label(crudo)
+        let texto = crudo.isEmpty ? (vehiculo.disponible ? textoDisponible : "Sin estado") : NxStatusText.label(crudo)
         switch texto {
-        case "Disponible": return EstadoMostrado(texto: texto, tono: .exito)
-        case "En uso": return EstadoMostrado(texto: texto, tono: .info)
+        // «Disponible» va neutro: el verde de marca es de «En uso» (como en Android).
+        case "Disponible": return EstadoMostrado(texto: texto, tono: .neutro)
+        case "En uso": return EstadoMostrado(texto: texto, tono: .marca)
         case "En mantenimiento": return EstadoMostrado(texto: texto, tono: .aviso)
         default: return EstadoMostrado(texto: texto, tono: .neutro)
         }
@@ -232,8 +274,8 @@ enum FlotillaRules {
     /// El vacío de quien usa vehículos, según lo que puede hacer al respecto.
     static func vacioSinVehiculos(daDeAlta: Bool) -> String {
         daDeAlta
-            ? "Todavía no hay unidades libres. Da de alta la primera y aquí aparece para sacarla."
-            : "No traes vehículo y ahora no hay unidades libres. Cuando haya una, aquí la puedes sacar."
+            ? "Todavía no hay unidades disponibles. Da de alta la primera y aquí aparece para registrar su salida."
+            : "No traes vehículo y ahora no hay unidades disponibles. Cuando haya una, aquí puedes registrar su salida."
     }
 
     // MARK: A dónde se fue el dinero

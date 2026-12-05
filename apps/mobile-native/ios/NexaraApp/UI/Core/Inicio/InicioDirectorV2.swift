@@ -61,11 +61,13 @@ struct InicioDirectorV2Contenido: View {
                 motivoNoAprobar: InicioV2Rules.motivoParaNoAprobar(abierta.espera, miUsuarioId: modelo.miUsuarioId),
                 iniciarRechazando: abierta.rechazando,
                 onCerrar: { hoja = nil },
-                onDecidida: {
+                onDecidida: { mensaje in
                     let id = abierta.espera.aprobacionId
                     hoja = nil
-                    Task { await modelo.hojaDecidida(id) }
-                }
+                    Task { await modelo.hojaDecidida(id, mensaje: mensaje) }
+                },
+                // 400/403 del servidor (ya decidida, delegación vencida…): la hoja dice por qué y la lista se recarga.
+                onFalloDelServidor: { Task { await modelo.recargar() } }
             )
         }
     }
@@ -164,7 +166,11 @@ struct InicioDirectorV2Contenido: View {
             LineaDeError(texto: mensaje, accion: "Reintentar") { Task { await modelo.reintentar() } }
         }
         if let mensaje = modelo.errorDecision {
+            // El `message` del servidor tal cual («No puedes aprobar lo que tú mismo solicitaste.»).
             LineaDeError(texto: mensaje, accion: "Cerrar") { modelo.errorDecision = nil }
+        }
+        if let mensaje = modelo.avisoDecision {
+            LineaDeConfirmacion(texto: mensaje) { modelo.avisoDecision = nil }
         }
     }
 
@@ -466,6 +472,16 @@ private struct FilaEspera: View {
                 .multilineTextAlignment(.leading)
                 .lineLimit(tamano.isAccessibilitySize ? nil : 2)
                 .fixedSize(horizontal: false, vertical: true)
+            // Delegación: a quién cubres, discreto (tono informativo, nunca de alarma).
+            if let cubresA = espera.cubresA {
+                Text(cubresA)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.infoText)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(tamano.isAccessibilitySize ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("inicio-director-espera-cubres-\(identificador)")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -499,6 +515,7 @@ private struct FilaEspera: View {
     private var etiquetaDeVoz: String {
         var partes: [String] = [espera.titulo]
         partes.append(espera.solicita ?? espera.detalle)
+        if let cubresA = espera.cubresA { partes.append(cubresA) }
         partes.append(espera.importeTexto ?? (espera.origen == .workflow ? "sin importe" : ""))
         if let tiempo = espera.espera { partes.append(tiempo) }
         if espera.atrasada { partes.append("atrasada") }
@@ -543,7 +560,7 @@ private struct FilaAviso: View {
                     .foregroundStyle(NxColors.successText)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(aviso.enviando ? "Aprobando…" : "Aprobada")
+                    Text(AprobacionesRules.tituloDeAviso(enviando: aviso.enviando, enNombreDe: aviso.enNombreDe))
                         .font(NxV2Type.cuerpoFuerte)
                         .foregroundStyle(NxColors.fg)
                     Text(aviso.resumen)
@@ -571,9 +588,10 @@ private struct FilaAviso: View {
         .background(NxColors.successSoft)
         .accessibilityIdentifier("inicio-director-aviso-\(aviso.id)")
         .onAppear {
+            let titulo = AprobacionesRules.tituloDeAviso(enviando: false, enNombreDe: aviso.enNombreDe)
             UIAccessibility.post(
                 notification: .announcement,
-                argument: "Aprobada. Puedes deshacerlo durante \(Int(InicioV2Rules.plazoDeshacer)) segundos."
+                argument: "\(titulo). Puedes deshacerlo durante \(Int(InicioV2Rules.plazoDeshacer)) segundos."
             )
         }
     }
@@ -632,7 +650,7 @@ private struct EsperaVacia: View {
             Text("Estás al día")
                 .font(NxV2Type.seccion)
                 .foregroundStyle(NxColors.fg)
-            Text("Cuando alguien pida tu firma, aparece aquí.")
+            Text("Cuando alguien pida tu aprobación, aparece aquí.")
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.muted)
                 .multilineTextAlignment(.center)
@@ -672,6 +690,38 @@ private struct LineaDeError: View {
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Lo que pasó con lo último que se decidió desde la hoja, en verde y con «Cerrar»: «Aprobada en nombre de Luis:
+/// el flujo queda cerrado.». Es el aviso que dice «en nombre de» cuando decidió un delegado.
+private struct LineaDeConfirmacion: View {
+    let texto: String
+    let onCerrar: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(NxColors.successText)
+                .accessibilityHidden(true)
+            Text(texto)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.successText)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onCerrar) {
+                Text("Cerrar")
+                    .font(NxV2Type.secundarioFuerte)
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 4)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inicio-director-confirmacion")
     }
 }
 
@@ -862,9 +912,12 @@ private struct FilaVanBien: View {
 
 // MARK: - Dinero
 
-/// Caja, por cobrar y por pagar como las cuenta el servidor (`GET accounting/dinero`): la única fuente. «MXN» una
-/// vez arriba. Sin permiso, sin red o sin dato, esta sección no existe. Si el flujo a 13 semanas se pone en rojo, el
-/// servidor lo dice y aquí se lee en ámbar bajo las cifras.
+/// Caja, por cobrar y por pagar como las cuenta el servidor (`GET accounting/dinero`): la única fuente. Tres FILAS
+/// en una agrupada (etiqueta y de qué se compone a la izquierda, la cifra completa y tabular a la derecha, separador
+/// fino), como en Android: las cifras completas («$1,284,310.55», dos decimales siempre, sin «M» ni «k») no caben en
+/// tres columnas a 22 pt. La moneda se dice UNA vez, en el encabezado («Dinero · MXN»), nunca en cada cifra. Sin
+/// permiso, sin red o sin dato, esta sección no existe. Si el flujo a 13 semanas se pone en rojo, el servidor lo dice
+/// y aquí se lee en ámbar bajo las filas.
 private struct SeccionDinero: View {
     let resumen: DineroInicioRules.Resumen
 
@@ -883,21 +936,21 @@ private struct SeccionDinero: View {
             Dato(
                 id: "caja",
                 etiqueta: "Caja",
-                valor: DineroInicioRules.compacto(resumen.cajaCentavos),
+                valor: DineroInicioRules.monto(resumen.cajaCentavos),
                 pie: DineroInicioRules.textoCuentas(resumen.cuentas),
                 negativa: resumen.cajaCentavos < 0
             ),
             Dato(
                 id: "por-cobrar",
                 etiqueta: "Por cobrar",
-                valor: DineroInicioRules.compacto(resumen.porCobrarCentavos),
+                valor: DineroInicioRules.monto(resumen.porCobrarCentavos),
                 pie: "facturas abiertas",
                 negativa: false
             ),
             Dato(
                 id: "por-pagar",
                 etiqueta: "Por pagar",
-                valor: DineroInicioRules.compacto(resumen.porPagarCentavos),
+                valor: DineroInicioRules.monto(resumen.porPagarCentavos),
                 pie: DineroInicioRules.textoPorPagar(resumen.componentesPorPagar),
                 negativa: false
             ),
@@ -907,99 +960,87 @@ private struct SeccionDinero: View {
     private var alerta: String? { DineroInicioRules.alertaLegible(resumen.alerta) }
 
     private var descripcion: String {
-        var texto = "Dinero: " + datos.map { "\($0.etiqueta) \($0.valor), \($0.pie)" }.joined(separator: ", ")
+        var texto = "Dinero en pesos mexicanos: " + datos.map { "\($0.etiqueta) \($0.valor), \($0.pie)" }.joined(separator: ", ")
         if let alerta { texto += ". \(alerta)" }
         return texto
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NxSectionHeader(title: "Dinero", subtitle: "MXN")
-                .padding(.horizontal, 4)
-            VStack(spacing: 0) {
-                if tamano.isAccessibilitySize {
-                    filas
-                } else {
-                    columnas
-                }
-                if let alerta {
-                    NxAgrupadaDivisor()
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(NxColors.warningText)
-                            .accessibilityHidden(true)
-                        Text(alerta)
-                            .font(NxV2Type.secundario)
-                            .foregroundStyle(NxColors.warningText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.horizontal, NxSpacing.screenH)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
+        NxAgrupada(titulo: "Dinero · MXN") {
+            ForEach(Array(datos.enumerated()), id: \.element.id) { indice, dato in
+                if indice > 0 { NxAgrupadaDivisor() }
+                fila(dato)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+            if let alerta {
+                NxAgrupadaDivisor()
+                filaDeAlerta(alerta)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(descripcion)
         .accessibilityIdentifier("inicio-director-dinero")
     }
 
-    private var columnas: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(datos.enumerated()), id: \.element.id) { indice, dato in
-                if indice > 0 {
-                    Rectangle()
-                        .fill(NxColors.borderSubtle)
-                        .frame(width: 1)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(dato.etiqueta)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(1)
-                    Text(dato.valor)
-                        .font(NxV2Type.cifra)
-                        .monospacedDigit()
-                        .foregroundStyle(dato.negativa ? NxColors.dangerText : NxColors.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    Text(dato.pie)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// Una fila: texto a la izquierda y cifra a la derecha; con letra de accesibilidad, una debajo de la otra.
+    @ViewBuilder
+    private func fila(_ dato: Dato) -> some View {
+        if tamano.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                textos(dato)
+                cifra(dato)
             }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .center, spacing: 12) {
+                textos(dato)
+                cifra(dato)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private var filas: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(datos.enumerated()), id: \.element.id) { indice, dato in
-                if indice > 0 { NxAgrupadaDivisor() }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(dato.etiqueta)
-                        .font(NxV2Type.cuerpo)
-                        .foregroundStyle(NxColors.fg)
-                    Text(dato.valor)
-                        .font(NxV2Type.cifra)
-                        .monospacedDigit()
-                        .foregroundStyle(dato.negativa ? NxColors.dangerText : NxColors.fg)
-                    Text(dato.pie)
-                        .font(NxV2Type.nota)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, NxSpacing.screenH)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+    private func textos(_ dato: Dato) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(dato.etiqueta)
+                .font(NxV2Type.cuerpo)
+                .foregroundStyle(NxColors.fg)
+            Text(dato.pie)
+                .font(NxV2Type.nota)
+                .foregroundStyle(NxColors.muted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// La cifra completa manda en el ancho: primero se le da lo que pide y el texto de la izquierda toma el resto.
+    private func cifra(_ dato: Dato) -> some View {
+        Text(dato.valor)
+            .font(NxV2Type.cifra)
+            .monospacedDigit()
+            .foregroundStyle(dato.negativa ? NxColors.dangerText : NxColors.fg)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .layoutPriority(1)
+    }
+
+    private func filaDeAlerta(_ texto: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(NxColors.warningText)
+                .accessibilityHidden(true)
+            Text(texto)
+                .font(NxV2Type.secundario)
+                .foregroundStyle(NxColors.warningText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

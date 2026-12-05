@@ -1,26 +1,13 @@
 import Foundation
 
-// Perfil v2 en la demostración (dirección v2, punto 6): la semana en barras L–V y el impacto de dirección.
+// Perfil v2 en la demostración (dirección v2, punto 6): la semana en barras L–V.
 //
 // - «Tu semana» sale de `GET attendance/range` (lo propio). El demo ya lo contestaba vacío (solo servía para las
 //   faltas justificadas); aquí se le suman los días de la semana en curso: lo que ya checó cada día (entradas y
 //   salidas de `historicPunches`, que son las mismas de Asistencia) y, hoy, lo que lleva desde las 08:52 hasta las
 //   09:41. Así la gráfica cuadra con «Asistencia» y con el reloj fijo del demo.
-// - «Tu impacto» no tiene endpoint (API pendiente): `PerfilV2Repository` lo toma de aquí solo en el demo, y los
-//   números son los de la maqueta aprobada.
-
-enum DemoPerfilV2 {
-    /// «Esta semana destrabaste a 11 personas. Nadie esperó más de 2 h.», «24 aprobaciones · $412,000» y
-    /// «18 min promedio, meta 1 h».
-    static let impacto = PerfilV2Rules.ImpactoSemana(
-        destrabo: 11,
-        maxEsperaHoras: 2,
-        aprobaciones: 24,
-        importe: 412_000,
-        minutosPromedio: 18,
-        metaMinutos: 60
-    )
-}
+// - «Tus aprobaciones» (`workflow/mi-firma`) y «Cuando no esté» (`workflow/delegaciones/*`) se contestan en
+//   `DemoFixtures+Delegaciones`.
 
 extension DemoStore {
     /// `GET attendance/range` propio con las horas de cada día del rango (`days` en la raíz, como lo manda el API

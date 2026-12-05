@@ -549,6 +549,8 @@ struct ChatNotaDeVozReproductor: View {
     let url: String
     let nombre: String
     let propia: Bool
+    /// `duracionMs` del mensaje (lo que guardó el API). Si es `nil` (notas de antes) se lee del nombre del archivo.
+    var duracionMs: Int? = nil
 
     @StateObject private var repro = ChatNotaReproductor()
 
@@ -558,7 +560,7 @@ struct ChatNotaDeVozReproductor: View {
         return ChatV2Rules.ondaDeAdorno(semilla: semilla, barras: ChatV2Rules.barrasDeOnda)
     }
 
-    private var anunciada: Int? { ChatV2Rules.duracionDeNombre(nombre) }
+    private var anunciada: Int? { ChatV2Rules.duracionDeNota(duracionMs: duracionMs, nombre: nombre) }
 
     private var textoDeTiempo: String {
         switch repro.estado {
@@ -568,8 +570,9 @@ struct ChatNotaDeVozReproductor: View {
             let total = repro.duracion > 0 ? Int(repro.duracion * 1000) : (anunciada ?? 0)
             return "\(ChatV2Rules.reloj(milisegundos: Int(repro.posicion * 1000))) / \(ChatV2Rules.reloj(milisegundos: total))"
         default:
-            if repro.duracion > 0 { return ChatV2Rules.reloj(milisegundos: Int(repro.duracion * 1000)) }
+            // Antes de reproducir manda la duración que guardó el API; sin ella, el nombre o el audio ya bajado.
             if let anunciada { return ChatV2Rules.reloj(milisegundos: anunciada) }
+            if repro.duracion > 0 { return ChatV2Rules.reloj(milisegundos: Int(repro.duracion * 1000)) }
             return "Nota de voz"
         }
     }

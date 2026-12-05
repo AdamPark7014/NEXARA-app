@@ -13,15 +13,16 @@ enum VehiculoDeActividadRules {
 
     static func sigueFuera(_ uso: UsoVehiculoActividad) -> Bool { uso.sigueFuera }
 
-    /// «Fuera», «Devuelta» o el estado tal cual si todavía no salió.
+    /// «En uso», «Devuelto» (como la web y Android) o el estado tal cual si todavía no salió.
     static func estadoTexto(_ uso: UsoVehiculoActividad) -> String {
-        if sigueFuera(uso) { return "Fuera" }
-        if uso.devolucion != nil { return "Devuelta" }
+        if sigueFuera(uso) { return FlotillaRules.textoEnUso }
+        if uso.devolucion != nil { return FlotillaRules.textoDevuelto }
         return limpio(uso.estatus) ?? "Sin salida"
     }
 
+    /// «En uso» siempre en el verde de marca.
     static func estadoTono(_ uso: UsoVehiculoActividad) -> NxTone {
-        if sigueFuera(uso) { return .warning }
+        if sigueFuera(uso) { return .brand }
         if uso.devolucion != nil { return .success }
         return .neutral
     }
@@ -107,7 +108,7 @@ enum VehiculoDeActividadRules {
         danosPorRevisar(uso) > 0 || danosConfirmados(uso) > 0 || !(uso.incidencias ?? []).isEmpty
     }
 
-    static let recordatorioFuera = "La unidad sigue fuera. Al terminar, registra el regreso con sus fotos en Más › Vehículos."
+    static let recordatorioFuera = "La unidad sigue en uso. Al terminar, usa «Registrar regreso», con sus fotos, en Más › Vehículos."
 
     private static func limpio(_ texto: String?) -> String? {
         guard let t = texto?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }

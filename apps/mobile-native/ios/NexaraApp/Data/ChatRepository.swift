@@ -6,6 +6,31 @@ struct ChatMessagesPage {
     let hasMore: Bool
 }
 
+/// Cuerpo de `POST chat/channels/:id/messages`. Va aparte del repositorio para probar, sin red, qué JSON sale (y
+/// qué JSON se guarda en la cola sin conexión): `duracionMs` solo existe si hay adjunto y es un entero válido.
+struct ChatMensajeCuerpo: Encodable, Equatable {
+    let body: String
+    let parentId: Int64?
+    let attachmentUrl: String?
+    let attachmentName: String?
+    let duracionMs: Int?
+
+    init(
+        body: String,
+        parentId: Int64?,
+        attachmentUrl: String?,
+        attachmentName: String?,
+        duracionMs: Int?
+    ) {
+        self.body = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.parentId = parentId
+        self.attachmentUrl = attachmentUrl
+        self.attachmentName = attachmentName
+        let conAdjunto = !(attachmentUrl ?? "").isEmpty
+        self.duracionMs = conAdjunto ? ChatV2Rules.duracionParaApi(duracionMs) : nil
+    }
+}
+
 /// Chat del equipo — paridad Android `ChatRepository` / `ChatApi`
 /// (mismos endpoints, mismos parámetros, mismos recortes).
 final class ChatRepository {
@@ -157,26 +182,25 @@ final class ChatRepository {
         _ = try? await api.patchJSON("chat/channels/\(channelId)/read", body: EmptyBody())
     }
 
+    /// POST `chat/channels/:id/messages`. `duracionMs` es la de una nota de voz (1 a 3,600,000 ms; el API la guarda
+    /// solo si el adjunto es audio): se manda dentro del mismo cuerpo, así que si el envío se encola sin señal
+    /// (`OfflineMutationQueue` guarda el JSON tal cual) sale con su duración al volver la conexión.
     func postMessage(
         channelId: Int64,
         body: String,
         parentId: Int64? = nil,
         attachmentUrl: String? = nil,
-        attachmentName: String? = nil
+        attachmentName: String? = nil,
+        duracionMs: Int? = nil
     ) async throws -> ChatMessageRow {
-        struct Body: Encodable {
-            let body: String
-            let parentId: Int64?
-            let attachmentUrl: String?
-            let attachmentName: String?
-        }
         let data = try await api.postJSON(
             "chat/channels/\(channelId)/messages",
-            body: Body(
-                body: body.trimmingCharacters(in: .whitespacesAndNewlines),
+            body: ChatMensajeCuerpo(
+                body: body,
                 parentId: parentId,
                 attachmentUrl: attachmentUrl,
-                attachmentName: attachmentName
+                attachmentName: attachmentName,
+                duracionMs: duracionMs
             )
         )
         return ChatMessageRow(raw: ConsoleHelpers.decodeMap(data))
@@ -205,10 +229,17 @@ final class ChatRepository {
         return ChatMessageRow(raw: ConsoleHelpers.decodeMap(data))
     }
 
-    func uploadAttachment(data: Data, fileName: String, mimeType: String) async throws -> (url: String, name: String) {
+    /// POST `chat/upload` (multipart). `duracionMs` viaja como campo de texto junto al archivo; la respuesta trae
+    /// la que guardó el API (`nil` si no vino o el archivo no es audio).
+    func uploadAttachment(
+        data: Data,
+        fileName: String,
+        mimeType: String,
+        duracionMs: Int? = nil
+    ) async throws -> (url: String, name: String, duracionMs: Int?) {
         let response = try await api.uploadMultipart(
             "chat/upload",
-            fields: [:],
+            fields: ChatV2Rules.camposDeSubida(duracionMs: duracionMs),
             fileField: "file",
             fileData: data,
             fileName: fileName,
@@ -218,7 +249,7 @@ final class ChatRepository {
         let url = ConsoleHelpers.mapStr(map, "url", "attachmentUrl")
         let returned = ConsoleHelpers.mapStr(map, "name", "attachmentName", "fileName")
         guard !url.isEmpty else { throw ApiError.http(-1, "Respuesta de upload inválida") }
-        return (url, returned.isEmpty ? fileName : returned)
+        return (url, returned.isEmpty ? fileName : returned, ChatJSON.duracionMs(map["duracionMs"]))
     }
 
     // MARK: Búsqueda

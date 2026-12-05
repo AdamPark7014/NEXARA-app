@@ -437,14 +437,14 @@ final class ModulosRulesTests: XCTestCase {
         XCTAssertEqual(ModulosRules.cifraAprobaciones(pendientes: -3).valor, "0")
     }
 
-    func testLaCifraDeCotizacionesNoLlevaCentavosCerrados() {
+    func testLaCifraDeCotizacionesLlevaSiempreSusDosDecimales() {
         XCTAssertEqual(
             ModulosRules.cifraCotizaciones(porCerrar: "$297,133.00"),
-            ModulosRules.Cifra(valor: "$297,133", pie: "por cerrar")
+            ModulosRules.Cifra(valor: "$297,133.00", pie: "por cerrar")
         )
         // Con centavos de verdad se conservan.
         XCTAssertEqual(ModulosRules.cifraCotizaciones(porCerrar: "$297,133.50").valor, "$297,133.50")
-        XCTAssertEqual(ModulosRules.cifraCotizaciones(porCerrar: "$0.00").valor, "$0")
+        XCTAssertEqual(ModulosRules.cifraCotizaciones(porCerrar: "$0.00").valor, "$0.00")
     }
 
     func testLaCifraDeCotizacionesSumaSoloLasEnviadas() throws {
@@ -455,9 +455,9 @@ final class ModulosRulesTests: XCTestCase {
             try cotizacion(#"{"id": 4, "estado": "APROBADA", "total": "5000"}"#),
         ]
         let cifra = ModulosRules.cifraCotizaciones(lista: filas)
-        XCTAssertEqual(cifra, ModulosRules.Cifra(valor: "$297,133", pie: "por cerrar"))
+        XCTAssertEqual(cifra, ModulosRules.Cifra(valor: "$297,133.00", pie: "por cerrar"))
         // Sin enviadas no hay nada en la mesa.
-        XCTAssertEqual(ModulosRules.cifraCotizaciones(lista: []).valor, "$0")
+        XCTAssertEqual(ModulosRules.cifraCotizaciones(lista: []).valor, "$0.00")
     }
 
     func testSoloAprobacionesYCotizacionesTraenDatoVivo() throws {

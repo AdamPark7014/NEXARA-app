@@ -23,12 +23,15 @@ enum CotizacionesRules {
         case vencida = "VENCIDA"
         case desconocido = ""
 
+        /// Los nombres del glosario único (los mismos que la web, `ETIQUETA_ESTADO`): Borrador · Enviada · **Ganada** ·
+        /// **Perdida** · Vencida. «Aprobar» es del módulo Aprobaciones, no de una cotización. Una rechazada que nunca
+        /// salió se llama «Descartada» (`nombreDeEstado`).
         var etiqueta: String {
             switch self {
             case .borrador: return "Borrador"
             case .enviada: return "Enviada"
-            case .aprobada: return "Aprobada"
-            case .rechazada: return "Rechazada"
+            case .aprobada: return "Ganada"
+            case .rechazada: return "Perdida"
             case .vencida: return "Vencida"
             case .desconocido: return "Sin estado"
             }
@@ -52,13 +55,27 @@ enum CotizacionesRules {
 
     static func estadoDe(_ row: CotizacionResumen) -> Estado { estado(row.estado) }
 
-    /// La etiqueta del servidor si viene; si no, la nuestra.
+    /// El nombre del estado con el glosario único: el nuestro (no el que mande el servidor, para que un término
+    /// no cambie según la versión de la API). «Perdida» si la rechazada llegó a salir y «Descartada» si nunca salió;
+    /// solo un estado que la app no conoce usa la etiqueta del servidor.
+    static func nombreDeEstado(_ estado: Estado, salio: Bool, etiquetaDelServidor: String? = nil) -> String {
+        switch estado {
+        case .rechazada: return salio ? "Perdida" : "Descartada"
+        case .desconocido: return limpio(etiquetaDelServidor) ?? estado.etiqueta
+        default: return estado.etiqueta
+        }
+    }
+
     static func etiquetaEstado(_ row: CotizacionResumen) -> String {
-        limpio(row.estadoEtiqueta) ?? estadoDe(row).etiqueta
+        nombreDeEstado(estadoDe(row), salio: limpio(row.sentAt) != nil, etiquetaDelServidor: row.estadoEtiqueta)
     }
 
     static func etiquetaEstado(_ detalle: CotizacionDetalle) -> String {
-        limpio(detalle.estadoEtiqueta) ?? estado(detalle.estado).etiqueta
+        nombreDeEstado(
+            estado(detalle.estado),
+            salio: limpio(detalle.sentAt) != nil,
+            etiquetaDelServidor: detalle.estadoEtiqueta
+        )
     }
 
     /// Etiqueta del segmento; el servidor la manda en español (`ETIQUETA_SEGMENTO`).
@@ -74,17 +91,17 @@ enum CotizacionesRules {
     /// Los filtros de arriba, pensados por lo que se hace con cada grupo:
     /// - **Por cerrar**: enviadas, el dinero que está en la mesa.
     /// - **Borradores**: lo que falta terminar (se termina en la web).
-    /// - **Aprobadas**: lo que ya se ganó.
+    /// - **Ganadas**: lo que ya se ganó (estado `APROBADA` del servidor; en la web, «Ganada»).
     /// - **Perdidas**: rechazadas y vencidas juntas: no se cobró.
     enum Filtro: String, CaseIterable, Hashable {
-        case todas, porCerrar, borradores, aprobadas, perdidas
+        case todas, porCerrar, borradores, ganadas, perdidas
 
         var etiqueta: String {
             switch self {
             case .todas: return "Todas"
             case .porCerrar: return "Por cerrar"
             case .borradores: return "Borradores"
-            case .aprobadas: return "Aprobadas"
+            case .ganadas: return "Ganadas"
             case .perdidas: return "Perdidas"
             }
         }
@@ -96,7 +113,7 @@ enum CotizacionesRules {
         case .todas: return true
         case .porCerrar: return estado == .enviada
         case .borradores: return estado == .borrador
-        case .aprobadas: return estado == .aprobada
+        case .ganadas: return estado == .aprobada
         case .perdidas: return estado == .rechazada || estado == .vencida
         }
     }
@@ -207,18 +224,18 @@ enum CotizacionesRules {
     struct Cifras: Equatable {
         let porCerrarCentavos: Int
         let porCerrar: Int
-        let aprobadoCentavos: Int
-        let aprobadas: Int
+        let ganadoCentavos: Int
+        let ganadas: Int
     }
 
     static func cifras(_ cotizaciones: [CotizacionResumen]) -> Cifras {
         let enviadas = cotizaciones.filter { estadoDe($0) == .enviada }
-        let aprobadas = cotizaciones.filter { estadoDe($0) == .aprobada }
+        let ganadas = cotizaciones.filter { estadoDe($0) == .aprobada }
         return Cifras(
             porCerrarCentavos: enviadas.reduce(0) { $0 + (centavos($1.total) ?? 0) },
             porCerrar: enviadas.count,
-            aprobadoCentavos: aprobadas.reduce(0) { $0 + (centavos($1.total) ?? 0) },
-            aprobadas: aprobadas.count
+            ganadoCentavos: ganadas.reduce(0) { $0 + (centavos($1.total) ?? 0) },
+            ganadas: ganadas.count
         )
     }
 
@@ -441,16 +458,18 @@ enum CotizacionesRules {
         return "En manos de \(quien)"
     }
 
-    /// Por qué se rechazó y quién lo dijo; `nil` si no está rechazada.
+    /// Por qué se perdió (o se descartó) y quién lo dijo; `nil` si no está rechazada. «Rechazar» es de Aprobaciones:
+    /// una cotización se gana o se pierde.
     static func rechazoTexto(_ detalle: CotizacionDetalle) -> String? {
         guard estado(detalle.estado) == .rechazada else { return nil }
+        let nombre = nombreDeEstado(.rechazada, salio: limpio(detalle.sentAt) != nil).lowercased()
         let motivo = limpio(detalle.rejectedReason)
         let quien = limpio(detalle.rejectedByName)
         switch (motivo, quien) {
-        case let (motivo?, quien?): return "\(quien) la rechazó: \(motivo)"
+        case let (motivo?, quien?): return "\(quien) la marcó como \(nombre): \(motivo)"
         case let (motivo?, nil): return "Motivo: \(motivo)"
-        case let (nil, quien?): return "\(quien) la rechazó, sin motivo registrado."
-        default: return "Rechazada sin motivo registrado."
+        case let (nil, quien?): return "\(quien) la marcó como \(nombre), sin motivo registrado."
+        default: return "\(nombre.prefix(1).uppercased())\(nombre.dropFirst()) sin motivo registrado."
         }
     }
 
@@ -507,22 +526,73 @@ enum CotizacionesRules {
         return faltas.isEmpty ? nil : "Antes falta \(faltas.joined(separator: " y ")). Eso se completa desde la computadora."
     }
 
-    /// Dirección aprueba, y solo lo que está enviada: `transicionPermitida` no deja aprobar
-    /// un borrador, una vencida ni una rechazada.
-    static func puedeAprobar(_ detalle: CotizacionDetalle, esDireccion: Bool) -> Bool {
+    /// «La ganamos»: dirección cierra una enviada cuando el cliente aceptó (`POST cotizaciones/:id/ganar`: la deja
+    /// ganada y le crea su proyecto). Solo lo que está enviada: `transicionPermitida` no deja ganar un borrador, una
+    /// vencida ni una perdida. «Aprobar» queda para lo que pida el módulo Aprobaciones, no para una cotización.
+    static func puedeGanar(_ detalle: CotizacionDetalle, esDireccion: Bool) -> Bool {
         esDireccion && estado(detalle.estado) == .enviada
     }
+
+    /// «La perdimos»: lo mismo que «La ganamos», pero con motivo (`POST cotizaciones/:id/rechazar`).
+    static func puedePerder(_ detalle: CotizacionDetalle, esDireccion: Bool) -> Bool {
+        puedeGanar(detalle, esDireccion: esDireccion)
+    }
+
+    /// Cómo aceptó el cliente (`MEDIOS_ACEPTACION` del servidor) y las palabras de la web (`ComoTermino.tsx`).
+    enum MedioAceptacion: String, CaseIterable, Identifiable {
+        case firma = "FIRMA"
+        case whatsapp = "WHATSAPP"
+        case correo = "CORREO"
+        case enPersona = "EN_PERSONA"
+
+        var id: String { rawValue }
+
+        var etiqueta: String {
+            switch self {
+            case .firma: return "Firmó el enlace"
+            case .whatsapp: return "Por WhatsApp"
+            case .correo: return "Por correo"
+            case .enPersona: return "En persona"
+            }
+        }
+    }
+
+    /// Los motivos de un toque de «La perdimos» (`MOTIVOS_PERDIDA` de la web). El servidor pide al menos 5 letras.
+    static let motivosDePerdida = [
+        "Por precio",
+        "Se fue con otro",
+        "Por tiempo de entrega",
+        "Ya no lo necesita",
+        "Dejó de contestar",
+    ]
+
+    /// El servidor pide al menos 5 caracteres de motivo (`RechazarCotizacionDto`).
+    static let motivoMinimoDePerdida = 5
+
+    static func motivoDePerdidaValido(_ motivo: String) -> Bool {
+        motivo.trimmingCharacters(in: .whitespacesAndNewlines).count >= motivoMinimoDePerdida
+    }
+
+    static let avisoMotivoCorto = "Elige por qué se perdió (al menos 5 letras)."
 
     /// Qué no hace esta pantalla.
     static let limite =
         "Crear y editar una cotización se hace desde la computadora. Aquí se consulta, se marca como enviada "
-        + "y dirección la aprueba."
+        + "y dirección dice si la ganamos o la perdimos."
+
+    /// El aviso de «La ganamos» con el mensaje de la API: si ya quedó ganada pero el proyecto no se pudo crear, lo dice.
+    static func avisoDeGanada(errorProyecto: String?) -> String {
+        guard let motivo = limpio(errorProyecto) else { return "Cotización ganada. Se creó su proyecto." }
+        return "Cotización ganada, pero el proyecto no se pudo crear: \(motivo)"
+    }
+
+    static let avisoDePerdida = "Quedó como perdida, con su motivo."
 
     /// El vacío de una empresa que todavía no cotiza: qué sigue para quien mira.
     static func vacioSinRegistros(esDireccion: Bool) -> String {
         esDireccion
             ? "Todavía no hay ninguna cotización en esta empresa. Cuando el equipo arme la primera, aquí ves "
-                + "cómo va y la apruebas."
+                + "cómo va y marcas las que ganamos."
             : "Todavía no hay ninguna cotización en esta empresa. La primera se arma desde la computadora; "
                 + "después aquí la consultas y la marcas como enviada."
     }

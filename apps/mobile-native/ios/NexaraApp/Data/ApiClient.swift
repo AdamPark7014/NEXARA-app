@@ -253,6 +253,14 @@ final class ApiClient {
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/marcar-enviada") || path.hasSuffix("/aprobar") {
             return true
         }
+        // «La ganamos» crea el proyecto y «La perdimos» pide su motivo: las dos necesitan la respuesta del servidor.
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/ganar") || path.hasSuffix("/rechazar") {
+            return true
+        }
+        // «Cuando no esté»: delegar o cancelar la delegación de aprobaciones solo vale con el servidor enterado
+        // (el 409 de traslape y el 422 de permisos se enseñan tal cual); encoladas llegarían fuera de fecha.
+        if path == "workflow/delegaciones" { return true }
+        if path.hasPrefix("workflow/delegaciones/"), path.hasSuffix("/cancelar") { return true }
         // Decidir una solicitud y dar de alta una unidad necesitan saber si el servidor los aceptó.
         if path == "vehicles/inventory" { return true }
         if path.hasPrefix("vehicles/"), path.hasSuffix("/approve") { return true }

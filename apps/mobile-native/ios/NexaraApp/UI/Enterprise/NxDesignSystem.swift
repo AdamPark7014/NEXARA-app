@@ -370,16 +370,17 @@ enum NxStatusText {
         success: ["approved", "aprobado", "aprobada", "completed", "done", "finished", "completado",
                   "completada", "finalizado", "finalizada", "paid", "pagado", "pagada", "resolved",
                   "resuelto", "resuelta", "delivered", "entregado", "entregada", "active", "activo",
-                  "activa", "comprobado", "comprobada", "disponible", "available", "closed", "cerrado", "cerrada"],
+                  "activa", "comprobado", "comprobada", "disponible", "available", "closed", "cerrado", "cerrada",
+                  // «En curso» y «En uso» son SIEMPRE verdes (SISTEMA-APPS, ronda 5): el estado de lo que está vivo.
+                  "in_progress", "en_proceso", "en_curso", "proceso", "en_uso", "in_use"],
         warning: ["pending", "pendiente", "por_aprobar", "on_hold", "en_espera", "waiting", "partial",
                   "parcial", "partially_paid", "draft", "borrador", "por_comprobar", "medium", "media",
                   "mantenimiento", "maintenance", "por_validar", "en_revision", "review"],
         danger: ["rejected", "rechazado", "rechazada", "overdue", "vencido", "vencida", "urgent",
                  "urgente", "high", "alta", "cancelled", "canceled", "cancelado", "cancelada",
                  "no_cumplida", "incumplida"],
-        info: ["open", "abierto", "abierta", "new", "nuevo", "in_progress", "en_proceso", "en_curso",
-               "proceso", "assigned", "asignado", "asignada", "sent", "enviado", "enviada", "scheduled",
-               "programado", "programada", "en_uso", "in_use", "returned", "devuelto", "devuelta"]
+        info: ["open", "abierto", "abierta", "new", "nuevo", "assigned", "asignado", "asignada", "sent",
+               "enviado", "enviada", "scheduled", "programado", "programada", "returned", "devuelto", "devuelta"]
     )
 }
 

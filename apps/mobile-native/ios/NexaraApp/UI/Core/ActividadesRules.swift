@@ -422,9 +422,76 @@ enum ActividadesUx {
             return PrimaryAction(kind: .iniciar, label: ActividadesSemaforo.accionIniciar, tab: tabEvidencias, marcaInicio: true)
         }
         if (step != nil && step != CoreEvidence.entryPhoto) || estatus.contains("proceso") {
-            return PrimaryAction(kind: .continuar, label: "Continuar evidencias", tab: tabEvidencias)
+            return PrimaryAction(kind: .continuar, label: etiquetaContinuar(step), tab: tabEvidencias)
         }
         return PrimaryAction(kind: .iniciar, label: ActividadesSemaforo.accionIniciar, tab: tabEvidencias)
+    }
+
+    /// Lo que dice el botón de una actividad que ya empezó, según el paso en que va. La MISMA palabra en Inicio
+    /// (`InicioRules.accion`) y en la lista (antes la lista decía «Continuar evidencias» y Inicio «Tomar fotos» para
+    /// el mismo botón): fotos en sitio → «Tomar fotos»; formulario o foto de salida → «Terminar actividad»; sin
+    /// foto de inicio todavía → «Tomar foto de inicio».
+    static func etiquetaContinuar(_ paso: String?) -> String {
+        if paso == CoreEvidence.serviceSheetData || paso == CoreEvidence.exitPhoto { return "Terminar actividad" }
+        if paso == CoreEvidence.evidencePhotos { return "Tomar fotos" }
+        if paso == nil || paso == CoreEvidence.entryPhoto { return "Tomar foto de inicio" }
+        return "Continuar evidencia"
+    }
+
+    static let accionTerminar = "Terminar actividad"
+
+    /// Cómo se llama cada paso de evidencia dentro de una frase.
+    private static func pasoEnFrase(_ paso: String) -> String? {
+        switch paso {
+        case CoreEvidence.entryPhoto: return "foto de inicio"
+        case CoreEvidence.evidencePhotos: return "fotos en sitio"
+        case CoreEvidence.serviceSheetPdf: return "hoja de servicio"
+        case CoreEvidence.serviceSheetData: return "formulario"
+        case CoreEvidence.exitPhoto: return "foto de salida"
+        default: return nil
+        }
+    }
+
+    /// (pasos hechos, pasos en total) de la evidencia; `nil` si no se sabe en cuál va.
+    static func avancePasos(_ a: MyActivityItem) -> (hechos: Int, total: Int)? {
+        let pasos = CoreEvidence.steps(for: a.coreKind)
+        guard let paso = a.evidenceStatus else { return nil }
+        if paso == CoreEvidence.completed { return (pasos.count, pasos.count) }
+        guard let indice = pasos.firstIndex(of: paso) else { return nil }
+        return (indice, pasos.count)
+    }
+
+    /// Los pasos que faltan, empezando por el que está en curso, ya como frase corta («fotos en sitio»…).
+    static func pasosQueFaltan(_ a: MyActivityItem) -> [String] {
+        let pasos = CoreEvidence.steps(for: a.coreKind)
+        guard let paso = a.evidenceStatus, let indice = pasos.firstIndex(of: paso) else { return [] }
+        return pasos[indice...].compactMap { pasoEnFrase($0) }
+    }
+
+    /// Por qué «Terminar actividad» todavía no se puede y cuánto falta: «Faltan 3 de 4 pasos: fotos en sitio,
+    /// formulario y foto de salida.». `nil` = no falta nada (o no se sabe en qué paso va).
+    static func motivoNoTerminar(_ a: MyActivityItem) -> String? {
+        guard let avance = avancePasos(a) else { return nil }
+        let pasos = pasosQueFaltan(a)
+        guard !pasos.isEmpty, avance.hechos < avance.total else { return nil }
+        let lista: String
+        if pasos.count == 1 {
+            lista = pasos[0]
+        } else {
+            lista = "\(pasos.dropLast().joined(separator: ", ")) y \(pasos[pasos.count - 1])"
+        }
+        let faltan = avance.total - avance.hechos
+        let cuantos = faltan == 1 ? "Falta 1 de \(avance.total) pasos" : "Faltan \(faltan) de \(avance.total) pasos"
+        return "\(cuantos): \(lista)."
+    }
+
+    /// «Terminar actividad» a la vista (apagada, con su motivo) aunque la acción principal sea otra: cuando ya pasó la
+    /// foto de inicio y todavía faltan las fotos en sitio o la hoja de servicio. Cuando la principal YA es terminar no
+    /// se repite (un solo primario por pantalla) y antes de la foto de inicio no hay nada que terminar.
+    static func terminarAparte(_ a: MyActivityItem) -> Bool {
+        let accion = primaryAction(a)
+        return accion.kind == .continuar && accion.label != accionTerminar
+            && (a.evidenceStatus == CoreEvidence.evidencePhotos || a.evidenceStatus == CoreEvidence.serviceSheetPdf)
     }
 
     /// Rojo si urge, ámbar si va justa; en verde no se tiñe nada.
@@ -449,14 +516,15 @@ enum ActividadesUx {
         esUrgente(prioridad) ? NxColors.dangerText : nil
     }
 
-    /// Tono del chip de estado, con el vocabulario único: «En curso» (info), «En revisión»
-    /// (ámbar), «Terminada» (verde), «Te la regresaron» y «No cumplida» (rojo), lo demás neutro.
+    /// Tono del chip de estado, con el vocabulario único: «En curso» (el verde de marca, siempre: Inicio, lista,
+    /// detalle y pizarra), «En revisión» (ámbar), «Terminada» (verde), «Te la regresaron» y «No cumplida» (rojo),
+    /// lo demás neutro.
     static func tonoEstatus(_ estatus: String?) -> NxTone {
         switch CoreStatusUI.estatus(estatus).label {
         case "Te la regresaron", "No cumplida": return .danger
         case "Terminada": return .success
         case "En revisión": return .warning
-        case "En curso": return .info
+        case "En curso": return .brand
         default: return .neutral
         }
     }

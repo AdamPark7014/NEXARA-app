@@ -642,7 +642,7 @@ private struct FichaFilaDePartida: View {
     }
 }
 
-/// Subtotal, IVA, ajuste (descuento o margen) y total, con el total destacado y la moneda a su lado.
+/// Subtotal, IVA, ajuste (descuento o margen) y total, con el total destacado. La moneda se dice una vez, en la cabecera.
 private struct FichaTotales: View {
     let desglose: CotizacionEtapasRules.Desglose
     let soloSuministro: Bool
@@ -665,7 +665,7 @@ private struct FichaTotales: View {
             NxAgrupadaDivisor()
             fila(
                 desglose.conIva ? "Total con IVA" : "Total",
-                valor: texto(desglose.totalCentavos) + " " + desglose.moneda,
+                valor: totalConMoneda,
                 destacado: true
             )
         }
@@ -674,6 +674,13 @@ private struct FichaTotales: View {
 
     private func texto(_ centavos: Int?) -> String {
         centavos.map { Dinero.pesos($0) } ?? "—"
+    }
+
+    /// El total con sus dos decimales. «MXN» ya se dijo UNA vez arriba (cabecera de la ficha): solo otra moneda se
+    /// nombra aquí («$1,200.00 USD»).
+    private var totalConMoneda: String {
+        let cifra = texto(desglose.totalCentavos)
+        return desglose.moneda == "MXN" ? cifra : "\(cifra) \(desglose.moneda)"
     }
 
     @ViewBuilder

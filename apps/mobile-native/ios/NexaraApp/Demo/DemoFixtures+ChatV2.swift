@@ -98,6 +98,8 @@ extension DemoStore {
             mensaje["body"] = "Archivo: \(nombre)"
             mensaje["attachmentUrl"] = ChatV2DemoAudio.urlDeDatos(segundos: segundos)
             mensaje["attachmentName"] = nombre
+            // Lo que guarda el API (`duracionMs`): la nota dice «0:09» antes de reproducirse.
+            mensaje["duracionMs"] = segundos * 1000
         }
     }
 
@@ -223,6 +225,20 @@ extension DemoStore {
               cabeceras.upperBound <= fin.lowerBound else { return nil }
         let audio = Data(body[cabeceras.upperBound..<fin.lowerBound])
         let tipo = nombre.lowercased().hasSuffix(".wav") ? "audio/wav" : "audio/mp4"
-        return dj(["url": "data:\(tipo);base64,\(audio.base64EncodedString())", "name": nombre])
+        let duracion: Any = duracionDeSubida(en: body).map { $0 as Any } ?? NSNull()
+        return dj([
+            "url": "data:\(tipo);base64,\(audio.base64EncodedString())",
+            "name": nombre,
+            "duracionMs": duracion,
+        ])
+    }
+
+    /// El campo de texto `duracionMs` del multipart de `chat/upload` (va antes del archivo), ya validado como el
+    /// API: un entero de 1 a 3,600,000; si no vino o no sirve, `nil`.
+    private func duracionDeSubida(en body: Data) -> Int? {
+        guard let campo = body.range(of: Data("name=\"duracionMs\"\r\n\r\n".utf8)),
+              let fin = body.range(of: Data("\r\n".utf8), in: campo.upperBound..<body.endIndex) else { return nil }
+        let texto = String(decoding: body[campo.upperBound..<fin.lowerBound], as: UTF8.self)
+        return ChatJSON.duracionMs(texto)
     }
 }

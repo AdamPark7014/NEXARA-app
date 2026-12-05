@@ -4,7 +4,7 @@ import SwiftUI
 /// asignado, mis solicitudes y la flota libre. La salida y el regreso se
 /// registran con `ChecklistVehiculoView` (siete fotos con cámara en vivo,
 /// kilometraje y gasolina); un vehículo libre del inventario también se puede
-/// sacar directo con «Salida».
+/// sacar directo con «Registrar salida».
 ///
 /// Con el interruptor `vehiculos.captura_guiada` de la API prendido (apagado en producción), la salida y el regreso van
 /// por `CapturaGuiadaView` (5 pasos, con video) y quien tiene `vehicles.review` ve la fila «Revisión»
@@ -162,7 +162,7 @@ struct VehiculosView: View {
                 }
                 if !disponibles.isEmpty {
                     VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                        NxSectionHeader(title: "Disponibles · \(disponibles.count)", subtitle: "«Salida» la saca ahora; «Solicitar» la pide para otro día")
+                        NxSectionHeader(title: "Disponibles · \(disponibles.count)", subtitle: "«Registrar salida» la saca ahora; «Solicitar» la pide para otro día")
                         ForEach(disponibles) { vehiculo in
                             DisponibleVehiculoRow(
                                 vehiculo: vehiculo,
@@ -308,6 +308,11 @@ private struct AsignacionActivaCard: View {
         FlotillaRules.resumenDeSalida(km: activa.odometroInicio, combustiblePct: activa.combustibleInicioPct)
     }
 
+    /// La actividad a la que va la unidad (folio · título · proyecto), si el servidor la manda.
+    private var destino: String? {
+        FlotillaRules.destinoDeLaUnidad(activa.actividad)
+    }
+
     /// El chip dice el estado real del vehículo («En uso»), no de dónde vino («Solicitud»).
     private var estado: FlotillaRules.EstadoMostrado {
         FlotillaRules.estadoDeAsignacion(requiereSalida: activa.requiereSalida, requiereDevolucion: activa.requiereDevolucion)
@@ -351,6 +356,13 @@ private struct AsignacionActivaCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NxStatusChip(text: estado.texto, tone: nxTone(estado.tono))
             }
+            // A qué actividad va la unidad: «Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul».
+            if let destino {
+                Text(destino)
+                    .font(NxType.bodyMedium)
+                    .foregroundStyle(NxColors.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let fechas {
                 Text(fechas)
                     .font(NxType.bodySmall)
@@ -366,13 +378,13 @@ private struct AsignacionActivaCard: View {
                 // y de 44 pt o más de alto.
                 VStack(spacing: 8) {
                     if activa.requiereSalida {
-                        NxPrimaryButton("Salida", fullWidth: true) { onAccion(salidaRequest) }
+                        NxPrimaryButton(FlotillaRules.accionRegistrarSalida, fullWidth: true) { onAccion(salidaRequest) }
                     }
                     if activa.requiereDevolucion {
                         if activa.requiereSalida {
-                            NxSecondaryButton("Regreso", fullWidth: true) { onAccion(regresoRequest) }
+                            NxSecondaryButton(FlotillaRules.accionRegistrarRegreso, fullWidth: true) { onAccion(regresoRequest) }
                         } else {
-                            NxPrimaryButton("Regreso", fullWidth: true) { onAccion(regresoRequest) }
+                            NxPrimaryButton(FlotillaRules.accionRegistrarRegreso, fullWidth: true) { onAccion(regresoRequest) }
                         }
                     }
                     if puedeCargarGasolina {
@@ -456,6 +468,16 @@ private struct DisponibleVehiculoRow: View {
     /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
     private var yaSolicitada: Bool { estado.texto == "Solicitud pendiente" }
 
+    @ViewBuilder
+    private var botones: some View {
+        if !yaSolicitada {
+            NxSecondaryButton("Solicitar", fullWidth: true, action: onSolicitar)
+                .accessibilityLabel("Solicitar \(vehiculo.titulo)")
+        }
+        NxSecondaryButton(FlotillaRules.accionRegistrarSalida, fullWidth: true, action: onSalida)
+            .accessibilityLabel("\(FlotillaRules.accionRegistrarSalida) de \(vehiculo.titulo)")
+    }
+
     var body: some View {
         NxPanelShell(spacing: NxSpacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
@@ -471,13 +493,10 @@ private struct DisponibleVehiculoRow: View {
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             }
-            HStack(spacing: 8) {
-                if !yaSolicitada {
-                    NxSecondaryButton("Solicitar", fullWidth: true, action: onSolicitar)
-                        .accessibilityLabel("Solicitar \(vehiculo.titulo)")
-                }
-                NxSecondaryButton("Salida", fullWidth: true, action: onSalida)
-                    .accessibilityLabel("Salida de \(vehiculo.titulo)")
+            // Con letra grande «Solicitar» y «Registrar salida» no caben lado a lado: una debajo de la otra.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { botones }
+                VStack(spacing: 8) { botones }
             }
             .padding(.top, NxSpacing.s)
         }

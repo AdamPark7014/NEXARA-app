@@ -17,7 +17,7 @@ extension CotizacionesRules.Estado {
 /// Cotizaciones v2 (`/erp/cotizaciones`, dirección v2 punto 7) en el teléfono — espejo de `CotizacionesScreen.kt`.
 ///
 /// La web trae una tabla de nueve columnas y el editor completo de la propuesta. Aquí no se cotiza: se consulta.
-/// De arriba abajo: una tira de DOS cifras (lo que está por cerrar y lo aprobado; «MXN» una sola vez), los
+/// De arriba abajo: una tira de DOS cifras (lo que está por cerrar y lo ganado; «MXN» una sola vez), los
 /// filtros, y la lista agrupada SIN borde con los periodos fijos «Esta semana» y «Antes». Cada fila contesta, en
 /// este orden, **de quién es** (el cliente es el título), **cuánto** (el monto, a la derecha, en columna
 /// tabular, es el protagonista), **en qué va** (el estado, en chip, debajo del monto) y **si urge** («Vence en
@@ -309,8 +309,8 @@ struct CotizacionesView: View {
         switch filtro {
         case .porCerrar: return "No hay cotizaciones enviadas esperando respuesta del cliente."
         case .borradores: return "No queda ningún borrador por terminar."
-        case .aprobadas: return "Todavía no hay ninguna aprobada."
-        case .perdidas: return "Ninguna se rechazó ni se venció. Buena señal."
+        case .ganadas: return "Todavía no hay ninguna ganada."
+        case .perdidas: return "Ninguna se perdió ni se venció. Buena señal."
         case .todas: return "No hay cotizaciones en este filtro."
         }
     }
@@ -436,12 +436,12 @@ private struct TiraDeCotizaciones: View {
         if tamano.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 12) {
                 celda(etiqueta: "Por cerrar", centavos: cifras.porCerrarCentavos)
-                celda(etiqueta: "Aprobadas", centavos: cifras.aprobadoCentavos)
+                celda(etiqueta: "Ganadas", centavos: cifras.ganadoCentavos)
             }
         } else {
             HStack(alignment: .top, spacing: NxSpacing.m) {
                 celda(etiqueta: "Por cerrar", centavos: cifras.porCerrarCentavos)
-                celda(etiqueta: "Aprobadas", centavos: cifras.aprobadoCentavos)
+                celda(etiqueta: "Ganadas", centavos: cifras.ganadoCentavos)
             }
         }
     }

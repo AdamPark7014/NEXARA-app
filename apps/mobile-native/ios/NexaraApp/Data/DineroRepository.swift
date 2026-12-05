@@ -223,26 +223,16 @@ enum DineroInicioRules {
         }
     }
 
-    /// Pesos para una celda angosta: «$297,134» hasta antes del millón y «$1.25 M» desde ahí (sin centavos: es un
-    /// resumen). Negativos con el signo antes del «$»: «-$12,300».
-    static func compacto(_ centavos: Int) -> String {
+    /// Dinero, un solo formato (SISTEMA-APPS, ronda 5): «$1,234.50», con coma de miles y DOS decimales siempre y el
+    /// signo antes del peso («-$1,234.50»). Nunca «$1.28 M», «$297k» ni pesos sin centavos. La moneda se dice UNA
+    /// vez (en el encabezado del bloque: «Dinero · MXN»); solo otra moneda se agrega a la cifra: «$10.00 USD».
+    /// El signo va antes del peso («-$1,234.50»), igual que en `Dinero.pesos`.
+    static func monto(_ centavos: Int, moneda: String? = nil) -> String {
         let signo = centavos < 0 ? "-" : ""
-        let pesos = abs(centavos) / 100
-        if pesos < 1_000_000 { return "\(signo)$\(NxFormat.integer(pesos))" }
-        // Centésimas de millón, la mitad hacia arriba: 1,250,000 → 125 → «1.25»; 2,000,000 → 200 → «2».
-        let centesimas = (pesos + 5_000) / 10_000
-        let enteros = centesimas / 100
-        let resto = centesimas % 100
-        let cifra: String
-        if resto == 0 {
-            cifra = "\(enteros)"
-        } else if resto % 10 == 0 {
-            cifra = "\(enteros).\(resto / 10)"
-        } else {
-            let relleno = resto < 10 ? "0" : ""
-            cifra = "\(enteros).\(relleno)\(resto)"
-        }
-        return "\(signo)$\(cifra) M"
+        let cifra = signo + Dinero.pesos(abs(centavos))
+        let codigo = (moneda ?? "").trimmingCharacters(in: .whitespaces).uppercased()
+        if codigo.isEmpty || codigo == "MXN" { return cifra }
+        return "\(cifra) \(codigo)"
     }
 }
 

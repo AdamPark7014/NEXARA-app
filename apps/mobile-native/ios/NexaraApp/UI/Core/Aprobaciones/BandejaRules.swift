@@ -1,6 +1,6 @@
 import Foundation
 
-/// La bandeja de Aprobaciones junta lo que espera tu firma, venga de donde venga.
+/// La bandeja de Aprobaciones junta lo que espera tu aprobación, venga de donde venga.
 ///
 /// Adam (04-11-2026): «en aprobaciones no le aparece nada sin embargo si hay por revisar cosas». Solo
 /// leía `workflow/my-pending`, que nunca ha tenido filas; las evidencias viven en `me/revisiones`.

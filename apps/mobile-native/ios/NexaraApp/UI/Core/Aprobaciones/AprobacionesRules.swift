@@ -29,8 +29,8 @@ enum AprobacionesRules {
 
     static func centavos(_ valor: String?) -> Int? { DineroApi.centavos(valor) }
 
-    /// `"$12,345.67"`, o «—» si no hay cifra.
-    static func pesos(_ valor: String?) -> String { centavos(valor).map { Dinero.pesos($0) } ?? sinDato }
+    /// `"$12,345.67"` (el formato único de dinero: coma de miles y dos decimales), o «—» si no hay cifra.
+    static func pesos(_ valor: String?) -> String { centavos(valor).map { DineroInicioRules.monto($0) } ?? sinDato }
 
     /// Cuánto vale la solicitud en centavos de **pesos**: `amount`, `total` y, al
     /// final, el `resumen` del API cuando su moneda es MXN. `nil` si no hay cifra.
@@ -43,13 +43,12 @@ enum AprobacionesRules {
         return centavos(resumen.monto)
     }
 
-    /// El importe listo para leer, con centavos. Un resumen en dólares se enseña como tal («US$…») y no
-    /// entra en la suma en pesos del encabezado. Sin cifra: «Sin importe».
+    /// El importe listo para leer, con centavos y en el formato único de dinero. Otra moneda se agrega a la cifra
+    /// («$2,340.00 USD») y no entra en la suma en pesos del encabezado. Sin cifra: «Sin importe».
     static func importeTexto(_ dto: AprobacionPendiente) -> String {
-        if let pesos = centavosDe(dto) { return Dinero.pesos(pesos) }
+        if let pesos = centavosDe(dto) { return DineroInicioRules.monto(pesos) }
         if let resumen = dto.resumen, !esPeso(resumen.moneda), let c = centavos(resumen.monto) {
-            let moneda = (resumen.moneda ?? "").trimmingCharacters(in: .whitespaces).uppercased()
-            return moneda == "USD" ? "US" + Dinero.pesos(c) : "\(Dinero.pesos(c)) \(moneda)"
+            return DineroInicioRules.monto(c, moneda: resumen.moneda)
         }
         return sinImporte
     }
@@ -98,9 +97,15 @@ enum AprobacionesRules {
     static func etiquetaAprobador(_ paso: WfPaso?) -> String {
         guard let paso else { return "Aprobador" }
         return noVacio(paso.approverUser?.nombre)
-            ?? noVacio(paso.approverRole?.nombre).map(oracion)
-            ?? noVacio(paso.name).map(oracion)
+            ?? noVacio(paso.approverRole?.nombre).map(nombreDePaso)
+            ?? noVacio(paso.name).map(nombreDePaso)
             ?? "Aprobador"
+    }
+
+    /// El nombre de un rol, paso o flujo que escribió la empresa, leído con el glosario y en minúscula salvo la
+    /// primera letra: «Autorización Dirección» → «Aprobación dirección».
+    private static func nombreDePaso(_ texto: String) -> String {
+        oracion(nombreLegible(texto))
     }
 
     /// Puestos, roles y pasos en minúscula salvo la primera letra (SISTEMA-APPS: «Ingeniero de campo», no
@@ -122,6 +127,83 @@ enum AprobacionesRules {
             }
         }
         return salida.joined(separator: " ")
+    }
+
+    // MARK: Glosario
+
+    /// Lo que la empresa escribe en sus flujos y pasos y el glosario único cambia (SISTEMA-APPS, ronda 5:
+    /// «Aprobación», no firma ni autorización). Llaves en minúscula.
+    private static let glosario: [String: String] = [
+        "autorización": "aprobación",
+        "autorizaciones": "aprobaciones",
+        "autorizar": "aprobar",
+        "autorizado": "aprobado",
+        "autorizada": "aprobada",
+        "autorizados": "aprobados",
+        "autorizadas": "aprobadas",
+    ]
+
+    /// El nombre de un flujo o de un paso que escribió la empresa, leído con el glosario: «Autorización Dirección»
+    /// → «Aprobación Dirección», «autorizar gastos» → «aprobar gastos», «AUTORIZACIÓN» → «APROBACIÓN». Respeta las
+    /// mayúsculas de cada palabra y deja todo lo demás igual. Función pura: úsala en CADA pantalla de aprobaciones
+    /// que pinte el nombre de un flujo o de un paso.
+    static func nombreLegible(_ texto: String) -> String {
+        var salida = ""
+        var palabra = ""
+        for caracter in texto {
+            if caracter.isLetter {
+                palabra.append(caracter)
+            } else {
+                salida += cambiarPalabra(palabra)
+                palabra = ""
+                salida.append(caracter)
+            }
+        }
+        salida += cambiarPalabra(palabra)
+        return salida
+    }
+
+    private static func cambiarPalabra(_ palabra: String) -> String {
+        guard !palabra.isEmpty, let cambio = glosario[palabra.lowercased()] else { return palabra }
+        if palabra.count >= 2 && palabra == palabra.uppercased() { return cambio.uppercased() }
+        if let primera = palabra.first, primera.isUppercase {
+            return String(cambio.prefix(1)).uppercased() + String(cambio.dropFirst())
+        }
+        return cambio
+    }
+
+    // MARK: Delegación («Cubres a Luis · hasta el 14 dic»)
+
+    private static let mesesCortos = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+    /// Un día `AAAA-MM-DD` de México en corto: «14 dic», con el año solo si no es el actual («14 dic 2027»). `nil` si
+    /// no es un día. Los meses van a mano para no depender del idioma del teléfono.
+    static func diaCorto(_ iso: String?, ahora: Date? = nil) -> String? {
+        guard let texto = noVacio(iso), texto.count >= 10 else { return nil }
+        let partes = texto.prefix(10).split(separator: "-")
+        guard partes.count == 3,
+              let anio = Int(partes[0]),
+              let mes = Int(partes[1]), (1...12).contains(mes),
+              let diaDelMes = Int(partes[2]), (1...31).contains(diaDelMes) else { return nil }
+        let hoy = ahora ?? NxClock.now
+        let anioActual = NxFormat.calendar.component(.year, from: hoy)
+        let corto = "\(diaDelMes) \(mesesCortos[mes - 1])"
+        return anio == anioActual ? corto : "\(corto) \(anio)"
+    }
+
+    /// La línea de una aprobación que cubres: «Cubres a Luis · hasta el 14 dic». Sin fecha legible queda «Cubres a
+    /// Luis»; sin nombre, «Cubres a otra persona». `nil` si la aprobación te toca por ti mismo (`delegadoDe` nulo).
+    static func cubresTexto(_ delegado: WfDelegadoDe?, ahora: Date? = nil) -> String? {
+        guard let delegado else { return nil }
+        let quien = noVacio(delegado.nombre) ?? "otra persona"
+        guard let hasta = diaCorto(delegado.hasta, ahora: ahora) else { return "Cubres a \(quien)" }
+        return "Cubres a \(quien) · hasta el \(hasta)"
+    }
+
+    /// «Aprobó Sofía en nombre de Luis» (con la persona que delegó) o «Aprobó Sofía».
+    static func aproboTexto(quien: String, enNombreDe: String?) -> String {
+        guard let delegador = noVacio(enNombreDe) else { return "Aprobó \(quien)" }
+        return "Aprobó \(quien) en nombre de \(delegador)"
     }
 
     // MARK: Fechas
@@ -220,9 +302,16 @@ enum AprobacionesRules {
         let esElTuyo: Bool
         /// Quién lo decidió, cuando ya está decidido.
         let decidioNombre: String?
+        /// En nombre de quién lo decidió, si lo decidió un delegado («Luis»).
+        var enNombreDe: String? = nil
+
+        /// «Aprobó Sofía en nombre de Luis»; `nil` si todavía no lo decidió nadie.
+        var aproboTexto: String? {
+            decidioNombre.map { AprobacionesRules.aproboTexto(quien: $0, enNombreDe: enNombreDe) }
+        }
     }
 
-    /// Quién ya firmó, dónde estás tú y quién falta. Un paso sin aprobación
+    /// Quién ya aprobó, dónde estás tú y quién falta. Un paso sin aprobación
     /// creada todavía está «en espera»: el servidor las crea de una en una.
     static func cadena(_ dto: AprobacionPendiente) -> [PasoCadena] {
         guard let instancia = dto.instance else { return [] }
@@ -244,11 +333,12 @@ enum AprobacionesRules {
             }
             return PasoCadena(
                 numero: paso.stepNumber ?? (indice + 1),
-                nombre: noVacio(paso.name).map(oracion) ?? "Paso \(indice + 1)",
+                nombre: noVacio(paso.name).map(nombreDePaso) ?? "Paso \(indice + 1)",
                 aprobador: etiquetaAprobador(paso),
                 estado: estado,
                 esElTuyo: aprobacion != nil && aprobacion?.id == dto.id,
-                decidioNombre: noVacio(aprobacion?.decidedBy?.nombre)
+                decidioNombre: noVacio(aprobacion?.decidedBy?.nombre),
+                enNombreDe: noVacio(aprobacion?.enNombreDe?.nombre)
             )
         }
     }
@@ -264,15 +354,15 @@ enum AprobacionesRules {
         let titulo: String
         /// «Folio 482»; `nil` si la solicitud no trae número.
         let folio: String?
-        /// El flujo configurado: «Autorización de gastos».
+        /// El flujo configurado, leído con el glosario: «Aprobación de gastos» (la empresa lo escribió «Autorización de gastos»).
         let flujo: String
-        /// «Paso 2 de 3 · Autorización Dirección».
+        /// «Paso 2 de 3 · Aprobación dirección».
         let paso: String
         /// «2 de 3» (o «2» si no se sabe cuántos pasos hay); `nil` sin paso.
         let pasoNumeros: String?
-        /// Cómo se llama el paso que te toca: «Dirección de Operaciones».
+        /// Cómo se llama el paso que te toca: «Dirección de operaciones».
         let pasoNombre: String
-        /// Al firmar tú se cierra el flujo: no queda nadie después.
+        /// Al aprobar tú se cierra el flujo: no queda nadie después.
         let cierraElFlujo: Bool
         /// DE QUIÉN.
         let solicita: String
@@ -289,6 +379,12 @@ enum AprobacionesRules {
         var concepto: String? = nil
         /// Minutos que lleva parada, para el chip («Hace 40 min»).
         var minutosEsperando: Int? = nil
+        /// A quién cubres con esta aprobación: «Cubres a Luis · hasta el 14 dic». `nil` si te toca por ti mismo.
+        var cubresA: String? = nil
+        /// Quién delegó («Luis»), para decir «Aprobada en nombre de Luis». `nil` sin delegación.
+        var delegadoNombre: String? = nil
+        /// Id de quien pidió la solicitud: sirve para no ofrecer «Aprobar» a quien pidió su propio gasto.
+        var solicitaId: Int? = nil
 
         /// Clave estable de lista: la aprobación es única por paso e instancia.
         var id: String { "aprobacion-\(aprobacionId)" }
@@ -324,8 +420,9 @@ enum AprobacionesRules {
 
         let miPaso = dto.step?.stepNumber ?? instancia?.currentStep
         let total = laCadena.isEmpty ? (instancia?.workflow?.steps?.count ?? 0) : laCadena.count
-        let nombrePaso = noVacio(dto.step?.name).map(oracion) ?? etiquetaAprobador(dto.step)
+        let nombrePaso = noVacio(dto.step?.name).map(nombreDePaso) ?? etiquetaAprobador(dto.step)
         let horas = horasEsperando(dto.createdAt, ahora: ahora)
+        let flujoLegible = noVacio(instancia?.workflow?.name).map { nombreLegible($0) }
 
         let paso: String
         let pasoNumeros: String?
@@ -346,7 +443,7 @@ enum AprobacionesRules {
             tipo: tipo,
             titulo: tipo,
             folio: instancia?.entityId.map { "Folio \($0)" },
-            flujo: noVacio(instancia?.workflow?.name) ?? tipo,
+            flujo: flujoLegible ?? tipo,
             paso: paso,
             pasoNumeros: pasoNumeros,
             pasoNombre: nombrePaso,
@@ -362,7 +459,10 @@ enum AprobacionesRules {
             esperaTexto: esperaTexto(horas),
             cadena: laCadena,
             concepto: noVacio(dto.resumen?.titulo),
-            minutosEsperando: minutosEsperando(dto.createdAt, ahora: ahora)
+            minutosEsperando: minutosEsperando(dto.createdAt, ahora: ahora),
+            cubresA: cubresTexto(dto.delegadoDe, ahora: ahora),
+            delegadoNombre: noVacio(dto.delegadoDe?.nombre),
+            solicitaId: instancia?.startedBy?.id
         )
     }
 
@@ -380,7 +480,7 @@ enum AprobacionesRules {
 
     // MARK: Filtros
 
-    /// **Atrasadas**: más de dos días sin resolver. **Tu firma es la última**: tu firma
+    /// **Atrasadas**: más de dos días sin resolver. **Tu aprobación es la última**: tu aprobación
     /// acaba el flujo, y después de ti no queda nadie que lo revise.
     enum Filtro: CaseIterable, Identifiable {
         case todas, atrasadas, cierran
@@ -391,7 +491,7 @@ enum AprobacionesRules {
             switch self {
             case .todas: return "Todas"
             case .atrasadas: return "Atrasadas"
-            case .cierran: return "Tu firma es la última"
+            case .cierran: return "Tu aprobación es la última"
             }
         }
     }
@@ -468,14 +568,44 @@ enum AprobacionesRules {
     }
 
     /// Qué se le dice a quien acaba de decidir. Manda la respuesta del servidor
-    /// sobre la intención: es él quien acaba de escribir en la base.
+    /// sobre la intención: es él quien acaba de escribir en la base. Si decidió un delegado, la respuesta trae
+    /// `enNombreDe` y el aviso lo dice: «Aprobada en nombre de Luis.» / «Rechazada en nombre de Luis: …».
     static func mensajeDeDecision(aprobado: Bool, respuesta: DecisionRespuesta) -> String {
+        let enNombre = noVacio(respuesta.enNombreDe?.nombre).map { " en nombre de \($0)" } ?? ""
         if !aprobado || respuesta.cancelled {
-            return "Rechazada: la solicitud queda cancelada y el solicitante ya fue avisado."
+            return "Rechazada\(enNombre): la solicitud queda cancelada y el solicitante ya fue avisado."
         }
-        if let siguiente = respuesta.nextStep { return "Aprobada: pasa al paso \(siguiente)." }
-        if respuesta.complete { return "Aprobada: el flujo queda cerrado." }
-        return "Aprobada."
+        if let siguiente = respuesta.nextStep { return "Aprobada\(enNombre): pasa al paso \(siguiente)." }
+        if respuesta.complete { return "Aprobada\(enNombre): el flujo queda cerrado." }
+        return "Aprobada\(enNombre)."
+    }
+
+    /// El título de la fila recién aprobada deslizando (Inicio): «Aprobada» / «Aprobando…», y con delegación
+    /// «Aprobada en nombre de Luis» / «Aprobando en nombre de Luis…».
+    static func tituloDeAviso(enviando: Bool, enNombreDe: String?) -> String {
+        let enNombre = noVacio(enNombreDe).map { " en nombre de \($0)" } ?? ""
+        return enviando ? "Aprobando\(enNombre)…" : "Aprobada\(enNombre)"
+    }
+
+    /// ¿Después de este fallo de `decide` conviene volver a pedir la bandeja? Sí cuando el servidor contestó con una
+    /// regla de negocio (400 «Esta aprobación ya fue decidida», 403 «No puedes aprobar…» / «La delegación ya no está
+    /// vigente.», 404, 409, 422): la fila vuelve a la lista y se recarga para que quede como la tiene el servidor.
+    /// No cuando no hay señal (se recargaría en vano) ni cuando la sesión venció (401).
+    static func recargaTrasFallo(_ error: Error) -> Bool {
+        guard let api = error as? ApiError, case .http(let codigo, _) = api else { return false }
+        return [400, 403, 404, 409, 422].contains(codigo)
+    }
+
+    /// La pista de por qué esta persona no puede aprobar ESTA solicitud, o `nil` si puede. Misma regla que la hoja
+    /// del Inicio (`InicioV2Rules.motivoParaNoAprobar`); quien manda sigue siendo el 403 del servidor.
+    static func motivoNoAprobar(_ fila: Pendiente, miUsuarioId: Int?, esDireccion: Bool = true) -> String? {
+        InicioV2Rules.motivoParaNoAprobar(
+            clase: InicioV2Rules.claseDe(fila.tipo),
+            importeCentavos: fila.importeCentavos,
+            solicitaId: fila.solicitaId,
+            miUsuarioId: miUsuarioId,
+            esDireccion: esDireccion
+        )
     }
 
     // MARK: Constantes

@@ -5,8 +5,8 @@ import PDFKit
 /// (`DetalleCotizacion.tsx`), pensada para el pulgar.
 ///
 /// De arriba abajo: la cabecera (cliente, folio, **el monto como protagonista**, el estado y «Vence en 2 días» si
-/// urge), lo que se puede hacer con ella (marcarla como enviada; dirección la aprueba), un selector de tres vistas y
-/// la vista elegida:
+/// urge), lo que se puede hacer con ella (marcarla como enviada; dirección dice «La ganamos» o «La perdimos»), un
+/// selector de tres vistas y la vista elegida:
 ///  · **Etapas** (la de siempre al abrir): las etapas reales —Borrador, Enviada, Ganada, Proyecto, Facturada— con la
 ///    actual marcada y lo que falta para pasar a la siguiente; los datos para decidir (margen, descuento, anticipo,
 ///    forma de pago, entrega, vigencia) y el resto de lo que se sabe de ella, lo que se prometió (términos) y quién
@@ -18,9 +18,11 @@ import PDFKit
 /// El PDF se abre dentro de la app (visor de PDFKit con «Compartir»), nunca en el navegador. Si no hay nada que decidir,
 /// el PDF final es el botón principal y va arriba; si hay, va al final y de contorno: UNO solo lleno por pantalla.
 ///
-/// Un borrador listo se marca como enviada y, para dirección, una enviada se aprueba. Lo que el servidor no permitiría
-/// en ese estado no se ofrece (`CotizacionesRules` y `CotizacionEtapasRules.botones`). Las reglas de la ficha viven en
-/// `CotizacionEtapasRules` y las piezas en `CotizacionEtapasView`.
+/// Un borrador listo se marca como enviada y, para dirección, una enviada se cierra: «La ganamos» (con cómo aceptó el
+/// cliente; crea su proyecto, como la web) o «La perdimos» (con el motivo). «Aprobar» es del módulo Aprobaciones y aquí
+/// no existe. Lo que el servidor no permitiría en ese estado no se ofrece (`CotizacionesRules` y
+/// `CotizacionEtapasRules.botones`). Las reglas de la ficha viven en `CotizacionEtapasRules` y las piezas en
+/// `CotizacionEtapasView`.
 struct CotizacionDetalleView: View {
     let cotizacionId: Int
     /// Avisa a la lista cuando cambió el estado, para que no enseñe el de antes.
@@ -29,10 +31,14 @@ struct CotizacionDetalleView: View {
     @ObservedObject private var session = SessionStore.shared
 
     @State private var cotizacion: CotizacionDetalle?
-    @State private var eligiendoMedio = false
+    /// La hoja abierta (SwiftUI presenta bien una sola por pantalla).
+    @State private var hoja: HojaDeCotizacion?
     /// El medio elegido en la hoja «¿Cómo salió?» (nada elegido = acción apagada, con su motivo).
     @State private var medioElegido: CotizacionesRules.MedioEnvio?
-    @State private var confirmandoAprobar = false
+    /// Cómo aceptó el cliente, en la hoja «La ganamos».
+    @State private var medioAceptado: CotizacionesRules.MedioAceptacion?
+    /// Por qué se perdió, en la hoja «La perdimos».
+    @State private var motivoElegido: String?
     @State private var actuando = false
     @State private var errorAccion: String?
     @State private var aviso: String?
@@ -105,39 +111,112 @@ struct CotizacionDetalleView: View {
         .avisoSnackbar($aviso)
         // Hoja única del sistema: «Cancelar» a la izquierda, la acción a la derecha (apagada hasta elegir, y
         // dice por qué) y la selección VISIBLE con paloma.
-        .sheet(isPresented: $eligiendoMedio) {
-            NxSheet(
-                title: "¿Cómo salió?",
-                actionLabel: "Marcar como enviada",
-                actionEnabled: medioElegido != nil,
-                disabledReason: "Elige cómo se la mandaste al cliente",
-                onCancel: { eligiendoMedio = false },
-                onAction: {
-                    guard let medio = medioElegido else { return }
-                    eligiendoMedio = false
-                    marcarEnviada(medio)
-                }
-            ) {
-                VStack(alignment: .leading, spacing: NxSpacing.m) {
-                    Text("Con eso le damos seguimiento y te avisamos antes de que venza.")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    NxFormGroup {
-                        NxChoiceList(
-                            opciones: CotizacionesRules.MedioEnvio.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta) },
-                            seleccion: medioElegido,
-                            onSelect: { medioElegido = $0 }
-                        )
-                    }
+        .sheet(item: $hoja) { abierta in
+            contenidoDeHoja(abierta)
+        }
+    }
+
+    // MARK: Hojas
+
+    @ViewBuilder
+    private func contenidoDeHoja(_ abierta: HojaDeCotizacion) -> some View {
+        switch abierta {
+        case .comoSalio:
+            hojaComoSalio
+        case .comoAcepto:
+            hojaComoAcepto
+        case .porQueSePerdio:
+            hojaPorQueSePerdio
+        }
+    }
+
+    private var hojaComoSalio: some View {
+        NxSheet(
+            title: "¿Cómo salió?",
+            actionLabel: "Marcar como enviada",
+            actionEnabled: medioElegido != nil,
+            disabledReason: "Elige cómo se la mandaste al cliente",
+            onCancel: { hoja = nil },
+            onAction: {
+                guard let medio = medioElegido else { return }
+                hoja = nil
+                marcarEnviada(medio)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Con eso le damos seguimiento y te avisamos antes de que venza.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup {
+                    NxChoiceList(
+                        opciones: CotizacionesRules.MedioEnvio.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta) },
+                        seleccion: medioElegido,
+                        onSelect: { medioElegido = $0 }
+                    )
                 }
             }
         }
-        .alert("¿Aprobar esta cotización?", isPresented: $confirmandoAprobar) {
-            Button("Cancelar", role: .cancel) {}
-            Button("Sí, aprobar") { aprobar() }
-        } message: {
-            Text("Queda como ganada y ya no se puede cambiar.")
+    }
+
+    /// «La ganamos»: como la web, dice cómo aceptó el cliente y deja el proyecto creado. Confirmar es la acción de la
+    /// barra (apagada hasta elegir, y dice por qué).
+    private var hojaComoAcepto: some View {
+        NxSheet(
+            title: "La ganamos",
+            actionLabel: "Confirmar",
+            actionEnabled: medioAceptado != nil,
+            disabledReason: "Elige cómo aceptó el cliente",
+            onCancel: { hoja = nil },
+            onAction: {
+                guard let medio = medioAceptado else { return }
+                hoja = nil
+                ganar(medio)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Queda ganada y se crea su proyecto con las partidas como alcance. Una cotización ganada ya no se cambia.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup(header: "¿Cómo aceptó el cliente?") {
+                    NxChoiceList(
+                        opciones: CotizacionesRules.MedioAceptacion.allCases.map { NxOpcion(id: $0, titulo: $0.etiqueta) },
+                        seleccion: medioAceptado,
+                        onSelect: { medioAceptado = $0 }
+                    )
+                }
+            }
+        }
+    }
+
+    /// «La perdimos»: el motivo de un toque. Saber por qué se pierde es lo que ayuda a la siguiente.
+    private var hojaPorQueSePerdio: some View {
+        NxSheet(
+            title: "La perdimos",
+            actionLabel: "Marcar como perdida",
+            actionEnabled: motivoElegido != nil,
+            disabledReason: "Elige por qué se perdió",
+            onCancel: { hoja = nil },
+            onAction: {
+                guard let motivo = motivoElegido else { return }
+                hoja = nil
+                perder(motivo)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Queda como perdida, con su motivo. Se puede retomar después con una versión nueva.")
+                    .font(NxType.bodySmall)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                NxFormGroup(header: "¿Por qué?") {
+                    NxChoiceList(
+                        opciones: CotizacionesRules.motivosDePerdida.map { NxOpcion(id: $0, titulo: $0) },
+                        seleccion: motivoElegido,
+                        onSelect: { motivoElegido = $0 }
+                    )
+                }
+            }
         }
     }
 
@@ -312,17 +391,31 @@ struct CotizacionDetalleView: View {
                         NxPrimaryButton(actuando ? "Enviando…" : "Marcar como enviada", loading: actuando) {
                             errorAccion = nil
                             medioElegido = nil
-                            eligiendoMedio = true
+                            hoja = .comoSalio
                         }
                     }
                 } else {
-                    Text("Ya salió: ¿la apruebas?")
+                    Text("Ya salió: ¿en qué terminó?")
                         .font(NxType.titleSmall)
                         .foregroundStyle(NxColors.fg)
                         .accessibilityAddTraits(.isHeader)
-                    NxPrimaryButton(actuando ? "Enviando…" : "Aprobar", loading: actuando) {
+                    Text("Marca lo que respondió el cliente.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    NxPrimaryButton(actuando ? "Guardando…" : "La ganamos", loading: actuando) {
                         errorAccion = nil
-                        confirmandoAprobar = true
+                        medioAceptado = nil
+                        hoja = .comoAcepto
+                    }
+                    .accessibilityIdentifier("cotizacion-la-ganamos")
+                    if CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).puedePerder {
+                        NxSecondaryButton("La perdimos", enabled: !actuando, fullWidth: true, tint: NxColors.dangerText) {
+                            errorAccion = nil
+                            motivoElegido = nil
+                            hoja = .porQueSePerdio
+                        }
+                        .accessibilityIdentifier("cotizacion-la-perdimos")
                     }
                 }
                 if let errorAccion {
@@ -338,28 +431,41 @@ struct CotizacionDetalleView: View {
     private func marcarEnviada(_ medio: CotizacionesRules.MedioEnvio) {
         ejecutar(hecho: "Cotización marcada como enviada.", fallo: "No se pudo marcar como enviada") {
             try await CotizacionesRepository.shared.marcarEnviada(id: cotizacionId, medio: medio)
+            return nil
         }
     }
 
-    private func aprobar() {
-        ejecutar(hecho: "Cotización aprobada.", fallo: "No se pudo aprobar la cotización") {
-            try await CotizacionesRepository.shared.aprobar(id: cotizacionId)
+    /// «La ganamos»: `POST cotizaciones/:id/ganar`. El aviso sale de lo que contestó la API (si el proyecto no se pudo
+    /// crear, dice por qué; la cotización ya quedó ganada).
+    private func ganar(_ medio: CotizacionesRules.MedioAceptacion) {
+        ejecutar(hecho: "Cotización ganada.", fallo: "No se pudo marcar como ganada") {
+            let resultado = try await CotizacionesRepository.shared.ganar(id: cotizacionId, via: medio)
+            return CotizacionesRules.avisoDeGanada(errorProyecto: resultado.errorProyecto)
         }
     }
 
-    /// Nada es optimista: el estado cambia cuando el servidor confirma y se relee.
-    private func ejecutar(hecho: String, fallo: String, bloque: @escaping () async throws -> Void) {
+    /// «La perdimos»: `POST cotizaciones/:id/rechazar` con el motivo elegido.
+    private func perder(_ motivo: String) {
+        ejecutar(hecho: CotizacionesRules.avisoDePerdida, fallo: "No se pudo marcar como perdida") {
+            try await CotizacionesRepository.shared.perder(id: cotizacionId, motivo: motivo)
+            return nil
+        }
+    }
+
+    /// Nada es optimista: el estado cambia cuando el servidor confirma y se relee. `bloque` devuelve el aviso que
+    /// contestó el servidor (o `nil` para el de siempre, `hecho`); si falla, se enseña el mensaje de la API.
+    private func ejecutar(hecho: String, fallo: String, bloque: @escaping () async throws -> String?) {
         guard !actuando else { return }
         actuando = true
         errorAccion = nil
         Task { @MainActor in
             do {
-                try await bloque()
+                let avisoDelServidor = try await bloque()
                 await cargar(refresco: true)
                 actuando = false
-                // Háptico de éxito al marcar como enviada o aprobar (dirección v2).
+                // Háptico de éxito al marcar como enviada, ganada o perdida (dirección v2).
                 NxHaptics.exito()
-                aviso = hecho
+                aviso = avisoDelServidor ?? hecho
                 // El historial ya tiene un movimiento más: se vuelve a pedir si está a la vista.
                 historialVersion += 1
                 onCambio()
@@ -523,6 +629,15 @@ struct CotizacionDetalleView: View {
         guard let texto = valor?.trimmingCharacters(in: .whitespacesAndNewlines), !texto.isEmpty else { return nil }
         return texto
     }
+}
+
+/// Las hojas de la ficha (SwiftUI presenta bien una sola a la vez).
+private enum HojaDeCotizacion: String, Identifiable {
+    case comoSalio
+    case comoAcepto
+    case porQueSePerdio
+
+    var id: String { rawValue }
 }
 
 /// Un PDF ya descargado, listo para el visor. Se compara por `id`: comparar los

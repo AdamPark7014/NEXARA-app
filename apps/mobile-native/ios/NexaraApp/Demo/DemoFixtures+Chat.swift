@@ -28,6 +28,7 @@ extension DemoStore {
             "body": seed.body,
             "attachmentUrl": NSNull(),
             "attachmentName": NSNull(),
+            "duracionMs": NSNull(),
             "pinnedAt": NSNull(),
             "editedAt": NSNull(),
             "createdAt": iso(-seed.ago),
@@ -218,6 +219,7 @@ extension DemoStore {
         parentId: Int?,
         attachmentUrl: String?,
         attachmentName: String?,
+        duracionMs: Int? = nil,
         now: Date
     ) -> DemoJSON {
         nextMessageId += 1
@@ -238,6 +240,13 @@ extension DemoStore {
         if let parentId, parentId > 0 { message["parentId"] = parentId } else { message["parentId"] = NSNull() }
         if let attachmentUrl, !attachmentUrl.isEmpty { message["attachmentUrl"] = attachmentUrl } else { message["attachmentUrl"] = NSNull() }
         if let attachmentName, !attachmentName.isEmpty { message["attachmentName"] = attachmentName } else { message["attachmentName"] = NSNull() }
+        // Como el servidor: la duración solo se guarda en un audio. Si quien llama no la manda (el enrutador del
+        // demo todavía no la pasa), sale del nombre del archivo («nota-de-voz-<ms>-<N>s.m4a»).
+        let esAudio = ChatV2Rules.esNotaDeVoz(nombre: attachmentName)
+        let duracion = esAudio
+            ? ChatV2Rules.duracionDeNota(duracionMs: duracionMs, nombre: attachmentName ?? "")
+            : nil
+        message["duracionMs"] = duracion.map { $0 as Any } ?? NSNull()
         messageDates[id] = now
 
         var list = messages[channelId] ?? []

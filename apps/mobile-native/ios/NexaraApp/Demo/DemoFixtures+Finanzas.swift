@@ -20,8 +20,10 @@ private final class FinDemoEstado {
     var gastos: [DemoJSON] = []
     var siguienteGasto = 6500
     var decididas: Set<Int> = []
-    /// Cotizaciones que cambiaron de estado en esta sesión (`marcar-enviada`, `aprobar`).
+    /// Cotizaciones que cambiaron de estado en esta sesión (`marcar-enviada`, `aprobar`, `ganar`, `rechazar`).
     var estadosDeCotizacion: [Int: String] = [:]
+    /// El motivo con el que se marcó como perdida («La perdimos») en esta sesión.
+    var motivosDePerdida: [Int: String] = [:]
 }
 
 private struct FinPartida {
@@ -50,7 +52,7 @@ private struct FinCotizacionSemilla {
     let revisoId: Int?
     let revision: Int
     let actividadId: Int?
-    let rechazo: String?
+    var rechazo: String?
     let partidas: [FinPartida]
 }
 
@@ -92,7 +94,7 @@ extension DemoStore {
         finAsegurarEstado()
         switch parts.first ?? "" {
         case "cotizaciones":
-            return finRutaCotizaciones(method: method, parts: parts)
+            return finRutaCotizaciones(method: method, parts: parts, json: json)
         case "expenses":
             return finRutaGastos(method: method, parts: parts, json: json, body: body)
         case "workflow":
@@ -112,6 +114,7 @@ extension DemoStore {
         estado.siguienteGasto = 6500
         estado.decididas = []
         estado.estadosDeCotizacion = [:]
+        estado.motivosDePerdida = [:]
     }
 
     private func finRespuesta(_ payload: Any, status: Int = 200) -> DemoReply {
@@ -170,6 +173,9 @@ extension DemoStore {
             var cambiada = semilla
             cambiada.estado = nuevo
             if nuevo == "ENVIADA" { cambiada.enviadaHaceDias = 0 }
+            if nuevo == "RECHAZADA", let motivo = FinDemoEstado.shared.motivosDePerdida[semilla.id] {
+                cambiada.rechazo = motivo
+            }
             return cambiada
         }
     }
@@ -276,8 +282,8 @@ extension DemoStore {
         ]
     }
 
-    private func finRutaCotizaciones(method: String, parts: [String]) -> DemoReply? {
-        // cotizaciones/:id/marcar-enviada · cotizaciones/:id/aprobar, con las transiciones del API.
+    private func finRutaCotizaciones(method: String, parts: [String], json: DemoJSON) -> DemoReply? {
+        // cotizaciones/:id/marcar-enviada · aprobar · ganar · rechazar, con las transiciones del API.
         if method == "POST", parts.count >= 3, let id = Int(parts[1]),
            let semilla = finCotizaciones.first(where: { $0.id == id }) {
             switch parts[2] {
@@ -293,6 +299,30 @@ extension DemoStore {
                 }
                 FinDemoEstado.shared.estadosDeCotizacion[id] = "APROBADA"
                 return finRespuesta(dj(["id": id, "estado": "APROBADA"]))
+            case "ganar":
+                // «La ganamos»: como la API, vale para una enviada (o una ganada a la que le falta el proyecto) y
+                // contesta `{ cotizacionId, proyecto, errorProyecto }`.
+                guard semilla.estado == "ENVIADA" || semilla.estado == "APROBADA" else {
+                    return finFallo(400, "No se puede pasar de \(finEstadoEtiqueta(semilla.estado)) a Ganada.")
+                }
+                FinDemoEstado.shared.estadosDeCotizacion[id] = "APROBADA"
+                return finRespuesta(dj([
+                    "cotizacionId": id,
+                    "proyecto": dj(["id": 7001, "title": semilla.proyecto]),
+                    "errorProyecto": NSNull(),
+                ]))
+            case "rechazar":
+                // «La perdimos»: pide un motivo de al menos 5 caracteres (`RechazarCotizacionDto`).
+                guard semilla.estado == "ENVIADA" || semilla.estado == "BORRADOR" else {
+                    return finFallo(400, "No se puede pasar de \(finEstadoEtiqueta(semilla.estado)) a Perdida.")
+                }
+                let motivo = (json["motivo"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                guard motivo.count >= 5 else {
+                    return finFallo(400, "Escribe el motivo del rechazo (al menos 5 caracteres).")
+                }
+                FinDemoEstado.shared.estadosDeCotizacion[id] = "RECHAZADA"
+                FinDemoEstado.shared.motivosDePerdida[id] = motivo
+                return finRespuesta(dj(["id": id, "estado": "RECHAZADA"]))
             default:
                 return nil
             }
@@ -323,8 +353,8 @@ extension DemoStore {
         switch estado {
         case "BORRADOR": return "Borrador"
         case "ENVIADA": return "Enviada"
-        case "APROBADA": return "Aprobada"
-        case "RECHAZADA": return "Rechazada"
+        case "APROBADA": return "Ganada"
+        case "RECHAZADA": return "Perdida"
         case "VENCIDA": return "Vencida"
         default: return estado.capitalized
         }

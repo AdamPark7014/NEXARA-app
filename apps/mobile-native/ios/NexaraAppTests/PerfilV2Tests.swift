@@ -4,9 +4,10 @@ import SwiftUI
 
 // MARK: - Pruebas del Perfil v2 (dirección v2, punto 6)
 //
-// La semana L–V, la frase de impacto de dirección, el tamaño de letra propio y los textos de los estados. Son
-// reglas puras (`PerfilV2Rules`, `TamanoDeLetra`): no dependen de la pantalla ni de la zona del simulador, las
-// fechas se arman con el calendario de México. Escritas sin Mac; las corre el trabajo «iOS · pruebas unitarias».
+// La semana L–V, el tamaño de letra propio y los textos de los estados. Son reglas puras (`PerfilV2Rules`,
+// `TamanoDeLetra`): no dependen de la pantalla ni de la zona del simulador, las fechas se arman con el calendario
+// de México. Escritas sin Mac; las corre el trabajo «iOS · pruebas unitarias». «Tus aprobaciones» se prueba en
+// `TuFirmaTests` y «Cuando no esté» en `DelegacionesTests`.
 
 final class PerfilV2Tests: XCTestCase {
 
@@ -139,15 +140,11 @@ final class PerfilV2Tests: XCTestCase {
 
     // MARK: Quién ve qué y la cabecera
 
-    func testLaSemanaEsDeQuienChecaYElImpactoEsDeDireccion() {
+    func testLaSemanaEsDeQuienChecaYNoDeDireccionNiDePortal() {
         XCTAssertTrue(PerfilV2Rules.muestraSemana(cuentaDireccion: false, esCliente: false, esSucursal: false))
         XCTAssertFalse(PerfilV2Rules.muestraSemana(cuentaDireccion: true, esCliente: false, esSucursal: false))
         XCTAssertFalse(PerfilV2Rules.muestraSemana(cuentaDireccion: false, esCliente: true, esSucursal: false))
         XCTAssertFalse(PerfilV2Rules.muestraSemana(cuentaDireccion: false, esCliente: false, esSucursal: true))
-
-        XCTAssertTrue(PerfilV2Rules.muestraImpacto(esDireccion: true, esCliente: false, esSucursal: false))
-        XCTAssertFalse(PerfilV2Rules.muestraImpacto(esDireccion: false, esCliente: false, esSucursal: false))
-        XCTAssertFalse(PerfilV2Rules.muestraImpacto(esDireccion: true, esCliente: true, esSucursal: false))
     }
 
     func testElEquipoNoRepiteElPuestoNiRellena() {
@@ -163,55 +160,6 @@ final class PerfilV2Tests: XCTestCase {
             "Valeria Montes Rivera, Directora de operaciones, Operaciones"
         )
         XCTAssertEqual(PerfilV2Rules.descripcionHero(nombre: " ", puesto: "Colaborador", equipo: nil), "Usuario, Colaborador")
-    }
-
-    // MARK: Impacto de dirección
-
-    private var impactoDeLaMaqueta: PerfilV2Rules.ImpactoSemana {
-        PerfilV2Rules.ImpactoSemana(
-            destrabo: 11,
-            maxEsperaHoras: 2,
-            aprobaciones: 24,
-            importe: 412_000,
-            minutosPromedio: 18,
-            metaMinutos: 60
-        )
-    }
-
-    func testLaFraseDeImpactoHablaDeLoQueSeDestrabo() {
-        XCTAssertEqual(
-            PerfilV2Rules.fraseImpacto(impactoDeLaMaqueta),
-            "Esta semana destrabaste a 11 personas. Nadie esperó más de 2 h."
-        )
-        let una = PerfilV2Rules.ImpactoSemana(destrabo: 1, aprobaciones: 1)
-        XCTAssertEqual(PerfilV2Rules.fraseImpacto(una), "Esta semana destrabaste a 1 persona.")
-        let ninguna = PerfilV2Rules.ImpactoSemana(destrabo: 0, aprobaciones: 0)
-        XCTAssertEqual(PerfilV2Rules.fraseImpacto(ninguna), "Esta semana nadie esperó tu aprobación.")
-    }
-
-    func testElImpactoNuncaDiceFirmaNiAutorizadosNiMil() {
-        let textos = [
-            PerfilV2Rules.fraseImpacto(impactoDeLaMaqueta),
-            PerfilV2Rules.lineaAprobaciones(impactoDeLaMaqueta) ?? "",
-            PerfilV2Rules.lineaRespuesta(impactoDeLaMaqueta) ?? "",
-        ].joined(separator: " ").lowercased()
-        XCTAssertFalse(textos.contains("firma"))
-        XCTAssertFalse(textos.contains("autoriz"))
-        XCTAssertFalse(textos.contains(" mil"))
-    }
-
-    func testLasAprobacionesLlevanElDineroConComaYSinMil() {
-        XCTAssertEqual(PerfilV2Rules.lineaAprobaciones(impactoDeLaMaqueta), "24 aprobaciones · $412,000")
-        let sinImporte = PerfilV2Rules.ImpactoSemana(destrabo: 3, aprobaciones: 1)
-        XCTAssertEqual(PerfilV2Rules.lineaAprobaciones(sinImporte), "1 aprobación")
-        XCTAssertNil(PerfilV2Rules.lineaAprobaciones(PerfilV2Rules.ImpactoSemana(destrabo: 0, aprobaciones: 0)))
-    }
-
-    func testElTiempoDeRespuestaLlevaLaMetaSoloSiLaHay() {
-        XCTAssertEqual(PerfilV2Rules.lineaRespuesta(impactoDeLaMaqueta), "18 min promedio, meta 1 h")
-        let sinMeta = PerfilV2Rules.ImpactoSemana(destrabo: 2, aprobaciones: 2, minutosPromedio: 45)
-        XCTAssertEqual(PerfilV2Rules.lineaRespuesta(sinMeta), "45 min promedio")
-        XCTAssertNil(PerfilV2Rules.lineaRespuesta(PerfilV2Rules.ImpactoSemana(destrabo: 2, aprobaciones: 2)))
     }
 
     // MARK: Tamaño de letra

@@ -2,10 +2,11 @@ import SwiftUI
 
 // MARK: - Perfil v2: las piezas de la pantalla (dirección v2, punto 6)
 //
-// Cabecera con foto grande, la semana en barras L–V (40 pt), el impacto de dirección y el tamaño de letra con
-// vista previa en vivo. Todo con tipografía de sistema (`NxV2Type`, Dynamic Type), listas agrupadas sin borde
-// (`NxAgrupada`) y los cuatro estados: esqueleto con la forma real, listo, error con «Reintentar» y sin conexión.
-// Las reglas viven en `PerfilV2Rules` (sin pantalla, con pruebas).
+// Cabecera con foto grande, la semana en barras L–V (40 pt) y el tamaño de letra con vista previa en vivo. Todo
+// con tipografía de sistema (`NxV2Type`, Dynamic Type), listas agrupadas sin borde (`NxAgrupada`) y los cuatro
+// estados: esqueleto con la forma real, listo, error con «Reintentar» y sin conexión. Las reglas viven en
+// `PerfilV2Rules` (sin pantalla, con pruebas). «Tus aprobaciones» está en `TuFirmaView` y «Cuando no esté» en
+// `CuandoNoEsteView`.
 
 // MARK: Cabecera
 
@@ -205,43 +206,6 @@ struct PerfilSemanaView: View {
         .padding(NxSpacing.screenH)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-    }
-}
-
-// MARK: Impacto de dirección
-
-/// «Esta semana destrabaste a 11 personas. Nadie esperó más de 2 h.» y debajo lo que se aprobó y lo que se tardó.
-/// Solo se dibuja cuando hay dato: sin él no se inventa una frase.
-struct PerfilImpactoView: View {
-    let impacto: PerfilV2Rules.ImpactoSemana
-
-    var body: some View {
-        NxAgrupada(titulo: "Tu impacto") {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(PerfilV2Rules.fraseImpacto(impacto))
-                    .font(NxV2Type.cuerpoFuerte)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let aprobaciones = PerfilV2Rules.lineaAprobaciones(impacto) {
-                    Text(aprobaciones)
-                        .font(NxV2Type.secundario)
-                        .monospacedDigit()
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let respuesta = PerfilV2Rules.lineaRespuesta(impacto) {
-                    Text(respuesta)
-                        .font(NxV2Type.secundario)
-                        .monospacedDigit()
-                        .foregroundStyle(NxColors.fg2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(NxSpacing.screenH)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("perfil-impacto")
-        }
     }
 }
 

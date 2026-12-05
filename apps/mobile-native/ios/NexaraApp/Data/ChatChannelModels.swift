@@ -22,6 +22,26 @@ enum ChatJSON {
         guard let list = value as? [Any] else { return [] }
         return list.compactMap { StockParse.int64($0) }
     }
+
+    /// `duracionMs` de una nota de voz (`POST chat/upload` y cada mensaje): número o texto («7300», « 7300 »), o
+    /// `null`/ausente. Solo vale un entero de 1 a 3,600,000 ms (lo que acepta el API); cualquier otra cosa («abc»,
+    /// 0, −5, 7.5, una hora y un milisegundo) es `nil` y la app cae a leerla del nombre del archivo.
+    static func duracionMs(_ value: Any?) -> Int? {
+        guard let value, !(value is NSNull) else { return nil }
+        if let texto = value as? String {
+            let limpio = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !limpio.isEmpty, let entero = Int(limpio) else { return nil }
+            return ChatV2Rules.duracionParaApi(entero)
+        }
+        if let numero = value as? NSNumber {
+            let decimal = numero.doubleValue
+            guard decimal.isFinite, decimal == decimal.rounded() else { return nil }
+            guard decimal >= Double(ChatV2Rules.duracionMinimaApiMs),
+                  decimal <= Double(ChatV2Rules.duracionMaximaApiMs) else { return nil }
+            return Int(decimal)
+        }
+        return nil
+    }
 }
 
 /// Canal de la lista — Android `ChatChannelDto` (más `muted`/`supervised`/`readOnly`,
@@ -122,6 +142,9 @@ struct ChatMessageRow: Identifiable, Equatable {
     var body: String
     var attachmentUrl: String
     var attachmentName: String
+    /// Duración de la nota de voz en milisegundos (`duracionMs` del API); `nil` en lo que no es nota y en las
+    /// notas viejas: la app la lee entonces del nombre del archivo (`ChatV2Rules.duracionDeNota`).
+    var duracionMs: Int?
     var pinnedAt: String
     var editedAt: String
     var createdAt: String
@@ -144,6 +167,7 @@ struct ChatMessageRow: Identifiable, Equatable {
         body = StockParse.str(raw["body"], raw["message"])
         attachmentUrl = StockParse.str(raw["attachmentUrl"])
         attachmentName = StockParse.str(raw["attachmentName"])
+        duracionMs = ChatJSON.duracionMs(raw["duracionMs"])
         pinnedAt = StockParse.str(raw["pinnedAt"])
         editedAt = StockParse.str(raw["editedAt"])
         createdAt = StockParse.str(raw["createdAt"])

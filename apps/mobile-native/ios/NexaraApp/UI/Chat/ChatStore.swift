@@ -841,15 +841,19 @@ final class ChatStore: ObservableObject {
         }
         do {
             let datos = try Data(contentsOf: archivo)
+            // La duración real de la grabación viaja al subir el audio y otra vez al crear el mensaje. Si el
+            // mensaje se encola sin señal, el JSON guardado ya lleva `duracionMs`.
+            let duracion = ChatV2Rules.duracionParaApi(pendiente.duracionMs)
             let subida = try await ChatRepository.shared.uploadAttachment(
-                data: datos, fileName: pendiente.nombreArchivo, mimeType: "audio/mp4"
+                data: datos, fileName: pendiente.nombreArchivo, mimeType: "audio/mp4", duracionMs: duracion
             )
             let msg = try await ChatRepository.shared.postMessage(
                 channelId: pendiente.channelId,
                 body: "",
                 parentId: pendiente.parentId,
                 attachmentUrl: subida.url,
-                attachmentName: subida.name
+                attachmentName: subida.name,
+                duracionMs: duracion ?? subida.duracionMs
             )
             quitarPendiente(id)
             if msg.id > 0 { applySent(msg, parentId: pendiente.parentId) }

@@ -339,11 +339,11 @@ enum CotizacionEtapasRules {
         case .enviada:
             let vence = vigencia(detalle, hoy: hoy)
             let base = esDireccion
-                ? "Cuando el cliente la acepte, apruébala."
-                : "Dirección la aprueba cuando el cliente acepte."
+                ? "Cuando el cliente responda, marca si la ganamos o la perdimos."
+                : "Dirección marca si la ganamos o la perdimos cuando el cliente responda."
             let texto = vence.map { "\(base) \($0.texto)." } ?? base
             return SiguientePaso(
-                titulo: esDireccion ? "Falta tu aprobación" : "Esperando al cliente",
+                titulo: "Esperando al cliente",
                 texto: texto,
                 urgente: vence != nil
             )
@@ -403,10 +403,11 @@ enum CotizacionEtapasRules {
 
     // MARK: - Botones del flujo
 
-    /// Lo que el flujo ofrece con la cotización: marcarla como enviada (un borrador) o aprobarla (dirección, una enviada).
+    /// Lo que el flujo ofrece con la cotización: marcarla como enviada (un borrador) o «La ganamos» (dirección, una
+    /// enviada; con «La perdimos» al lado). «Aprobar» es del módulo Aprobaciones, no de una cotización.
     enum AccionDeFlujo: Equatable {
         case marcarEnviada
-        case aprobar
+        case ganar
     }
 
     struct BotonesDeFlujo: Equatable {
@@ -416,10 +417,12 @@ enum CotizacionEtapasRules {
         let mostrarBoton: Bool
         /// UNO solo lleno por pantalla: sin nada que decidir, el PDF final es el principal.
         let pdfEsPrincipal: Bool
+        /// «La perdimos» (secundaria, con motivo) junto a «La ganamos».
+        var puedePerder: Bool = false
     }
 
-    /// Los mismos permisos de siempre (`CotizacionesRules.puedeMarcarEnviada` / `puedeAprobar`): lo que el servidor
-    /// no permitiría en ese estado no se ofrece. La API decide en última instancia.
+    /// Los mismos permisos de siempre (`CotizacionesRules.puedeMarcarEnviada` / `puedeGanar` / `puedePerder`): lo que
+    /// el servidor no permitiría en ese estado no se ofrece. La API decide en última instancia.
     static func botones(_ detalle: CotizacionDetalle, esDireccion: Bool) -> BotonesDeFlujo {
         if CotizacionesRules.puedeMarcarEnviada(detalle) {
             return BotonesDeFlujo(
@@ -428,8 +431,13 @@ enum CotizacionEtapasRules {
                 pdfEsPrincipal: false
             )
         }
-        if CotizacionesRules.puedeAprobar(detalle, esDireccion: esDireccion) {
-            return BotonesDeFlujo(accion: .aprobar, mostrarBoton: true, pdfEsPrincipal: false)
+        if CotizacionesRules.puedeGanar(detalle, esDireccion: esDireccion) {
+            return BotonesDeFlujo(
+                accion: .ganar,
+                mostrarBoton: true,
+                pdfEsPrincipal: false,
+                puedePerder: CotizacionesRules.puedePerder(detalle, esDireccion: esDireccion)
+            )
         }
         return BotonesDeFlujo(accion: nil, mostrarBoton: false, pdfEsPrincipal: true)
     }

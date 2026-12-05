@@ -349,7 +349,12 @@ struct ChatMessageCard: View {
         let name = msg.attachmentName.nilIfEmpty ?? "Adjunto"
         if !url.isEmpty {
             if esNota {
-                ChatNotaDeVozReproductor(url: url, nombre: msg.attachmentName.nilIfEmpty ?? url, propia: isOwn)
+                ChatNotaDeVozReproductor(
+                    url: url,
+                    nombre: msg.attachmentName.nilIfEmpty ?? url,
+                    propia: isOwn,
+                    duracionMs: msg.duracionMs
+                )
             } else if ChatMarkup.isImage(name: msg.attachmentName, url: url) {
                 Button {
                     actions.onOpenAttachment(url, msg.attachmentName)
