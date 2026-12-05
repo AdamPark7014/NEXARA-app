@@ -57,10 +57,15 @@
   margin-bottom: 8px;
 }
 
+/* La cifra de la banda sigue la escala de la pantalla (cifra 28), no los 24 de la banda de Costos. */
+article > b.kpiCifra {
+  font-size: var(--ui-text-stat);
+}
+
 .titulo {
   margin: 0;
   font-family: var(--ui-font-display);
-  font-size: 15px;
+  font-size: var(--ui-text-base);
   font-weight: 600;
   letter-spacing: -0.01em;
 }

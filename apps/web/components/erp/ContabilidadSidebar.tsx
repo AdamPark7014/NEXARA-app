@@ -7,6 +7,7 @@ import { useUser } from "@/components/UserContext";
 import { EVENTO_RESUMEN, getResumen, type Resumen } from "@/lib/mesa-contable";
 import { PERMISSIONS, hasAnyPermission, type UserPermissions } from "@/lib/permissions";
 import { canUsarMesaContable } from "@/lib/mesa-por-correo";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import c from "@/components/mesa-contable/chips.module.scss";
 
 /**
@@ -255,15 +256,22 @@ function ChipsMesa({ pathname }: { pathname: string }) {
   const mas = grupos.find((g) => g.id === "mas")?.items ?? [];
   const conContador = primarios.some((i) => i.contador);
   const resumen = useResumenMesa(conContador, pathname);
+  // Teléfono y tablet vertical: una sola fila que se desliza con TODO a la vista (21 chips en renglones ocupaban media
+  // pantalla, y lo frecuente no puede costar un «Más» más un toque). En escritorio, la fila de siempre con su «Más».
+  const enFila = useAnchoMenorQue(845);
 
   if (primarios.length === 0 && mas.length === 0) return null;
 
   return (
-    <nav aria-label="Mesa contable" className={c.nav}>
+    <nav aria-label="Mesa contable" className={c.nav} data-fila={enFila ? "true" : undefined} data-scroll-x={enFila ? "" : undefined}>
       {primarios.map((item) => (
         <Chip key={item.id} item={item} pathname={pathname} resumen={resumen} />
       ))}
-      {mas.length > 0 ? <Mas items={mas} pathname={pathname} /> : null}
+      {enFila
+        ? mas.map((item) => <Chip key={item.id} item={item} pathname={pathname} resumen={resumen} />)
+        : mas.length > 0
+          ? <Mas items={mas} pathname={pathname} />
+          : null}
     </nav>
   );
 }

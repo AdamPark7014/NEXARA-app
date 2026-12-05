@@ -449,11 +449,10 @@ export default function ContabilidadDashboardPage() {
       descripcion={
         sinSesion
           ? "Entra con tu cuenta para ver cobros, pagos y banco."
-          : loading && !data
-            ? "Cargando…"
-            : modoArranque
-              ? "Todavía falta preparar lo básico. Empieza por el primer paso."
-              : `Resumen ${monthLabel ? `de ${monthLabel}` : rangoLlano}: toca una cifra para entrar.`
+          : modoArranque
+            ? "Todavía falta preparar lo básico. Empieza por el primer paso."
+            : // Mientras llegan los datos ya dice lo mismo que dirá después: un «Cargando…» de una línea alargaba el encabezado al llegar.
+              `Resumen ${monthLabel ? `de ${monthLabel}` : rangoLlano}: toca una cifra para entrar.`
       }
       secundarias={
         <Button onClick={abrirPeriodo} aria-expanded={showPeriod} aria-controls={periodoId}>

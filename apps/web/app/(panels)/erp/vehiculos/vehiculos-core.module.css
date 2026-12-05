@@ -9,6 +9,12 @@
   min-width: 0;
 }
 
+/* Capataz: el mismo título (22) que el resto del ERP, sea cual sea el de la banda de Costos. */
+.wrap .bandaCore h1.tituloPagina {
+  font-size: var(--ui-text-title);
+  letter-spacing: -0.02em;
+}
+
 .migas {
   font-size: 0.75rem;
   color: var(--text-secondary);

@@ -10,3 +10,12 @@
 .pagina > .cabeza {
   margin-bottom: 0;
 }
+
+/* Teléfono: cada acción en su renglón y a todo lo ancho. La etiqueta de la principal llega con los datos («Registrar la cuenta
+   bancaria», «Ver a quién cobrar»): si compartía renglón, su largo cambiaba el alto del encabezado y todo lo de abajo brincaba. */
+@media (max-width: 640px) {
+  .pagina > .cabeza [class*="headActions"] > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

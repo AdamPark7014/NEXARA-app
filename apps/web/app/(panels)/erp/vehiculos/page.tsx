@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Section from "@/components/ui/Section";
@@ -45,6 +45,9 @@ import {
 } from "@/lib/vehiculos-ficha";
 import styles from "./vehiculos-core.module.css";
 import ExcelExportadorDinamico from "@/components/excel/ExcelExportadorDinamico";
+
+/** El título de sección va a 14 px: el máximo del capataz son 5 tamaños de letra por pantalla. */
+const SECCION_COMPACTA = { "--ui-section-title": "var(--ui-text-base)" } as CSSProperties;
 
 type Filtro = "todos" | "disponibles" | "uso" | "fuera";
 
@@ -296,11 +299,11 @@ export default function VehiculosPage() {
           />
         </div>
       ) : null}
-      <header className={c.band}>
+      <header className={`${c.band} ${styles.bandaCore}`}>
         <div className={c.bandHead}>
           <div>
             <div className={c.crumb}>{datosMes ? nombreMes(datosMes.mes) : "Core · Vehículos"}</div>
-            <h1 className={c.bandTitle}>Vehículos</h1>
+            <h1 className={`${c.bandTitle} ${styles.tituloPagina}`}>Vehículos</h1>
             <p className={c.bandSub}>Cuánto cuesta cada kilómetro, a qué trabajo se fue y cuándo le toca servicio a cada vehículo.</p>
           </div>
           <div className={v.acciones}>
@@ -372,6 +375,7 @@ export default function VehiculosPage() {
       <Section
         title={primeraCarga ? "Cargando flotilla…" : `${visibles.length} de ${vehiculos.length} vehículos`}
         flush
+        style={SECCION_COMPACTA}
       >
         {vehiculos.length > 0 && (
           <div className={styles.filtros}>

@@ -52,7 +52,8 @@ export default function PanelTabs<T extends string>({
   const fallbackKey = hasActive ? null : tabs.find((t) => !t.disabled)?.key;
 
   return (
-    <nav ref={listRef} role="tablist" aria-label={ariaLabel} className={styles.list} onKeyDown={onKeyDown}>
+    // `data-scroll-x`: en el teléfono la fila se desliza a propósito (ver `.list` en PanelTabs.module.scss).
+    <nav ref={listRef} role="tablist" aria-label={ariaLabel} className={styles.list} onKeyDown={onKeyDown} data-scroll-x>
       {tabs.map((t) => {
         const active = t.key === value;
         return (

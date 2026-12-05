@@ -1245,7 +1245,12 @@ function EmployeePaymentsContent() {
                           Registrar pago
                         </Button>
                       ) : undefined,
-                      secondaryAction: refreshAction,
+                      // Del mismo alto que «Registrar pago» (junto a él, uno de 32 y otro de 36 px se ven desparejos).
+                      secondaryAction: (
+                        <Button variant="ghost" onClick={() => void load()} disabled={loading}>
+                          {loading ? "Actualizando…" : "Actualizar"}
+                        </Button>
+                      ),
                       tone: "neutral",
                     }
               }

@@ -697,3 +697,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Vacío en teléfono: las dos acciones una debajo de la otra, del mismo ancho (a todo lo ancho). */
+@media (max-width: 640px) {
+  .accionVacia {
+    width: 100%;
+    min-width: 220px;
+    justify-content: center;
+  }
+}

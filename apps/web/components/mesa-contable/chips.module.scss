@@ -7,6 +7,23 @@
   flex-wrap: wrap;
   align-items: center;
   padding: 6px 0 4px;
+
+  /* Teléfono y tablet vertical: una fila que se desliza (scroll a propósito, `data-scroll-x`). */
+  &[data-fila="true"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+    }
+  }
 }
 
 .chip {

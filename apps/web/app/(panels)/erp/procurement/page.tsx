@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import PageHeader from "@/components/ui/PageHeader";
@@ -93,6 +93,22 @@ const ETAPAS: ReadonlyArray<{ tab: ProcTab; label: string }> = [
   { tab: "orders", label: "Orden de compra" },
   { tab: "receipts", label: "Recepción" },
 ];
+
+/** Las cifras de cada pestaña (etiqueta y si llevan pie), para apartar su lugar mientras llegan los datos. */
+const KPIS_ESQUELETO: Record<string, ReadonlyArray<{ label: string; hint?: string }>> = {
+  orders: [
+    { label: "Por aprobar" },
+    { label: "Abiertas", hint: "sin recibir completas" },
+    { label: "Atrasadas", hint: "pasó su fecha de entrega" },
+    { label: "Monto abierto" },
+  ],
+  requisitions: [{ label: "Por aprobar" }, { label: "Urgentes por aprobar" }, { label: "Aprobadas", hint: "listas para cotizar o comprar" }],
+  rfq: [{ label: "Esperando precios" }, { label: "Con precios", hint: "listas para adjudicar" }, { label: "Adjudicadas" }],
+  receipts: [{ label: "Recepciones" }, { label: "Este mes" }, { label: "Costos de importación", hint: "flete, seguro, aranceles y otros" }],
+};
+
+/** El título de sección va a 14 px (el máximo del capataz son 5 tamaños de letra en pantalla). */
+const SECCION_COMPACTA = { "--ui-section-title": "var(--ui-text-base)" } as CSSProperties;
 
 const COSTOS_EXTRA: ReadonlyArray<{ key: keyof typeof emptyLanded; label: string }> = [
   { key: "freightCost", label: "Flete" },
@@ -1325,6 +1341,15 @@ export default function ProcurementPage() {
             </div>
           )}
 
+          {/* Las cifras ocupan su lugar desde la primera pintura: si llegaban con los datos, el buscador y la lista bajaban de golpe. */}
+          {!cargado[tab] && !errorCarga && KPIS_ESQUELETO[tab] && (
+            <div className={s.kpis} aria-hidden="true">
+              {KPIS_ESQUELETO[tab].map((k) => (
+                <KpiCard key={k.label} label={k.label} value="" hint={k.hint} loading />
+              ))}
+            </div>
+          )}
+
           {cargado[tab] && (
             <div className={s.kpis}>
               {tab === "orders" && cifras && (
@@ -1392,6 +1417,7 @@ export default function ProcurementPage() {
 
           {tab === "rfq" && suppliers.length > 0 && (
             <Section
+              style={SECCION_COMPACTA}
               title="RFC de proveedores"
               subtitle="Se usa en la DIOT (Contabilidad → Cumplimiento SAT). Se guarda al salir del campo."
             >
@@ -1641,7 +1667,7 @@ export default function ProcurementPage() {
             </section>
           )}
 
-          <Section title={tituloSeccion}>
+          <Section title={tituloSeccion} style={SECCION_COMPACTA}>
             {primeraCarga ? (
               <SkeletonRows rows={6} label="Cargando compras" />
             ) : errorCarga && !cargado[tab] ? null : tab === "rfq" ? (

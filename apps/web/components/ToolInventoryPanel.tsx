@@ -546,6 +546,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
   const buscando = query.trim().length > 0;
   // Sin herramientas no hay nada que esconder: el alta se enseña sola.
   const mostrarAlta = altaAbierta || (!loading && items.length === 0 && !buscando);
+  const cargandoLista = loading && items.length === 0;
 
   const columnas: Column<InventoryItem>[] = [
     {
@@ -655,13 +656,15 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
 
   return (
     <div className={styles.wrapper}>
-      {!loading && items.length > 0 && (
+      {/* El resumen se aparta desde la primera pintura (con cifras en esqueleto): si llegaba con los datos, empujaba toda la lista hacia abajo. */}
+      {(cargandoLista || (!loading && items.length > 0)) && (
         <StatRow ariaLabel="Resumen de inventario" cols={4}>
           <Stat
             label="Herramientas"
             value={counts.total}
             hint={includeRetired && counts.retired > 0 ? `dadas de alta · ${counts.retired} retiradas` : 'dadas de alta'}
             icon={<HandymanOutlined />}
+            loading={cargandoLista}
             onClick={() => setEstadoFiltro('todas')}
             pressed={estadoFiltro === 'todas'}
           />
@@ -672,6 +675,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
             tone={counts.available > 0 ? 'success' : 'default'}
             icon={<CheckCircleOutline />}
             iconTone="success"
+            loading={cargandoLista}
             onClick={() => alternarFiltro('AVAILABLE')}
             pressed={estadoFiltro === 'AVAILABLE'}
           />
@@ -681,6 +685,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
             hint={enKit + prestadas > 0 ? `${enKit} en kit · ${prestadas} prestadas` : 'en manos de alguien'}
             icon={<LocalShippingOutlined />}
             iconTone="info"
+            loading={cargandoLista}
             onClick={() => alternarFiltro('ASSIGNED')}
             pressed={estadoFiltro === 'ASSIGNED'}
           />
@@ -692,6 +697,7 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
             icon={<BuildOutlined />}
             iconTone={counts.inRepair > 0 ? 'warning' : 'neutral'}
             semaforo={counts.inRepair > 0 ? 'ambar' : 'verde'}
+            loading={cargandoLista}
             onClick={() => alternarFiltro('IN_REPAIR')}
             pressed={estadoFiltro === 'IN_REPAIR'}
           />

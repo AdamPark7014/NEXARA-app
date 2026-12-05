@@ -13,7 +13,7 @@ export { c, v };
 export function KpiBanda({ cifra, texto, tono }: { cifra: ReactNode; texto: ReactNode; tono?: "ok" | "atencion" | "mal" }) {
   return (
     <article className={c.kpi} data-tone={tono}>
-      <b>{cifra}</b>
+      <b className={v.kpiCifra}>{cifra}</b>
       <span>{texto}</span>
     </article>
   );

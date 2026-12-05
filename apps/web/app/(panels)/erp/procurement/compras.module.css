@@ -7,6 +7,17 @@
   margin-bottom: 16px;
 }
 
+/* Teléfono: dos cifras por renglón (una por renglón se comía media pantalla) y la que queda sola ocupa todo el ancho. */
+@media (max-width: 640px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpis > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ── Flujo: requisición → cotización → orden → recepción ───────────────── */
 .flujo {
   display: flex;

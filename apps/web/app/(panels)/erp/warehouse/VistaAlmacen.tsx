@@ -2091,14 +2091,14 @@ export function VistaAlmacen({
                         : "Crea un almacén y registra la primera entrada para empezar el inventario.",
                     action:
                       catalogoVacio && puedeEditarCatalogo ? (
-                        <Button size="sm" variant="primary" iconStart={<AddOutlined fontSize="small" />} onClick={() => setArticulo({ producto: null })}>
+                        <Button size="sm" variant="primary" className={s.accionVacia} iconStart={<AddOutlined fontSize="small" />} onClick={() => setArticulo({ producto: null })}>
                           Nuevo artículo
                         </Button>
                       ) : cfg.canCreate ? (
-                        <Button size="sm" variant="primary" iconStart={<AddOutlined fontSize="small" />} onClick={abrirEntrada}>Entrada de stock</Button>
+                        <Button size="sm" variant="primary" className={s.accionVacia} iconStart={<AddOutlined fontSize="small" />} onClick={abrirEntrada}>Entrada de stock</Button>
                       ) : undefined,
                     secondaryAction: cfg.canCreate ? (
-                      <Button size="sm" variant="secondary" onClick={() => setShowWarehouseForm(true)}>Nuevo almacén</Button>
+                      <Button size="sm" variant="secondary" className={s.accionVacia} onClick={() => setShowWarehouseForm(true)}>Nuevo almacén</Button>
                     ) : undefined,
                   }
           }

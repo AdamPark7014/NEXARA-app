@@ -104,7 +104,8 @@ export default function Section({
               <h2
                 style={{
                   fontFamily: "var(--nx-font-display)",
-                  fontSize: 16,
+                  // Una pantalla puede achicarlo con `--ui-section-title` (el máximo del capataz son 5 tamaños de letra).
+                  fontSize: "var(--ui-section-title, 16px)",
                   fontWeight: 650,
                   letterSpacing: "-0.01em",
                   margin: 0,
