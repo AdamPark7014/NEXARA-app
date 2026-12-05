@@ -93,44 +93,36 @@ struct InicioDirectorV2Contenido: View {
         if let aviso = modelo.avisoActualizar {
             NxRefreshErrorBanner(message: aviso, onRetry: { Task { await modelo.reintentar() } })
         }
-        encabezado
-        cifras
+        panelDelDia
         seccionEsperas
         seccionEquipo
         seccionDinero
     }
 
-    // MARK: 1 · La frase del día y «Asignar»
-
-    private var encabezado: some View {
-        HStack(alignment: .top, spacing: 12) {
-            if let frase = modelo.fraseDelDia {
-                Text(frase)
-                    .font(NxV2Type.titulo)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 6)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("inicio-director-resumen")
-            } else {
-                Spacer(minLength: 0)
-            }
-            AsignarConIaBoton(onCreada: { Task { await modelo.recargar() } })
-        }
-    }
-
-    // MARK: 2 · Cifras con comparación
+    // MARK: 1 · «Hoy en NEXARA»: el panel con las cifras del día y «Asignar»
 
     @ViewBuilder
-    private var cifras: some View {
-        let lista = modelo.cifras
+    private var panelDelDia: some View {
+        let lista = modelo.cifrasDelDia
         if !lista.isEmpty {
-            TiraDeCifras(cifras: lista, onTocar: onOpenDesempeno)
+            PanelHoy(
+                cifras: lista,
+                hora: NxFormat.time(NxClock.now),
+                onAsignada: { Task { await modelo.recargar() } },
+                destino: { cifra in destinoDeCifra(cifra.clave) }
+            )
         }
     }
 
-    // MARK: 3 · Esperan tu aprobación
+    private func destinoDeCifra(_ clave: String) -> (() -> Void)? {
+        switch clave {
+        case "por-aprobar": return onOpenAprobaciones
+        case "atrasadas": return onOpenActividades
+        default: return onOpenDesempeno
+        }
+    }
+
+    // MARK: 2 · Piden tu decisión
 
     @ViewBuilder
     private var seccionEsperas: some View {
@@ -140,9 +132,22 @@ struct InicioDirectorV2Contenido: View {
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
-                    title: "Esperan tu aprobación",
+                    title: filas.isEmpty ? "Piden tu decisión" : "Piden tu decisión · \(modelo.esperasVisibles.count)",
                     subtitle: hayDeslizables ? "Desliza para aprobar lo rutinario" : nil
-                )
+                ) {
+                    if let onOpenAprobaciones {
+                        Button(action: onOpenAprobaciones) {
+                            Text("Ver todas")
+                                .font(NxV2Type.secundarioFuerte)
+                                .foregroundStyle(NxColors.brandText)
+                                .frame(minHeight: 44)
+                                .padding(.horizontal, 4)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("inicio-director-esperas-ver-todas")
+                    }
+                }
                 .padding(.horizontal, 4)
                 if filas.isEmpty && modelo.errorAprobaciones == nil {
                     EsperaVacia()
@@ -211,7 +216,7 @@ struct InicioDirectorV2Contenido: View {
         }
     }
 
-    // MARK: 4 · Equipo por excepción
+    // MARK: 3 · Equipo por excepción
 
     @ViewBuilder
     private var seccionEquipo: some View {
@@ -225,7 +230,7 @@ struct InicioDirectorV2Contenido: View {
         }
     }
 
-    // MARK: 5 · Dinero
+    // MARK: 4 · Dinero
 
     @ViewBuilder
     private var seccionDinero: some View {
@@ -243,70 +248,46 @@ private struct HojaAbierta: Identifiable {
     var id: String { espera.clave + (rechazando ? "-rechazo" : "") }
 }
 
-// MARK: - Cifras
+// MARK: - Hoy en NEXARA
 
-/// Las cifras del equipo en una superficie agrupada (sin borde): valor 22 en el color de texto, su pie y la
-/// comparación («▲ 4 vs semana pasada») en verde, rojo o gris. Con letra grande pasan a una columna.
-private struct TiraDeCifras: View {
+/// El panel oscuro del día (la maqueta, pantalla 2): cuatro cifras con el color que significa algo (ámbar espera tu
+/// decisión, rojo atrasado, azul en proceso, verde ganado) sobre grafito, igual en claro y en oscuro. Tocar una cifra abre
+/// su pantalla. «Asignar» (con IA o por voz) vive en el mismo panel. Con letra grande las cifras pasan a una columna.
+private struct PanelHoy: View {
     let cifras: [InicioV2Rules.Cifra]
-    let onTocar: (() -> Void)?
+    let hora: String
+    let onAsignada: () -> Void
+    /// A dónde lleva cada cifra (nil = no se toca).
+    let destino: (InicioV2Rules.Cifra) -> (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var tamano
 
-    var body: some View {
-        Group {
-            if tamano.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 0) { celdas(vertical: false) }
-            } else {
-                HStack(alignment: .top, spacing: 0) { celdas(vertical: true) }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+    private enum Tinta {
+        static let fondo = NxColors.rgb(0x101C22)
+        static let texto = Color.white
+        static let suave = NxColors.rgb(0xB4C2C9)
+        static let ambar = NxColors.rgb(0xF5B342)
+        static let rojo = NxColors.rgb(0xFF8A8A)
+        static let azul = NxColors.rgb(0x7DB8FF)
+        static let verde = NxColors.rgb(0x4FD6A0)
     }
 
-    @ViewBuilder
-    private func celdas(vertical: Bool) -> some View {
-        ForEach(Array(cifras.enumerated()), id: \.element.id) { indice, cifra in
-            if indice > 0 {
-                if vertical {
-                    Rectangle()
-                        .fill(NxColors.borderSubtle)
-                        .frame(width: 1)
-                        .accessibilityHidden(true)
-                } else {
-                    NxAgrupadaDivisor()
-                }
-            }
-            celda(cifra)
+    private func tinta(_ clave: String) -> Color {
+        switch clave {
+        case "por-aprobar": return Tinta.ambar
+        case "atrasadas": return Tinta.rojo
+        case "indice": return Tinta.azul
+        default: return Tinta.verde
         }
     }
 
-    @ViewBuilder
-    private func celda(_ cifra: InicioV2Rules.Cifra) -> some View {
-        if let onTocar {
-            Button(action: onTocar) {
-                CeldaCifra(cifra: cifra, tocable: true)
-            }
-            .buttonStyle(NxPressableStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(CeldaCifra.leido(cifra))
-            .accessibilityHint("Abre el desempeño del equipo")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("inicio-director-cifra-\(cifra.clave)")
-        } else {
-            CeldaCifra(cifra: cifra, tocable: false)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(CeldaCifra.leido(cifra))
-                .accessibilityIdentifier("inicio-director-cifra-\(cifra.clave)")
+    private func tintaDe(_ comparacion: InicioV2Rules.Comparacion) -> Color {
+        switch comparacion.sube {
+        case .some(true): return Tinta.verde
+        case .some(false): return Tinta.rojo
+        case .none: return Tinta.suave
         }
     }
-}
-
-private struct CeldaCifra: View {
-    let cifra: InicioV2Rules.Cifra
-    let tocable: Bool
 
     static func leido(_ cifra: InicioV2Rules.Cifra) -> String {
         var partes = ["\(cifra.etiqueta): \(cifra.valor)", cifra.pie]
@@ -314,48 +295,93 @@ private struct CeldaCifra: View {
         return partes.joined(separator: ", ")
     }
 
-    private func colorDe(_ comparacion: InicioV2Rules.Comparacion) -> Color {
-        switch comparacion.sube {
-        case .some(true): return NxColors.successText
-        case .some(false): return NxColors.dangerText
-        case .none: return NxColors.muted
-        }
+    private var columnas: [GridItem] {
+        let cuantas = tamano.isAccessibilitySize ? 1 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: cuantas)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(cifra.etiqueta)
-                    .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if tocable {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Hoy en NEXARA")
+                        .font(NxV2Type.seccion)
+                        .foregroundStyle(Tinta.texto)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 6) {
+                        Circle().fill(Tinta.verde).frame(width: 8, height: 8).accessibilityHidden(true)
+                        Text("En vivo · \(hora)")
+                            .font(NxV2Type.nota)
+                            .foregroundStyle(Tinta.suave)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                AsignarConIaBoton(onCreada: onAsignada)
             }
-            Text(cifra.valor)
-                .font(NxV2Type.cifra)
-                .monospacedDigit()
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(cifra.pie)
-                .font(NxV2Type.nota)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(2)
-            if let comparacion = cifra.comparacion {
-                Text(comparacion.texto)
-                    .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(colorDe(comparacion))
-                    .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: columnas, alignment: .leading, spacing: 18) {
+                ForEach(cifras) { cifra in celda(cifra) }
             }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Tinta.fondo, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inicio-director-resumen")
+    }
+
+    @ViewBuilder
+    private func celda(_ cifra: InicioV2Rules.Cifra) -> some View {
+        if let accion = destino(cifra) {
+            Button(action: accion) {
+                contenido(cifra, tocable: true)
+            }
+            .buttonStyle(NxPressableStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.leido(cifra))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("inicio-director-cifra-\(cifra.clave)")
+        } else {
+            contenido(cifra, tocable: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.leido(cifra))
+                .accessibilityIdentifier("inicio-director-cifra-\(cifra.clave)")
+        }
+    }
+
+    private func contenido(_ cifra: InicioV2Rules.Cifra, tocable: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Circle().fill(tinta(cifra.clave)).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text(cifra.etiqueta)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(Tinta.suave)
+                    .lineLimit(2)
+                if tocable {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Tinta.suave)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(cifra.valor)
+                .font(.system(.title, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(tinta(cifra.clave))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(cifra.pie)
+                .font(NxV2Type.nota)
+                .foregroundStyle(Tinta.suave)
+                .lineLimit(2)
+            if let comparacion = cifra.comparacion {
+                Text(comparacion.texto)
+                    .font(NxV2Type.notaFuerte)
+                    .foregroundStyle(tintaDe(comparacion))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
         .contentShape(Rectangle())
     }
 }
@@ -883,6 +909,14 @@ private struct FilaVanBien: View {
                 HStack(spacing: -6) {
                     ForEach(visibles) { persona in
                         NxAvatar(nombre: persona.nombre, url: persona.avatarUrl, size: 28, estilo: .persona, borde: NxColors.card)
+                    }
+                    if personas.count > visibles.count {
+                        Text("+\(personas.count - visibles.count)")
+                            .font(NxV2Type.notaFuerte)
+                            .foregroundStyle(NxColors.fg2)
+                            .frame(width: 28, height: 28)
+                            .background(NxColors.sunken, in: Circle())
+                            .overlay(Circle().strokeBorder(NxColors.card, lineWidth: 2))
                     }
                 }
                 .accessibilityHidden(true)

@@ -120,6 +120,35 @@ final class InicioDirectorModelo: ObservableObject {
         InicioV2Rules.cifrasDelEquipo(actual: kpis, anterior: kpisAnterior)
     }
 
+    /// Las cuatro cifras del panel «Hoy en NEXARA»: lo que espera la decisión, lo atrasado y las dos del desempeño.
+    /// Cada una sale solo si su fuente respondió (sin permiso o sin red no se inventa un cero).
+    var cifrasDelDia: [InicioV2Rules.Cifra] {
+        var lista: [InicioV2Rules.Cifra] = []
+        if hayDatosDeEspera {
+            let esperas = esperasVisibles
+            let importes = esperas.compactMap { $0.importeCentavos }
+            var pie = "esperan tu decisión"
+            if esperas.isEmpty {
+                pie = "nada pendiente"
+            } else if importes.count == esperas.count {
+                // Solo se suma si TODAS traen importe: una suma parcial sería una cifra falsa.
+                pie = "\(Dinero.pesos(importes.reduce(0, +))) en total"
+            }
+            lista.append(InicioV2Rules.Cifra(
+                clave: "por-aprobar", etiqueta: "Por aprobar", valor: "\(esperas.count)", pie: pie, comparacion: nil
+            ))
+        }
+        if let equipo = equipoPorExcepcion {
+            let atrasadas = equipo.excepciones.filter { $0.motivo == .atrasada }.count
+            let pie = atrasadas == 0 ? "nadie atrasado" : (atrasadas == 1 ? "persona con actividad atrasada" : "personas con actividad atrasada")
+            lista.append(InicioV2Rules.Cifra(
+                clave: "atrasadas", etiqueta: "Atrasadas", valor: "\(atrasadas)", pie: pie, comparacion: nil
+            ))
+        }
+        lista.append(contentsOf: cifras)
+        return lista
+    }
+
     /// El equipo sin quien mira: a la dirección no se le cuenta a sí misma entre «los que van bien».
     var equipoPorExcepcion: InicioV2Rules.EquipoExcepcion? {
         guard let equipo else { return nil }

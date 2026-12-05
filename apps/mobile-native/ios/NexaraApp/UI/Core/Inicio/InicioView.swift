@@ -85,9 +85,10 @@ struct InicioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                // Dirección (la maqueta): «Hola, Valeria» es el título y arriba solo va la fecha; el técnico, «Mi día».
                 InicioHeader(
-                    titulo: esDireccion ? "Tu equipo hoy" : "Mi día",
-                    saludo: InicioRules.saludo(session.currentUser?.nombre),
+                    titulo: esDireccion ? InicioRules.saludo(session.currentUser?.nombre) : "Mi día",
+                    saludo: esDireccion ? nil : InicioRules.saludo(session.currentUser?.nombre),
                     grande: true,
                     onOpenNotifications: onOpenNotifications
                 )
@@ -100,7 +101,11 @@ struct InicioView: View {
                 if festivo == .descansa, let festivos = store.festivos {
                     FestivoDescansaContenido(festivos: festivos)
                 } else if muestraJornada {
-                    tarjetaJornada
+                    // La dirección ya en jornada no ve su propia fila en Inicio (se checa y se termina en Asistencia):
+                    // el Inicio es del equipo. Sin entrada sigue saliendo para poder registrarla.
+                    if !(esDireccion && (attendance.hasEntryToday || attendance.isOpen)) {
+                        tarjetaJornada
+                    }
                 } else if festivo == .labora, let hoy = store.festivos?.festivoHoy {
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
