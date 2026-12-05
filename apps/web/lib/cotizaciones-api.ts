@@ -620,6 +620,11 @@ export type PaqueteCotizacion = {
   }>;
 };
 
+/** Con qué abre una cotización nueva (margen, anticipo, vigencia): lo define la API. */
+export function valoresPorOmisionCotizacion(token: string) {
+  return cotFetch<unknown>("cotizaciones/valores-por-omision", token);
+}
+
 export function listarPaquetes(token: string) {
   return cotFetch<PaqueteCotizacion[]>("cotizaciones/paquetes", token);
 }

@@ -39,6 +39,9 @@ import { InterpretarCotizacionDto } from './dto/interpretar-cotizacion.dto.js';
 import { CotizarFraseService } from './cotizar-frase.service.js';
 import { RedactarTextosDto } from './dto/redactar-textos.dto.js';
 import { RedactarTextosService } from './redactar-textos.service.js';
+import { VistaPreviaTotalesDto } from './dto/vista-previa-totales.dto.js';
+import { vistaPreviaDeTotales } from './totales-vista-previa.js';
+import { valoresPorOmisionCotizacion } from './cotizacion-valores.js';
 
 @Controller('cotizaciones')
 @UseGuards(UrlAccessGuard)
@@ -119,6 +122,29 @@ export class CotizacionesController {
       excluir: excluir ? Number(excluir) : null,
       actor: user,
     });
+  }
+
+  /**
+   * Con qué valores abre una cotización nueva (margen, anticipo, vigencia, IVA): los de siempre de la web, ahora de la
+   * API para que web y apps no los copien. Va **antes** de `:id`.
+   */
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Get('valores-por-omision')
+  valoresPorOmision() {
+    return valoresPorOmisionCotizacion();
+  }
+
+  /**
+   * Subtotal, IVA, margen, total y anticipo de unas partidas SIN guardar nada: el mismo cálculo que al guardar.
+   * Va **antes** de `:id`.
+   */
+  @UseGuards(RbacGuard)
+  @RBAC({ permissions: [PERMISSIONS.COTIZACIONES_ACCESS] })
+  @Post('vista-previa')
+  @HttpCode(200)
+  vistaPreviaTotales(@Body() dto: VistaPreviaTotalesDto) {
+    return vistaPreviaDeTotales(dto);
   }
 
   /**

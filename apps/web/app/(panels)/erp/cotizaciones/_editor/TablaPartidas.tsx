@@ -15,7 +15,6 @@ import {
   type PartidaFrecuente,
 } from "@/lib/cotizaciones-api";
 import {
-  MARGEN_INICIAL,
   UNIDADES,
   importeDeLinea,
   mover,
@@ -24,6 +23,7 @@ import {
   type PartidaEditor,
   type Totales,
 } from "@/lib/cotizacion-documento";
+import { valoresVigentes } from "@/lib/cotizacion-valores";
 import { avisoDeSugerencia, crearAviso, leerAviso } from "@/lib/aviso-costo-ct";
 import { columnasDeTabla, type ColumnasOpcionales } from "@/lib/cotizacion-personalizacion";
 import { normalizarLista, traeVineta } from "@/lib/vinetas-texto";
@@ -390,7 +390,7 @@ export default function TablaPartidas({
           unitCost: p.unitCost,
           unitPrice: p.unitPrice,
           moneda,
-          margenBase: MARGEN_INICIAL,
+          margenBase: valoresVigentes().marginPercent,
           rotuloBase: ", el de siempre",
           descuento: p.discount,
           margenGeneral: margenPorcentaje,

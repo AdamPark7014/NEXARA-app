@@ -46,6 +46,7 @@ import {
   obtenerCotizacion,
   urlPdfCotizacion,
   urlPdfCotizacionInterno,
+  valoresPorOmisionCotizacion,
   versionesDeCotizacion,
   type CotizacionDetalle,
   type GuardarCotizacion,
@@ -55,6 +56,7 @@ import {
 } from "@/lib/cotizaciones-api";
 import {
   bloquesDesdeApi,
+  documentoConValoresPorOmision,
   documentoDesdeDetalle,
   documentoDesdePlantilla,
   documentoVacio,
@@ -68,6 +70,7 @@ import {
   type DocumentoCotizacion,
 } from "@/lib/cotizacion-documento";
 import { folioAlEnviar } from "@/lib/cotizacion-folio";
+import { adoptarValores, sonLosDeSiempre } from "@/lib/cotizacion-valores";
 import { esSeccionPropuesta, type SeccionPropuesta } from "@/lib/vista-previa-vivo";
 import { conCondicionesSugeridas, type SeccionesOpcionales } from "@/lib/cotizacion-personalizacion";
 import { conAvisosDeCosto, documentoConPropuesta, documentoCopiadoDe, type DatosDePropuesta } from "@/lib/cotizar-ia";
@@ -319,6 +322,24 @@ export default function EditorCotizacion({
       // El guardado ya pasó; si la recarga falla, la siguiente lo intenta otra vez.
     }
   }, [token]);
+
+  // Una cotización nueva abre con margen, anticipo y vigencia que define la API. Mientras llegan se usan los de
+  // siempre (el editor abre igual que antes); si cambian y nadie ha tocado el documento, se ponen. Si la API no
+  // contesta, se queda con los de siempre y queda aviso en la consola.
+  useEffect(() => {
+    if (!token || inicial) return;
+    let vivo = true;
+    valoresPorOmisionCotizacion(token)
+      .then((crudo) => {
+        const valores = adoptarValores(crudo);
+        if (!vivo || sonLosDeSiempre(valores)) return;
+        setDoc((actual) => (actual === arranque.doc ? documentoConValoresPorOmision(actual, valores) : actual));
+      })
+      .catch((error) => console.warn("[cotizaciones] No se pudieron leer los valores por omisión; se usan los de siempre.", error));
+    return () => {
+      vivo = false;
+    };
+  }, [token, inicial, arranque]);
 
   useEffect(() => {
     if (!token) return;

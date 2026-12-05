@@ -6,6 +6,7 @@
  * `apps/api/src/cotizaciones/objetivo-plantilla.ts`), las subsecciones de alcance con sus viñetas,
  * los importes de las partidas y qué cambió desde el último guardado.
  */
+import { VALORES_RESPALDO, valoresVigentes, type ValoresPorOmision } from "@/lib/cotizacion-valores";
 import type { AvisoCt } from "@/lib/aviso-costo-ct";
 import {
   CLAVES_TERMINO,
@@ -212,7 +213,7 @@ export const esBloqueDePaquete = (b: Pick<BloqueEditor, "clave">) => b.clave.sta
 export const UNIDADES = ["Pieza", "Servicio", "Licencia", "Insumo", "Metro", "Rollo", "Caja", "Kit", "Juego", "Lote", "Hora"] as const;
 
 /** Porcentaje con el que abre una cotización nueva. 20 → el total con IVA × 1.20. */
-export const MARGEN_INICIAL = 20;
+export const MARGEN_INICIAL = VALORES_RESPALDO.marginPercent;
 
 const redondeoMargen = (n: number) => Math.round(n * 100) / 100;
 
@@ -570,7 +571,12 @@ export function sumarDias(fechaISO: string, dias: number): string {
 
 const fechaCorta = (valor?: string | null) => (valor ? String(valor).slice(0, 10) : "");
 
-export function documentoVacio(segmento: Segmento = "COMERCIAL", hoy = new Date()): DocumentoCotizacion {
+export function documentoVacio(
+  segmento: Segmento = "COMERCIAL",
+  hoy = new Date(),
+  // Los de la API cuando ya se leyeron (`GET cotizaciones/valores-por-omision`); si no, los de siempre.
+  valores: ValoresPorOmision = valoresVigentes(),
+): DocumentoCotizacion {
   const emision = hoyISO(hoy);
   return {
     segmento,
@@ -587,15 +593,28 @@ export function documentoVacio(segmento: Segmento = "COMERCIAL", hoy = new Date(
     objetivo: { intro: "", beneficios: [], cierre: "" },
     bloques: [],
     issueDate: emision,
-    validUntil: sumarDias(emision, 15),
-    depositPercent: 50,
-    marginPercent: MARGEN_INICIAL,
+    validUntil: sumarDias(emision, valores.validityDays),
+    depositPercent: valores.depositPercent,
+    marginPercent: valores.marginPercent,
     conIva: true,
     deliveryTime: "",
     partidas: [],
     terminos: {},
     opciones: opcionesPorOmision(),
     moneda: "MXN",
+  };
+}
+
+/**
+ * Pone los valores de la API en un documento nuevo que nadie ha tocado: margen, anticipo y validez desde su emisión.
+ * Quien llama decide cuándo vale (el editor solo lo usa mientras el documento sigue siendo el que abrió).
+ */
+export function documentoConValoresPorOmision(doc: DocumentoCotizacion, valores: ValoresPorOmision): DocumentoCotizacion {
+  return {
+    ...doc,
+    validUntil: sumarDias(doc.issueDate, valores.validityDays),
+    depositPercent: valores.depositPercent,
+    marginPercent: valores.marginPercent,
   };
 }
 

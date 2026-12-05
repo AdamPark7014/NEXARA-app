@@ -22,6 +22,7 @@ import {
 } from './emparejar-partidas.js';
 import type { CostoDeHoy } from './costo-de-hoy.js';
 import { normalizarTexto } from './partidas-frecuentes.js';
+import { VALORES_POR_OMISION_COTIZACION } from './cotizacion-valores.js';
 
 export type LineaPedida = {
   cantidad: number | null;
@@ -442,7 +443,7 @@ export function proyectoPorOmision(lineas: Array<{ concepto: string }>): string 
 // ─── Todo junto ──────────────────────────────────────────────────────────────────────────────────
 
 /** Margen con el que se calcula el precio de lo que solo trae costo (el mismo que abre el editor). */
-export const MARGEN_POR_OMISION = 20;
+export const MARGEN_POR_OMISION = VALORES_POR_OMISION_COTIZACION.marginPercent;
 
 export type PropuestaCotizacion = {
   /** Quién resolvió: `lista` y `codigo` no gastan tokens. */

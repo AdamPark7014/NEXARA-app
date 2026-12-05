@@ -13,6 +13,7 @@
 import { normalizarMemoria, type MemoriaDiseno } from './memoria-diseno.js';
 import { normalizarBloques } from './alcance-bloques.js';
 import { normalizarSegmento, type Segmento } from './terminos-segmento.js';
+import { VALORES_POR_OMISION_COTIZACION } from './cotizacion-valores.js';
 
 export type SeccionesOpcionales = { objetivo: boolean; alcance: boolean; planos: boolean; terminos: boolean; firma: boolean };
 export type ColumnasOpcionales = { marcaModelo: boolean; imagen: boolean; descuento: boolean; precioUnitario: boolean };
@@ -179,8 +180,8 @@ export function condicionesPorOmision(segmento: unknown): CondicionesComerciales
       tiempoEntrega: 'De 3 a 5 días hábiles a partir del anticipo, sujeto a inventario.',
       garantia: 'Garantía del fabricante en los equipos.',
       vigencia: '',
-      anticipoPct: 50,
-      vigenciaDias: 15,
+      anticipoPct: VALORES_POR_OMISION_COTIZACION.depositPercent,
+      vigenciaDias: VALORES_POR_OMISION_COTIZACION.validityDays,
     };
   }
   return {
@@ -188,8 +189,8 @@ export function condicionesPorOmision(segmento: unknown): CondicionesComerciales
     tiempoEntrega: 'Según el programa de trabajo acordado con el cliente al confirmar el anticipo.',
     garantia: 'Garantía del fabricante en los equipos y 90 días en la mano de obra.',
     vigencia: '',
-    anticipoPct: 50,
-    vigenciaDias: 15,
+    anticipoPct: VALORES_POR_OMISION_COTIZACION.depositPercent,
+    vigenciaDias: VALORES_POR_OMISION_COTIZACION.validityDays,
   };
 }
 
