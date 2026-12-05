@@ -347,6 +347,13 @@ object CotizacionesRules {
         return dias <= 0L
     }
 
+    /** ¿Faltan 3 días o menos? Solo entonces el aviso va en ámbar; con más tiempo es información, no urgencia. */
+    fun vigenciaUrgente(row: CotizacionResumenDto, hoy: LocalDate = LocalDate.now()): Boolean {
+        if (estadoDe(row) != Estado.ENVIADA) return false
+        val dias = diasParaVencer(row.validUntil, hoy) ?: return false
+        return dias <= 3L
+    }
+
     /** A partir de cuántos días antes se avisa de una vigencia que se acaba. */
     const val AVISO_VIGENCIA_DIAS = 7L
 

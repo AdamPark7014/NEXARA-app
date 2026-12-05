@@ -85,7 +85,9 @@ val NxLightPalette = NxPalette(
     sunken = NxTokens.Light.Surface2,
     border = NxTokens.Light.Border,
     borderSubtle = NxTokens.Light.BorderSubtle,
-    borderStrong = NxTokens.Light.BorderStrong,
+    // Borde de CONTROLES (campos, botones de contorno, chips, segmentado): ≥ 3:1 contra la tarjeta y el fondo
+    // (WCAG 1.4.11). El token de la web (#CDD5DE) da 1.5:1; las tarjetas y separadores siguen con `border`.
+    borderStrong = NxBordeDeControl.Claro,
     success = NxTokens.Light.Success,
     successSoft = NxTokens.Light.SuccessSoft,
     successText = NxTokens.Light.SuccessText,
@@ -119,6 +121,12 @@ object NxDarkNeutros {
     val BordeFuerte = Color(0xFF2A3441)
 }
 
+/** Borde de controles con contraste de componente (WCAG 1.4.11): 3.7:1 sobre blanco y 3.2:1 sobre la superficie oscura. */
+object NxBordeDeControl {
+    val Claro = Color(0xFF7A8696)
+    val Oscuro = Color(0xFF5E6B7B)
+}
+
 /** Oscuro = la familia neutra de [NxDarkNeutros] con el teal aclarado de los tokens para que contraste. */
 val NxDarkPalette = NxPalette(
     brand = NxTokens.Dark.Brand,
@@ -136,7 +144,7 @@ val NxDarkPalette = NxPalette(
     sunken = NxDarkNeutros.Elevada,
     border = NxDarkNeutros.Borde,
     borderSubtle = NxDarkNeutros.BordeSutil,
-    borderStrong = NxDarkNeutros.BordeFuerte,
+    borderStrong = NxBordeDeControl.Oscuro,
     success = NxTokens.Dark.Success,
     successSoft = NxTokens.Dark.SuccessSoft,
     successText = NxTokens.Dark.SuccessText,

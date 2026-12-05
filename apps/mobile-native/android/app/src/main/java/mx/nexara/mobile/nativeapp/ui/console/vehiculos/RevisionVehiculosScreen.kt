@@ -326,7 +326,7 @@ private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Un
             confianza?.let { Text("$it · la IA puede equivocarse", style = MaterialTheme.typography.bodySmall, color = c.muted) }
             h.control?.actividad?.let { a ->
                 Text(
-                    listOfNotNull(a.anNumber, a.titulo).joinToString(" · "),
+                    listOfNotNull(a.titulo).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = c.muted,
                 )
@@ -380,53 +380,50 @@ private fun FilaIncidencia(
     val cobro = RevisionVehiculosRules.cobroTexto(inc)
     val accion = RevisionVehiculosRules.accionSiguiente(inc.estatus)
     val decideCobro = puedeCobrar && inc.cobroEstatus == "PENDIENTE"
-    NxFila(
-        principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
-        secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
-            .filter { it.isNotBlank() }.joinToString(" · "),
-        maxLineasSecundario = 2,
-        fin = {
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                costo?.let {
-                    Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg, maxLines = 1)
+    Column(Modifier.fillMaxWidth()) {
+        NxFila(
+            principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
+            secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
+                .filter { it.isNotBlank() }.joinToString(" · "),
+            maxLineasSecundario = 3,
+            fin = {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    costo?.let {
+                        Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = c.fg, maxLines = 1)
+                    }
+                    NxStatusChip(RevisionVehiculosRules.etiquetaEstatus(inc.estatus), RevisionVehiculosRules.tonoEstatus(inc.estatus))
                 }
-                NxStatusChip(RevisionVehiculosRules.etiquetaEstatus(inc.estatus), RevisionVehiculosRules.tonoEstatus(inc.estatus))
-            }
-        },
-        flecha = false,
-        separador = separador,
-        extra = if (cobro != null || accion != null) {
-            {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
+            },
+            flecha = false,
+            separador = false,
+            extra = cobro?.let {
+                {
                     val quienPaga = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga)
                     Text(
                         listOfNotNull("Paga: $quienPaga", cobro).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (inc.cobroEstatus == "PENDIENTE") c.warningText else c.muted,
                     )
-                    // Las acciones se acomodan en renglones: tres botones juntos no caben en el ancho de una fila.
-                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (decideCobro) {
-                            TextButton(onClick = { onDecidirCobro(inc, false) }, enabled = !ocupada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                                Text("No cobrar", color = c.dangerText, style = MaterialTheme.typography.labelLarge)
-                            }
-                            TextButton(onClick = { onDecidirCobro(inc, true) }, enabled = !ocupada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                                Text("Aprobar cobro", color = c.brandText, style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
-                        if (accion != null) {
-                            TextButton(onClick = { onAvanzar(inc) }, enabled = !ocupada, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                                Text(accion, color = c.brandText, style = MaterialTheme.typography.labelLarge)
-                            }
-                        }
+                }
+            },
+        )
+        // Botones de verdad (48 de alto) y a todo el ancho de la fila, no textos sueltos metidos en la columna del
+        // texto: las dos decisiones de cobro lado a lado y, debajo, el paso siguiente de la incidencia.
+        if (decideCobro || accion != null) {
+            Column(Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (decideCobro) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        NxSecondaryButton(text = "No cobrar", onClick = { onDecidirCobro(inc, false) }, enabled = !ocupada, contentColor = c.dangerText, modifier = Modifier.weight(1f).heightIn(min = NxMedidas.Tactil))
+                        NxPrimaryButton(text = "Aprobar cobro", onClick = { onDecidirCobro(inc, true) }, enabled = !ocupada, modifier = Modifier.weight(1f).heightIn(min = NxMedidas.Tactil))
                     }
                 }
+                if (accion != null) {
+                    NxSecondaryButton(text = accion, onClick = { onAvanzar(inc) }, enabled = !ocupada, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil))
+                }
             }
-        } else {
-            null
-        },
-    )
+        }
+        if (separador) androidx.compose.material3.HorizontalDivider(color = c.borderSubtle, thickness = 0.5.dp, modifier = Modifier.padding(start = NxMedidas.MargenLateral))
+    }
 }
 
 // ── La hoja de decisión ─────────────────────────────────────────────────────
@@ -447,10 +444,10 @@ internal fun DecisionFormulario(
     error: String?,
 ) {
     val c = NxTheme.colors
+    // Sin su propio desplazamiento ni margen: va DENTRO de NxSheet, que ya se desplaza y lleva el margen de 16.
+    // (Un verticalScroll dentro del de la hoja se mide con alto infinito y cierra la app al abrir «Confirmar daño».)
     Column(
-        Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = NxMedidas.MargenLateral, vertical = 8.dp),
+        Modifier.padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (confirmar) {
@@ -522,8 +519,8 @@ fun RevisionVehiculosAcceso(porRevisar: Int?, onClick: () -> Unit, modifier: Mod
             inicio = {
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(
-                        mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas.deModulo(
-                            mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo.RECURSOS, 8.0, c.isDark,
+                        mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(
+                            mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VEHICULOS.key, c.isDark,
                         ).relleno,
                     ),
                     contentAlignment = Alignment.Center,

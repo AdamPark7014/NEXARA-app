@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,6 +32,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,6 +49,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 
 private const val NxNavAnimMs = 220
+
+/** Tope de la escala de letra de las etiquetas de la barra inferior (ver [NxBottomTabBar]): 5 pestañas de 78 dp no admiten más. */
+const val NxBarraEscalaMaxima = 1.0f
 
 /** No transition — use for bottom-tab route switches. */
 object NxNavTransitions {
@@ -161,9 +168,10 @@ fun NxBottomTabBar(
                         if (badge != null && badge > 0) {
                             BadgedBox(
                                 badge = {
+                                    // Rojo solo para lo no leído (convención de plataforma); un conteo de pendientes va neutro.
                                     Badge(
-                                        containerColor = c.danger,
-                                        contentColor = Color.White,
+                                        containerColor = if (tab.badgeNeutro) c.fg else c.danger,
+                                        contentColor = if (tab.badgeNeutro) c.card else Color.White,
                                     ) { Text(if (badge > 99) "99+" else badge.toString()) }
                                 },
                             ) {
@@ -174,13 +182,21 @@ fun NxBottomTabBar(
                         }
                     },
                     label = {
-                        Text(
-                            tab.label,
-                            fontSize = tab.labelFontSize,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
+                        // La etiqueta crece con la letra del teléfono solo hasta 1.1×: cinco pestañas de 78 dp no
+                        // alcanzan para «Actividades» a 1.3×, y una etiqueta cortada a media palabra es peor que una
+                        // un poco más chica (el ícono, la insignia y el nombre completo van en TalkBack).
+                        val d = LocalDensity.current
+                        CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = d.fontScale.coerceAtMost(NxBarraEscalaMaxima))) {
+                            Text(
+                                tab.label,
+                                fontSize = tab.labelFontSize,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+                            )
+                        }
                     },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = c.brandText,
@@ -218,4 +234,48 @@ data class NxBottomTab(
     val selectedIcon: ImageVector? = null,
     /** Conteo pendiente; `null` o 0 = sin insignia. */
     val badge: Int? = null,
+    /** El conteo es de pendientes, no de no leídos: insignia neutra en vez de roja. */
+    val badgeNeutro: Boolean = false,
 )
+
+/**
+ * Riel de navegación para el teléfono horizontal: las mismas pestañas, a la izquierda y en columna, para no gastar
+ * 80 dp de alto (de 390) en una barra inferior. El nombre completo sigue debajo de cada ícono.
+ */
+@Composable
+fun NxRailTabs(
+    tabs: List<NxBottomTab>,
+    isSelected: (String) -> Boolean,
+    onTabSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = NxTheme.colors
+    androidx.compose.material3.NavigationRail(modifier = modifier, containerColor = c.card, contentColor = c.fg) {
+        androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+        tabs.forEach { tab ->
+            val selected = isSelected(tab.route)
+            androidx.compose.material3.NavigationRailItem(
+                selected = selected,
+                onClick = { if (!selected) onTabSelected(tab.route) },
+                icon = {
+                    val glyph = if (selected) nxIconoRelleno(tab) else nxIconoContorno(tab)
+                    val badge = tab.badge
+                    if (badge != null && badge > 0) {
+                        BadgedBox(badge = {
+                            Badge(containerColor = if (tab.badgeNeutro) c.fg else c.danger, contentColor = if (tab.badgeNeutro) c.card else Color.White) {
+                                Text(if (badge > 99) "99+" else badge.toString())
+                            }
+                        }) { Icon(glyph, contentDescription = "${tab.label}, $badge pendientes") }
+                    } else {
+                        Icon(glyph, contentDescription = tab.label)
+                    }
+                },
+                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
+                colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                    selectedIconColor = c.brandText, selectedTextColor = c.brandText, indicatorColor = c.brandSoft,
+                    unselectedIconColor = c.fg2, unselectedTextColor = c.fg2,
+                ),
+            )
+        }
+    }
+}

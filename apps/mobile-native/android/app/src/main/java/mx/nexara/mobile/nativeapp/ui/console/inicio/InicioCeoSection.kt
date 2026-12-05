@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -58,6 +59,8 @@ import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
 import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAccionDeslizable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -254,7 +257,11 @@ private fun CeldaCifra(
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 2)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(etiqueta, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 2, modifier = Modifier.weight(1f))
+            // La flecha dice que la cifra se toca (lleva a la lista o al desempeño).
+            if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+        }
         Text(
             valor,
             style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
@@ -291,14 +298,14 @@ private fun FilaEspera(
     val clase = remember(e.tipo) { InicioV2Rules.claseDe(e.tipo) }
     val (tinta, icono) = remember(e.origen, clase, oscuro) {
         when (e.origen) {
-            InicioV2Rules.Origen.EVIDENCIAS -> NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, 12.0, oscuro) to Icons.Outlined.PhotoLibrary
-            InicioV2Rules.Origen.PAGOS -> NxTintas.deModulo(NxFamiliaModulo.DINERO, 0.0, oscuro) to Icons.Outlined.AccountBalanceWallet
+            InicioV2Rules.Origen.EVIDENCIAS -> ModulosRules.tintaDe(CoreExtraModule.PROYECTOS.key, oscuro) to Icons.Outlined.PhotoLibrary
+            InicioV2Rules.Origen.PAGOS -> ModulosRules.tintaDe(CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro) to Icons.Outlined.AccountBalanceWallet
             InicioV2Rules.Origen.WORKFLOW -> when (clase) {
-                InicioV2Rules.Clase.GASTO -> NxTintas.deModulo(NxFamiliaModulo.DINERO, -12.0, oscuro) to IconosModulo.Gastos
-                InicioV2Rules.Clase.VIATICO -> NxTintas.deModulo(NxFamiliaModulo.DINERO, 12.0, oscuro) to IconosModulo.Viaticos
-                InicioV2Rules.Clase.COMPRA -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, -4.0, oscuro) to IconosModulo.Almacen
-                InicioV2Rules.Clase.COTIZACION -> NxTintas.deModulo(NxFamiliaModulo.CLIENTES_OBRA, -10.0, oscuro) to IconosModulo.Cotizaciones
-                InicioV2Rules.Clase.GENERAL -> NxTintas.deModulo(NxFamiliaModulo.EQUIPO, -8.0, oscuro) to Icons.AutoMirrored.Outlined.FactCheck
+                InicioV2Rules.Clase.GASTO -> ModulosRules.tintaDe(CoreExtraModule.GASTOS.key, oscuro) to IconosModulo.Gastos
+                InicioV2Rules.Clase.VIATICO -> ModulosRules.tintaDe(CoreExtraModule.VIATICOS.key, oscuro) to IconosModulo.Viaticos
+                InicioV2Rules.Clase.COMPRA -> ModulosRules.tintaDe(CoreExtraModule.ALMACEN.key, oscuro) to IconosModulo.Almacen
+                InicioV2Rules.Clase.COTIZACION -> ModulosRules.tintaDe(CoreExtraModule.COTIZACIONES.key, oscuro) to IconosModulo.Cotizaciones
+                InicioV2Rules.Clase.GENERAL -> ModulosRules.tintaDe(CoreExtraModule.APROBACIONES.key, oscuro) to Icons.AutoMirrored.Outlined.FactCheck
             }
         }
     }
@@ -315,16 +322,19 @@ private fun FilaEspera(
             // La persona va sola en su línea; lo que lleva esperando, a la derecha bajo el importe.
             secundario = e.solicita ?: e.detalle,
             inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
-            fin = if (e.importeCentavos != null || e.espera != null) {
+            fin = if (e.importeCentavos != null || e.espera != null || e.origen == InicioV2Rules.Origen.WORKFLOW) {
                 {
                     Column(horizontalAlignment = Alignment.End) {
-                        e.importeCentavos?.let { cent ->
+                        if (e.importeCentavos != null) {
                             Text(
-                                Dinero.pesos(cent),
+                                Dinero.pesos(e.importeCentavos),
                                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                                 color = NxColors.Slate,
                                 maxLines = 1,
                             )
+                        } else if (e.origen == InicioV2Rules.Origen.WORKFLOW) {
+                            // Sin importe en el flujo: no se desliza y se abre para decidir; la fila lo dice en vez de callar.
+                            Text("Ver detalle", style = MaterialTheme.typography.labelLarge, color = c.brandText, maxLines = 1)
                         }
                         e.espera?.let {
                             Text(
@@ -342,7 +352,7 @@ private fun FilaEspera(
             flecha = true,
             separador = separador,
             onClick = onAbrir,
-            maxLineasSecundario = 1,
+            maxLineasSecundario = 2,
         )
     }
 }
@@ -402,9 +412,9 @@ private fun VanBien(usuarios: List<TeamBoardUserDto>, onPizarra: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Caras de 32 encimadas con un anillo del color de la tarjeta: se leen las iniciales de cada una.
-        Box(Modifier.width((32 + (visibles.size - 1).coerceAtLeast(0) * 22).dp)) {
+        Box(Modifier.width((32 + (visibles.size - 1).coerceAtLeast(0) * 26).dp)) {
             visibles.forEachIndexed { i, u ->
-                Box(Modifier.offset(x = (i * 22).dp).border(2.dp, c.card, CircleShape)) {
+                Box(Modifier.offset(x = (i * 26).dp).border(2.dp, c.card, CircleShape)) {
                     NxAvatar(u.nombre, fotoUrl = u.avatarUrl?.let { toAbsoluteAssetUrl(it) }, lado = 32.dp, semilla = u.id.toString())
                 }
             }

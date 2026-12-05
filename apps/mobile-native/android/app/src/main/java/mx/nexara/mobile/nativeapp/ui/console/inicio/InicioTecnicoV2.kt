@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,7 +60,9 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFamiliaModulo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormaGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
@@ -157,12 +160,18 @@ internal fun AhoraTarjeta(
     val (estado, tono) = estadoAhora(a)
     val pie = InicioRules.pieBanda(a) ?: if (segundos == null) "Programada para hoy" else null
 
-    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    NxCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Toda la fila abre la actividad: la flecha lo dice (antes la tarjeta no parecía tocable).
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetalle),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 NxStatusChip(estado, tono)
                 Spacer(Modifier.weight(1f))
                 InicioRules.pastillaBanda(a)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.fg2) }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Abrir la actividad", tint = c.muted, modifier = Modifier.size(20.dp))
             }
             Text(
                 InicioRules.titulo(a),
@@ -323,11 +332,11 @@ internal fun InicioV2Rules.Acceso.icono() = when (this) {
     InicioV2Rules.Acceso.REGISTRAR_GASTO -> IconosModulo.Gastos
 }
 
+/** Cada acceso lleva la tinta de SU módulo (la misma de la lanzadera): «Almacén» no se parece a «Herramientas». */
 private fun InicioV2Rules.Acceso.tinta(oscuro: Boolean): NxTinta = when (modulo) {
-    CoreExtraModule.GASTOS, CoreExtraModule.VIATICOS -> NxTintas.deModulo(NxFamiliaModulo.DINERO, if (modulo == CoreExtraModule.GASTOS) -12.0 else 12.0, oscuro)
-    CoreExtraModule.ALMACEN -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, -4.0, oscuro)
-    CoreExtraModule.HERRAMIENTAS -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, -14.0, oscuro)
-    else -> NxTintas.deModulo(NxFamiliaModulo.RECURSOS, 8.0, oscuro)
+    CoreExtraModule.GASTOS, CoreExtraModule.VIATICOS, CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS ->
+        mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(modulo.key, oscuro)
+    else -> mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, oscuro)
 }
 
 /** Los accesos elegidos viven en el teléfono. `null` = nunca los tocó: rigen los de omisión. */
@@ -337,7 +346,7 @@ class AccesosRapidosStore(context: Context) {
     fun guardar(claves: List<String>) = prefs.edit().putString("claves", claves.joinToString(",")).apply()
 }
 
-/** Verbos en 2×2 de 56: «Pedir material», «Pedir herramienta», «Registrar viático»… Editables con «Editar». */
+/** Los cuatro accesos del día en una fila (2×2 con letra grande): «Pedir material», «Pedir herramienta», «Registrar viático»… Editables con «Editar». */
 @Composable
 fun AccesosRapidos(
     extras: List<CoreExtraModule>,
@@ -361,30 +370,49 @@ fun AccesosRapidos(
                 Text("Editar", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
             }
         }
-        accesos.chunked(2).forEach { par ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                par.forEach { acceso ->
+        if (LocalDensity.current.fontScale < 1.15f) {
+            // Los cuatro en una fila (la maqueta): mosaico de 52 con su nombre debajo, sobre el pliegue.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                accesos.forEach { acceso ->
                     val fuente = remember { MutableInteractionSource() }
-                    Row(
+                    Column(
                         Modifier
                             .weight(1f)
                             .nxPresion(fuente)
-                            .clip(NxFormaGrupo)
-                            .background(NxColors.Card)
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button) {
                                 haptics.tick()
                                 onAbrir(acceso)
                             }
-                            .heightIn(min = 72.dp)
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp)
-                        Text(acceso.etiqueta, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 52.dp)
+                        Text(
+                            acceso.etiqueta,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NxColors.Slate,
+                            maxLines = 2,
+                            minLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-                if (par.size == 1) Spacer(Modifier.weight(1f))
+                repeat((4 - accesos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+            }
+        } else {
+            // Letra grande: una lista de una columna (a 2×2 «herramienta» no cabía y se cortaba a media palabra).
+            NxGrupo {
+                accesos.forEachIndexed { i, acceso ->
+                    NxFila(
+                        principal = acceso.etiqueta,
+                        inicio = { NxMosaico(acceso.tinta(oscuro), acceso.icono(), lado = 40.dp) },
+                        onClick = { haptics.tick(); onAbrir(acceso) },
+                        separador = i < accesos.lastIndex,
+                    )
+                }
             }
         }
     }

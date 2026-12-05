@@ -142,6 +142,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -1962,29 +1963,16 @@ fun ChatScreen(
                 TopAppBar(
                     colors = NxCoreTopAppBarColors(),
                     title = {
-                        Column {
-                            NxIconText(
-                                text = "${channelPrefix(channel.kind)}${channel.name}",
-                                icon = channelIcon(channel.kind),
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            // El tipo se dice una sola vez («Mensaje directo», no «Mensaje directo · Mensaje directo»).
-                            Text(
-                                ChatFormato.subtituloCabecera(
-                                    kind = channel.kind,
-                                    topic = channel.topic,
-                                    miembros = channel.memberCount,
-                                    silenciado = state.isMuted,
-                                    soloLectura = state.channelDetail?.readOnly == true,
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NxColors.Muted,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        ChatCabeceraTitulo(
+                            channel,
+                            ChatFormato.subtituloCabecera(
+                                kind = channel.kind,
+                                topic = channel.topic,
+                                miembros = channel.memberCount,
+                                silenciado = state.isMuted,
+                                soloLectura = state.channelDetail?.readOnly == true,
+                            ),
+                        )
                     },
                     navigationIcon = {
                         IconButton(onClick = { vm.clearChannel() }) {
@@ -2857,6 +2845,54 @@ private fun ChannelListItem(
     }
 }
 
+/** Foto o monograma del canal: personas, círculo; canales, cuadrado redondeado con su tinta estable (o candado si es privado). */
+@Composable
+internal fun AvatarCanal(ch: ChatChannelDto, lado: androidx.compose.ui.unit.Dp) {
+    val c = NxTheme.colors
+    if (ch.kind.equals("DIRECT", ignoreCase = true)) {
+        NxAvatar(ch.name, lado = lado, semilla = ch.id.toString())
+    } else {
+        val tinta = remember(ch.name, c.isDark) { NxTintas.dePersona(ch.name, c.isDark) }
+        Box(Modifier.size(lado).clip(RoundedCornerShape(lado * 0.29f)).background(tinta), contentAlignment = Alignment.Center) {
+            if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(lado * 0.46f))
+            } else {
+                Text(
+                    ch.name.filter { it.isLetterOrDigit() }.take(2).uppercase().ifBlank { "#" },
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = (lado.value * 0.34f).sp,
+                )
+            }
+        }
+    }
+}
+
+/** El título de la cabecera de una conversación: su avatar, el nombre y debajo quién está o de qué trata. */
+@Composable
+internal fun ChatCabeceraTitulo(ch: ChatChannelDto, subtitulo: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        AvatarCanal(ch, lado = 40.dp)
+        Column {
+            Text(
+                "${channelPrefix(ch.kind)}${ch.name}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // El tipo se dice una sola vez («Mensaje directo», no «Mensaje directo · Mensaje directo»).
+            Text(
+                subtitulo,
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /**
  * Una conversación en la lista agrupada (dirección v2): foto o monograma sobre tinta estable, nombre y hora,
  * vista previa y la insignia de no leídos. Deslizar a la derecha = «Fijar» y «Leído»; a la izquierda =
@@ -2904,22 +2940,7 @@ internal fun FilaCanal(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (directo) {
-                    NxAvatar(ch.name, lado = 48.dp, semilla = ch.id.toString())
-                } else {
-                    val tinta = remember(ch.name, c.isDark) { NxTintas.dePersona(ch.name, c.isDark) }
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(tinta), contentAlignment = Alignment.Center) {
-                        if (ch.kind.equals("PRIVATE", ignoreCase = true)) {
-                            Icon(Icons.Outlined.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                        } else {
-                            Text(
-                                ch.name.filter { it.isLetterOrDigit() }.take(2).uppercase().ifBlank { "#" },
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                        }
-                    }
-                }
+                AvatarCanal(ch, lado = 48.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // El nombre y su alfiler ocupan TODO el ancho que deja la hora: así la hora cae siempre en el
@@ -2975,7 +2996,7 @@ internal fun FilaCanal(
 }
 
 @Composable
-private fun ChatDateDivider(label: String) {
+internal fun ChatDateDivider(label: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -3118,7 +3139,7 @@ private fun ChatAdjuntarMenu(
 }
 
 @Composable
-private fun ChatComposeBar(
+internal fun ChatComposeBar(
     draft: String,
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
@@ -3497,7 +3518,7 @@ private fun EditMessageDialog(
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatMessageCard(
+internal fun ChatMessageCard(
     msg: ChatMessageDto,
     currentUserId: Long,
     pinned: Boolean = false,
@@ -3558,11 +3579,14 @@ private fun ChatMessageCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (!isOwn) {
+                val nombreRemitente = msg.author?.nombre ?: "Usuario"
+                val oscuroTema = NxTheme.colors.isDark
                 Text(
-                    msg.author?.nombre ?: "Usuario",
+                    nombreRemitente,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelMedium,
-                    color = NxColors.BrandDark,
+                    // Cada persona, su color (el de su avatar): en un grupo se distingue quién habla sin leer el nombre.
+                    color = remember(nombreRemitente, oscuroTema) { NxTintas.textoDePersona(nombreRemitente, oscuroTema) },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -3637,6 +3661,7 @@ private fun ChatMessageCard(
                 )
             }
             Row(
+                modifier = Modifier.align(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

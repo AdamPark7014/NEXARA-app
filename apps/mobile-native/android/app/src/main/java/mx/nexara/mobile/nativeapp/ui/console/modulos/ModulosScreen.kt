@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -179,7 +180,7 @@ internal fun ModulosContenido(
     val oscuro = NxTheme.colors.isDark
     val restantes = remember(visibles, favoritos, editando) { ModulosRules.restantes(visibles, favoritos, editando) }
     val familias = remember(restantes) { ModulosRules.porFamilia(restantes) }
-    val tintas = remember(oscuro, visibles) { visibles.associate { it.clave to NxTintas.deModulo(it.familia, it.variacion, oscuro) } }
+    val tintas = remember(oscuro, visibles) { visibles.associate { it.clave to ModulosRules.tintaDe(it.clave, oscuro) } }
     val abrir = onAbrir
     val alternar = onAlternar
     LazyColumn(
@@ -240,41 +241,42 @@ internal fun ModulosContenido(
                     }
                 }
             }
-            familias.forEach { (familia, modulos) ->
-                item(key = "familia-${familia.name}") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NxSectionTitle(title = familia.titulo)
-                        if (lista) {
+            if (lista) {
+                // Letra grande: una lista por familia (los mosaicos de 4 columnas ya no caben).
+                familias.forEach { (familia, modulos) ->
+                    item(key = "familia-${familia.name}") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            NxSectionTitle(title = familia.titulo)
                             NxGrupo {
                                 modulos.forEachIndexed { i, m ->
                                     FilaModulo(m, tintas.getValue(m.clave), ModulosRules.resumen(m, rol), editando, m.clave in favoritos.map { it.clave },
                                         separador = i < modulos.lastIndex, onClick = { if (editando) alternar(m) else abrir(m) })
                                 }
                             }
-                        } else {
-                            modulos.chunked(4).forEach { fila ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    fila.forEach { m ->
-                                        CeldaMosaico(
-                                            modulo = m,
-                                            tinta = tintas.getValue(m.clave),
-                                            esFavorito = m.clave in favoritos.map { it.clave },
-                                            editando = editando,
-                                            onClick = { if (editando) alternar(m) else abrir(m) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
                         }
                     }
                 }
-            }
-            if (visibles.isNotEmpty() && favoritos.isNotEmpty() && !editando) {
-                item(key = "editar") {
-                    TextButton(onClick = { onEditando(true) }, modifier = Modifier.fillMaxWidth().heightIn(min = NxMedidas.Tactil)) {
-                        Text("Editar favoritos", color = NxColors.BrandDark, style = MaterialTheme.typography.labelLarge)
+            } else if (restantes.isNotEmpty()) {
+                // Una sola cuadrícula de 4 columnas con TODOS los módulos a la vista (la maqueta): el color de cada
+                // mosaico ya dice su familia; partirla en cinco listas de uno o dos dejaba media pantalla vacía.
+                item(key = "todos") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NxSectionTitle(title = if (favoritos.isEmpty() && !editando) "Módulos" else "Más módulos")
+                        familias.flatMap { it.second }.chunked(4).forEach { fila ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                fila.forEach { m ->
+                                    CeldaMosaico(
+                                        modulo = m,
+                                        tinta = tintas.getValue(m.clave),
+                                        esFavorito = m.clave in favoritos.map { it.clave },
+                                        editando = editando,
+                                        onClick = { if (editando) alternar(m) else abrir(m) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
                     }
                 }
             }
@@ -288,7 +290,6 @@ internal fun ModulosContenido(
                 }
             }
         }
-        item(key = "version") { NxAppMetaFooter() }
     }
 }
 
@@ -434,7 +435,7 @@ private fun CeldaMosaico(
             NxMosaico(tinta, modulo.icono(), lado = 56.dp)
             if (editando) {
                 Box(
-                    Modifier.size(24.dp).clip(CircleShape).background(NxColors.Card),
+                    Modifier.offset(x = 8.dp, y = (-8).dp).size(24.dp).clip(CircleShape).background(NxColors.Card),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

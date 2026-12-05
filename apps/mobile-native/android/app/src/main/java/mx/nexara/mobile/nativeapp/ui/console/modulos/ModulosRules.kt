@@ -39,21 +39,31 @@ object ModulosRules {
 
     /** Los doce módulos, en el orden en que se pintan dentro de su familia. */
     val CATALOGO: List<Modulo> = listOf(
-        Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -10.0, null),
+        Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -26.0, null),
         extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
-        extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 12.0),
-        extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -8.0),
-        extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 8.0),
-        extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, -4.0),
-        extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -14.0),
-        extra(CoreExtraModule.VEHICULOS, NxFamiliaModulo.RECURSOS, 8.0),
-        extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, -12.0),
-        extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, 0.0),
-        extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, 12.0),
+        extra(CoreExtraModule.PROYECTOS, NxFamiliaModulo.CLIENTES_OBRA, 26.0),
+        extra(CoreExtraModule.APROBACIONES, NxFamiliaModulo.EQUIPO, -24.0),
+        extra(CoreExtraModule.KPIS_EQUIPO, NxFamiliaModulo.EQUIPO, 18.0),
+        extra(CoreExtraModule.ALMACEN, NxFamiliaModulo.RECURSOS, 0.0),
+        extra(CoreExtraModule.HERRAMIENTAS, NxFamiliaModulo.RECURSOS, -24.0),
+        extra(CoreExtraModule.VEHICULOS, NxFamiliaModulo.RECURSOS, 16.0),
+        extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, 28.0),
+        extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, 2.0),
+        extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, 54.0),
         extra(CoreExtraModule.CONTROL, NxFamiliaModulo.PLATAFORMA, 0.0, corta = "Control"),
     )
 
     fun porClave(clave: String): Modulo? = CATALOGO.firstOrNull { it.clave == clave }
+
+    /**
+     * La tinta de un módulo (relleno del mosaico y su versión suave). Es LA fuente: la lanzadera, los accesos
+     * rápidos, las filas de aprobación y el chat piden aquí el color de «Gastos» o «Almacén», así el módulo se
+     * reconoce igual en toda la app (cada uno lleva su tono dentro del de su familia, a ≥ 22° del vecino).
+     */
+    fun tintaDe(clave: String, oscuro: Boolean): mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta {
+        val m = porClave(clave)
+        return mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas.deModulo(m?.familia ?: NxFamiliaModulo.PLATAFORMA, m?.variacion ?: 0.0, oscuro)
+    }
 
     /** Lo que el rol puede abrir: sus extras de `CoreMenu` y, si lo ve, Clientes. */
     fun visibles(extras: List<CoreExtraModule>, tieneClientes: Boolean): List<Modulo> =

@@ -236,13 +236,13 @@ internal fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras, enPesos: Boo
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CifraSuelta(
                     etiqueta = "Por cerrar",
-                    valor = Dinero.pesos(cifras.porCerrarCentavos),
+                    valor = Dinero.pesos(cifras.porCerrarCentavos).removeSuffix(".00"),
                     pie = if (cifras.porCerrar == 1) "1 enviada" else "${cifras.porCerrar} enviadas",
                     modifier = Modifier.weight(1f),
                 )
                 CifraSuelta(
                     etiqueta = "Aprobadas",
-                    valor = Dinero.pesos(cifras.aprobadoCentavos),
+                    valor = Dinero.pesos(cifras.aprobadoCentavos).removeSuffix(".00"),
                     pie = if (cifras.aprobadas == 1) "1 aprobada" else "${cifras.aprobadas} aprobadas",
                     modifier = Modifier.weight(1f),
                 )
@@ -284,7 +284,11 @@ internal fun FilaDeCotizacion(
 ) {
     val estado = CotizacionesRules.estadoDe(cotizacion)
     val vigencia = CotizacionesRules.vigenciaTexto(cotizacion, hoy)
-    val vigenciaTono = if (CotizacionesRules.vigenciaVencida(cotizacion, hoy)) NxTone.Danger else NxTone.Warning
+    val vigenciaTono = when {
+        CotizacionesRules.vigenciaVencida(cotizacion, hoy) -> NxTone.Danger
+        CotizacionesRules.vigenciaUrgente(cotizacion, hoy) -> NxTone.Warning
+        else -> NxTone.Neutral
+    }
     val contexto = CotizacionesRules.contextoTexto(cotizacion)
     val etiquetaEstado = CotizacionesRules.etiquetaEstado(cotizacion)
     val monto = CotizacionesRules.montoDeFila(cotizacion)
@@ -311,7 +315,7 @@ internal fun FilaDeCotizacion(
         onClick = onAbrir,
         separador = separador,
         flecha = false,
-        maxLineasSecundario = 1,
+        maxLineasSecundario = 2,
         // La urgencia va DENTRO de su fila (tercera línea), antes del separador: debajo de él parecía de la fila siguiente.
         extra = vigencia?.let {
             {

@@ -44,18 +44,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 
 /**
- * Cabecera única de las pestañas raíz (dirección v2, decisión 3): título grande de 34 que se encoge a 17
- * al desplazar la lista, avatar a la izquierda y las acciones de la pantalla a la derecha. La campana
+ * Cabecera única de las pestañas raíz (dirección v2, decisión 3): título de 30 que se encoge a 20
+ * al desplazar la lista, y a la derecha las acciones de la pantalla y el avatar. La campana
  * vive solo en Inicio. Las pantallas de detalle siguen con [NxTopBar] (flecha de volver).
  *
  * El colapso lo mueve [NxCabeceraEstado], que se conecta con `Modifier.nestedScroll` al contenedor de la
  * pantalla: cualquier lista de adentro (LazyColumn, scroll vertical) lo mueve sin cambiar su código.
  */
 object NxCabeceraMedidas {
-    val Expandida = 104.dp
+    val Expandida = 68.dp
     val Colapsada = 56.dp
-    const val TituloGrande = 34f
-    const val TituloChico = 17f
+    const val TituloGrande = 30f
+    const val TituloChico = 20f
 }
 
 @Stable
@@ -125,7 +125,12 @@ fun NxCabeceraAcciones(contenido: @Composable RowScope.() -> Unit) {
     }
 }
 
-/** La barra grande: avatar a la izquierda (abre el perfil), título que se encoge y las acciones de la pantalla. */
+/**
+ * La barra de las pestañas raíz en UNA sola fila (como la maqueta): el título a la izquierda (30 que se
+ * encoge a 20 al desplazar), las acciones de la pantalla y, al final, el avatar de 40 (abre el perfil) en un
+ * área táctil de 48 con el margen de 16 de todo el sistema. Antes el avatar vivía en su propia fila sobre un
+ * título de 34: ~100 dp de cabecera que no decían nada.
+ */
 @Composable
 fun NxLargeTopBar(
     titulo: String,
@@ -140,55 +145,44 @@ fun NxLargeTopBar(
     val alto = with(LocalDensity.current) { estado.alturaPx.toDp() }
     val tam = lerp(NxCabeceraMedidas.TituloChico, NxCabeceraMedidas.TituloGrande, f)
     Column(modifier.background(NxColors.Surface)) {
-        Box(
+        Row(
             Modifier
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .fillMaxWidth()
-                .height(alto),
+                .height(alto)
+                .padding(start = NxMedidas.MargenLateral, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Fila de arriba: avatar y acciones, centrados en los 56 de la barra colapsada.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(NxCabeceraMedidas.Colapsada)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (avatar != null) {
-                    Box(
-                        Modifier
-                            .size(NxMedidas.Tactil)
-                            .clip(CircleShape)
-                            .then(
-                                if (onAvatar != null) {
-                                    Modifier.clickable(role = Role.Button, onClick = onAvatar)
-                                        .semantics { contentDescription = descripcionAvatar }
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) { avatar() }
-                }
-                Box(Modifier.weight(1f))
-                if (acciones != null) acciones()
-            }
-            // El título: abajo a la izquierda cuando está expandida; al centro de la fila, tras el avatar, al colapsar.
-            val izq = lerp(if (avatar != null) 56f else 16f, 16f, f).dp
-            val abajo = lerp(((NxCabeceraMedidas.Colapsada.value - tam * 1.3f) / 2f).coerceAtLeast(0f), 6f, f).dp
             Text(
                 titulo,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = izq, bottom = abajo, end = 72.dp)
+                    .weight(1f)
+                    .padding(end = 8.dp)
                     .semantics { heading() },
                 color = NxColors.Slate,
                 fontSize = tam.sp,
                 lineHeight = (tam * 1.2f).sp,
-                fontWeight = if (f > 0.5f) FontWeight.Bold else FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (acciones != null) acciones()
+            if (avatar != null) {
+                Box(
+                    Modifier
+                        .size(NxMedidas.Tactil)
+                        .clip(CircleShape)
+                        .then(
+                            if (onAvatar != null) {
+                                Modifier.clickable(role = Role.Button, onClick = onAvatar)
+                                    .semantics { contentDescription = descripcionAvatar }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) { avatar() }
+            }
         }
         // El divisor solo aparece cuando la lista ya se movió: colapsada.
         if (f < 0.05f) HorizontalDivider(color = NxColors.Border, thickness = 1.dp)

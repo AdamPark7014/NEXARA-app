@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.saveable.rememberSaveable
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -284,6 +285,10 @@ fun MyProfileScreen(
     onOpenOfflineQueue: (() -> Unit)? = null,
     /** Cierre de sesión: vive aquí, al final y con confirmación (ya no en la barra superior). */
     onLogout: (() -> Unit)? = null,
+    /** «Mis accesos»: lo que el rol abre de sí mismo (`null` = no lo tiene, la fila no sale). */
+    onOpenAsistencia: (() -> Unit)? = null,
+    onOpenViaticos: (() -> Unit)? = null,
+    onOpenNomina: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var lecturaIaPermitida by remember(context) { mutableStateOf(PermisoLecturaIa.estaConcedido(context)) }
@@ -357,6 +362,18 @@ fun MyProfileScreen(
         }
         if (cuentaDireccion) item(key = "firma") { PerfilFirma(resumen = null) }
 
+        // ── Mis accesos: asistencia y horas, viáticos y gastos, recibos de nómina (cada uno con la tinta de su módulo) ──
+        item(key = "accesos") {
+            val oscuro = NxTheme.colors.isDark
+            PerfilAccesos(
+                listOfNotNull(
+                    onOpenAsistencia?.let { PerfilAcceso("Mi asistencia y horas", "Entradas, salidas y comidas", Icons.Outlined.Schedule, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, oscuro), it) },
+                    onOpenViaticos?.let { PerfilAcceso("Mis viáticos", "Lo que pediste y su estado", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Viaticos, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VIATICOS.key, oscuro), it) },
+                    onOpenNomina?.let { PerfilAcceso("Mis recibos de nómina", "Cada quincena", mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo.Nomina, mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.PAGOS_EMPLEADOS.key, oscuro), it) },
+                ),
+            )
+        }
+
         // ── Completitud, identidad ACS y asistencia de hoy ────────────────
         if (!profileState.loading && profileState.error == null && !cuentaDireccion) {
             item {
@@ -387,7 +404,7 @@ fun MyProfileScreen(
                             faltan.isEmpty() -> "Perfil completo"
                             else -> "Faltan ${faltan.size}: " + faltan.take(3).joinToString(", ").lowercase().replaceFirstChar { it.uppercase() }
                         },
-                        inicio = { NxMosaico(NxTintas.deModulo(NxFamiliaModulo.EQUIPO, 8.0, NxTheme.colors.isDark), Icons.Outlined.Badge, lado = 40.dp) },
+                        inicio = { NxMosaico(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.KPIS_EQUIPO.key, NxTheme.colors.isDark), Icons.Outlined.Badge, lado = 40.dp) },
                         fin = {
                             Icon(
                                 if (abiertos) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,

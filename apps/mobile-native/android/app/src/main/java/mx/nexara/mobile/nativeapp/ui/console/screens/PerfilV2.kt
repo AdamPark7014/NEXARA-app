@@ -137,7 +137,8 @@ fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Mod
                                     .height((40 * h).dp.coerceAtLeast(6.dp))
                                     .clip(RoundedCornerShape(6.dp))
                                     // Días cerrados en la marca a media fuerza: se leen sobre la tarjeta clara y la oscura.
-                                    .background(if (d.esHoy) c.brand else c.brand.copy(alpha = 0.5f)),
+                                    // Todas las barras en el color pleno de marca (≥ 3:1 contra la tarjeta); hoy se distingue por su letra y su hora.
+                                    .background(c.brand),
                             )
                         }
                     }
@@ -169,8 +170,35 @@ fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Mod
     }
 }
 
+/** Un acceso del perfil a lo que la persona usa de sí misma: su asistencia, sus viáticos, sus recibos. */
+data class PerfilAcceso(
+    val titulo: String,
+    val detalle: String?,
+    val icono: androidx.compose.ui.graphics.vector.ImageVector,
+    val tinta: mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta,
+    val onClick: () -> Unit,
+)
+
+/** «Mis accesos»: tres filas con la tinta de su módulo (la misma de la lanzadera); lo que el rol no abre, no sale. */
+@Composable
+fun PerfilAccesos(accesos: List<PerfilAcceso>, modifier: Modifier = Modifier) {
+    if (accesos.isEmpty()) return
+    NxGrupo(modifier = modifier, titulo = "Mis accesos") {
+        accesos.forEachIndexed { i, a ->
+            NxFila(
+                principal = a.titulo,
+                secundario = a.detalle,
+                inicio = { mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico(a.tinta, a.icono, lado = 40.dp) },
+                onClick = a.onClick,
+                separador = i < accesos.lastIndex,
+                maxLineasSecundario = 1,
+            )
+        }
+    }
+}
+
 /**
- * «Tu firma» (solo dirección): qué destrabó esta semana y en cuánto tiempo respondió. Se pinta solo cuando
+ * «Tus decisiones de la semana» (solo dirección): qué destrabó esta semana y en cuánto tiempo respondió. Se pinta solo cuando
  * la API traiga el resumen (`workflow` aún no cuenta lo decidido por semana): sin dato no se inventa una frase.
  */
 data class FirmaSemana(val destrabo: Int, val maxEsperaHoras: Int?, val aprobaciones: Int, val importeTexto: String?, val minutosPromedio: Int?)
@@ -178,7 +206,7 @@ data class FirmaSemana(val destrabo: Int, val maxEsperaHoras: Int?, val aprobaci
 @Composable
 fun PerfilFirma(resumen: FirmaSemana?, modifier: Modifier = Modifier) {
     if (resumen == null) return
-    NxGrupo(modifier = modifier, titulo = "Tu firma") {
+    NxGrupo(modifier = modifier, titulo = "Tus decisiones de la semana") {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Esta semana destrabaste a ${resumen.destrabo} ${if (resumen.destrabo == 1) "persona" else "personas"}." +

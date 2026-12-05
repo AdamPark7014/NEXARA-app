@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -131,11 +132,18 @@ fun AsignarConIaSheet(
     LaunchedEffect(Unit) { vm.abrir(textoInicial) }
     DisposableEffect(Unit) { onDispose { vm.cerrar() } }
 
+    // Con UNA sola propuesta, «Asignar» queda fijo abajo de la hoja (siempre a la vista, sin buscarlo al final de
+    // un formulario largo); con varias, cada tarjeta lleva el suyo.
+    val unica = state.propuestas.singleOrNull()?.takeIf { state.fase == FaseAsistente.PROPUESTAS && !it.yaCreada }
     NxSheet(
         onDismiss = onDismiss,
         titulo = "Asignar con IA",
         subtitulo = if (state.fase == FaseAsistente.PROPUESTAS) "Revisa y corrige lo que haga falta" else "Dilo o escríbelo",
         abrirCompleta = true,
+        etiquetaAccion = unica?.let { if (it.creacion is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar" },
+        onAccion = unica?.let { u -> { vm.crear(u.indice) } },
+        accionHabilitada = unica?.let { AsistenteIaRules.bloqueos(it, vm.permitidosPara(it)).isEmpty() } ?: true,
+        accionCargando = unica?.creacion is AsistenteIaRules.Creacion.Creando,
         etiquetaCancelar = null,
     ) {
         when (state.fase) {
@@ -257,27 +265,33 @@ internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl) {
             ),
         )
 
-        // El micrófono y su estado.
-        when {
-            grabando -> Grabando(state, onTerminar = { haptics.exito(); vm.terminarDeGrabar() }, onCancelar = { vm.cancelarGrabacion() })
-            state.fase == FaseAsistente.TRANSCRIBIENDO -> Trabajando("Transcribiendo…", "Pasando tu voz a texto")
-            state.fase == FaseAsistente.PENSANDO -> Pensando()
-            else -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // El micrófono y su estado. El botón queda SIEMPRE en su sitio mientras se graba con el dedo puesto: si la
+        // grabación lo cambiara por otra cosa, el gesto de mantener se cancelaría al instante y soltaría solo.
+        // Solo se va cuando ya no hace falta (manos libres, transcribiendo, pensando).
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                grabando -> Grabando(state, onTerminar = { haptics.exito(); vm.terminarDeGrabar() }, onCancelar = { vm.cancelarGrabacion() })
+                state.fase == FaseAsistente.TRANSCRIBIENDO -> Trabajando("Transcribiendo…", "Pasando tu voz a texto")
+                state.fase == FaseAsistente.PENSANDO -> Pensando()
+            }
+            if (!ocupado && !(grabando && state.bloqueado)) {
                 BotonMicrofono(
-                    grabando = false,
-                    bloqueado = false,
+                    grabando = grabando,
+                    bloqueado = state.bloqueado,
                     onInicio = { intentarGrabar(false) },
                     onSoltar = { vm.terminarDeGrabar() },
                     onBloquear = { haptics.umbral(); vm.bloquearGrabacion() },
                     onCancelar = { haptics.rechazo(); vm.cancelarGrabacion() },
                     onAlternar = { intentarGrabar(true) },
                 )
-                Text(
-                    "Mantén para hablar · desliza arriba para manos libres",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Muted,
-                    textAlign = TextAlign.Center,
-                )
+                if (!grabando) {
+                    Text(
+                        "Mantén para hablar · desliza arriba para manos libres",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NxColors.Muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
 
@@ -285,7 +299,7 @@ internal fun Entrada(state: AsistenteUiState, vm: AsistenteControl) {
 
         if (!grabando && !ocupado) {
             NxPrimaryButton(
-                text = "Pedir propuesta",
+                text = if (state.falla == AsistenteIaRules.Falla.SIN_CONEXION) "Reintentar" else "Pedir propuesta",
                 onClick = { vm.interpretar() },
                 enabled = AsistenteIaRules.textoParaInterpretar(state.texto) != null,
                 icon = Icons.Outlined.AutoAwesome,
@@ -412,10 +426,10 @@ internal fun Grabando(state: AsistenteUiState, onTerminar: () -> Unit, onCancela
             }
             Text("Manos libres: toca «Terminar» cuando acabes.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         } else {
-            // El dedo sigue en el botón: la hoja lo enseña como tope de gesto.
+            // El dedo sigue en el botón (abajo): la hoja lo enseña como tope de gesto.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.Lock, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(16.dp))
-                Text("Desliza arriba para bloquear · a un lado para cancelar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                Text("Desliza arriba para manos libres · a un lado para cancelar", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
             }
             Text("Suelta para transcribir", style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
         }
@@ -464,7 +478,10 @@ private fun BotonMicrofono(
         Modifier
             .size(72.dp)
             .clip(CircleShape)
-            .background(if (grabando) NxColors.Danger else NxColors.Brand)
+            // En reposo es un botón suave con aro de marca (el único primario de la hoja es «Pedir propuesta»);
+            // grabando se pone rojo.
+            .background(if (grabando) NxColors.Danger else NxColors.BrandSoft, CircleShape)
+            .then(if (grabando) Modifier else Modifier.border(2.dp, NxColors.Brand, CircleShape))
             .semantics(mergeDescendants = true) {
                 contentDescription = "Dictar el encargo"
                 onClick(label = "Empezar a grabar en manos libres") { onAlternar(); true }
@@ -501,7 +518,7 @@ private fun BotonMicrofono(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(if (grabando && bloqueado) Icons.Default.Stop else Icons.Default.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
+        Icon(if (grabando && bloqueado) Icons.Default.Stop else Icons.Default.Mic, contentDescription = null, tint = if (grabando) Color.White else NxColors.BrandDark, modifier = Modifier.size(34.dp))
     }
 }
 
@@ -674,12 +691,15 @@ internal fun TarjetaPropuesta(
                     if (bloqueos.isNotEmpty()) {
                         bloqueos.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText) }
                     }
-                    NxPrimaryButton(
-                        text = if (c is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar",
-                        onClick = { vm.crear(p.indice) },
-                        enabled = bloqueos.isEmpty(),
-                        loading = c is AsistenteIaRules.Creacion.Creando,
-                    )
+                    // Una sola propuesta: el botón vive fijo en la hoja (ver AsignarConIaSheet).
+                    if (total > 1) {
+                        NxPrimaryButton(
+                            text = if (c is AsistenteIaRules.Creacion.Fallo) "Reintentar" else "Asignar",
+                            onClick = { vm.crear(p.indice) },
+                            enabled = bloqueos.isEmpty(),
+                            loading = c is AsistenteIaRules.Creacion.Creando,
+                        )
+                    }
                 }
             }
         }

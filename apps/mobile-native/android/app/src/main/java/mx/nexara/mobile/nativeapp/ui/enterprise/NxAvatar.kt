@@ -34,7 +34,7 @@ fun NxAvatar(
     fotoUrl: String? = null,
     lado: Dp = 40.dp,
     presencia: NxPresencia = NxPresencia.Ninguna,
-    /** Cambia el color de las iniciales si dos personas se llaman igual (id de la persona). */
+    /** Solo se usa si no hay nombre (id de la persona): el color sale del nombre para que no cambie entre pantallas. */
     semilla: String? = null,
 ) {
     val oscuro = NxTheme.colors.isDark
@@ -43,7 +43,9 @@ fun NxAvatar(
         nombre.orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2)
             .joinToString("") { it.take(1) }.uppercase().ifBlank { "?" }
     }
-    val tinta = remember(nombre, semilla, oscuro) { NxTintas.dePersona((semilla ?: nombre).orEmpty().ifBlank { "?" }, oscuro) }
+    // El color sale del NOMBRE: la misma persona se ve igual en la cabecera, el perfil, el chat y las listas. La
+    // semilla (id) solo desempata cuando no hay nombre que dar.
+    val tinta = remember(nombre, semilla, oscuro) { NxTintas.dePersona((nombre?.trim()?.takeIf { it.isNotBlank() } ?: semilla).orEmpty().ifBlank { "?" }, oscuro) }
     Box(modifier.size(lado).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         if (!fotoUrl.isNullOrBlank()) {
             ProtectedImage(url = fotoUrl, contentDescription = null, modifier = Modifier.size(lado).clip(CircleShape))

@@ -143,7 +143,7 @@ fun VehiculoDeActividadBloque(activityId: Long, refreshKey: Any? = null, modifie
 internal fun VehiculoDeActividadContenido(usos: List<UsoDeActividadDto>, esGestor: Boolean, modifier: Modifier = Modifier) {
     if (!VehiculoDeActividadRules.hayQueMostrar(usos)) return
     val oscuro = NxTheme.colors.isDark
-    val tinta = remember(oscuro) { NxTintas.deModulo(NxFamiliaModulo.RECURSOS, 8.0, oscuro) }
+    val tinta = remember(oscuro) { mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VEHICULOS.key, oscuro) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(title = "Vehículo", subtitle = "La unidad de esta actividad, de la salida al regreso.")
         usos.forEach { u ->

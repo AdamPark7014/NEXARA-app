@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -268,7 +269,7 @@ fun InicioScreen(
                 val ceo = state.ceo
                 when {
                     ceo == null && state.isLoading -> item(key = "ceo-cargando") {
-                        NxSkeletonList(itemCount = 3, itemHeight = 120.dp)
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio(filas = 4, bloqueAlto = 120.dp, dosBloques = true)
                     }
                     ceo == null || state.error != null -> item(key = "equipo") {
                         state.error?.let { NxRefreshErrorBanner(message = it, onRetry = { vm.load(initial = false) }) }
@@ -295,9 +296,12 @@ fun InicioScreen(
                     }
                 }
             } else if (state.tieneActividades) {
+                // Los accesos rápidos van justo bajo «Ahora» (sobre el pliegue: pedir material es un toque, no
+                // un desplazamiento); solo si no hay actividad de ahora caen al final, como antes.
+                var accesosPuestos = false
                 when {
                     state.isLoading -> item(key = "cargando") {
-                        NxSkeletonList(itemCount = 2, itemHeight = 132.dp)
+                        mx.nexara.mobile.nativeapp.ui.enterprise.NxEsqueletoInicio(filas = 3, bloqueAlto = 240.dp)
                     }
                     state.error != null && state.open.isEmpty() -> item(key = "error") {
                         NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
@@ -335,6 +339,9 @@ fun InicioScreen(
                                 NxRefreshErrorBanner(message = state.error, onRetry = { vm.load(initial = false) })
                             }
                         }
+                        // Dirección v2: verbos que se repiten cada día, a un toque.
+                        accesosPuestos = true
+                        item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
                         if (siguientes.isNotEmpty()) {
                             item(key = "despues-titulo") {
                                 SectionTitle("Lo que sigue hoy", action = "Ver todas", onAction = onOpenActividades)
@@ -349,8 +356,7 @@ fun InicioScreen(
                         }
                     }
                 }
-                // Dirección v2: verbos que se repiten cada día, a un toque.
-                if (!state.isLoading) item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
+                if (!state.isLoading && !accesosPuestos) item(key = "accesos") { AccesosRapidos(extras = extras, onAbrir = onAbrirAcceso) }
                 // Ola 6: lo que puede hacer si no trae nada corriendo, y su lista de pendientes.
                 if (!state.isLoading && QueSigueRules.mostrar(state.esDireccion, state.open.any { it.enCurso == true })) {
                     item(key = "que-sigue") {
@@ -1066,7 +1072,9 @@ internal fun SiguientesCard(items: List<MyActivityItemDto>, onOpen: (MyActivityI
                         fontWeight = FontWeight.SemiBold,
                         color = c.muted,
                         maxLines = 1,
-                        modifier = Modifier.width(44.dp),
+                        softWrap = false,
+                        // Mínimo, no fijo: con letra grande la hora crece y nunca pierde un dígito («14:1»).
+                        modifier = Modifier.defaultMinSize(minWidth = 44.dp),
                     )
                 },
                 onClick = { onOpen(a) },

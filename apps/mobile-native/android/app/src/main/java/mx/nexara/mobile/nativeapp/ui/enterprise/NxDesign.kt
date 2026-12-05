@@ -322,7 +322,7 @@ fun NxFilterChip(
 ) {
     val c = NxTheme.colors
     val fondo = if (selected) c.brandSoft else c.card
-    val borde = if (selected) c.brand else c.border
+    val borde = if (selected) c.brand else c.borderStrong
     val texto = if (selected) c.brandText else c.fg2
     Box(
         modifier = modifier

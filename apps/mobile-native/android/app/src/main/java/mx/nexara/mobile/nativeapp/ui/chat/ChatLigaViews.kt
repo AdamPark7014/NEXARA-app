@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.data.api.ChatPropuestaAsistenteDto
@@ -202,28 +203,29 @@ private fun ChatLigaCard(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
+                // Tipo y folio en una línea que ocupa TODO el ancho («Cotización NEX-0010»); el estado va en su
+                // propia línea: antes el chip largo le quitaba el hueco al folio y quedaba «Cotización …».
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(iconoDeTipo(tipo), contentDescription = null, tint = tintaTipo, modifier = Modifier.size(14.dp))
+                    Icon(iconoDeTipo(tipo), contentDescription = null, tint = tintaTipo, modifier = Modifier.size(16.dp))
                     Text(
-                        tipo.etiqueta,
-                        style = MaterialTheme.typography.labelSmall,
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = NxColors.Muted)) { append(tipo.etiqueta) }
+                            if (!folio.isNullOrBlank()) {
+                                append(" ")
+                                withStyle(androidx.compose.ui.text.SpanStyle(color = NxColors.Slate)) { append(folio) }
+                            }
+                        },
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = NxColors.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                    if (!folio.isNullOrBlank()) {
-                        Text(
-                            folio,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = NxColors.Slate,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
+                }
+                run {
                     val estado = tarjeta?.estado?.takeIf { tarjeta.acceso && it.isNotBlank() }
                     if (esperaAprobacion) {
                         NxStatusChip("Espera tu aprobación", NxTone.Warning)

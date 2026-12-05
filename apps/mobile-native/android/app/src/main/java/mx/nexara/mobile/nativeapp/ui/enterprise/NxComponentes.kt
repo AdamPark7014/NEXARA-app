@@ -281,6 +281,40 @@ fun NxSheet(
         dragHandle = { BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong) },
         modifier = modifier,
     ) {
+        NxHojaContenido(
+            onDismiss = onDismiss,
+            titulo = titulo,
+            subtitulo = subtitulo,
+            etiquetaAccion = etiquetaAccion,
+            onAccion = onAccion,
+            accionHabilitada = accionHabilitada,
+            accionCargando = accionCargando,
+            etiquetaDestructiva = etiquetaDestructiva,
+            onDestructiva = onDestructiva,
+            etiquetaCancelar = etiquetaCancelar,
+            contenido = contenido,
+        )
+    }
+}
+
+/**
+ * Lo de adentro de [NxSheet] (título centrado, contenido que se desplaza y la acción fija abajo), aparte del
+ * contenedor modal para que las capturas en la JVM pinten la hoja COMPLETA, con su asa, y no solo su contenido.
+ */
+@Composable
+internal fun NxHojaContenido(
+    onDismiss: () -> Unit,
+    titulo: String?,
+    subtitulo: String?,
+    etiquetaAccion: String?,
+    onAccion: (() -> Unit)?,
+    accionHabilitada: Boolean,
+    accionCargando: Boolean,
+    etiquetaDestructiva: String?,
+    onDestructiva: (() -> Unit)?,
+    etiquetaCancelar: String?,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -338,7 +372,6 @@ fun NxSheet(
             }
             Spacer(Modifier.height(16.dp))
         }
-    }
 }
 
 // ── Estado vacío en su sitio ────────────────────────────────────────────────

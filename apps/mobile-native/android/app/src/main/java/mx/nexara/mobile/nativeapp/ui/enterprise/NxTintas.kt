@@ -19,7 +19,7 @@ object NxOklch {
     const val L_MODULO = 0.56
 
     /** Croma común (en oscuro baja 15 %: [CROMA_OSCURO]). */
-    const val C_MODULO = 0.12
+    const val C_MODULO = 0.14
     const val CROMA_OSCURO = 0.85
 
     /** OKLCH → sRGB. Si el color queda fuera del gamut se baja el croma (la luminosidad no se mueve). */
@@ -124,6 +124,16 @@ object NxTintas {
         val tono = (i * 45.0 + 18.0) % 360.0
         val croma = 0.075 * if (oscuro) NxOklch.CROMA_OSCURO else 1.0
         return NxOklch.aColor(if (oscuro) 0.50 else 0.52, croma, tono)
+    }
+
+    /**
+     * El color de TEXTO de una persona (el nombre sobre su burbuja en un grupo): el mismo tono que su avatar pero con
+     * luminosidad para leerse sobre la tarjeta, 4.5:1 en claro (L 0.46) y en oscuro (L 0.80).
+     */
+    fun textoDePersona(semilla: String, oscuro: Boolean): Color {
+        val i = indiceEstable(semilla, NUM_PERSONAS)
+        val tono = (i * 45.0 + 18.0) % 360.0
+        return NxOklch.aColor(if (oscuro) 0.80 else 0.46, 0.11, tono)
     }
 
     /** Mismo nombre → mismo color, siempre (no usa `hashCode` de la JVM, que puede cambiar). */

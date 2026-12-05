@@ -365,7 +365,7 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
     val reproductor = remember { arrayOfNulls<MediaPlayer>(1) }
     val onda = remember(url) { NotaDeVozRules.ondaDeAdorno(url) }
     val principal = if (propia) Color.White else c.brandText
-    val secundario = if (propia) Color.White.copy(alpha = 0.7f) else c.muted
+    val secundario = if (propia) Color.White else c.muted
 
     DisposableEffect(Unit) { onDispose { runCatching { reproductor[0]?.release() }; reproductor[0] = null } }
     LaunchedEffect(estado) {
@@ -451,7 +451,8 @@ fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier
             Row(Modifier.fillMaxWidth().height(24.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 onda.forEachIndexed { i, h ->
                     val hecho = (i + 1f) / onda.size <= avance
-                    Box(Modifier.weight(1f).fillMaxHeight(h).clip(RoundedCornerShape(2.dp)).background(if (hecho) principal else secundario.copy(alpha = if (propia) 0.5f else 0.45f)))
+                    Box(Modifier.weight(1f).fillMaxHeight(h).clip(RoundedCornerShape(2.dp))// Barras por oír a ≥ 3:1 contra la burbuja (WCAG 1.4.11): las oídas, en el color pleno.
+                    .background(if (hecho) principal else if (propia) Color.White.copy(alpha = 0.78f) else c.fg2.copy(alpha = 0.62f)))
                 }
             }
             Text(

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,7 +72,12 @@ class CapturasVehiculosGuiadaTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             NexaraTheme(darkTheme = oscuro) {
-                Column(Modifier.fillMaxSize().background(NxColors.Surface)) { contenido() }
+                Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
+                    Column(Modifier.fillMaxWidth().height(CapturaMarco.PANTALLA_DP.dp)) {
+                        BarraDeEstadoDeCaptura()
+                        contenido()
+                    }
+                }
             }
         }
         repeat(8) { compose.mainClock.advanceTimeByFrame() }
@@ -78,8 +85,9 @@ class CapturasVehiculosGuiadaTest {
         val raiz = compose.activity.window.decorView.rootView
         val bitmap = Bitmap.createBitmap(raiz.width, raiz.height, Bitmap.Config.ARGB_8888)
         raiz.draw(Canvas(bitmap))
+        val recorte = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, minOf(bitmap.height, (CapturaMarco.PANTALLA_DP * raiz.resources.displayMetrics.density).toInt()))
         val dir = File("build/capturas/v2").apply { mkdirs() }
-        File(dir, "$nombre${if (oscuro) "-oscuro" else "-claro"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, "$nombre${if (oscuro) "-oscuro" else "-claro"}.png").outputStream().use { recorte.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     // ── Imágenes de ejemplo (una salida y un regreso con un golpe) ──────────
@@ -109,17 +117,17 @@ class CapturasVehiculosGuiadaTest {
         HallazgoDanoDto(
             id = 1, controlId = 10, zona = "puerta-trasera-derecha", etiquetaZona = "Puerta trasera derecha",
             descripcion = "Abolladura de unos 12 cm en la puerta, no estaba en la foto de salida", severidad = "media",
-            confianza = 0.87, fotoSalidaUrl = dataUrl(imagen(false, "Salida")), fotoDevolucionUrl = dataUrl(imagen(true, "Regreso")),
-            estatus = "PROPUESTO", createdAt = "2026-12-04T22:10:00.000Z",
+            confianza = 0.87, fotoSalidaUrl = dataUrl(imagen(false, "")), fotoDevolucionUrl = dataUrl(imagen(true, "")),
+            estatus = "PROPUESTO", createdAt = java.time.Instant.now().minusSeconds(3000).toString(),
             control = ControlDeHallazgoDto(
                 id = 10, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), encargado = PersonaRefDto(7, "Diego Ramírez"),
-                fechaFin = "2026-12-04T22:05:00.000Z", actividad = ActividadCortaDto(156, "AN-0156", "Cableado de nodos, planta baja"),
+                fechaFin = java.time.Instant.now().minusSeconds(3300).toString(), actividad = ActividadCortaDto(156, "AN-0156", "Cableado de nodos, planta baja"),
             ),
         ),
         HallazgoDanoDto(
             id = 2, controlId = 11, zona = "facia-frontal", etiquetaZona = "Fascia frontal", descripcion = "Raspón superficial en la esquina izquierda",
-            severidad = "leve", confianza = 0.64, estatus = "PROPUESTO", createdAt = "2026-12-04T21:00:00.000Z",
-            control = ControlDeHallazgoDto(id = 11, vehiculo = UnidadRefDto(2, "Kia Rio", "ABC-45-67"), solicitante = PersonaRefDto(8, "Brenda López"), fechaFin = "2026-12-04T20:55:00.000Z"),
+            severidad = "leve", confianza = 0.64, estatus = "PROPUESTO", createdAt = java.time.Instant.now().minusSeconds(6600).toString(),
+            control = ControlDeHallazgoDto(id = 11, vehiculo = UnidadRefDto(2, "Kia Rio", "ABC-45-67"), solicitante = PersonaRefDto(8, "Brenda López"), fechaFin = java.time.Instant.now().minusSeconds(6900).toString()),
         ),
     )
 
@@ -157,13 +165,15 @@ class CapturasVehiculosGuiadaTest {
     @Test fun revisionIncidenciasOscuro() = capturar("8-revision-incidencias", true) { Revision(1) }
     @Test fun revisionVacioClaro() = capturar("8-revision-vacio", false) { Revision(0, vacio = true) }
 
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Decision(confirmar: Boolean) {
-        Column(Modifier.fillMaxSize().background(NxColors.Card)) {
-            androidx.compose.material3.Text(
-                if (confirmar) "Confirmar daño" else "Descartar lo que vio la IA",
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = NxColors.Slate, modifier = Modifier.padding(16.dp),
-            )
+        HojaDeCaptura(
+            titulo = if (confirmar) "Confirmar daño" else "Descartar lo que vio la IA",
+            subtitulo = "${hallazgos[0].etiquetaZona.orEmpty()}: ${hallazgos[0].descripcion.orEmpty()}",
+            etiquetaAccion = if (confirmar) "Confirmar y abrir incidencia" else "Descartar",
+            etiquetaCancelar = "Cancelar",
+        ) {
             DecisionFormulario(
                 confirmar = confirmar, hallazgo = hallazgos[0], costo = if (confirmar) "4,800" else "", onCosto = {},
                 quienPaga = "RESPONSABLE", onQuienPaga = {}, motivo = if (confirmar) "" else "REFLEJO_O_SUCIEDAD", onMotivo = {},
@@ -186,8 +196,8 @@ class CapturasVehiculosGuiadaTest {
 
     private val uso = UsoDeActividadDto(
         id = 1, estatus = "En uso", unidad = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), solicitante = PersonaRefDto(5, "Ana Torres"),
-        encargado = PersonaRefDto(7, "Diego Ramírez"), regresoPrevisto = "2026-12-05T00:00:00.000Z",
-        salida = MomentoRegistradoDto(en = "2026-12-04T15:00:00.000Z", km = 48215),
+        encargado = PersonaRefDto(7, "Diego Ramírez"), regresoPrevisto = java.time.Instant.now().plusSeconds(10800).toString(),
+        salida = MomentoRegistradoDto(en = java.time.Instant.now().minusSeconds(14400).toString(), km = 48215),
     )
 
     @Test fun bloqueVehiculoFueraClaro() = capturar("9-actividad-vehiculo-fuera", false) {
@@ -196,7 +206,7 @@ class CapturasVehiculosGuiadaTest {
 
     @Test fun bloqueVehiculoDevueltoOscuro() = capturar("9-actividad-vehiculo-devuelto", true) {
         val devuelto = uso.copy(
-            estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = "2026-12-04T23:00:00.000Z", km = 48335), kmRecorridos = 120, kmEsperados = 90,
+            estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = java.time.Instant.now().minusSeconds(1500).toString(), km = 48335), kmRecorridos = 120, kmEsperados = 90,
             alertasKm = listOf(AlertaKmDto(tipo = "KM_DE_MAS", mensaje = "Recorrió 30 km más de lo esperado para esta actividad")),
             danos = DanosResumenDto(estatus = "REVISAR", propuestos = 1, confirmados = 0),
             incidencias = listOf(IncidenciaResumenDto(id = 1)), costoIncidencias = 4800.0, costoViaje = 1250.0,

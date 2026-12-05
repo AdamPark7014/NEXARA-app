@@ -81,7 +81,7 @@ object InicioV2Rules {
         revisiones?.takeIf { it.isNotEmpty() }?.let { lista ->
             val vieja = EnEsperaRevision.ordenar(lista).firstOrNull()
             val espera = EnEsperaRevision.minutosEsperando(vieja?.enviadaAt, ahora)?.let { "La más vieja, de ${EnEsperaRevision.textoEspera(it)}" } ?: "Lo que tu equipo envió"
-            add(Espera("evidencias", Origen.EVIDENCIAS, "Evidencias por validar · ${lista.size}", espera, null))
+            add(Espera("evidencias", Origen.EVIDENCIAS, "Evidencias por aprobar · ${lista.size}", espera, null))
         }
         val borradores = pagos.orEmpty().filter { PagosRules.estadoDe(it) == PagosRules.Estado.BORRADOR }
         if (borradores.isNotEmpty()) {

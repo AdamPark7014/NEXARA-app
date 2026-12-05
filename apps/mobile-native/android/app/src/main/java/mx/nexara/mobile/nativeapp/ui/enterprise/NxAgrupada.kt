@@ -56,12 +56,15 @@ fun NxGrupo(
 ) {
     Column(modifier.fillMaxWidth()) {
         if (titulo != null) {
+            // Mismo encabezado que NxSectionTitle (17 seminegrita, alineado con el borde del grupo): antes iba en
+            // gris, a 32 dp del borde de la pantalla, y cada pantalla tenía dos estilos de título.
             Text(
                 titulo,
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Fg2,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                color = NxColors.Slate,
                 modifier = Modifier
-                    .padding(start = NxMedidas.MargenLateral, bottom = 8.dp)
+                    .padding(bottom = 8.dp)
                     .semantics { heading() },
             )
         }
@@ -202,4 +205,41 @@ fun NxMosaico(
 @Composable
 fun NxHueco(ancho: Dp) {
     androidx.compose.foundation.layout.Spacer(Modifier.width(ancho))
+}
+
+/**
+ * Esqueleto con la forma REAL de Inicio (dirección v2): opcionalmente un bloque grande arriba (la tarjeta «Ahora» o las
+ * dos cifras) y una lista agrupada de [filas] con su mosaico, dos renglones y la cifra. No una pila de tarjetas con borde.
+ */
+@Composable
+fun NxEsqueletoInicio(filas: Int = 4, bloqueAlto: androidx.compose.ui.unit.Dp? = 120.dp, dosBloques: Boolean = false, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
+        if (bloqueAlto != null) {
+            if (dosBloques) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    NxSkeletonBlock(Modifier.weight(1f), height = bloqueAlto, cornerRadius = NxAgrupadaMedidas.Radio)
+                    NxSkeletonBlock(Modifier.weight(1f), height = bloqueAlto, cornerRadius = NxAgrupadaMedidas.Radio)
+                }
+            } else {
+                NxSkeletonBlock(Modifier.fillMaxWidth(), height = bloqueAlto, cornerRadius = NxAgrupadaMedidas.Radio)
+            }
+        }
+        NxGrupo {
+            repeat(filas) { i ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                ) {
+                    NxSkeletonBlock(Modifier.size(40.dp), height = 40.dp, cornerRadius = 10.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        NxSkeletonBlock(Modifier.fillMaxWidth(0.6f), height = 14.dp)
+                        NxSkeletonBlock(Modifier.fillMaxWidth(0.4f), height = 12.dp)
+                    }
+                    NxSkeletonBlock(Modifier.width(52.dp), height = 14.dp)
+                }
+                if (i < filas - 1) HorizontalDivider(modifier = Modifier.padding(start = 68.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+            }
+        }
+    }
 }

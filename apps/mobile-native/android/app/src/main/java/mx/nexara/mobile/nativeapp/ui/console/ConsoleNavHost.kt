@@ -98,6 +98,7 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.ViaticosScreen
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxRailTabs
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxNavAnimStyle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTopBar
@@ -617,6 +618,23 @@ fun ConsoleNavHost(
     // Una sola barra de título para toda la app: título 22, flecha de volver en detalle y campana
     // (contorno + insignia numérica) solo en las pantallas raíz. Sin franja de colores debajo.
     LaunchedEffect(currentRoute) { cabeceraEstado.reiniciar() }
+    // Teléfono horizontal: la navegación pasa a un riel a la izquierda (la barra inferior se comería 80 dp de 390).
+    val configuracion = androidx.compose.ui.platform.LocalConfiguration.current
+    val horizontal = configuracion.screenWidthDp > configuracion.screenHeightDp && configuracion.screenWidthDp < 900
+    val tabsConInsignias = tabs.map { tab ->
+        NxBottomTab(
+            route = tab.route,
+            icon = tab.icon,
+            label = tab.label,
+            selectedIcon = tab.selectedIcon,
+            badge = when (tab.route) {
+                ConsoleRoutes.Activities -> inicioState.pendientes
+                ConsoleRoutes.Chat -> chatUnread
+                else -> null
+            },
+            badgeNeutro = tab.route == ConsoleRoutes.Activities,
+        )
+    }
     // La cabecera grande (título de 34 que se encoge, avatar a la izquierda) es de las pestañas raíz; la
     // campana vive solo en Inicio. El detalle sigue con la barra de siempre y su flecha de volver.
     val conCabeceraGrande = esRaiz && !enInicio && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)
@@ -629,7 +647,7 @@ fun ConsoleNavHost(
                 NxLargeTopBar(
                     titulo = currentTitle,
                     estado = cabeceraEstado,
-                    avatar = { NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 36.dp) },
+                    avatar = { NxAvatar(userAlDia?.nombre, fotoUrl = userAlDia?.avatarUrl, lado = 40.dp, semilla = userAlDia?.id?.toString()) },
                     onAvatar = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
                     acciones = cabeceraDestino.contenido,
                 )
@@ -652,33 +670,21 @@ fun ConsoleNavHost(
                         onPausar = { pausandoActividadId = enCurso.id },
                     )
                 }
-                NxBottomTabBar(
-                    tabs = tabs.map { tab ->
-                        NxBottomTab(
-                            route = tab.route,
-                            icon = tab.icon,
-                            label = tab.label,
-                            selectedIcon = tab.selectedIcon,
-                            badge = when (tab.route) {
-                                ConsoleRoutes.Activities -> inicioState.pendientes
-                                ConsoleRoutes.Chat -> chatUnread
-                                else -> null
-                            },
-                        )
-                    },
-                    isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route },
-                    onTabSelected = selectTab,
-                )
+                if (!horizontal) NxBottomTabBar(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
               }
             }
         },
     ) { inner ->
+        androidx.compose.foundation.layout.Row(Modifier.padding(inner).consumeWindowInsets(inner)) {
+        if (horizontal && conBarraInferior && !(currentRoute == ConsoleRoutes.Chat && chatEnConversacion)) {
+            NxRailTabs(tabs = tabsConInsignias, isSelected = { route -> ConsoleRoutes.pestanaDe(currentRoute) == route }, onTabSelected = selectTab)
+        }
         NavHost(
             navController = navController,
             startDestination = startRoute,
             // Lo que ya rellenan las barras no se vuelve a sumar dentro (el dock
             // del detalle y la cabecera de Inicio piden sus propios márgenes).
-            modifier = Modifier.padding(inner).consumeWindowInsets(inner),
+            modifier = Modifier.weight(1f),
         ) {
             nxComposable(ConsoleRoutes.Inicio) {
                 InicioScreen(
@@ -860,6 +866,9 @@ fun ConsoleNavHost(
                         navController.navigate(ConsoleRoutes.OfflineQueue) { launchSingleTop = true }
                     },
                     onLogout = onLogout,
+                    onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
+                    onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
+                    onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
                 )
             }
             // «Módulos» (antes «Más») es la quinta pestaña: la lanzadera con búsqueda, favoritos y los módulos
@@ -1112,6 +1121,7 @@ fun ConsoleNavHost(
                     },
                 )
             }
+        }
         }
     }
     }
