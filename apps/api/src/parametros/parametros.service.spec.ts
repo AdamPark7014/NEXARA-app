@@ -45,9 +45,14 @@ describe('ParametrosService', () => {
   });
 
   it('vacío vuelve al valor de fábrica', async () => {
-    const { s, prisma } = armar([{ key: 'jornada.gracia_min', value: '20', companyId: 1 }]);
-    const r = await s.guardar(1, 'jornada.gracia_min', '', 7);
+    const { s, prisma } = armar([{ key: 'evidencias.lote_max', value: '50', companyId: 1 }]);
+    const r = await s.guardar(1, 'evidencias.lote_max', '', 7);
     expect(prisma.systemSetting.delete).toHaveBeenCalled();
-    expect(r).toMatchObject({ valor: 15, esPorOmision: true });
+    expect(r).toMatchObject({ valor: 100, esPorOmision: true });
+  });
+
+  it('un parámetro que el sistema aún no lee no se deja guardar', async () => {
+    const { s } = armar([]);
+    await expect(s.guardar(1, 'jornada.entrada', '09:00', 7)).rejects.toThrow(/todavía está fijo/);
   });
 });

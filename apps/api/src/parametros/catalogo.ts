@@ -18,6 +18,11 @@ export type DefParametro = {
   unidad?: string;
   /** Se manda a web y apps en `/me/navigation` (lo que el teléfono necesita sin red). */
   publico?: boolean;
+  /**
+   * Ya lo lee el sistema. Si no, la pantalla lo enseña como «aún fijo» y no deja guardarlo: un valor
+   * que nadie lee haría creer que algo cambió.
+   */
+  activo?: boolean;
 };
 
 export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
@@ -25,10 +30,10 @@ export const CATALOGO_PARAMETROS: readonly DefParametro[] = [
   { clave: 'jornada.salida', etiqueta: 'Hora de salida', ayuda: 'Lo trabajado después cuenta como extra (con autorización).', grupo: 'Jornada', tipo: 'hora', porOmision: '18:00', publico: true },
   { clave: 'jornada.gracia_min', etiqueta: 'Tolerancia de entrada', ayuda: 'Minutos después de la entrada que aún no son retardo.', grupo: 'Jornada', tipo: 'entero', porOmision: 15, min: 0, max: 60, unidad: 'min', publico: true },
   { clave: 'asistencia.radio_sitio_m', etiqueta: 'Radio del sitio al checar', ayuda: 'Distancia máxima al sitio para que la checada cuente como en el lugar.', grupo: 'Asistencia', tipo: 'entero', porOmision: 300, min: 50, max: 2000, unidad: 'm', publico: true },
-  { clave: 'actividades.radio_geocerca_m', etiqueta: 'Radio de la zona de la actividad', ayuda: 'Quien inicia una actividad debe terminarla dentro de este radio.', grupo: 'Actividades', tipo: 'entero', porOmision: 500, min: 100, max: 5000, unidad: 'm', publico: true },
+  { clave: 'actividades.radio_geocerca_m', activo: true, etiqueta: 'Radio de la zona de la actividad', ayuda: 'Quien inicia una actividad debe terminarla dentro de este radio.', grupo: 'Actividades', tipo: 'entero', porOmision: 500, min: 100, max: 5000, unidad: 'm', publico: true },
   { clave: 'evidencias.foto_max_px', etiqueta: 'Tamaño máximo de foto', ayuda: 'Lado mayor al que se reduce cada foto antes de subirla.', grupo: 'Evidencias', tipo: 'entero', porOmision: 1280, min: 640, max: 4096, unidad: 'px', publico: true },
   { clave: 'evidencias.foto_calidad', etiqueta: 'Calidad de foto', ayuda: 'Compresión JPEG (0.3 a 1).', grupo: 'Evidencias', tipo: 'decimal', porOmision: 0.6, min: 0.3, max: 1, publico: true },
-  { clave: 'evidencias.lote_max', etiqueta: 'Evidencias por lote al aprobar', ayuda: 'Cuántas se aprueban de una vez en la bandeja.', grupo: 'Evidencias', tipo: 'entero', porOmision: 100, min: 10, max: 500, publico: true },
+  { clave: 'evidencias.lote_max', activo: true, etiqueta: 'Evidencias por lote al aprobar', ayuda: 'Cuántas se aprueban de una vez en la bandeja.', grupo: 'Evidencias', tipo: 'entero', porOmision: 100, min: 10, max: 500, publico: true },
   { clave: 'herramientas.codigo_vigencia_h', etiqueta: 'Vigencia del código de recogida', ayuda: 'Horas que vale el código para recoger herramienta.', grupo: 'Herramientas', tipo: 'entero', porOmision: 48, min: 1, max: 168, unidad: 'h' },
   { clave: 'avisos.plan_hora', etiqueta: 'Aviso del plan del día siguiente', ayuda: 'Hora en que se recuerda armar el plan.', grupo: 'Avisos', tipo: 'hora', porOmision: '17:00' },
   { clave: 'avisos.cierre_hora', etiqueta: 'Aviso de cierre del día', ayuda: 'Hora del resumen de cierre a dirección.', grupo: 'Avisos', tipo: 'hora', porOmision: '18:30' },
