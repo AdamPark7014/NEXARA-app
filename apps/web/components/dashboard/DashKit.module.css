@@ -94,7 +94,8 @@
 .col12 { grid-column: span 12; min-width: 0; }
 
 @media (max-width: 1240px) {
-  .col3, .col4 { grid-column: span 6; }
+  .col3 { grid-column: span 6; }
+  .col4 { grid-column: span 12; }
   .col5, .col6, .col7, .col8, .col9 { grid-column: span 12; }
 }
 
@@ -134,6 +135,13 @@
   min-width: 0;
 }
 
+/* Una cifra que quedaría sola en la última fila ocupa toda la fila, en vez de dejar un hueco a su lado. */
+.strip[data-cols="6"] .stripCell:last-child:nth-child(6n + 1) {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--nx-panel-hairline, var(--border));
+}
+.strip[data-cols="6"] .stripCell:last-child:nth-child(6n + 1)::before { display: none; }
+
 .stripCell + .stripCell::before {
   content: "";
   position: absolute;
@@ -151,6 +159,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .strip[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .strip:not([data-cols="3"]) .stripCell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--nx-panel-hairline, var(--border));
+  }
+  .strip:not([data-cols="3"]) .stripCell:last-child:nth-child(odd)::before { display: none; }
 }
 
 @media (max-width: 900px) {
@@ -167,6 +180,7 @@
     padding: 16px 20px;
   }
   .strip .stripCell:nth-child(-n + 2) { border-top: none; }
+  .strip .stripCell:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (max-width: 520px) {
