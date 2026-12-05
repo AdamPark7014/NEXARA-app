@@ -521,7 +521,7 @@ class KpisEquipoRulesTest {
         assertEquals("Sin entregas que medir", KpisEquipoRules.entregasEquipoPie(entregas(0, 0)))
         assertEquals("100 % · 0 sin entregar", KpisEquipoRules.entregasEquipoPie(entregas(medidas = 1, aTiempo = 1)))
         assertEquals("0 personas · 0 con confianza alta", KpisEquipoRules.indiceEquipoPie(emptyList()))
-        assertEquals("Todo decidido", KpisEquipoRules.extraPorDecidirPie(KpiTotalesDto(diasExtraPendientes = 0)))
+        assertEquals("Todo aprobado", KpisEquipoRules.extraPorDecidirPie(KpiTotalesDto(diasExtraPendientes = 0)))
         assertEquals(KpisEquipoRules.Semaforo.VERDE, KpisEquipoRules.extraPorDecidirTono(KpiTotalesDto()))
     }
 

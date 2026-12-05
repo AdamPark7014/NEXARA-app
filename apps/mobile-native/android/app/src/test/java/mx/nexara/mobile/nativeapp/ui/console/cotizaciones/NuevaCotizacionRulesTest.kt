@@ -216,4 +216,11 @@ class NuevaCotizacionRulesTest {
         assertNull(NuevaCotizacionRules.centavosDe(null))
         assertNull(NuevaCotizacionRules.centavosDe("n/a"))
     }
+
+    @Test
+    fun elNombreDeUnClienteNuevoSeLimpiaYPideDosLetras() {
+        assertEquals("Taller Mecánico Reyes", NuevaCotizacionRules.nombreDeCliente("  Taller   Mecánico  Reyes "))
+        assertNull(NuevaCotizacionRules.nombreDeCliente(" a "))
+        assertNull(NuevaCotizacionRules.nombreDeCliente("   "))
+    }
 }

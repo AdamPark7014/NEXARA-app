@@ -68,7 +68,7 @@ enum class CoreExtraModule(
     ALMACEN(CoreKeys.ALMACEN, "Almacén", "/erp/almacen", "Inventario, entradas y salidas, y reabastecimiento.", Group.RECURSOS),
     HERRAMIENTAS(CoreKeys.HERRAMIENTAS, "Herramientas", "/erp/almacen/herramientas", "Pide herramienta, revisa tu kit y tus préstamos.", Group.RECURSOS),
     VEHICULOS(CoreKeys.VEHICULOS, "Vehículos", "/erp/vehiculos", "Pide un vehículo; entrega y recepción con fotos.", Group.RECURSOS),
-    GASTOS(CoreKeys.GASTOS, "Gastos", "/erp/finance/expenses", "Captura y autorización de gastos.", Group.FINANZAS),
+    GASTOS(CoreKeys.GASTOS, "Gastos", "/erp/finance/expenses", "Captura y aprobación de gastos.", Group.FINANZAS),
     APROBACIONES(CoreKeys.APROBACIONES, "Aprobaciones", "/erp/approvals", "Esperan tu aprobación.", Group.HOY),
     PAGOS_EMPLEADOS(
         CoreKeys.PAGOS_EMPLEADOS,
@@ -90,7 +90,7 @@ enum class CoreExtraModule(
      * Centro de control de Nexara Piloto: lo que encontró, lo que hizo sola y lo que espera decisión.
      * Solo la plataforma (super admin): rige para todas las empresas. Ver [CoreMenu.extraModulesFor].
      */
-    CONTROL(CoreKeys.CONTROL, "Centro de control", "/erp/control", "Lo que Nexara encontró, hizo sola y espera tu decisión.", Group.GOBIERNO),
+    CONTROL(CoreKeys.CONTROL, "Centro de control", "/erp/control", "Lo que Nexara encontró, hizo sola y espera tu aprobación.", Group.GOBIERNO),
     ;
 
     /** URL completa en la web de Core. */

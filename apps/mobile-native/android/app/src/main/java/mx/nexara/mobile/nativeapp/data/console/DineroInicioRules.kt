@@ -99,16 +99,9 @@ object DineroInicioRules {
     }
 
     /**
-     * Pesos para una celda angosta: `$297,134` hasta antes del millón y `$1.25 M` desde ahí (sin centavos: es un
-     * resumen, el detalle está en la web). Negativos con el signo antes del `$`: `-$12,300`.
+     * Pesos para las cifras del Inicio: el formato único de la app (`$1,250,000.50`, `-$12,300.00`), con centavos y sin «M» ni «k».
+     * La moneda (MXN) se dice una vez, en el pie de la tarjeta, no en cada cifra.
      */
-    fun compacto(centavos: Long): String {
-        val signo = if (centavos < 0) "-" else ""
-        val pesos = Math.abs(centavos) / 100L
-        if (pesos < 1_000_000L) return "$signo\$${agrupar(pesos)}"
-        val millones = BigDecimal(pesos).divide(BigDecimal(1_000_000), 2, RoundingMode.HALF_UP).stripTrailingZeros()
-        return "$signo\$${millones.toPlainString()} M"
-    }
+    fun monto(centavos: Long): String = mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero.pesos(centavos)
 
-    private fun agrupar(n: Long): String = n.toString().reversed().chunked(3).joinToString(",").reversed()
 }

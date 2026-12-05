@@ -71,6 +71,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 import java.time.LocalDate
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /** Clave del tipo de registro en la API para una actividad (`expediente/Activity/:id`). */
 const val HISTORIAL_TIPO_ACTIVIDAD = "Activity"
@@ -157,7 +158,7 @@ internal fun HistorialContenido(
     onEnviar: () -> Unit,
     modifier: Modifier = Modifier,
     /** El «hoy» de México; se pasa para que las capturas de prueba no cambien con el calendario. */
-    hoy: LocalDate = LocalDate.now(HistorialRules.ZONA_MEXICO),
+    hoy: LocalDate = NxReloj.hoyEn(HistorialRules.ZONA_MEXICO),
     /** «Enviar ahora» de las notas guardadas en el teléfono. */
     onEnviarAhora: () -> Unit = {},
     /** «Volver a escribirla» de una nota que no llegó (su id en la cola). */

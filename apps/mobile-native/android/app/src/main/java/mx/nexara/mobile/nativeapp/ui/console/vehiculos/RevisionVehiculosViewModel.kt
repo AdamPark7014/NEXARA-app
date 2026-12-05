@@ -175,7 +175,7 @@ class RevisionVehiculosViewModel(app: Application) : AndroidViewModel(app) {
                 cargar(refrescar = true)
             } catch (e: Throwable) {
                 if (e is CancellationException) throw e
-                _state.update { it.copy(incidenciaOcupada = null, mensaje = e.toUserMessage("No se pudo decidir el cobro")) }
+                _state.update { it.copy(incidenciaOcupada = null, mensaje = e.toUserMessage("No se pudo aprobar el cobro")) }
             }
         }
     }

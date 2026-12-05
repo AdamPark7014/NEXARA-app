@@ -36,7 +36,18 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.up
+import mx.nexara.mobile.nativeapp.data.deshacer.Deshacer
+import mx.nexara.mobile.nativeapp.ui.deshacer.AvisoDeshacerHost
 import androidx.compose.ui.unit.dp
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -110,6 +121,8 @@ import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilSemana
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilV2Rules
 import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,6 +143,15 @@ class CapturasV2Test {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    /** Todas las capturas cuentan la misma mañana (viernes 4 de diciembre, 09:41): el reloj de la interfaz se congela ahí. */
+    @Before fun fijarElReloj() = DatosDeCaptura.fijarReloj()
+
+    @After fun soltarElReloj() {
+        DatosDeCaptura.restaurarReloj()
+        // El aviso «Deshacer» es global: lo que una captura dejó abierto no puede verse en la siguiente.
+        Deshacer.oferta.value?.let { Deshacer.descartar(it.clave) }
+    }
 
     // ── Marco ───────────────────────────────────────────────────────────────
 
@@ -158,6 +180,8 @@ class CapturasV2Test {
         alto: Int = CapturaMarco.PANTALLA_DP,
         /** La pestaña que marca el riel lateral cuando el teléfono va acostado. */
         pestana: String = "inicio",
+        /** Lo que se hace sobre la pantalla ya pintada antes de la foto (un deslizamiento a medias, por ejemplo). */
+        antesDeGuardar: () -> Unit = {},
         contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
     ) {
         val altoActual = mutableIntStateOf(alto)
@@ -191,6 +215,7 @@ class CapturasV2Test {
             }
         }
         avanzar()
+        antesDeGuardar()
         guardar(nombre, oscuro, alto, "")
         if (completa && !oscuro) {
             altoActual.intValue = CapturaMarco.COMPLETA_DP
@@ -217,7 +242,7 @@ class CapturasV2Test {
 
     
     @Composable
-    private fun CabeceraGrande(titulo: String, persona: String = "Valeria Montes Rivera", acciones: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null) {
+    private fun CabeceraGrande(titulo: String, persona: String = DatosDeCaptura.VALERIA, acciones: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null) {
         NxLargeTopBar(
             titulo = titulo,
             estado = rememberNxCabeceraEstado(),
@@ -239,7 +264,7 @@ class CapturasV2Test {
     private val todosLosModulos = ModulosRules.visibles(CoreExtraModule.entries.toList(), tieneClientes = true)
     // La misma cifra que muestra la pantalla de Cotizaciones (una sola fuente), no un número escrito a mano.
     private val cifras get() = mapOf(
-        CoreExtraModule.APROBACIONES.key to ModulosRules.cifraAprobaciones(6),
+        CoreExtraModule.APROBACIONES.key to ModulosRules.cifraAprobaciones(InicioV2Rules.esperas(ceo.aprobaciones, ceo.revisiones, ceo.pagos).size),
         CoreExtraModule.COTIZACIONES.key to ModulosRules.cifraCotizaciones(mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero.pesos(CotizacionesRules.cifras(cotizaciones).porCerrarCentavos)),
     )
 
@@ -312,7 +337,7 @@ class CapturasV2Test {
 
     private val propuestaJson = """
         {"propuestas":[{"tipo":"servicio","razonTipo":"Es una visita a un cliente","titulo":"Revisión de cámaras",
-        "textoResponsable":"Diego","responsable":{"id":7,"nombre":"Diego Ramírez"},"cliente":{"id":12,"nombre":"Clínica Santa Elena"},
+        "textoResponsable":"Diego","responsable":{"id":7,"nombre":"Diego Ramírez Soto"},"cliente":{"id":12,"nombre":"Clínica Santa Elena"},
         "agenda":{"dia":"2026-12-05","hora":"09:00","horaDicha":true},"duracionMin":120,"duracionOrigen":"estimada",
         "duracionDetalle":"Servicio típico: 2 h","prioridad":"Alta","complejidad":"ESTANDAR","indicaciones":"Llevar escalera",
         "herramientas":[{"descripcion":"Escalera","cantidad":1}],"avisos":["Revisa que Diego entre a las 09:00"],
@@ -336,7 +361,7 @@ class CapturasV2Test {
         return AsistenteUiState(
             fase = FaseAsistente.PROPUESTAS,
             propuestas = r.propuestas!!.mapIndexed { i, d -> AsistenteIaRules.aPropuesta(d, i) },
-            personas = listOf(PersonaAsignableDto(7, "Diego Ramírez")),
+            personas = listOf(PersonaAsignableDto(7, DatosDeCaptura.DIEGO)),
             clientes = r.opciones!!.clientes!!,
         )
     }
@@ -396,21 +421,22 @@ class CapturasV2Test {
     // ── 3 · Chat ────────────────────────────────────────────────────────────
 
     /** «Ahora» de todas las capturas: las 09:41 de hoy en México (la mañana que cuenta la maqueta). */
-    private val ahoraCaptura: Instant = Instant.parse(hoyMexicoA(9, 41))
+    private val ahoraCaptura: Instant = DatosDeCaptura.AHORA
 
+    // Lo que se dijo en cada conversación cuadra con la mañana: Rodrigo y Diego están en Santa Elena, Mariana pidió aprobar NEX-0010, Andrea aprobó una compra.
     private val canales = listOf(
         ChatChannelDto(1, "operaciones", "PUBLIC", lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Tú: Sí, en un momento la reviso."),
-        ChatChannelDto(2, "Diego Ramírez Soto", "DIRECT", unreadCount = 1, lastMessageAt = ahoraCaptura.minus(1, ChronoUnit.HOURS).toString(), lastMessagePreview = "Nota de voz · 0:23"),
-        ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
-        ChatChannelDto(4, "Andrea Salgado", "DIRECT", lastMessageAt = ahoraCaptura.minus(3, ChronoUnit.HOURS).toString(), lastMessagePreview = "Autorizado, que salga hoy"),
-        ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = ahoraCaptura.minus(5, ChronoUnit.HOURS).toString(), lastMessagePreview = "Emilio: Llegó el pedido de cable UTP"),
-        ChatChannelDto(6, "dirección", "PRIVATE", lastMessageAt = ahoraCaptura.minus(30, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: La revisó y la aprobó"),
+        ChatChannelDto(2, DatosDeCaptura.DIEGO, "DIRECT", unreadCount = 1, lastMessageAt = ahoraCaptura.minus(25, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Empecé con los nodos de planta baja"),
+        ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(30, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
+        ChatChannelDto(4, DatosDeCaptura.ANDREA, "DIRECT", lastMessageAt = ahoraCaptura.minus(95, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Aprobado, que salga hoy"),
+        ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = ahoraCaptura.minus(100, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Iván: Llegó el pedido de cable UTP"),
+        ChatChannelDto(6, "dirección", "PRIVATE", lastMessageAt = ahoraCaptura.minus(20, ChronoUnit.HOURS).toString(), lastMessagePreview = "Andrea: La revisó y la aprobó"),
     )
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.ChatLista(conMiniReproductor: Boolean = false) {
         // El mini-reproductor es de quien tiene la actividad en curso (Diego): la cabecera lleva su cara.
-        CabeceraGrande("Chat", persona = if (conMiniReproductor) "Diego Ramírez" else "Valeria Montes Rivera") { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
+        CabeceraGrande("Chat", persona = if (conMiniReproductor) DatosDeCaptura.DIEGO else DatosDeCaptura.VALERIA) { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje")
             NxChipCarousel(modifier = Modifier.nxSangrado(NxMedidas.MargenLateral)) {
@@ -464,14 +490,14 @@ class CapturasV2Test {
             ),
         )
         val mensajes = listOf(
-            mensaje(1, 4, "Mariana López", "Buenos días. Ya llegamos a Santa Elena: son 6 nodos en planta baja.", 95),
+            mensaje(1, 5, DatosDeCaptura.RODRIGO, "Buenos días. Ya llegamos a Santa Elena: son 6 nodos en planta baja.", 85),
+            mensaje(2, 4, DatosDeCaptura.MARIANA, "Valeria, ¿la puedes aprobar hoy? [NEX-0010](/erp/cotizaciones/10)", 60),
             // La duración viaja en el nombre del archivo («...-23s.m4a»): la burbuja dice «0:23» antes de bajar el audio.
-            mensaje(2, 3, "Diego Ramírez", "", 80, adjunto = "/uploads/chat/nota-de-voz-1733300000000-23s.m4a"),
-            mensaje(3, 1, "Valeria Montes", "Perfecto. Cuando termines, mándame la foto del rack.", 60, reacciones = listOf(ChatReactionDto("👍", 2, listOf(3, 4))), recibo = "read"),
-            mensaje(5, 4, "Mariana López", "Valeria, ¿la puedes firmar hoy? [NEX-0010](/erp/cotizaciones/10)", 12),
+            mensaje(3, 3, DatosDeCaptura.DIEGO, "", 20, adjunto = "/uploads/chat/nota-de-voz-1733300000000-23s.m4a"),
+            mensaje(4, 1, DatosDeCaptura.VALERIA, "Perfecto. Cuando termines, mándame la foto del rack.", 16, reacciones = listOf(ChatReactionDto("👍", 2, listOf(3, 4))), recibo = "read"),
             // Mis palomitas: leído arriba, entregado (nota de voz mía) y enviado abajo.
-            mensaje(6, 1, "Valeria Montes", "", 8, adjunto = "/uploads/chat/nota-de-voz-1733300100000-9s.m4a", recibo = "delivered"),
-            mensaje(7, 1, "Valeria Montes", "Sí, en un momento la reviso.", 2, recibo = "sent"),
+            mensaje(6, 1, DatosDeCaptura.VALERIA, "", 8, adjunto = "/uploads/chat/nota-de-voz-1733300100000-9s.m4a", recibo = "delivered"),
+            mensaje(7, 1, DatosDeCaptura.VALERIA, "Sí, en un momento la reviso.", 2, recibo = "sent"),
         )
         // Como el chat real: la lista nace pegada abajo (lo último a la vista) y lo viejo se pierde por arriba.
         androidx.compose.foundation.lazy.LazyColumn(
@@ -524,7 +550,7 @@ class CapturasV2Test {
         runCatching {
             mx.nexara.mobile.nativeapp.data.SessionStore(compose.activity).save(
                 mx.nexara.mobile.nativeapp.data.SessionUser(
-                    id = 1, nombre = "Valeria Montes", email = "valeria@ejemplo.test", role = "CEO", department = "Dirección", token = "ejemplo",
+                    id = 1, nombre = DatosDeCaptura.VALERIA, email = "valeria@ejemplo.test", role = "CEO", department = "Dirección", token = "ejemplo",
                     isSuperAdmin = true, roleKey = "CEO",
                 ),
             )
@@ -543,22 +569,24 @@ class CapturasV2Test {
         NxTopBar(title = "Mi perfil", onBack = {})
         val oscuroPerfil = NxTheme.colors.isDark
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (direccion) PerfilHero("Valeria Montes Rivera", null, "Directora general", "Dirección · Puebla")
-            else PerfilHero("Diego Ramírez Soto", null, "Técnico de campo", "Instalaciones · Puebla")
+            if (direccion) PerfilHero(DatosDeCaptura.VALERIA, null, "Directora general", "Dirección · Puebla")
+            else PerfilHero(DatosDeCaptura.DIEGO, null, "Técnico de campo", "Instalaciones · Puebla")
             if (direccion) {
-                // Lo que el teléfono sabe de sí mismo (FirmaLocalStore): decisiones de los últimos 7 días, con a quién se destrababa y cuánto esperó.
+                // Lo que el teléfono sabe de sí mismo (FirmaLocalStore): lo aprobado esta semana, por día de lunes a viernes (2+3+2+2+1 = las 10 de 9 aprobadas y 1 rechazada).
                 PerfilFirma(
                     resumen = mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas.Resumen(aprobadas = 9, rechazadas = 1, personas = 6, maxEsperaHoras = 2, minutosPromedio = 18),
+                    semana = PerfilV2Rules.barrasDeAprobaciones(listOf(2, 3, 2, 2, 1), DatosDeCaptura.HOY),
                     onVerPendientes = {},
                 )
             }
             val dias = if (direccion) {
                 listOf(AttendanceDayDto("2026-11-30", 545), AttendanceDayDto("2026-12-01", 520), AttendanceDayDto("2026-12-02", 555), AttendanceDayDto("2026-12-03", 530), AttendanceDayDto("2026-12-04", 49))
             } else {
+                // Vie 49 min = lo que lleva hoy desde las 08:52 (la misma cifra del Inicio y de Asistencia).
                 listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 49))
             }
             // Dirección no checa (no lleva «Tu semana»): la pantalla real solo la pinta a quien checa.
-            if (!direccion) PerfilSemana(PerfilV2Rules.semana(dias, java.time.LocalDate.of(2026, 12, 4)))
+            if (!direccion) PerfilSemana(PerfilV2Rules.semana(dias, DatosDeCaptura.HOY))
             val oscuroTema = NxTheme.colors.isDark
             PerfilAccesos(
                 listOf(
@@ -585,21 +613,21 @@ class CapturasV2Test {
 
     // ── 5 · Cotizaciones ────────────────────────────────────────────────────
 
-    private val hoyIso = java.time.LocalDate.now().toString()
+    private val hoyIso = DatosDeCaptura.HOY.toString()
     private val cotizaciones = listOf(
-        CotizacionResumenDto(id = 1, folio = "NEX-0013", clienteEmpresa = "Corporativo Atlixco", projectName = "Control de acceso, 12 puertas", estado = "ENVIADA", total = "154593.00", currency = "MXN", sentAt = hoyIso, validUntil = java.time.LocalDate.now().plusDays(2).toString()),
+        CotizacionResumenDto(id = 1, folio = "NEX-0013", clienteEmpresa = "Corporativo Atlixco", projectName = "Control de acceso, 12 puertas", estado = "ENVIADA", total = "154593.00", currency = "MXN", sentAt = hoyIso, validUntil = DatosDeCaptura.HOY.plusDays(2).toString()),
         CotizacionResumenDto(id = 10, folio = "NEX-0010", clienteEmpresa = "Clínica Santa Elena", projectName = "CCTV para recepción y estacionamiento", estado = "BORRADOR", total = "51063.20", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 3, folio = "NEX-0009", clienteEmpresa = "Parque Industrial San José", projectName = "Alumbrado perimetral LED", estado = "BORRADOR", total = "247312.00", currency = "MXN", createdAt = hoyIso),
-        CotizacionResumenDto(id = 4, folio = "NEX-0007", clienteEmpresa = "Hotel Casa Azul", projectName = "Videovigilancia IP, 24 cámaras", estado = "ENVIADA", total = "142540.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(10).toString(), validUntil = java.time.LocalDate.now().plusDays(6).toString()),
-        CotizacionResumenDto(id = 6, folio = "NEX-0005", clienteEmpresa = "Bodega del Valle", projectName = "Cableado estructurado, 2 naves", estado = "RECHAZADA", total = "86000.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(20).toString()),
-        CotizacionResumenDto(id = 5, folio = "NEX-0008", clienteEmpresa = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", estado = "APROBADA", total = "184300.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(12).toString()),
+        CotizacionResumenDto(id = 4, folio = "NEX-0007", clienteEmpresa = "Hotel Casa Azul", projectName = "Videovigilancia IP, 24 cámaras", estado = "ENVIADA", total = "142540.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(10).toString(), validUntil = DatosDeCaptura.HOY.plusDays(6).toString()),
+        CotizacionResumenDto(id = 6, folio = "NEX-0005", clienteEmpresa = "Bodega del Valle", projectName = "Cableado estructurado, 2 naves", estado = "RECHAZADA", total = "86000.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(20).toString()),
+        CotizacionResumenDto(id = 5, folio = "NEX-0008", clienteEmpresa = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", estado = "APROBADA", total = "184300.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(12).toString()),
     )
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Cotizaciones() {
         // «+ Nueva» en la barra (la acción principal de la pantalla) y el buscador siempre a la vista.
         NxTopBar(title = "Cotizaciones", onBack = {}, actions = { BotonNueva(onClick = {}) })
-        val hoy = java.time.LocalDate.now()
+        val hoy = DatosDeCaptura.HOY
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones)) {
             CifrasDeCotizaciones(CotizacionesRules.cifras(cotizaciones), enPesos = true)
             val conteos = CotizacionesRules.conteos(cotizaciones)
@@ -623,7 +651,7 @@ class CapturasV2Test {
     /** Una ficha de ejemplo: las cuentas cuadran (subtotal + IVA + margen del 20 % sobre el total = total) y cada una trae sus propias partidas. */
     private fun ficha(json: String) = moshi.adapter(mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto::class.java).fromJson(json)!!
 
-    private val hoyFicha = java.time.LocalDate.now()
+    private val hoyFicha = DatosDeCaptura.HOY
     private val fichaEnviada = ficha(
         """{"id":13,"folio":"NEX-0013","estado":"ENVIADA","estadoEtiqueta":"Enviada","segmentoEtiqueta":"Comercial","clientCompany":"Corporativo Atlixco",
         "clientName":"Ing. Laura Pérez","projectName":"Control de acceso, 12 puertas","issueDate":"${hoyFicha.minusDays(1)}","validUntil":"${hoyFicha.plusDays(2)}","sentAt":"${hoyFicha}T15:20:00Z",
@@ -642,7 +670,7 @@ class CapturasV2Test {
         """{"id":5,"folio":"NEX-0008","estado":"APROBADA","estadoEtiqueta":"Aprobada","segmentoEtiqueta":"Comercial","clientCompany":"Residencial Los Cedros",
         "clientName":"Arq. Mónica Reyes","projectName":"Cercas eléctricas y alarma","issueDate":"${hoyFicha.minusDays(14)}","validUntil":"${hoyFicha.minusDays(1)}","sentAt":"${hoyFicha.minusDays(12)}T16:20:00Z",
         "sentToEmail":"monica@loscedros.test","subtotal":"132399.43","taxTotal":"21183.91","total":"184300.00","conIva":true,"marginPercent":20,"currency":"MXN",
-        "elaboro":{"id":5,"nombre":"Rodrigo Palacios"},
+        "elaboro":{"id":4,"nombre":"Mariana López"},
         "hilo":{"proyecto":{"id":3,"title":"Cercas eléctricas · Los Cedros","status":"IN_PROGRESS"},"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
         "totalesPorGrupo":{"EQUIPOS":"96000.00","MATERIALES":"14399.43","MANO_DE_OBRA":"22000.00"},
         "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"96000.00","partidas":[
@@ -656,7 +684,7 @@ class CapturasV2Test {
         """{"id":6,"folio":"NEX-0005","estado":"RECHAZADA","estadoEtiqueta":"Rechazada","segmentoEtiqueta":"Comercial","clientCompany":"Bodega del Valle",
         "clientName":"Sr. Héctor Salazar","projectName":"Cableado estructurado, 2 naves","issueDate":"${hoyFicha.minusDays(24)}","validUntil":"${hoyFicha.minusDays(9)}","sentAt":"${hoyFicha.minusDays(20)}T17:05:00Z",
         "sentToEmail":"hector@bodegadelvalle.test","subtotal":"61781.61","taxTotal":"9885.06","total":"86000.00","conIva":true,"marginPercent":20,"currency":"MXN",
-        "elaboro":{"id":4,"nombre":"Mariana López"},"rejectedReason":"Por precio","rejectedByName":"Valeria Montes",
+        "elaboro":{"id":4,"nombre":"Mariana López"},"rejectedReason":"Por precio","rejectedByName":"Valeria Montes Rivera",
         "hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
         "totalesPorGrupo":{"EQUIPOS":"41781.61","MATERIALES":"0","MANO_DE_OBRA":"20000.00"},
         "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"41781.61","partidas":[
@@ -702,6 +730,7 @@ class CapturasV2Test {
         mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(3, "Corporativo Atlixco", status = "Activo"),
         mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(4, "Parque Industrial San José", "Parque Industrial San José SAPI", status = "Activo"),
         mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(5, "Residencial Los Cedros", status = "Activo"),
+        mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto(6, "Bodega del Valle", status = "Activo"),
     )
     private val revisoresDeEjemplo = listOf(
         mx.nexara.mobile.nativeapp.data.api.RevisorDto(7, "Mariana López", "Ventas"),
@@ -710,14 +739,15 @@ class CapturasV2Test {
     )
     private val nuevaLlena = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(
         borrador = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Borrador(
-            cliente = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente(1, "Clínica Santa Elena", "Servicios Médicos Santa Elena SA de CV"),
-            proyecto = "CCTV para recepción y estacionamiento",
+            // Otra obra, no la de NEX-0010 (esa ya existe en Cotizaciones con otro monto).
+            cliente = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente(4, "Parque Industrial San José", "Parque Industrial San José SAPI"),
+            proyecto = "Ampliación de cámaras, bodega 2",
             partidas = listOf(
                 mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(1, "Cámara IP bala 4 MP", marca = "Hikvision", modelo = "DS-2CD2043", cantidad = 6, precioCentavos = 149_900),
                 mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(2, "NVR 16 canales 4K con disco de 4 TB", marca = "Hikvision", modelo = "DS-7616", cantidad = 1, precioCentavos = 1_249_000),
                 mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Partida(3, "Instalación y configuración", unidad = "Servicio", cantidad = 1, precioCentavos = 450_000),
             ),
-            revisorId = 7,
+            revisorId = 12,
         ),
         revisores = revisoresDeEjemplo,
     )
@@ -743,10 +773,33 @@ class CapturasV2Test {
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Test fun nuevaCotizacionHojaClientesClaro() = capturar("5-nueva-cotizacion-hoja-clientes", false) {
-        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null) {
+        // Con «Nuevo cliente» arriba (quien puede dar de alta) y «Cancelar» a la vista, como la hoja real.
+        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null, etiquetaCancelar = "Cancelar") {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteHojaContenido(
-                s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo),
-                consulta = "", onConsulta = {}, onReintentar = {}, onElegir = {},
+                s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo, puedeCrearCliente = true),
+                consulta = "", onConsulta = {}, onReintentar = {}, onElegir = {}, onNuevo = {},
+            )
+        }
+    }
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun nuevaCotizacionHojaClientesOscuro() = capturar("5-nueva-cotizacion-hoja-clientes", true) {
+        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null, etiquetaCancelar = "Cancelar") {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteHojaContenido(
+                s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo, puedeCrearCliente = true),
+                consulta = "", onConsulta = {}, onReintentar = {}, onElegir = {}, onNuevo = {},
+            )
+        }
+    }
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun nuevaCotizacionHojaNuevoClienteClaro() = capturar("5-nueva-cotizacion-hoja-nuevo-cliente", false) {
+        HojaDeCaptura(
+            titulo = "Nuevo cliente", subtitulo = "Se da de alta en tu padrón y queda elegido",
+            etiquetaAccion = "Dar de alta y elegir", etiquetaCancelar = "Volver",
+        ) {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteNuevoContenido(
+                nombre = "Taller Mecánico Reyes", onNombre = {}, razonSocial = "", onRazonSocial = {}, intentado = false, error = null,
             )
         }
     }
@@ -771,9 +824,10 @@ class CapturasV2Test {
     private fun kpis(pct: Double): KpisEquipoDto =
         moshi.adapter(KpisEquipoDto::class.java).fromJson("""{"equipo":{"totales":{"cumplimientoPct":$pct,"entregas":{"medidas":14,"aTiempo":12}}}}""")!!
 
-    private fun aprobacion(id: Long, tipo: String, entidad: Long, monto: String?, quien: String, rol: String, horas: Long, base: Instant = Instant.now()) = AprobacionPendienteDto(
+    /** [minutos] = cuánto lleva esperando contando desde las 09:41. */
+    private fun aprobacion(id: Long, tipo: String, entidad: Long, monto: String?, quien: String, rol: String, minutos: Long, base: Instant = DatosDeCaptura.AHORA) = AprobacionPendienteDto(
         id = id,
-        createdAt = base.minus(horas, ChronoUnit.HOURS).toString(),
+        createdAt = base.minus(minutos, ChronoUnit.MINUTES).toString(),
         step = WfPasoDto(id = 1, stepNumber = 1, name = "Autorización Dirección"),
         instance = WfInstanciaDto(
             id = id * 10, entityId = entidad, entityType = tipo, currentStep = 1, amount = monto,
@@ -782,24 +836,26 @@ class CapturasV2Test {
         ),
     )
 
+    // Todos entraron hoy entre las 07:50 y las 08:52 (Diego a las 08:52, como en Asistencia).
     private val equipo = listOf(
-        TeamBoardUserDto(id = 1, nombre = "Joel Hernández Ruiz", status = "atrasado", currentLateMinutes = 45.0, currentLateReason = "inicio", clockInAt = Instant.now().minus(5, ChronoUnit.HOURS).toString()),
-        TeamBoardUserDto(id = 2, nombre = "Brenda López", status = "sin_actividad", clockInAt = Instant.now().minus(4, ChronoUnit.HOURS).toString(), idleSinceAt = Instant.now().minus(80, ChronoUnit.MINUTES).toString()),
-        TeamBoardUserDto(id = 3, nombre = "Diego Ramírez", status = "activo", clockInAt = Instant.now().minus(3, ChronoUnit.HOURS).toString()),
-        TeamBoardUserDto(id = 4, nombre = "Mariana López", status = "activo", clockInAt = Instant.now().minus(3, ChronoUnit.HOURS).toString()),
-        TeamBoardUserDto(id = 5, nombre = "Rodrigo Palacios", status = "activo", clockInAt = Instant.now().minus(3, ChronoUnit.HOURS).toString()),
-        TeamBoardUserDto(id = 6, nombre = "Andrea Salgado", status = "activo", clockInAt = Instant.now().minus(2, ChronoUnit.HOURS).toString()),
+        TeamBoardUserDto(id = 1, nombre = DatosDeCaptura.JOEL, status = "atrasado", currentLateMinutes = 45.0, currentLateReason = "inicio", clockInAt = DatosDeCaptura.hoyA(7, 50)),
+        TeamBoardUserDto(id = 2, nombre = DatosDeCaptura.BRENDA, status = "sin_actividad", clockInAt = DatosDeCaptura.hoyA(8, 10), idleSinceAt = DatosDeCaptura.hoyA(8, 21)),
+        TeamBoardUserDto(id = 3, nombre = DatosDeCaptura.DIEGO, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 52)),
+        TeamBoardUserDto(id = 4, nombre = DatosDeCaptura.MARIANA, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 30)),
+        TeamBoardUserDto(id = 5, nombre = DatosDeCaptura.RODRIGO, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 15)),
+        TeamBoardUserDto(id = 6, nombre = DatosDeCaptura.ANDREA, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 40)),
     )
 
     private val ceo = CeoInicio(
         equipo = equipo,
-        revisiones = listOf(RevisionPendienteDto(activityId = 91, titulo = "Cableado de nodos", enviadaAt = Instant.now().minus(3, ChronoUnit.HOURS).toString())),
+        revisiones = listOf(RevisionPendienteDto(activityId = 91, titulo = "Mantenimiento de cámaras, bodega", enviadaAt = DatosDeCaptura.hace(70).toString())),
         aprobaciones = listOf(
-            aprobacion(1, "PURCHASE_ORDER", 1187, "48720.50", "Iván Torres", "Almacén", 5),
-            aprobacion(2, "EXPENSE", 482, "1840.00", "Rodrigo Palacios", "Técnico", 2),
-            aprobacion(3, "VIATIC", 311, "950.00", "Brenda López", "Técnica", 1),
-            aprobacion(4, "EXPENSE", 490, "3200.00", "Joel Hernández", "Técnico", 30),
-            aprobacion(5, "QUOTE", 10, "51063.20", "Mariana López", "Ventas", 3),
+            // Ayer por la tarde, la mañana de hoy y un par de minutos antes de abrir el chat: lo que cada quien ya vio en el Chat.
+            aprobacion(1, "PURCHASE_ORDER", 1187, "48720.50", DatosDeCaptura.IVAN, "Almacén", 17 * 60),
+            aprobacion(2, "EXPENSE", 482, "1840.00", DatosDeCaptura.RODRIGO, "Técnico", 90),
+            aprobacion(3, "VIATIC", 311, "950.00", DatosDeCaptura.BRENDA, "Técnica", 65),
+            aprobacion(4, "EXPENSE", 490, "3200.00", DatosDeCaptura.JOEL, "Técnico", 26 * 60),
+            aprobacion(5, "QUOTE", 10, "51063.20", DatosDeCaptura.MARIANA, "Ventas", 60),
         ),
         pagos = emptyList(),
         kpis = kpis(86.0),
@@ -808,7 +864,7 @@ class CapturasV2Test {
         dinero = mx.nexara.mobile.nativeapp.data.console.DineroInicioRules.resumen(
             moshi.adapter(mx.nexara.mobile.nativeapp.data.api.DineroDto::class.java).fromJson(
                 """{"hoy":"2026-12-04","caja":{"total":1250000.5,"cuentas":[{"id":1,"nombre":"BBVA","saldo":1000000.25,"moneda":"MXN"},{"id":2,"nombre":"Santander","saldo":250000.25,"moneda":"MXN"}]},
-                "porCobrar":412500,"porPagar":{"proveedores":12000,"nomina":0,"gastos":3200.25,"viaticos":950,"total":16150.25},"alerta":null}""",
+                "porCobrar":412500,"porPagar":{"proveedores":12000,"nomina":0,"gastos":2480,"viaticos":1120,"total":15600},"alerta":null}""",
             ),
         ),
     )
@@ -816,7 +872,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioDirector() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = "Valeria Montes Rivera", fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
             InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
         }
         BarraInferior("inicio")
@@ -829,9 +885,9 @@ class CapturasV2Test {
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     private fun hojaAprobacion(oscuro: Boolean) = capturar("16-hoja-aprobacion", oscuro) {
-        // La orden de compra llegó hace 5 h contando desde las 09:41 de la captura (no desde el reloj de la máquina).
+        // La orden de compra llegó ayer a las 16:41: hace 17 h contando desde las 09:41 de la captura (no desde el reloj de la máquina).
         val espera = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.esperas(
-            listOf(aprobacion(1, "PURCHASE_ORDER", 1187, "48720.50", "Iván Torres", "Almacén", 5, base = ahoraCaptura)), emptyList(), emptyList(), ahora = ahoraCaptura,
+            listOf(aprobacion(1, "PURCHASE_ORDER", 1187, "48720.50", DatosDeCaptura.IVAN, "Almacén", 17 * 60, base = ahoraCaptura)), emptyList(), emptyList(), ahora = ahoraCaptura,
         ).first()
         HojaDeCaptura(titulo = espera.titulo, subtitulo = espera.pendiente?.flujo, etiquetaAccion = "Aprobar", etiquetaDestructiva = "Rechazar") {
             AprobacionHojaContenido(espera, error = null)
@@ -840,11 +896,57 @@ class CapturasV2Test {
     @Test fun hojaAprobacionClaro() = hojaAprobacion(false)
     @Test fun hojaAprobacionOscuro() = hojaAprobacion(true)
 
+    // ── 6a1 · Aprobar deslizando, con «Deshacer» de 5 s ───────────────────────
+
+    /** El Inicio del director dentro del anfitrión del aviso «Deshacer» (el mismo que envuelve la app), con la barra inferior debajo. */
+    @Composable
+    private fun androidx.compose.foundation.layout.ColumnScope.InicioDirectorConAviso() {
+        Box(Modifier.weight(1f)) {
+            AvisoDeshacerHost {
+                Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+                        InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
+                    }
+                    BarraInferior("inicio")
+                }
+            }
+        }
+    }
+
+    /** Lleva «Esperan tu aprobación» al tope de la pantalla para que la fila que se desliza se vea completa. */
+    private fun verAprobaciones() {
+        compose.onNodeWithText("Esperan tu aprobación").performScrollTo()
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+    }
+
+    /** A medio deslizar: «Gasto 482» ($1,840.00) enseña «Aprobar» debajo y todavía no se manda nada. */
+    @Test fun directorDeslizandoClaro() = capturar("6-director-deslizar-aprobar", false, completa = true, antesDeGuardar = {
+        verAprobaciones()
+        compose.onAllNodesWithText("Gasto 482").onFirst().performTouchInput {
+            down(Offset(10f, centerY))
+            moveBy(Offset(width * 0.30f, 0f))
+        }
+        repeat(6) { compose.mainClock.advanceTimeByFrame() }
+    }) { InicioDirectorConAviso() }
+
+    /** Ya aprobada con el gesto: la fila se va y abajo queda «Aprobaste Gasto 482 · $1,840.00» con «Deshacer» y su cuenta de 5 s (a los 2 s quedan 3). */
+    @Test fun directorDeshacerClaro() = capturar("6-director-deshacer-5s", false, completa = true, antesDeGuardar = {
+        verAprobaciones()
+        compose.onAllNodesWithText("Gasto 482").onFirst().performTouchInput {
+            down(Offset(10f, centerY))
+            moveBy(Offset(width * 0.85f, 0f))
+            up()
+        }
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        compose.mainClock.advanceTimeBy(2_000)
+    }) { InicioDirectorConAviso() }
+
     // ── 6a2 · Actividades del técnico y Vehículos ────────────────────────────
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.ActividadesTecnico() {
-        CabeceraGrande("Actividades", persona = "Diego Ramírez")
+        CabeceraGrande("Actividades", persona = DatosDeCaptura.DIEGO)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val todas = listOf(enCurso) + siguientes
             todas.forEachIndexed { i, a ->
@@ -867,7 +969,7 @@ class CapturasV2Test {
                 activa = mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto(
                     id = 9, origen = "inventario",
                     vehiculo = mx.nexara.mobile.nativeapp.data.api.VehiculoRefDto(3, "Nissan Frontier", "TXA-12-34"),
-                    actividad = mx.nexara.mobile.nativeapp.data.api.ActividadDeViajeDto(156, "AN-0156", "Cableado de nodos, planta baja", "Clínica Santa Elena"),
+                    actividad = mx.nexara.mobile.nativeapp.data.api.ActividadDeViajeDto(156, "AN-0156", DatosDeCaptura.ACTIVIDAD_EN_CURSO, DatosDeCaptura.CLIENTE_SANTA_ELENA),
                     odometroInicio = 48_215, combustibleInicioPct = 75, requiereDevolucion = true,
                 ),
                 onAccion = {}, onGasolina = { _, _ -> },
@@ -885,16 +987,16 @@ class CapturasV2Test {
 
     // ── 6b · Inicio del técnico ─────────────────────────────────────────────
 
+    // Programada a las 09:00, empezó a las 09:05 (36 min de reloj) después de entrar a las 08:52: la jornada lleva 49 min.
     private val enCurso = MyActivityItemDto(
-        id = 156, anNumber = "AN-0156", titulo = "Cableado de nodos, planta baja", estatus = "En Proceso", coreKind = "tarea",
-        cliente = "Clínica Santa Elena", fechaInicio = hoyMexicoA(8, 52),
-        evidenceStatus = "EVIDENCE_PHOTOS", aceptacion = "ACEPTADA", inicioRealAt = Instant.now().minus(40, ChronoUnit.MINUTES).toString(),
+        id = 156, anNumber = "AN-0156", titulo = DatosDeCaptura.ACTIVIDAD_EN_CURSO, estatus = "En Proceso", coreKind = "tarea",
+        cliente = DatosDeCaptura.CLIENTE_SANTA_ELENA, fechaInicio = hoyMexicoA(9, 0),
+        evidenceStatus = "EVIDENCE_PHOTOS", aceptacion = "ACEPTADA", inicioRealAt = DatosDeCaptura.hace(36).toString(),
         minutosPlan = 120.0, minutosReales = 36.0, semaforo = "verde", enCurso = true,
-        sesionAbiertaDesde = Instant.now().minus(36, ChronoUnit.MINUTES).toString(),
+        sesionAbiertaDesde = DatosDeCaptura.hace(36).toString(),
     )
     /** Hoy a las [h]:[m] de México como instante: la lista «Lo que sigue» no depende de la hora en que corre la prueba. */
-    private fun hoyMexicoA(h: Int, m: Int): String =
-        java.time.LocalDate.now(java.time.ZoneId.of("America/Mexico_City")).atTime(h, m).atZone(java.time.ZoneId.of("America/Mexico_City")).toInstant().toString()
+    private fun hoyMexicoA(h: Int, m: Int): String = DatosDeCaptura.hoyA(h, m)
 
     private val siguientes = listOf(
         MyActivityItemDto(id = 157, titulo = "Revisión de cámaras perimetrales", estatus = "Pendiente", coreKind = "tarea", cliente = "Parque Industrial San José", fechaInicio = hoyMexicoA(11, 30), minutosPlan = 60.0),
@@ -904,7 +1006,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico(conUnidad: Boolean = false) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = "Diego Ramírez", fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = DatosDeCaptura.DIEGO, fotoUrl = null, onAvatar = {})
             JornadaLinea("En jornada · entrada 08:52 · GPS activo", "49 min", enJornada = true)
             AhoraTarjeta(
                 a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {},
@@ -952,14 +1054,14 @@ class CapturasV2Test {
 
     @Test fun estadoCargandoClaro() = capturar("13-estado-cargando-director", false) {
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = "Valeria Montes Rivera", fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
             NxEsqueletoInicio(filas = 4, bloqueAlto = 120.dp, dosBloques = true)
         }
         BarraInferior("inicio")
     }
     @Test fun estadoCargandoOscuro() = capturar("13-estado-cargando-director", true) {
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = "Valeria Montes Rivera", fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
             NxEsqueletoInicio(filas = 4, bloqueAlto = 120.dp, dosBloques = true)
         }
         BarraInferior("inicio")
@@ -996,7 +1098,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioDirectorSinBarra() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = "Valeria Montes Rivera", fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
             InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
         }
         BarraInferior("inicio")

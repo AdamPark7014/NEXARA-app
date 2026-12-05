@@ -192,7 +192,7 @@ class RevisionVehiculosRulesTest {
     fun laUnidadFueraSeAvisaYLaDevueltaSeCierra() {
         val fuera = uso()
         assertTrue(VehiculoDeActividadRules.sigueFuera(fuera))
-        assertEquals("Fuera", VehiculoDeActividadRules.estadoTexto(fuera))
+        assertEquals("En uso", VehiculoDeActividadRules.estadoTexto(fuera))
         assertEquals(NxTone.Warning, VehiculoDeActividadRules.estadoTono(fuera))
 
         val devuelta = uso(estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = "2026-12-04T23:00:00.000Z", km = 48335))

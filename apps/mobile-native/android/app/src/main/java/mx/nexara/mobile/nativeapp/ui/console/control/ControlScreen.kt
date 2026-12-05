@@ -46,6 +46,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 // ARGB de las reglas: se pintan con `nxTinta` (tokens `*-text`, claro y oscuro).
 private const val ROJO = 0xFFB42020L
@@ -92,7 +93,7 @@ fun ControlScreen(vm: ControlViewModel = viewModel()) {
 @Composable
 private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: () -> Unit, onAbrirWeb: () -> Unit) {
     val generado = ControlRules.instante(r.generadoAt)
-    val ahora = generado ?: Instant.now()
+    val ahora = generado ?: NxReloj.ahora()
     val tres = ControlRules.tres(r, ahora)
     val rojo = ControlRules.botonRojo(r)
     LazyColumn(
@@ -107,7 +108,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
     ) {
         item {
             Text(
-                ControlRules.actualizadoTexto(generado, Instant.now()),
+                ControlRules.actualizadoTexto(generado, NxReloj.ahora()),
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
@@ -157,7 +158,7 @@ private fun Contenido(r: ResumenControlDto, aviso: String?, onDescartarAviso: ()
                         color = NxColors.Muted,
                     )
                 }
-                if (a.grupos.isEmpty()) item { Linea("Nada está detenido esperando una firma.") }
+                if (a.grupos.isEmpty()) item { Linea("Nada está detenido esperando una aprobación.") }
                 items(a.grupos, key = { "g-" + it.fuente }) { g ->
                     val plazo = ControlRules.plazo(g.masVieja, a.horasAviso, a.horasSuperior)
                     // Una sola acción por fila: tocarla abre el detalle en la web (la flecha lo dice).

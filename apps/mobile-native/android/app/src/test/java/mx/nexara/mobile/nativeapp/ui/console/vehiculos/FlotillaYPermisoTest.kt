@@ -114,7 +114,7 @@ class FlotillaYPermisoTest {
     fun `sin dato es una raya y no cero`() {
         assertEquals("—", FlotillaRules.pesos(null))
         assertEquals("—", FlotillaRules.km(null))
-        assertEquals("$1,235", FlotillaRules.pesos(1234.6))
+        assertEquals("$1,234.60", FlotillaRules.pesos(1234.6))
         assertEquals("$6.64", FlotillaRules.pesos2(6.64))
         assertEquals("12,480 km", FlotillaRules.km(12480.0))
         assertEquals("8.6 km/L", FlotillaRules.kmPorLitro(8.6))

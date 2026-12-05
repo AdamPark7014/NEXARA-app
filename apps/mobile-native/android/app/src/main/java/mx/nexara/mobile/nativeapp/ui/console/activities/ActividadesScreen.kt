@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
@@ -64,6 +66,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,6 +119,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import java.io.IOException
 import java.time.Instant
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 private const val ACTIVIDADES_PREFS = "nexara_actividades"
 private const val VISTA_KEY = "vista"
@@ -333,7 +338,7 @@ internal fun TeamBoardContent(
     val metricas = EquipoEstado.metricas(users)
     val estado = nxEstadoPantalla(cargando = loading, error = error, hayDatos = users.isNotEmpty())
     // Los «hace X min» se cuentan contra el último refresco de la pizarra (cada 30 s), como en la web.
-    val ahora = remember(users) { Instant.now() }
+    val ahora = remember(users) { NxReloj.ahora() }
     // «Desde hace cuánto» es de hoy: con Semana o Mes la sección no aplica.
     val paraAtender = if (rango == BoardRange.HOY) EquipoEstado.gruposAtencion(users, ahora) else emptyList()
 
@@ -441,7 +446,7 @@ internal fun TeamBoardContent(
                         )
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        val ahoraRevision = remember(porRevisar) { Instant.now() }
+                        val ahoraRevision = remember(porRevisar) { NxReloj.ahora() }
                         NxCard(contentPadding = PaddingValues(0.dp)) {
                             porRevisar.take(MAX_POR_REVISAR).forEachIndexed { i, r ->
                                 if (i > 0) HorizontalDivider(color = NxColors.BorderSubtle)
@@ -687,7 +692,7 @@ private fun AsignadaPorMiRow(a: BoardAsignadaPorMiDto, onClick: () -> Unit) {
                 if (luz != null && luz.clave != ActivitySemaforo.VERDE) {
                     NxStatusChip(luz.etiqueta, ActividadesUx.tonoDe(ActividadesUx.colorSemaforo(a.semaforo)))
                 } else {
-                    NxStatusChip(estatus.label, ActividadesUx.tonoDe(estatus.color))
+                    NxStatusChip(estatus.label, ActividadesUx.tonoDeEstatus(estatus))
                 }
                 if (ActivitySemaforo.sinIniciar(a.aceptacion, a.inicioRealAt, a.estatus)) {
                     NxStatusChip(ActivitySemaforo.CHIP_SIN_INICIAR, NxTone.Warning)
@@ -725,7 +730,7 @@ private fun AsignadaPorMiRow(a: BoardAsignadaPorMiDto, onClick: () -> Unit) {
 private fun PersonBoardCard(
     user: TeamBoardUserDto,
     meId: Long?,
-    ahora: Instant = Instant.now(),
+    ahora: Instant = NxReloj.ahora(),
     onClick: () -> Unit,
 ) {
     val aro = EquipoEstado.aro(user.status)
@@ -960,7 +965,7 @@ private fun MisActividadesContent(
                     if (canReorder) {
                         item {
                             Text(
-                                "Tú decides el orden: usa «Subir» y «Bajar». Cada cambio pide un motivo corto.",
+                                "Tú decides el orden: usa las flechas de cada tarjeta. Cada cambio pide un motivo corto.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = NxColors.Muted,
                             )
@@ -1136,6 +1141,8 @@ internal fun OpenActivityCard(
 ) {
     val first = index == 0
     val estatus = CoreActivityRules.estatusUi(a.estatus)
+    // «Empieza por aquí» solo si todavía no empieza; una que ya corre dice «Ahora» (como la tarjeta de Inicio).
+    val empezada = a.enCurso == true || a.enPausa == true || !a.inicioRealAt.isNullOrBlank() || estatus.label == "En curso"
     NxCard(
         onClick = { onOpen(null) },
         borderColor = if (highlighted) NxColors.Brand else NxColors.Border,
@@ -1158,7 +1165,7 @@ internal fun OpenActivityCard(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (first) {
                         Text(
-                            "Empieza por aquí",
+                            if (empezada) "Ahora" else "Empieza por aquí",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = NxColors.BrandDark,
@@ -1215,17 +1222,30 @@ internal fun OpenActivityCard(
             val luz = ActivitySemaforo.luz(a.semaforo)
             val urgente = CoreActivityRules.isUrgent(a.prioridad)
             val senalEsEstatus = a.porRepartir != true && (luz == null || luz.clave == ActivitySemaforo.VERDE)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                when {
-                    a.porRepartir == true -> NxStatusChip("Te toca repartirla", NxTone.Warning)
-                    luz != null && luz.clave != ActivitySemaforo.VERDE ->
-                        NxStatusChip(luz.etiqueta, ActividadesUx.tonoDe(ActividadesUx.colorSemaforo(a.semaforo)))
-                    else -> NxStatusChip(estatus.label, ActividadesUx.tonoDe(estatus.color))
+            // El estado a la izquierda y, a la derecha en la MISMA fila, el control de orden: la tarjeta pierde un renglón entero de ~85 dp.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    when {
+                        a.porRepartir == true -> NxStatusChip("Te toca repartirla", NxTone.Warning)
+                        luz != null && luz.clave != ActivitySemaforo.VERDE ->
+                            NxStatusChip(luz.etiqueta, ActividadesUx.tonoDe(ActividadesUx.colorSemaforo(a.semaforo)))
+                        else -> NxStatusChip(estatus.label, ActividadesUx.tonoDeEstatus(estatus))
+                    }
+                    if (urgente) NxStatusChip("Urgente", NxTone.Danger)
                 }
-                if (urgente) NxStatusChip("Urgente", NxTone.Danger)
+                if (canReorder && total > 1) {
+                    ControlDeOrden(
+                        lugar = index + 1,
+                        total = total,
+                        onSubir = if (index > 0) ({ onMove(index, index - 1) }) else null,
+                        onBajar = if (index < total - 1) ({ onMove(index, index + 1) }) else null,
+                        onPrimero = if (index > 1) ({ onMove(index, 0) }) else null,
+                    )
+                }
             }
 
             // Cuándo, cuánto y dónde: tres datos con su ícono, en una sola línea si caben.
@@ -1280,25 +1300,55 @@ internal fun OpenActivityCard(
                     iconSize = 16.dp,
                 )
             }
-            if (canReorder) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // Lo que no aplica no se muestra deshabilitado: simplemente no está.
-                    if (index > 0) AccionDeOrden("Subir", Icons.Outlined.ArrowUpward) { onMove(index, index - 1) }
-                    if (index < total - 1) AccionDeOrden("Bajar", Icons.Outlined.ArrowDownward) { onMove(index, index + 1) }
-                    if (index > 1) AccionDeOrden("Hacerla primero", Icons.Outlined.VerticalAlignTop) { onMove(index, 0) }
-                }
-            }
         }
     }
 }
 
-/** Una acción de reordenar: ícono de línea y palabra, a 48 dp de alto. */
+/**
+ * Cambiar el orden de la cola: un control segmentado de botones de ícono (subir, hacerla primera si está lejos y bajar) a la derecha del estado de la tarjeta.
+ * Cada botón mide 48 dp y lleva su descripción para TalkBack («Subir al lugar 1»); el que no aplica (la primera no sube, la última no baja) se queda a la vista,
+ * apagado, para que el control no cambie de forma de una tarjeta a otra. Antes eran palabras sueltas («Subir», «Bajar») sin pinta de botón y en un renglón aparte.
+ */
 @Composable
-private fun AccionDeOrden(texto: String, icono: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-        Icon(icono, contentDescription = null, tint = NxColors.BrandDark, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(texto, style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
+internal fun ControlDeOrden(
+    lugar: Int,
+    total: Int,
+    onSubir: (() -> Unit)?,
+    onBajar: (() -> Unit)?,
+    onPrimero: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .height(NxMedidas.Tactil)
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, NxColors.BorderStrong, RoundedCornerShape(12.dp))
+            .semantics { contentDescription = "Cambiar orden, lugar $lugar de $total" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BotonDeOrden(Icons.Outlined.ArrowUpward, "Subir al lugar ${lugar - 1}", onSubir)
+        if (onPrimero != null) {
+            Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
+            BotonDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primero", onPrimero)
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
+        BotonDeOrden(Icons.Outlined.ArrowDownward, "Bajar al lugar ${lugar + 1}", onBajar)
+    }
+}
+
+@Composable
+private fun BotonDeOrden(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, onClick: (() -> Unit)?) {
+    androidx.compose.material3.IconButton(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        modifier = Modifier.size(NxMedidas.Tactil),
+    ) {
+        Icon(
+            icono,
+            contentDescription = descripcion,
+            tint = if (onClick != null) NxColors.BrandDark else NxColors.Muted.copy(alpha = 0.55f),
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
@@ -1348,7 +1398,7 @@ private fun SeguimientoCard(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val estatus = CoreActivityRules.estatusUi(s.estatus)
-                NxStatusChip(estatus.label, ActividadesUx.tonoDe(estatus.color))
+                NxStatusChip(estatus.label, ActividadesUx.tonoDeEstatus(estatus))
                 if (ejecutor != null) {
                     val avance = CoreActivityRules.avanceUi(ejecutor.evidenceStatus)
                     NxStatusChip(

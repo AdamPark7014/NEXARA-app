@@ -6,6 +6,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 // Reglas puras del portal de clientes y sucursales (sin Compose ni red), para
 // poder probarlas en la JVM. Referencia: iOS `UI/Portal` y la web de tickets.
@@ -24,7 +25,7 @@ internal val PORTAL_ZONE: ZoneId = ZoneId.of("America/Mexico_City")
  */
 internal fun resolveTicketDateRange(
     range: String,
-    now: Instant = Instant.now(),
+    now: Instant = NxReloj.ahora(),
     zone: ZoneId = PORTAL_ZONE,
 ): Pair<String?, String?> {
     if (range == "all") return null to null

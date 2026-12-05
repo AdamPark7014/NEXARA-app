@@ -36,14 +36,14 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 internal fun DineroFila(d: DineroInicioRules.Resumen, modifier: Modifier = Modifier) {
     val c = NxTheme.colors
     val celdas = listOf(
-        Celda("Caja", DineroInicioRules.compacto(d.cajaCentavos), DineroInicioRules.textoCuentas(d.cuentas), d.cajaCentavos < 0),
-        Celda("Por cobrar", DineroInicioRules.compacto(d.porCobrarCentavos), "facturas abiertas", false),
-        Celda("Por pagar", DineroInicioRules.compacto(d.porPagarCentavos), DineroInicioRules.textoPorPagar(d.componentesPorPagar), false),
+        Celda("Caja", DineroInicioRules.monto(d.cajaCentavos), DineroInicioRules.textoCuentas(d.cuentas), d.cajaCentavos < 0),
+        Celda("Por cobrar", DineroInicioRules.monto(d.porCobrarCentavos), "facturas abiertas", false),
+        Celda("Por pagar", DineroInicioRules.monto(d.porPagarCentavos), DineroInicioRules.textoPorPagar(d.componentesPorPagar), false),
     )
     val alerta = DineroInicioRules.alertaLegible(d.alerta)
     val descripcion = "Dinero: " + celdas.joinToString(", ") { "${it.etiqueta} ${it.valor}, ${it.pie}" } + (alerta?.let { ". $it" } ?: "")
     Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = descripcion }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NxGrupo(titulo = "Dinero") {
+        NxGrupo(titulo = "Dinero · MXN") {
             // Tres filas (etiqueta y de qué se compone a la izquierda, la cifra a la derecha): ninguna cifra ni frase se parte en columnas angostas.
             celdas.forEachIndexed { i, x ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

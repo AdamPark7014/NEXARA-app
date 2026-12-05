@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.activities
 
 import java.time.Instant
 import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * «En espera de revisión» (apps/web/lib/revisiones-api.ts y EnEsperaRevisionView.tsx): la
@@ -10,7 +11,7 @@ import mx.nexara.mobile.nativeapp.data.api.RevisionPendienteDto
  */
 object EnEsperaRevision {
     /** Cuánto lleva esperando, en minutos (null sin fecha o con fecha inválida). */
-    fun minutosEsperando(iso: String?, ahora: Instant = Instant.now()): Long? {
+    fun minutosEsperando(iso: String?, ahora: Instant = NxReloj.ahora()): Long? {
         val t = iso?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
         return ((ahora.toEpochMilli() - t.toEpochMilli()) / 60_000L).coerceAtLeast(0L)
     }
@@ -41,7 +42,7 @@ object EnEsperaRevision {
             .ifEmpty { "Actividad #${r.activityId}" }
 
     /** «Iván Pérez · enviada hace 3 h» (o «corrección reenviada…»). */
-    fun detalle(r: RevisionPendienteDto, ahora: Instant = Instant.now()): String {
+    fun detalle(r: RevisionPendienteDto, ahora: Instant = NxReloj.ahora()): String {
         val quien = r.persona?.nombre?.takeIf { it.isNotBlank() }?.let { CoreActivityRules.shortName(it) }
         val min = minutosEsperando(r.enviadaAt, ahora)
         val cuando = when {

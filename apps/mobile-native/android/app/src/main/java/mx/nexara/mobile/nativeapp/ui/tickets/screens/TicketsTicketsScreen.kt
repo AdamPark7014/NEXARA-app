@@ -71,6 +71,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusLabels
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 data class TicketsTicketsUiState(
     val isLoading: Boolean = true,
@@ -418,7 +419,7 @@ internal fun ticketAgeHours(t: ClientPortalTicketDto): Long {
             else -> raw
         }
         val start = Instant.parse(normalized)
-        ChronoUnit.HOURS.between(start, Instant.now()).coerceAtLeast(0)
+        ChronoUnit.HOURS.between(start, NxReloj.ahora()).coerceAtLeast(0)
     } catch (_: Exception) {
         0
     }

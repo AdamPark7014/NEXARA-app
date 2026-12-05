@@ -102,6 +102,11 @@ object NuevaCotizacionRules {
         return q.length >= 2 && todos.none { normalizar(it.name) == q }
     }
 
+    /** El nombre de un cliente nuevo, sin espacios de sobra; null si no hay (mínimo 2 letras). */
+    fun nombreDeCliente(texto: String): String? = normalizarEspacios(texto).takeIf { it.length >= 2 }
+
+    private fun normalizarEspacios(texto: String): String = texto.trim().split(Regex("\\s+")).joinToString(" ")
+
     fun clienteSoloNombre(consulta: String): Cliente = Cliente(id = null, nombre = consulta.trim().replace(Regex("\\s+"), " "))
 
     // ── Partidas ────────────────────────────────────────────────────────────

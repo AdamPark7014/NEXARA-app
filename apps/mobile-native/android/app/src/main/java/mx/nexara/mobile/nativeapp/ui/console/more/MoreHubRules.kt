@@ -65,11 +65,11 @@ object MoreHubRules {
             else -> "Saca, regresa y carga gasolina"
         }
         CoreExtraModule.GASTOS ->
-            if (rol.direccion) "Por autorizar y por pagar" else "Captura y autorización"
+            if (rol.direccion) "Por aprobar y por pagar" else "Captura y aprobación"
         CoreExtraModule.PAGOS_EMPLEADOS -> "Pagos al personal"
         CoreExtraModule.VIATICOS ->
             if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba tus viáticos"
-        CoreExtraModule.CONTROL -> "Lo que espera tu decisión"
+        CoreExtraModule.CONTROL -> "Lo que espera tu aprobación"
     }
 
     /** Los módulos agrupados en el orden del hub; los grupos sin módulos no salen. */

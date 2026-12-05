@@ -66,6 +66,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.fg
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /** El estado de la cotización con el tono del design system. */
 internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
@@ -113,7 +114,7 @@ fun CotizacionesScreen(
     val visibles = remember(todas, filtro, consulta) { CotizacionesRules.aplicar(todas, filtro, consulta) }
     val conteos = remember(todas) { CotizacionesRules.conteos(todas) }
     val cifras = remember(todas) { CotizacionesRules.cifras(todas) }
-    val hoy = remember { LocalDate.now() }
+    val hoy = remember { NxReloj.hoy() }
     val secciones = remember(visibles) { CotizacionesRules.porSemana(visibles) }
     val enPesos = remember(visibles) { CotizacionesRules.todasEnPesos(visibles) }
 
@@ -259,7 +260,7 @@ private fun VacioDeCotizaciones(
             subtitle = when (filtro) {
                 CotizacionesRules.Filtro.POR_CERRAR -> "No hay cotizaciones enviadas esperando respuesta del cliente."
                 CotizacionesRules.Filtro.BORRADORES -> "No queda ningún borrador por terminar."
-                CotizacionesRules.Filtro.APROBADAS -> "Todavía no hay ninguna aprobada."
+                CotizacionesRules.Filtro.APROBADAS -> "Todavía no hay ninguna ganada."
                 CotizacionesRules.Filtro.PERDIDAS -> "Ninguna se rechazó ni se venció. Buena señal."
                 CotizacionesRules.Filtro.TODAS -> "No hay cotizaciones en este filtro."
             },
@@ -278,14 +279,14 @@ internal fun CifrasDeCotizaciones(cifras: CotizacionesRules.Cifras, enPesos: Boo
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CifraSuelta(
                     etiqueta = "Por cerrar",
-                    valor = Dinero.pesos(cifras.porCerrarCentavos).removeSuffix(".00"),
+                    valor = Dinero.pesos(cifras.porCerrarCentavos),
                     pie = if (cifras.porCerrar == 1) "1 enviada" else "${cifras.porCerrar} enviadas",
                     modifier = Modifier.weight(1f),
                 )
                 CifraSuelta(
-                    etiqueta = "Aprobadas",
-                    valor = Dinero.pesos(cifras.aprobadoCentavos).removeSuffix(".00"),
-                    pie = if (cifras.aprobadas == 1) "1 aprobada" else "${cifras.aprobadas} aprobadas",
+                    etiqueta = "Ganadas",
+                    valor = Dinero.pesos(cifras.aprobadoCentavos),
+                    pie = if (cifras.aprobadas == 1) "1 ganada" else "${cifras.aprobadas} ganadas",
                     modifier = Modifier.weight(1f),
                 )
             }

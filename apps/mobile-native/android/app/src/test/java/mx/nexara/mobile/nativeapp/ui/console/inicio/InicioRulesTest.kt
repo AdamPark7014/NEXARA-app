@@ -2,6 +2,8 @@ package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityRefDto
+import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
+import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioRules.AccionKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -260,5 +262,29 @@ class InicioRulesTest {
         assertEquals("Nissan Frontier · TXA-12-34", InicioRules.unidadTexto(asignacion()))
         assertEquals("Nissan Frontier", InicioRules.unidadTexto(asignacion(placas = " ")))
         assertEquals("la unidad", InicioRules.unidadTexto(asignacion(nombre = null, placas = null)))
+    }
+
+    // ── «Terminar actividad» apagado, con su motivo ──────────────────────────
+
+    @Test fun `con la evidencia a medias terminar dice cuantos pasos faltan y cuales`() {
+        val a = act(1, estatus = "En Proceso", evidenceStatus = CoreActivityRules.STEP_PHOTOS, enCurso = true)
+        assertEquals("Faltan 3 de 4 pasos: fotos en sitio, formulario y foto de salida.", InicioRules.motivoNoTerminar(a))
+        assertEquals("Evidencia 1 de 4", InicioRules.avance(a)!!.let { (hechos, total) -> "Evidencia $hechos de $total" })
+    }
+
+    @Test fun `con un solo paso pendiente el motivo va en singular de lista y sin motivo se habilita`() {
+        val casi = act(1, estatus = "En Proceso", evidenceStatus = CoreActivityRules.STEP_EXIT, enCurso = true)
+        assertEquals("Faltan 1 de 4 pasos: foto de salida.", InicioRules.motivoNoTerminar(casi))
+        // Sin saber en qué paso va, o con todo hecho, no se inventa un motivo.
+        assertNull(InicioRules.motivoNoTerminar(act(1, estatus = "En Proceso", evidenceStatus = null)))
+        assertNull(InicioRules.motivoNoTerminar(act(1, estatus = "En Proceso", evidenceStatus = CoreActivityRules.STEP_COMPLETED)))
+    }
+
+    @Test fun `la accion de seguir dice lo mismo en Inicio y en la lista de Actividades`() {
+        listOf(CoreActivityRules.STEP_PHOTOS, CoreActivityRules.STEP_DATA, CoreActivityRules.STEP_EXIT, CoreActivityRules.STEP_PDF).forEach { paso ->
+            val a = act(1, estatus = "En Proceso", evidenceStatus = paso, enCurso = true)
+            assertEquals(paso, ActividadesUx.primaryAction(a).label, InicioRules.accion(a).label)
+        }
+        assertEquals("Tomar fotos", InicioRules.accion(act(1, estatus = "En Proceso", evidenceStatus = CoreActivityRules.STEP_PHOTOS, enCurso = true)).label)
     }
 }

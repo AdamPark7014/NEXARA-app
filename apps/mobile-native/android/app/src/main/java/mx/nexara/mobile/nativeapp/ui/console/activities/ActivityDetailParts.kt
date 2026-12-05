@@ -119,10 +119,10 @@ fun ActivityHeaderV2(
     val c = NxTheme.colors
     val estado: Pair<String, NxTone> = when {
         sesion?.enPausa == true -> "En pausa" to NxTone.Warning
-        sesion?.enCurso == true -> "En curso" to NxTone.Info
+        sesion?.enCurso == true -> "En curso" to NxTone.Brand
         else -> {
             val ui = CoreActivityRules.estatusUi(detail.estatus)
-            ui.label to ActividadesUx.tonoDe(ui.color)
+            ui.label to ActividadesUx.tonoDeEstatus(ui)
         }
     }
     // Solo lo que pide mirar: en tiempo no necesita un chip más.

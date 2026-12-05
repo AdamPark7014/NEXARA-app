@@ -7,7 +7,7 @@ import java.time.ZoneId
 import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
 
 /**
- * «Tu firma»: el registro de lo que decidiste DESDE ESTE TELÉFONO (aprobar o rechazar una aprobación) en los últimos 7 días.
+ * «Tus aprobaciones»: el registro de lo que aprobaste o rechazaste DESDE ESTE TELÉFONO esta semana (y en los últimos 7 días).
  *
  * **Por qué es local.** La API no cuenta lo decidido por persona y semana (`workflow` guarda `decidedById`/`decidedAt`, pero no hay un
  * endpoint que lo sume; `GET workflow/my-pending` solo trae lo que sigue esperando). Hasta que exista, la app anota lo que ella misma
@@ -81,7 +81,7 @@ object FirmaLocalReglas {
         return Decision(ms, aprobada, p.getOrNull(2)?.toLongOrNull(), p.getOrNull(3)?.toLongOrNull())
     }
 
-    /** Lo que se pinta en «Tu firma». */
+    /** Lo que se pinta en «Tus aprobaciones» (perfil de dirección). */
     data class Resumen(
         val aprobadas: Int,
         val rechazadas: Int,
@@ -99,16 +99,43 @@ object FirmaLocalReglas {
     fun resumen(todas: List<Decision>, ahoraMs: Long, zona: ZoneId = ZoneId.of("America/Mexico_City")): Resumen? {
         val hoy = Instant.ofEpochMilli(ahoraMs).atZone(zona).toLocalDate()
         val desde: LocalDate = hoy.minusDays((DIAS - 1).toLong())
-        val de7 = todas.filter { d ->
+        return resumirDe(todas.filter { d ->
             val dia = Instant.ofEpochMilli(d.ms).atZone(zona).toLocalDate()
             !dia.isBefore(desde) && !dia.isAfter(hoy)
-        }
-        if (de7.isEmpty()) return null
-        val esperas = de7.mapNotNull { it.minutosEspera }
+        })
+    }
+
+    /** Lunes de la semana de [hoy]. */
+    private fun lunesDe(hoy: LocalDate): LocalDate = hoy.minusDays((hoy.dayOfWeek.value - 1).toLong())
+
+    /**
+     * Las decisiones de la semana de trabajo en curso (de lunes a viernes, hasta hoy) en hora de México; null si no hay ninguna.
+     * Es la ventana de las barras L–V del perfil: el titular y las barras cuentan lo mismo.
+     */
+    fun resumenSemana(todas: List<Decision>, ahoraMs: Long, zona: ZoneId = ZoneId.of("America/Mexico_City")): Resumen? {
+        val hoy = Instant.ofEpochMilli(ahoraMs).atZone(zona).toLocalDate()
+        val lunes = lunesDe(hoy)
+        return resumirDe(todas.filter { d ->
+            val dia = Instant.ofEpochMilli(d.ms).atZone(zona).toLocalDate()
+            !dia.isBefore(lunes) && !dia.isAfter(lunes.plusDays(4)) && !dia.isAfter(hoy)
+        })
+    }
+
+    /** Cuántas decisiones tomó cada día de la semana de [ahoraMs]: cinco números, de lunes a viernes. */
+    fun porDiaDeSemana(todas: List<Decision>, ahoraMs: Long, zona: ZoneId = ZoneId.of("America/Mexico_City")): List<Int> {
+        val hoy = Instant.ofEpochMilli(ahoraMs).atZone(zona).toLocalDate()
+        val lunes = lunesDe(hoy)
+        val porFecha = todas.groupingBy { Instant.ofEpochMilli(it.ms).atZone(zona).toLocalDate() }.eachCount()
+        return (0L..4L).map { porFecha[lunes.plusDays(it)] ?: 0 }
+    }
+
+    private fun resumirDe(decisiones: List<Decision>): Resumen? {
+        if (decisiones.isEmpty()) return null
+        val esperas = decisiones.mapNotNull { it.minutosEspera }
         return Resumen(
-            aprobadas = de7.count { it.aprobada },
-            rechazadas = de7.count { !it.aprobada },
-            personas = de7.filter { it.aprobada }.mapNotNull { it.personaId }.toSet().size,
+            aprobadas = decisiones.count { it.aprobada },
+            rechazadas = decisiones.count { !it.aprobada },
+            personas = decisiones.filter { it.aprobada }.mapNotNull { it.personaId }.toSet().size,
             maxEsperaHoras = esperas.maxOrNull()?.let { Math.ceil(it / 60.0).toInt().coerceAtLeast(1) },
             minutosPromedio = if (esperas.isEmpty()) null else Math.round(esperas.average()).toInt(),
         )

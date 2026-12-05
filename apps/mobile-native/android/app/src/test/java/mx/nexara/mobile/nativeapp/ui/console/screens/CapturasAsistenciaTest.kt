@@ -33,6 +33,7 @@ import mx.nexara.mobile.nativeapp.data.SessionStore
 import mx.nexara.mobile.nativeapp.data.SessionUser
 import mx.nexara.mobile.nativeapp.data.api.AttendanceCurrentDto
 import mx.nexara.mobile.nativeapp.data.api.AttendanceEventDto
+import mx.nexara.mobile.nativeapp.ui.enterprise.DatosDeCaptura
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxBottomTabBar
@@ -40,6 +41,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxLargeTopBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxCabeceraEstado
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,6 +61,10 @@ class CapturasAsistenciaTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @Before fun fijarElReloj() = DatosDeCaptura.fijarReloj()
+
+    @After fun soltarElReloj() = DatosDeCaptura.restaurarReloj()
+
     @Test fun asistenciaTecnicoClaro() = capturar(oscuro = false)
     @Test fun asistenciaTecnicoOscuro() = capturar(oscuro = true)
 
@@ -65,7 +72,7 @@ class CapturasAsistenciaTest {
         val app = compose.activity.application
         SessionStore(app).save(
             SessionUser(
-                id = 3, nombre = "Diego Ramírez", email = "diego@ejemplo.test", role = "Técnico", department = "Instalaciones", token = "ejemplo",
+                id = 3, nombre = DatosDeCaptura.DIEGO, email = "diego@ejemplo.test", role = "Técnico", department = "Instalaciones", token = "ejemplo",
                 roleKey = "tecnico", permissions = listOf("attendance.view", "attendance.register"),
             ),
         )
@@ -77,7 +84,8 @@ class CapturasAsistenciaTest {
             org.robolectric.Shadows.shadowOf(lm).setLocationEnabled(true)
         }
         val vm = ViewModelProvider(compose.activity)[ConsoleAttendanceViewModel::class.java]
-        val entrada = Instant.now().minus(49, ChronoUnit.MINUTES).toString()
+        // La jornada de Diego en todas las capturas: entró a las 08:52 y son las 09:41 (49 min), con el reloj congelado.
+        val entrada = DatosDeCaptura.hace(49).toString()
         val flujo = ConsoleAttendanceViewModel::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(vm) as MutableStateFlow<AttendanceUiState>
         fun poner() {
             flujo.value = AttendanceUiState(
@@ -93,7 +101,7 @@ class CapturasAsistenciaTest {
             NexaraTheme(darkTheme = oscuro) {
                 Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
                     // La cabecera de la pestaña (la pone el shell) y, debajo, el MISMO composable de la app.
-                    NxLargeTopBar(titulo = "Asistencia", estado = rememberNxCabeceraEstado(), avatar = { NxAvatar("Diego Ramírez", lado = 40.dp) }, onAvatar = {})
+                    NxLargeTopBar(titulo = "Asistencia", estado = rememberNxCabeceraEstado(), avatar = { NxAvatar(DatosDeCaptura.DIEGO, lado = 40.dp) }, onAvatar = {})
                     Column(Modifier.fillMaxWidth().height(844.dp - 80.dp - 68.dp)) { ConsoleAttendanceScreen() }
                     NxBottomTabBar(
                         tabs = listOf(

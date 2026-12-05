@@ -14,6 +14,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.EquipoEstado
 import mx.nexara.mobile.nativeapp.ui.console.more.KpisEquipoRules
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Inicio de dirección general en el teléfono (canvas «App · Inicio CEO», 29-10): lo que ve en la
@@ -51,7 +52,7 @@ object InicioCeoRules {
         revisiones: List<RevisionPendienteDto>?,
         aprobaciones: List<AprobacionPendienteDto>?,
         pagos: List<PagoEmpleadoDto>?,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
     ): List<Pendiente> {
         val out = mutableListOf<Pendiente>()
         revisiones?.takeIf { it.isNotEmpty() }?.let { lista ->
@@ -62,7 +63,7 @@ object InicioCeoRules {
             out += Pendiente(CLAVE_REVISION, "Evidencias por validar", espera, lista.size)
         }
         aprobaciones?.takeIf { it.isNotEmpty() }?.let {
-            out += Pendiente(CLAVE_APROBACIONES, "Aprobaciones", "Solicitudes que esperan tu firma", it.size)
+            out += Pendiente(CLAVE_APROBACIONES, "Aprobaciones", "Solicitudes que esperan tu aprobación", it.size)
         }
         pagos?.filter { PagosRules.estadoDe(it) == PagosRules.Estado.BORRADOR }?.takeIf { it.isNotEmpty() }?.let { borradores ->
             val total = borradores.sumOf { PagosRules.centavosDe(it) ?: 0L }

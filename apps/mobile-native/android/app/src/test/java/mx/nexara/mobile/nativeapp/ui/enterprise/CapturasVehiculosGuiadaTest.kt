@@ -49,6 +49,8 @@ import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosAcceso
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.RevisionVehiculosContenido
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculoDeActividadContenido
 import mx.nexara.mobile.nativeapp.ui.theme.NexaraTheme
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,8 +71,11 @@ class CapturasVehiculosGuiadaTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     /** «Ahora» de las capturas: las 09:41 de hoy en México (como el resto de la dirección v2); nada queda en el futuro. */
-    private val AHORA: java.time.Instant = java.time.LocalDate.now(java.time.ZoneId.of("America/Mexico_City"))
-        .atTime(9, 41).atZone(java.time.ZoneId.of("America/Mexico_City")).toInstant()
+    private val AHORA: java.time.Instant = DatosDeCaptura.AHORA
+
+    @Before fun fijarElReloj() = DatosDeCaptura.fijarReloj()
+
+    @After fun soltarElReloj() = DatosDeCaptura.restaurarReloj()
 
     private fun capturar(nombre: String, oscuro: Boolean, contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
         compose.mainClock.autoAdvance = false
@@ -126,7 +131,7 @@ class CapturasVehiculosGuiadaTest {
             confianza = 0.87, fotoSalidaUrl = dataUrl(imagen(false, "")), fotoDevolucionUrl = dataUrl(imagen(true, "")),
             estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(3000).toString(),
             control = ControlDeHallazgoDto(
-                id = 10, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), encargado = PersonaRefDto(7, "Diego Ramírez"),
+                id = 10, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), encargado = PersonaRefDto(7, DatosDeCaptura.DIEGO),
                 fechaFin = AHORA.minusSeconds(3300).toString(), actividad = ActividadCortaDto(156, "AN-0156", "Cableado de nodos, planta baja"),
             ),
         ),
@@ -140,7 +145,7 @@ class CapturasVehiculosGuiadaTest {
     private val incidencias = listOf(
         IncidenciaVehiculoDto(
             id = 1, tipo = "DANO", descripcion = "Abolladura en puerta trasera derecha", estatus = "ABIERTA", quienPaga = "RESPONSABLE", cobroEstatus = "PENDIENTE",
-            costoEstimado = 4800.0, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), responsable = PersonaRefDto(7, "Diego Ramírez"),
+            costoEstimado = 4800.0, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), responsable = PersonaRefDto(7, DatosDeCaptura.DIEGO),
         ),
         IncidenciaVehiculoDto(
             id = 2, tipo = "MULTA", descripcion = "Exceso de velocidad en la autopista", estatus = "EN_REPARACION", quienPaga = "EMPRESA",
@@ -201,9 +206,9 @@ class CapturasVehiculosGuiadaTest {
     // ── Bloque «Vehículo» de la actividad ───────────────────────────────────
 
     private val uso = UsoDeActividadDto(
-        id = 1, estatus = "En uso", unidad = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), solicitante = PersonaRefDto(5, "Ana Torres"),
-        encargado = PersonaRefDto(7, "Diego Ramírez"), regresoPrevisto = AHORA.plusSeconds(10800).toString(),
-        salida = MomentoRegistradoDto(en = AHORA.minusSeconds(5400).toString(), km = 48215),
+        id = 1, estatus = "En uso", unidad = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), solicitante = PersonaRefDto(5, DatosDeCaptura.ANDREA),
+        encargado = PersonaRefDto(7, DatosDeCaptura.DIEGO), regresoPrevisto = AHORA.plusSeconds(10800).toString(),
+        salida = MomentoRegistradoDto(en = AHORA.minusSeconds(2400).toString(), km = 48215),
     )
 
     @Test fun bloqueVehiculoFueraClaro() = capturar("9-actividad-vehiculo-fuera", false) {

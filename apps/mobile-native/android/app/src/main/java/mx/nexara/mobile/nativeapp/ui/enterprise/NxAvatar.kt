@@ -18,13 +18,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.nexara.mobile.nativeapp.ui.common.ProtectedImage
+import mx.nexara.mobile.nativeapp.ui.common.AvatarFoto
 
 /** Estado de una persona como punto de 12 (dirección v2): nunca anillo más glifo. */
 enum class NxPresencia { Ninguna, Trabajando, SinActividad, Atrasada, SinEntrada }
 
 /**
- * Avatar: foto real; si no hay, iniciales sobre un color estable por persona (ocho tintas apagadas, el
+ * Avatar: foto real encima de las iniciales; si no hay foto (o no llega), las iniciales sobre un color estable por persona (ocho tintas apagadas, el
  * mismo nombre siempre da el mismo color) y, si se pide, el estado como punto de 12 con borde del fondo.
  */
 @Composable
@@ -47,12 +47,13 @@ fun NxAvatar(
     // semilla (id) solo desempata cuando no hay nombre que dar.
     val tinta = remember(nombre, semilla, oscuro) { NxTintas.dePersona((nombre?.trim()?.takeIf { it.isNotBlank() } ?: semilla).orEmpty().ifBlank { "?" }, oscuro) }
     Box(modifier.size(lado).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        // Las iniciales sobre el color de la persona van SIEMPRE debajo; la foto, si hay, se pinta encima cuando llega. Así, mientras carga, sin señal o si el
+        // archivo ya no existe, se ve la persona (no un círculo gris con un ícono roto).
+        Box(Modifier.size(lado).clip(CircleShape).background(tinta), contentAlignment = Alignment.Center) {
+            Text(iniciales, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (lado.value * 0.38f).sp)
+        }
         if (!fotoUrl.isNullOrBlank()) {
-            ProtectedImage(url = fotoUrl, contentDescription = null, modifier = Modifier.size(lado).clip(CircleShape))
-        } else {
-            Box(Modifier.size(lado).clip(CircleShape).background(tinta), contentAlignment = Alignment.Center) {
-                Text(iniciales, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = (lado.value * 0.38f).sp)
-            }
+            AvatarFoto(url = fotoUrl, modifier = Modifier.size(lado).clip(CircleShape))
         }
         if (presencia != NxPresencia.Ninguna) {
             val color = when (presencia) {

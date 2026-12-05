@@ -51,9 +51,9 @@ object VehiculoDeActividadRules {
 
     fun sigueFuera(u: UsoDeActividadDto): Boolean = CapturaGuiadaRules.unidadSigueFuera(u.estatus, u.salida != null, u.devolucion != null)
 
-    /** «Fuera», «Devuelta» o el estatus tal cual si todavía no salió. */
+    /** «En uso» (como la web), «Devuelta» o el estatus tal cual si todavía no salió. */
     fun estadoTexto(u: UsoDeActividadDto): String = when {
-        sigueFuera(u) -> "Fuera"
+        sigueFuera(u) -> "En uso"
         u.devolucion != null -> "Devuelta"
         else -> u.estatus?.takeIf { it.isNotBlank() } ?: "Sin salida"
     }
@@ -119,10 +119,10 @@ object VehiculoDeActividadRules {
     fun tieneDanosOIncidencias(u: UsoDeActividadDto): Boolean =
         danosPorRevisar(u) > 0 || danosConfirmados(u) > 0 || !u.incidencias.isNullOrEmpty()
 
-    const val RECORDATORIO_FUERA = "La unidad sigue fuera. Al terminar, registra el regreso con sus fotos en Módulos › Vehículos."
+    const val RECORDATORIO_FUERA = "La unidad sigue en uso. Al terminar, registra el regreso con sus fotos en Módulos › Vehículos."
 
     /** Lo que se lee con el botón «Registrar regreso» al lado: dice qué pide el regreso, sin mandar a navegar. */
-    const val RECORDATORIO_FUERA_CON_BOTON = "La unidad sigue fuera. Al terminar, registra el regreso con sus fotos."
+    const val RECORDATORIO_FUERA_CON_BOTON = "La unidad sigue en uso. Al terminar, registra el regreso con sus fotos."
 
     /**
      * ¿Se ofrece «Registrar regreso»? La unidad sigue fuera y quien mira responde por ella (encargado o, si no hay, solicitante):

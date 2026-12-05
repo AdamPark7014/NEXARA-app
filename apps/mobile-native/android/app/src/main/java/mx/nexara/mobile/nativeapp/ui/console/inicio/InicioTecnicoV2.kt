@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /*
  * Inicio del técnico (dirección v2, punto 2): UN protagonista, la tarjeta «Ahora», con la acción principal
@@ -153,12 +155,12 @@ internal fun AhoraTarjeta(
     val accion = InicioRules.accion(a)
     val lugar = InicioRules.lugar(a)
     val pausable = a.despachador != true && SesionActividadRules.puedePausar(a.sesion(), a.estatus)
-    val cargadoMs = remember(a) { System.currentTimeMillis() }
-    var ahoraMs by remember(a) { mutableLongStateOf(System.currentTimeMillis()) }
+    val cargadoMs = remember(a) { NxReloj.ahoraMs() }
+    var ahoraMs by remember(a) { mutableLongStateOf(NxReloj.ahoraMs()) }
     LaunchedEffect(a, a.enCurso) {
         while (a.enCurso == true) {
             delay(1_000)
-            ahoraMs = System.currentTimeMillis()
+            ahoraMs = NxReloj.ahoraMs()
         }
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)
@@ -264,13 +266,19 @@ internal fun AhoraTarjeta(
             // «Terminar actividad» siempre a la vista cuando ya empezó la captura y la principal es otra (fotos, hoja): lleva a
             // Evidencias, sin abrir la cámara, y dice qué falta. Cuando la principal YA es terminar, no se repite.
             if (onTerminar != null && InicioRules.terminarAparte(a, accion)) {
+                // Con evidencia incompleta el botón está apagado y DICE por qué y qué falta (1 de 4 pasos hechos): no se puede cerrar a medias.
+                val motivo = InicioRules.motivoNoTerminar(a)
                 NxSecondaryButton(
                     text = "Terminar actividad",
                     onClick = onTerminar,
+                    enabled = motivo == null,
                     icon = Icons.Outlined.TaskAlt,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
                 )
-                InicioRules.textoFaltan(InicioRules.pasosQueFaltan(a))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+                motivo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.warningText) }
             }
             // La unidad sigue fuera: «Registrar regreso» en la misma tarjeta, en una fila (con la tinta de Vehículos) y a un toque del
             // checklist de regreso. Antes el texto mandaba a navegar a Módulos › Vehículos.
@@ -284,14 +292,14 @@ internal fun AhoraTarjeta(
                         .nxPresion(fuenteRegreso)
                         .clickable(interactionSource = fuenteRegreso, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onRegresoVehiculo)
                         .heightIn(min = 56.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = "Registrar regreso de $vehiculo. La unidad sigue fuera." },
+                        .semantics(mergeDescendants = true) { contentDescription = "Registrar regreso de $vehiculo. La unidad sigue en uso." },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     NxMosaico(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, c.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp)
                     Column(Modifier.weight(1f)) {
                         Text("Registrar regreso", style = MaterialTheme.typography.titleSmall, color = c.brandText)
-                        Text("$vehiculo sigue fuera", style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("$vehiculo sigue en uso", style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                 }
@@ -331,12 +339,12 @@ fun MiniReproductor(
     modifier: Modifier = Modifier,
 ) {
     val c = NxTheme.colors
-    val cargadoMs = remember(a) { System.currentTimeMillis() }
-    var ahoraMs by remember(a) { mutableLongStateOf(System.currentTimeMillis()) }
+    val cargadoMs = remember(a) { NxReloj.ahoraMs() }
+    var ahoraMs by remember(a) { mutableLongStateOf(NxReloj.ahoraMs()) }
     LaunchedEffect(a) {
         while (true) {
             delay(1_000)
-            ahoraMs = System.currentTimeMillis()
+            ahoraMs = NxReloj.ahoraMs()
         }
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)

@@ -201,6 +201,10 @@ class RepartoViaticoTest {
         assertEquals("0.07", Dinero.formatear(7L))
         assertEquals("1,000,000.00", Dinero.formatear(100_000_000L))
         assertEquals("$1,234.56", Dinero.pesos(123_456L))
+        // El signo va antes del peso y siempre hay centavos: un solo formato de dinero en toda la app.
+        assertEquals("-$12,300.00", Dinero.pesos(-1_230_000L))
+        assertEquals("$1,250,000.50", Dinero.pesos(125_000_050L))
+        assertEquals("$0.00", Dinero.pesos(0L))
     }
 
     @Test

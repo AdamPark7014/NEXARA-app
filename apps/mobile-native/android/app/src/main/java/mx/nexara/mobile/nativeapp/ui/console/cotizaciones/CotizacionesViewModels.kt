@@ -181,7 +181,7 @@ class CotizacionDetalleViewModel(app: Application) : AndroidViewModel(app) {
 
     fun aprobar(onListo: () -> Unit) = accion(
         hecho = CotizacionesRules.AVISO_APROBADA,
-        fallo = "No se pudo aprobar la cotización",
+        fallo = "No se pudo marcar la cotización como ganada",
         onListo = onListo,
     ) { repo.aprobar(cotizacionId) }
 

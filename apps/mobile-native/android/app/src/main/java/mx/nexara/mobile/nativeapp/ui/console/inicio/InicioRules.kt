@@ -108,15 +108,12 @@ object InicioRules {
             ActividadesUx.PrimaryKind.ABRIR -> Accion(AccionKind.ABRIR, "Abrir", null)
             ActividadesUx.PrimaryKind.INICIAR ->
                 Accion(AccionKind.INICIAR, ActivitySemaforo.ACCION_INICIAR, p.tab, abreCamara = true, marcaInicio = p.marcaInicio)
-            ActividadesUx.PrimaryKind.CONTINUAR -> when (a.evidenceStatus) {
-                // Lo mismo se llama igual en todas partes: la salida de la actividad no es la de la jornada.
-                CoreActivityRules.STEP_DATA, CoreActivityRules.STEP_EXIT ->
-                    Accion(AccionKind.CONTINUAR, "Terminar actividad", p.tab, abreCamara = true)
-                CoreActivityRules.STEP_PHOTOS -> Accion(AccionKind.CONTINUAR, "Tomar fotos", p.tab, abreCamara = true)
-                CoreActivityRules.STEP_ENTRY, null ->
-                    Accion(AccionKind.CONTINUAR, "Tomar foto de inicio", p.tab, abreCamara = true)
-                else -> Accion(AccionKind.CONTINUAR, "Continuar evidencia", p.tab)
-            }
+            // Lo mismo se llama igual en todas partes (la lista de Actividades usa la misma palabra): la salida de la actividad no es la de la jornada.
+            ActividadesUx.PrimaryKind.CONTINUAR -> Accion(
+                AccionKind.CONTINUAR, p.label, p.tab,
+                // La hoja de servicio en PDF no abre la cámara: se carga un archivo.
+                abreCamara = a.evidenceStatus != CoreActivityRules.STEP_PDF,
+            )
             ActividadesUx.PrimaryKind.CORREGIR -> Accion(AccionKind.CORREGIR, "Corregir evidencias", p.tab)
             ActividadesUx.PrimaryKind.VER -> Accion(AccionKind.VER, "Ver evidencias", p.tab)
         }
@@ -125,7 +122,7 @@ object InicioRules {
     /** Chip de estado de la tarjeta «Ahora»: el reloj manda sobre el estatus. */
     fun estado(a: MyActivityItemDto): Estado {
         if (a.enPausa == true) return Estado("En pausa", Tono.WARNING)
-        if (a.enCurso == true) return Estado("En curso", Tono.INFO)
+        if (a.enCurso == true) return Estado("En curso", Tono.SUCCESS)
         val ui = CoreActivityRules.estatusUi(a.estatus)
         val tono = when (ui.color) {
             CoreActivityRules.ROJO -> Tono.DANGER
@@ -325,6 +322,18 @@ object InicioRules {
         0 -> null
         1 -> "Falta ${pasos[0]}."
         else -> "Faltan ${pasos.dropLast(1).joinToString(", ")} y ${pasos.last()}."
+    }
+
+    /**
+     * Por qué «Terminar actividad» todavía no se puede: «Faltan 3 de 4 pasos: fotos en sitio, formulario y foto de salida.» (los mismos de «Evidencia 1 de 4»).
+     * Null = no falta nada (o no se sabe en qué paso va): el botón se habilita.
+     */
+    fun motivoNoTerminar(a: MyActivityItemDto): String? {
+        val (hechos, total) = avance(a) ?: return null
+        val pasos = pasosQueFaltan(a)
+        if (pasos.isEmpty() || hechos >= total) return null
+        val lista = if (pasos.size == 1) pasos[0] else "${pasos.dropLast(1).joinToString(", ")} y ${pasos.last()}"
+        return "Faltan ${total - hechos} de $total pasos: $lista."
     }
 
     /**

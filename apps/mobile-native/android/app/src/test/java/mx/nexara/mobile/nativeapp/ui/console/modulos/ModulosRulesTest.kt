@@ -114,9 +114,9 @@ class ModulosRulesTest {
     }
 
     @Test
-    fun laCifraDeCotizacionesNoLlevaCentavosCerrados() {
-        assertEquals("$297,133", ModulosRules.cifraCotizaciones("$297,133.00").valor)
+    fun laCifraDeCotizacionesUsaElFormatoUnicoYDiceLaMoneda() {
+        assertEquals("$297,133.00", ModulosRules.cifraCotizaciones("$297,133.00").valor)
         assertEquals("$297,133.50", ModulosRules.cifraCotizaciones("$297,133.50").valor)
-        assertEquals("por cerrar", ModulosRules.cifraCotizaciones("$1.00").pie)
+        assertEquals("por cerrar · MXN", ModulosRules.cifraCotizaciones("$1.00").pie)
     }
 }

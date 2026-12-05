@@ -748,7 +748,7 @@ object KpisEquipoRules {
 
     /** «3 h 20 m sin aprobar» · «Todo decidido». */
     fun extraPorDecidirPie(t: KpiTotalesDto?): String =
-        if ((t?.diasExtraPendientes ?: 0) > 0) "${horas(t?.minutosExtraPendientes ?: 0)} sin aprobar" else "Todo decidido"
+        if ((t?.diasExtraPendientes ?: 0) > 0) "${horas(t?.minutosExtraPendientes ?: 0)} sin aprobar" else "Todo aprobado"
 
     fun extraPorDecidirTono(t: KpiTotalesDto?): Semaforo =
         if ((t?.diasExtraPendientes ?: 0) > 0) Semaforo.AMARILLO else Semaforo.VERDE

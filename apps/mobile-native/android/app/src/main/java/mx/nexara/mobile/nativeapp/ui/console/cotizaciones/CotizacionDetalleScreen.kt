@@ -82,7 +82,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
  * pregunta que hace un cliente delante—, después lo que se prometió (términos)
  * y quién respondió por ella. Y arriba del todo, el PDF: el documento que el
  * cliente ya tiene, para enseñarlo o reenviarlo desde donde estés. Debajo, lo único que se decide aquí
- * y solo cuando el estado lo permite ([CotizacionesRules.accion]): decir que ya salió y aprobarla.
+ * y solo cuando el estado lo permite ([CotizacionesRules.accion]): decir que ya salió y marcarla como ganada.
  */
 @Composable
 fun CotizacionDetalleScreen(
@@ -217,7 +217,7 @@ internal fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () ->
                 CotizacionesRules.Accion.MARCAR_ENVIADA ->
                     "¿Ya la enviaste? Dinos cómo salió: con eso le damos seguimiento y te avisamos antes de que venza."
                 CotizacionesRules.Accion.APROBAR ->
-                    "Ya salió al cliente. Si la aceptó, apruébala."
+                    "Ya salió al cliente. Si la aceptó, márcala como ganada."
             },
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Slate,
@@ -229,7 +229,7 @@ internal fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () ->
             Text(
                 when (accion) {
                     CotizacionesRules.Accion.MARCAR_ENVIADA -> "Marcar como enviada"
-                    CotizacionesRules.Accion.APROBAR -> "Aprobar"
+                    CotizacionesRules.Accion.APROBAR -> "La ganamos"
                 },
                 fontWeight = FontWeight.SemiBold,
             )
@@ -294,7 +294,7 @@ private fun DialogoAprobar(
         onDismissRequest = { if (!enviando) onCerrar() },
         title = {
             Text(
-                "¿Aprobar cotización?",
+                "¿La ganamos?",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = NxColors.Slate,
             )
@@ -309,7 +309,7 @@ private fun DialogoAprobar(
             MoreBoton(
                 onClick = onConfirmar,
                 enabled = !enviando,
-            ) { Text(if (enviando) "Enviando…" else "Sí, aprobar", fontWeight = FontWeight.SemiBold) }
+            ) { Text(if (enviando) "Enviando…" else "Sí, la ganamos", fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = onCerrar, enabled = !enviando) { Text("Mejor no") }

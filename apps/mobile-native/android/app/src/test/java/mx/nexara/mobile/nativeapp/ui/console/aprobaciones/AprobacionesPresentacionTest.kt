@@ -10,8 +10,8 @@ class AprobacionesPresentacionTest {
 
     @Test
     fun `el filtro de la ultima firma ya no se llama Cierran contigo`() {
-        assertEquals("Tu firma es la última", AprobacionesRules.Filtro.CIERRAN.etiqueta)
-        assertEquals(listOf("Todas", "Atrasadas", "Tu firma es la última"), AprobacionesRules.Filtro.entries.map { it.etiqueta })
+        assertEquals("Tu aprobación es la última", AprobacionesRules.Filtro.CIERRAN.etiqueta)
+        assertEquals(listOf("Todas", "Atrasadas", "Tu aprobación es la última"), AprobacionesRules.Filtro.entries.map { it.etiqueta })
     }
 
     @Test
@@ -45,7 +45,7 @@ class AprobacionesPresentacionTest {
     @Test
     fun `la tira de cifras usa las palabras nuevas y una pista corta`() {
         val celdas = AprobacionesRules.metricas(listOf(pendiente(cierra = true, atrasada = false))).associateBy { it.clave }
-        assertEquals("Tu firma es la última", celdas[AprobacionesRules.METRICA_CIERRAN]?.etiqueta)
+        assertEquals("Tu aprobación es la última", celdas[AprobacionesRules.METRICA_CIERRAN]?.etiqueta)
         assertEquals("cierran el flujo", celdas[AprobacionesRules.METRICA_CIERRAN]?.pista)
         val sinCierre = AprobacionesRules.metricas(listOf(pendiente(cierra = false, atrasada = false))).associateBy { it.clave }
         assertEquals("en ninguna", sinCierre[AprobacionesRules.METRICA_CIERRAN]?.pista)

@@ -369,6 +369,13 @@ internal fun NxHojaContenido(
                         }
                     }
                 }
+            } else if (etiquetaCancelar != null) {
+                // Hoja de elegir (sin acción propia): siempre hay una salida a la vista, no solo el gesto de bajarla.
+                Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                        Text(etiquetaCancelar, color = NxColors.Fg2, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
             Spacer(Modifier.height(16.dp))
         }

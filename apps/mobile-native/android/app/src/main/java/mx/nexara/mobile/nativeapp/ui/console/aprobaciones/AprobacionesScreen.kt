@@ -64,6 +64,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxEstadoPantalla
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxTituloConRecuento
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Aprobaciones (`/erp/approvals`) en el teléfono.
@@ -168,7 +169,7 @@ fun AprobacionesScreen(
                 NxEstadoPantalla.VACIO -> item(key = "vacio") {
                     NxEmptyState(
                         title = "No hay nada esperándote",
-                        subtitle = "Ninguna solicitud espera tu firma. " +
+                        subtitle = "Ninguna solicitud espera tu aprobación. " +
                             "Cuando alguien te necesite, aparece aquí y te llega el aviso.",
                         icon = IconosModulo.Aprobaciones,
                     )
@@ -206,7 +207,7 @@ fun AprobacionesScreen(
                                         AprobacionesRules.Filtro.ATRASADAS ->
                                             "Ninguna lleva más de dos días sin resolver. Vas al día."
                                         AprobacionesRules.Filtro.CIERRAN ->
-                                            "En ninguna tu firma es la última: todas pasan a otra persona después de ti."
+                                            "En ninguna tu aprobación es la última: todas pasan a otra persona después de ti."
                                         AprobacionesRules.Filtro.TODAS ->
                                             "No hay nada en este filtro."
                                     },
@@ -342,7 +343,7 @@ private fun SeccionEvidencias(
                     modifier = Modifier.fillMaxWidth().heightIn(min = ALTO_BOTON),
                 )
             }
-            val ahora = remember { java.time.Instant.now() }
+            val ahora = remember { NxReloj.ahora() }
             val aLaVista = (evidencias.teTocan + evidencias.deOtros).take(BandejaRules.FILAS_A_LA_VISTA)
             aLaVista.forEach { r ->
                 Row(
@@ -515,7 +516,7 @@ private fun TarjetaDeAprobacion(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    if (fila.cierraElFlujo) "Tu firma es la última" else fila.paso,
+                    if (fila.cierraElFlujo) "Tu aprobación es la última" else fila.paso,
                     style = MaterialTheme.typography.bodySmall,
                     color = NxColors.Muted,
                     maxLines = 1,
@@ -583,7 +584,7 @@ private fun HojaDeAprobacion(
             CadenaDeFirmas(fila.cadena)
         }
         if (fila.cierraElFlujo) {
-            NxStatusChip("Tu firma es la última", NxTone.Warning)
+            NxStatusChip("Tu aprobación es la última", NxTone.Warning)
         }
     }
 }
@@ -726,7 +727,7 @@ private fun CintaDeDecision(texto: String, fallo: Boolean, onCerrar: () -> Unit)
         ) {
             Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    if (fallo) "La decisión no se registró" else "Listo",
+                    if (fallo) "La aprobación no se registró" else "Listo",
                     style = MaterialTheme.typography.labelMedium,
                     color = tinta,
                 )

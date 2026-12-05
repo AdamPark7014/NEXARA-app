@@ -160,7 +160,7 @@ class TicketsRequestsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repo.decideRequest(id, decision) }
-                val label = if (decision == "APPROVED") "Solicitud autorizada" else "Solicitud rechazada"
+                val label = if (decision == "APPROVED") "Solicitud aprobada" else "Solicitud rechazada"
                 _state.update { it.copy(saving = false, message = label) }
                 refresh(initial = false, keepMessage = true)
             } catch (e: Exception) {
@@ -188,7 +188,7 @@ private fun requestStatusTone(status: String?): NxTone {
 
 private fun requestStatusLabel(status: String?): String = when ((status ?: "").uppercase()) {
     "NEW" -> "Nueva"
-    "APPROVED" -> "Autorizada"
+    "APPROVED" -> "Aprobada"
     "REJECTED" -> "Rechazada"
     "CLOSED" -> "Cerrada"
     else -> NxStatusLabels.label(status)
@@ -450,7 +450,7 @@ private fun RequestCard(
                 if (status == "NEW") {
                     Row(horizontalArrangement = Arrangement.spacedBy(NxSpacing.S)) {
                         NxPrimaryButton(
-                            text = "Autorizar",
+                            text = "Aprobar",
                             onClick = onApprove,
                             enabled = !saving,
                             containerColor = NxColors.Success,

@@ -5,6 +5,7 @@ import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.AdjuntoDto
 import mx.nexara.mobile.nativeapp.ui.common.MIME_GENERICO
 import mx.nexara.mobile.nativeapp.ui.common.mimeDeArchivo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * «Documentos» de cualquier actividad (Adam, 29-10: «que cualquier actividad puedas adjuntar un
@@ -124,20 +125,20 @@ object ActividadAdjuntosRules {
     }
 
     /** Hora de México, 24 h: «hoy 13:39», «ayer 09:05», «lun 5 oct 18:11». */
-    fun fechaTexto(iso: String?, ahora: Instant = Instant.now()): String = EquipoEstado.cuandoMx(iso, ahora)
+    fun fechaTexto(iso: String?, ahora: Instant = NxReloj.ahora()): String = EquipoEstado.cuandoMx(iso, ahora)
 
     /**
      * Tamaño, quién lo subió y la hora, en ese orden. Lo que no venga no se escribe.
      * La fila pinta cada elemento en su propio renglón.
      */
-    fun lineas(adjunto: AdjuntoDto, ahora: Instant = Instant.now()): List<String> = listOfNotNull(
+    fun lineas(adjunto: AdjuntoDto, ahora: Instant = NxReloj.ahora()): List<String> = listOfNotNull(
         tamanoLegible(adjunto.sizeBytes),
         adjunto.subidoPor?.nombre?.trim()?.ifEmpty { null },
         fechaTexto(adjunto.createdAt, ahora).ifEmpty { null },
     )
 
     /** Los mismos datos en una frase. La pantalla no la usa: va un dato por renglón. */
-    fun pie(adjunto: AdjuntoDto, ahora: Instant = Instant.now()): String =
+    fun pie(adjunto: AdjuntoDto, ahora: Instant = NxReloj.ahora()): String =
         lineas(adjunto, ahora).joinToString(" · ")
 
     // ── Antes de subir ──────────────────────────────────────────────────────

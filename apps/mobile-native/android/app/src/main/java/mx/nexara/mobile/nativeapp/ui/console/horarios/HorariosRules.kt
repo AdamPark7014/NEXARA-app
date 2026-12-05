@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.DiaHorarioDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /** Textos y reglas de Horarios. Sin Android: se prueba solo. */
 object HorariosRules {
@@ -14,7 +15,7 @@ object HorariosRules {
     private val ES = Locale("es", "MX")
     private val HORA = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
 
-    fun hoy(): LocalDate = LocalDate.now(MX)
+    fun hoy(): LocalDate = NxReloj.hoyEn(MX)
 
     fun horaValida(t: String): Boolean = HORA.matches(t)
 

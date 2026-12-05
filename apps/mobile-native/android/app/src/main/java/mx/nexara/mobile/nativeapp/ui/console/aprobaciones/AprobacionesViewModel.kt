@@ -211,7 +211,7 @@ class AprobacionesViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update {
                     it.copy(
                         decidiendo = null,
-                        errorDecision = e.toUserMessage("No se pudo registrar la decisión"),
+                        errorDecision = e.toUserMessage("No se pudo registrar tu aprobación"),
                     )
                 }
             }

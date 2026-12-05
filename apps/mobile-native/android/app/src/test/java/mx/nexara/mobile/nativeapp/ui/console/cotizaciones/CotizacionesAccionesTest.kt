@@ -95,19 +95,19 @@ class CotizacionesAccionesTest {
         val direccion = CotizacionesRules.vacioSinRegistros(esDireccion = true)
         assertFalse(direccion.contains("computadora"))
         assertTrue(direccion.contains("«Nueva»"))
-        assertTrue(direccion.contains("apruebas"))
+        assertTrue(direccion.contains("seguimiento"))
         // Quien no aprueba lee el mismo camino, sin prometer lo que no hace.
         val personal = CotizacionesRules.vacioSinRegistros(esDireccion = false)
         assertFalse(personal.contains("computadora"))
         assertTrue(personal.contains("«Nueva»"))
         assertTrue(personal.contains("borrador"))
-        assertFalse(personal.contains("apruebas"))
+        assertFalse(personal.contains("seguimiento"))
     }
 
     @Test
     fun `el pie dice que aprobar es de direccion`() {
-        assertTrue(CotizacionesRules.limite(esDireccion = true).contains("apruebas"))
-        assertFalse(CotizacionesRules.limite(esDireccion = false).contains("apruebas"))
+        assertTrue(CotizacionesRules.limite(esDireccion = true).contains("marcas las ganadas"))
+        assertFalse(CotizacionesRules.limite(esDireccion = false).contains("marcas las ganadas"))
         assertTrue(CotizacionesRules.limite(esDireccion = false).contains("marcas como enviada"))
         // Ahora también se crean borradores desde aquí, y lo que se afina sigue en la computadora.
         assertTrue(CotizacionesRules.limite(esDireccion = true).contains("creas borradores"))

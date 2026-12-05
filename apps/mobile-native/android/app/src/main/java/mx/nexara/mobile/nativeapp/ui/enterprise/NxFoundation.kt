@@ -362,7 +362,7 @@ object NxFormat {
     private val SOLO_DIA = Regex("""^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?Z)?$""")
 
     /** Hoy en México. */
-    fun hoyMexico(): LocalDate = LocalDate.now(ZONA_MEXICO)
+    fun hoyMexico(): LocalDate = NxReloj.hoyEn(ZONA_MEXICO)
 
     /** Fecha corta: `2 dic`; con año solo si no es el actual (`12 abr 1988`). Nunca ISO. */
     fun fechaCorta(dia: LocalDate, hoy: LocalDate = hoyMexico()): String =

@@ -15,6 +15,7 @@ import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPresencia
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Reglas de presentación del Inicio v2 (dirección v2, 04-12-2026). Sin Android: `InicioV2RulesTest`.
@@ -59,7 +60,7 @@ object InicioV2Rules {
         aprobaciones: List<AprobacionPendienteDto>?,
         revisiones: List<RevisionPendienteDto>?,
         pagos: List<PagoEmpleadoDto>?,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
     ): List<Espera> = buildList {
         AprobacionesRules.ordenadas(aprobaciones.orEmpty(), ahora).forEach { p ->
             add(
@@ -159,7 +160,7 @@ object InicioV2Rules {
     data class EquipoExcepcion(val excepciones: List<Excepcion>, val vanBien: List<TeamBoardUserDto>, val total: Int)
 
     /** Solo quien necesita algo (sin entrada, sin actividad, atrasado); el resto se cuenta aparte con caras. */
-    fun equipoPorExcepcion(users: List<TeamBoardUserDto>, ahora: Instant = Instant.now()): EquipoExcepcion {
+    fun equipoPorExcepcion(users: List<TeamBoardUserDto>, ahora: Instant = NxReloj.ahora()): EquipoExcepcion {
         val grupos = EquipoEstado.gruposAtencion(users, ahora)
         val excepciones = grupos.flatMap { g ->
             val motivo = when (g.clave) {

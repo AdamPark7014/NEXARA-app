@@ -31,6 +31,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 internal val ActivStatusColors: Map<String, NxFamilia> = mapOf(
     // Primero: «No cumplida» es un fallo (rojo), no un cierre neutro.
@@ -65,7 +66,7 @@ fun activStatusTone(estatus: String): NxTone {
         s.contains("finaliz") || s.contains("complet") -> NxTone.Success
         s.contains("cancel") || s.contains("rechaz") -> NxTone.Danger
         s.contains("pendiente") -> NxTone.Warning
-        s.contains("proceso") || s.contains("curso") -> NxTone.Info
+        s.contains("proceso") || s.contains("curso") -> NxTone.Brand
         s.contains("asign") -> NxTone.Brand
         else -> NxTone.Neutral
     }
@@ -196,7 +197,7 @@ internal fun millisToLocalDate(millis: Long): LocalDate =
     Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
 
 /** «Hoy» es el de México, no el del reloj del teléfono. */
-internal fun todayInMexico(): LocalDate = LocalDate.now(CoreActivityKinds.MEXICO)
+internal fun todayInMexico(): LocalDate = NxReloj.hoyEn(CoreActivityKinds.MEXICO)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

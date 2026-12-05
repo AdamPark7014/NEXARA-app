@@ -5,6 +5,7 @@ import java.time.Instant
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Decisiones de presentación de Asistencias que no dependen de Compose: qué
@@ -49,7 +50,7 @@ object AttendanceUx {
      * fila. Un día real en el que faltaron todos SÍ se enseña, porque eso es
      * información.
      */
-    fun metricas(personas: List<AttendancePersona>, ahora: Instant = Instant.now()): List<NxMetric> {
+    fun metricas(personas: List<AttendancePersona>, ahora: Instant = NxReloj.ahora()): List<NxMetric> {
         if (personas.isEmpty()) return emptyList()
         val porEstado = personas.groupingBy { it.estado }.eachCount()
         // Una jornada abierta de más de 24 h es un olvido de salida: no cuenta como «En jornada».
@@ -123,7 +124,7 @@ object AttendanceUx {
      * ¿Esta persona entra en el filtro de la lista? «En jornada» deja fuera las jornadas vencidas, para
      * que la lista cuente lo mismo que la pastilla y la tira. `null` = todos.
      */
-    fun coincide(p: AttendancePersona, filtro: AttendanceEstado?, ahora: Instant = Instant.now()): Boolean =
+    fun coincide(p: AttendancePersona, filtro: AttendanceEstado?, ahora: Instant = NxReloj.ahora()): Boolean =
         filtro == null || (p.estado == filtro && !(filtro == AttendanceEstado.PRESENTE && jornadaVencida(p, ahora)))
 
     data class Filtro(val estado: AttendanceEstado?, val etiqueta: String, val conteo: Int, val color: Long?)
@@ -132,7 +133,7 @@ object AttendanceUx {
      * La única barra de filtros (regla 8). «Falta justificada» solo aparece si
      * ese día hay alguna: un filtro que siempre da cero es ruido.
      */
-    fun filtros(personas: List<AttendancePersona>, ahora: Instant = Instant.now()): List<Filtro> {
+    fun filtros(personas: List<AttendancePersona>, ahora: Instant = NxReloj.ahora()): List<Filtro> {
         if (personas.isEmpty()) return emptyList()
         val porEstado = personas.groupingBy { it.estado }.eachCount()
         val vencidas = personas.count { jornadaVencida(it, ahora) }

@@ -76,6 +76,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Inicio de dirección general en el teléfono (dirección v2, decisión 3). De arriba abajo:
@@ -111,7 +112,7 @@ internal fun InicioCeoContenido(
         InicioV2Rules.esperas(ceo.aprobaciones, ceo.revisiones, ceo.pagos)
     }
     val esperas = todas.filter { it.aprobacionId == null || it.aprobacionId !in ocultas }
-    val equipo = remember(ceo.equipo) { InicioV2Rules.equipoPorExcepcion(ceo.equipo.orEmpty(), Instant.now()) }
+    val equipo = remember(ceo.equipo) { InicioV2Rules.equipoPorExcepcion(ceo.equipo.orEmpty(), NxReloj.ahora()) }
 
     /** Aprobar deslizando: nada sale hasta pasar los 5 s; «Deshacer» lo cancela. */
     val aprobarDeslizando: (InicioV2Rules.Espera) -> Unit = { e ->
@@ -145,7 +146,7 @@ internal fun InicioCeoContenido(
         // 1 · La frase del día.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                InicioV2Rules.resumenDelDia(todas),
+                InicioV2Rules.resumenDelDia(esperas),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = c.fg,
                 modifier = Modifier.weight(1f).padding(top = 6.dp),
@@ -450,7 +451,7 @@ private fun VanBien(usuarios: List<TeamBoardUserDto>, onPizarra: () -> Unit) {
 internal object ParaAtender {
     data class Renglon(val personaId: Long, val titulo: String, val detalle: String?, val color: Long?)
 
-    fun renglones(users: List<TeamBoardUserDto>, max: Int = 4, ahora: Instant = Instant.now()): List<Renglon> =
+    fun renglones(users: List<TeamBoardUserDto>, max: Int = 4, ahora: Instant = NxReloj.ahora()): List<Renglon> =
         EquipoEstado.gruposAtencion(users, ahora).flatMap { g ->
             g.renglones.map { r ->
                 Renglon(

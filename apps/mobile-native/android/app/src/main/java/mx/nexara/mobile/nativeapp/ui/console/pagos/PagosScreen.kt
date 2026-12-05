@@ -444,7 +444,7 @@ private fun SinCoincidencias(
             title = "Nada en «${filtro.etiqueta.lowercase()}»",
             subtitle = when (filtro) {
                 PagosRules.Filtro.PAGADOS -> "Todavía no se ha liquidado ningún pago."
-                PagosRules.Filtro.BORRADORES -> "No queda ningún pago esperando autorización."
+                PagosRules.Filtro.BORRADORES -> "No queda ningún pago esperando aprobación."
                 PagosRules.Filtro.ANULADOS -> "No se ha anulado ningún pago. Buena señal."
                 PagosRules.Filtro.TODOS -> "No hay pagos en este filtro."
             },

@@ -64,6 +64,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxRowDivider
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusDot
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Las dos hojas de Gastos: la ficha de uno y el alta de otro nuevo.
@@ -396,7 +397,7 @@ internal fun HojaDeAltaDeGasto(
     // Los días se fijan una vez por composición: si alguien deja la hoja
     // abierta a medianoche, «Hoy» no puede cambiar de significado a media
     // captura y mandar el gasto al día equivocado.
-    val dias = remember { GastosRules.opcionesDeFecha(LocalDate.now()) }
+    val dias = remember { GastosRules.opcionesDeFecha(NxReloj.hoy()) }
     var dia by remember { mutableStateOf(dias.first()) }
 
     val falta = GastosRules.faltaParaRegistrar(

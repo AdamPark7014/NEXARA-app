@@ -28,6 +28,12 @@ object ActividadesUx {
         else -> NxTone.Neutral
     }
 
+    /**
+     * El tono del chip de estatus de una actividad. «En curso» es el verde de marca en TODAS las pantallas (Inicio, lista, detalle y pizarra):
+     * antes era azul en unas y verde en otras y parecían estados distintos.
+     */
+    fun tonoDeEstatus(estatus: CoreActivityRules.Tone): NxTone = if (estatus.label == "En curso") NxTone.Brand else tonoDe(estatus.color)
+
     /** El chip de una persona en la pizarra: «Trabajando» verde, «Por atender» ámbar, «Libre» azul. */
     fun tonoDeAro(aro: EquipoAro): NxTone = when (aro) {
         EquipoAro.TRABAJANDO -> NxTone.Success
@@ -110,9 +116,20 @@ object ActividadesUx {
                 ActivitySemaforo.puedeIniciar(a.aceptacion, a.inicioRealAt, a.despachador, a.estatus) ->
                 PrimaryAction(PrimaryKind.INICIAR, ActivitySemaforo.ACCION_INICIAR, TAB_EVIDENCIAS, marcaInicio = true)
             (step != null && step != CoreActivityRules.STEP_ENTRY) || estatus.contains("proceso") ->
-                PrimaryAction(PrimaryKind.CONTINUAR, "Continuar evidencias", TAB_EVIDENCIAS)
+                PrimaryAction(PrimaryKind.CONTINUAR, etiquetaContinuar(step), TAB_EVIDENCIAS)
             else -> PrimaryAction(PrimaryKind.INICIAR, ActivitySemaforo.ACCION_INICIAR, TAB_EVIDENCIAS)
         }
+    }
+
+    /**
+     * Lo que dice el botón de una actividad que ya empezó, según el paso en que va: la MISMA palabra en Inicio y en la lista
+     * (antes Inicio decía «Tomar fotos» y la lista «Continuar evidencias» para el mismo botón).
+     */
+    fun etiquetaContinuar(step: String?): String = when (step) {
+        CoreActivityRules.STEP_DATA, CoreActivityRules.STEP_EXIT -> "Terminar actividad"
+        CoreActivityRules.STEP_PHOTOS -> "Tomar fotos"
+        CoreActivityRules.STEP_ENTRY, null -> "Tomar foto de inicio"
+        else -> "Continuar evidencia"
     }
 
     /** «3 por hacer · 1 urgente · 2 hechas hoy» — el resumen del encabezado. */

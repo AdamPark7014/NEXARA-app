@@ -46,6 +46,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Herramientas (`/erp/almacen/herramientas`) en el teléfono. La misma pantalla, con lo que le toca a
@@ -91,7 +92,7 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
     val hoy = vm.hoy
     // Un solo instante para toda la lista: dos lecturas del reloj podrían dar
     // por caducado un código en una tarjeta y por vigente el mismo en otra.
-    val ahora = remember(state.prestamos, state.empresa) { Instant.now() }
+    val ahora = remember(state.prestamos, state.empresa) { NxReloj.ahora() }
 
     val kitVisible = remember(state.kit, hoy) {
         HerramientasRules.ordenarKit(HerramientasRules.kitActivo(state.kit), hoy)

@@ -21,6 +21,7 @@ import mx.nexara.mobile.nativeapp.data.console.EscaneoRepository
 import mx.nexara.mobile.nativeapp.data.tools.HerramientasRepository
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Estado de Herramientas.
@@ -100,7 +101,7 @@ class HerramientasViewModel(app: Application) : AndroidViewModel(app) {
     val consulta: StateFlow<String> = _consulta
 
     /** Qué día es hoy donde está la persona, no donde está el servidor. */
-    val hoy: LocalDate = LocalDate.now(HerramientasRules.ZONA)
+    val hoy: LocalDate = NxReloj.hoyEn(HerramientasRules.ZONA)
 
     private var arrancado = false
 

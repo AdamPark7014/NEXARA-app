@@ -109,7 +109,7 @@ object FlotillaRules {
         String.format(Locale.US, "%,.${decimales}f", valor)
 
     /** Sin dato es «—», no cero. */
-    fun pesos(valor: Double?): String = if (valor == null) "—" else "$${numero(valor, 0)}"
+    fun pesos(valor: Double?): String = pesos2(valor)
 
     fun pesos2(valor: Double?): String = if (valor == null) "—" else "$${numero(valor, 2)}"
 

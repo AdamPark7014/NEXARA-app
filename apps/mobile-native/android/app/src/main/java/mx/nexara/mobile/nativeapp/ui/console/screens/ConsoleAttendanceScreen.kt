@@ -105,6 +105,7 @@ import mx.nexara.mobile.nativeapp.data.api.RiesgoSalidaDto
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaHoja
 import mx.nexara.mobile.nativeapp.ui.console.inicio.TerminarJornadaRules
 import androidx.compose.material3.OutlinedButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /*
  * Asistencias — espejo de apps/web/app/(panels)/erp/asistencias/page.tsx.
@@ -180,7 +181,7 @@ data class AttendanceUiState(
     val completos: Int get() = personas.count { it.estado == AttendanceEstado.COMPLETO }
     val ausentes: Int get() = personas.count { it.estado == AttendanceEstado.AUSENTE }
     val visibles: List<AttendancePersona>
-        get() = filtro?.let { f -> val ahora = Instant.now(); personas.filter { AttendanceUx.coincide(it, f, ahora) } } ?: personas
+        get() = filtro?.let { f -> val ahora = NxReloj.ahora(); personas.filter { AttendanceUx.coincide(it, f, ahora) } } ?: personas
 }
 
 // ── Fechas y formato ─────────────────────────────────────────────────────────
@@ -885,7 +886,7 @@ private fun EquipoTab(
     onAbrir: (String) -> Unit,
 ) {
     val esHoy = state.fecha == hoyIso()
-    var ahoraMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
     /** Persona a la que Christian le está justificando la falta. */
     var justificando by remember { mutableStateOf<AttendancePersona?>(null) }
     /** Fila abierta: el detalle se ve a petición, para que la lista siga siendo lista. */
@@ -894,7 +895,7 @@ private fun EquipoTab(
     // Sin segundos en pantalla: basta un tic cada 30 s para que «2 h 30 min» no se quede viejo.
     LaunchedEffect(hayJornadaAbierta) {
         while (hayJornadaAbierta) {
-            ahoraMs = System.currentTimeMillis()
+            ahoraMs = NxReloj.ahoraMs()
             delay(30_000)
         }
     }
@@ -1602,7 +1603,7 @@ private fun TrayectoriaTab(
     onAbrir: (String) -> Unit,
 ) {
     val esHoy = state.fecha == hoyIso()
-    val ahora = remember(state.equipoGps, state.trayecto) { Instant.now() }
+    val ahora = remember(state.equipoGps, state.trayecto) { NxReloj.ahora() }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,

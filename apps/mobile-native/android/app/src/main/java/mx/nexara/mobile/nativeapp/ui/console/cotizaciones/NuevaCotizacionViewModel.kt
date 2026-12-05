@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
 import mx.nexara.mobile.nativeapp.data.api.RevisorDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
+import mx.nexara.mobile.nativeapp.data.clients.ClientsRepository
 import mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Borrador
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Cliente
@@ -28,6 +29,10 @@ data class NuevaCotizacionUiState(
     val clientes: List<CotizacionClienteDto>? = null,
     val cargandoClientes: Boolean = false,
     val errorClientes: String? = null,
+    /** La sesión puede dar de alta clientes (`GET ventas/clientes/permisos` → `puedeAgregar`); sin saberlo no se ofrece «Nuevo cliente». */
+    val puedeCrearCliente: Boolean = false,
+    val creandoCliente: Boolean = false,
+    val errorCrearCliente: String? = null,
     val consultaPartida: String = "",
     val sugerencias: List<PartidaFrecuenteDto> = emptyList(),
     val buscandoPartidas: Boolean = false,
@@ -45,6 +50,7 @@ data class NuevaCotizacionUiState(
 
 class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = CotizacionesRepository(app.applicationContext)
+    private val clientesRepo = ClientsRepository(app.applicationContext)
 
     private val _state = MutableStateFlow(NuevaCotizacionUiState())
     val state: StateFlow<NuevaCotizacionUiState> = _state
@@ -61,7 +67,9 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val lista = repo.clientes()
-                _state.update { it.copy(cargandoClientes = false, clientes = lista) }
+                // El permiso solo decide si se ofrece «Nuevo cliente»: si no se puede leer, no se ofrece (el servidor sigue mandando).
+                val puede = runCatching { clientesRepo.permissions().puedeAgregar }.getOrDefault(false)
+                _state.update { it.copy(cargandoClientes = false, clientes = lista, puedeCrearCliente = puede) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -71,6 +79,45 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun elegirCliente(c: Cliente) = _state.update { it.copy(borrador = it.borrador.copy(cliente = c), error = null) }
+
+    /**
+     * «Nuevo cliente»: lo da de alta en el padrón comercial (`POST ventas/clientes`, sector COMERCIAL, como el editor de la web) y lo deja elegido.
+     * El nombre es lo único obligatorio; lo fiscal se completa en la computadora. Si falla, la hoja sigue abierta con el motivo.
+     */
+    fun crearCliente(nombre: String, razonSocial: String, onListo: () -> Unit) {
+        val limpio = NuevaCotizacionRules.nombreDeCliente(nombre) ?: return
+        if (_state.value.creandoCliente) return
+        _state.update { it.copy(creandoCliente = true, errorCrearCliente = null) }
+        viewModelScope.launch {
+            try {
+                val razon = NuevaCotizacionRules.nombreDeCliente(razonSocial)
+                val creado = clientesRepo.create(
+                    mx.nexara.mobile.nativeapp.data.api.CreateClientBody(
+                        name = limpio,
+                        legalName = razon,
+                        sectors = listOf(NuevaCotizacionRules.SEGMENTO),
+                    ),
+                )
+                val cliente = Cliente(id = creado.id, nombre = creado.name?.trim()?.takeIf { it.isNotEmpty() } ?: limpio, razonSocial = razon)
+                _state.update {
+                    it.copy(
+                        creandoCliente = false,
+                        borrador = it.borrador.copy(cliente = cliente),
+                        // El padrón en memoria ya no está al día: se vuelve a pedir la próxima vez que se abra la hoja.
+                        clientes = null,
+                        error = null,
+                    )
+                }
+                onListo()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(creandoCliente = false, errorCrearCliente = e.toUserMessage("No se pudo dar de alta al cliente")) }
+            }
+        }
+    }
+
+    fun limpiarErrorCrearCliente() = _state.update { it.copy(errorCrearCliente = null) }
 
     fun cambiarProyecto(texto: String) = _state.update { it.copy(borrador = it.borrador.copy(proyecto = texto.take(160))) }
 

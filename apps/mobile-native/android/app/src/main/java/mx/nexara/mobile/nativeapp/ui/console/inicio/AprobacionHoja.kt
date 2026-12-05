@@ -67,7 +67,7 @@ internal fun AprobacionHoja(
             } catch (t: Throwable) {
                 haptics.rechazo()
                 enviando = false
-                error = t.toUserMessage("No se pudo registrar tu decisión")
+                error = t.toUserMessage("No se pudo registrar tu aprobación")
             }
         }
     }
@@ -128,7 +128,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
     if (p != null) {
         NxGrupo(color = NxColors.Surface) {
             NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)
-            NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu firma es la última" else "", flecha = false)
+            NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu aprobación es la última" else "", flecha = false)
             NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida}", flecha = false, separador = false)
         }
     }

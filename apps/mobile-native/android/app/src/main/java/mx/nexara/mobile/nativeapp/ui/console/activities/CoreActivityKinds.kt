@@ -13,6 +13,7 @@ import mx.nexara.mobile.nativeapp.access.OrgEmails
 import mx.nexara.mobile.nativeapp.access.RoleKeys
 import mx.nexara.mobile.nativeapp.data.api.CreateActivityRequest
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Alta de actividad Core sin nada de Android, para probarla en JVM.
@@ -590,7 +591,7 @@ object CoreActivityKinds {
             ?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
             ?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
 
-    fun todayInMexico(now: Instant = Instant.now()): String = now.atZone(MEXICO).toLocalDate().toString()
+    fun todayInMexico(now: Instant = NxReloj.ahora()): String = now.atZone(MEXICO).toLocalDate().toString()
 
     /**
      * Hora de inicio por omisión al asignar (29-10): la entrada de quien ejecuta, como la web
@@ -617,7 +618,7 @@ object CoreActivityKinds {
      * para una actividad de HOY, capturada de día (desde las 7:00), devuelve la hora +12 h para
      * ofrecerla; si no, `null`. El turno nocturno existe: solo se pregunta.
      */
-    fun horaQuizaPm(hora: String?, fecha: String?, ahora: ZonedDateTime = ZonedDateTime.now(MEXICO)): String? {
+    fun horaQuizaPm(hora: String?, fecha: String?, ahora: ZonedDateTime = NxReloj.ahora().atZone(MEXICO)): String? {
         val h = hora?.trim().orEmpty()
         if (!HORA_24.matches(h) || fecha.isNullOrBlank()) return null
         val hh = h.substring(0, 2).toInt()

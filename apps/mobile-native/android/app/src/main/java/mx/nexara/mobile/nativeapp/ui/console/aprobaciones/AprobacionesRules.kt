@@ -15,6 +15,7 @@ import mx.nexara.mobile.nativeapp.data.api.WfPasoDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Aprobaciones en el teléfono: qué dice cada pendiente antes de pedir una
@@ -156,7 +157,7 @@ object AprobacionesRules {
      */
     fun recibidaTexto(
         iso: String?,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
         zona: ZoneId = ZONA,
     ): String {
         val momento = instante(iso) ?: return SIN_DATO
@@ -172,7 +173,7 @@ object AprobacionesRules {
     }
 
     /** Horas completas que lleva parada la solicitud. `null` si no trae fecha. */
-    fun horasEsperando(iso: String?, ahora: Instant = Instant.now()): Long? {
+    fun horasEsperando(iso: String?, ahora: Instant = NxReloj.ahora()): Long? {
         val momento = instante(iso) ?: return null
         val horas = ChronoUnit.HOURS.between(momento, ahora)
         return if (horas < 0L) 0L else horas
@@ -278,7 +279,7 @@ object AprobacionesRules {
 
     fun aPendiente(
         dto: AprobacionPendienteDto,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
         zona: ZoneId = ZONA,
     ): Pendiente {
         val instancia = dto.instance
@@ -327,7 +328,7 @@ object AprobacionesRules {
      */
     fun ordenadas(
         dtos: List<AprobacionPendienteDto>,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
         zona: ZoneId = ZONA,
     ): List<Pendiente> = dtos
         .map { aPendiente(it, ahora, zona) }
@@ -349,7 +350,7 @@ object AprobacionesRules {
     enum class Filtro(val etiqueta: String) {
         TODAS("Todas"),
         ATRASADAS("Atrasadas"),
-        CIERRAN("Tu firma es la última"),
+        CIERRAN("Tu aprobación es la última"),
     }
 
     fun cumple(fila: Pendiente, filtro: Filtro): Boolean = when (filtro) {
@@ -414,13 +415,13 @@ object AprobacionesRules {
                     clave = METRICA_PENDIENTES,
                     etiqueta = "Pendientes",
                     valor = c.pendientes.toString(),
-                    pista = if (c.pendientes == 1) "espera tu firma" else "esperan tu firma",
+                    pista = if (c.pendientes == 1) "espera tu aprobación" else "esperan tu aprobación",
                 ),
             )
             add(
                 NxMetric(
                     clave = METRICA_CIERRAN,
-                    etiqueta = "Tu firma es la última",
+                    etiqueta = "Tu aprobación es la última",
                     valor = c.cierranContigo.toString(),
                     pista = if (c.cierranContigo == 0) "en ninguna" else "cierran el flujo",
                     // Color solo donde pide acción (regla 6).

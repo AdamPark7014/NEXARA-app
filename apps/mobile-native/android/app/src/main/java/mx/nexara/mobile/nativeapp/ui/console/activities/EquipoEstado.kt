@@ -9,6 +9,7 @@ import java.util.Locale
 import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Cómo se lee la pizarra del equipo — espejo de
@@ -91,7 +92,7 @@ object EquipoEstado {
      * «sin nada hace 2 h 15 min»), o «Salió 18:02», o «Sin entrada hoy» (con
      * la API vieja, el rótulo del estado, como antes).
      */
-    fun contexto(user: TeamBoardUserDto, ahora: Instant = Instant.now()): String {
+    fun contexto(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String {
         val abierta = user.openActivities.orEmpty().firstOrNull()
         val partes = buildList {
             abierta?.anNumber?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
@@ -116,7 +117,7 @@ object EquipoEstado {
      * «Entró 10:05» y, en el renglón de abajo, «sin nada hace 2 h 15 min».
      * «Salió 18:02». «Sin entrada hoy».
      */
-    fun jornadaSinNada(user: TeamBoardUserDto, ahora: Instant = Instant.now()): String {
+    fun jornadaSinNada(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String {
         val entrada = instante(user.entradaHoyAt) ?: return "Sin entrada hoy"
         instante(user.salidaHoyAt)?.let { return "Salió ${hora(it)}" }
         val min = minutosDesde(user.idleSinceAt, ahora)
@@ -133,7 +134,7 @@ object EquipoEstado {
      * («Última: AN-0091» y «ayer 18:11»). En «libre» no sale: su contexto ya
      * dice cuándo terminó.
      */
-    fun ultimaDeTarjeta(user: TeamBoardUserDto, ahora: Instant = Instant.now()): String? {
+    fun ultimaDeTarjeta(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String? {
         if (user.openActivities.orEmpty().isNotEmpty() || user.currentActivity != null) return null
         if (user.status?.trim()?.lowercase() == "libre") return null
         return ultimaActividadCorta(user, ahora)
@@ -302,7 +303,7 @@ object EquipoEstado {
      * Cuándo pasó algo, como se dice: «hoy 13:39», «ayer 18:11» o «lun 5 oct
      * 18:11» (con el año solo si no es el de hoy). Hora de México, 24 h.
      */
-    fun cuandoMx(iso: String?, ahora: Instant = Instant.now()): String {
+    fun cuandoMx(iso: String?, ahora: Instant = NxReloj.ahora()): String {
         val d = instante(iso) ?: return ""
         val h = hora(d)
         return when (diasEntre(d, ahora)) {
@@ -346,7 +347,7 @@ object EquipoEstado {
         }
 
     /** «Última: AN-0091» y «ayer 18:11», cada uno en su renglón. `null` sin nada terminado. */
-    fun ultimaActividadCorta(user: TeamBoardUserDto, ahora: Instant = Instant.now()): String? {
+    fun ultimaActividadCorta(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String? {
         val f = user.lastFinished ?: return null
         val que = f.anNumber?.trim()?.takeIf { it.isNotEmpty() } ?: recortar(f.titulo, 24)
         return renglones(listOf("Última: $que", cuandoMx(f.finishedAt, ahora)))
@@ -356,7 +357,7 @@ object EquipoEstado {
      * «Última: AN-0085» y «ayer 17:15, a tiempo» (o «…, con 40 min de atraso»).
      * Sin nada terminado: «Sin actividades terminadas».
      */
-    fun ultimaActividad(user: TeamBoardUserDto, ahora: Instant = Instant.now()): String {
+    fun ultimaActividad(user: TeamBoardUserDto, ahora: Instant = NxReloj.ahora()): String {
         val corta = ultimaActividadCorta(user, ahora) ?: return "Sin actividades terminadas"
         return "$corta, ${comoEntrego(user.lastFinished?.lateMinutes)}"
     }
@@ -486,7 +487,7 @@ object EquipoEstado {
      * qué, a quién dejaron sin nada (y desde cuándo, y qué fue lo último que hizo) y
      * quién no ha checado. Quien ya salió y los libres no piden nada.
      */
-    fun atencionEquipo(users: List<TeamBoardUserDto>, ahora: Instant = Instant.now()): Atencion {
+    fun atencionEquipo(users: List<TeamBoardUserDto>, ahora: Instant = NxReloj.ahora()): Atencion {
         val collator = Collator.getInstance(ES_MX)
         val nombre = { a: TeamBoardUserDto, b: TeamBoardUserDto ->
             collator.compare(a.nombre?.trim().orEmpty(), b.nombre?.trim().orEmpty())
@@ -552,7 +553,7 @@ object EquipoEstado {
      * entrada hoy (lo último que terminó y hace cuánto). Un grupo vacío no sale;
      * sin ninguno, la lista viene vacía y la sección no se pinta.
      */
-    fun gruposAtencion(users: List<TeamBoardUserDto>, ahora: Instant = Instant.now()): List<GrupoAtencion> {
+    fun gruposAtencion(users: List<TeamBoardUserDto>, ahora: Instant = NxReloj.ahora()): List<GrupoAtencion> {
         val a = atencionEquipo(users, ahora)
         return listOf(
             GrupoAtencion(

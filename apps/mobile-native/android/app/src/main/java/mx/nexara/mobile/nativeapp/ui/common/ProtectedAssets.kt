@@ -153,6 +153,34 @@ fun ProtectedImage(
     )
 }
 
+/**
+ * La foto de una persona para ponerla ENCIMA de sus iniciales: sin círculo de carga ni ícono de archivo roto. Mientras carga, o si falla, no pinta
+ * nada y se ven las iniciales de abajo.
+ */
+@Composable
+fun AvatarFoto(url: String?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val resolved = remember(url) { ProtectedAssets.resolve(url) }
+    if (resolved.isBlank()) return
+    if (resolved.startsWith("data:", ignoreCase = true)) {
+        val bitmap by produceState<Bitmap?>(initialValue = null, resolved) {
+            value = withContext(Dispatchers.Default) { decodeDataUrlBitmap(resolved, 480) }
+        }
+        bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop) }
+        return
+    }
+    val request = remember(resolved) { ImageRequest.Builder(context).data(resolved).crossfade(true).build() }
+    SubcomposeAsyncImage(
+        model = request,
+        contentDescription = null,
+        imageLoader = ProtectedAssets.imageLoader(context),
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+        loading = {},
+        error = {},
+    )
+}
+
 /** Muestra un `data:image/...;base64` sin pasarlo por la red. */
 @Composable
 fun DataUrlImage(

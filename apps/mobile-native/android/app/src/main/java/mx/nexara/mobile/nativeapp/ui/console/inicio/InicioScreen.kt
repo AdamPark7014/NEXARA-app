@@ -130,6 +130,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.icon
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Inicio (rediseño v2, `.ai/ui-maquetas/movil-inicio.html`): la primera pestaña.
@@ -174,7 +175,7 @@ fun InicioScreen(
     val attendanceVm: ConsoleAttendanceViewModel? = if (tieneAsistencia) viewModel() else null
     val attendance = attendanceVm?.state?.collectAsState()?.value
     var pausandoId by remember { mutableStateOf<Long?>(null) }
-    val hoy = remember { LocalDate.now() }
+    val hoy = remember { NxReloj.hoy() }
     val problemaAvisos = rememberProblemaDeAvisos()
 
     // Al volver a la app se relee todo, sin esperar al siguiente tic.
@@ -561,13 +562,13 @@ private fun JornadaHero(
     val inicioIso = state.current?.lastEntryAt ?: entradas.maxByOrNull { it.timestamp }?.timestamp
     val salidaIso = salidas.maxByOrNull { it.timestamp }?.timestamp
 
-    var ahoraMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var ahoraMs by remember { mutableLongStateOf(NxReloj.ahoraMs()) }
     val minutosDeshacer = if (abierta) null else TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahoraMs)
     LaunchedEffect(abierta, salidaIso) {
-        ahoraMs = System.currentTimeMillis()
+        ahoraMs = NxReloj.ahoraMs()
         while (abierta || TerminarJornadaRules.minutosParaDeshacer(salidaIso, ahoraMs) != null) {
             delay(30_000)
-            ahoraMs = System.currentTimeMillis()
+            ahoraMs = NxReloj.ahoraMs()
         }
     }
     val trabajadoMs = when (jornada) {
@@ -910,12 +911,12 @@ internal fun ActualCard(
     val lugar = InicioRules.lugar(a)
     val pausable = a.despachador != true && SesionActividadRules.puedePausar(a.sesion(), a.estatus)
     // `minutosReales` viene calculado al consultar; desde ahí el reloj corre en el teléfono.
-    val cargadoMs = remember(a) { System.currentTimeMillis() }
-    var ahoraMs by remember(a) { mutableLongStateOf(System.currentTimeMillis()) }
+    val cargadoMs = remember(a) { NxReloj.ahoraMs() }
+    var ahoraMs by remember(a) { mutableLongStateOf(NxReloj.ahoraMs()) }
     LaunchedEffect(a, a.enCurso) {
         while (a.enCurso == true) {
             delay(1_000)
-            ahoraMs = System.currentTimeMillis()
+            ahoraMs = NxReloj.ahoraMs()
         }
     }
     val segundos = InicioRules.segundosTrabajados(a, cargadoMs, ahoraMs)

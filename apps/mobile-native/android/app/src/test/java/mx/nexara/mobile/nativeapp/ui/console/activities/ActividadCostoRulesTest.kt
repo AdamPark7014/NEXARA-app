@@ -108,7 +108,7 @@ class ActividadCostoRulesTest {
         assertEquals("NEX-COT-0012 · Enviada · $14,500.50", ActividadCotizacionRules.linea(c))
         // Sin estado conocido es «Borrador» y sin total no se escribe.
         assertEquals("#5 · Borrador", ActividadCotizacionRules.linea(ActivityCotizacionDto(id = 5, status = null)))
-        assertEquals("Aprobada", ActividadCotizacionRules.estado("APPROVED"))
+        assertEquals("Ganada", ActividadCotizacionRules.estado("APPROVED"))
         assertEquals("Vencida", ActividadCotizacionRules.estado("VENCIDA"))
     }
 

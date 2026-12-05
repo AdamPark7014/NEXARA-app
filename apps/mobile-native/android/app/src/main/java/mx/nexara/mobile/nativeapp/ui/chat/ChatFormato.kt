@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Cómo se escribe el tiempo y el tipo de cada conversación en el Chat (capataz, 03-12-2026). Sin
@@ -21,7 +22,7 @@ internal object ChatFormato {
      */
     fun fila(
         instante: Instant,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
         zona: ZoneId = NxFormat.ZONA_MEXICO,
     ): String {
         val dia = instante.atZone(zona).toLocalDate()
@@ -36,7 +37,7 @@ internal object ChatFormato {
     /** El separador de día dentro de una conversación: «Hoy», «Ayer», «Jueves 3 de diciembre». */
     fun etiquetaDia(
         instante: Instant,
-        ahora: Instant = Instant.now(),
+        ahora: Instant = NxReloj.ahora(),
         zona: ZoneId = NxFormat.ZONA_MEXICO,
     ): String {
         val dia = instante.atZone(zona).toLocalDate()

@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules.Tone
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Reglas de la hora de comida sin Android — espejo de
@@ -201,5 +202,5 @@ object ComidasRules {
         return "$quien $verbo$notas"
     }
 
-    fun ahoraIso(now: Instant = Instant.now()): String = now.toString()
+    fun ahoraIso(now: Instant = NxReloj.ahora()): String = now.toString()
 }

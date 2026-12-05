@@ -41,6 +41,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Motivos de los avisos insistentes (Adam, 03-12-2026): la salida honesta ante «No has registrado tu entrada» o «No
@@ -60,7 +61,7 @@ object MotivosAvisoRules {
     }
 
     /** El motivo de hoy que sigue callando ese aviso: pendiente o aceptado y sin vencer. */
-    fun vigente(mios: List<MotivoAvisoDto>, aviso: String, ahora: Instant = Instant.now()): MotivoAvisoDto? =
+    fun vigente(mios: List<MotivoAvisoDto>, aviso: String, ahora: Instant = NxReloj.ahora()): MotivoAvisoDto? =
         mios.firstOrNull { m ->
             m.aviso == aviso &&
                 (m.estado == "pendiente" || m.estado == "aceptado") &&

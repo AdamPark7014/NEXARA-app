@@ -11,6 +11,7 @@ import mx.nexara.mobile.nativeapp.data.api.CotizacionPartidaDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Cotizaciones en el teléfono: qué se enseña de cada una y en qué orden.
@@ -41,8 +42,9 @@ object CotizacionesRules {
     enum class Estado(val clave: String, val etiqueta: String) {
         BORRADOR("BORRADOR", "Borrador"),
         ENVIADA("ENVIADA", "Enviada"),
-        APROBADA("APROBADA", "Aprobada"),
-        RECHAZADA("RECHAZADA", "Rechazada"),
+        // Los mismos nombres que la web (`ESTADO_LABEL`): «Ganada» y «Perdida». «Aprobar» queda para el módulo Aprobaciones.
+        APROBADA("APROBADA", "Ganada"),
+        RECHAZADA("RECHAZADA", "Perdida"),
         VENCIDA("VENCIDA", "Vencida"),
         DESCONOCIDO("", "Sin estado"),
     }
@@ -69,12 +71,20 @@ object CotizacionesRules {
 
     fun estadoDe(row: CotizacionResumenDto): Estado = estado(row.estado)
 
-    /** La etiqueta del servidor si viene; si no, la nuestra. */
-    fun etiquetaEstado(row: CotizacionResumenDto): String =
-        row.estadoEtiqueta?.trim()?.ifEmpty { null } ?: estadoDe(row).etiqueta
+    /**
+     * El nombre del estado, el mismo que en la web: «Borrador», «Enviada», «Ganada», «Perdida» (o «Descartada» si nunca salió) y «Vencida».
+     * Manda nuestro glosario sobre la etiqueta del servidor (que dice «Aprobada» y «Rechazada»); solo un estado desconocido usa la suya.
+     */
+    fun etiquetaEstado(row: CotizacionResumenDto): String = etiquetaDe(estadoDe(row), salio = !row.sentAt.isNullOrBlank(), delServidor = row.estadoEtiqueta)
 
     fun etiquetaEstado(detalle: CotizacionDetalleDto): String =
-        detalle.estadoEtiqueta?.trim()?.ifEmpty { null } ?: estado(detalle.estado).etiqueta
+        etiquetaDe(estado(detalle.estado), salio = !detalle.sentAt.isNullOrBlank(), delServidor = detalle.estadoEtiqueta)
+
+    private fun etiquetaDe(estado: Estado, salio: Boolean, delServidor: String?): String = when {
+        estado == Estado.DESCONOCIDO -> delServidor?.trim()?.ifEmpty { null } ?: estado.etiqueta
+        estado == Estado.RECHAZADA && !salio -> "Descartada"
+        else -> estado.etiqueta
+    }
 
     /** Etiqueta del segmento; el servidor la manda en español (`ETIQUETA_SEGMENTO`). */
     fun etiquetaSegmento(row: CotizacionResumenDto): String? =
@@ -90,7 +100,7 @@ object CotizacionesRules {
      * - **Por cerrar**: enviadas. Es el dinero que está en la mesa esperando al
      *   cliente, y lo primero que pregunta dirección.
      * - **Borradores**: lo que falta terminar; solo se termina en la web.
-     * - **Aprobadas**: lo que ya se ganó.
+     * - **Ganadas**: lo que ya se ganó (en la web, «Ganada»).
      * - **Perdidas**: rechazadas y vencidas juntas, porque para quien las mira
      *   son lo mismo: no se cobró.
      */
@@ -98,7 +108,7 @@ object CotizacionesRules {
         TODAS("Todas"),
         POR_CERRAR("Por cerrar"),
         BORRADORES("Borradores"),
-        APROBADAS("Aprobadas"),
+        APROBADAS("Ganadas"),
         PERDIDAS("Perdidas"),
     }
 
@@ -314,6 +324,7 @@ object CotizacionesRules {
         val porCerrarCentavos: Long,
         val porCerrar: Int,
         val aprobadoCentavos: Long,
+        /** Las ganadas (estado `APROBADA` del servidor). */
         val aprobadas: Int,
     )
 
@@ -411,7 +422,7 @@ object CotizacionesRules {
     // ── Vigencia ─────────────────────────────────────────────────────────────
 
     /** Días que faltan para que venza; negativo si ya pasó. `null` sin fecha. */
-    fun diasParaVencer(validUntil: String?, hoy: LocalDate = LocalDate.now()): Long? {
+    fun diasParaVencer(validUntil: String?, hoy: LocalDate = NxReloj.hoy()): Long? {
         val fecha = fecha(validUntil) ?: return null
         return java.time.temporal.ChronoUnit.DAYS.between(hoy, fecha)
     }
@@ -423,7 +434,7 @@ object CotizacionesRules {
      * Solo se avisa de las enviadas: la vigencia de un borrador no significa
      * nada (no ha salido), y la de una aprobada tampoco (ya se cerró).
      */
-    fun vigenciaTexto(row: CotizacionResumenDto, hoy: LocalDate = LocalDate.now()): String? {
+    fun vigenciaTexto(row: CotizacionResumenDto, hoy: LocalDate = NxReloj.hoy()): String? {
         if (estadoDe(row) != Estado.ENVIADA) return null
         val dias = diasParaVencer(row.validUntil, hoy) ?: return null
         return when {
@@ -437,14 +448,14 @@ object CotizacionesRules {
     }
 
     /** ¿Ese aviso de vigencia es ya un problema (venció o vence hoy)? */
-    fun vigenciaVencida(row: CotizacionResumenDto, hoy: LocalDate = LocalDate.now()): Boolean {
+    fun vigenciaVencida(row: CotizacionResumenDto, hoy: LocalDate = NxReloj.hoy()): Boolean {
         if (estadoDe(row) != Estado.ENVIADA) return false
         val dias = diasParaVencer(row.validUntil, hoy) ?: return false
         return dias <= 0L
     }
 
     /** ¿Faltan 3 días o menos? Solo entonces el aviso va en ámbar; con más tiempo es información, no urgencia. */
-    fun vigenciaUrgente(row: CotizacionResumenDto, hoy: LocalDate = LocalDate.now()): Boolean {
+    fun vigenciaUrgente(row: CotizacionResumenDto, hoy: LocalDate = NxReloj.hoy()): Boolean {
         if (estadoDe(row) != Estado.ENVIADA) return false
         val dias = diasParaVencer(row.validUntil, hoy) ?: return false
         return dias <= 3L
@@ -594,7 +605,7 @@ object CotizacionesRules {
     /** Qué hace y qué no hace esta pantalla: desde el teléfono se crea el borrador y se consulta; afinar la propuesta es de la computadora. */
     fun limite(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Aquí creas borradores, consultas, apruebas y mandas el PDF. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
+            "Aquí creas borradores, consultas, marcas las ganadas y mandas el PDF. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
         } else {
             "Aquí creas borradores, consultas, mandas el PDF y la marcas como enviada. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
         }
@@ -602,7 +613,7 @@ object CotizacionesRules {
     /** La empresa todavía no tiene cotizaciones: se dice qué sigue, con el camino a la vista. */
     fun vacioSinRegistros(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»; cuando alguien más arme una, aquí la revisas y la apruebas."
+            "Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»; cuando alguien más arme una, aquí la revisas y le das seguimiento."
         } else {
             "Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»: eliges el cliente, agregas las partidas y queda en borrador."
         }
@@ -646,13 +657,13 @@ object CotizacionesRules {
 
     fun confirmacionAprobar(d: CotizacionDetalleDto): String {
         val cliente = d.clientCompany?.trim()?.ifEmpty { null } ?: d.clientName?.trim()?.ifEmpty { null } ?: "el cliente"
-        return "Vas a aprobar ${d.folio?.trim()?.ifEmpty { null } ?: "esta cotización"} por ${pesos(d.total)} de $cliente. " +
-            "Queda ganada y ya no se reabre."
+        return "Vas a marcar ${d.folio?.trim()?.ifEmpty { null } ?: "esta cotización"} por ${pesos(d.total)} de $cliente como ganada. " +
+            "Ya no se reabre."
     }
 
     const val AVISO_ENVIADA = "Marcada como enviada: arranca su seguimiento."
 
-    const val AVISO_APROBADA = "Cotización aprobada."
+    const val AVISO_APROBADA = "Cotización ganada."
 
     private val ESPANOL = Locale.forLanguageTag("es-MX")
     private val FORMATO_CORTO = NxFormat.patron("d MMM")

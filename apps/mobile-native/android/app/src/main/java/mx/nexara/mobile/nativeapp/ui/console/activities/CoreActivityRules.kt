@@ -21,6 +21,7 @@ import mx.nexara.mobile.nativeapp.data.api.TeamEvidenceReviewDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGlyph
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Reglas de Core (/erp) sin nada de Android, para poder probarlas en JVM.
@@ -483,7 +484,7 @@ object CoreActivityRules {
         status: String?,
         currentLateMinutes: Double?,
         idleSinceAt: String?,
-        now: Instant = Instant.now(),
+        now: Instant = NxReloj.ahora(),
     ): String {
         if (status == "atrasado" && currentLateMinutes != null && currentLateMinutes > 0) {
             return "Atrasado ${formatBoardMinutes(currentLateMinutes)}"
@@ -898,7 +899,7 @@ object CoreActivityRules {
     }
 
     /** «Justo ahora», «Hace 12 min», «En 3 h», «Hace 2 días». */
-    fun relativeTime(iso: String?, now: Instant = Instant.now()): String {
+    fun relativeTime(iso: String?, now: Instant = NxReloj.ahora()): String {
         val instant = parseInstant(iso) ?: return ""
         val diffMs = now.toEpochMilli() - instant.toEpochMilli()
         val mins = (abs(diffMs) / 60_000.0).roundToInt()

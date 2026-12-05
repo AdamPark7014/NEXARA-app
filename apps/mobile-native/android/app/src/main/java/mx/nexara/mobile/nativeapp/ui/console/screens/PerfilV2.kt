@@ -90,13 +90,29 @@ object PerfilV2Rules {
     /** Índice del deslizador de letra (0…4) para una escala guardada. */
     fun pasoDeEscala(escala: Float): Int = NxPreferencias.ESCALAS.indexOf(NxPreferencias.escalaValida(escala)).coerceAtLeast(0)
 
-    /** La frase de «Tu firma»: a cuántas personas se destrabó y la espera mayor; sin personas conocidas, cuántas solicitudes se decidieron. */
+    /** Una barra de la semana L–V: la letra, la altura (en [valor]), lo que se escribe bajo ella y si es hoy. */
+    data class BarraDia(val letra: String, val valor: Int, val etiqueta: String, val esHoy: Boolean)
+
+    /** Las horas de cada día como barras (el perfil de quien checa). */
+    fun barrasDeHoras(semana: List<DiaSemana>): List<BarraDia> =
+        semana.map { BarraDia(it.letra, it.minutos, horasCorto(it.minutos), it.esHoy) }
+
+    /** Lo aprobado o rechazado cada día de la semana como barras (el perfil de dirección): bajo cada barra, cuántas; «—» si ninguna. */
+    fun barrasDeAprobaciones(porDia: List<Int>, hoy: LocalDate): List<BarraDia> {
+        val lunes = lunesDe(hoy)
+        return LETRAS.mapIndexed { i, letra ->
+            val n = porDia.getOrElse(i) { 0 }
+            BarraDia(letra, n, if (n <= 0) "—" else n.toString(), esHoy = lunes.plusDays(i.toLong()) == hoy)
+        }
+    }
+
+    /** La frase de «Tus aprobaciones»: a cuántas personas se destrabó y la espera mayor; sin personas conocidas, cuántas solicitudes se aprobaron. */
     fun titularFirma(r: FirmaLocalReglas.Resumen): String = when {
         r.aprobadas > 0 && r.personas > 0 ->
-            "En los últimos 7 días destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
+            "Esta semana destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
                 (r.maxEsperaHoras?.let { " Nadie esperó más de $it h." } ?: "")
-        r.aprobadas > 0 -> "En los últimos 7 días aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
-        else -> "En los últimos 7 días rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
+        r.aprobadas > 0 -> "Esta semana aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
+        else -> "Esta semana rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
     }
 
     /** «Aprobaste 5 · Rechazaste 1» y, si se supo, «18 min de respuesta promedio». */
@@ -137,55 +153,63 @@ fun PerfilHero(nombre: String, fotoUrl: String?, puesto: String, equipo: String?
 @Composable
 fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Modifier) {
     val c = NxTheme.colors
-    val maximo = semana.maxOfOrNull { it.minutos } ?: 0
     val total = PerfilV2Rules.totalMinutos(semana)
     val descripcion = PerfilV2Rules.textoTotal(total) + ": " + semana.joinToString(", ") { "${it.letra} ${it.minutos / 60} h" }
     NxGrupo(modifier = modifier, titulo = "Tu semana") {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) { contentDescription = descripcion },
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-                semana.forEach { d ->
-                    Box(Modifier.weight(1f).height(40.dp), contentAlignment = Alignment.BottomCenter) {
-                        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border))
-                        val h = PerfilV2Rules.alturaBarra(d.minutos, maximo)
-                        if (h > 0f) {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height((40 * h).dp.coerceAtLeast(6.dp))
-                                    .clip(RoundedCornerShape(6.dp))
-                                    // Días cerrados en la marca a media fuerza: se leen sobre la tarjeta clara y la oscura.
-                                    // Todas las barras en el color pleno de marca (≥ 3:1 contra la tarjeta); hoy se distingue por su letra y su hora.
-                                    .background(c.brand),
-                            )
-                        }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                semana.forEach { d ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            d.letra,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (d.esHoy) c.brandText else c.muted,
-                            fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
-                        )
-                        // Las horas de cada día (13 mínimo): sin esto las barras no dicen cuánto fue.
-                        Text(
-                            PerfilV2Rules.horasCorto(d.minutos),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = if (d.esHoy) c.fg else c.muted,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BarrasLV(PerfilV2Rules.barrasDeHoras(semana), descripcion)
             Text(PerfilV2Rules.textoTotal(total), style = MaterialTheme.typography.titleSmall, color = c.fg)
+        }
+    }
+}
+
+/**
+ * Cinco barras (lunes a viernes) con su letra y su etiqueta debajo; la altura es relativa al día mayor, hoy va en negrita. Las usan «Tu semana» (horas) y
+ * «Tus aprobaciones» (cuántas aprobó o rechazó cada día): una sola forma de leer la semana.
+ */
+@Composable
+fun BarrasLV(dias: List<PerfilV2Rules.BarraDia>, descripcion: String, modifier: Modifier = Modifier) {
+    val c = NxTheme.colors
+    val maximo = dias.maxOfOrNull { it.valor } ?: 0
+    Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = descripcion }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            dias.forEach { d ->
+                Box(Modifier.weight(1f).height(40.dp), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border))
+                    val h = PerfilV2Rules.alturaBarra(d.valor, maximo)
+                    if (h > 0f) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height((40 * h).dp.coerceAtLeast(6.dp))
+                                .clip(RoundedCornerShape(6.dp))
+                                // Todas las barras en el color pleno de marca (≥ 3:1 contra la tarjeta); hoy se distingue por su letra y su etiqueta.
+                                .background(c.brand),
+                        )
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            dias.forEach { d ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        d.letra,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (d.esHoy) c.brandText else c.muted,
+                        fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
+                    )
+                    // Lo de cada día (13 mínimo): sin esto las barras no dicen cuánto fue.
+                    Text(
+                        d.etiqueta,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = if (d.esHoy) c.fg else c.muted,
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
@@ -218,28 +242,33 @@ fun PerfilAccesos(accesos: List<PerfilAcceso>, modifier: Modifier = Modifier) {
 }
 
 /**
- * «Tu firma» (solo dirección): qué destrabaste esta semana y en cuánto tiempo respondiste, con lo que decidiste DESDE ESTE TELÉFONO en los últimos
- * siete días (`FirmaLocalStore`). La API todavía no cuenta lo decidido por persona y semana, y lo decidido en la computadora no entra a esta cuenta:
- * la tarjeta lo dice en su pie, para que nadie la tome por el total de la empresa. Sin decisiones no se inventa una frase: dice que no hay y lleva a
- * lo que espera la firma.
+ * «Tus aprobaciones» (solo dirección): qué destrabaste esta semana, cuántas aprobaste o rechazaste cada día (barras L–V) y en cuánto tiempo respondiste, con lo
+ * hecho DESDE ESTE TELÉFONO (`FirmaLocalStore`). La API todavía no cuenta lo aprobado por persona y semana, y lo hecho en la computadora no entra a esta cuenta:
+ * la tarjeta lo dice en su pie, para que nadie la tome por el total de la empresa. Sin aprobaciones no se inventa una frase: dice que no hay y lleva a lo que
+ * espera tu aprobación.
  */
 @Composable
 fun PerfilFirma(
     resumen: FirmaLocalReglas.Resumen?,
     modifier: Modifier = Modifier,
-    /** «Ver lo que espera tu firma»: abre Aprobaciones; null = el rol no lo abre. */
+    /** Aprobadas y rechazadas de cada día de la semana (lunes a viernes), como barras; null o sin resumen no se pinta. */
+    semana: List<PerfilV2Rules.BarraDia>? = null,
+    /** «Ver lo que espera tu aprobación»: abre Aprobaciones; null = el rol no lo abre. */
     onVerPendientes: (() -> Unit)? = null,
 ) {
-    NxGrupo(modifier = modifier, titulo = "Tu firma") {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    NxGrupo(modifier = modifier, titulo = "Tus aprobaciones") {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (resumen == null) {
-                Text("Aún no decides nada desde este teléfono en los últimos 7 días.", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text("Aún no apruebas nada desde este teléfono esta semana.", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
             } else {
                 Text(PerfilV2Rules.titularFirma(resumen), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                if (semana != null) {
+                    BarrasLV(semana, "Aprobaciones por día: " + semana.joinToString(", ") { "${it.letra} ${if (it.valor == 0) "ninguna" else it.valor.toString()}" })
+                }
                 Text(PerfilV2Rules.detalleFirma(resumen), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
             }
             Text(
-                "Solo cuenta lo que decides desde este teléfono; lo de la computadora no entra aquí.",
+                "Solo cuenta lo que apruebas o rechazas desde este teléfono; lo de la computadora no entra aquí.",
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )
@@ -247,7 +276,7 @@ fun PerfilFirma(
         if (onVerPendientes != null) {
             androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
             NxFila(
-                principal = "Ver lo que espera tu firma",
+                principal = "Ver lo que espera tu aprobación",
                 onClick = onVerPendientes,
                 separador = false,
             )
@@ -294,7 +323,7 @@ fun PerfilAjustes(modifier: Modifier = Modifier) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.surface).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text("Revisión de cámaras", style = MaterialTheme.typography.titleSmall, color = c.fg)
+                    Text("Cableado de nodos, planta baja", style = MaterialTheme.typography.titleSmall, color = c.fg)
                     Text("Clínica Santa Elena · hoy, 09:00", style = MaterialTheme.typography.bodyMedium, color = c.fg2)
                     Text("Así se leerá toda la aplicación.", style = MaterialTheme.typography.bodySmall, color = c.muted)
                 }

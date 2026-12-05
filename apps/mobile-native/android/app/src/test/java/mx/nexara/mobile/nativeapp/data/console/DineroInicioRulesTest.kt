@@ -110,14 +110,14 @@ class DineroInicioRulesTest {
 
     // ── Formato ─────────────────────────────────────────────────────────────
 
-    @Test fun `la celda angosta ensena pesos enteros y desde el millon, millones`() {
-        assertEquals("$297,134", DineroInicioRules.compacto(29_713_400L))
-        assertEquals("$999,999", DineroInicioRules.compacto(99_999_999L))
-        assertEquals("$1 M", DineroInicioRules.compacto(100_000_000L))
-        assertEquals("$1.25 M", DineroInicioRules.compacto(125_000_050L))
-        assertEquals("$12.5 M", DineroInicioRules.compacto(1_250_000_000L))
-        assertEquals("$0", DineroInicioRules.compacto(0L))
-        assertEquals("-$12,300", DineroInicioRules.compacto(-1_230_000L))
+    @Test fun `el dinero del Inicio usa el formato unico de la app, con centavos y sin M ni k`() {
+        assertEquals("$297,134.00", DineroInicioRules.monto(29_713_400L))
+        assertEquals("$999,999.99", DineroInicioRules.monto(99_999_999L))
+        assertEquals("$1,000,000.00", DineroInicioRules.monto(100_000_000L))
+        assertEquals("$1,250,000.50", DineroInicioRules.monto(125_000_050L))
+        assertEquals("$12,500,000.00", DineroInicioRules.monto(1_250_000_000L))
+        assertEquals("$0.00", DineroInicioRules.monto(0L))
+        assertEquals("-$12,300.00", DineroInicioRules.monto(-1_230_000L))
     }
 
     @Test fun `la alerta cambia la fecha ISO por dia y mes y respeta lo que no es fecha`() {

@@ -79,11 +79,12 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 private val ZONA_MEXICO: ZoneId = ZoneId.of("America/Mexico_City")
 
 private fun mesDeHoy(): String {
-    val hoy = LocalDate.now(ZONA_MEXICO)
+    val hoy = NxReloj.hoyEn(ZONA_MEXICO)
     return "%04d-%02d".format(hoy.year, hoy.monthValue)
 }
 
@@ -151,7 +152,7 @@ class FlotillaDireccionViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onFailure = { e ->
                     _state.update {
-                        it.copy(decidiendo = false, errorDecision = e.toUserMessage("No se pudo decidir la solicitud"))
+                        it.copy(decidiendo = false, errorDecision = e.toUserMessage("No se pudo aprobar la solicitud"))
                     }
                 },
             )

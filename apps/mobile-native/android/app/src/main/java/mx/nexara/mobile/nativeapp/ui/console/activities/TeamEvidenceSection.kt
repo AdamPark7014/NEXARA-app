@@ -958,7 +958,7 @@ private fun ReviewSheet(
                 Column(Modifier.weight(1f)) {
                     Text("Revisar a $nombre", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = NxColors.Slate)
                     Text(
-                        "Tu decisión, la calificación y tus observaciones le llegan y quedan en el historial.",
+                        "Tu aprobación, la calificación y tus observaciones le llegan y quedan en el historial.",
                         fontSize = 13.sp,
                         color = NxColors.Muted,
                     )

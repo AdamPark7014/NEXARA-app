@@ -208,8 +208,11 @@ object Dinero {
         return "$signo${agruparMillares(enteros)}.$decimales"
     }
 
-    /** `123456` → `"$1,234.56"`. Para leer, no para teclear. */
-    fun pesos(centavos: Long): String = "$" + formatear(centavos)
+    /**
+     * `123456` → `"$1,234.56"`; negativo con el signo antes del peso (`-$1,234.56`). Siempre con dos decimales y coma de miles: el formato único
+     * del dinero en toda la app (nunca «$1.25 M» ni «$297,133» sin centavos). Para leer, no para teclear.
+     */
+    fun pesos(centavos: Long): String = (if (centavos < 0L) "-" else "") + "$" + formatear(abs(centavos))
 
     /**
      * Importe del servidor → centavos.

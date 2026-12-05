@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -108,14 +109,41 @@ fun NuevaCotizacionScreen(
     when (hoja) {
         Hoja.CLIENTE -> {
             var consulta by remember { mutableStateOf("") }
-            NxSheet(onDismiss = { hoja = Hoja.NINGUNA }, titulo = "Elegir cliente", abrirCompleta = true) {
-                ClienteHojaContenido(
-                    s = s,
-                    consulta = consulta,
-                    onConsulta = { consulta = it },
-                    onReintentar = { vm.cargarClientes(forzar = true) },
-                    onElegir = { vm.elegirCliente(it); hoja = Hoja.NINGUNA },
-                )
+            var nuevo by remember { mutableStateOf(false) }
+            var nombre by remember { mutableStateOf("") }
+            var razon by remember { mutableStateOf("") }
+            var intentado by remember { mutableStateOf(false) }
+            if (nuevo) {
+                NxSheet(
+                    onDismiss = { vm.limpiarErrorCrearCliente(); nuevo = false },
+                    titulo = "Nuevo cliente",
+                    subtitulo = "Se da de alta en tu padrón y queda elegido",
+                    abrirCompleta = true,
+                    etiquetaAccion = "Dar de alta y elegir",
+                    onAccion = {
+                        intentado = true
+                        if (NuevaCotizacionRules.nombreDeCliente(nombre) != null) {
+                            haptics.exito()
+                            vm.crearCliente(nombre, razon) { hoja = Hoja.NINGUNA }
+                        }
+                    },
+                    accionHabilitada = NuevaCotizacionRules.nombreDeCliente(nombre) != null || !intentado,
+                    accionCargando = s.creandoCliente,
+                    etiquetaCancelar = "Volver",
+                ) {
+                    ClienteNuevoContenido(nombre, { nombre = it }, razon, { razon = it }, intentado, s.errorCrearCliente)
+                }
+            } else {
+                NxSheet(onDismiss = { hoja = Hoja.NINGUNA }, titulo = "Elegir cliente", abrirCompleta = true, etiquetaCancelar = "Cancelar") {
+                    ClienteHojaContenido(
+                        s = s,
+                        consulta = consulta,
+                        onConsulta = { consulta = it },
+                        onReintentar = { vm.cargarClientes(forzar = true) },
+                        onElegir = { vm.elegirCliente(it); hoja = Hoja.NINGUNA },
+                        onNuevo = if (s.puedeCrearCliente) ({ nombre = consulta.trim(); razon = ""; intentado = false; nuevo = true }) else null,
+                    )
+                }
             }
         }
         Hoja.PARTIDA -> HojaPartida(
@@ -377,11 +405,26 @@ internal fun ClienteHojaContenido(
     onConsulta: (String) -> Unit,
     onReintentar: () -> Unit,
     onElegir: (NuevaCotizacionRules.Cliente) -> Unit,
+    /** «Nuevo cliente»: dar de alta uno en el padrón sin salir de la cotización; null = esta sesión no puede (no se ofrece). */
+    onNuevo: (() -> Unit)? = null,
 ) {
     val todos = s.clientes.orEmpty()
     val lista = remember(todos, consulta) { NuevaCotizacionRules.filtrarClientes(todos, consulta) }
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NxSearchField(value = consulta, onValueChange = onConsulta, placeholder = "Nombre o razón social")
+        // «Nuevo cliente» arriba y a la vista (no al fondo de una lista larga): con el padrón vacío o sin coincidencias es lo que se busca.
+        if (onNuevo != null) {
+            NxGrupo(color = NxTheme.colors.surface) {
+                NxFila(
+                    principal = "Nuevo cliente",
+                    secundario = if (consulta.isBlank()) "Dalo de alta en tu padrón" else "Dar de alta «${consulta.trim()}»",
+                    inicio = { NxMosaico(tintaDe(ModulosRules.CLAVE_CLIENTES), Icons.Outlined.PersonAdd, lado = 40.dp) },
+                    onClick = onNuevo,
+                    separador = false,
+                    maxLineasSecundario = 1,
+                )
+            }
+        }
         when {
             s.errorClientes != null && s.clientes == null -> NxErrorBlock(s.errorClientes, onRetry = onReintentar)
             s.cargandoClientes && s.clientes == null -> NxSkeletonList(itemCount = 4, itemHeight = 56.dp)
@@ -415,6 +458,38 @@ internal fun ClienteHojaContenido(
                 }
             }
         }
+    }
+}
+
+/** El formulario corto de «Nuevo cliente»: el nombre (obligatorio) y la razón social; lo fiscal se completa en la computadora. */
+@Composable
+internal fun ClienteNuevoContenido(
+    nombre: String,
+    onNombre: (String) -> Unit,
+    razonSocial: String,
+    onRazonSocial: (String) -> Unit,
+    intentado: Boolean,
+    error: String?,
+) {
+    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NxFormTextField(
+            value = nombre,
+            onValueChange = { onNombre(it.take(120)) },
+            label = "Nombre del cliente",
+            error = if (intentado && NuevaCotizacionRules.nombreDeCliente(nombre) == null) "Escribe el nombre (mínimo 2 letras)" else null,
+        )
+        NxFormTextField(
+            value = razonSocial,
+            onValueChange = { onRazonSocial(it.take(160)) },
+            label = "Razón social (opcional)",
+            imeAction = ImeAction.Done,
+        )
+        Text(
+            "El RFC, la dirección fiscal y el contacto de facturación se completan en la computadora.",
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
+        error?.let { NxErrorBlock(it) }
     }
 }
 

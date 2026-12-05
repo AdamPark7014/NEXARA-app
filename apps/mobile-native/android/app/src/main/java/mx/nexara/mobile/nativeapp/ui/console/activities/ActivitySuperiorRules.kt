@@ -9,6 +9,7 @@ import mx.nexara.mobile.nativeapp.data.api.TeamBoardUserDto
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * «Cancelar actividad», «Pasar a otro compañero», «Registrar incumplimiento» y
@@ -79,7 +80,7 @@ object ActivitySuperiorRules {
         !causa.isNullOrBlank() && motivoOk(observaciones, minimo)
 
     /** La nueva fecha tiene que ser posterior a ahora; false si no se entiende. */
-    fun fechaReprogramadaOk(iso: String?, ahora: Instant = Instant.now()): Boolean {
+    fun fechaReprogramadaOk(iso: String?, ahora: Instant = NxReloj.ahora()): Boolean {
         val nueva = CoreActivityRules.parseInstant(iso) ?: return false
         return nueva.isAfter(ahora)
     }

@@ -430,13 +430,13 @@ internal fun AsignacionActivaCard(
                         )
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text("Salida") }
+                ) { Text("Registrar salida") }
             }
             if (activa.pideDevolucion) {
                 MoreBoton(
                     onClick = { onAccion(activa.flujoDeRegreso()) },
                     modifier = Modifier.weight(1f),
-                ) { Text("Regreso") }
+                ) { Text("Registrar regreso") }
             }
         }
         // Solo con el vehículo afuera, y sin id (una solicitud sin inventario) no hay ficha que abrir.
@@ -481,30 +481,34 @@ internal fun DisponibleRow(
     onSolicitar: () -> Unit,
     onSalida: () -> Unit,
 ) {
-    NxListRow(
-        // El nombre solo en el título (la unidad con placas partía en dos renglones junto a los botones); las placas pasan al detalle.
-        title = vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
-        subtitle = listOfNotNull(
+    // La misma anatomía que la unidad en uso: nombre y estado arriba, los datos debajo y las dos acciones a todo lo ancho
+    // (con las palabras de la web: «Registrar salida»). Antes iban apretadas a la derecha y «Salida» no decía de qué.
+    NxPanelShell {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                modifier = Modifier.weight(1f),
+            )
+            NxStatusChip(vehiculo.estatus?.takeIf { it.isNotBlank() }?.let { NxStatusLabels.label(it) } ?: "Disponible", NxTone.Neutral)
+        }
+        listOfNotNull(
             vehiculo.placas?.takeIf { it.isNotBlank() },
             vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
             vehiculo.combustibleUltimoPct?.let { NxFormatoCampo.porcentaje(it) },
-        ).joinToString(" · ").ifBlank { null },
-        meta = vehiculo.estatus?.takeIf { it.isNotBlank() }?.let { NxStatusLabels.label(it) },
-        trailing = {
-            // Dos acciones por fila: contorno + lleno, 48 dp de alto y 8 entre ellas.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoreBotonContorno(
-                    onClick = onSolicitar,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                ) { Text("Solicitar", fontSize = 13.sp) }
-                // Contorno también: el relleno es solo del primario de la pantalla («Regreso» de lo que traes).
-                MoreBotonContorno(
-                    onClick = onSalida,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                ) { Text("Salida", fontSize = 13.sp) }
-            }
-        },
-    )
+        ).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Contorno los dos: el relleno es solo del primario de la pantalla («Registrar regreso» de lo que traes).
+            MoreBotonContorno(onClick = onSolicitar, modifier = Modifier.weight(1f)) { Text("Solicitar") }
+            MoreBotonContorno(onClick = onSalida, modifier = Modifier.weight(1f)) { Text("Registrar salida") }
+        }
+    }
 }
 
 @Composable

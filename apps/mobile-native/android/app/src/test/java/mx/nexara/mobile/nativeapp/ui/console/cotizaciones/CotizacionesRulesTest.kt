@@ -84,14 +84,19 @@ class CotizacionesRulesTest {
     }
 
     @Test
-    fun theServerLabelWinsOverOurs() {
+    fun theWebGlossaryWinsOverTheServerLabelForKnownStates() {
         assertEquals("Enviada", CotizacionesRules.etiquetaEstado(cotizacion()))
-        assertEquals(
-            "Enviada al cliente",
-            CotizacionesRules.etiquetaEstado(cotizacion(estadoEtiqueta = "Enviada al cliente")),
-        )
-        // Una etiqueta en blanco no es una etiqueta.
+        // Los nombres son los de la web (`ESTADO_LABEL`), no la etiqueta que mande el servidor: «Ganada» y «Perdida», no «Aprobada» y «Rechazada».
+        assertEquals("Enviada", CotizacionesRules.etiquetaEstado(cotizacion(estadoEtiqueta = "Enviada al cliente")))
+        assertEquals("Ganada", CotizacionesRules.etiquetaEstado(cotizacion(estado = "APROBADA", estadoEtiqueta = "Aprobada")))
+        assertEquals("Perdida", CotizacionesRules.etiquetaEstado(cotizacion(estado = "RECHAZADA", estadoEtiqueta = "Rechazada")))
+        // Una rechazada que nunca salió no «se perdió»: se descartó (igual que en la web).
+        assertEquals("Descartada", CotizacionesRules.etiquetaEstado(cotizacion(estado = "RECHAZADA", sentAt = null)))
+        assertEquals("Vencida", CotizacionesRules.etiquetaEstado(cotizacion(estado = "VENCIDA")))
+        // Una etiqueta en blanco no es una etiqueta; un estado que no conocemos sí usa la del servidor.
         assertEquals("Enviada", CotizacionesRules.etiquetaEstado(cotizacion(estadoEtiqueta = "   ")))
+        assertEquals("En revisión legal", CotizacionesRules.etiquetaEstado(cotizacion(estado = "NUEVO_ESTADO", estadoEtiqueta = "En revisión legal")))
+        assertEquals("Ganadas", CotizacionesRules.Filtro.APROBADAS.etiqueta)
     }
 
     // ── Dinero ───────────────────────────────────────────────────────────────

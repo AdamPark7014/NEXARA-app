@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.activities.BoardRange
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Estado de una pantalla de consulta.
@@ -139,7 +140,7 @@ class KpisEquipoViewModel(app: Application) : CargaViewModel<KpisEquipoDto>(app)
 
     fun buscar(texto: String) { _consulta.value = texto }
 
-    fun descripcionRango(hoy: LocalDate = LocalDate.now()): String =
+    fun descripcionRango(hoy: LocalDate = NxReloj.hoy()): String =
         BoardRange.descripcion(_rango.value, hoy)
 }
 

@@ -86,6 +86,7 @@ import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAppMetaFooter
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.util.openExternalUrl
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Pantalla nativa para "Mi perfil" — sesión local + datos editables vía API.
@@ -350,10 +351,10 @@ fun MyProfileScreen(
         val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
         val indiceDatos = 1 + (if (conSemana) 1 else 0) + (if (cuentaDireccion) 1 else 0) + (if (conResumen) 1 else 0)
 
-        // ── Tu semana (quien checa) · Tu firma (dirección; sin dato de la API no se pinta) ──
+        // ── Tu semana (quien checa) · Tus aprobaciones (dirección: lo hecho desde este teléfono, con barras L–V) ──
         if (!cuentaDireccion && !user.isClient && !user.isBranchUser) {
             item(key = "semana") {
-                val hoy = remember { java.time.LocalDate.now(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+                val hoy = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
                 val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
                     value = runCatching {
                         val lunes = PerfilV2Rules.lunesDe(hoy)
@@ -366,11 +367,15 @@ fun MyProfileScreen(
         }
         if (cuentaDireccion) {
             item(key = "firma") {
-                // Lo decidido desde este teléfono en los últimos 7 días (la API aún no cuenta lo decidido por semana): se relee al volver al perfil.
-                val resumen = remember(user.id) {
-                    FirmaLocalReglas.resumen(FirmaLocalStore(context.applicationContext).decisiones(user.id), System.currentTimeMillis())
-                }
-                PerfilFirma(resumen = resumen, onVerPendientes = onOpenAprobaciones)
+                // Lo aprobado desde este teléfono esta semana (la API aún no cuenta lo aprobado por semana): se relee al volver al perfil.
+                val decisiones = remember(user.id) { FirmaLocalStore(context.applicationContext).decisiones(user.id) }
+                val ahoraMs = remember(user.id) { NxReloj.ahoraMs() }
+                val hoy = remember(user.id) { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+                PerfilFirma(
+                    resumen = FirmaLocalReglas.resumenSemana(decisiones, ahoraMs),
+                    semana = PerfilV2Rules.barrasDeAprobaciones(FirmaLocalReglas.porDiaDeSemana(decisiones, ahoraMs), hoy),
+                    onVerPendientes = onOpenAprobaciones,
+                )
             }
         }
 

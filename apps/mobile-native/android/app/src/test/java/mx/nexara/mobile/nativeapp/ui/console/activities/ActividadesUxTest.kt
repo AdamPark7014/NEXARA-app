@@ -71,7 +71,7 @@ class ActividadesUxTest {
         listOf(CoreActivityRules.STEP_PHOTOS, CoreActivityRules.STEP_DATA, CoreActivityRules.STEP_EXIT).forEach { step ->
             val a = ActividadesUx.primaryAction(act(evidenceStatus = step))
             assertEquals(step, PrimaryKind.CONTINUAR, a.kind)
-            assertEquals("Continuar evidencias", a.label)
+            assertEquals(ActividadesUx.etiquetaContinuar(step), a.label)
         }
         assertEquals(PrimaryKind.CONTINUAR, ActividadesUx.primaryAction(act(estatus = "En Proceso")).kind)
     }

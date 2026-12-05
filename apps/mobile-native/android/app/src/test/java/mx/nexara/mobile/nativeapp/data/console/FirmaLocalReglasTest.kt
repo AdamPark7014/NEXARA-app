@@ -109,4 +109,32 @@ class FirmaLocalReglasTest {
         assertNull(FirmaLocalReglas.deLinea("x|A|1|1"))
         assertNotNull(FirmaLocalReglas.deLinea("123|A"))
     }
+
+    // ── La semana de trabajo (perfil de dirección: «Tus aprobaciones» con barras L–V) ──
+
+    @Test fun `el resumen de la semana cuenta de lunes a viernes hasta hoy y deja fuera la semana pasada`() {
+        val r = FirmaLocalReglas.resumenSemana(
+            listOf(d(4, 8), d(3, 17), d(2, 9, aprobada = false), d(30, 10, mes = 11), d(27, 10, mes = 11)),
+            ahora,
+        )!!
+        // Lun 30-nov, jue 3 y vie 4 y mié 2 de dic cuentan; el vie 27 de nov es de la semana pasada.
+        assertEquals(4, r.total)
+        assertEquals(3, r.aprobadas)
+        assertEquals(1, r.rechazadas)
+        assertNull(FirmaLocalReglas.resumenSemana(listOf(d(27, 10, mes = 11)), ahora))
+    }
+
+    @Test fun `las barras de la semana son cinco numeros, de lunes a viernes, en hora de Mexico`() {
+        val porDia = FirmaLocalReglas.porDiaDeSemana(
+            listOf(d(30, 9, mes = 11), d(30, 10, mes = 11), d(1, 9), d(1, 10), d(1, 11), d(4, 8), d(5, 9), d(29, 9, mes = 11)),
+            ahora,
+        )
+        // Lun 2, mar 3, mié 0, jue 0, vie 1; el 5 (mañana) y el 29-nov (semana pasada) no entran.
+        assertEquals(listOf(2, 3, 0, 0, 1), porDia)
+    }
+
+    @Test fun `una decision de las 23 horas cuenta en el dia de Mexico y no en el de UTC`() {
+        val tarde = Decision(ZonedDateTime.of(2026, 12, 3, 23, 30, 0, 0, mx).toInstant().toEpochMilli(), true, 5, 10)
+        assertEquals(listOf(0, 0, 0, 1, 0), FirmaLocalReglas.porDiaDeSemana(listOf(tarde), ahora))
+    }
 }

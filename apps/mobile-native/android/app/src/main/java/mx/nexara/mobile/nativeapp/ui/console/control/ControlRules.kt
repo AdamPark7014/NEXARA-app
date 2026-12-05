@@ -159,7 +159,7 @@ object ControlRules {
     private val NOMBRES = mapOf(
         "evidencia" to ("Una evidencia espera revisión" to "evidencias esperan revisión"),
         "viatico" to ("Un viático espera aprobación" to "viáticos esperan aprobación"),
-        "flujo" to ("Una firma espera aprobación" to "firmas esperan aprobación"),
+        "flujo" to ("Una aprobación espera tu respuesta" to "aprobaciones esperan tu respuesta"),
         "rh" to ("Un cambio de personal espera aprobación" to "cambios de personal esperan aprobación"),
         "herramienta" to ("Una solicitud de herramienta espera aprobación" to "solicitudes de herramienta esperan aprobación"),
         "baja" to ("Una baja espera aprobación" to "bajas esperan aprobación"),
@@ -285,7 +285,7 @@ object ControlRules {
             espera = a?.let {
                 Respuesta(
                     cifra = it.total.toString(),
-                    unidad = if (it.total == 1) "firma detenida" else "firmas detenidas",
+                    unidad = if (it.total == 1) "aprobación detenida" else "aprobaciones detenidas",
                     detalle = if (it.total == 0) "nada detenido" else cuenta(it.total, "detenida", "detenidas"),
                     alerta = it.total > 0,
                 )

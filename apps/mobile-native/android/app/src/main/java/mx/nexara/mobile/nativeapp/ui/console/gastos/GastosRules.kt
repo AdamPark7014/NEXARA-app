@@ -10,6 +10,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityRules
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMetric
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxReloj
 
 /**
  * Gastos administrativos en el teléfono: qué se enseña de cada uno, en qué
@@ -116,7 +117,7 @@ object GastosRules {
      */
     fun motivoParaNoAutorizar(row: GastoDto, miUsuarioId: Long?, esDireccion: Boolean): String? {
         if (miUsuarioId != null && (miUsuarioId == row.usuarioId || miUsuarioId == row.createdBy?.id)) {
-            return "Nadie autoriza un gasto suyo: pídele a otra persona que lo apruebe."
+            return "Nadie aprueba un gasto suyo: pídele a otra persona que lo apruebe."
         }
         val monto = centavos(row.montoSolicitado)
         if (monto != null && monto > TOPE_SIN_DIRECCION_CENTAVOS && !esDireccion) {
@@ -367,7 +368,7 @@ object GastosRules {
      * Capturar un gasto de la semana pasada se hace en la computadora, y la
      * pantalla lo dice.
      */
-    fun opcionesDeFecha(hoy: LocalDate = LocalDate.now()): List<OpcionFecha> =
+    fun opcionesDeFecha(hoy: LocalDate = NxReloj.hoy()): List<OpcionFecha> =
         (0L until DIAS_DE_ALTA).map { atras ->
             val dia = hoy.minusDays(atras)
             OpcionFecha(
