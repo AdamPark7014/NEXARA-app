@@ -508,7 +508,8 @@ function conMargenAntesDelIva(base: CotizacionTotals, pct: number): CotizacionTo
   const retentionTotal = escalar(base.retentionTotal);
   const diferencia = round2(total - (subtotal - discountTotal + taxTotal + iepsTotal - retentionTotal));
   if (diferencia !== 0) {
-    if (taxTotal > 0) taxTotal = round2(taxTotal + diferencia);
+    // El IVA nunca queda negativo por el reparto del centavo: con montos de centavos, la diferencia cae en el subtotal.
+    if (taxTotal > 0 && taxTotal + diferencia >= 0) taxTotal = round2(taxTotal + diferencia);
     else subtotal = round2(subtotal + diferencia);
   }
   return {

@@ -521,6 +521,27 @@ describe('el margen general antes o después del IVA', () => {
     }
   });
 
+  it('caso hallado al azar: un IVA de un centavo no queda en -0.01 por el reparto del centavo (cae en el subtotal)', () => {
+    const partidas = [item({ qty: 1, unitPrice: 0.04, discount: 8, tax: 16, retention: 9 })];
+    const antes = calculateTotals(partidas, 13.61, ANTES);
+    expect(antes.taxTotal).toBeGreaterThanOrEqual(0);
+    expect(antes.total).toBe(calculateTotals(partidas, 13.61, DESPUES).total);
+    expect(sumaDelDesglose(antes)).toBe(antes.total);
+  });
+
+  it('con montos de centavos el IVA nunca queda negativo por el reparto del centavo y el desglose cuadra', () => {
+    for (let centavos = 1; centavos <= 60; centavos++) {
+      for (const margen of [5, 12.5, 17.5, 20, 33.3, 49.99, -10, -33.3]) {
+        const partidas = [item({ qty: 1, unitPrice: centavos / 100, tax: 16 }), item({ qty: 1, unitPrice: (61 - centavos) / 100, tax: 16 })];
+        const antes = calculateTotals(partidas, margen, ANTES);
+        const mensaje = JSON.stringify({ centavos, margen });
+        expect(`${mensaje} ${antes.taxTotal >= 0}`).toBe(`${mensaje} true`);
+        expect(`${mensaje} ${sumaDelDesglose(antes)}`).toBe(`${mensaje} ${antes.total}`);
+        expect(`${mensaje} ${antes.total}`).toBe(`${mensaje} ${calculateTotals(partidas, margen, DESPUES).total}`);
+      }
+    }
+  });
+
   it('el modo no cambia el precio ni el total de cada partida: el margen es de la cotización, no de la línea', () => {
     const una = item({ qty: 2, unitPrice: 1000, tax: 16 });
     expect(calculateLine(una, { margenModo: 'ANTES_IVA' })).toEqual(calculateLine(una));

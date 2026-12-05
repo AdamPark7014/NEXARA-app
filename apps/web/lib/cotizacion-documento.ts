@@ -460,7 +460,8 @@ function margenAntesDelIva(base: { bruto: number; descuento: number; iva: number
   const descuento = escalar(base.descuento);
   const diferencia = redondeoApi(total - (subtotal - descuento + iva));
   if (diferencia !== 0) {
-    if (iva > 0) iva = redondeoApi(iva + diferencia);
+    // Igual que la API: el IVA no queda negativo por el reparto del centavo; si no alcanza, cae en el subtotal.
+    if (iva > 0 && iva + diferencia >= 0) iva = redondeoApi(iva + diferencia);
     else subtotal = redondeoApi(subtotal + diferencia);
   }
   return { subtotal, descuento, iva, total };
