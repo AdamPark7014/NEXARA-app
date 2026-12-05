@@ -214,7 +214,7 @@ struct ClientesHomeView: View {
                 )
             }
         } else {
-            ForEach(visible) { c in fila(c) }
+            NxAgrupadaLista(visible) { c in fila(c) }
         }
     }
 

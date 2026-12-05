@@ -244,7 +244,7 @@ extension DemoStore {
             FinCotizacionSemilla(
                 id: 7307, consecutivo: 7, estado: "APROBADA", segmento: "SERVICIO", clienteId: 3102,
                 contacto: "Arq. Lucía Ferrer", proyecto: "Mantenimiento preventivo de clima",
-                alcance: "Mantenimiento preventivo trimestral a 14 equipos de aire acondicionado del lobby y salones.",
+                alcance: "Mantenimiento preventivo trimestral a 14 equipos de aire acondicionado del vestíbulo y salones.",
                 emitidaHaceDias: 21, vigenciaDias: 15, enviadaHaceDias: 20, elaboroId: 101, revisoId: 1,
                 revision: 1, actividadId: 5143, rechazo: nil,
                 partidas: [
@@ -858,7 +858,7 @@ extension DemoStore {
                 id: 8806, entidad: "PURCHASE_ORDER", entidadId: 1192, flujo: "Aprobación de órdenes de compra",
                 pasos: [("Dirección de Operaciones", 1, nil), ("Finanzas", nil, "Finanzas")],
                 miPaso: 1, solicitanteId: 108, haceMinutos: 16 * 60 + 31,
-                titulo: "OC-1192 · Access points importados", detalle: "Proveedor en dólares",
+                titulo: "OC-1192 · Puntos de acceso importados", detalle: "Proveedor en dólares",
                 monto: 2_340, moneda: "USD"
             ),
             FinAprobacionSemilla(

@@ -329,7 +329,7 @@ extension DemoStore {
             ("Hotel Casa Azul · Requerimientos de mantenimiento", 17, .bold),
             ("Para: NEXARA · Atención: Mariana López", 11, .medium),
             ("", 8, .regular),
-            ("1. Mantenimiento preventivo mensual de 36 equipos de clima (habitaciones y lobby).", 11.5, .regular),
+            ("1. Mantenimiento preventivo mensual de 36 equipos de clima (habitaciones y vestíbulo).", 11.5, .regular),
             ("2. Atención de emergencias en menos de 4 horas, todos los días.", 11.5, .regular),
             ("3. Reporte mensual con fotos de cada equipo atendido.", 11.5, .regular),
             ("4. Trabajos en habitaciones solo de 11:00 a 15:00.", 11.5, .regular),

@@ -23,7 +23,7 @@ enum TuFirmaEstado: Equatable {
 enum TuFirmaRules {
     static let titulo = "Tus aprobaciones"
     /// El pie obligatorio: de dónde salen las cifras.
-    static let pieBase = "Decisiones del flujo de aprobaciones"
+    static let pieBase = "Aprobaciones del flujo"
     /// Cuántas semanas llevan barra.
     static let semanasEnGrafica = 8
 

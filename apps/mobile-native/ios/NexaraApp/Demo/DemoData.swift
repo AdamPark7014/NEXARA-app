@@ -147,7 +147,7 @@ enum DemoData {
 
     static let projects: [DemoProject] = [
         DemoProject(id: 7001, title: "Modernización eléctrica · Torre A", clientServiceId: 4101, status: "ACTIVE"),
-        DemoProject(id: 7002, title: "Remodelación del lobby", clientServiceId: 4102, status: "ACTIVE"),
+        DemoProject(id: 7002, title: "Remodelación del vestíbulo", clientServiceId: 4102, status: "ACTIVE"),
         DemoProject(id: 7003, title: "Ampliación de aulas · Fase 2", clientServiceId: 4103, status: "ACTIVE"),
         DemoProject(id: 7004, title: "Cableado de planta textil", clientServiceId: 4104, status: "COMPLETED"),
         DemoProject(id: 7005, title: "Nave de almacenaje · Etapa 1", clientServiceId: 4105, status: "ACTIVE"),
@@ -342,7 +342,7 @@ enum DemoData {
                 DemoMessageSeed(id: 7003, author: 105, ago: 28,
                                 body: "Ya estoy en el Colegio Montebello, empiezo a medir las aulas nuevas."),
                 DemoMessageSeed(id: 7004, author: 104, ago: 24,
-                                body: "Voy con el etiquetado de la bodega, falta material para el rack. ¿Alguien tiene 2 patch panel?"),
+                                body: "Voy con el etiquetado de la bodega, falta material para el rack. ¿Alguien tiene 2 paneles de parcheo?"),
                 DemoMessageSeed(id: 7005, author: 108, ago: 20,
                                 body: "Yo llevo dos en la camioneta, te los paso a las 12."),
                 DemoMessageSeed(id: 7006, author: 101, ago: 6,

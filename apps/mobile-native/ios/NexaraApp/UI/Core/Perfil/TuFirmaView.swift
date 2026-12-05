@@ -4,7 +4,7 @@ import SwiftUI
 //
 // La frase de la semana con las cifras reales de `GET workflow/mi-firma` («Esta semana aprobaste 12 y rechazaste 2.
 // Destrabaste a 7 personas.»), cuánto tarda en responder, las barras de las últimas semanas, el resumen de esta
-// semana y la anterior y, SIEMPRE, el pie «Decisiones del flujo de aprobaciones» (la API declara que lo aprobado por
+// semana y la anterior y, SIEMPRE, el pie «Aprobaciones del flujo» (la API declara que lo aprobado por
 // las rutas directas de gastos y viáticos todavía no entra).
 //
 // Quien no aprueba (todo en ceros) no ve el bloque. Sin red o con error no se pinta ni se inventa nada: solo dirección

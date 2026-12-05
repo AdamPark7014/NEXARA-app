@@ -240,13 +240,20 @@ struct TeamBoardView: View {
     @ViewBuilder
     private var resumen: some View {
         if estado == .contenido {
-            NxMetricStrip(
-                items: ActividadesEquipo.metricas(users),
-                seleccion: filtro?.clave,
-                onSelect: { clave in
-                    let aro = ActividadesAro.allCases.first { $0.clave == clave }
-                    filtro = filtro == aro ? nil : aro
-                }
+            // Una fila de pastillas con su cuenta (también filtra): antes era un bloque de cuatro cifras en 2×2.
+            FilaDePastillasDeConsulta(
+                pastillas: ActividadesEquipo.metricas(users).map { metrica in
+                    PastillaDeConsulta(
+                        etiqueta: metrica.etiqueta,
+                        conteo: Int(metrica.valor),
+                        seleccionada: filtro?.clave == metrica.clave,
+                        onClick: {
+                            let aro = ActividadesAro.allCases.first { $0.clave == metrica.clave }
+                            filtro = filtro == aro ? nil : aro
+                        }
+                    )
+                },
+                alBorde: true
             )
         }
     }
@@ -300,19 +307,11 @@ struct TeamBoardView: View {
                             .nxTapTarget()
                     }
                 }
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: NxSpacing.listGap, alignment: .top),
-                        GridItem(.flexible(), spacing: NxSpacing.listGap, alignment: .top),
-                    ],
-                    spacing: NxSpacing.listGap
-                ) {
-                    ForEach(visibles) { user in
-                        Button { onOpenPerson(user) } label: {
-                            PersonBoardCard(user: user, meId: meId)
-                        }
-                        .buttonStyle(NxPressableStyle())
+                NxAgrupadaLista(visibles) { user in
+                    Button { onOpenPerson(user) } label: {
+                        PersonBoardCard(user: user, meId: meId)
                     }
+                    .buttonStyle(NxPressableStyle())
                 }
             }
         }
@@ -328,7 +327,7 @@ struct TeamBoardView: View {
                     title: "En espera de revisión · \(porRevisar.count)",
                     hint: "Lo enviado ya cuenta como cumplido: revisarlo no tiene plazo."
                 )
-                VStack(spacing: 0) {
+                NxAgrupada {
                     ForEach(Array(porRevisar.prefix(EnEsperaRevision.maximo).enumerated()), id: \.element.id) { i, r in
                         if i > 0 { NxInsetDivider() }
                         Button { onReview(r.activityId) } label: {
@@ -346,12 +345,6 @@ struct TeamBoardView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .background(NxColors.card)
-                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                        .strokeBorder(NxColors.border, lineWidth: 1)
-                )
             }
         }
     }
@@ -366,7 +359,7 @@ struct TeamBoardView: View {
                     hint: "Lo que repartiste \(Self.primeraMinuscula(ActividadesRango.descripcion(rango)))."
                 )
                 // Una sola superficie con filas separadas por una línea: no doce tarjetas.
-                VStack(spacing: 0) {
+                NxAgrupada {
                     ForEach(Array(asignadasPorMi.enumerated()), id: \.element.id) { i, a in
                         if i > 0 { NxInsetDivider() }
                         Button { onOpenActivity(a.id) } label: {
@@ -375,12 +368,6 @@ struct TeamBoardView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .background(NxColors.card)
-                .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                        .strokeBorder(NxColors.border, lineWidth: 1)
-                )
             }
         }
     }
@@ -518,8 +505,11 @@ private struct AtencionEquipoPanel: View {
         if !grupos.isEmpty {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 NxDenseSectionHeader(title: "Por atender hoy")
-                ForEach(grupos) { grupo in
-                    AtencionGrupo(grupo: grupo, onOpenPerson: onOpenPerson)
+                NxAgrupada {
+                    ForEach(Array(grupos.enumerated()), id: \.element.id) { indice, grupo in
+                        if indice > 0 { NxAgrupadaDivisor() }
+                        AtencionGrupo(grupo: grupo, onOpenPerson: onOpenPerson)
+                    }
                 }
             }
         }
@@ -600,8 +590,6 @@ private struct AtencionGrupo: View {
     @State private var todos = false
     private static let visibles = 5
 
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
-
     var body: some View {
         let vista = todos ? grupo.renglones : Array(grupo.renglones.prefix(Self.visibles))
         let resto = grupo.renglones.count - Self.visibles
@@ -642,9 +630,6 @@ private struct AtencionGrupo: View {
                 .buttonStyle(.plain)
             }
         }
-        .background(NxColors.card)
-        .clipShape(forma)
-        .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
     }
 }
 
@@ -700,9 +685,8 @@ private struct AtencionFila: View {
     }
 }
 
-/// Una persona en la pizarra: el aro de color dice el estado, y debajo se lee en
-/// pocos renglones qué está haciendo y en qué situación está. El borde de la tarjeta es
-/// siempre el neutro: el aro y la marca «Tú» ya dicen todo.
+/// Una persona en la pizarra como RENGLÓN de la lista agrupada: el aro de color de la foto dice el estado y a la derecha
+/// se lee qué está haciendo y en qué situación está (antes era una tarjeta en una rejilla de dos columnas).
 private struct PersonBoardCard: View {
     let user: TeamBoardUser
     let meId: Int?
@@ -710,7 +694,6 @@ private struct PersonBoardCard: View {
     private var aro: ActividadesAro { ActividadesEquipo.aro(user.status) }
     private var esYo: Bool { meId != nil && user.id == meId }
     private var marcas: [ActividadesEquipo.Marca] { ActividadesEquipo.marcas(user, meId: meId) }
-    private var forma: RoundedRectangle { RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous) }
 
     /// Un dato por renglón; solo el último (el estado) se tiñe de rojo si va atrasado.
     private var lineasContexto: [String] {
@@ -720,61 +703,70 @@ private struct PersonBoardCard: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        HStack(alignment: .top, spacing: 12) {
             // El aro ES el estado: no hace falta además un punto, una pastilla y una leyenda.
-            NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 58)
-                .padding(4)
+            NxAvatar(nombre: user.nombre, url: user.avatarUrl, size: 44)
+                .padding(3)
                 .overlay(Circle().strokeBorder(aro.color, lineWidth: 3))
-            Text(user.nombre.isEmpty ? "—" : user.nombre)
-                .font(NxType.titleSmall)
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(1)
-            if let puesto = ActividadesTexto.limpio(user.puesto) {
-                Text(puesto)
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(user.nombre.isEmpty ? "—" : user.nombre)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
-            }
-            Text(ActividadesEquipo.queHace(user))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(2)
-            // Folio, encargo y atraso, o la entrada y el «sin nada hace»: uno por renglón.
-            VStack(spacing: 1) {
+                if let puesto = ActividadesTexto.limpio(user.puesto) {
+                    Text(puesto)
+                        .font(NxType.labelMedium)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                }
+                Text(ActividadesEquipo.queHace(user))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                // Folio, encargo y atraso, o la entrada y el «sin nada hace»: uno por renglón.
                 ForEach(Array(lineasContexto.enumerated()), id: \.offset) { indice, linea in
                     let tarde = aro == .atrasado && indice == lineasContexto.count - 1
                     Text(linea)
-                        .font(.system(size: 12, weight: tarde ? .semibold : .regular))
+                        .font(.system(size: 13, weight: tarde ? .semibold : .regular))
                         .foregroundStyle(tarde ? NxColors.dangerText : NxColors.muted)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            // Sin nada abierto: folio y hora de lo último, cada uno en su renglón.
-            if let ultima = ActividadesEquipo.ultimaEnTarjeta(user) {
-                Text(ultima)
-                    .font(.system(size: 12))
-                    .foregroundStyle(NxColors.muted)
-                    .lineLimit(2)
-            }
-            // El avance de lo que trae entre manos: es dato, no adorno.
-            if let pct = user.openActivities?.first?.progressPct {
-                ActBarraAvance(pct: pct)
-            }
-            if !marcas.isEmpty {
-                HStack(spacing: 8) {
-                    ForEach(marcas, id: \.texto) { marca in
-                        NxStatusDot(text: marca.texto, color: marca.color, fontSize: 12)
+                // Sin nada abierto: folio y hora de lo último, cada uno en su renglón.
+                if let ultima = ActividadesEquipo.ultimaEnTarjeta(user) {
+                    Text(ultima)
+                        .font(.system(size: 13))
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                // El avance de lo que trae entre manos: es dato, no adorno.
+                if let pct = user.openActivities?.first?.progressPct {
+                    ActBarraAvance(pct: pct)
+                        .padding(.top, 2)
+                }
+                if !marcas.isEmpty {
+                    HStack(spacing: 8) {
+                        ForEach(marcas, id: \.texto) { marca in
+                            NxStatusDot(text: marca.texto, color: marca.color, fontSize: 12)
+                        }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.leading)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(NxColors.muted)
+                .padding(.top, 14)
+                .accessibilityHidden(true)
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 14)
-        .background(NxColors.card, in: forma)
-        .overlay(forma.strokeBorder(NxColors.border, lineWidth: 1))
-        .contentShape(forma)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: NxMetrics.minTap, alignment: .leading)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Abre el día de \(esYo ? "ti" : CoreFormat.shortName(user.nombre))")
     }

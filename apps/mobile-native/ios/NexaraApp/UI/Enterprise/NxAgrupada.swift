@@ -60,6 +60,21 @@ enum NxAgrupadaMedidas {
     static let sangria: CGFloat = 16
 }
 
+/// «Esta fila vive dentro de una lista agrupada»: lo pone `NxAgrupada` para todo lo que lleva dentro. Las filas que antes
+/// eran tarjetas con borde (`NxPanelShell`, `MoreTarjeta`, `nxCardSurface`, `nxCard`) se pintan entonces planas, sin
+/// fondo ni borde propios: la superficie y los separadores son los del grupo. Así una pantalla de consulta pasa de «una
+/// tarjeta por fila» a una lista agrupada nativa sin reescribir el contenido de cada fila.
+private struct NxEnListaKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var nxEnLista: Bool {
+        get { self[NxEnListaKey.self] }
+        set { self[NxEnListaKey.self] = newValue }
+    }
+}
+
 /// Un grupo de filas sobre superficie blanca, SIN borde, con encabezado y pie opcionales. Cada fila va
 /// separada de la siguiente por `NxAgrupadaDivisor` (o usa `NxAgrupadaLista`, que los pone solo).
 struct NxAgrupada<Content: View>: View {
@@ -82,6 +97,7 @@ struct NxAgrupada<Content: View>: View {
                     .padding(.horizontal, 4)
             }
             VStack(spacing: 0) { content }
+                .environment(\.nxEnLista, true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))

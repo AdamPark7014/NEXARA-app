@@ -392,14 +392,21 @@ enum NxStatusText {
 private struct NxCardModifier: ViewModifier {
     var padding: CGFloat
     var highlight: Color?
+    @Environment(\.nxEnLista) private var enLista
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .nxCardSurface()
+            // En una lista agrupada lo señalado se marca con un tinte de la fila, no con un borde de tarjeta.
+            .background {
+                if enLista, let highlight {
+                    highlight.opacity(0.10)
+                }
+            }
             .overlay {
-                if let highlight {
+                if !enLista, let highlight {
                     RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                         .strokeBorder(highlight, lineWidth: 1.5)
                 }

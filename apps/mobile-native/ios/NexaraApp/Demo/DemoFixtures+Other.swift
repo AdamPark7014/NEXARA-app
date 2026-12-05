@@ -744,7 +744,7 @@ extension DemoStore {
             projectRow(id: 7001, title: "Modernización eléctrica · Torre A", clientId: 4101, responsible: 101, team: 5,
                        health: "EN_TIEMPO", label: "En tiempo", late: 0, remaining: 42, reason: "",
                        total: 8, closed: 6, milestone: "Energizar tablero principal"),
-            projectRow(id: 7002, title: "Remodelación del lobby", clientId: 4102, responsible: 102, team: 4,
+            projectRow(id: 7002, title: "Remodelación del vestíbulo", clientId: 4102, responsible: 102, team: 4,
                        health: "EN_RIESGO", label: "En riesgo", late: 0, remaining: 9, reason: "Falta confirmar el material de acabados.",
                        total: 10, closed: 6, milestone: "Entrega de acabados"),
             projectRow(id: 7003, title: "Ampliación de aulas · Fase 2", clientId: 4103, responsible: 105, team: 3,

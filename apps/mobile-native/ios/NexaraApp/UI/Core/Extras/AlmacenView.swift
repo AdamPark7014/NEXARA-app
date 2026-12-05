@@ -145,9 +145,7 @@ struct AlmacenView: View {
                 titulo: AlmacenReglas.tituloLista(vista, total: filas.count),
                 subtitulo: AlmacenReglas.subtituloLista(vista, agotados: vista == .bajoMinimo ? agotados : 0)
             )
-            LazyVStack(spacing: NxSpacing.listGap) {
-                ForEach(filas) { FilaDeExistencia(nivel: $0) }
-            }
+            NxAgrupadaLista(filas) { FilaDeExistencia(nivel: $0) }
         }
     }
 
@@ -216,9 +214,7 @@ struct AlmacenView: View {
                     titulo: AlmacenReglas.tituloLista(.movimientos, total: filas.count),
                     subtitulo: AlmacenReglas.subtituloLista(.movimientos, agotados: 0)
                 )
-                LazyVStack(spacing: NxSpacing.listGap) {
-                    ForEach(filas) { FilaDeMovimiento(movimiento: $0) }
-                }
+                NxAgrupadaLista(filas) { FilaDeMovimiento(movimiento: $0) }
             }
         }
     }

@@ -148,14 +148,14 @@ struct HerramientasView: View {
                 subtitulo: "\(composicion). Primero el que lleva más tiempo esperando.",
                 trailing: "\(pendientes.count + renovaciones.count)"
             )
-            ForEach(pendientes) { prestamo in
+            NxAgrupadaLista(pendientes) { prestamo in
                 TarjetaPorAprobar(
                     prestamo: prestamo,
                     enviando: vm.estado.enviando,
                     onRevisar: { abrir(.revisar(prestamo)) }
                 )
             }
-            ForEach(renovaciones) { renovacion in
+            NxAgrupadaLista(renovaciones) { renovacion in
                 TarjetaRenovacion(
                     renovacion: renovacion,
                     enviando: vm.estado.enviando,
@@ -178,7 +178,8 @@ struct HerramientasView: View {
 
         if let resumen = vm.resumenEmpresa {
             let hayVencidos = vm.estado.empresa.contains { HerramientasReglas.estaVencido($0, hoy: vm.hoy) }
-            MoreTarjeta {
+            // La cuenta va suelta sobre el fondo, sin tarjeta con borde: es un título, no un bloque.
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Préstamos de toda la empresa")
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)
@@ -187,6 +188,8 @@ struct HerramientasView: View {
                     .font(NxType.titleMedium)
                     .foregroundStyle(hayVencidos ? NxColors.dangerText : NxColors.fg)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
         }
 
         NxFilterBar {
@@ -235,7 +238,7 @@ struct HerramientasView: View {
             Text("Primero lo vencido y lo que vence antes")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
-            ForEach(prestamos) { prestamo in
+            NxAgrupadaLista(prestamos) { prestamo in
                 TarjetaPrestamoEmpresa(
                     prestamo: prestamo,
                     hoy: vm.hoy,
@@ -291,7 +294,7 @@ struct HerramientasView: View {
                 titulo: piezas.count == 1 ? "1 herramienta" : "\(piezas.count) herramientas",
                 subtitulo: "Cada pieza y quién la trae"
             )
-            ForEach(piezas) { pieza in
+            NxAgrupadaLista(piezas) { pieza in
                 TarjetaInventario(
                     pieza: pieza,
                     quien: HerramientasReglas.quienLaTrae(
@@ -341,7 +344,7 @@ struct HerramientasView: View {
                 titulo: kit.count == 1 ? "1 herramienta asignada" : "\(kit.count) herramientas asignadas",
                 subtitulo: "Primero lo que reclama atención"
             )
-            ForEach(kit) { asignacion in
+            NxAgrupadaLista(kit) { asignacion in
                 TarjetaKit(
                     asignacion: asignacion,
                     hoy: vm.hoy,
@@ -428,7 +431,7 @@ struct HerramientasView: View {
             Text("Primero lo vencido y lo que vence antes")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
-            ForEach(prestamos) { prestamo in
+            NxAgrupadaLista(prestamos) { prestamo in
                 TarjetaPrestamo(
                     prestamo: prestamo,
                     hoy: vm.hoy,

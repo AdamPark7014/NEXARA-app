@@ -72,11 +72,11 @@ struct KpisEquipoView: View {
                                 )
                             }
                         } else {
-                            ForEach(personas) { TarjetaDePersonaKpi(fila: $0) }
+                            NxAgrupadaLista(personas) { TarjetaDePersonaKpi(fila: $0) }
                         }
 
                         if !datos.supuestos.isEmpty {
-                            SupuestosKpi(supuestos: datos.supuestos)
+                            NxAgrupada { SupuestosKpi(supuestos: datos.supuestos) }
                         }
                     }
 
@@ -278,13 +278,14 @@ struct DesempenoPeriodo: Equatable {
 
 // MARK: - Piezas
 
-/// Cómo va el equipo entero: el semáforo, UNA frase de lo que más pesa y cuatro datos en rejilla.
+/// Cómo va el equipo entero: el semáforo, UNA frase de lo que más pesa y los cuatro datos, todo en UNA lista agrupada
+/// (un renglón por dato con su valor a la derecha; antes eran cuatro tarjetas con borde en rejilla).
 private struct ResumenDelEquipo: View {
     let datos: KpisEquipoResumen
 
     var body: some View {
         let semaforo = CoreExtrasSemaforo(datos.equipo?.semaforo)
-        VStack(spacing: NxSpacing.listGap) {
+        NxAgrupada {
             MoreTarjeta {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -306,67 +307,47 @@ private struct ResumenDelEquipo: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            RejillaDeDatosKpi(datos: KpisEquipoRules.datosEquipo(datos))
+            FilasDeDatosKpi(datos: KpisEquipoRules.datosEquipo(datos))
         }
     }
 }
 
-/// Los datos del equipo en rejilla de dos columnas con tarjetas de la MISMA altura (las de una fila se
-/// igualan y todas miden al menos lo mismo): antes cada una tomaba la altura de su texto y la rejilla quedaba
-/// escalonada.
-private struct RejillaDeDatosKpi: View {
+/// Los datos del equipo como renglones de la lista: el punto del semáforo, qué es y su pie, y el valor a la derecha.
+private struct FilasDeDatosKpi: View {
     let datos: [MoreDato]
 
     var body: some View {
-        let filas = stride(from: 0, to: datos.count, by: 2).map { Array(datos[$0..<min($0 + 2, datos.count)]) }
-        VStack(spacing: NxSpacing.listGap) {
-            ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
-                HStack(alignment: .top, spacing: NxSpacing.listGap) {
-                    ForEach(Array(fila.enumerated()), id: \.offset) { _, dato in
-                        TarjetaDeDatoKpi(dato: dato)
-                    }
-                    if fila.count < 2 {
-                        Color.clear.frame(maxWidth: .infinity)
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-}
-
-private struct TarjetaDeDatoKpi: View {
-    let dato: MoreDato
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(dato.etiqueta)
-                .font(NxType.labelMedium)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(2)
-            HStack(alignment: .center, spacing: 6) {
+        ForEach(Array(datos.enumerated()), id: \.offset) { _, dato in
+            NxAgrupadaDivisor()
+            HStack(alignment: .center, spacing: 12) {
                 Circle()
                     .fill(dato.tono.solid)
                     .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(dato.etiqueta)
+                        .font(NxV2Type.cuerpo)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(dato.pie)
+                        .font(NxV2Type.nota)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Text(dato.valor)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(.title3, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            Text(dato.pie)
-                .font(NxType.labelSmall)
-                .foregroundStyle(NxColors.muted)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(dato.etiqueta): \(dato.valor). \(dato.pie)")
         }
-        .padding(NxSpacing.screenH)
-        .frame(maxWidth: .infinity, minHeight: 112, maxHeight: .infinity, alignment: .topLeading)
-        .nxCardSurface()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(dato.etiqueta): \(dato.valor). \(dato.pie)")
     }
 }
 

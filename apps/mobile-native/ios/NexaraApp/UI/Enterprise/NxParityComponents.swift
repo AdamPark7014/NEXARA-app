@@ -108,6 +108,27 @@ extension View {
 
 // MARK: - Superficies, sombras y fondo de pantalla
 
+/// El fondo de una tarjeta: superficie con borde de 1 px. Dentro de una lista agrupada (`\.nxEnLista`) no pinta nada:
+/// la superficie y los separadores son los del grupo.
+private struct NxCardSurfaceModifier: ViewModifier {
+    let radius: CGFloat
+    let fill: Color
+    @Environment(\.nxEnLista) private var enLista
+
+    func body(content: Content) -> some View {
+        content.background {
+            if !enLista {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(fill)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: radius, style: .continuous)
+                            .strokeBorder(NxColors.border, lineWidth: 1)
+                    )
+            }
+        }
+    }
+}
+
 extension View {
     /// Sin sombra (SISTEMA-APPS, ronda 2: «sombras fuera»). Se conserva el nombre para quien aún lo llama;
     /// la separación la hacen el borde de 1 px o un divisor, nunca un halo.
@@ -127,14 +148,7 @@ extension View {
         elevation: CGFloat = 2,
         fill: Color = NxColors.card
     ) -> some View {
-        background {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(fill)
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(NxColors.border, lineWidth: 1)
-                )
-        }
+        modifier(NxCardSurfaceModifier(radius: radius, fill: fill))
     }
 
     /// Fondo de pantalla de Core (#EEF1F5) hasta los bordes. Para pantallas

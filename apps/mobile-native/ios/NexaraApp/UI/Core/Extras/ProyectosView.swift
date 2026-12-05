@@ -57,14 +57,14 @@ struct ProyectosView: View {
                     } else {
                         // Sin «· 4»: la cuenta ya la dice el chip del filtro.
                         MoreCabecera(titulo: filtro.etiqueta)
-                        ForEach(visibles) { proyecto in
+                        NxAgrupadaLista(visibles) { proyecto in
                             NavigationLink {
                                 ProyectoDetalleView(proyectoId: proyecto.id)
                                     .nxBrandNavBar(title: "Proyecto")
                             } label: {
                                 TarjetaDeProyecto(proyecto: proyecto, resaltado: proyecto.id == resaltarId)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(NxPressableStyle())
                             .accessibilityIdentifier("proyecto-tarjeta")
                         }
                     }

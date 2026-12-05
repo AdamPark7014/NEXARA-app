@@ -329,10 +329,10 @@ final class TuFirmaTests: XCTestCase {
     // MARK: El pie obligatorio
 
     func testElPieDiceDeDondeSalenLasCifras() {
-        XCTAssertEqual(TuFirmaRules.pie(truncado: false), "Decisiones del flujo de aprobaciones")
+        XCTAssertEqual(TuFirmaRules.pie(truncado: false), "Aprobaciones del flujo")
         XCTAssertEqual(
             TuFirmaRules.pie(truncado: true),
-            "Decisiones del flujo de aprobaciones. Hay más de 5,000; se cuentan las más recientes."
+            "Aprobaciones del flujo. Hay más de 5,000; se cuentan las más recientes."
         )
         XCTAssertEqual(TuFirmaRules.titulo, "Tus aprobaciones")
     }
@@ -415,7 +415,7 @@ final class TuFirmaTests: XCTestCase {
         XCTAssertTrue(texto.contains("24 aprobaciones · $184,500.50, Esta semana y la anterior · montos en MXN"))
         XCTAssertTrue(texto.contains("3 sin importe · 1 en otra moneda"))
         XCTAssertTrue(texto.contains("4 en nombre de otra persona"))
-        XCTAssertTrue(texto.hasSuffix("Decisiones del flujo de aprobaciones"))
+        XCTAssertTrue(texto.hasSuffix("Aprobaciones del flujo"))
     }
 
     // MARK: El demo

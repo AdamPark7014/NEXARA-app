@@ -697,7 +697,7 @@ private struct InicioJornadaCard: View {
             detalle = "\(InicioRules.horasMinutos(trabajado)) h trabajadas · Entrada y salida registradas hoy"
         case .sinEntrada:
             titulo = "Sin entrada registrada"
-            detalle = "Se toma una foto y tu ubicación al checar"
+            detalle = "Se toma una foto y tu ubicación al registrar la entrada"
         }
         // El API contesta 400 a la segunda entrada del día: aquí se apaga antes.
         let puedeEntrar = !hayEntrada && !abierta
