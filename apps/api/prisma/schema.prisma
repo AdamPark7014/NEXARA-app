@@ -1191,6 +1191,10 @@ model UserProfile {
   imssAlta                   Boolean?
   documentosPendientes       Boolean   @default(false)
   sueldoSemanal              Decimal?  @db.Decimal(10, 2)
+  /// CLABE interbancaria (18 dígitos) y banco, para pagar la nómina por dispersión (FIN-10). Dato sensible:
+  /// solo RH y dirección; la bitácora y los logs la enmascaran.
+  clabe                      String?   @db.VarChar(18)
+  banco                      String?   @db.VarChar(60)
   funciones                  Json?
   /// Origen del número de empleado: rh (lo mandó RH) | generada (calculada por el sistema).
   nomenclaturaOrigen         String?   @db.VarChar(20)

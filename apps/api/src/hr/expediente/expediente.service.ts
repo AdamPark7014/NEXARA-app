@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { validarClabe } from './clabe.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { SolicitudAprobacionService } from '../../common/aprobaciones/solicitud-aprobacion.service.js';
 import { AVISO_RH_PENDIENTE } from '../../common/aprobaciones/avisos-rh.js';
@@ -123,6 +124,8 @@ export class ExpedienteService {
                 curp: true,
                 rfc: true,
                 nss: true,
+                clabe: true,
+                banco: true,
                 sueldoSemanal: true,
                 contactoEmergenciaNombre: true,
                 contactoEmergenciaTelefono: true,
@@ -377,6 +380,22 @@ export class ExpedienteService {
         const v = data[key];
         patch[key] = v == null || v === '' ? null : String(v).trim();
       }
+    }
+    // CLABE para pagar la nómina por dispersión (FIN-10): se valida el dígito de control y el banco sale
+    // de sus primeros 3 dígitos si no se escribe.
+    if (data.clabe !== undefined) {
+      if (data.clabe == null || String(data.clabe).trim() === '') {
+        patch.clabe = null;
+        if (data.banco === undefined) patch.banco = null;
+      } else {
+        const r = validarClabe(data.clabe);
+        if (!r.ok) throw new BadRequestException(r.error);
+        patch.clabe = r.clabe;
+        if (data.banco === undefined || data.banco == null || String(data.banco).trim() === '') patch.banco = r.banco;
+      }
+    }
+    if (data.banco !== undefined && data.banco != null && String(data.banco).trim() !== '') {
+      patch.banco = String(data.banco).trim().slice(0, 60);
     }
     if (data.fechaNacimiento !== undefined) {
       const f = data.fechaNacimiento;

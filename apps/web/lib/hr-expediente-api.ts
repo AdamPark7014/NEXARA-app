@@ -24,6 +24,11 @@ export function obtenerExpediente(token: string, userId: number) {
   return apiFetch(`hr/expediente/${userId}`, token);
 }
 
+/** Datos sensibles del expediente (solo RH y dirección). La API valida la CLABE y pone el banco. */
+export function guardarSensibles(token: string, userId: number, datos: Record<string, unknown>) {
+  return apiFetch(`hr/expediente/${userId}/sensibles`, token, { method: "PATCH", body: JSON.stringify(datos) });
+}
+
 export function obtenerAlertasRh(token: string) {
   return apiFetch("hr/expediente/alertas", token);
 }

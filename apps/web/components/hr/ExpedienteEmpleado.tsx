@@ -8,7 +8,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonList } from "@/components/PageState";
 import { Tag } from "@/components/ui/DataTable";
 import { formatApiError } from "@/lib/erp-api";
-import { obtenerExpediente, solicitarCambioRh } from "@/lib/hr-expediente-api";
+import { guardarSensibles, obtenerExpediente, solicitarCambioRh } from "@/lib/hr-expediente-api";
 import { toast } from "@/components/Toast";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { formatoFechaLocal } from "@/lib/fecha-calendario";
@@ -43,6 +43,7 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [puestoNuevo, setPuestoNuevo] = useState("");
   const [sueldoNuevo, setSueldoNuevo] = useState("");
+  const [clabe, setClabe] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -75,6 +76,24 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
     void load();
     return () => { request.current++; };
   }, [load]);
+
+  /** CLABE para pagar la nómina por dispersión: la API valida el dígito de control y pone el banco. */
+  const guardarClabe = async (valor: string) => {
+    if (enviando.current) return;
+    enviando.current = true;
+    setBusy(true);
+    try {
+      await guardarSensibles(token, Number(userId), { clabe: valor });
+      toast.success(valor.trim() ? "CLABE guardada." : "CLABE borrada.");
+      setClabe(null);
+      await load();
+    } catch (e) {
+      toast.error(formatApiError(e, "No se pudo guardar la CLABE."));
+    } finally {
+      enviando.current = false;
+      setBusy(false);
+    }
+  };
 
   const pedirCambio = async (tipo: "CAMBIO_PUESTO" | "AJUSTE_SUELDO", valor: string) => {
     if (enviando.current) return;
@@ -153,6 +172,7 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
                 ["Domicilio", [sensibles.direccion, sensibles.colonia, sensibles.ciudad].filter(Boolean).join(", ")],
                 ["Emergencia", [sensibles.contactoEmergenciaNombre, sensibles.contactoEmergenciaTelefono].filter(Boolean).join(" · ")],
                 ["Sueldo semanal", sensibles.sueldoSemanal != null ? String(sensibles.sueldoSemanal) : null],
+                ["CLABE para la nómina", sensibles.clabe ? `${sensibles.clabe}${sensibles.banco ? ` · ${sensibles.banco}` : ""}` : null],
               ].map(([label, value]) => (
                 <div key={String(label)}>
                   <dt style={{ fontSize: 11, fontWeight: 700, color: "var(--text-tertiary)", textTransform: "uppercase" }}>{label}</dt>
@@ -164,6 +184,22 @@ export default function ExpedienteEmpleado({ token, userId }: Props) {
           {permisosVista.puedeEditar && (
             <div style={{ marginTop: 16 }}>
               <FormGrid>
+                <FormField label="CLABE para la nómina" hint="18 dígitos. El banco se detecta solo.">
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      style={inp}
+                      value={clabe ?? sensibles?.clabe ?? ""}
+                      onChange={(e) => setClabe(e.target.value)}
+                      placeholder="000000000000000000"
+                      inputMode="numeric"
+                      maxLength={22}
+                      aria-label="CLABE para la nómina"
+                    />
+                    <Button size="sm" disabled={busy || clabe == null || clabe === (sensibles?.clabe ?? "")} onClick={() => void guardarClabe(clabe ?? "")}>
+                      Guardar
+                    </Button>
+                  </div>
+                </FormField>
                 <FormField label="Solicitar cambio de puesto">
                   <div style={{ display: "flex", gap: 8 }}>
                     <input style={inp} value={puestoNuevo} onChange={(e) => setPuestoNuevo(e.target.value)} placeholder="Puesto nuevo" />
