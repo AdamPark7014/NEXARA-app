@@ -193,11 +193,11 @@ class RevisionVehiculosRulesTest {
         val fuera = uso()
         assertTrue(VehiculoDeActividadRules.sigueFuera(fuera))
         assertEquals("En uso", VehiculoDeActividadRules.estadoTexto(fuera))
-        assertEquals(NxTone.Warning, VehiculoDeActividadRules.estadoTono(fuera))
+        assertEquals(NxTone.Brand, VehiculoDeActividadRules.estadoTono(fuera))
 
         val devuelta = uso(estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = "2026-12-04T23:00:00.000Z", km = 48335))
         assertFalse(VehiculoDeActividadRules.sigueFuera(devuelta))
-        assertEquals("Devuelta", VehiculoDeActividadRules.estadoTexto(devuelta))
+        assertEquals("Devuelto", VehiculoDeActividadRules.estadoTexto(devuelta))
         assertEquals(NxTone.Success, VehiculoDeActividadRules.estadoTono(devuelta))
 
         assertEquals("Sin salida", VehiculoDeActividadRules.estadoTexto(uso(estatus = "", salida = null)))

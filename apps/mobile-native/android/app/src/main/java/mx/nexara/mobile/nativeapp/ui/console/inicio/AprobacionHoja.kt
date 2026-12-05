@@ -129,7 +129,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
         NxGrupo(color = NxColors.Surface) {
             NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)
             NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu aprobación es la última" else "", flecha = false)
-            NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida}", flecha = false, separador = false)
+            NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida.replaceFirstChar { it.lowercase() }}", flecha = false, separador = false)
         }
     }
     error?.let {

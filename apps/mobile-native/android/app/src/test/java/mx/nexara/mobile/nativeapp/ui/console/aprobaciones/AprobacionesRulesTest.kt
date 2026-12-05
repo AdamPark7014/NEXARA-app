@@ -230,8 +230,8 @@ class AprobacionesRulesTest {
         // QUÉ
         assertEquals("Gasto", fila.tipo)
         assertEquals("Gasto 482", fila.titulo)
-        assertEquals("Autorización de gastos", fila.flujo)
-        assertEquals("Paso 2 de 3 · Autorización Dirección", fila.paso)
+        assertEquals("Aprobación de gastos", fila.flujo)
+        assertEquals("Paso 2 de 3 · Aprobación Dirección", fila.paso)
         // DE QUIÉN
         assertEquals("Ana López", fila.solicita)
         assertEquals("Compras", fila.solicitaRol)
@@ -478,5 +478,14 @@ class AprobacionesRulesTest {
         assertFalse(
             ConsoleRoutes.forExtra(CoreExtraModule.APROBACIONES).startsWith("console/more/"),
         )
+    }
+
+    @Test
+    fun losNombresDeFlujosYPasosSeLeenConElGlosarioUnico() {
+        assertEquals("Aprobación de gastos", AprobacionesRules.enGlosario("Autorización de gastos"))
+        assertEquals("Aprobación Dirección", AprobacionesRules.enGlosario("Autorización Dirección"))
+        assertEquals("Aprobación de dirección por monto · Cotización", AprobacionesRules.enGlosario("Autorización de dirección por monto · Cotización"))
+        assertEquals("Compras", AprobacionesRules.enGlosario("Compras"))
+        assertNull(AprobacionesRules.enGlosario(null))
     }
 }

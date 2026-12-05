@@ -538,7 +538,7 @@ object CotizacionesRules {
      */
     fun partidaCantidadTexto(partida: CotizacionPartidaDto): String? {
         val cantidad = numeroTexto(partida.qty)
-        val unidad = partida.unit?.trim()?.ifEmpty { null }
+        val unidad = partida.unit?.trim()?.ifEmpty { null }?.let { unidadConCantidad(cantidad, it) }
         val precio = centavos(partida.unitPrice)?.let { Dinero.pesos(it) }
         val izquierda = listOfNotNull(cantidad, unidad).joinToString(" ").ifEmpty { null }
         return when {
@@ -547,6 +547,19 @@ object CotizacionesRules {
             precio != null -> precio
             else -> null
         }
+    }
+
+    private val PLURALES = mapOf(
+        "pieza" to "Piezas", "servicio" to "Servicios", "lote" to "Lotes", "metro" to "Metros", "caja" to "Cajas", "rollo" to "Rollos",
+        "hora" to "Horas", "jornada" to "Jornadas", "bobina" to "Bobinas", "paquete" to "Paquetes", "licencia" to "Licencias", "kit" to "Kits",
+    )
+
+    /** «12 Piezas», «1 Pieza»: la unidad en plural cuando hay más de una (solo las palabras completas conocidas; «pza» o «m» no cambian). */
+    fun unidadConCantidad(cantidad: String?, unidad: String): String {
+        val n = cantidad?.toBigDecimalOrNull() ?: return unidad
+        if (n.compareTo(java.math.BigDecimal.ONE) == 0) return unidad
+        val plural = PLURALES[unidad.lowercase()] ?: return unidad
+        return if (unidad.first().isUpperCase()) plural else plural.lowercase()
     }
 
     /** Importe de la partida, o `"—"` cuando el servidor no lo mandó. */
@@ -575,16 +588,16 @@ object CotizacionesRules {
         return if (dePor != null) "En manos de $quien · se la pasó $dePor" else "En manos de $quien"
     }
 
-    /** Por qué se rechazó y quién lo dijo; `null` si no está rechazada. */
+    /** Por qué se perdió y quién la marcó así; `null` si no está perdida. («Rechazar» es de Aprobaciones; una cotización se gana o se pierde.) */
     fun rechazoTexto(detalle: CotizacionDetalleDto): String? {
         if (estado(detalle.estado) != Estado.RECHAZADA) return null
         val motivo = detalle.rejectedReason?.trim()?.ifEmpty { null }
         val quien = detalle.rejectedByName?.trim()?.ifEmpty { null }
         return when {
-            motivo != null && quien != null -> "$quien la rechazó: $motivo"
+            motivo != null && quien != null -> "$quien la marcó como perdida: $motivo"
             motivo != null -> "Motivo: $motivo"
-            quien != null -> "$quien la rechazó, sin motivo registrado."
-            else -> "Rechazada sin motivo registrado."
+            quien != null -> "$quien la marcó como perdida, sin motivo registrado."
+            else -> "Perdida sin motivo registrado."
         }
     }
 

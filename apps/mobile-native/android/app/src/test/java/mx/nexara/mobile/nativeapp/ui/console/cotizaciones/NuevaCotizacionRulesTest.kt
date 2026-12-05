@@ -223,4 +223,15 @@ class NuevaCotizacionRulesTest {
         assertNull(NuevaCotizacionRules.nombreDeCliente(" a "))
         assertNull(NuevaCotizacionRules.nombreDeCliente("   "))
     }
+
+    @Test
+    fun elAltaDeUnClienteValidaLoQueSeEscribePeroPideSoloElNombre() {
+        assertNull(NuevaCotizacionRules.problemaDeAltaDeCliente("Taller Reyes", "", ""))
+        assertNull(NuevaCotizacionRules.problemaDeAltaDeCliente("Taller Reyes", "compras@tallerreyes.test", "222 555 0142"))
+        assertEquals("Escribe el nombre (mínimo 2 letras)", NuevaCotizacionRules.problemaDeAltaDeCliente(" ", "", ""))
+        assertEquals("Revisa el correo: parece incompleto", NuevaCotizacionRules.problemaDeAltaDeCliente("Taller Reyes", "compras@", ""))
+        assertEquals("Revisa el teléfono: faltan dígitos", NuevaCotizacionRules.problemaDeAltaDeCliente("Taller Reyes", "", "555"))
+        assertEquals("compras@tallerreyes.test", NuevaCotizacionRules.correoDeCliente(" compras@tallerreyes.test "))
+        assertNull(NuevaCotizacionRules.telefonoDeCliente("abc 12345678"))
+    }
 }

@@ -102,6 +102,20 @@ object NuevaCotizacionRules {
         return q.length >= 2 && todos.none { normalizar(it.name) == q }
     }
 
+    /** Un correo de facturación bien escrito (o vacío, que es opcional); null si lo escrito no es un correo. */
+    fun correoDeCliente(texto: String): String? = texto.trim().takeIf { CORREO.matches(it) }
+
+    /** Un teléfono con al menos 8 dígitos (o vacío, que es opcional); null si lo escrito no parece un teléfono. */
+    fun telefonoDeCliente(texto: String): String? = texto.trim().takeIf { t -> t.count { it.isDigit() } >= 8 && t.all { it.isDigit() || it in " +-()." } }
+
+    /** Lo que falta o está mal en el alta de un cliente, en una frase; null = listo. El correo y el teléfono son opcionales pero, si se escriben, deben leerse bien. */
+    fun problemaDeAltaDeCliente(nombre: String, correo: String, telefono: String): String? = when {
+        nombreDeCliente(nombre) == null -> "Escribe el nombre (mínimo 2 letras)"
+        correo.isNotBlank() && correoDeCliente(correo) == null -> "Revisa el correo: parece incompleto"
+        telefono.isNotBlank() && telefonoDeCliente(telefono) == null -> "Revisa el teléfono: faltan dígitos"
+        else -> null
+    }
+
     /** El nombre de un cliente nuevo, sin espacios de sobra; null si no hay (mínimo 2 letras). */
     fun nombreDeCliente(texto: String): String? = normalizarEspacios(texto).takeIf { it.length >= 2 }
 

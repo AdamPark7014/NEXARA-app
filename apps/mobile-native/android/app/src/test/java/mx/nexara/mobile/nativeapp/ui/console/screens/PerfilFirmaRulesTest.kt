@@ -10,7 +10,7 @@ class PerfilFirmaRulesTest {
         Resumen(aprobadas, rechazadas, personas, maxHoras, promedio)
 
     @Test fun `el titular dice a cuantas personas se destrabo y la espera mayor`() {
-        assertEquals("Esta semana destrabaste a 3 personas. Nadie esperó más de 2 h.", PerfilV2Rules.titularFirma(r()))
+        assertEquals("Esta semana destrabaste a 3 personas. La espera mayor fue de 2 h.", PerfilV2Rules.titularFirma(r()))
         assertEquals("Esta semana destrabaste a 1 persona.", PerfilV2Rules.titularFirma(r(personas = 1, maxHoras = null)))
     }
 

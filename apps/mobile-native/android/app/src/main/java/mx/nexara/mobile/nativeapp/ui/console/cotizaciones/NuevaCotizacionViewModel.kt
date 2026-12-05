@@ -84,7 +84,8 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
      * «Nuevo cliente»: lo da de alta en el padrón comercial (`POST ventas/clientes`, sector COMERCIAL, como el editor de la web) y lo deja elegido.
      * El nombre es lo único obligatorio; lo fiscal se completa en la computadora. Si falla, la hoja sigue abierta con el motivo.
      */
-    fun crearCliente(nombre: String, razonSocial: String, onListo: () -> Unit) {
+    fun crearCliente(nombre: String, razonSocial: String, correo: String, telefono: String, onListo: () -> Unit) {
+        if (NuevaCotizacionRules.problemaDeAltaDeCliente(nombre, correo, telefono) != null) return
         val limpio = NuevaCotizacionRules.nombreDeCliente(nombre) ?: return
         if (_state.value.creandoCliente) return
         _state.update { it.copy(creandoCliente = true, errorCrearCliente = null) }
@@ -95,10 +96,18 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
                     mx.nexara.mobile.nativeapp.data.api.CreateClientBody(
                         name = limpio,
                         legalName = razon,
+                        billingEmail = NuevaCotizacionRules.correoDeCliente(correo),
+                        billingPhone = NuevaCotizacionRules.telefonoDeCliente(telefono),
                         sectors = listOf(NuevaCotizacionRules.SEGMENTO),
                     ),
                 )
-                val cliente = Cliente(id = creado.id, nombre = creado.name?.trim()?.takeIf { it.isNotEmpty() } ?: limpio, razonSocial = razon)
+                val cliente = Cliente(
+                    id = creado.id,
+                    nombre = creado.name?.trim()?.takeIf { it.isNotEmpty() } ?: limpio,
+                    razonSocial = razon,
+                    correo = NuevaCotizacionRules.correoDeCliente(correo),
+                    telefono = NuevaCotizacionRules.telefonoDeCliente(telefono),
+                )
                 _state.update {
                     it.copy(
                         creandoCliente = false,

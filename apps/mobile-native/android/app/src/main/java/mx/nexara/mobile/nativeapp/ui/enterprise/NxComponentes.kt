@@ -204,7 +204,7 @@ private fun FlechaDePeriodo(
         Icon(
             icono,
             contentDescription = null,
-            tint = if (habilitada) NxColors.Slate else NxColors.Muted,
+            tint = if (habilitada) NxColors.Slate else NxColors.Muted.copy(alpha = 0.75f),
             modifier = Modifier.size(28.dp),
         )
     }

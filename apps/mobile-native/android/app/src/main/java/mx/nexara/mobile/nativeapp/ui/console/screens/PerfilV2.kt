@@ -110,7 +110,7 @@ object PerfilV2Rules {
     fun titularFirma(r: FirmaLocalReglas.Resumen): String = when {
         r.aprobadas > 0 && r.personas > 0 ->
             "Esta semana destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
-                (r.maxEsperaHoras?.let { " Nadie esperó más de $it h." } ?: "")
+                (r.maxEsperaHoras?.let { " La espera mayor fue de $it h." } ?: "")
         r.aprobadas > 0 -> "Esta semana aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
         else -> "Esta semana rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
     }

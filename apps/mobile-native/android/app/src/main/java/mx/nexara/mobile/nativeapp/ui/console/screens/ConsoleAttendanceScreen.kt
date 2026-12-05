@@ -1396,7 +1396,7 @@ private fun GpsJornadaAviso(onDetener: () -> Unit) {
                     iconSize = 16.dp,
                 )
                 Text(
-                    "Se apaga sola al registrar tu salida.",
+                    "Se apaga sola al terminar tu jornada.",
                     style = MaterialTheme.typography.labelSmall,
                     color = NxColors.Fg2,
                 )

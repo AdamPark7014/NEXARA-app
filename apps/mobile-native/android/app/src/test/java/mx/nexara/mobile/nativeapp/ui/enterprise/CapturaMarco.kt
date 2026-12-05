@@ -57,9 +57,13 @@ internal fun HojaDeCaptura(
     etiquetaCancelar: String? = null,
     /** La segunda decisión bajo la primaria («Rechazar»), como en la hoja real. */
     etiquetaDestructiva: String? = null,
+    /** La pantalla de la que sale la hoja (se ve atenuada detrás, como en el teléfono): sin ella la hoja flota sobre gris plano y se pierde el contexto. */
+    fondo: (@androidx.compose.runtime.Composable () -> Unit)? = null,
     contenido: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f))) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        if (fondo != null) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { fondo() }
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f)))
         androidx.compose.foundation.layout.Column(
             Modifier
                 .align(Alignment.BottomCenter)

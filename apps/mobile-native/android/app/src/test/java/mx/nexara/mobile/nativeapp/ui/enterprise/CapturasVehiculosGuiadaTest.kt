@@ -129,31 +129,32 @@ class CapturasVehiculosGuiadaTest {
             id = 1, controlId = 10, zona = "puerta-trasera-derecha", etiquetaZona = "Puerta trasera derecha",
             descripcion = "Abolladura de unos 12 cm en la puerta, no estaba en la foto de salida", severidad = "media",
             confianza = 0.87, fotoSalidaUrl = dataUrl(imagen(false, "")), fotoDevolucionUrl = dataUrl(imagen(true, "")),
-            estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(3000).toString(),
+            estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(16 * 3600).toString(),
+            // El viaje de AYER (Joel, a las 16:41): hoy Diego ya salió con la unidad a otra actividad.
             control = ControlDeHallazgoDto(
-                id = 10, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), encargado = PersonaRefDto(7, DatosDeCaptura.DIEGO),
-                fechaFin = AHORA.minusSeconds(3300).toString(), actividad = ActividadCortaDto(156, "AN-0156", "Cableado de nodos, planta baja"),
+                id = 10, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), encargado = PersonaRefDto(1, DatosDeCaptura.JOEL),
+                fechaFin = AHORA.minusSeconds(17 * 3600).toString(), actividad = ActividadCortaDto(150, "AN-0150", "Mantenimiento de cámaras, bodega"),
             ),
         ),
         HallazgoDanoDto(
             id = 2, controlId = 11, zona = "facia-frontal", etiquetaZona = "Fascia frontal", descripcion = "Raspón superficial en la esquina izquierda",
-            severidad = "leve", confianza = 0.64, estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(6600).toString(),
-            control = ControlDeHallazgoDto(id = 11, vehiculo = UnidadRefDto(2, "Kia Rio", "ABC-45-67"), solicitante = PersonaRefDto(8, "Brenda López"), fechaFin = AHORA.minusSeconds(6900).toString()),
+            severidad = "leve", confianza = 0.64, estatus = "PROPUESTO", createdAt = AHORA.minusSeconds(18 * 3600).toString(),
+            control = ControlDeHallazgoDto(id = 11, vehiculo = UnidadRefDto(4, "RAM 700", "TYB-55-10"), solicitante = PersonaRefDto(8, DatosDeCaptura.BRENDA), fechaFin = AHORA.minusSeconds(19 * 3600).toString()),
         ),
     )
 
     private val incidencias = listOf(
         IncidenciaVehiculoDto(
             id = 1, tipo = "DANO", descripcion = "Abolladura en puerta trasera derecha", estatus = "ABIERTA", quienPaga = "RESPONSABLE", cobroEstatus = "PENDIENTE",
-            costoEstimado = 4800.0, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), responsable = PersonaRefDto(7, DatosDeCaptura.DIEGO),
+            costoEstimado = 4800.0, vehiculo = UnidadRefDto(1, "Nissan Frontier", "TXA-12-34"), responsable = PersonaRefDto(1, DatosDeCaptura.JOEL),
         ),
         IncidenciaVehiculoDto(
             id = 2, tipo = "MULTA", descripcion = "Exceso de velocidad en la autopista", estatus = "EN_REPARACION", quienPaga = "EMPRESA",
-            costoEstimado = 1500.0, costoReal = 1650.0, vehiculo = UnidadRefDto(2, "Kia Rio", "ABC-45-67"), responsable = PersonaRefDto(8, "Brenda López"),
+            costoEstimado = 1500.0, costoReal = 1650.0, vehiculo = UnidadRefDto(4, "RAM 700", "TYB-55-10"), responsable = PersonaRefDto(8, DatosDeCaptura.BRENDA),
         ),
         IncidenciaVehiculoDto(
             id = 3, tipo = "RETRASO", descripcion = "Regresó 3 h tarde", estatus = "ABIERTA", quienPaga = "EMPRESA",
-            vehiculo = UnidadRefDto(3, "Toyota Hilux", "XYZ-98-76"), responsable = PersonaRefDto(9, "Rodrigo Palacios"),
+            vehiculo = UnidadRefDto(5, "Nissan NP300", "TXC-90-22"), responsable = PersonaRefDto(9, DatosDeCaptura.RODRIGO),
         ),
     )
 
@@ -218,7 +219,7 @@ class CapturasVehiculosGuiadaTest {
 
     @Test fun bloqueVehiculoDevueltoOscuro() = capturar("9-actividad-vehiculo-devuelto", true) {
         val devuelto = uso.copy(
-            estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = AHORA.minusSeconds(1500).toString(), km = 48335), kmRecorridos = 120, kmEsperados = 90,
+            estatus = "Devuelto", devolucion = MomentoRegistradoDto(en = AHORA.minusSeconds(600).toString(), km = 48227), kmRecorridos = 12, kmEsperados = 10,
             alertasKm = listOf(AlertaKmDto(tipo = "KM_DE_MAS", mensaje = "Recorrió 30 km más de lo esperado para esta actividad")),
             danos = DanosResumenDto(estatus = "REVISAR", propuestos = 1, confirmados = 0),
             incidencias = listOf(IncidenciaResumenDto(id = 1)), costoIncidencias = 4800.0, costoViaje = 1250.0,
@@ -263,7 +264,7 @@ class CapturasVehiculosGuiadaTest {
     @Test fun guiadaPaso3FotoClaro() = capturar("10-captura-paso3-foto", false) { Guiada(3, conVuelta = true, fotos = listOf("asientos-delanteros"), completo = true) }
     @Test fun guiadaPaso4SinFotoAvisoClaro() = capturar("10-captura-paso4-aviso", false) { Guiada(4, conVuelta = true, aviso = "Toma la foto para seguir") }
     @Test fun guiadaPaso5LeidoClaro() = capturar("10-captura-paso5-lectura", false) {
-        Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "48310", nivel = "1/2", lectura = LecturaTablero.LEIDA, completo = true, conActividad = true, actividad = 156)
+        Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "48227", nivel = "3/4", lectura = LecturaTablero.LEIDA, completo = true, conActividad = true, actividad = 156)
     }
     @Test fun guiadaPaso5OscuroSinLectura() = capturar("10-captura-paso5-sin-lectura", true) {
         Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "", nivel = null, lectura = LecturaTablero.NO_SE_PUDO, completo = false)

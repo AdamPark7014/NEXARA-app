@@ -330,7 +330,7 @@ private fun FilaEspera(
     }
     NxDeslizable(
         accionesInicio = if (e.sePuedeDeslizar) {
-            listOf(NxAccionDeslizable("Aprobar", Icons.Filled.Check, c.success.copy(alpha = 1f), onAprobar))
+            listOf(NxAccionDeslizable("Aprobar", Icons.Filled.Check, c.brand, onAprobar))
         } else {
             emptyList()
         },

@@ -100,9 +100,10 @@ class CapturasAsistenciaTest {
         compose.setContent {
             NexaraTheme(darkTheme = oscuro) {
                 Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
-                    // La cabecera de la pestaña (la pone el shell) y, debajo, el MISMO composable de la app.
+                    // La barra de estado del teléfono (09:41), como en las demás capturas, y la cabecera de la pestaña (la pone el shell).
+                    mx.nexara.mobile.nativeapp.ui.enterprise.BarraDeEstadoDeCaptura()
                     NxLargeTopBar(titulo = "Asistencia", estado = rememberNxCabeceraEstado(), avatar = { NxAvatar(DatosDeCaptura.DIEGO, lado = 40.dp) }, onAvatar = {})
-                    Column(Modifier.fillMaxWidth().height(844.dp - 80.dp - 68.dp)) { ConsoleAttendanceScreen() }
+                    Column(Modifier.fillMaxWidth().height(844.dp - 80.dp - 68.dp - 28.dp)) { ConsoleAttendanceScreen() }
                     NxBottomTabBar(
                         tabs = listOf(
                             NxBottomTab("inicio", Icons.Outlined.Home, "Inicio", selectedIcon = Icons.Filled.Home),

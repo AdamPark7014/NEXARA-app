@@ -1326,11 +1326,10 @@ internal fun ControlDeOrden(
             .semantics { contentDescription = "Cambiar orden, lugar $lugar de $total" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Siempre los tres, del mismo ancho en todas las tarjetas; el que no aplica queda apagado (la primera no sube ni se «hace primera»).
         BotonDeOrden(Icons.Outlined.ArrowUpward, "Subir al lugar ${lugar - 1}", onSubir)
-        if (onPrimero != null) {
-            Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
-            BotonDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primero", onPrimero)
-        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
+        BotonDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primero", onPrimero)
         Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
         BotonDeOrden(Icons.Outlined.ArrowDownward, "Bajar al lugar ${lugar + 1}", onBajar)
     }
@@ -1346,7 +1345,7 @@ private fun BotonDeOrden(icono: androidx.compose.ui.graphics.vector.ImageVector,
         Icon(
             icono,
             contentDescription = descripcion,
-            tint = if (onClick != null) NxColors.BrandDark else NxColors.Muted.copy(alpha = 0.55f),
+            tint = if (onClick != null) NxColors.BrandDark else NxColors.Muted.copy(alpha = 0.75f),
             modifier = Modifier.size(22.dp),
         )
     }

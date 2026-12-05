@@ -130,7 +130,7 @@ object AprobacionesRules {
         if (paso == null) return "Aprobador"
         paso.approverUser?.nombre?.trim()?.ifEmpty { null }?.let { return it }
         paso.approverRole?.nombre?.trim()?.ifEmpty { null }?.let { return it }
-        return paso.name?.trim()?.ifEmpty { null } ?: "Aprobador"
+        return enGlosario(paso.name?.trim()?.ifEmpty { null }) ?: "Aprobador"
     }
 
     // ── Fechas ───────────────────────────────────────────────────────────────
@@ -171,6 +171,15 @@ object AprobacionesRules {
             else -> "${cuando.format(FORMATO_CORTO)} $hora"
         }
     }
+
+    /**
+     * Los nombres de los flujos y de sus pasos los escribe quien configura la empresa («Autorización de gastos», «Autorización Dirección»); en la app
+     * se leen con el glosario único: «aprobación», no «autorización».
+     */
+    fun enGlosario(nombre: String?): String? = nombre
+        ?.replace("Autorizaciones", "Aprobaciones")?.replace("autorizaciones", "aprobaciones")
+        ?.replace("Autorización", "Aprobación")?.replace("autorización", "aprobación")
+        ?.replace("Autorizar", "Aprobar")?.replace("autorizar", "aprobar")
 
     /** Horas completas que lleva parada la solicitud. `null` si no trae fecha. */
     fun horasEsperando(iso: String?, ahora: Instant = NxReloj.ahora()): Long? {
@@ -232,7 +241,7 @@ object AprobacionesRules {
             val aprobacion = porPaso[paso.id]
             PasoCadena(
                 numero = paso.stepNumber ?: (indice + 1),
-                nombre = paso.name?.trim()?.ifEmpty { null } ?: "Paso ${indice + 1}",
+                nombre = enGlosario(paso.name?.trim()?.ifEmpty { null }) ?: "Paso ${indice + 1}",
                 aprobador = etiquetaAprobador(paso),
                 estado = when (aprobacion?.status?.trim()?.uppercase(ESPANOL)) {
                     "APPROVED" -> EstadoPaso.APROBADO
@@ -288,7 +297,7 @@ object AprobacionesRules {
 
         val miPaso = dto.step?.stepNumber ?: instancia?.currentStep
         val total = cadena.size.takeIf { it > 0 } ?: instancia?.workflow?.steps?.size ?: 0
-        val nombrePaso = dto.step?.name?.trim()?.ifEmpty { null } ?: etiquetaAprobador(dto.step)
+        val nombrePaso = enGlosario(dto.step?.name?.trim()?.ifEmpty { null }) ?: etiquetaAprobador(dto.step)
         val horas = horasEsperando(dto.createdAt, ahora)
 
         return Pendiente(
@@ -296,7 +305,7 @@ object AprobacionesRules {
             instanciaId = instancia?.id ?: 0L,
             tipo = tipo,
             titulo = instancia?.entityId?.let { "$tipo $it" } ?: tipo,
-            flujo = instancia?.workflow?.name?.trim()?.ifEmpty { null } ?: tipo,
+            flujo = enGlosario(instancia?.workflow?.name?.trim()?.ifEmpty { null }) ?: tipo,
             paso = when {
                 miPaso != null && total > 0 -> "Paso $miPaso de $total · $nombrePaso"
                 miPaso != null -> "Paso $miPaso · $nombrePaso"

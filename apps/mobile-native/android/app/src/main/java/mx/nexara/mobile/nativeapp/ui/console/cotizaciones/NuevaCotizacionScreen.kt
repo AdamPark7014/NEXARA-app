@@ -112,6 +112,8 @@ fun NuevaCotizacionScreen(
             var nuevo by remember { mutableStateOf(false) }
             var nombre by remember { mutableStateOf("") }
             var razon by remember { mutableStateOf("") }
+            var correo by remember { mutableStateOf("") }
+            var telefono by remember { mutableStateOf("") }
             var intentado by remember { mutableStateOf(false) }
             if (nuevo) {
                 NxSheet(
@@ -122,16 +124,16 @@ fun NuevaCotizacionScreen(
                     etiquetaAccion = "Dar de alta y elegir",
                     onAccion = {
                         intentado = true
-                        if (NuevaCotizacionRules.nombreDeCliente(nombre) != null) {
+                        if (NuevaCotizacionRules.problemaDeAltaDeCliente(nombre, correo, telefono) == null) {
                             haptics.exito()
-                            vm.crearCliente(nombre, razon) { hoja = Hoja.NINGUNA }
+                            vm.crearCliente(nombre, razon, correo, telefono) { hoja = Hoja.NINGUNA }
                         }
                     },
-                    accionHabilitada = NuevaCotizacionRules.nombreDeCliente(nombre) != null || !intentado,
+                    accionHabilitada = NuevaCotizacionRules.problemaDeAltaDeCliente(nombre, correo, telefono) == null || !intentado,
                     accionCargando = s.creandoCliente,
                     etiquetaCancelar = "Volver",
                 ) {
-                    ClienteNuevoContenido(nombre, { nombre = it }, razon, { razon = it }, intentado, s.errorCrearCliente)
+                    ClienteNuevoContenido(nombre, { nombre = it }, razon, { razon = it }, correo, { correo = it }, telefono, { telefono = it }, intentado, s.errorCrearCliente)
                 }
             } else {
                 NxSheet(onDismiss = { hoja = Hoja.NINGUNA }, titulo = "Elegir cliente", abrirCompleta = true, etiquetaCancelar = "Cancelar") {
@@ -141,7 +143,7 @@ fun NuevaCotizacionScreen(
                         onConsulta = { consulta = it },
                         onReintentar = { vm.cargarClientes(forzar = true) },
                         onElegir = { vm.elegirCliente(it); hoja = Hoja.NINGUNA },
-                        onNuevo = if (s.puedeCrearCliente) ({ nombre = consulta.trim(); razon = ""; intentado = false; nuevo = true }) else null,
+                        onNuevo = if (s.puedeCrearCliente) ({ nombre = consulta.trim(); razon = ""; correo = ""; telefono = ""; intentado = false; nuevo = true }) else null,
                     )
                 }
             }
@@ -468,6 +470,10 @@ internal fun ClienteNuevoContenido(
     onNombre: (String) -> Unit,
     razonSocial: String,
     onRazonSocial: (String) -> Unit,
+    correo: String,
+    onCorreo: (String) -> Unit,
+    telefono: String,
+    onTelefono: (String) -> Unit,
     intentado: Boolean,
     error: String?,
 ) {
@@ -482,10 +488,24 @@ internal fun ClienteNuevoContenido(
             value = razonSocial,
             onValueChange = { onRazonSocial(it.take(160)) },
             label = "Razón social (opcional)",
+        )
+        NxFormTextField(
+            value = correo,
+            onValueChange = { onCorreo(it.take(120)) },
+            label = "Correo para enviarle la cotización (opcional)",
+            error = if (intentado && correo.isNotBlank() && NuevaCotizacionRules.correoDeCliente(correo) == null) "Revisa el correo: parece incompleto" else null,
+            keyboardType = KeyboardType.Email,
+        )
+        NxFormTextField(
+            value = telefono,
+            onValueChange = { onTelefono(it.take(24)) },
+            label = "Teléfono (opcional)",
+            error = if (intentado && telefono.isNotBlank() && NuevaCotizacionRules.telefonoDeCliente(telefono) == null) "Revisa el teléfono: faltan dígitos" else null,
+            keyboardType = KeyboardType.Phone,
             imeAction = ImeAction.Done,
         )
         Text(
-            "El RFC, la dirección fiscal y el contacto de facturación se completan en la computadora.",
+            "El RFC y la dirección fiscal se completan en la computadora.",
             style = MaterialTheme.typography.bodySmall,
             color = NxColors.Muted,
         )

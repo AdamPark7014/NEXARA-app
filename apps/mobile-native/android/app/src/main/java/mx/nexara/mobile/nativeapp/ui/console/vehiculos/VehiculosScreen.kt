@@ -401,6 +401,15 @@ internal fun AsignacionActivaCard(
             // El chip dice en qué está el vehículo, no de dónde salió (antes decía «Solicitud» aun en uso).
             NxStatusChip(FlotillaRules.estadoDeAsignacion(activa.pideSalida, activa.pideDevolucion), NxTone.Brand)
         }
+        // La actividad a la que va la unidad (folio, título y cliente): sin ella el técnico no sabe para qué trabajo salió.
+        activa.actividad?.let { act ->
+            val linea = listOfNotNull(
+                act.folio?.takeIf { it.isNotBlank() },
+                act.titulo?.takeIf { it.isNotBlank() },
+                act.proyecto?.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            if (linea.isNotBlank()) Text(linea, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2)
+        }
         val fechas = listOfNotNull(
             activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
             activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),

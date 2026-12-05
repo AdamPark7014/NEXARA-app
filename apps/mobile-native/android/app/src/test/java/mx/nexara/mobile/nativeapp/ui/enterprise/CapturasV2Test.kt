@@ -156,15 +156,21 @@ class CapturasV2Test {
     // ── Marco ───────────────────────────────────────────────────────────────
 
     /** La insignia del Chat cuadra con el estado de la pantalla: sin conversaciones o con error, no hay conteo. */
-    private fun pestanasCon(chat: Int?) = listOf(
+    /**
+     * Las insignias de la barra son de QUIEN mira: Diego (técnico) tiene sus 3 actividades abiertas y los chats sin leer de sus canales; Valeria (directora) no
+     * tiene actividades propias y lee los suyos.
+     */
+    private fun pestanasCon(chat: Int?, actividades: Int?) = listOf(
         NxBottomTab("inicio", Icons.Outlined.Home, "Inicio", selectedIcon = Icons.Filled.Home),
-        NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox, badge = 3, badgeNeutro = true),
+        NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox, badge = actividades, badgeNeutro = true),
         NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat, badge = chat),
         NxBottomTab("asis", Icons.Outlined.Schedule, "Asistencia", selectedIcon = Icons.Filled.Schedule),
         NxBottomTab("mas", Icons.Outlined.GridView, "Módulos", selectedIcon = Icons.Filled.GridView),
     )
 
-    private val pestanas get() = pestanasCon(canales.count { it.unreadCount > 0 })
+    private fun chatSinLeer(tecnico: Boolean) = (if (tecnico) canalesDiego else canales).count { it.unreadCount > 0 }
+
+    private fun actividadesAbiertas(tecnico: Boolean): Int? = if (tecnico) 3 else null
 
     /**
      * Pinta [contenido] en un teléfono de 390 × 844 dp (la pantalla real, con su barra de estado de 28 dp) y deja el PNG.
@@ -180,6 +186,8 @@ class CapturasV2Test {
         alto: Int = CapturaMarco.PANTALLA_DP,
         /** La pestaña que marca el riel lateral cuando el teléfono va acostado. */
         pestana: String = "inicio",
+        /** La pantalla es de Diego (técnico): cambian las insignias de la barra y del riel. */
+        tecnico: Boolean = false,
         /** Lo que se hace sobre la pantalla ya pintada antes de la foto (un deslizamiento a medias, por ejemplo). */
         antesDeGuardar: () -> Unit = {},
         contenido: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
@@ -203,7 +211,7 @@ class CapturasV2Test {
                             if (nxEsHorizontalCompacto()) {
                                 // Teléfono acostado: riel a la izquierda (como ConsoleNavHost) y la pantalla sin barra inferior.
                                 androidx.compose.foundation.layout.Row(Modifier.weight(1f)) {
-                                    NxRailTabs(tabs = pestanas, isSelected = { it == pestana }, onTabSelected = {})
+                                    NxRailTabs(tabs = pestanasCon(chatSinLeer(tecnico), actividadesAbiertas(tecnico)), isSelected = { it == pestana }, onTabSelected = {})
                                     Column(Modifier.weight(1f)) { contenido() }
                                 }
                             } else {
@@ -253,10 +261,10 @@ class CapturasV2Test {
     }
 
     @Composable
-    private fun BarraInferior(seleccionada: String, chat: Int? = canales.count { it.unreadCount > 0 }) {
+    private fun BarraInferior(seleccionada: String, tecnico: Boolean = false, chat: Int? = chatSinLeer(tecnico)) {
         // Acostado la navegación es el riel lateral: no hay barra inferior.
         if (nxEsHorizontalCompacto()) return
-        NxBottomTabBar(tabs = pestanasCon(chat), isSelected = { it == seleccionada }, onTabSelected = {})
+        NxBottomTabBar(tabs = pestanasCon(chat, actividadesAbiertas(tecnico)), isSelected = { it == seleccionada }, onTabSelected = {})
     }
 
     // ── 1 · Módulos ─────────────────────────────────────────────────────────
@@ -353,6 +361,7 @@ class CapturasV2Test {
             titulo = "Asignar con IA",
             subtitulo = if (estado.fase == FaseAsistente.PROPUESTAS) "Revisa y corrige lo que haga falta" else "Dilo o escríbelo",
             etiquetaAccion = if (estado.fase == FaseAsistente.PROPUESTAS && estado.propuestas.size == 1) "Asignar" else null,
+            fondo = { Column(Modifier.fillMaxSize()) { InicioDirectorSinBarra() } },
         ) { contenido() }
     }
 
@@ -433,24 +442,34 @@ class CapturasV2Test {
         ChatChannelDto(6, "dirección", "PRIVATE", lastMessageAt = ahoraCaptura.minus(20, ChronoUnit.HOURS).toString(), lastMessagePreview = "Andrea: La revisó y la aprobó"),
     )
 
+    /** Lo que ve Diego en SU Chat: los mismos canales, desde su lado (lo último que dijo Valeria, lo que le escribió Rodrigo, su mensaje a ella). */
+    private val canalesDiego = listOf(
+        ChatChannelDto(1, "operaciones", "PUBLIC", lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Valeria: Sí, en un momento la reviso."),
+        ChatChannelDto(2, DatosDeCaptura.VALERIA, "DIRECT", lastMessageAt = ahoraCaptura.minus(25, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Tú: Empecé con los nodos de planta baja"),
+        ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(30, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
+        ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = ahoraCaptura.minus(100, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Iván: Llegó el pedido de cable UTP"),
+    )
+
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.ChatLista(conMiniReproductor: Boolean = false) {
+        // El mini-reproductor es de quien tiene la actividad en curso: es el chat de Diego, no el de la directora.
+        val lista = if (conMiniReproductor) canalesDiego else canales
         // El mini-reproductor es de quien tiene la actividad en curso (Diego): la cabecera lleva su cara.
         CabeceraGrande("Chat", persona = if (conMiniReproductor) DatosDeCaptura.DIEGO else DatosDeCaptura.VALERIA) { NxAccionCabecera(Icons.Outlined.Edit, "Nueva conversación", onClick = {}) }
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NxSearchField(value = "", onValueChange = {}, placeholder = "Buscar conversación o mensaje")
             NxChipCarousel(modifier = Modifier.nxSangrado(NxMedidas.MargenLateral)) {
-                listOf("Todos ${canales.size}", "No leídos ${canales.count { it.unreadCount > 0 }}", "Favoritos", "Directos").forEachIndexed { i, t -> NxFilterChip(selected = i == 0, onClick = {}, label = { androidx.compose.material3.Text(t) }) }
+                listOf("Todos ${lista.size}", "No leídos ${lista.count { it.unreadCount > 0 }}", "Favoritos", "Directos").forEachIndexed { i, t -> NxFilterChip(selected = i == 0, onClick = {}, label = { androidx.compose.material3.Text(t) }) }
             }
             NxGrupo {
-                canales.forEachIndexed { i, ch ->
-                    FilaCanal(ch, esFavorito = ch.id == 1L, separador = i < canales.lastIndex, onToggleFavorite = {}, onMarcarLeido = {}, onSilenciar = {}, onClick = {})
+                lista.forEachIndexed { i, ch ->
+                    FilaCanal(ch, esFavorito = ch.id == 1L, separador = i < lista.lastIndex, onToggleFavorite = {}, onMarcarLeido = {}, onSilenciar = {}, onClick = {})
                 }
             }
         }
         // Con una actividad corriendo, el mini-reproductor se sienta sobre la barra inferior de cualquier pestaña.
         if (conMiniReproductor) MiniReproductor(a = enCurso, onAbrir = {}, onPausar = {})
-        BarraInferior("chat")
+        BarraInferior("chat", tecnico = conMiniReproductor)
     }
 
     @Test fun chatClaro() = capturar("3-chat-lista", false) { ChatLista() }
@@ -615,12 +634,12 @@ class CapturasV2Test {
 
     private val hoyIso = DatosDeCaptura.HOY.toString()
     private val cotizaciones = listOf(
-        CotizacionResumenDto(id = 1, folio = "NEX-0013", clienteEmpresa = "Corporativo Atlixco", projectName = "Control de acceso, 12 puertas", estado = "ENVIADA", total = "154593.00", currency = "MXN", sentAt = hoyIso, validUntil = DatosDeCaptura.HOY.plusDays(2).toString()),
+        CotizacionResumenDto(id = 1, folio = "NEX-0013", clienteEmpresa = "Corporativo Atlixco", projectName = "Control de acceso, 12 puertas", estado = "ENVIADA", total = "154512.00", currency = "MXN", sentAt = hoyIso, validUntil = DatosDeCaptura.HOY.plusDays(2).toString()),
         CotizacionResumenDto(id = 10, folio = "NEX-0010", clienteEmpresa = "Clínica Santa Elena", projectName = "CCTV para recepción y estacionamiento", estado = "BORRADOR", total = "51063.20", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 3, folio = "NEX-0009", clienteEmpresa = "Parque Industrial San José", projectName = "Alumbrado perimetral LED", estado = "BORRADOR", total = "247312.00", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 4, folio = "NEX-0007", clienteEmpresa = "Hotel Casa Azul", projectName = "Videovigilancia IP, 24 cámaras", estado = "ENVIADA", total = "142540.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(10).toString(), validUntil = DatosDeCaptura.HOY.plusDays(6).toString()),
-        CotizacionResumenDto(id = 6, folio = "NEX-0005", clienteEmpresa = "Bodega del Valle", projectName = "Cableado estructurado, 2 naves", estado = "RECHAZADA", total = "86000.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(20).toString()),
-        CotizacionResumenDto(id = 5, folio = "NEX-0008", clienteEmpresa = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", estado = "APROBADA", total = "184300.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(12).toString()),
+        CotizacionResumenDto(id = 6, folio = "NEX-0005", clienteEmpresa = "Bodega del Valle", projectName = "Cableado estructurado, 2 naves", estado = "RECHAZADA", total = "83520.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(20).toString()),
+        CotizacionResumenDto(id = 5, folio = "NEX-0008", clienteEmpresa = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", estado = "APROBADA", total = "180960.00", currency = "MXN", sentAt = DatosDeCaptura.HOY.minusDays(12).toString()),
     )
 
     @Composable
@@ -648,47 +667,47 @@ class CapturasV2Test {
 
     // ── 5a · La ficha de una cotización (etapas, datos y total) ──────────────
 
-    /** Una ficha de ejemplo: las cuentas cuadran (subtotal + IVA + margen del 20 % sobre el total = total) y cada una trae sus propias partidas. */
+    /** Una ficha de ejemplo: las cuentas cuadran como en la API (margen de 20 % sobre el subtotal, IVA de 16 % sobre subtotal + margen: subtotal + IVA + margen = total) y cada una trae sus propias partidas. */
     private fun ficha(json: String) = moshi.adapter(mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto::class.java).fromJson(json)!!
 
     private val hoyFicha = DatosDeCaptura.HOY
     private val fichaEnviada = ficha(
         """{"id":13,"folio":"NEX-0013","estado":"ENVIADA","estadoEtiqueta":"Enviada","segmentoEtiqueta":"Comercial","clientCompany":"Corporativo Atlixco",
         "clientName":"Ing. Laura Pérez","projectName":"Control de acceso, 12 puertas","issueDate":"${hoyFicha.minusDays(1)}","validUntil":"${hoyFicha.plusDays(2)}","sentAt":"${hoyFicha}T15:20:00Z",
-        "sentToEmail":"laura@atlixco.test","subtotal":"111058.19","taxTotal":"17769.31","total":"154593.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "sentToEmail":"laura@atlixco.test","subtotal":"111000.00","taxTotal":"21312.00","total":"154512.00","conIva":true,"marginPercent":20,"currency":"MXN",
         "elaboro":{"id":4,"nombre":"Mariana López"},"hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
-        "totalesPorGrupo":{"EQUIPOS":"78400.00","MATERIALES":"12658.19","MANO_DE_OBRA":"20000.00"},
+        "totalesPorGrupo":{"EQUIPOS":"78400.00","MATERIALES":"12600.00","MANO_DE_OBRA":"20000.00"},
         "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"78400.00","partidas":[
           {"id":1,"name":"Lector facial con control de acceso","unit":"Pieza","qty":"12","unitPrice":"5200.00","lineTotal":"62400.00"},
           {"id":2,"name":"Controladora de 4 puertas","unit":"Pieza","qty":"4","unitPrice":"4000.00","lineTotal":"16000.00"}]},
-         {"grupo":"MATERIALES","etiqueta":"Materiales","subtotal":"12658.19","partidas":[
-          {"id":3,"name":"Cable UTP cat 6, 3 bobinas","unit":"Lote","qty":"1","unitPrice":"12658.19","lineTotal":"12658.19"}]},
+         {"grupo":"MATERIALES","etiqueta":"Materiales","subtotal":"12600.00","partidas":[
+          {"id":3,"name":"Cable UTP cat 6, 3 bobinas","unit":"Lote","qty":"1","unitPrice":"12600.00","lineTotal":"12600.00"}]},
          {"grupo":"MANO_DE_OBRA","etiqueta":"Mano de obra","subtotal":"20000.00","partidas":[
           {"id":4,"name":"Instalación y configuración","unit":"Servicio","qty":"1","unitPrice":"20000.00","lineTotal":"20000.00"}]}]}""",
     )
     private val fichaGanada = ficha(
         """{"id":5,"folio":"NEX-0008","estado":"APROBADA","estadoEtiqueta":"Aprobada","segmentoEtiqueta":"Comercial","clientCompany":"Residencial Los Cedros",
         "clientName":"Arq. Mónica Reyes","projectName":"Cercas eléctricas y alarma","issueDate":"${hoyFicha.minusDays(14)}","validUntil":"${hoyFicha.minusDays(1)}","sentAt":"${hoyFicha.minusDays(12)}T16:20:00Z",
-        "sentToEmail":"monica@loscedros.test","subtotal":"132399.43","taxTotal":"21183.91","total":"184300.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "sentToEmail":"monica@loscedros.test","subtotal":"130000.00","taxTotal":"24960.00","total":"180960.00","conIva":true,"marginPercent":20,"currency":"MXN",
         "elaboro":{"id":4,"nombre":"Mariana López"},
         "hilo":{"proyecto":{"id":3,"title":"Cercas eléctricas · Los Cedros","status":"IN_PROGRESS"},"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
-        "totalesPorGrupo":{"EQUIPOS":"96000.00","MATERIALES":"14399.43","MANO_DE_OBRA":"22000.00"},
+        "totalesPorGrupo":{"EQUIPOS":"96000.00","MATERIALES":"12000.00","MANO_DE_OBRA":"22000.00"},
         "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"96000.00","partidas":[
           {"id":1,"name":"Energizador de cerca eléctrica","unit":"Pieza","qty":"6","unitPrice":"16000.00","lineTotal":"96000.00"}]},
-         {"grupo":"MATERIALES","etiqueta":"Materiales","subtotal":"14399.43","partidas":[
-          {"id":2,"name":"Postes, aisladores y cable de acero","unit":"Lote","qty":"1","unitPrice":"14399.43","lineTotal":"14399.43"}]},
+         {"grupo":"MATERIALES","etiqueta":"Materiales","subtotal":"12000.00","partidas":[
+          {"id":2,"name":"Postes, aisladores y cable de acero","unit":"Lote","qty":"1","unitPrice":"12000.00","lineTotal":"12000.00"}]},
          {"grupo":"MANO_DE_OBRA","etiqueta":"Mano de obra","subtotal":"22000.00","partidas":[
           {"id":3,"name":"Instalación y pruebas","unit":"Servicio","qty":"1","unitPrice":"22000.00","lineTotal":"22000.00"}]}]}""",
     )
     private val fichaPerdida = ficha(
         """{"id":6,"folio":"NEX-0005","estado":"RECHAZADA","estadoEtiqueta":"Rechazada","segmentoEtiqueta":"Comercial","clientCompany":"Bodega del Valle",
         "clientName":"Sr. Héctor Salazar","projectName":"Cableado estructurado, 2 naves","issueDate":"${hoyFicha.minusDays(24)}","validUntil":"${hoyFicha.minusDays(9)}","sentAt":"${hoyFicha.minusDays(20)}T17:05:00Z",
-        "sentToEmail":"hector@bodegadelvalle.test","subtotal":"61781.61","taxTotal":"9885.06","total":"86000.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "sentToEmail":"hector@bodegadelvalle.test","subtotal":"60000.00","taxTotal":"11520.00","total":"83520.00","conIva":true,"marginPercent":20,"currency":"MXN",
         "elaboro":{"id":4,"nombre":"Mariana López"},"rejectedReason":"Por precio","rejectedByName":"Valeria Montes Rivera",
         "hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
-        "totalesPorGrupo":{"EQUIPOS":"41781.61","MATERIALES":"0","MANO_DE_OBRA":"20000.00"},
-        "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"41781.61","partidas":[
-          {"id":1,"name":"Switch administrable de 24 puertas","unit":"Pieza","qty":"2","unitPrice":"20890.80","lineTotal":"41781.61"}]},
+        "totalesPorGrupo":{"EQUIPOS":"40000.00","MATERIALES":"0","MANO_DE_OBRA":"20000.00"},
+        "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"40000.00","partidas":[
+          {"id":1,"name":"Switch administrable de 24 puertas","unit":"Pieza","qty":"2","unitPrice":"20000.00","lineTotal":"40000.00"}]},
          {"grupo":"MANO_DE_OBRA","etiqueta":"Mano de obra","subtotal":"20000.00","partidas":[
           {"id":2,"name":"Cableado y certificación de puntos","unit":"Servicio","qty":"1","unitPrice":"20000.00","lineTotal":"20000.00"}]}]}""",
     )
@@ -774,7 +793,7 @@ class CapturasV2Test {
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Test fun nuevaCotizacionHojaClientesClaro() = capturar("5-nueva-cotizacion-hoja-clientes", false) {
         // Con «Nuevo cliente» arriba (quien puede dar de alta) y «Cancelar» a la vista, como la hoja real.
-        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null, etiquetaCancelar = "Cancelar") {
+        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null, etiquetaCancelar = "Cancelar", fondo = { Column(Modifier.fillMaxSize()) { NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState()) } }) {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteHojaContenido(
                 s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo, puedeCrearCliente = true),
                 consulta = "", onConsulta = {}, onReintentar = {}, onElegir = {}, onNuevo = {},
@@ -784,7 +803,7 @@ class CapturasV2Test {
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Test fun nuevaCotizacionHojaClientesOscuro() = capturar("5-nueva-cotizacion-hoja-clientes", true) {
-        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null, etiquetaCancelar = "Cancelar") {
+        HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null, etiquetaCancelar = "Cancelar", fondo = { Column(Modifier.fillMaxSize()) { NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState()) } }) {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteHojaContenido(
                 s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo, puedeCrearCliente = true),
                 consulta = "", onConsulta = {}, onReintentar = {}, onElegir = {}, onNuevo = {},
@@ -797,9 +816,11 @@ class CapturasV2Test {
         HojaDeCaptura(
             titulo = "Nuevo cliente", subtitulo = "Se da de alta en tu padrón y queda elegido",
             etiquetaAccion = "Dar de alta y elegir", etiquetaCancelar = "Volver",
+            fondo = { Column(Modifier.fillMaxSize()) { NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState()) } },
         ) {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteNuevoContenido(
-                nombre = "Taller Mecánico Reyes", onNombre = {}, razonSocial = "", onRazonSocial = {}, intentado = false, error = null,
+                nombre = "Taller Mecánico Reyes", onNombre = {}, razonSocial = "", onRazonSocial = {},
+                correo = "compras@tallerreyes.test", onCorreo = {}, telefono = "222 555 0142", onTelefono = {}, intentado = false, error = null,
             )
         }
     }
@@ -811,7 +832,7 @@ class CapturasV2Test {
             {"name":"Cámara IP bala 4 MP","brand":"Hikvision","model":"DS-2CD2043","unit":"Pieza","unitPrice":1499,"veces":7},
             {"name":"Cámara IP bala 8 MP","brand":"Dahua","model":"IPC-HFW","unit":"Pieza","unitPrice":2350,"veces":2}]""",
         )!!.toList()
-        HojaDeCaptura(titulo = "Agregar partida", subtitulo = "Lo que ya cotizó tu empresa", etiquetaAccion = "Listo") {
+        HojaDeCaptura(titulo = "Agregar partida", subtitulo = "Lo que ya cotizó tu empresa", etiquetaAccion = "Listo", fondo = { Column(Modifier.fillMaxSize()) { NuevaCotizacion(nuevaLlena) } }) {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.PartidaBuscarContenido(
                 consulta = "cámara", sugerencias = sugerencias, buscando = false, error = null,
                 agregadas = listOf("Cámara IP bala 4 MP"), onBuscar = {}, onAgregarFrecuente = {}, onEscribirAMano = {},
@@ -872,7 +893,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioDirector() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
             InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
         }
         BarraInferior("inicio")
@@ -889,7 +910,7 @@ class CapturasV2Test {
         val espera = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.esperas(
             listOf(aprobacion(1, "PURCHASE_ORDER", 1187, "48720.50", DatosDeCaptura.IVAN, "Almacén", 17 * 60, base = ahoraCaptura)), emptyList(), emptyList(), ahora = ahoraCaptura,
         ).first()
-        HojaDeCaptura(titulo = espera.titulo, subtitulo = espera.pendiente?.flujo, etiquetaAccion = "Aprobar", etiquetaDestructiva = "Rechazar") {
+        HojaDeCaptura(titulo = espera.titulo, subtitulo = espera.pendiente?.flujo, etiquetaAccion = "Aprobar", etiquetaDestructiva = "Rechazar", fondo = { Column(Modifier.fillMaxSize()) { InicioDirectorSinBarra() } }) {
             AprobacionHojaContenido(espera, error = null)
         }
     }
@@ -905,7 +926,7 @@ class CapturasV2Test {
             AvisoDeshacerHost {
                 Column(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+                        InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
                         InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
                     }
                     BarraInferior("inicio")
@@ -956,7 +977,7 @@ class CapturasV2Test {
                 )
             }
         }
-        BarraInferior("act")
+        BarraInferior("act", tecnico = true)
     }
     @Test fun actividadesTecnicoClaro() = capturar("14-actividades-tecnico", false, completa = true) { ActividadesTecnico() }
     @Test fun actividadesTecnicoOscuro() = capturar("14-actividades-tecnico", true) { ActividadesTecnico() }
@@ -980,7 +1001,7 @@ class CapturasV2Test {
                 mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 5, nombre = "Nissan NP300", placas = "TXC-90-22", estatus = "Disponible", odometroUltimo = 77_420, combustibleUltimoPct = 40),
             ).forEach { mx.nexara.mobile.nativeapp.ui.console.vehiculos.DisponibleRow(it, onSolicitar = {}, onSalida = {}) }
         }
-        BarraInferior("mas")
+        BarraInferior("mas", tecnico = true)
     }
     @Test fun vehiculosTecnicoClaro() = capturar("15-vehiculos", false, completa = true) { VehiculosTecnico() }
     @Test fun vehiculosTecnicoOscuro() = capturar("15-vehiculos", true) { VehiculosTecnico() }
@@ -1019,7 +1040,7 @@ class CapturasV2Test {
             androidx.compose.material3.Text("Lo que sigue hoy", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = NxColors.Slate)
             SiguientesCard(items = siguientes, onOpen = {})
         }
-        BarraInferior("inicio")
+        BarraInferior("inicio", tecnico = true)
     }
 
     @Test fun tecnicoClaro() = capturar("7-inicio-tecnico", false, completa = true) { InicioTecnico() }
@@ -1041,7 +1062,7 @@ class CapturasV2Test {
     @Test fun modulosLetraGrande() = capturar("12-letra-grande-modulos", false, letra = 1.3f) { Modulos() }
 
     @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
-    @Test fun tecnicoHorizontal() = capturar("12-horizontal-tecnico", false, alto = 390, pestana = "inicio") { InicioTecnico() }
+    @Test fun tecnicoHorizontal() = capturar("12-horizontal-tecnico", false, alto = 390, pestana = "inicio", tecnico = true) { InicioTecnico() }
 
     @Config(sdk = [35], qualifiers = "w844dp-h390dp-xxhdpi", application = android.app.Application::class)
     @Test fun directorHorizontal() = capturar("12-horizontal-director", false, alto = 390, pestana = "inicio") { InicioDirector() }
@@ -1098,7 +1119,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioDirectorSinBarra() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 6, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
             InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
         }
         BarraInferior("inicio")

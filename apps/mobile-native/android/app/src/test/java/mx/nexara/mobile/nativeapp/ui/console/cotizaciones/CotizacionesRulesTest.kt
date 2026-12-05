@@ -449,7 +449,7 @@ class CotizacionesRulesTest {
     fun aRejectionAlwaysExplainsItselfEvenWhenNobodyWroteWhy() {
         assertNull(CotizacionesRules.rechazoTexto(CotizacionDetalleDto(estado = "ENVIADA")))
         assertEquals(
-            "Ing. Pérez la rechazó: precio fuera de presupuesto",
+            "Ing. Pérez la marcó como perdida: precio fuera de presupuesto",
             CotizacionesRules.rechazoTexto(
                 CotizacionDetalleDto(
                     estado = "RECHAZADA",
@@ -459,7 +459,7 @@ class CotizacionesRulesTest {
             ),
         )
         assertEquals(
-            "Rechazada sin motivo registrado.",
+            "Perdida sin motivo registrado.",
             CotizacionesRules.rechazoTexto(CotizacionDetalleDto(estado = "RECHAZADA")),
         )
     }
@@ -697,5 +697,15 @@ class CotizacionesRulesTest {
         assertTrue(CotizacionesRules.siglas(fila).isEmpty())
         assertNull(CotizacionesRules.fechaTexto(fila))
         assertNull(CotizacionesRules.vigenciaTexto(fila))
+    }
+
+    @Test
+    fun laUnidadSeDiceEnPluralCuandoHayMasDeUna() {
+        assertEquals("12 Piezas × $5,200.00", CotizacionesRules.partidaCantidadTexto(CotizacionPartidaDto(qty = "12", unit = "Pieza", unitPrice = "5200")))
+        assertEquals("1 Pieza × $5,200.00", CotizacionesRules.partidaCantidadTexto(CotizacionPartidaDto(qty = "1", unit = "Pieza", unitPrice = "5200")))
+        assertEquals("2 Servicios", CotizacionesRules.partidaCantidadTexto(CotizacionPartidaDto(qty = "2", unit = "Servicio")))
+        assertEquals("3 lotes", CotizacionesRules.partidaCantidadTexto(CotizacionPartidaDto(qty = "3", unit = "lote")))
+        // Lo que no es una palabra completa conocida no se toca («pza», «m»).
+        assertEquals("3 pza × $1,200.00", CotizacionesRules.partidaCantidadTexto(CotizacionPartidaDto(qty = "3", unit = "pza", unitPrice = "1200")))
     }
 }

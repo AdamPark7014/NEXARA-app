@@ -51,15 +51,15 @@ object VehiculoDeActividadRules {
 
     fun sigueFuera(u: UsoDeActividadDto): Boolean = CapturaGuiadaRules.unidadSigueFuera(u.estatus, u.salida != null, u.devolucion != null)
 
-    /** «En uso» (como la web), «Devuelta» o el estatus tal cual si todavía no salió. */
+    /** «En uso» y «Devuelto» (como la web) o el estatus tal cual si todavía no salió. */
     fun estadoTexto(u: UsoDeActividadDto): String = when {
         sigueFuera(u) -> "En uso"
-        u.devolucion != null -> "Devuelta"
+        u.devolucion != null -> "Devuelto"
         else -> u.estatus?.takeIf { it.isNotBlank() } ?: "Sin salida"
     }
 
     fun estadoTono(u: UsoDeActividadDto): NxTone = when {
-        sigueFuera(u) -> NxTone.Warning
+        sigueFuera(u) -> NxTone.Brand
         u.devolucion != null -> NxTone.Success
         else -> NxTone.Neutral
     }
