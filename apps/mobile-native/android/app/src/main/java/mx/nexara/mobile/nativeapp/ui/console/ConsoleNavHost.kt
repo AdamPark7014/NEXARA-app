@@ -888,6 +888,7 @@ fun ConsoleNavHost(
                     onOpenAsistencia = if (tieneAsistencia) ({ selectTab(ConsoleRoutes.Attendance) }) else null,
                     onOpenViaticos = if (CoreExtraModule.VIATICOS in extras) ({ navController.navigate(ConsoleRoutes.Viaticos) { launchSingleTop = true } }) else null,
                     onOpenNomina = if (CoreExtraModule.PAGOS_EMPLEADOS in extras) ({ navController.navigate(ConsoleRoutes.PagosEmpleados) { launchSingleTop = true } }) else null,
+                    onOpenAprobaciones = if (CoreExtraModule.APROBACIONES in extras) ({ navController.navigate(ConsoleRoutes.Aprobaciones) { launchSingleTop = true } }) else null,
                 )
             }
             // «Módulos» (antes «Más») es la quinta pestaña: la lanzadera con búsqueda, favoritos y los módulos

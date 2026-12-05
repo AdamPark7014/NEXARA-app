@@ -99,7 +99,6 @@ import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosUiState
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreHubRules
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.screens.FirmaSemana
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilAcceso
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilAccesos
 import mx.nexara.mobile.nativeapp.ui.console.screens.PerfilAjustes
@@ -543,14 +542,19 @@ class CapturasV2Test {
             if (direccion) PerfilHero("Valeria Montes Rivera", null, "Directora general", "Dirección · Puebla")
             else PerfilHero("Diego Ramírez Soto", null, "Técnico de campo", "Instalaciones · Puebla")
             if (direccion) {
-                PerfilFirma(FirmaSemana(destrabo = 11, maxEsperaHoras = 2, aprobaciones = 24, importeTexto = "$412,000", minutosPromedio = 18))
+                // Lo que el teléfono sabe de sí mismo (FirmaLocalStore): decisiones de los últimos 7 días, con a quién se destrababa y cuánto esperó.
+                PerfilFirma(
+                    resumen = mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas.Resumen(aprobadas = 9, rechazadas = 1, personas = 6, maxEsperaHoras = 2, minutosPromedio = 18),
+                    onVerPendientes = {},
+                )
             }
             val dias = if (direccion) {
                 listOf(AttendanceDayDto("2026-11-30", 545), AttendanceDayDto("2026-12-01", 520), AttendanceDayDto("2026-12-02", 555), AttendanceDayDto("2026-12-03", 530), AttendanceDayDto("2026-12-04", 49))
             } else {
                 listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 49))
             }
-            PerfilSemana(PerfilV2Rules.semana(dias, java.time.LocalDate.of(2026, 12, 4)))
+            // Dirección no checa (no lleva «Tu semana»): la pantalla real solo la pinta a quien checa.
+            if (!direccion) PerfilSemana(PerfilV2Rules.semana(dias, java.time.LocalDate.of(2026, 12, 4)))
             val oscuroTema = NxTheme.colors.isDark
             PerfilAccesos(
                 listOf(

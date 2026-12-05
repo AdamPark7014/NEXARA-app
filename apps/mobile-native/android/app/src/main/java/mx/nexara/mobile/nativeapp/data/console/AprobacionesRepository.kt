@@ -24,6 +24,7 @@ import mx.nexara.mobile.nativeapp.data.api.DecisionRespuestaDto
  */
 class AprobacionesRepository(context: Context) {
 
+    private val appContext = context.applicationContext
     private val authRepo = AuthRepository(context)
     private val api: AprobacionesApi = ApiClient.authed(
         tokenProvider = { authRepo.token() },
@@ -38,7 +39,7 @@ class AprobacionesRepository(context: Context) {
      * esta pantalla. El orden y las cifras los pone [AprobacionesRules].
      */
     suspend fun pendientes(): List<AprobacionPendienteDto> =
-        withContext(Dispatchers.IO) { api.pendientes() }
+        withContext(Dispatchers.IO) { api.pendientes().also { FirmaLocalStore.recordarPendientes(it) } }
 
     /**
      * Aprobar o rechazar.
@@ -52,13 +53,25 @@ class AprobacionesRepository(context: Context) {
         aprobar: Boolean,
         motivo: String? = null,
     ): DecisionRespuestaDto = withContext(Dispatchers.IO) {
-        api.decidir(
+        val r = api.decidir(
             aprobacionId,
             DecisionRequestDto(
                 decision = if (aprobar) DECISION_APROBAR else DECISION_RECHAZAR,
                 comments = motivo?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
+        // «Tu firma» (Perfil): se anota solo lo que el servidor confirmó, con a quién se destrababa y cuánto llevaba esperando.
+        if (r.decided) {
+            authRepo.loadSession()?.id?.let { yo ->
+                runCatching {
+                    FirmaLocalStore(appContext).registrar(
+                        yo,
+                        FirmaLocalReglas.decision(aprobar, System.currentTimeMillis(), FirmaLocalStore.dePendiente(aprobacionId)),
+                    )
+                }
+            }
+        }
+        r
     }
 
     private companion object {

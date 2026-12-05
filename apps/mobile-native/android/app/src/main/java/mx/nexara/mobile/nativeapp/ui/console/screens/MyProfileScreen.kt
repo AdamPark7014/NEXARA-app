@@ -78,6 +78,8 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.PermisoLecturaIa
 import mx.nexara.mobile.nativeapp.data.AuthRepository
+import mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas
+import mx.nexara.mobile.nativeapp.data.console.FirmaLocalStore
 import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
 import mx.nexara.mobile.nativeapp.security.AppLock
 import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
@@ -289,6 +291,8 @@ fun MyProfileScreen(
     onOpenAsistencia: (() -> Unit)? = null,
     onOpenViaticos: (() -> Unit)? = null,
     onOpenNomina: (() -> Unit)? = null,
+    /** «Tu firma» (dirección): «Ver lo que espera tu firma» abre Aprobaciones (null = el rol no lo abre). */
+    onOpenAprobaciones: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var lecturaIaPermitida by remember(context) { mutableStateOf(PermisoLecturaIa.estaConcedido(context)) }
@@ -360,7 +364,15 @@ fun MyProfileScreen(
                 if (dias != null) PerfilSemana(PerfilV2Rules.semana(dias, hoy))
             }
         }
-        if (cuentaDireccion) item(key = "firma") { PerfilFirma(resumen = null) }
+        if (cuentaDireccion) {
+            item(key = "firma") {
+                // Lo decidido desde este teléfono en los últimos 7 días (la API aún no cuenta lo decidido por semana): se relee al volver al perfil.
+                val resumen = remember(user.id) {
+                    FirmaLocalReglas.resumen(FirmaLocalStore(context.applicationContext).decisiones(user.id), System.currentTimeMillis())
+                }
+                PerfilFirma(resumen = resumen, onVerPendientes = onOpenAprobaciones)
+            }
+        }
 
         // ── Mis accesos: asistencia y horas, viáticos y gastos, recibos de nómina (cada uno con la tinta de su módulo) ──
         item(key = "accesos") {

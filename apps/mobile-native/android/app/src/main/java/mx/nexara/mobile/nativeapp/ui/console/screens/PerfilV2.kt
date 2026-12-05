@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
+import mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -88,6 +89,24 @@ object PerfilV2Rules {
 
     /** Índice del deslizador de letra (0…4) para una escala guardada. */
     fun pasoDeEscala(escala: Float): Int = NxPreferencias.ESCALAS.indexOf(NxPreferencias.escalaValida(escala)).coerceAtLeast(0)
+
+    /** La frase de «Tu firma»: a cuántas personas se destrabó y la espera mayor; sin personas conocidas, cuántas solicitudes se decidieron. */
+    fun titularFirma(r: FirmaLocalReglas.Resumen): String = when {
+        r.aprobadas > 0 && r.personas > 0 ->
+            "Esta semana destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
+                (r.maxEsperaHoras?.let { " Nadie esperó más de $it h." } ?: "")
+        r.aprobadas > 0 -> "Esta semana aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
+        else -> "Esta semana rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
+    }
+
+    /** «Aprobaste 5 · Rechazaste 1» y, si se supo, «18 min de respuesta promedio». */
+    fun detalleFirma(r: FirmaLocalReglas.Resumen): String = listOfNotNull(
+        listOfNotNull(
+            r.aprobadas.takeIf { it > 0 }?.let { "Aprobaste $it" },
+            r.rechazadas.takeIf { it > 0 }?.let { "Rechazaste $it" },
+        ).joinToString(" · ").ifBlank { null },
+        r.minutosPromedio?.let { "${mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo.duracion(it)} de respuesta promedio" },
+    ).joinToString("\n")
 
     fun puestoYEquipo(role: String?, department: String?): Pair<String, String?> =
         (role?.takeIf { it.isNotBlank() } ?: "Equipo NEXARA") to department?.takeIf { it.isNotBlank() }
@@ -199,29 +218,38 @@ fun PerfilAccesos(accesos: List<PerfilAcceso>, modifier: Modifier = Modifier) {
 }
 
 /**
- * «Tus decisiones de la semana» (solo dirección): qué destrabó esta semana y en cuánto tiempo respondió. Se pinta solo cuando
- * la API traiga el resumen (`workflow` aún no cuenta lo decidido por semana): sin dato no se inventa una frase.
+ * «Tu firma» (solo dirección): qué destrabaste esta semana y en cuánto tiempo respondiste, con lo que decidiste DESDE ESTE TELÉFONO en los últimos
+ * siete días (`FirmaLocalStore`). La API todavía no cuenta lo decidido por persona y semana, y lo decidido en la computadora no entra a esta cuenta:
+ * la tarjeta lo dice en su pie, para que nadie la tome por el total de la empresa. Sin decisiones no se inventa una frase: dice que no hay y lleva a
+ * lo que espera la firma.
  */
-data class FirmaSemana(val destrabo: Int, val maxEsperaHoras: Int?, val aprobaciones: Int, val importeTexto: String?, val minutosPromedio: Int?)
-
 @Composable
-fun PerfilFirma(resumen: FirmaSemana?, modifier: Modifier = Modifier) {
-    if (resumen == null) return
-    NxGrupo(modifier = modifier, titulo = "Tus decisiones de la semana") {
+fun PerfilFirma(
+    resumen: FirmaLocalReglas.Resumen?,
+    modifier: Modifier = Modifier,
+    /** «Ver lo que espera tu firma»: abre Aprobaciones; null = el rol no lo abre. */
+    onVerPendientes: (() -> Unit)? = null,
+) {
+    NxGrupo(modifier = modifier, titulo = "Tu firma") {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (resumen == null) {
+                Text("Aún no decides nada desde este teléfono esta semana.", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+            } else {
+                Text(PerfilV2Rules.titularFirma(resumen), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text(PerfilV2Rules.detalleFirma(resumen), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+            }
             Text(
-                "Esta semana destrabaste a ${resumen.destrabo} ${if (resumen.destrabo == 1) "persona" else "personas"}." +
-                    (resumen.maxEsperaHoras?.let { " Nadie esperó más de $it h." } ?: ""),
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
+                "Cuenta lo que decides desde este teléfono, en los últimos 7 días.",
+                style = MaterialTheme.typography.bodySmall,
+                color = NxColors.Muted,
             )
-            Text(
-                listOfNotNull(
-                    "${resumen.aprobaciones} aprobaciones" + (resumen.importeTexto?.let { " · $it" } ?: ""),
-                    resumen.minutosPromedio?.let { "$it min de respuesta promedio" },
-                ).joinToString("\n"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = NxColors.Fg2,
+        }
+        if (onVerPendientes != null) {
+            androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+            NxFila(
+                principal = "Ver lo que espera tu firma",
+                onClick = onVerPendientes,
+                separador = false,
             )
         }
     }
