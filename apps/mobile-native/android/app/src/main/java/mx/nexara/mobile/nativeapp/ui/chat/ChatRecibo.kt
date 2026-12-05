@@ -1,6 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.chat
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.DoneAll
@@ -45,23 +51,26 @@ object ChatReciboRules {
         return if (e == Estado.ENTREGADO && destinatarios > 1 && vistos > 0) "${texto(e)}, visto por $vistos de $destinatarios" else texto(e)
     }
 
-    /** El azul de «leído» sobre el verde de la burbuja propia: claro, ≥ 3:1 contra el verde de marca (WCAG 1.4.11). */
-    val AZUL_LEIDO: Color = Color(0xFFBFE6FF)
 }
 
-/** Una palomita (enviado) o dos (entregado, leído) de 16 dp, en blanco o en azul claro, con su estado para TalkBack. */
+/**
+ * Una palomita (enviado), dos (entregado) o dos dentro de un disco blanco (leído): los tres se distinguen por la FORMA, no solo por el color
+ * (blanco contra azul claro daba 1.3:1). El disco lleva la palomita en el verde de marca (≥ 4.5:1 contra el blanco).
+ */
 @Composable
 fun ChatPalomitas(receipt: ChatReceiptDto?, modifier: Modifier = Modifier, enBurbujaPropia: Boolean = true) {
     val e = ChatReciboRules.estado(receipt)
-    val tinta = when {
-        !enBurbujaPropia -> Color.Unspecified
-        e == ChatReciboRules.Estado.LEIDO -> ChatReciboRules.AZUL_LEIDO
-        else -> Color.White
+    val descripcion = ChatReciboRules.descripcion(receipt)
+    if (e == ChatReciboRules.Estado.LEIDO && enBurbujaPropia) {
+        Box(modifier.size(20.dp).clip(CircleShape).background(Color.White).semantics { contentDescription = descripcion }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.DoneAll, contentDescription = null, tint = NxColors.Brand, modifier = Modifier.size(16.dp))
+        }
+        return
     }
     Icon(
         imageVector = if (e == ChatReciboRules.Estado.ENVIADO) Icons.Filled.Done else Icons.Filled.DoneAll,
         contentDescription = null,
-        tint = tinta,
-        modifier = modifier.size(16.dp).semantics { contentDescription = ChatReciboRules.descripcion(receipt) },
+        tint = if (enBurbujaPropia) Color.White else Color.Unspecified,
+        modifier = modifier.size(20.dp).semantics { contentDescription = descripcion },
     )
 }

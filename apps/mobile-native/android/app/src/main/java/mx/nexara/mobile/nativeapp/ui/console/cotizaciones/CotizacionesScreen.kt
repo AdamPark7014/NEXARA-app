@@ -160,7 +160,7 @@ fun CotizacionesScreen(
                         NxSearchField(
                             value = consulta,
                             onValueChange = vm::buscar,
-                            placeholder = "Buscar cliente, folio o persona",
+                            placeholder = "Cliente, folio o persona",
                         )
                     }
                 }

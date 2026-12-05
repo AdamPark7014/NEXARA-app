@@ -19,6 +19,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,7 +30,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 
@@ -40,6 +42,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 internal fun EtapasDeCotizacion(etapas: List<CotizacionesRules.Etapa>, modifier: Modifier = Modifier) {
     if (etapas.isEmpty()) return
     val c = NxTheme.colors
+    // Una sola medida para las cinco etiquetas: con letra grande «Facturada» no cabe y se achican todas juntas (nunca se corta).
+    var tamano by androidx.compose.runtime.remember(etapas) { androidx.compose.runtime.mutableStateOf(11f) }
     val descripcion = "Etapas: " + etapas.joinToString(", ") { "${it.etiqueta}, ${it.estado.texto}" }
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = descripcion }) {
         etapas.forEachIndexed { i, e ->
@@ -52,7 +56,7 @@ internal fun EtapasDeCotizacion(etapas: List<CotizacionesRules.Etapa>, modifier:
                 }
                 Text(
                     e.etiqueta,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = tamano.sp),
                     fontWeight = if (e.estado == CotizacionesRules.EstadoEtapa.ACTUAL) FontWeight.Bold else FontWeight.Normal,
                     color = when (e.estado) {
                         CotizacionesRules.EstadoEtapa.ACTUAL -> c.fg
@@ -61,7 +65,8 @@ internal fun EtapasDeCotizacion(etapas: List<CotizacionesRules.Etapa>, modifier:
                         CotizacionesRules.EstadoEtapa.PENDIENTE -> c.muted
                     },
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    onTextLayout = { if (it.hasVisualOverflow && tamano > 8f) tamano -= 0.5f },
                     textAlign = TextAlign.Center,
                 )
             }
@@ -70,7 +75,7 @@ internal fun EtapasDeCotizacion(etapas: List<CotizacionesRules.Etapa>, modifier:
 }
 
 private fun tramo(anterior: CotizacionesRules.Etapa, c: mx.nexara.mobile.nativeapp.ui.enterprise.NxPalette): Color =
-    if (anterior.estado == CotizacionesRules.EstadoEtapa.HECHA) c.brand else c.border
+    if (anterior.estado == CotizacionesRules.EstadoEtapa.HECHA) c.brand else c.borderStrong
 
 @Composable
 private fun Nodo(e: CotizacionesRules.Etapa) {

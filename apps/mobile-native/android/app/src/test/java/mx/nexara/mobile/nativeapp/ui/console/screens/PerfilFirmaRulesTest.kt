@@ -10,14 +10,14 @@ class PerfilFirmaRulesTest {
         Resumen(aprobadas, rechazadas, personas, maxHoras, promedio)
 
     @Test fun `el titular dice a cuantas personas se destrabo y la espera mayor`() {
-        assertEquals("Esta semana destrabaste a 3 personas. Nadie esperó más de 2 h.", PerfilV2Rules.titularFirma(r()))
-        assertEquals("Esta semana destrabaste a 1 persona.", PerfilV2Rules.titularFirma(r(personas = 1, maxHoras = null)))
+        assertEquals("En los últimos 7 días destrabaste a 3 personas. Nadie esperó más de 2 h.", PerfilV2Rules.titularFirma(r()))
+        assertEquals("En los últimos 7 días destrabaste a 1 persona.", PerfilV2Rules.titularFirma(r(personas = 1, maxHoras = null)))
     }
 
     @Test fun `sin personas conocidas se cuenta lo aprobado, y solo rechazos se dicen como rechazos`() {
-        assertEquals("Esta semana aprobaste 4 solicitudes.", PerfilV2Rules.titularFirma(r(aprobadas = 4, personas = 0, maxHoras = null)))
-        assertEquals("Esta semana aprobaste 1 solicitud.", PerfilV2Rules.titularFirma(r(aprobadas = 1, personas = 0, maxHoras = null)))
-        assertEquals("Esta semana rechazaste 2 solicitudes.", PerfilV2Rules.titularFirma(r(aprobadas = 0, rechazadas = 2, personas = 0, maxHoras = null)))
+        assertEquals("En los últimos 7 días aprobaste 4 solicitudes.", PerfilV2Rules.titularFirma(r(aprobadas = 4, personas = 0, maxHoras = null)))
+        assertEquals("En los últimos 7 días aprobaste 1 solicitud.", PerfilV2Rules.titularFirma(r(aprobadas = 1, personas = 0, maxHoras = null)))
+        assertEquals("En los últimos 7 días rechazaste 2 solicitudes.", PerfilV2Rules.titularFirma(r(aprobadas = 0, rechazadas = 2, personas = 0, maxHoras = null)))
     }
 
     @Test fun `el detalle junta lo aprobado, lo rechazado y el tiempo de respuesta`() {

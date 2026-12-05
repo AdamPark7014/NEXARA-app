@@ -69,6 +69,13 @@ class CapturasAsistenciaTest {
                 roleKey = "tecnico", permissions = listOf("attendance.view", "attendance.register"),
             ),
         )
+        // Con permiso de ubicación y el GPS encendido, como quien ya tiene la jornada abierta con su ubicación compartida.
+        org.robolectric.Shadows.shadowOf(app as Application).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        runCatching {
+            val lm = app.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+            org.robolectric.Shadows.shadowOf(lm).setProviderEnabled(android.location.LocationManager.GPS_PROVIDER, true)
+            org.robolectric.Shadows.shadowOf(lm).setLocationEnabled(true)
+        }
         val vm = ViewModelProvider(compose.activity)[ConsoleAttendanceViewModel::class.java]
         val entrada = Instant.now().minus(49, ChronoUnit.MINUTES).toString()
         val flujo = ConsoleAttendanceViewModel::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(vm) as MutableStateFlow<AttendanceUiState>
@@ -91,8 +98,8 @@ class CapturasAsistenciaTest {
                     NxBottomTabBar(
                         tabs = listOf(
                             NxBottomTab("inicio", Icons.Outlined.Home, "Inicio", selectedIcon = Icons.Filled.Home),
-                            NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox),
-                            NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat),
+                            NxBottomTab("act", Icons.Outlined.CheckBox, "Actividades", selectedIcon = Icons.Filled.CheckBox, badge = 3, badgeNeutro = true),
+                            NxBottomTab("chat", Icons.AutoMirrored.Outlined.Chat, "Chat", selectedIcon = Icons.AutoMirrored.Filled.Chat, badge = 2),
                             NxBottomTab("asis", Icons.Outlined.Schedule, "Asistencia", selectedIcon = Icons.Filled.Schedule),
                             NxBottomTab("mas", Icons.Outlined.GridView, "Módulos", selectedIcon = Icons.Filled.GridView),
                         ),

@@ -219,7 +219,7 @@ internal fun AhoraTarjeta(
                 pie?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             if (avance != null) {
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.border)) {
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.borderStrong.copy(alpha = 0.55f))) {
                     Box(
                         Modifier
                             .fillMaxWidth(avance)

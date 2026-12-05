@@ -187,6 +187,18 @@ object CotizacionesRules {
         return etapas
     }
 
+    /**
+     * Lo que sobra entre subtotal + impuestos y el total, en centavos (el margen sobre el total con IVA, como `desgloseDeTotal.ajuste` de la web).
+     * Null si cuadra, o si el servidor no mandó alguno de los tres importes (no se inventa una diferencia).
+     */
+    fun ajusteCentavos(d: CotizacionDetalleDto): Long? {
+        val subtotal = centavos(d.subtotal) ?: return null
+        val total = centavos(d.total) ?: return null
+        val impuestos = centavos(d.taxTotal) ?: 0L
+        val resto = total - subtotal - impuestos
+        return resto.takeIf { Math.abs(it) > 1L }
+    }
+
     /** «Margen 20 %» si el servidor lo mandó; null si no (no se inventa una meta). */
     fun margenTexto(d: CotizacionDetalleDto): String? {
         val n = d.marginPercent?.trim()?.toBigDecimalOrNull() ?: return null

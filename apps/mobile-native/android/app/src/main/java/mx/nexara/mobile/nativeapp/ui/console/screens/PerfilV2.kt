@@ -93,10 +93,10 @@ object PerfilV2Rules {
     /** La frase de «Tu firma»: a cuántas personas se destrabó y la espera mayor; sin personas conocidas, cuántas solicitudes se decidieron. */
     fun titularFirma(r: FirmaLocalReglas.Resumen): String = when {
         r.aprobadas > 0 && r.personas > 0 ->
-            "Esta semana destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
+            "En los últimos 7 días destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
                 (r.maxEsperaHoras?.let { " Nadie esperó más de $it h." } ?: "")
-        r.aprobadas > 0 -> "Esta semana aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
-        else -> "Esta semana rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
+        r.aprobadas > 0 -> "En los últimos 7 días aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
+        else -> "En los últimos 7 días rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
     }
 
     /** «Aprobaste 5 · Rechazaste 1» y, si se supo, «18 min de respuesta promedio». */
@@ -233,13 +233,13 @@ fun PerfilFirma(
     NxGrupo(modifier = modifier, titulo = "Tu firma") {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (resumen == null) {
-                Text("Aún no decides nada desde este teléfono esta semana.", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                Text("Aún no decides nada desde este teléfono en los últimos 7 días.", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
             } else {
                 Text(PerfilV2Rules.titularFirma(resumen), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
                 Text(PerfilV2Rules.detalleFirma(resumen), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
             }
             Text(
-                "Cuenta lo que decides desde este teléfono, en los últimos 7 días.",
+                "Solo cuenta lo que decides desde este teléfono; lo de la computadora no entra aquí.",
                 style = MaterialTheme.typography.bodySmall,
                 color = NxColors.Muted,
             )

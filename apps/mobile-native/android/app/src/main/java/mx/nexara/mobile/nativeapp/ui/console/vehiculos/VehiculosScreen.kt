@@ -497,7 +497,8 @@ internal fun DisponibleRow(
                     onClick = onSolicitar,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) { Text("Solicitar", fontSize = 13.sp) }
-                MoreBoton(
+                // Contorno también: el relleno es solo del primario de la pantalla («Regreso» de lo que traes).
+                MoreBotonContorno(
                     onClick = onSalida,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 ) { Text("Salida", fontSize = 13.sp) }

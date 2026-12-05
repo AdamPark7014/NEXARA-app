@@ -304,7 +304,7 @@ internal fun BotonNotaDeVoz(estado: NotaDeVozEstado, enabled: Boolean, modifier:
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(if (grabando) 48.dp else 40.dp).clip(CircleShape).background(if (grabando) c.danger else if (enabled) c.brand else NxColors.Sunken),
+            Modifier.size(if (grabando) 56.dp else NxMedidas.Tactil).clip(CircleShape).background(if (grabando) c.danger else if (enabled) c.brand else NxColors.Sunken),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Mic, contentDescription = null, tint = if (enabled) Color.White else NxColors.Muted, modifier = Modifier.size(22.dp))

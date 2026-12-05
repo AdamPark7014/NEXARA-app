@@ -55,6 +55,8 @@ internal fun HojaDeCaptura(
     subtitulo: String?,
     etiquetaAccion: String? = null,
     etiquetaCancelar: String? = null,
+    /** La segunda decisión bajo la primaria («Rechazar»), como en la hoja real. */
+    etiquetaDestructiva: String? = null,
     contenido: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f))) {
@@ -76,8 +78,8 @@ internal fun HojaDeCaptura(
                 onAccion = etiquetaAccion?.let { {} },
                 accionHabilitada = true,
                 accionCargando = false,
-                etiquetaDestructiva = null,
-                onDestructiva = null,
+                etiquetaDestructiva = etiquetaDestructiva,
+                onDestructiva = etiquetaDestructiva?.let { {} },
                 etiquetaCancelar = etiquetaCancelar,
                 contenido = contenido,
             )

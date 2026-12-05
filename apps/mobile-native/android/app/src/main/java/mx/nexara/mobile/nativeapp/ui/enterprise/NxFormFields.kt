@@ -70,6 +70,12 @@ fun NxFormTextField(
         supportingText = error?.let { err ->
             { Text(err, color = MaterialTheme.colorScheme.error) }
         },
+        // El borde en reposo a ≥ 3:1 (el mismo del buscador): el del tema daba 1.36:1.
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = NxColors.Brand,
+            unfocusedBorderColor = NxColors.BorderStrong,
+            cursorColor = NxColors.Brand,
+        ),
         keyboardOptions = KeyboardOptions(imeAction = imeAction, keyboardType = keyboardType),
         keyboardActions = KeyboardActions(
             onNext = {

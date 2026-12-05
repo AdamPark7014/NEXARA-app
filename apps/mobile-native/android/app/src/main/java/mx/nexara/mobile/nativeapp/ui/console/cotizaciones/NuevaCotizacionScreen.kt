@@ -204,8 +204,9 @@ internal fun NuevaCotizacionContenido(
 
 // ── Secciones ───────────────────────────────────────────────────────────────
 
+/** Cada cosa con la tinta de su módulo: el cliente (Clientes), las partidas (Cotizaciones) y la revisión (Aprobaciones). */
 @Composable
-private fun tintaCotizaciones() = ModulosRules.tintaDe(CoreExtraModule.COTIZACIONES.key, NxTheme.colors.isDark)
+private fun tintaDe(clave: String) = ModulosRules.tintaDe(clave, NxTheme.colors.isDark)
 
 @Composable
 private fun SeccionCliente(b: Borrador, onElegir: () -> Unit) {
@@ -215,7 +216,7 @@ private fun SeccionCliente(b: Borrador, onElegir: () -> Unit) {
             NxFila(
                 principal = "Elegir cliente",
                 secundario = "Búscalo por nombre en tu padrón",
-                inicio = { NxMosaico(tintaCotizaciones(), Icons.Outlined.PersonSearch, lado = 40.dp) },
+                inicio = { NxMosaico(tintaDe(ModulosRules.CLAVE_CLIENTES), Icons.Outlined.PersonSearch, lado = 40.dp) },
                 onClick = onElegir,
                 separador = false,
             )
@@ -226,7 +227,7 @@ private fun SeccionCliente(b: Borrador, onElegir: () -> Unit) {
                     c.razonSocial?.takeIf { !it.equals(c.nombre, ignoreCase = true) },
                     if (c.sinAlta) "Sin dar de alta: no podrá enviarse hasta ligarla a un cliente" else null,
                 ).joinToString(" · ").ifBlank { null },
-                inicio = { NxMosaico(tintaCotizaciones(), Icons.Outlined.PersonSearch, lado = 40.dp) },
+                inicio = { NxMosaico(tintaDe(ModulosRules.CLAVE_CLIENTES), Icons.Outlined.PersonSearch, lado = 40.dp) },
                 fin = { Text("Cambiar", style = MaterialTheme.typography.labelLarge, color = NxTheme.colors.brandText) },
                 flecha = false,
                 onClick = onElegir,
@@ -250,7 +251,7 @@ private fun SeccionPartidas(b: Borrador, onAgregar: () -> Unit, onCantidad: (Lon
             NxFila(
                 principal = if (b.partidas.isEmpty()) "Agregar la primera partida" else "Agregar otra partida",
                 secundario = if (b.partidas.isEmpty()) "Búscala en lo que ya cotizaste o escríbela" else null,
-                inicio = { NxMosaico(tintaCotizaciones(), Icons.Filled.Add, lado = 40.dp) },
+                inicio = { NxMosaico(tintaDe(CoreExtraModule.COTIZACIONES.key), Icons.Filled.Add, lado = 40.dp) },
                 onClick = onAgregar,
                 separador = false,
             )
@@ -338,7 +339,7 @@ private fun SeccionRevision(revisores: List<RevisorDto>?, elegido: Long?, onEleg
         NxFila(
             principal = if (elegido == null) "Sin revisión" else "Pedir revisión a",
             secundario = if (elegido == null) "Toca para elegir a alguien" else (nombre ?: "Persona elegida"),
-            inicio = { NxMosaico(tintaCotizaciones(), Icons.Outlined.EditNote, lado = 40.dp) },
+            inicio = { NxMosaico(tintaDe(CoreExtraModule.APROBACIONES.key), Icons.Outlined.EditNote, lado = 40.dp) },
             onClick = onElegir,
             separador = false,
         )
@@ -400,7 +401,7 @@ internal fun ClienteHojaContenido(
                                 secundario = dto.legalName?.trim()?.takeIf { it.isNotEmpty() && !it.equals(dto.name?.trim(), ignoreCase = true) },
                                 onClick = { onElegir(NuevaCotizacionRules.clienteDe(dto)) },
                                 separador = i < lista.lastIndex,
-                                maxLineasSecundario = 1,
+                                maxLineasSecundario = 2,
                             )
                         }
                     }
@@ -447,7 +448,7 @@ internal fun PartidaBuscarContenido(
                             principal = nombreF,
                             secundario = listOfNotNull(
                                 listOfNotNull(f.brand?.trim()?.takeIf { it.isNotEmpty() }, f.model?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" "),
-                                f.veces?.let { if (it == 1) "salió 1 vez" else "salió $it veces" },
+                                f.veces?.let { if (it == 1) "1 vez" else "$it veces" },
                             ).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
                             fin = {
                                 Column(horizontalAlignment = Alignment.End) {

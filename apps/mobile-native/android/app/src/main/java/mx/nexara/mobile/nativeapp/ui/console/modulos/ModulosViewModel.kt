@@ -125,7 +125,8 @@ class ModulosViewModel(app: Application) : AndroidViewModel(app) {
                                     id,
                                     "cotizacion-$id",
                                     row.folio?.trim()?.ifEmpty { null } ?: "Cotización $id",
-                                    CotizacionesRules.clienteTexto(row),
+                                    // Cliente · estado · monto: se ve en qué va sin abrirla.
+                                    listOf(CotizacionesRules.clienteTexto(row), CotizacionesRules.etiquetaEstado(row), CotizacionesRules.montoDeFila(row)).joinToString(" · "),
                                 )
                             }
                         }

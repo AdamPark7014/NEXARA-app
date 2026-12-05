@@ -82,6 +82,7 @@ import mx.nexara.mobile.nativeapp.ui.console.asistente.NoDisponible
 import mx.nexara.mobile.nativeapp.ui.console.asistente.Propuestas
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CotizacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.BotonNueva
+import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.partidasDeCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CifrasDeCotizaciones
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.FilaDeCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AccesosRapidos
@@ -280,11 +281,13 @@ class CapturasV2Test {
     @Test fun modulosBusquedaFolio() = capturar("1-modulos-busqueda-folio", false) {
         Modulos(
             consulta = "NEX-00",
-            remotos = listOf(
-                ModulosRules.Resultado(ModulosRules.TipoResultado.COTIZACION, 10, "cotizacion-10", "NEX-0010", "Clínica Santa Elena"),
-                ModulosRules.Resultado(ModulosRules.TipoResultado.COTIZACION, 9, "cotizacion-9", "NEX-0009", "Parque Industrial San José"),
-                ModulosRules.Resultado(ModulosRules.TipoResultado.COTIZACION, 8, "cotizacion-8", "NEX-0008", "Residencial Los Cedros"),
-            ),
+            remotos = cotizaciones.filter { it.folio?.startsWith("NEX-00") == true }.map {
+                // Cliente · estado · monto: lo mismo que arma la lanzadera.
+                ModulosRules.Resultado(
+                    ModulosRules.TipoResultado.COTIZACION, it.id!!, "cotizacion-${it.id}", it.folio!!,
+                    listOf(CotizacionesRules.clienteTexto(it), CotizacionesRules.etiquetaEstado(it), CotizacionesRules.montoDeFila(it)).joinToString(" · "),
+                )
+            },
         )
     }
 
@@ -396,7 +399,7 @@ class CapturasV2Test {
     private val ahoraCaptura: Instant = Instant.parse(hoyMexicoA(9, 41))
 
     private val canales = listOf(
-        ChatChannelDto(1, "operaciones", "PUBLIC", unreadCount = 3, lastMessageAt = ahoraCaptura.minus(20, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Mariana: Listo, ya quedó el tablero de la planta"),
+        ChatChannelDto(1, "operaciones", "PUBLIC", lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Tú: Sí, en un momento la reviso."),
         ChatChannelDto(2, "Diego Ramírez Soto", "DIRECT", unreadCount = 1, lastMessageAt = ahoraCaptura.minus(1, ChronoUnit.HOURS).toString(), lastMessagePreview = "Nota de voz · 0:23"),
         ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.HOURS).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
         ChatChannelDto(4, "Andrea Salgado", "DIRECT", lastMessageAt = ahoraCaptura.minus(3, ChronoUnit.HOURS).toString(), lastMessagePreview = "Autorizado, que salga hoy"),
@@ -588,6 +591,7 @@ class CapturasV2Test {
         CotizacionResumenDto(id = 10, folio = "NEX-0010", clienteEmpresa = "Clínica Santa Elena", projectName = "CCTV para recepción y estacionamiento", estado = "BORRADOR", total = "51063.20", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 3, folio = "NEX-0009", clienteEmpresa = "Parque Industrial San José", projectName = "Alumbrado perimetral LED", estado = "BORRADOR", total = "247312.00", currency = "MXN", createdAt = hoyIso),
         CotizacionResumenDto(id = 4, folio = "NEX-0007", clienteEmpresa = "Hotel Casa Azul", projectName = "Videovigilancia IP, 24 cámaras", estado = "ENVIADA", total = "142540.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(10).toString(), validUntil = java.time.LocalDate.now().plusDays(6).toString()),
+        CotizacionResumenDto(id = 6, folio = "NEX-0005", clienteEmpresa = "Bodega del Valle", projectName = "Cableado estructurado, 2 naves", estado = "RECHAZADA", total = "86000.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(20).toString()),
         CotizacionResumenDto(id = 5, folio = "NEX-0008", clienteEmpresa = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", estado = "APROBADA", total = "184300.00", currency = "MXN", sentAt = java.time.LocalDate.now().minusDays(12).toString()),
     )
 
@@ -616,28 +620,70 @@ class CapturasV2Test {
 
     // ── 5a · La ficha de una cotización (etapas, datos y total) ──────────────
 
-    private val fichaEnviada: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto = moshi.adapter(mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto::class.java).fromJson(
+    /** Una ficha de ejemplo: las cuentas cuadran (subtotal + IVA + margen del 20 % sobre el total = total) y cada una trae sus propias partidas. */
+    private fun ficha(json: String) = moshi.adapter(mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto::class.java).fromJson(json)!!
+
+    private val hoyFicha = java.time.LocalDate.now()
+    private val fichaEnviada = ficha(
         """{"id":13,"folio":"NEX-0013","estado":"ENVIADA","estadoEtiqueta":"Enviada","segmentoEtiqueta":"Comercial","clientCompany":"Corporativo Atlixco",
-        "clientName":"Ing. Laura Pérez","projectName":"Control de acceso, 12 puertas","issueDate":"2026-12-01","validUntil":"2026-12-06","sentAt":"2026-12-02T16:20:00Z",
-        "sentToEmail":"laura@atlixco.test","subtotal":"119600.00","taxTotal":"19136.00","total":"154593.00","conIva":true,"marginPercent":20,"currency":"MXN",
-        "elaboro":{"id":4,"nombre":"Mariana López"},"hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}}}""",
-    )!!
-    private val fichaGanada = fichaEnviada.copy(
-        folio = "NEX-0008", estado = "APROBADA", estadoEtiqueta = "Aprobada", clientCompany = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", total = "184300.00",
-        hilo = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloDto(
-            proyecto = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloProyectoDto(3, "Cercas eléctricas · Los Cedros", "IN_PROGRESS"),
-            factura = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloFacturaDto("FACTURADA", 8, "A-8"),
-            cobro = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloCobroDto("PARCIAL"),
-        ),
+        "clientName":"Ing. Laura Pérez","projectName":"Control de acceso, 12 puertas","issueDate":"${hoyFicha.minusDays(1)}","validUntil":"${hoyFicha.plusDays(2)}","sentAt":"${hoyFicha}T15:20:00Z",
+        "sentToEmail":"laura@atlixco.test","subtotal":"111058.19","taxTotal":"17769.31","total":"154593.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "elaboro":{"id":4,"nombre":"Mariana López"},"hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
+        "totalesPorGrupo":{"EQUIPOS":"78400.00","MATERIALES":"12658.19","MANO_DE_OBRA":"20000.00"},
+        "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"78400.00","partidas":[
+          {"id":1,"name":"Lector facial con control de acceso","unit":"Pieza","qty":"12","unitPrice":"5200.00","lineTotal":"62400.00"},
+          {"id":2,"name":"Controladora de 4 puertas","unit":"Pieza","qty":"4","unitPrice":"4000.00","lineTotal":"16000.00"}]},
+         {"grupo":"MATERIALES","etiqueta":"Materiales","subtotal":"12658.19","partidas":[
+          {"id":3,"name":"Cable UTP cat 6, 3 bobinas","unit":"Lote","qty":"1","unitPrice":"12658.19","lineTotal":"12658.19"}]},
+         {"grupo":"MANO_DE_OBRA","etiqueta":"Mano de obra","subtotal":"20000.00","partidas":[
+          {"id":4,"name":"Instalación y configuración","unit":"Servicio","qty":"1","unitPrice":"20000.00","lineTotal":"20000.00"}]}]}""",
     )
-    private val fichaPerdida = fichaEnviada.copy(folio = "NEX-0005", estado = "RECHAZADA", estadoEtiqueta = "Rechazada", clientCompany = "Hotel Casa Azul", hilo = null)
+    private val fichaGanada = ficha(
+        """{"id":5,"folio":"NEX-0008","estado":"APROBADA","estadoEtiqueta":"Aprobada","segmentoEtiqueta":"Comercial","clientCompany":"Residencial Los Cedros",
+        "clientName":"Arq. Mónica Reyes","projectName":"Cercas eléctricas y alarma","issueDate":"${hoyFicha.minusDays(14)}","validUntil":"${hoyFicha.minusDays(1)}","sentAt":"${hoyFicha.minusDays(12)}T16:20:00Z",
+        "sentToEmail":"monica@loscedros.test","subtotal":"132399.43","taxTotal":"21183.91","total":"184300.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "elaboro":{"id":5,"nombre":"Rodrigo Palacios"},
+        "hilo":{"proyecto":{"id":3,"title":"Cercas eléctricas · Los Cedros","status":"IN_PROGRESS"},"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
+        "totalesPorGrupo":{"EQUIPOS":"96000.00","MATERIALES":"14399.43","MANO_DE_OBRA":"22000.00"},
+        "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"96000.00","partidas":[
+          {"id":1,"name":"Energizador de cerca eléctrica","unit":"Pieza","qty":"6","unitPrice":"16000.00","lineTotal":"96000.00"}]},
+         {"grupo":"MATERIALES","etiqueta":"Materiales","subtotal":"14399.43","partidas":[
+          {"id":2,"name":"Postes, aisladores y cable de acero","unit":"Lote","qty":"1","unitPrice":"14399.43","lineTotal":"14399.43"}]},
+         {"grupo":"MANO_DE_OBRA","etiqueta":"Mano de obra","subtotal":"22000.00","partidas":[
+          {"id":3,"name":"Instalación y pruebas","unit":"Servicio","qty":"1","unitPrice":"22000.00","lineTotal":"22000.00"}]}]}""",
+    )
+    private val fichaPerdida = ficha(
+        """{"id":6,"folio":"NEX-0005","estado":"RECHAZADA","estadoEtiqueta":"Rechazada","segmentoEtiqueta":"Comercial","clientCompany":"Bodega del Valle",
+        "clientName":"Sr. Héctor Salazar","projectName":"Cableado estructurado, 2 naves","issueDate":"${hoyFicha.minusDays(24)}","validUntil":"${hoyFicha.minusDays(9)}","sentAt":"${hoyFicha.minusDays(20)}T17:05:00Z",
+        "sentToEmail":"hector@bodegadelvalle.test","subtotal":"61781.61","taxTotal":"9885.06","total":"86000.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "elaboro":{"id":4,"nombre":"Mariana López"},"rejectedReason":"Por precio","rejectedByName":"Valeria Montes",
+        "hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}},
+        "totalesPorGrupo":{"EQUIPOS":"41781.61","MATERIALES":"0","MANO_DE_OBRA":"20000.00"},
+        "grupos":[{"grupo":"EQUIPOS","etiqueta":"Equipos","subtotal":"41781.61","partidas":[
+          {"id":1,"name":"Switch administrable de 24 puertas","unit":"Pieza","qty":"2","unitPrice":"20890.80","lineTotal":"41781.61"}]},
+         {"grupo":"MANO_DE_OBRA","etiqueta":"Mano de obra","subtotal":"20000.00","partidas":[
+          {"id":2,"name":"Cableado y certificación de puntos","unit":"Servicio","qty":"1","unitPrice":"20000.00","lineTotal":"20000.00"}]}]}""",
+    )
 
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.Ficha(d: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto) {
         NxTopBar(title = "Cotización", onBack = {})
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CabezaDeCotizacion(d, onAbrirProyecto = {})
-            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ImportesDeCotizacion(d)
+        val accion = CotizacionesRules.accion(d, esDireccion = true)
+        // El mismo orden que la pantalla: de quién es y en qué etapa va, el PDF, lo que le toca decidir, importes y partidas.
+        androidx.compose.foundation.lazy.LazyColumn(
+            Modifier.weight(1f),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CabezaDeCotizacion(d, onAbrirProyecto = {}) }
+            item {
+                mx.nexara.mobile.nativeapp.ui.console.cotizaciones.BotonDePdf(
+                    principal = accion == null, descargando = false, error = null, onAbrir = {}, onAbrirInterno = {}, onDescartarError = {},
+                )
+            }
+            if (accion != null) item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.AccionDeCotizacion(accion, onAbrir = {}) }
+            item { mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ImportesDeCotizacion(d) }
+            partidasDeCotizacion(d)
         }
         BarraInferior("mas")
     }
@@ -725,9 +771,9 @@ class CapturasV2Test {
     private fun kpis(pct: Double): KpisEquipoDto =
         moshi.adapter(KpisEquipoDto::class.java).fromJson("""{"equipo":{"totales":{"cumplimientoPct":$pct,"entregas":{"medidas":14,"aTiempo":12}}}}""")!!
 
-    private fun aprobacion(id: Long, tipo: String, entidad: Long, monto: String?, quien: String, rol: String, horas: Long) = AprobacionPendienteDto(
+    private fun aprobacion(id: Long, tipo: String, entidad: Long, monto: String?, quien: String, rol: String, horas: Long, base: Instant = Instant.now()) = AprobacionPendienteDto(
         id = id,
-        createdAt = Instant.now().minus(horas, ChronoUnit.HOURS).toString(),
+        createdAt = base.minus(horas, ChronoUnit.HOURS).toString(),
         step = WfPasoDto(id = 1, stepNumber = 1, name = "Autorización Dirección"),
         instance = WfInstanciaDto(
             id = id * 10, entityId = entidad, entityType = tipo, currentStep = 1, amount = monto,
@@ -762,7 +808,7 @@ class CapturasV2Test {
         dinero = mx.nexara.mobile.nativeapp.data.console.DineroInicioRules.resumen(
             moshi.adapter(mx.nexara.mobile.nativeapp.data.api.DineroDto::class.java).fromJson(
                 """{"hoy":"2026-12-04","caja":{"total":1250000.5,"cuentas":[{"id":1,"nombre":"BBVA","saldo":1000000.25,"moneda":"MXN"},{"id":2,"nombre":"Santander","saldo":250000.25,"moneda":"MXN"}]},
-                "porCobrar":297134,"porPagar":{"proveedores":12000,"nomina":0,"gastos":3200.25,"viaticos":950,"total":16150.25},"alerta":null}""",
+                "porCobrar":412500,"porPagar":{"proveedores":12000,"nomina":0,"gastos":3200.25,"viaticos":950,"total":16150.25},"alerta":null}""",
             ),
         ),
     )
@@ -783,9 +829,11 @@ class CapturasV2Test {
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     private fun hojaAprobacion(oscuro: Boolean) = capturar("16-hoja-aprobacion", oscuro) {
-        val espera = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.esperas(ceo.aprobaciones, ceo.revisiones, ceo.pagos)
-            .first { it.origen == mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Origen.WORKFLOW && !it.sePuedeDeslizar }
-        HojaDeCaptura(titulo = espera.titulo, subtitulo = espera.pendiente?.flujo, etiquetaAccion = "Aprobar") {
+        // La orden de compra llegó hace 5 h contando desde las 09:41 de la captura (no desde el reloj de la máquina).
+        val espera = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.esperas(
+            listOf(aprobacion(1, "PURCHASE_ORDER", 1187, "48720.50", "Iván Torres", "Almacén", 5, base = ahoraCaptura)), emptyList(), emptyList(), ahora = ahoraCaptura,
+        ).first()
+        HojaDeCaptura(titulo = espera.titulo, subtitulo = espera.pendiente?.flujo, etiquetaAccion = "Aprobar", etiquetaDestructiva = "Rechazar") {
             AprobacionHojaContenido(espera, error = null)
         }
     }

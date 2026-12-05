@@ -61,6 +61,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -209,7 +210,7 @@ fun CotizacionDetalleScreen(
 
 /** Lo que le toca decidir aquí a quien la mira. */
 @Composable
-private fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () -> Unit) {
+internal fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () -> Unit) {
     MoreTarjeta {
         Text(
             when (accion) {
@@ -355,9 +356,9 @@ internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyect
         MoreTarjeta {
             Linea("Contacto", cotizacion.clientName)
             Linea("Segmento", cotizacion.segmentoEtiqueta)
-            Linea("Emisión", CotizacionesRules.fechaLarga(cotizacion.issueDate))
-            Linea("Vigente hasta", CotizacionesRules.fechaLarga(cotizacion.validUntil))
-            Linea("Enviada", CotizacionesRules.fechaLarga(cotizacion.sentAt))
+            Linea("Emisión", CotizacionesRules.fechaCorta(cotizacion.issueDate))
+            Linea("Vigente hasta", CotizacionesRules.fechaCorta(cotizacion.validUntil))
+            Linea("Enviada", CotizacionesRules.fechaCorta(cotizacion.sentAt))
             Linea("Al correo", cotizacion.sentToEmail)
             Linea("Elaboró", cotizacion.elaboro?.nombre)
             // Lo que salió de ella una vez ganada: el proyecto (a un toque si el rol lo abre), su factura y su cobro.
@@ -438,7 +439,7 @@ private fun Linea(etiqueta: String, valor: String?) {
  * no toca el detalle que se está leyendo.
  */
 @Composable
-private fun BotonDePdf(
+internal fun BotonDePdf(
     principal: Boolean,
     descargando: Boolean,
     error: String?,
@@ -501,16 +502,16 @@ internal fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto) {
             "Impuestos",
             if (cotizacion.conIva == false) "Sin IVA (sin factura)" else CotizacionesRules.pesos(cotizacion.taxTotal),
         )
+        // Lo que sobra entre subtotal + IVA y el total (el margen sobre el total con IVA): sin esta fila las cuentas no cuadraban a la vista.
+        CotizacionesRules.ajusteCentavos(cotizacion)?.let { ajuste ->
+            FilaImporte(CotizacionesRules.margenTexto(cotizacion) ?: "Ajuste", Dinero.pesos(ajuste))
+        }
         HorizontalDivider(color = NxColors.Surface)
         FilaImporte(
             etiqueta = "Total",
             valor = CotizacionesRules.pesos(cotizacion.total) + (moneda?.let { " $it" } ?: ""),
             destacado = true,
         )
-        // El margen, si se capturó (la meta de la empresa no existe en la API y no se pinta).
-        CotizacionesRules.margenTexto(cotizacion)?.let { margen ->
-            Text("$margen sobre el total con IVA", style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
-        }
         cotizacion.totalesPorGrupo?.let { porGrupo ->
             Text(
                 "Por grupo: " + listOfNotNull(
@@ -575,7 +576,7 @@ private fun FilaImporte(etiqueta: String, valor: String, destacado: Boolean = fa
  * partida sea su propio elemento de la lista: con dos docenas de conceptos, una
  * columna dentro de un solo `item` se compone entera en cada recomposición.
  */
-private fun androidx.compose.foundation.lazy.LazyListScope.partidasDeCotizacion(
+internal fun androidx.compose.foundation.lazy.LazyListScope.partidasDeCotizacion(
     cotizacion: CotizacionDetalleDto,
 ) {
     val grupos = CotizacionesRules.gruposConPartidas(cotizacion)
