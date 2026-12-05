@@ -8,6 +8,7 @@ import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { formatoMoneda, type CotizacionRow } from "@/lib/cotizaciones-api";
 import { textoDeSuma, seguimientoDe, pideAtencion, tonoDeEstado, type GrupoDeFilas, type Orden, type SumaImportes } from "@/lib/cotizaciones-lista";
 import { medioDeEnvio } from "@/lib/hilo-negocio";
+import { recortar } from "@/lib/inicio-reglas";
 import { Desplegable, OpcionDeMenu } from "./desplegable";
 import { FolioColor, folioEnPalabras } from "./folio";
 import { Ico } from "./iconos";
@@ -153,6 +154,9 @@ export default function TablaCotizaciones({
 }) {
   const router = useRouter();
   const movil = useAnchoMenorQue(1280);
+  // En laptops (1280–1439) el nombre del responsable se acorta en una palabra entera (el completo va en el title de la celda):
+  // cortarlo con CSS dejaba el resto del texto debajo de la celda de al lado.
+  const compacta = useAnchoMenorQue(1440);
   const conCasillas = Boolean(seleccion && onAlternar);
   const visibles = grupos.flatMap((g) => (colapsados?.has(g.clave) ? [] : g.filas));
   const todas = grupos.flatMap((g) => g.filas);
@@ -270,7 +274,7 @@ export default function TablaCotizaciones({
                             {row.elaboro?.nombre ? (
                               <span className={s.responsable}>
                                 <Persona nombre={row.elaboro.nombre} />
-                                <span className={s.responsableNombre}>{row.elaboro.nombre}</span>
+                                <span className={s.responsableNombre} title={compacta ? row.elaboro.nombre : undefined}>{compacta ? recortar(row.elaboro.nombre, 18) : row.elaboro.nombre}</span>
                               </span>
                             ) : (
                               <span className={s.sin}>—</span>

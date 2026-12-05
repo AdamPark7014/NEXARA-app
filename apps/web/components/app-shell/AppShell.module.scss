@@ -3001,7 +3001,7 @@
    cada objetivo mide 44 px y deja 8 px al de al lado. El teléfono ya lo traía (cajón y barra inferior); la tablet horizontal
    (1180) conserva el menú fijo de escritorio, que sin esto tenía renglones de 32 px pegados a 1-2 px. */
 @media (pointer: coarse) {
-  .shell {
+  .sidebar {
     --nav-item-h: 44px;
     --nav-item-gap: 8px;
     --nav-label-gap: 8px;
@@ -3016,10 +3016,15 @@
     min-height: 44px;
   }
 
+  /* Las migas son enlaces de 44 px de alto sin dejar de cortarse con «…» (un inline-flex no la corta). */
   .breadcrumbs a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 44px;
+    vertical-align: middle;
   }
 }
 
@@ -3027,7 +3032,7 @@
    las barras fijas no se coman casi un tercio de la pantalla (capataz: máximo cómodo 22 %). */
 @media (max-width: 900px) and (max-height: 480px) {
   .shell {
-    --shell-topbar-h: 44px;
+    --shell-topbar-h: 40px;
   }
 
   .tabBar {

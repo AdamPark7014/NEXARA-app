@@ -101,13 +101,13 @@ export function PageHead({
           ) : null}
           {eyebrow ? <div className={s.headEyebrow}>{eyebrow}</div> : null}
           <div className={s.headTitleRow}>
-            {icon ? (
-              <span className={s.headIcon} aria-hidden="true">
-                {icon}
-              </span>
-            ) : moduloId && variant !== "hero" ? (
+            {moduloId && variant !== "hero" ? (
               <span className={s.headTile}>
                 <ModuloTile moduleId={moduloId} size={28} />
+              </span>
+            ) : icon ? (
+              <span className={s.headIcon} aria-hidden="true">
+                {icon}
               </span>
             ) : null}
             <h1 className={s.headTitle}>{title}</h1>

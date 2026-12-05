@@ -626,3 +626,8 @@ a.row { min-height: 44px; }
     grid-column: 1 / -1;
   }
 }
+
+/* Con 7 cifras en 3 columnas la séptima no se queda sola: ocupa el renglón completo (y igual con 4, 10…). */
+.strip[data-cols="6"] .stripCell:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}

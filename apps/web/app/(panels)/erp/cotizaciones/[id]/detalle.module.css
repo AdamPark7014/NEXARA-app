@@ -37,6 +37,8 @@
 .folio {
   color: var(--ui-fg-3);
   font-weight: 600;
+  /* El folio se lee de corrido: si no cabe, baja entero al renglón de abajo. */
+  white-space: nowrap;
 }
 
 .espacio {

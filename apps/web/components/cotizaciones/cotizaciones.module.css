@@ -472,9 +472,8 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ui-fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
@@ -487,9 +486,9 @@
   display: block;
   font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Se lee completo (hasta dos renglones): un texto cortado con «…» deja su resto debajo de la celda de al lado. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tipoEnLinea {
@@ -559,8 +558,7 @@
 }
 
 .responsableNombre {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sin {
@@ -989,15 +987,6 @@
     gap: 20px;
   }
 
-  /* El nombre del responsable se corta con «…» (el nombre completo va en el title de la celda): sin esto la tabla pedía
-     más ancho del que hay en una laptop de 1366 y se desplazaba de lado. */
-  .responsableNombre {
-    display: inline-block;
-    max-width: 120px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-  }
 }
 
 /* ─── Teléfono y tablet vertical: filas apiladas, sin tabla apretada ───── */

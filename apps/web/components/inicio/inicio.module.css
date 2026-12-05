@@ -856,3 +856,10 @@ a.evento:focus-visible {
     overflow: hidden;
   }
 }
+
+/* Teléfono: de «Actividad en vivo» se ven tres avisos (con cuatro ocupaba más de la mitad de la pantalla). */
+@media (max-width: 480px) {
+  .bloque [role="listitem"]:nth-child(n + 4) {
+    display: none;
+  }
+}
