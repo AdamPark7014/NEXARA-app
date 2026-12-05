@@ -1612,6 +1612,17 @@ select.celda {
   font-size: var(--ui-fs-meta, 12px);
 }
 
+/* Lo que ya va incluido en el renglón de arriba (margen antes del IVA): más chico y apagado, no se suma. */
+.filaTotalNota {
+  min-height: 22px;
+  font-size: var(--ui-fs-meta, 12px);
+}
+
+.filaTotalNota > :last-child {
+  font-weight: var(--ui-fw-regular, 400);
+  color: var(--ui-fg-3);
+}
+
 .filaTotalFinal {
   margin-top: 8px;
   min-height: 40px;
@@ -1788,6 +1799,15 @@ select.celda {
   align-items: center;
   gap: 12px;
   margin-top: 20px;
+}
+
+/* Antes o después del IVA, con su línea de ayuda, debajo del porcentaje. */
+.margenModo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
 }
 
 .margenCaja {
@@ -2542,6 +2562,19 @@ select.celda {
   }
   .margenCampo {
     flex-wrap: wrap;
+  }
+  /* Antes o después del IVA: las dos opciones se reparten el ancho y el texto baja de renglón, no se sale del teléfono. */
+  .margenModo .segmentado {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: stretch;
+  }
+  .margenModo .segmentadoOpcion {
+    height: auto;
+    min-height: 40px;
+    padding: 6px 8px;
+    white-space: normal;
+    line-height: 1.25;
   }
   .plantillaGuardada {
     flex-direction: column;

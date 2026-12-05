@@ -291,8 +291,12 @@ export default function TablaPartidas({
   totales: Totales;
   /** La cotización en edición: sus propias partidas no cuentan como «usadas antes». */
   cotizacionId?: number | null;
-  /** Porcentaje ya aplicado al total. Null o 0: el total es subtotal + IVA. */
+  /**
+   * Porcentaje ya aplicado al total. Null o 0: el total es subtotal + IVA. Con el margen antes del IVA
+   * (`totales.margenModo`) el margen va dentro del subtotal y no tiene renglón propio.
+   */
   margenPorcentaje?: number | null;
+  /** Lo que el margen suma al total; solo se enseña con el margen después del IVA. */
   margenMonto?: number;
   /** Columnas opcionales de «Personalizar» (marca/modelo, descuento, imagen). */
   columnas?: ColumnasOpcionales;
@@ -702,11 +706,18 @@ export default function TablaPartidas({
           <span>Subtotal</span>
           <span>{formatoMoneda(totales.subtotal, moneda)}</span>
         </div>
+        {/* Con el margen antes del IVA ya va dentro del subtotal y del IVA: no se suma otra vez, solo se dice cuánto es. */}
+        {margenPorcentaje != null && margenPorcentaje !== 0 && totales.margenModo === "ANTES_IVA" ? (
+          <div className={`${styles.filaTotal} ${styles.filaTotalNota}`} data-testid="margen-incluido">
+            <span>Incluye margen {margenPorcentaje} %</span>
+            <span>{formatoMoneda(totales.margenSubtotal, moneda)}</span>
+          </div>
+        ) : null}
         <div className={styles.filaTotal}>
           <span>IVA</span>
           <span>{totales.conIva === false ? "Sin IVA (sin factura)" : formatoMoneda(totales.iva, moneda)}</span>
         </div>
-        {margenPorcentaje != null && margenPorcentaje !== 0 ? (
+        {margenPorcentaje != null && margenPorcentaje !== 0 && totales.margenModo !== "ANTES_IVA" ? (
           <div className={styles.filaTotal}>
             <span>Margen {margenPorcentaje}%</span>
             <span>{formatoMoneda(margenMonto, moneda)}</span>

@@ -17,6 +17,7 @@ import {
   type DocumentoCotizacion,
   type PartidaEditor,
 } from "@/lib/cotizacion-documento";
+import type { MargenModo } from "@/lib/cotizacion-valores";
 import {
   ENTREGA_POR_OMISION,
   GARANTIA_POR_OMISION,
@@ -30,6 +31,11 @@ import styles from "./editor.module.css";
 type Cambiar = (cambio: (doc: DocumentoCotizacion) => DocumentoCotizacion) => void;
 
 const TERMINOS_EDITABLES: ClaveTermino[] = ["pago", "alcance", "noIncluye", "disponibilidad", "otras"];
+
+const MARGEN_MODOS: Array<{ valor: MargenModo; etiqueta: string }> = [
+  { valor: "ANTES_IVA", etiqueta: "Margen antes del IVA" },
+  { valor: "DESPUES_IVA", etiqueta: "Margen después del IVA" },
+];
 
 const MODALIDAD: Record<string, string> = {
   SUMINISTRO: "Solo suministro: no hay partidas de mano de obra.",
@@ -72,8 +78,8 @@ export default function SeccionCotizacion({
   const [aplicando, setAplicando] = useState<string | null>(null);
 
   const totales = useMemo(
-    () => totalesDePartidas(doc.partidas, doc.marginPercent, doc.conIva !== false),
-    [doc.partidas, doc.marginPercent, doc.conIva],
+    () => totalesDePartidas(doc.partidas, doc.marginPercent, doc.conIva !== false, doc.marginMode),
+    [doc.partidas, doc.marginPercent, doc.conIva, doc.marginMode],
   );
   const vigenciaDias = diasEntre(doc.issueDate, doc.validUntil);
   const entregaTexto = doc.opciones.condiciones.tiempoEntrega.trim() || doc.deliveryTime.trim() || ENTREGA_POR_OMISION;
@@ -284,6 +290,21 @@ export default function SeccionCotizacion({
         editable={editable}
         onValor={(marginPercent) => cambiar((d) => ({ ...d, marginPercent }))}
       />
+      <div className={styles.margenModo}>
+        <Segmentado
+          etiqueta="Dónde se aplica el margen"
+          opciones={MARGEN_MODOS}
+          valor={doc.marginMode}
+          deshabilitado={!editable}
+          descritoPor="cot-margen-modo-ayuda"
+          onValor={(marginMode) => cambiar((d) => ({ ...d, marginMode }))}
+        />
+        <p id="cot-margen-modo-ayuda" className={styles.pista}>
+          {doc.marginMode === "ANTES_IVA"
+            ? "El margen sube el subtotal y el IVA se calcula sobre eso."
+            : "Subtotal e IVA van sin margen; el margen se suma al final."}
+        </p>
+      </div>
       <Switch
         checked={doc.conIva !== false}
         disabled={!editable}

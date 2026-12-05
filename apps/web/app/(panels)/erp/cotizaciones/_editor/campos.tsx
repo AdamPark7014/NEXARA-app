@@ -427,6 +427,7 @@ export function Segmentado<V extends string>({
   etiqueta,
   deshabilitado,
   chico,
+  descritoPor,
 }: {
   opciones: Array<{ valor: V; etiqueta: string }>;
   valor: V | null;
@@ -434,6 +435,8 @@ export function Segmentado<V extends string>({
   etiqueta: string;
   deshabilitado?: boolean;
   chico?: boolean;
+  /** `id` del texto que explica el control (se lee junto a su nombre). */
+  descritoPor?: string;
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const activo = Math.max(0, opciones.findIndex((o) => o.valor === valor));
@@ -448,7 +451,7 @@ export function Segmentado<V extends string>({
     refs.current[siguiente]?.focus();
   };
   return (
-    <div className={`${styles.segmentado} ${chico ? styles.segmentadoChico : ""}`} role="radiogroup" aria-label={etiqueta}>
+    <div className={`${styles.segmentado} ${chico ? styles.segmentadoChico : ""}`} role="radiogroup" aria-label={etiqueta} aria-describedby={descritoPor}>
       {opciones.map((o, i) => {
         const on = o.valor === valor;
         return (

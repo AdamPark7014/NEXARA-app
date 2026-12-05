@@ -654,8 +654,8 @@ export default function EditorCotizacion({
 
   // ─── Lo que se ve ──────────────────────────────────────────────────────
   const totales = useMemo(
-    () => totalesDePartidas(doc.partidas, doc.marginPercent, doc.conIva !== false),
-    [doc.partidas, doc.marginPercent, doc.conIva],
+    () => totalesDePartidas(doc.partidas, doc.marginPercent, doc.conIva !== false, doc.marginMode),
+    [doc.partidas, doc.marginPercent, doc.conIva, doc.marginMode],
   );
   const completas = seccionesCompletas(doc, detalle?.planos?.length ?? 0);
   const plantillaSegmento = plantillas.find((p) => p.segmento === doc.segmento) ?? null;
