@@ -640,8 +640,8 @@ export default function ProyectosPage() {
     <ModulePage
       {...encabezado}
       stats={
-        items.length || primeraCarga ? (
-          <StatRow cols={6} ariaLabel="Cartera de proyectos">
+        // Siempre se pintan (en ceros si no hay proyectos): ver Clientes.
+        <StatRow cols={6} ariaLabel="Cartera de proyectos">
             <Stat label="Con sobrecosto" value={errorCostos ? "—" : conSobrecosto} hint="costo real mayor al cotizado" tone={conSobrecosto ? "danger" : "default"} loading={cargandoCostos} />
             <Stat
               label="Incompletos"
@@ -694,7 +694,6 @@ export default function ProyectosPage() {
               loading={primeraCarga}
             />
           </StatRow>
-        ) : null
       }
       listLabel="Proyectos"
       toolbar={

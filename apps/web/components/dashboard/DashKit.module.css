@@ -211,6 +211,7 @@
 .statValueBig { font-size: var(--ui-text-stat); }
 
 .statSub {
+  min-height: calc(var(--ui-text-sm) * 1.4);
   font-size: var(--ui-text-sm);
   color: var(--text-tertiary);
   line-height: 1.4;

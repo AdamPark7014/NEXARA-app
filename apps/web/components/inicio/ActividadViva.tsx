@@ -24,7 +24,7 @@ function Contenido({ e }: { e: EventoVivo }) {
 function Esqueleto() {
   return (
     <div aria-busy="true" aria-label="Cargando la actividad">
-      {[0, 1, 2].map((i) => (
+      {[0, 1, 2, 3].map((i) => (
         <div className={s.evento} key={i}>
           <span className={s.sk} style={{ width: 24, height: 24, borderRadius: 6 }} />
           <div>

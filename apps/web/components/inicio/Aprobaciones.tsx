@@ -75,7 +75,7 @@ function Esqueleto() {
       <div className={s.subcab}>
         <span className={s.sk} style={{ width: 180, height: 13 }} />
       </div>
-      {[0, 1, 2].map((i) => (
+      {[0, 1].map((i) => (
         <div className={s.fila} key={i}>
           <span className={s.sk} style={{ width: 32, height: 32, borderRadius: 8 }} />
           <div className={s.texto}>

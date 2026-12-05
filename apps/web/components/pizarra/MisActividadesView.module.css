@@ -284,6 +284,11 @@
   white-space: nowrap;
 }
 
+/* El texto va en un <span> dentro de la caja que recorta: así lo cortado con «…» queda dentro de su propia caja y no debajo de la hora. */
+.hechaTitulo > span {
+  display: inline;
+}
+
 .hechaHora {
   flex: 0 0 auto;
   color: var(--ui-fg-3);

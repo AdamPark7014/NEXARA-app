@@ -110,7 +110,8 @@ export function StatStrip({
                 <span className={`${styles.statValue} ${s.big ? styles.statValueBig : ""}`}>{s.value}</span>
                 {s.delta && <DeltaChip {...s.delta} />}
               </div>
-              {s.sub && <span className={styles.statSub}>{s.sub}</span>}
+              {/* El renglón de apoyo siempre existe (con su alto): si llegaba después de los datos, la cifra crecía 28 px y todo lo de abajo saltaba. */}
+              <span className={styles.statSub}>{s.sub}</span>
             </>
           );
           return s.href ? (

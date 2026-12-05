@@ -154,7 +154,7 @@
 .tarjetaQuien {
   display: grid;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
 }
 
 .tarjetaNombre {
@@ -163,7 +163,7 @@
   color: var(--ui-fg);
   text-decoration: none;
   /* El nombre y el puesto se leen completos (dos renglones si hace falta): cortados con «…» no se sabía quién era. */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   border-radius: var(--ui-radius-sm);
 }
 
@@ -186,7 +186,7 @@
 .tarjetaPuesto {
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .horas {

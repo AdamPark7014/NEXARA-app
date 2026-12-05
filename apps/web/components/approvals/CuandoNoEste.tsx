@@ -119,7 +119,7 @@ export default function CuandoNoEste({ token, miId }: { token: string; miId: num
       <div className={s.cabeza}>
         <div>
           <h2 id="cne-titulo" className={s.titulo}>
-            Cuando no esté
+            Tus delegaciones
           </h2>
           <p className={s.apoyo}>
             Si vas a faltar, cede tus aprobaciones a alguien por unos días. Lo que te toque firmar también le llega a esa persona, y tú puedes

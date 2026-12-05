@@ -281,8 +281,9 @@ export default function ClientesHubPage() {
         ) : null
       }
       stats={
-        items.length || primeraCarga ? (
-          <StatRow cols={4} ariaLabel="Resumen del padrón">
+        // Siempre se pintan (en ceros si no hay clientes): si desaparecían al terminar de cargar un padrón vacío, la lista
+        // subía 300 px en el teléfono (salto de diseño de 0,4).
+        <StatRow cols={4} ariaLabel="Resumen del padrón">
             <Stat
               label="En el padrón"
               value={cifras.total}
@@ -317,7 +318,6 @@ export default function ClientesHubPage() {
               loading={primeraCarga}
             />
           </StatRow>
-        ) : null
       }
       before={
         error ? (

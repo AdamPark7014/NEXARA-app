@@ -19,7 +19,7 @@ export default function CuandoNoEstePage() {
     <ModulePage
       title="Cuando no esté"
       description="Cede tus aprobaciones mientras faltas y mira qué firmaste cada semana."
-      breadcrumbs={[{ label: "Hoy", href: "/erp" }, { label: "Aprobaciones", href: "/erp/approvals" }, { label: "Cuando no esté" }]}
+      back={{ href: "/erp/approvals", label: "Aprobaciones" }}
       card={false}
     >
       {token && miId > 0 ? (
