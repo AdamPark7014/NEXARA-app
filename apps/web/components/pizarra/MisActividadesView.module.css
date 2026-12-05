@@ -253,6 +253,8 @@
   text-decoration: none;
   font-size: var(--ui-fs-meta);
   border-top: 1px solid var(--ui-border-subtle);
+  /* El renglón recorta (no solo el título): lo que se corta con «…» no queda debajo de la hora. */
+  overflow: hidden;
 }
 
 .hechas > li:first-child .hecha {

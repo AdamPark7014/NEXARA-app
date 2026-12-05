@@ -275,7 +275,7 @@ export function ModuleToolbar({
 /** Grupo de chips de filtro (`role="group"`). */
 export function FilterChips({ children, ariaLabel = "Filtros", className }: { children: ReactNode; ariaLabel?: string; className?: string }) {
   return (
-    <div className={[s.chips, className].filter(Boolean).join(" ")} role="group" aria-label={ariaLabel}>
+    <div className={[s.chips, className].filter(Boolean).join(" ")} role="group" aria-label={ariaLabel} data-scroll-x>
       {children}
     </div>
   );

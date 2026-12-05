@@ -82,7 +82,7 @@
 .chips {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   flex-wrap: wrap;
   min-width: 0;
 }

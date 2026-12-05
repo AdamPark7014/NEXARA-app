@@ -684,3 +684,11 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Con dedo el control de vista (Lista · Tablero) mide 44 px por lado, no 40. */
+@media (pointer: coarse) {
+  .segment {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

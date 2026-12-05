@@ -195,7 +195,7 @@ export function Tabs<T extends string>({
   const resto = conMas ? items.filter((i) => !visibles.some((v) => v.id === i.id)) : [];
 
   return (
-    <div className={s.tabs} role={esTab ? "tablist" : "group"} aria-label={ariaLabel}>
+    <div className={s.tabs} role={esTab ? "tablist" : "group"} aria-label={ariaLabel} data-scroll-x>
       {visibles.map(({ id, label, icon: Icon, count }) => {
         const on = value === id;
         return (

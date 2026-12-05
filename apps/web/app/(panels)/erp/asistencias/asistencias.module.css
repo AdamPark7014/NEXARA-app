@@ -132,9 +132,9 @@
 
 .tarjeta {
   display: grid;
-  gap: var(--ui-s3);
+  gap: var(--ui-s2);
   min-width: 0;
-  padding: var(--ui-s4);
+  padding: var(--ui-s3) var(--ui-s4);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
@@ -162,9 +162,8 @@
   font-weight: 650;
   color: var(--ui-fg);
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* El nombre y el puesto se leen completos (dos renglones si hace falta): cortados con «…» no se sabía quién era. */
+  overflow-wrap: anywhere;
   border-radius: var(--ui-radius-sm);
 }
 
@@ -187,18 +186,16 @@
 .tarjetaPuesto {
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .horas {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   grid-auto-flow: row dense;
-  gap: var(--ui-s3);
+  gap: var(--ui-s2) var(--ui-s3);
   margin: 0;
-  padding: var(--ui-s3);
+  padding: var(--ui-s2) var(--ui-s3);
   border-radius: var(--ui-radius);
   background: var(--ui-bg-2);
 }
@@ -210,7 +207,7 @@
 }
 
 .horas dt {
-  font-size: var(--ui-text-2xs);
+  font-size: var(--ui-text-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -228,7 +225,7 @@
 }
 
 .hora {
-  font-size: var(--ui-text-lg);
+  font-size: var(--ui-text-base);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   color: var(--ui-fg);
@@ -245,7 +242,15 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--ui-s1);
+  gap: var(--ui-s2);
+}
+
+/* Teléfono: las dos acciones a partes iguales y a todo lo ancho (de anchos distintos se leían desparejas). */
+@media (max-width: 480px) {
+  .tarjetaAcciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* ─── Ficha del día (modal) ───────────────────────────────────────────── */
@@ -275,7 +280,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: var(--ui-s2);
-  font-size: var(--ui-text-xl);
+  font-size: var(--ui-text-title);
 }
 
 .fichaPista {

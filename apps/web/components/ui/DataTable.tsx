@@ -230,6 +230,9 @@ export default function DataTable<T>({
   }
 
   const conAcciones = Boolean(rowActions);
+  // La cabecera se pega al desplazar solo cuando la tabla es larga (o tiene su propio alto): con cinco filas no hay nada
+  // que seguir y una cabecera pegada tapa el contenido de arriba al salir de la pantalla.
+  const pegarCabecera = stickyHeader && (maxHeight != null || rows.length > 10);
 
   const tabla = (
     <div
@@ -239,12 +242,13 @@ export default function DataTable<T>({
       aria-busy={loading || undefined}
       tabIndex={0}
       className={[styles.wrap, "nx-table-wrap", className].filter(Boolean).join(" ")}
-      data-sticky={stickyHeader ? "true" : undefined}
-      data-pagina={stickyHeader && maxHeight == null && caben ? "true" : undefined}
+      data-scroll-x
+      data-sticky={pegarCabecera ? "true" : undefined}
+      data-pagina={pegarCabecera && maxHeight == null && caben ? "true" : undefined}
       data-flush={flush ? "true" : undefined}
       data-row-actions={rowActionsAlwaysVisible ? "visible" : undefined}
       data-phone-cards={phoneCards ? "true" : undefined}
-      style={stickyHeader && maxHeight != null ? { maxHeight } : undefined}
+      style={pegarCabecera && maxHeight != null ? { maxHeight } : undefined}
     >
       <table
         className={styles.table}

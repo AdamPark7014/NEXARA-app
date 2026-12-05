@@ -146,8 +146,11 @@ export function PageSkeleton({
 
       <div className={styles.header} aria-hidden="true">
         <div className={styles.headerText}>
-          <Skeleton width={180} height={20} radius={6} />
-          <Skeleton width={320} height={12} />
+          <div className={styles.headerTitle}>
+            <Skeleton width={28} height={28} radius={6} />
+            <Skeleton width={180} height={22} radius={6} />
+          </div>
+          <SkeletonText lines={2} lineHeight={14} gap={4} />
         </div>
         <div className={styles.headerActions}>
           <Skeleton width={96} height={32} radius={8} />
@@ -186,11 +189,23 @@ export function PageSkeleton({
         </div>
       ) : (
         <>
-          <div className={styles.toolbar} aria-hidden="true">
-            <Skeleton width={260} height={32} radius={8} />
-            <Skeleton width={110} height={32} radius={8} />
+          <div className={styles.tabsRow} aria-hidden="true">
+            <Skeleton width={96} height={14} radius={6} />
+            <Skeleton width={72} height={14} radius={6} />
+            <Skeleton width={104} height={14} radius={6} />
           </div>
-          <SkeletonTable rows={7} columns={5} />
+          <div className={styles.listCard} aria-hidden="true">
+            <div className={styles.listToolbar}>
+              <Skeleton width="min(260px, 60%)" height={36} radius={8} />
+              <Skeleton width={96} height={28} radius={999} />
+            </div>
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className={styles.listRow}>
+                <Skeleton width={`${34 + ((i * 13) % 26)}%`} height={14} />
+                <Skeleton width="18%" height={14} />
+              </div>
+            ))}
+          </div>
         </>
       )}
     </div>

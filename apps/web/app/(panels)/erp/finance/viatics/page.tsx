@@ -1570,7 +1570,11 @@ export default function ViaticosPage() {
               : "Un viático es el dinero de un viaje de trabajo —gasolina, casetas, hospedaje o alimentos—. Los pide el equipo desde su panel y aquí llegan para que los autorices.",
         // Sin filas la barra de filtros no se pinta, así que «Actualizar» vive aquí;
         // pedir o asignar el primer viático está en la cabeza de la pantalla.
-        action: tab === "contabilidad" ? <Button onClick={() => setTab("todos")}>Ver todos</Button> : undefined,
+        action: tab === "contabilidad" ? (
+          <Button size="sm" onClick={() => setTab("todos")}>
+            Ver todos
+          </Button>
+        ) : undefined,
         secondaryAction: refreshAction,
       };
 

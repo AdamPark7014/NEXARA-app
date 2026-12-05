@@ -631,7 +631,7 @@ export default function MisActividadesPage() {
                 <li key={a.id}>
                   <Link className={m.hecha} href={`/erp/actividades/${a.id}`}>
                     <CheckIcon aria-hidden="true" className={m.hechaIco} />
-                    <span className={m.hechaTitulo}>{a.titulo}</span>
+                    <span className={m.hechaTitulo} title={a.titulo}>{a.titulo}</span>
                     <span className={m.hechaHora}>{a.fechaFinalizacion ? horaCorta(a.fechaFinalizacion) : a.estatus}</span>
                   </Link>
                 </li>
@@ -654,7 +654,7 @@ export default function MisActividadesPage() {
               <li key={a.id}>
                 <Link className={m.hecha} href={`/erp/actividades/${a.id}`}>
                   <EventBusyOutlinedIcon aria-hidden="true" className={m.hechaIco} />
-                  <span className={m.hechaTitulo}>{a.titulo}</span>
+                  <span className={m.hechaTitulo} title={a.titulo}>{a.titulo}</span>
                   <span className={m.hechaHora}>{formatWhen(a.fechaInicio ?? a.fechaAsignacion) ?? "No cumplida"}</span>
                 </Link>
               </li>

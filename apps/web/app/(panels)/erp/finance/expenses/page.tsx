@@ -1115,7 +1115,9 @@ export default function ExpensesPage() {
                         ? "Aquí van los pagos de la operación que no se cargan a un cliente: renta, internet, licencias, papelería. Registra el primero y queda listo para autorizar."
                         : "Aquí van los pagos de la operación que no se cargan a un cliente: renta, internet, licencias, papelería. Los captura el equipo administrativo.",
                       action: cfg.canCreate ? (
-                        <Button variant="primary" iconStart={<AddRoundedIcon />} onClick={openNew}>
+                        // Un solo primario por pantalla: el de «Registrar gasto» ya está en la cabeza; aquí va como secundario y
+                        // del mismo alto que «Actualizar».
+                        <Button size="sm" variant="secondary" iconStart={<AddRoundedIcon />} onClick={openNew}>
                           Registrar gasto
                         </Button>
                       ) : undefined,

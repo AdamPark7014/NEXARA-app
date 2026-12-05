@@ -730,7 +730,7 @@ export default function ErpAsistenciasPage() {
         <Link
           href={`/erp/pizarra/${m.userId}`}
           className={styles.personaLink}
-          aria-label={`${m.nombre}: ver qué está haciendo`}
+          title={`${m.nombre}: ver qué está haciendo`}
           onClick={(e) => e.stopPropagation()}
         >
           <PersonCell name={m.nombre} avatarUrl={m.avatarUrl} subtitle={puestoDe(m)} size={32} />
@@ -795,6 +795,7 @@ export default function ErpAsistenciasPage() {
   const tablaEquipo = (
     <DataTable
       flush
+      density="compact"
       columns={columnas}
       rows={filtered}
       rowKey={(m) => m.userId}

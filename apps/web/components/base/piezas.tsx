@@ -461,7 +461,7 @@ export function Segmented<T extends string>({
   ariaLabel: string;
 }) {
   return (
-    <div className={s.segmented} role="group" aria-label={ariaLabel}>
+    <div className={s.segmented} role="group" aria-label={ariaLabel} data-scroll-x>
       {items.map((it) => (
         <button
           key={it.id}
