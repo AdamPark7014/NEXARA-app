@@ -381,7 +381,7 @@ struct AsignarConIaSheet: View {
             AsistenteOnda(niveles: modelo.ondas)
                 .frame(height: 56)
             if modelo.bloqueado {
-                Text("Manos libres: toca «Terminar» cuando acabes.")
+                Text("Manos libres: toca «Detener» cuando acabes.")
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.muted)
             } else {
@@ -539,11 +539,11 @@ struct AsignarConIaSheet: View {
                 .multilineTextAlignment(.center)
         } else if modelo.fase == .grabando && modelo.bloqueado {
             HStack(spacing: 12) {
-                NxSecondaryButton("Cancelar", systemImage: "xmark", fullWidth: true) {
+                NxSecondaryButton("Descartar", systemImage: "trash", fullWidth: true) {
                     modelo.cancelarGrabacion()
                 }
                 .accessibilityIdentifier("asistente-cancelar-grabacion")
-                NxPrimaryButton("Terminar", systemImage: "checkmark") {
+                NxPrimaryButton("Detener", systemImage: "stop.fill") {
                     modelo.terminarDeGrabar()
                 }
                 .accessibilityIdentifier("asistente-terminar")

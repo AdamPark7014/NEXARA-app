@@ -68,7 +68,7 @@ enum TerminarJornadaRules {
     }
 }
 
-/// Lo de dentro de la hoja, sin estado propio. «Terminar jornada» y «Cancelar» van en la barra de la hoja
+/// Lo de dentro de la hoja, sin estado propio. «Cerrar jornada» y «Cancelar» van en la barra de la hoja
 /// (`NxSheet`); aquí solo el texto, el aviso de lo que se detiene y, si aplica, «Mejor terminar la actividad»
 /// como acción SECUNDARIA (la jornada es la acción de la barra).
 struct TerminarJornadaContenido: View {
@@ -109,7 +109,7 @@ struct TerminarJornadaContenido: View {
 
 /// Lee qué se detiene y lo dice antes de abrir la cámara. Si no se puede leer (sin señal), se puede
 /// salir igual: lo capturado sin conexión no se frena. Hoja única (`NxSheet`): título centrado, «Cancelar» arriba a
-/// la izquierda y «Terminar jornada» arriba a la derecha.
+/// la izquierda y «Cerrar jornada» arriba a la derecha.
 private struct TerminarJornadaHoja: View {
     @ObservedObject var vm: AttendanceVM
     let onTerminarActividad: ((Int) -> Void)?
@@ -128,9 +128,9 @@ private struct TerminarJornadaHoja: View {
 
     var body: some View {
         NxSheet(
-            // Título corto: con «¿Terminar tu jornada?» chocaba con la acción «Terminar jornada» (ronda 3).
+            // Título corto: con «¿Cerrar tu jornada?» chocaba con la acción «Cerrar jornada» (ronda 3).
             title: "Tu salida",
-            actionLabel: "Terminar jornada",
+            actionLabel: "Cerrar jornada",
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
             onCancel: onCerrar,
@@ -184,7 +184,7 @@ private struct TerminarJornadaHojaModifier: ViewModifier {
 }
 
 extension View {
-    /// La hoja «¿Terminar tu jornada?». `onConfirmar` sigue el camino de siempre: permiso y cámara.
+    /// La hoja «¿Cerrar tu jornada?». `onConfirmar` sigue el camino de siempre: permiso y cámara.
     @MainActor
     func terminarJornadaHoja(
         isPresented: Binding<Bool>,

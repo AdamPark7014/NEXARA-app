@@ -753,7 +753,7 @@ struct NxFilterPill: View {
     }
 
     private var fondo: Color { selected ? NxColors.brandSoft : NxColors.card }
-    private var filo: Color { selected ? NxColors.brand : NxColors.border }
+    private var filo: Color { selected ? NxColors.brand : NxColors.borderStrong }
     private var tinta: Color { selected ? NxColors.brandText : NxColors.fg2 }
 
     var body: some View {
@@ -1274,7 +1274,12 @@ struct NxAvatar: View {
                 .foregroundStyle(letras)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            if let url, !url.isEmpty {
+            if let retrato = DemoRetratos.imagen(para: nombre) {
+                // Solo con el demo activo: rostros sintéticos (ver `DemoRetratos`).
+                Image(uiImage: retrato)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else if let url, !url.isEmpty {
                 NxAvatarFoto(url: url)
             }
         }

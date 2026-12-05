@@ -67,9 +67,20 @@ struct AprobacionHoja: View {
                     .padding(.horizontal, NxSpacing.screenH)
                     .padding(.top, 12)
                     .padding(.bottom, 8)
-                    .background(NxColors.surface.ignoresSafeArea(edges: .bottom))
+                    .background(NxColors.elevada.ignoresSafeArea(edges: .bottom))
                     .overlay(alignment: .top) {
                         Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
+                    }
+                    // Las filas que se van por debajo de los botones se desvanecen en vez de cortarse en seco.
+                    .overlay(alignment: .top) {
+                        LinearGradient(
+                            colors: [NxColors.elevada.opacity(0), NxColors.elevada],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                        .frame(height: 24)
+                        .offset(y: -24)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
             }
         }

@@ -188,8 +188,12 @@ struct NotificationsCenterView: View {
                     )
                 }
             } else {
-                ForEach(lista.indices, id: \.self) { i in
-                    tarjeta(lista[i])
+                // Una lista agrupada con sus separadores (antes, una tarjeta con borde por aviso).
+                NxAgrupada {
+                    ForEach(lista.indices, id: \.self) { i in
+                        if i > 0 { NxAgrupadaDivisor() }
+                        tarjeta(lista[i])
+                    }
                 }
             }
         }
@@ -300,24 +304,26 @@ struct NotificationsCenterView: View {
                 systemImage: "clock.arrow.circlepath"
             )
         } else {
-            ForEach(feedItems.indices, id: \.self) { i in
-                let item = feedItems[i]
-                let titulo = ConsoleHelpers.mapStr(item, "title")
-                let sub = ConsoleHelpers.mapStr(item, "subtitle")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo.isEmpty ? "Evento" : titulo)
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                    if !sub.isEmpty {
-                        Text(sub)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
+            NxAgrupada {
+                ForEach(feedItems.indices, id: \.self) { i in
+                    let item = feedItems[i]
+                    let titulo = ConsoleHelpers.mapStr(item, "title")
+                    let sub = ConsoleHelpers.mapStr(item, "subtitle")
+                    if i > 0 { NxAgrupadaDivisor() }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(titulo.isEmpty ? "Evento" : titulo)
+                            .font(NxType.titleSmall)
+                            .foregroundStyle(NxColors.fg)
+                        if !sub.isEmpty {
+                            Text(sub)
+                                .font(NxType.bodySmall)
+                                .foregroundStyle(NxColors.muted)
+                        }
                     }
+                    .padding(NxSpacing.screenH)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(NxSpacing.screenH)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .nxCardSurface(elevation: 0)
-                .accessibilityElement(children: .combine)
             }
         }
     }

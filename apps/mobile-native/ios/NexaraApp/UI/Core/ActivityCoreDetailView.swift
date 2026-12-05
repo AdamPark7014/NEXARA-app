@@ -586,41 +586,46 @@ struct ActivityCoreDetailView: View {
             VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                 VStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     if !lugarTitulo.isEmpty {
-                        ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa)
+                        NxAgrupada { ActivityPlaceCard(titulo: lugarTitulo, detalle: lugarDetalle, mapsURL: lugarMapa) }
                     }
                     // «Tiempo» (28-10): lo trabajado contra el plan y el tope, antes de la tira.
                     if ActividadTiempoRules.visible(medidorTiempo) {
-                        ActivityTiempoCard(
-                            medidor: medidorTiempo,
-                            enCurso: tiempoEnCurso,
-                            tiempoMaximoMin: ActivityParse.double(raw["tiempoMaximoMin"]),
-                            minutosEstandar: ActivityParse.double(raw["tiempoEstandarMin"]),
-                            activityId: activityId,
-                            dichoMin: ActivityParse.int(raw["tiempoDichoMin"]),
-                            preguntar: raw["preguntarTiempo"] as? Bool ?? false,
-                            soyQuienEjecuta: myId != nil && responsableId == myId
-                        )
+                        NxAgrupada {
+                            ActivityTiempoCard(
+                                medidor: medidorTiempo,
+                                enCurso: tiempoEnCurso,
+                                tiempoMaximoMin: ActivityParse.double(raw["tiempoMaximoMin"]),
+                                minutosEstandar: ActivityParse.double(raw["tiempoEstandarMin"]),
+                                activityId: activityId,
+                                dichoMin: ActivityParse.int(raw["tiempoDichoMin"]),
+                                preguntar: raw["preguntarTiempo"] as? Bool ?? false,
+                                soyQuienEjecuta: myId != nil && responsableId == myId
+                            )
+                        }
                     }
                     // Trayecto (29-10): ida al sitio y regreso a la oficina, medidos aparte del reloj.
                     // Solo quien la hace. Va en una columna sin espaciado junto a la tira: sin
                     // tarjeta no deja hueco.
                     if captura && !despachador {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ActivityFactsStrip(celdas: facts)
-                            ActivityTrayectoCard(
-                                activityId: activityId,
-                                miId: myId,
-                                iniciada: trayectoIniciada,
-                                entregada: TrayectoRules.entregada(estatus, fotoSalida: tieneFotoSalida),
-                                cancelada: TrayectoRules.cancelada(estatus),
-                                deOficina: TrayectoRules.deOficina(coreKind: text("coreKind"), ticketTypeCustom: text("ticketTypeCustom")),
-                                refreshToken: "\(recarga)-\(estatus)-\(inicioRealPropio)-\(flowTick)",
-                                separacionArriba: separacionTrayecto,
-                                onAviso: { snack = $0 }
-                            )
+                        NxAgrupada {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ActivityFactsStrip(celdas: facts)
+                                NxAgrupadaDivisor()
+                                ActivityTrayectoCard(
+                                    activityId: activityId,
+                                    miId: myId,
+                                    iniciada: trayectoIniciada,
+                                    entregada: TrayectoRules.entregada(estatus, fotoSalida: tieneFotoSalida),
+                                    cancelada: TrayectoRules.cancelada(estatus),
+                                    deOficina: TrayectoRules.deOficina(coreKind: text("coreKind"), ticketTypeCustom: text("ticketTypeCustom")),
+                                    refreshToken: "\(recarga)-\(estatus)-\(inicioRealPropio)-\(flowTick)",
+                                    separacionArriba: separacionTrayecto,
+                                    onAviso: { snack = $0 }
+                                )
+                            }
                         }
                     } else {
-                        ActivityFactsStrip(celdas: facts)
+                        NxAgrupada { ActivityFactsStrip(celdas: facts) }
                     }
                     // «Iniciar actividad» vive en el dock; aquí solo se explica (regla del 18-09).
                     if puedeIniciar {
@@ -634,10 +639,12 @@ struct ActivityCoreDetailView: View {
                     // El checklist va antes del trabajo: sin palomearlo, `iniciar` da 400.
                     ActivityToolChecklistView(activityId: activityId, refreshToken: recarga)
                     if captura {
-                        ActivityStepsCard(
-                            pasos: ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas)
-                        ) {
-                            tab = .evidencias
+                        NxAgrupada {
+                            ActivityStepsCard(
+                                pasos: ActivityDockRules.pasos(flow: flow, coreKind: coreKind, fotosRequeridas: fotosRequeridas)
+                            ) {
+                                tab = .evidencias
+                            }
                         }
                     }
                 }
@@ -672,29 +679,31 @@ struct ActivityCoreDetailView: View {
                         onSave: { Task { await guardarEdicion() } }
                     )
                 } else {
-                    datosCard
+                    NxAgrupada { datosCard }
                     if !text("descripcion").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        textoCard("Descripción", text("descripcion"))
+                        NxAgrupada { textoCard("Descripción", text("descripcion")) }
                     }
                     if !text("indicaciones").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        textoCard("Indicaciones", text("indicaciones"))
+                        NxAgrupada { textoCard("Indicaciones", text("indicaciones")) }
                     }
                     // Costo directo (28-10): solo dirección y coordinación de Admin y Operaciones.
                     if puedeVerCosto, let costo, ActividadCostoRules.visible(costo) {
-                        ActivityCostoCard(costo: costo)
+                        NxAgrupada { ActivityCostoCard(costo: costo) }
                     }
-                    NxPanelShell(spacing: 8) {
-                        Text("Evidencias del equipo")
-                            .font(NxType.titleMedium)
-                            .foregroundStyle(NxColors.fg)
-                            .accessibilityAddTraits(.isHeader)
-                        TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
-                            tab = .evidencias
+                    NxAgrupada {
+                        NxPanelShell(spacing: 8) {
+                            Text("Evidencias del equipo")
+                                .font(NxType.titleMedium)
+                                .foregroundStyle(NxColors.fg)
+                                .accessibilityAddTraits(.isHeader)
+                            TeamEvidenceCompactView(activityId: activityId, refreshToken: teamRefresh) {
+                                tab = .evidencias
+                            }
                         }
                     }
                     // Comercial: la cotización ligada, con su propuesta en PDF (29-10).
                     if let cotizacion = cotizacionLigada {
-                        ActivityCotizacionCard(cotizacion: cotizacion)
+                        NxAgrupada { ActivityCotizacionCard(cotizacion: cotizacion) }
                     }
                     // Vehículo: la unidad que se usó, de la salida al regreso. No pinta nada (ni un hueco) si no hubo unidad.
                     VehiculoDeActividadBloque(usos: vehiculoUsos)

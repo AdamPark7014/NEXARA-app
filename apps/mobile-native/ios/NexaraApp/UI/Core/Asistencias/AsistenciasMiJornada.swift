@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Mi jornada, en la MISMA tarjeta que Inicio (SISTEMA-APPS: una sola jerarquía): el icono del estado,
 /// el título, UNA línea de ayuda y un solo botón (Android `MiJornadaCard`). «Registrar entrada» es el
-/// único primario de la pantalla; «Terminar mi jornada» y «Deshacer» son de contorno. Sin cronómetro con
+/// único primario de la pantalla; «Cerrar mi jornada» y «Deshacer» son de contorno. Sin cronómetro con
 /// segundos: el tiempo corrido va en la línea de ayuda («Desde las 14:05 · 4 h 5 min»).
 struct MiJornadaCard: View {
     @ObservedObject var vm: AttendanceVM
@@ -173,7 +173,7 @@ struct MiJornadaCard: View {
         if siguiente != nil || vm.checkInLoading {
             if siguiente == "salida" {
                 NxSecondaryButton(
-                    vm.checkInLoading ? "Registrando…" : "Terminar mi jornada",
+                    vm.checkInLoading ? "Registrando…" : "Cerrar mi jornada",
                     loading: vm.checkInLoading,
                     fullWidth: true
                 ) {

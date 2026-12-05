@@ -85,16 +85,15 @@ struct NxAccionesEnFila: View {
     private var botones: some View {
         ForEach(acciones) { a in
             Button(action: a.accion) {
-                // Pastilla de 36 pt a la vista dentro de 44 pt tocables: se ve que es un botón (de texto suelto no se
-                // sabía dónde tocar) y no crece más la fila.
+                // Pastilla de 44 pt a la vista (el mismo alto que su área tocable): se ve que es un botón y se acierta
+                // con el pulgar a la primera. Antes se dibujaba de 36 pt y la revisión la midió por debajo del mínimo.
                 Text(a.titulo)
                     .font(NxV2Type.secundarioFuerte)
                     .foregroundStyle(a.habilitada ? NxColors.brandText : NxColors.muted)
                     .lineLimit(1)
-                    .padding(.horizontal, 14)
-                    .frame(height: 36)
+                    .padding(.horizontal, 16)
+                    .frame(height: NxMetrics.minTap)
                     .background(a.habilitada ? NxColors.brandSoft : Color.clear, in: Capsule())
-                    .frame(minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }
             .buttonStyle(NxPressableStyle())

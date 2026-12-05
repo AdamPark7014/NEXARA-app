@@ -537,7 +537,7 @@ struct AttendanceView: View {
     /// Checada que espera a que se resuelva el aviso de ubicación (permiso o ubicación apagada).
     @State private var tipoPendiente: String?
     @State private var avisoUbicacion: AvisoUbicacionChecada?
-    /// La hoja «¿Terminar tu jornada?» está abierta.
+    /// La hoja «¿Cerrar tu jornada?» está abierta.
     @State private var preguntandoSalida = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -595,7 +595,7 @@ struct AttendanceView: View {
         )) {
             GeoPhotoCaptureView(
                 title: photoType == "salida" ? "Tu foto de fin de jornada" : "Tu foto de entrada",
-                confirmLabel: photoType == "salida" ? "Terminar mi jornada" : "Registrar entrada",
+                confirmLabel: photoType == "salida" ? "Cerrar mi jornada" : "Registrar entrada",
                 requireLocation: false,
                 onConfirm: { captured in
                     let type = photoType ?? "entrada"

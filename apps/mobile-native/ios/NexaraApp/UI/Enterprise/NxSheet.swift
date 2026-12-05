@@ -117,6 +117,17 @@ struct NxSheet<Content: View>: View {
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
         .presentationBackground(NxColors.elevada)
+        // En oscuro la hoja (#1A222C) y lo que queda detrás se separaban solo 1.2:1: un filo la despega.
+        .overlay {
+            UnevenRoundedRectangle(
+                topLeadingRadius: NxRadius.l, bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0, topTrailingRadius: NxRadius.l, style: .continuous
+            )
+            .strokeBorder(NxColors.filoDeElevacion, lineWidth: 1)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     /// Cancelar · título · acción. Los dos lados miden lo mismo para que el título quede en el centro.
@@ -471,6 +482,11 @@ extension View {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(NxTokens.Dark.bg, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
+                    .strokeBorder(NxColors.filoDeElevacion, lineWidth: 1)
+                    .allowsHitTesting(false)
+            )
     }
 }
 

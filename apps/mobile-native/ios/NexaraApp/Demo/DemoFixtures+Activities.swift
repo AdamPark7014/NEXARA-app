@@ -591,6 +591,8 @@ extension DemoStore {
             json["project"] = dj(["id": pid, "title": title])
         }
         if let fin = a.finMin { json["fechaFinalizacion"] = iso(fin) }
+        // Plan y reales del detalle (antes «Plan —» aquí y «Plan 2 h» en Inicio): los mismos campos que la lista.
+        json.merge(semaforoJSON(a, now: DemoClock.now)) { actual, _ in actual }
         return json
     }
 

@@ -277,10 +277,12 @@ enum DemoImages {
     /// 48,366 km que lee el demo del regreso y de la carga de gasolina.
     private static func drawTablero(_ cg: CGContext, bounds: CGRect) {
         gradient(cg, in: bounds, top: rgb(0.14, 0.15, 0.17), bottom: rgb(0.05, 0.05, 0.06))
-        let radio: CGFloat = 88
+        // Los relojes y el odómetro quedan en la franja de arriba: la leyenda de la app (`Foto del tablero · Tomada a las…`)
+        // cubre el cuarto de abajo y con el odómetro ahí se transparentaba bajo ella.
+        let radio: CGFloat = 72
         let centros = [
-            CGPoint(x: bounds.width * 0.27, y: bounds.height * 0.40),
-            CGPoint(x: bounds.width * 0.73, y: bounds.height * 0.40),
+            CGPoint(x: bounds.width * 0.23, y: bounds.height * 0.40),
+            CGPoint(x: bounds.width * 0.77, y: bounds.height * 0.40),
         ]
         for (indice, centro) in centros.enumerated() {
             let caja = CGRect(x: centro.x - radio, y: centro.y - radio, width: radio * 2, height: radio * 2)
@@ -293,7 +295,7 @@ enum DemoImages {
             cg.setLineWidth(2)
             for marca in 0...10 {
                 let angulo = CGFloat.pi * (0.75 + 1.5 * CGFloat(marca) / 10)
-                let interior = radio - (marca % 5 == 0 ? 20 : 12)
+                let interior = radio - (marca % 5 == 0 ? 16 : 10)
                 cg.move(to: CGPoint(x: centro.x + cos(angulo) * interior, y: centro.y + sin(angulo) * interior))
                 cg.addLine(to: CGPoint(x: centro.x + cos(angulo) * (radio - 6), y: centro.y + sin(angulo) * (radio - 6)))
             }
@@ -304,19 +306,19 @@ enum DemoImages {
             cg.setStrokeColor(rgb(0.98, 0.55, 0.15).cgColor)
             cg.setLineWidth(4)
             cg.move(to: centro)
-            cg.addLine(to: CGPoint(x: centro.x + cos(angulo) * (radio - 24), y: centro.y + sin(angulo) * (radio - 24)))
+            cg.addLine(to: CGPoint(x: centro.x + cos(angulo) * (radio - 20), y: centro.y + sin(angulo) * (radio - 20)))
             cg.strokePath()
             cg.setFillColor(rgb(0.88, 0.89, 0.91).cgColor)
             cg.fillEllipse(in: CGRect(x: centro.x - 7, y: centro.y - 7, width: 14, height: 14))
             text(indice == 0 ? "km/h" : "E        F",
-                 in: CGRect(x: centro.x - 50, y: centro.y + 34, width: 100, height: 20),
+                 in: CGRect(x: centro.x - 50, y: centro.y + 28, width: 100, height: 20),
                  size: 13, color: rgb(0.78, 0.80, 0.84), weight: .medium)
         }
-        let pantalla = CGRect(x: bounds.midX - 96, y: bounds.height * 0.76, width: 192, height: 42)
+        let pantalla = CGRect(x: bounds.midX - 54, y: bounds.height * 0.40 - 17, width: 108, height: 34)
         cg.setFillColor(rgb(0.09, 0.22, 0.19).cgColor)
         cg.addPath(CGPath(roundedRect: pantalla, cornerWidth: 8, cornerHeight: 8, transform: nil))
         cg.fillPath()
-        text("48,366 km", in: pantalla.insetBy(dx: 6, dy: 8), size: 22, color: rgb(0.55, 0.95, 0.78), weight: .bold)
+        text("48,366 km", in: pantalla.insetBy(dx: 4, dy: 8), size: 15, color: rgb(0.55, 0.95, 0.78), weight: .bold)
     }
 
     /// Retrato genérico para las fotos de asistencia y de comida.

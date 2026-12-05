@@ -14,7 +14,7 @@ import SwiftUI
 // MARK: - Jornada en una línea
 
 /// «En jornada · entrada 08:52 · GPS activo» y a la derecha lo trabajado («49 min»). Sin tarjeta y sin segundo
-/// reloj. Los botones de la jornada (Comida, Terminar mi jornada) los pone quien la usa, debajo.
+/// reloj. Los botones de la jornada (Comida, Cerrar mi jornada) los pone quien la usa, debajo.
 struct InicioJornadaLinea: View {
     let texto: String
     var trabajado: String? = nil

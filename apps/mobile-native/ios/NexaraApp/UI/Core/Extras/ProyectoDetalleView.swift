@@ -158,7 +158,6 @@ struct ProyectoDetalleView: View {
     @State private var proyecto: ProyectoDetalle?
     @State private var cargando = true
     @State private var error: String?
-    @State private var seccion = ProyectoDetalleRules.Seccion.resumen
     @State private var cambiando = false
     @State private var ocupado = false
     @State private var errorCambio: String?
@@ -170,30 +169,21 @@ struct ProyectoDetalleView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let p = proyecto {
-                let secciones = ProyectoDetalleRules.secciones(p)
-                if secciones.count > 1 {
-                    NxUnderlineTabs(
-                        tabs: secciones.map { NxUnderlineTab(id: $0, title: $0.rawValue) },
-                        selection: $seccion
-                    )
+        // Una sola pantalla de listas agrupadas (antes: cinco pestañas en la parte de arriba, la última cortada, y
+        // pares etiqueta/valor apilados en una tarjeta). Cada sección que tiene datos es su propio grupo.
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                if let p = proyecto {
+                    contenido(p)
+                } else if cargando {
+                    NxSkeletonList(itemCount: 4, itemHeight: 96)
+                } else {
+                    NxErrorState(message: error ?? "No se pudo abrir el proyecto", retry: { Task { await cargar() } })
                 }
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                    if let p = proyecto {
-                        contenido(p)
-                    } else if cargando {
-                        NxSkeletonList(itemCount: 4, itemHeight: 96)
-                    } else {
-                        NxErrorState(message: error ?? "No se pudo abrir el proyecto", retry: { Task { await cargar() } })
-                    }
-                }
-                .padding(NxSpacing.screenH)
-            }
-            .refreshable { await cargar() }
+            .padding(NxSpacing.screenH)
         }
+        .refreshable { await cargar() }
         .nxScreenBackground()
         .task { if proyecto == nil { await cargar() } }
         // Hoja única del sistema: «Cancelar» a la izquierda, «Cambiar» a la derecha (apagada hasta elegir, y dice por qué).
@@ -211,8 +201,6 @@ struct ProyectoDetalleView: View {
 
     @ViewBuilder
     private func contenido(_ p: ProyectoDetalle) -> some View {
-        let secciones = ProyectoDetalleRules.secciones(p)
-        let actual = secciones.contains(seccion) ? seccion : .resumen
         VStack(alignment: .leading, spacing: 4) {
             Text((p.title ?? "").isEmpty ? "Proyecto sin título" : (p.title ?? ""))
                 .font(NxType.titleMedium)
@@ -224,12 +212,12 @@ struct ProyectoDetalleView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        switch actual {
-        case .resumen:
-            resumen(p)
-        case .cronograma:
-            NxSectionHeader(title: "Cronograma", subtitle: "Las etapas del proyecto y sus fechas")
-            ForEach(ProyectoDetalleRules.etapasEnOrden(p.milestones)) { e in
+        resumenGrupo(p)
+        if !(p.milestones ?? []).isEmpty {
+            NxAgrupadaLista(
+                ProyectoDetalleRules.etapasEnOrden(p.milestones),
+                titulo: "Cronograma", subtitulo: "Las etapas del proyecto y sus fechas"
+            ) { e in
                 Renglon(
                     titulo: e.name ?? "",
                     detalle: ProyectoDetalleRules.unir(ProyectoDetalleRules.fechaDeEtapa(e), e.responsable?.nombre),
@@ -237,37 +225,34 @@ struct ProyectoDetalleView: View {
                     tono: ProyectoDetalleRules.tonoEtapa(e.status)
                 )
             }
-        case .alcance:
-            ForEach(ProyectoDetalleRules.alcancePorTipo(p.scopeItems), id: \.titulo) { grupo in
-                NxSectionHeader(title: grupo.titulo)
-                ForEach(grupo.renglones) { r in
-                    Renglon(titulo: r.titulo ?? "", detalle: r.detalle ?? "")
-                }
+        }
+        ForEach(ProyectoDetalleRules.alcancePorTipo(p.scopeItems), id: \.titulo) { grupo in
+            NxAgrupadaLista(grupo.renglones, titulo: grupo.titulo) { r in
+                Renglon(titulo: r.titulo ?? "", detalle: r.detalle ?? "")
             }
-            if let requerimientos = p.requirements, !requerimientos.isEmpty {
-                NxSectionHeader(title: "Requerimientos")
-                ForEach(requerimientos) { r in
-                    Renglon(
-                        titulo: r.titulo ?? "",
-                        detalle: ProyectoDetalleRules.unir(ProyectosRules.fechaLegible(r.dueDate), r.responsable?.nombre),
-                        estado: ProyectoDetalleRules.etiquetaRequerimiento(r.status),
-                        tono: ProyectoDetalleRules.tonoRequerimiento(r.status)
-                    )
-                }
+        }
+        if let requerimientos = p.requirements, !requerimientos.isEmpty {
+            NxAgrupadaLista(requerimientos, titulo: "Requerimientos") { r in
+                Renglon(
+                    titulo: r.titulo ?? "",
+                    detalle: ProyectoDetalleRules.unir(ProyectosRules.fechaLegible(r.dueDate), r.responsable?.nombre),
+                    estado: ProyectoDetalleRules.etiquetaRequerimiento(r.status),
+                    tono: ProyectoDetalleRules.tonoRequerimiento(r.status)
+                )
             }
-        case .equipo:
-            NxSectionHeader(title: "Equipo", subtitle: "Quién trabaja en este proyecto")
-            ForEach(p.members ?? []) { m in
+        }
+        if let miembros = p.members, !miembros.isEmpty {
+            NxAgrupadaLista(miembros, titulo: "Equipo", subtitulo: "Quién trabaja en este proyecto") { m in
                 Renglon(titulo: m.user?.nombre ?? "", detalle: ProyectoDetalleRules.etiquetaRol(m))
             }
-        case .documentos:
-            NxSectionHeader(title: "Documentos")
-            ForEach(p.documents ?? []) { d in
+        }
+        if let documentos = p.documents, !documentos.isEmpty {
+            NxAgrupadaLista(documentos, titulo: "Documentos") { d in
                 Renglon(titulo: d.nombre ?? "", detalle: "Se abre desde la computadora")
             }
-        case .actividades:
-            NxSectionHeader(title: "Actividades", subtitle: "Toca una para ver su detalle")
-            ForEach(p.activities ?? []) { a in
+        }
+        if let actividades = p.activities, !actividades.isEmpty {
+            NxAgrupadaLista(actividades, titulo: "Actividades", subtitulo: "Toca una para ver su detalle") { a in
                 NavigationLink {
                     ActivityCoreDetailView(activityId: a.id, initialTab: nil)
                         .nxBrandNavBar(title: "Actividad")
@@ -288,79 +273,109 @@ struct ProyectoDetalleView: View {
                 .buttonStyle(.plain)
             }
         }
-    }
-
-    @ViewBuilder
-    private func resumen(_ p: ProyectoDetalle) -> some View {
-        resumenTarjeta(p)
         historialDelProyecto(p)
     }
 
     /// «Quién cambió qué» del proyecto: lo que cambió con su antes y su después, las notas y lo que
     /// Nexara hace sola. Quien abre el proyecto (consola) también puede abrir su historial.
     private func historialDelProyecto(_ p: ProyectoDetalle) -> some View {
-        NavigationLink {
-            ExpedienteHistorialView(
-                tipo: "OperationalProject",
-                registroId: proyectoId,
-                encabezado: p.title,
-                etiquetaRegistro: "este proyecto"
-            )
-            .nxBrandNavBar(title: "Historial")
-        } label: {
-            HistorialEnlaceTarjeta()
+        NxAgrupada {
+            NavigationLink {
+                ExpedienteHistorialView(
+                    tipo: "OperationalProject",
+                    registroId: proyectoId,
+                    encabezado: p.title,
+                    etiquetaRegistro: "este proyecto"
+                )
+                .nxBrandNavBar(title: "Historial")
+            } label: {
+                HistorialEnlaceTarjeta()
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
     }
 
-    private func resumenTarjeta(_ p: ProyectoDetalle) -> some View {
-        MoreTarjeta {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Estado")
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
+    /// El resumen como lista agrupada: etiqueta a la izquierda y valor a la derecha en cada fila (antes, pares
+    /// etiqueta/valor apilados). Lo largo (objetivo, descripción) va debajo de su título.
+    private func resumenGrupo(_ p: ProyectoDetalle) -> some View {
+        let filas = datosDelResumen(p)
+        return NxAgrupada {
+            NxFila(titulo: "Estado") {
                 NxStatusChip(
                     text: ProyectoDetalleRules.etiquetaEstado(p.status),
                     tone: ProyectoDetalleRules.tonoEstado(p.status)
                 )
+                .fixedSize()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if let avance = p.resumen?.avance?.porcentaje {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Avance")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
+                NxAgrupadaDivisor()
+                NxFila(titulo: "Avance") {
                     NxProgressBar(valor: Double(avance) / 100)
+                        .frame(width: 150)
                 }
             }
-            Dato(etiqueta: "Etapas", valor: "\(p.milestones?.count ?? 0)")
-            if let inicio = ProyectosRules.fechaLegible(p.startDate) {
-                Dato(etiqueta: "Inicio", valor: inicio)
-            }
-            if let fin = ProyectosRules.fechaLegible(p.actualEndDate ?? p.endDate) {
-                Dato(etiqueta: "Fin", valor: fin)
-            }
-            if let responsable = p.responsable?.nombre, !responsable.isEmpty {
-                Dato(etiqueta: "Responsable", valor: responsable)
-            }
-            if let objetivo = p.objective, !objetivo.isEmpty {
-                Dato(etiqueta: "Objetivo", valor: objetivo)
-            }
-            if let descripcion = p.description, !descripcion.isEmpty {
-                Dato(etiqueta: "Descripción", valor: descripcion)
-            }
-            if let motivo = p.cancelReason, !motivo.isEmpty {
-                Dato(etiqueta: "Por qué se canceló", valor: motivo)
+            ForEach(filas, id: \.etiqueta) { fila in
+                NxAgrupadaDivisor()
+                if fila.largo {
+                    NxFila(titulo: fila.etiqueta, subtitulo: fila.valor)
+                } else {
+                    NxFila(titulo: fila.etiqueta) {
+                        Text(fila.valor)
+                            .font(NxV2Type.cuerpo)
+                            .foregroundStyle(NxColors.fg2)
+                            .multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             if let errorCambio {
+                NxAgrupadaDivisor()
                 Text(errorCambio)
                     .font(NxType.bodySmall)
                     .foregroundStyle(NxColors.dangerText)
+                    .padding(.horizontal, NxSpacing.screenH)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if puedeCambiarEstado {
-                NxSecondaryButton("Cambiar estado", enabled: !ocupado) { cambiando = true }
+                NxAgrupadaDivisor()
+                NxFila(
+                    titulo: "Cambiar estado",
+                    tituloColor: ocupado ? NxColors.muted : NxColors.brandText,
+                    chevron: true,
+                    onClick: { if !ocupado { cambiando = true } }
+                )
             }
         }
+    }
+
+    private struct DatoDelResumen {
+        let etiqueta: String
+        let valor: String
+        var largo: Bool = false
+    }
+
+    private func datosDelResumen(_ p: ProyectoDetalle) -> [DatoDelResumen] {
+        var datos: [DatoDelResumen] = [DatoDelResumen(etiqueta: "Etapas", valor: "\(p.milestones?.count ?? 0)")]
+        if let inicio = ProyectosRules.fechaLegible(p.startDate) {
+            datos.append(DatoDelResumen(etiqueta: "Inicio", valor: inicio))
+        }
+        if let fin = ProyectosRules.fechaLegible(p.actualEndDate ?? p.endDate) {
+            datos.append(DatoDelResumen(etiqueta: "Fin", valor: fin))
+        }
+        if let responsable = p.responsable?.nombre, !responsable.isEmpty {
+            datos.append(DatoDelResumen(etiqueta: "Responsable", valor: responsable))
+        }
+        if let objetivo = p.objective, !objetivo.isEmpty {
+            datos.append(DatoDelResumen(etiqueta: "Objetivo", valor: objetivo, largo: true))
+        }
+        if let descripcion = p.description, !descripcion.isEmpty {
+            datos.append(DatoDelResumen(etiqueta: "Descripción", valor: descripcion, largo: true))
+        }
+        if let motivo = p.cancelReason, !motivo.isEmpty {
+            datos.append(DatoDelResumen(etiqueta: "Por qué se canceló", valor: motivo, largo: true))
+        }
+        return datos
     }
 
     private func cargar() async {
@@ -385,22 +400,6 @@ struct ProyectoDetalleView: View {
             }
             ocupado = false
         }
-    }
-}
-
-private struct Dato: View {
-    let etiqueta: String
-    let valor: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(etiqueta)
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-            Text(valor)
-                .font(NxType.bodyMedium)
-                .foregroundStyle(NxColors.fg)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -84,6 +84,9 @@ enum NxColors {
     static let borderSubtle = dyn(NxTokens.Light.borderSubtle, rgb(0x1D2630))
     /// Divisor de sección, contorno de campos, chips y botones de contorno: 3:1 contra la superficie (WCAG 1.4.11).
     static let borderStrong = dyn(rgb(0x7D8799), rgb(0x5F6E85))
+    /// Filo de lo que debe despegarse del fondo en OSCURO (héroe de Inicio, hoja, tarjeta oscura): superficies de 1.1:1
+    /// entre sí no se separan; el filo `#5F6E85` da 3.1 a 3.7:1 contra ellas (WCAG 1.4.11). En claro no se dibuja.
+    static let filoDeElevacion = dyn(Color.clear, rgb(0x5F6E85))
     /// Rojo de la insignia con número (blanco encima): el mismo #dc2626 en claro y en oscuro (4.8:1; el rojo
     /// claro del oscuro, #ef4444, daba 3.8:1).
     static let insignia = rgb(0xDC2626)

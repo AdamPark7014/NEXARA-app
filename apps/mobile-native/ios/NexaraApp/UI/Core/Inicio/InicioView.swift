@@ -44,7 +44,7 @@ struct InicioView: View {
     @State private var avisoUbicacion: AvisoUbicacionChecada?
     /// La hoja abierta: «Pausar» (motivo opcional) o la nota de la actividad.
     @State private var hoja: InicioHoja?
-    /// La hoja «¿Terminar tu jornada?» está abierta.
+    /// La hoja «¿Cerrar tu jornada?» está abierta.
     @State private var preguntandoSalida = false
     /// Módulo de un acceso rápido que se empuja en la pila de Inicio.
     @State private var extraAbierto: CoreExtraModule?
@@ -487,7 +487,7 @@ private struct InicioHeader: View {
 }
 
 /// La jornada de hoy. Técnico (`compacta`): UNA línea bajo el saludo («En jornada · entrada 08:52 · GPS activo»,
-/// lo trabajado a la derecha) con «Comida» y «Terminar mi jornada» como texto; sin entrada sigue siendo la tarjeta
+/// lo trabajado a la derecha) con «Comida» y «Cerrar mi jornada» como texto; sin entrada sigue siendo la tarjeta
 /// con su botón «Registrar entrada». Dirección general: la tarjeta blanca de siempre (Android `JornadaHero` +
 /// `JornadaTarjeta`): el estado y su único botón, y la fila de comida mientras la jornada está abierta. La checada
 /// es la misma de Asistencias (foto + GPS + aviso de rechazo) a través de `AttendanceVM`.
@@ -500,7 +500,7 @@ private struct InicioJornadaCard: View {
     /// La jornada abierta o cerrada va en una línea (técnico v2); `false` = la tarjeta de siempre.
     var compacta: Bool = false
     let onMark: (String) -> Void
-    /// «Terminar mi jornada»: abre la hoja que dice qué se detiene.
+    /// «Cerrar mi jornada»: abre la hoja que dice qué se detiene.
     let onTerminar: () -> Void
     /// «Deshacer · quedan N min», dentro de los 10 minutos.
     let onDeshacer: () -> Void
@@ -631,7 +631,7 @@ private struct InicioJornadaCard: View {
     }
 
     private var botonTerminar: some View {
-        botonTexto("Terminar mi jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
+        botonTexto("Cerrar mi jornada", systemImage: nil, cargando: vm.checkInLoading, accion: onTerminar)
     }
 
     /// Acción de texto de 44 pt de toque (SISTEMA-APPS): la jornada no lleva botones de contorno.
@@ -721,7 +721,7 @@ private struct InicioJornadaCard: View {
                     Text(detalle)
                         .font(.system(size: 13))
                         .foregroundStyle(NxColors.muted)
-                        // «Terminar mi jornada» es ancho: el detalle tiene menos lugar en la jornada abierta.
+                        // «Cerrar mi jornada» es ancho: el detalle tiene menos lugar en la jornada abierta.
                         .lineLimit(jornada == .enJornada ? 3 : 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -731,7 +731,7 @@ private struct InicioJornadaCard: View {
                     EmptyView()
                 case .enJornada:
                     InicioJornadaBoton(
-                        title: "Terminar mi jornada",
+                        title: "Cerrar mi jornada",
                         systemImage: nil,
                         primario: false,
                         loading: vm.checkInLoading,
@@ -805,7 +805,7 @@ private struct InicioJornadaCard: View {
 }
 
 /// Botón de la tarjeta de jornada (Android `JornadaBoton`): 44 de alto, radio 12; «Entrada»
-/// verde lleno, «Terminar mi jornada» (sin icono) y «Ver» de contorno.
+/// verde lleno, «Cerrar mi jornada» (sin icono) y «Ver» de contorno.
 private struct InicioJornadaBoton: View {
     let title: String
     let systemImage: String?

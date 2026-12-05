@@ -160,7 +160,7 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("regreso-leido")
     }
 
-    /// Ola 3: «Mi día» sin entrada, la hoja «¿Terminar tu jornada?» y «¿Fue un error?». Las fotos las pone el modo
+    /// Ola 3: «Mi día» sin entrada, la hoja «¿Cerrar tu jornada?» y «¿Fue un error?». Las fotos las pone el modo
     /// demo. Capturas 52 a 54 (la jornada abierta es la misma pantalla de `01-inicio`: ya no se repite).
     func testTerminarJornada() throws {
         // El demo ya arranca con la jornada abierta (la persona entró hace unas horas): para ver y tocar
@@ -201,18 +201,18 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
 
-        guard tocarSiExiste(textoTocable("Terminar mi jornada"), timeout: 8) else {
+        guard tocarSiExiste(textoTocable("Cerrar mi jornada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-boton")
-            XCTFail("No está «Terminar mi jornada» en «Mi día»")
+            XCTFail("No está «Cerrar mi jornada» en «Mi día»")
             return
         }
         Thread.sleep(forTimeInterval: 1.5)
         capturar("hoja-terminar-jornada")
 
-        // La acción de la hoja única va arriba a la derecha y se llama «Terminar jornada».
-        guard tocarSiExiste(textoTocable("Terminar jornada"), timeout: 8) else {
+        // La acción de la hoja única va arriba a la derecha y se llama «Cerrar jornada».
+        guard tocarSiExiste(textoTocable("Cerrar jornada"), timeout: 8) else {
             adjuntarJerarquia("dbg-salida-sin-confirmar")
-            XCTFail("No está «Terminar jornada» en la hoja")
+            XCTFail("No está «Cerrar jornada» en la hoja")
             return
         }
         registrarConFotoDemo("salida")
@@ -270,9 +270,10 @@ final class ParityScreenshotsUITests: XCTestCase {
                 tocar(tarjeta)
                 Thread.sleep(forTimeInterval: 1.5)
                 capturar("proyecto-detalle")
-                if tocarSiExiste(textoTocable("Cronograma"), timeout: 4) {
-                    capturar("proyecto-cronograma")
-                }
+                // El proyecto ya no tiene pestañas: el cronograma y lo demás van abajo, en la misma pantalla.
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 1.0)
+                capturar("proyecto-cronograma")
             } else {
                 adjuntarJerarquia("dbg-sin-tarjeta-proyecto")
                 omitir("proyecto-detalle: no aparece la tarjeta")

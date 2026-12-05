@@ -136,6 +136,8 @@ struct MiniReproductorHost: View {
 
     private var visible: MyActivityItem? {
         guard let actividad = store.enCurso else { return nil }
+        // Las capturas de la ficha de App Store (`NEXARA_DEMO_SIN_BANNER=1`) van sin el mini-reproductor: tapaba filas.
+        if DemoMode.isActive && DemoMode.sinBanner { return nil }
         let ver = InicioTecnicoV2Rules.mostrarMiniReproductor(esInicio: esInicio, hayEnCurso: true, enDetalle: false)
         return ver ? actividad : nil
     }

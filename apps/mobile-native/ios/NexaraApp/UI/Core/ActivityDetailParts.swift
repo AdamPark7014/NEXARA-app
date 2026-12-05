@@ -541,11 +541,7 @@ struct ActivityPlaceCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
+        .nxCardSurface()
     }
 }
 
@@ -587,11 +583,7 @@ struct ActivityFactsStrip: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
+            .nxCardSurface()
             .accessibilityElement(children: .combine)
         }
     }
@@ -756,12 +748,8 @@ struct ActivityStepsCard: View {
                     fila(paso, numero: index + 1)
                 }
             }
-            .background(NxColors.card)
+            .nxCardSurface()
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
-                    .strokeBorder(NxColors.border, lineWidth: 1)
-            )
         }
     }
 

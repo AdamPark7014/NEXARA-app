@@ -243,11 +243,11 @@ enum DemoData {
                      indicaciones: "Validar con Administración las partidas de obra del trimestre.",
                      estimadoMin: 75, descripcion: "Cierre presupuestal del trimestre."),
         // La de «ahora» en Inicio: en curso desde las 09:04 (justo al terminar el reporte de las 09:03), con plan
-        // de 2 h (hasta las 11:04) y límite a las 11:30, y la foto de inicio ya tomada; semáforo en verde, para que la
+        // de 2 h (hasta las 11:04) y límite a las 12:30 (la misma hora que antes de registrar la entrada), y la foto de inicio ya tomada; semáforo en verde, para que la
         // banda oscura de «Mi día» salga completa en las capturas (`01-inicio`).
         DemoActivity(id: 5156, folio: "AN-0156", titulo: "Cableado de nodos, planta baja",
                      kind: "servicio", clientServiceId: 4106, projectId: nil, ownerId: 1, creatorId: 1,
-                     prioridad: "alta", estatus: "En Proceso", startMin: hora(9, 4), maxMin: hora(11, 30), finMin: nil,
+                     prioridad: "alta", estatus: "En Proceso", startMin: hora(9, 4), maxMin: hora(12, 30), finMin: nil,
                      avance: 20, evidencia: "EVIDENCE_PHOTOS",
                      indicaciones: "Tender y etiquetar los 12 nodos de la planta baja y probar cada salida.",
                      estimadoMin: 120, descripcion: "Cableado de red del área de consultorios."),

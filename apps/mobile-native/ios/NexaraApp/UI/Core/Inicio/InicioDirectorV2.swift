@@ -326,6 +326,11 @@ private struct PanelHoy: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Tinta.fondo, in: RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
+                .strokeBorder(NxColors.filoDeElevacion, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inicio-director-resumen")
     }

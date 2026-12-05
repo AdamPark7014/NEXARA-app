@@ -191,7 +191,7 @@ struct ChipDeFiltroMaterial: View {
                 .frame(maxWidth: llenaAncho ? .infinity : nil)
                 .frame(height: alto)
                 .background(seleccionado ? NxColors.brandSoft : NxColors.card, in: Capsule())
-                .overlay(Capsule().strokeBorder(seleccionado ? NxColors.brand : NxColors.border, lineWidth: 1))
+                .overlay(Capsule().strokeBorder(seleccionado ? NxColors.brand : NxColors.borderStrong, lineWidth: 1))
                 .padding(.vertical, max(0, (NxMetrics.minTap - alto) / 2))
                 .contentShape(Rectangle())
         }

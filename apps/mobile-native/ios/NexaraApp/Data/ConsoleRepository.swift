@@ -94,7 +94,7 @@ final class ConsoleRepository {
     /// `ubicacionFalla` dice por qué no hubo coordenadas (`UbicacionFalla`); solo viaja si
     /// de verdad faltan: con coordenadas no hay nada que explicar.
     ///
-    /// `confirmada`: la persona ya vio qué se detiene en la hoja de «Terminar mi jornada»; el
+    /// `confirmada`: la persona ya vio qué se detiene en la hoja de «Cerrar mi jornada»; el
     /// servidor no la vuelve a frenar. Solo viaja si es verdadero.
     func attendanceCheckInResult(
         type: String,

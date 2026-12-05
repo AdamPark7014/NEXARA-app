@@ -189,8 +189,8 @@ private struct TrajectoryMap: View {
 private struct TrazoDelRecorrido: View {
     let points: [(lat: Double, lng: Double)]
 
-    private static let alto: CGFloat = 160
-    private static let margen: CGFloat = 20
+    private static let alto: CGFloat = 200
+    private static let margen: CGFloat = 28
 
     /// Cada punto llevado al área 0…1 (x hacia el este, y hacia el sur), con el mismo factor en los dos ejes.
     private var normalizados: [CGPoint] {
@@ -215,6 +215,14 @@ private struct TrazoDelRecorrido: View {
             let origen = CGPoint(x: (geo.size.width - lado) / 2, y: (geo.size.height - lado) / 2)
             let coords = normalizados.map { CGPoint(x: origen.x + $0.x * lado, y: origen.y + $0.y * lado) }
             ZStack {
+                FondoDeMapaDemo()
+                // Contorno claro bajo la línea: se lee sobre las calles y las manzanas del fondo.
+                Path { ruta in
+                    guard let primero = coords.first else { return }
+                    ruta.move(to: primero)
+                    for punto in coords.dropFirst() { ruta.addLine(to: punto) }
+                }
+                .stroke(Color.white, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
                 Path { ruta in
                     guard let primero = coords.first else { return }
                     ruta.move(to: primero)
@@ -231,12 +239,67 @@ private struct TrazoDelRecorrido: View {
         }
         .frame(height: Self.alto)
         .frame(maxWidth: .infinity)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
+        .background(NxColors.card)
+        .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous)
                 .strokeBorder(NxColors.border, lineWidth: 1)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Recorrido: \(points.count) puntos, del inicio al último punto")
+    }
+}
+
+/// Fondo de mapa DIBUJADO (manzanas, avenida, parque y río) para el recorrido del demo: sin red ni teselas, así la
+/// captura nunca sale con un lienzo en blanco. Solo se usa con el demo activo; la app real pinta el mapa de MapKit.
+private struct FondoDeMapaDemo: View {
+    @Environment(\.colorScheme) private var esquema
+
+    var body: some View {
+        Canvas { ctx, size in
+            let oscuro = esquema == .dark
+            let tierra = oscuro ? Color(red: 0.10, green: 0.12, blue: 0.14) : Color(red: 0.93, green: 0.94, blue: 0.91)
+            let manzana = oscuro ? Color(red: 0.15, green: 0.18, blue: 0.21) : Color.white
+            let parque = oscuro ? Color(red: 0.13, green: 0.24, blue: 0.19) : Color(red: 0.80, green: 0.91, blue: 0.78)
+            let agua = oscuro ? Color(red: 0.12, green: 0.22, blue: 0.32) : Color(red: 0.72, green: 0.85, blue: 0.95)
+            let avenida = oscuro ? Color(red: 0.30, green: 0.34, blue: 0.40) : Color(red: 0.99, green: 0.93, blue: 0.74)
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(tierra))
+
+            // Manzanas en filas desfasadas.
+            let ancho: CGFloat = 58
+            let alto: CGFloat = 44
+            let calle: CGFloat = 9
+            var y: CGFloat = -10
+            var fila = 0
+            while y < size.height {
+                var x: CGFloat = -24 + CGFloat(fila % 2) * 17
+                while x < size.width {
+                    let caja = CGRect(x: x + calle / 2, y: y + calle / 2, width: ancho - calle, height: alto - calle)
+                    ctx.fill(Path(roundedRect: caja, cornerRadius: 4), with: .color(manzana))
+                    x += ancho
+                }
+                y += alto
+                fila += 1
+            }
+
+            // Parque en una esquina y río que cruza por abajo.
+            let verde = CGRect(x: size.width * 0.62, y: size.height * 0.06, width: size.width * 0.30, height: size.height * 0.30)
+            ctx.fill(Path(roundedRect: verde, cornerRadius: 10), with: .color(parque))
+            var rio = Path()
+            rio.move(to: CGPoint(x: -10, y: size.height * 0.88))
+            rio.addCurve(
+                to: CGPoint(x: size.width + 10, y: size.height * 0.70),
+                control1: CGPoint(x: size.width * 0.35, y: size.height * 1.05),
+                control2: CGPoint(x: size.width * 0.65, y: size.height * 0.55)
+            )
+            ctx.stroke(rio, with: .color(agua), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+
+            // Avenida diagonal.
+            var diagonal = Path()
+            diagonal.move(to: CGPoint(x: -10, y: size.height * 0.20))
+            diagonal.addLine(to: CGPoint(x: size.width + 10, y: size.height * 0.78))
+            ctx.stroke(diagonal, with: .color(avenida), style: StrokeStyle(lineWidth: 11, lineCap: .butt))
+        }
+        .accessibilityHidden(true)
     }
 }
