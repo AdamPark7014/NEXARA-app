@@ -14,6 +14,8 @@ import XCTest
 ///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
 ///   67-69 estados vacíos · 70-72 estados cargando · 73-84 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
+///   85-87 acciones de la ficha de cotización · 100 en adelante: las pantallas v2 en oscuro (`NEXARA_DEMO_TEMA=oscuro`).
+/// El iPhone es solo vertical (Info.plist): no hay capturas horizontales.
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
 /// Identificadores que usa (los pone la app):
@@ -1139,5 +1141,199 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("chat-adjuntar: no hay botón «+»")
         }
         cerrarRecorrido()
+    }
+
+    // MARK: - Acciones de la ficha de cotización (05-12)
+    //   81 «Otras acciones» · 85-87 hojas «Pasar a un compañero» (sin elegir y elegido) y «Descartar»
+
+    /// Ficha de un borrador: la lista «Otras acciones» y las hojas de pasar a un compañero y descartar. Capturas 81 y 85 a 87.
+    func testCotizacionAcciones() throws {
+        guard abrirModulo("erp-cotizaciones", "Cotizaciones", rol: nil) else { return }
+        Thread.sleep(forTimeInterval: 1)
+        let fila = app.descendants(matching: .any).matching(identifier: "cotizacion-fila").firstMatch
+        guard abrirPrimeraFila([fila]) else {
+            adjuntarJerarquia("dbg-acciones-sin-fila")
+            XCTFail("No se abrió ninguna cotización")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        let pasar = app.descendants(matching: .any).matching(identifier: "cotizacion-accion-pasar").firstMatch
+        var vueltas = 0
+        while !(pasar.exists && pasar.isHittable), vueltas < 6 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            vueltas += 1
+        }
+        guard pasar.exists else {
+            adjuntarJerarquia("dbg-acciones-sin-lista")
+            XCTFail("No aparece «Otras acciones» en la ficha de un borrador")
+            return
+        }
+        numero = 80
+        capturar("cotizacion-acciones")
+        tocar(pasar)
+        Thread.sleep(forTimeInterval: 2)
+        numero = 84
+        capturar("cotizacion-pasar-companero")
+        let companero = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Mariana")).firstMatch
+        if tocarSiExiste([companero], timeout: 4) {
+            capturar("cotizacion-pasar-elegido")
+        } else {
+            omitir("cotizacion-pasar-elegido: no aparece un compañero para elegir")
+        }
+        // De vuelta a la ficha para abrir «Descartar».
+        _ = tocarSiExiste(textoTocable("Cancelar"), timeout: 3)
+        let descartar = app.descendants(matching: .any).matching(identifier: "cotizacion-accion-descartar").firstMatch
+        if tocarSiExiste([descartar], timeout: 4) {
+            Thread.sleep(forTimeInterval: 1)
+            numero = 86
+            capturar("cotizacion-descartar")
+        } else {
+            omitir("cotizacion-descartar: no aparece la acción")
+        }
+        cerrarRecorrido()
+    }
+
+    // MARK: - Oscuro (05-12): las pantallas v2 con el tema oscuro forzado (`NEXARA_DEMO_TEMA=oscuro`)
+    //   100-114 el técnico · 120-123 la dirección · 130-131 la flotilla · 135 asignar con IA
+    //   La app de iPhone es solo vertical (Info.plist: Portrait): no hay variante horizontal que capturar.
+
+    private func lanzarOscuro(direccion: Bool, clave: String) -> Bool {
+        app.terminate()
+        app.launchEnvironment["NEXARA_DEMO_TEMA"] = "oscuro"
+        if direccion { app.launchEnvironment["NEXARA_DEMO_CEO"] = "1" }
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-oscuro-\(clave)-sin-shell")
+            XCTFail("No aparece la barra de pestañas en el demo oscuro (\(clave))")
+            return false
+        }
+        Thread.sleep(forTimeInterval: 2)
+        return true
+    }
+
+    /// Técnico en oscuro: inicio, actividades, chat, Módulos y los módulos v2 (perfil, cotizaciones y su ficha,
+    /// aprobaciones, vehículos).
+    func testOscuroTecnico() throws {
+        guard lanzarOscuro(direccion: false, clave: "tecnico") else { return }
+        numero = 99
+        capturar("oscuro-inicio")
+        deslizarYCapturar("oscuro-inicio-abajo")
+        if irA("tab-actividades", "Actividades") {
+            capturar("oscuro-actividades")
+        } else {
+            omitir("oscuro-actividades: no hay pestaña")
+        }
+        if irA("tab-chat", "Chat") {
+            capturar("oscuro-chat")
+            let raiz = tituloActual()
+            let filaDeChat = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            if abrirPrimeraFila([filaDeChat]) {
+                Thread.sleep(forTimeInterval: 0.8)
+                capturar("oscuro-chat-conversacion")
+                volver(a: raiz)
+            } else {
+                omitir("oscuro-chat-conversacion: no se abrió ningún canal")
+            }
+        }
+        guard irA("tab-mas", "Módulos") else {
+            omitir("oscuro-modulos: no hay pestaña")
+            cerrarRecorrido()
+            return
+        }
+        capturar("oscuro-modulos")
+        let raizMas = tituloActual()
+        abrirDelHub("modulos-perfil", "Mi perfil", nombre: "oscuro-perfil", raiz: raizMas, conScroll: false)
+        // Cotizaciones y su ficha.
+        subirAlPrincipio()
+        if tocarRenglonDelHub("modulos-erp-cotizaciones", "Cotizaciones") {
+            capturar("oscuro-cotizaciones")
+            let raizCot = tituloActual()
+            let fila = app.descendants(matching: .any).matching(identifier: "cotizacion-fila").firstMatch
+            if abrirPrimeraFila([fila]) {
+                Thread.sleep(forTimeInterval: 1.5)
+                capturar("oscuro-cotizacion-ficha")
+                deslizarYCapturar("oscuro-cotizacion-ficha-abajo")
+                volver(a: raizCot)
+            } else {
+                omitir("oscuro-cotizacion-ficha: no se abrió ninguna cotización")
+            }
+            volver(a: raizMas)
+        } else {
+            omitir("oscuro-cotizaciones: no se abrió desde «Módulos»")
+        }
+        abrirDelHub("modulos-erp-aprobaciones", "Aprobaciones", nombre: "oscuro-aprobaciones", raiz: raizMas, conScroll: true)
+        abrirDelHub("modulos-erp-vehiculos", "Vehículos", nombre: "oscuro-vehiculos", raiz: raizMas, conScroll: true)
+        cerrarRecorrido()
+    }
+
+    /// Dirección en oscuro: inicio y la hoja de aprobar (con la primera aprobación del inicio).
+    func testOscuroDireccion() throws {
+        guard lanzarOscuro(direccion: true, clave: "direccion") else { return }
+        numero = 119
+        capturar("oscuro-inicio-direccion")
+        deslizarYCapturar("oscuro-inicio-direccion-abajo")
+        let espera = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "inicio-director-espera-")).firstMatch
+        var vueltas = 0
+        while !(espera.exists && espera.isHittable), vueltas < 3 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.5)
+            vueltas += 1
+        }
+        if espera.exists {
+            tocar(espera)
+            Thread.sleep(forTimeInterval: 1.2)
+            capturar("oscuro-aprobacion-hoja")
+        } else {
+            omitir("oscuro-aprobacion-hoja: no hay filas de «Esperan tu aprobación»")
+        }
+        cerrarRecorrido()
+    }
+
+    /// La flotilla del CEO en oscuro: la lista y la ficha de una unidad.
+    func testOscuroFlotilla() throws {
+        guard lanzarOscuro(direccion: true, clave: "flotilla"), irA("tab-mas", "Módulos") else {
+            adjuntarJerarquia("dbg-oscuro-flotilla-sin-modulos")
+            XCTFail("No se llegó a «Módulos» en el demo oscuro de dirección")
+            return
+        }
+        guard tocarRenglonDelHub("modulos-erp-vehiculos", "Vehículos") else {
+            adjuntarJerarquia("dbg-oscuro-flotilla-sin-fila")
+            XCTFail("No se abrió «Vehículos» desde «Módulos»")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 129
+        capturar("oscuro-flotilla")
+        let vehiculo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Ford Ranger")).firstMatch
+        var vueltas = 0
+        while !(vehiculo.exists && vehiculo.isHittable), vueltas < 4 {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+            vueltas += 1
+        }
+        guard vehiculo.exists else {
+            omitir("oscuro-flotilla-ficha: no aparece el vehículo")
+            cerrarRecorrido()
+            return
+        }
+        tocar(vehiculo)
+        if app.staticTexts["En qué se va cada kilómetro"].waitForExistence(timeout: 8) {
+            Thread.sleep(forTimeInterval: 0.5)
+            capturar("oscuro-flotilla-ficha")
+        } else {
+            omitir("oscuro-flotilla-ficha: no se abrió la ficha")
+        }
+        cerrarRecorrido()
+    }
+
+    /// «Asignar con IA y por voz» ya interpretado, en oscuro. Captura 135.
+    func testOscuroAsignarConIa() throws {
+        app.launchEnvironment["NEXARA_DEMO_TEMA"] = "oscuro"
+        abrirAsignarConIa(modo: "propuestas", base: 134, nombre: "oscuro-asignar-ia")
     }
 }

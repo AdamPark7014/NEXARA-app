@@ -257,6 +257,12 @@ final class ApiClient {
         if path.hasPrefix("cotizaciones/"), path.hasSuffix("/ganar") || path.hasSuffix("/rechazar") {
             return true
         }
+        // Marcar revisada, pasar a un compañero y retomar como borrador (`PUT cotizaciones/:id`): cambian a quién le toca
+        // y en qué estado está; encoladas llegarían sobre una cotización que ya cambió.
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/revisar") || path.hasSuffix("/asignar") {
+            return true
+        }
+        if path.hasPrefix("cotizaciones/"), Int(path.dropFirst("cotizaciones/".count)) != nil { return true }
         // «Cuando no esté»: delegar o cancelar la delegación de aprobaciones solo vale con el servidor enterado
         // (el 409 de traslape y el 422 de permisos se enseñan tal cual); encoladas llegarían fuera de fecha.
         if path == "workflow/delegaciones" { return true }

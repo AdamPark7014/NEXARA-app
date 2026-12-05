@@ -39,6 +39,14 @@ struct CotizacionDetalleView: View {
     @State private var medioAceptado: CotizacionesRules.MedioAceptacion?
     /// Por qué se perdió, en la hoja «La perdimos».
     @State private var motivoElegido: String?
+    /// «Pasar a un compañero»: a quién puede ir (`nil` = todavía no se leyó), a quién se elige y la nota.
+    @State private var companeros: [CotizacionCompanero]?
+    @State private var errorCompaneros: String?
+    @State private var companeroElegido: Int?
+    @State private var notaTraspaso = ""
+    /// «Descartar»: el motivo escrito (la API pide al menos 5 letras).
+    @State private var motivoDescarte = ""
+    @State private var confirmandoRetomar = false
     @State private var actuando = false
     @State private var errorAccion: String?
     @State private var aviso: String?
@@ -114,6 +122,12 @@ struct CotizacionDetalleView: View {
         .sheet(item: $hoja) { abierta in
             contenidoDeHoja(abierta)
         }
+        .alert("¿Retomar como borrador?", isPresented: $confirmandoRetomar) {
+            Button("Cancelar", role: .cancel) {}
+            Button("Retomar") { retomar() }
+        } message: {
+            Text("La versión que vio el cliente queda guardada y la cotización vuelve a ser borrador. Para editarla, usa la computadora.")
+        }
     }
 
     // MARK: Hojas
@@ -127,6 +141,10 @@ struct CotizacionDetalleView: View {
             hojaComoAcepto
         case .porQueSePerdio:
             hojaPorQueSePerdio
+        case .pasarACompanero:
+            hojaPasarACompanero
+        case .descartar:
+            hojaDescartar
         }
     }
 
@@ -220,6 +238,104 @@ struct CotizacionDetalleView: View {
         }
     }
 
+    /// «Pasar a un compañero»: la cotización sigue siendo de quien la hizo, solo le toca a otra persona. Elegir a quién es
+    /// lo único obligatorio; la nota va en el aviso que le llega.
+    private var hojaPasarACompanero: some View {
+        let lista = companeros ?? []
+        let falta = CotizacionAccionesRules.faltaParaPasar(elegido: companeroElegido, hayCompaneros: !lista.isEmpty)
+        return NxSheet(
+            title: "Pasar a un compañero",
+            actionLabel: actuando ? "Pasando…" : "Pasar",
+            actionEnabled: falta == nil && !actuando,
+            actionLoading: actuando,
+            disabledReason: companeros == nil ? "Cargando a quién se la puedes pasar…" : falta,
+            size: .alta,
+            dismissDisabled: actuando,
+            onCancel: { hoja = nil },
+            onAction: {
+                guard let destino = companeroElegido else { return }
+                hoja = nil
+                pasar(a: destino)
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Solo salen quienes pueden cotizar. La cotización sigue siendo de quien la hizo: el folio no cambia.")
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if companeros == nil && errorCompaneros == nil {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, NxSpacing.m)
+                } else if let errorCompaneros {
+                    Text(errorCompaneros)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.dangerText)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if lista.isEmpty {
+                    Text("No hay nadie más que pueda cotizar ahora mismo.")
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                } else {
+                    NxFormGroup(header: "¿A quién?") {
+                        NxChoiceList(
+                            opciones: lista.map { NxOpcion(id: $0.id, titulo: CotizacionAccionesRules.lineaDeCompanero($0)) },
+                            seleccion: companeroElegido,
+                            habilitado: !actuando,
+                            onSelect: { elegido in
+                                NxHaptics.tick()
+                                companeroElegido = elegido
+                            }
+                        )
+                    }
+                }
+                CampoDelineado(
+                    etiqueta: "Nota (opcional)",
+                    texto: $notaTraspaso,
+                    ayuda: "Va en el aviso que le llega. Por ejemplo: falta el precio del NVR.",
+                    multilinea: true,
+                    minLineas: 2,
+                    habilitado: !actuando,
+                    maxLargo: CotizacionAccionesRules.notaMaxima
+                )
+            }
+        }
+    }
+
+    /// «Descartar»: un borrador que no va a salir. El motivo queda en el historial y le llega a su cadena de mando.
+    private var hojaDescartar: some View {
+        let falta = CotizacionAccionesRules.faltaParaDescartar(motivo: motivoDescarte)
+        return NxSheet(
+            title: "Descartar la cotización",
+            actionLabel: actuando ? "Descartando…" : "Descartar",
+            actionEnabled: falta == nil && !actuando,
+            actionLoading: actuando,
+            disabledReason: falta,
+            dismissDisabled: actuando,
+            onCancel: { hoja = nil },
+            onAction: {
+                hoja = nil
+                descartar()
+            }
+        ) {
+            VStack(alignment: .leading, spacing: NxSpacing.m) {
+                Text("Queda descartada y ya no sale al cliente. Se puede retomar después como borrador.")
+                    .font(NxV2Type.secundario)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                CampoDelineado(
+                    etiqueta: "Motivo",
+                    texto: $motivoDescarte,
+                    ayuda: "Queda en el historial y le llega a su cadena de mando. Por ejemplo: el cliente eligió otro proveedor.",
+                    multilinea: true,
+                    minLineas: 2,
+                    habilitado: !actuando,
+                    maxLargo: 300
+                )
+            }
+        }
+    }
+
     // MARK: Ficha
 
     /// Cabecera, lo que se puede hacer, el selector de vistas y la vista elegida. El PDF va arriba si es lo único que
@@ -303,6 +419,71 @@ struct CotizacionDetalleView: View {
         terminos(cotizacion)
 
         ParticipantesDeCotizacion(cotizacion: cotizacion)
+
+        otrasAcciones(cotizacion)
+    }
+
+    /// Lo que la web ofrece en el seguimiento y el teléfono no tenía: pasarla a un compañero, marcarla como revisada,
+    /// retomarla o descartarla. Una lista agrupada al pie de «Etapas»: lo que se hace a diario (marcar como enviada, «La
+    /// ganamos») va arriba, y esto es el resto.
+    @ViewBuilder
+    private func otrasAcciones(_ cotizacion: CotizacionDetalle) -> some View {
+        let lista = CotizacionAccionesRules.acciones(cotizacion)
+        if !lista.isEmpty {
+            NxAgrupada(titulo: "Otras acciones") {
+                ForEach(Array(lista.enumerated()), id: \.element.id) { indice, accion in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    NxFila(
+                        titulo: accion.titulo,
+                        subtitulo: accion.subtitulo,
+                        tituloColor: accion.esDestructiva ? NxColors.dangerText : NxColors.fg,
+                        chevron: !accion.esDestructiva,
+                        onClick: { abrir(accion) },
+                        leading: {
+                            Image(systemName: accion.icono)
+                                .font(.system(size: 20, weight: .regular))
+                                .foregroundStyle(accion.esDestructiva ? NxColors.dangerText : NxColors.brandText)
+                                .frame(width: 28)
+                                .accessibilityHidden(true)
+                        },
+                        trailing: { EmptyView() }
+                    )
+                    .disabled(actuando)
+                    .accessibilityIdentifier("cotizacion-accion-\(accion.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func abrir(_ accion: CotizacionAccionesRules.Accion) {
+        NxHaptics.tick()
+        errorAccion = nil
+        switch accion {
+        case .revisar:
+            marcarRevisada()
+        case .pasar:
+            companeroElegido = nil
+            notaTraspaso = ""
+            hoja = .pasarACompanero
+            Task { await cargarCompaneros() }
+        case .retomar:
+            confirmandoRetomar = true
+        case .descartar:
+            motivoDescarte = ""
+            hoja = .descartar
+        }
+    }
+
+    /// A quién se la puedes pasar. Se pide al abrir la hoja; si falla, la hoja lo dice y se puede cerrar y volver a abrir.
+    @MainActor
+    private func cargarCompaneros() async {
+        errorCompaneros = nil
+        do {
+            companeros = try await CotizacionesRepository.shared.companeros()
+        } catch {
+            companeros = nil
+            errorCompaneros = error.toUserMessage(fallback: "No se pudo leer a quién se la puedes pasar")
+        }
     }
 
     /// De la etapa «Proyecto» a su pantalla, solo si el rol abre Proyectos (si no, la API contestaría 403).
@@ -447,6 +628,40 @@ struct CotizacionDetalleView: View {
     /// «La perdimos»: `POST cotizaciones/:id/rechazar` con el motivo elegido.
     private func perder(_ motivo: String) {
         ejecutar(hecho: CotizacionesRules.avisoDePerdida, fallo: "No se pudo marcar como perdida") {
+            try await CotizacionesRepository.shared.perder(id: cotizacionId, motivo: motivo)
+            return nil
+        }
+    }
+
+    /// «Marcar como revisada»: `POST cotizaciones/:id/revisar`, sin cambiar el estado.
+    private func marcarRevisada() {
+        ejecutar(hecho: CotizacionAccionesRules.avisoRevisada, fallo: "No se pudo marcar como revisada") {
+            try await CotizacionesRepository.shared.marcarRevisada(id: cotizacionId)
+            return nil
+        }
+    }
+
+    /// «Pasar a un compañero»: `POST cotizaciones/:id/asignar`; a esa persona le llega el aviso.
+    private func pasar(a destinatarioId: Int) {
+        let nota = notaTraspaso
+        ejecutar(hecho: CotizacionAccionesRules.avisoPasada, fallo: "No se pudo pasar la cotización") {
+            try await CotizacionesRepository.shared.pasarACompanero(id: cotizacionId, destinatarioId: destinatarioId, nota: nota)
+            return nil
+        }
+    }
+
+    /// «Retomar como borrador»: `PUT cotizaciones/:id { status: "BORRADOR" }` (perdida o vencida).
+    private func retomar() {
+        ejecutar(hecho: CotizacionAccionesRules.avisoRetomada, fallo: "No se pudo retomar la cotización") {
+            try await CotizacionesRepository.shared.retomarComoBorrador(id: cotizacionId)
+            return nil
+        }
+    }
+
+    /// «Descartar»: el mismo `rechazar` de «La perdimos», con el motivo escrito.
+    private func descartar() {
+        let motivo = motivoDescarte
+        ejecutar(hecho: CotizacionAccionesRules.avisoDescartada, fallo: "No se pudo descartar la cotización") {
             try await CotizacionesRepository.shared.perder(id: cotizacionId, motivo: motivo)
             return nil
         }
@@ -636,6 +851,8 @@ private enum HojaDeCotizacion: String, Identifiable {
     case comoSalio
     case comoAcepto
     case porQueSePerdio
+    case pasarACompanero
+    case descartar
 
     var id: String { rawValue }
 }

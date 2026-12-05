@@ -32,7 +32,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+            LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 // Navegador de periodo único: «‹ mes ›» centrado; la flecha apagada se queda a la vista con su motivo.
                 NxPeriodNavigator(
                     titulo: FlotillaRules.nombreMes(mes),
@@ -46,7 +46,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 encabezado
                 seccionSolicitudes
                 if cargando && vehiculos.isEmpty {
-                    NxSkeletonList(itemCount: 3, itemHeight: 96)
+                    NxEsqueletoAgrupada(filas: 3)
                 }
                 if let error {
                     NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
@@ -64,9 +64,9 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 }
                 let reparto = FlotillaRules.repartoDelMes(datos?.reparto)
                 if !reparto.isEmpty {
-                    NxPanelShell {
-                        TituloPanel(texto: "A dónde se fue")
-                        ForEach(reparto) { r in
+                    NxAgrupada(titulo: "A dónde se fue") {
+                        ForEach(Array(reparto.enumerated()), id: \.element.id) { indice, r in
+                            if indice > 0 { NxAgrupadaDivisor() }
                             FilaImporte(
                                 titulo: r.nombre,
                                 detalle: r.nota,
@@ -76,12 +76,17 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                         }
                     }
                 }
-                NxSectionHeader(
-                    title: "Flotilla",
-                    subtitle: vehiculos.isEmpty ? nil : "\(vehiculos.count) en total, \(ocupados) afuera"
-                )
-                .padding(.top, NxSpacing.listGap)
-                ForEach(vehiculos) { fila($0) }
+                if !vehiculos.isEmpty {
+                    NxAgrupada(
+                        titulo: "Flotilla",
+                        subtitulo: "\(vehiculos.count) en total, \(ocupados) afuera"
+                    ) {
+                        ForEach(Array(vehiculos.enumerated()), id: \.element.id) { indice, v in
+                            if indice > 0 { NxAgrupadaDivisor() }
+                            fila(v)
+                        }
+                    }
+                }
                 if !cargando && error == nil && vehiculos.isEmpty {
                     NxEmptyState(
                         title: "Sin vehículos",
@@ -138,25 +143,26 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             NxRefreshErrorBanner(message: errorSolicitudes, onRetry: { Task { await cargarSolicitudes() } })
         }
         if !pendientes.isEmpty {
-            // La cuenta va dentro del título, no suelta a la derecha.
-            NxSectionHeader(title: "Solicitudes por aprobar · \(pendientes.count)", subtitle: "Quién pide qué y para cuándo")
-                .padding(.top, NxSpacing.listGap)
             // Un error sin hoja abierta se cuenta aquí, junto a lo que se intentó decidir.
             if revisando == nil, let errorDecision {
                 Text(errorDecision)
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.dangerText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(pendientes) { solicitud in
-                TarjetaSolicitudVehiculo(
-                    solicitud: solicitud,
-                    decidiendo: decidiendo,
-                    onRevisar: {
-                        errorDecision = nil
-                        revisando = solicitud
-                    }
-                )
+            // La cuenta va dentro del título, no suelta a la derecha. Toda la fila abre la hoja de revisión.
+            NxAgrupada(titulo: "Solicitudes por aprobar · \(pendientes.count)", subtitulo: "Quién pide qué y para cuándo") {
+                ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
+                    if indice > 0 { NxAgrupadaDivisor() }
+                    FilaSolicitudVehiculo(
+                        solicitud: solicitud,
+                        decidiendo: decidiendo,
+                        onRevisar: {
+                            errorDecision = nil
+                            revisando = solicitud
+                        }
+                    )
+                }
             }
         }
     }
@@ -192,20 +198,21 @@ struct FlotillaDireccionView<Encabezado: View>: View {
         }
     }
 
-    /// Las cifras del mes. El dinero va con centavos y, en los resúmenes, con la moneda.
+    /// Las cifras del mes, como filas de una lista agrupada (etiqueta a la izquierda, cifra tabular a la derecha). El
+    /// dinero va con centavos y, en los resúmenes, con la moneda.
     private func cifras(_ r: ResumenMes) -> some View {
-        VStack(spacing: NxSpacing.listGap) {
-            NxKpiCard(kpi: NxKpi(label: "Costo del mes", value: FlotillaRules.pesosResumen(r.costoMes)))
-            HStack(spacing: NxSpacing.listGap) {
-                NxKpiCard(kpi: NxKpi(label: "Recorridos", value: FlotillaRules.km(r.km)))
-                NxKpiCard(kpi: NxKpi(label: "Por kilómetro", value: FlotillaRules.pesos(r.porKm)))
-            }
-            NxKpiCard(kpi: NxKpi(
-                label: "Gastos generales",
-                value: FlotillaRules.pesosResumen(r.aIndirectos),
-                hint: "La parte del costo que no es de un proyecto: oficina y vehículos parados.",
-                tone: .warning
-            ))
+        NxAgrupada(titulo: "Este mes") {
+            FilaCifra(etiqueta: "Costo del mes", valor: FlotillaRules.pesosResumen(r.costoMes))
+            NxAgrupadaDivisor()
+            FilaCifra(etiqueta: "Recorridos", valor: FlotillaRules.km(r.km))
+            NxAgrupadaDivisor()
+            FilaCifra(etiqueta: "Por kilómetro", valor: FlotillaRules.pesos(r.porKm))
+            NxAgrupadaDivisor()
+            FilaCifra(
+                etiqueta: "Gastos generales",
+                valor: FlotillaRules.pesosResumen(r.aIndirectos),
+                nota: "La parte del costo que no es de un proyecto: oficina y vehículos parados."
+            )
         }
     }
 
@@ -235,14 +242,21 @@ struct FlotillaDireccionView<Encabezado: View>: View {
             chip = estadoDeLaUnidad.texto
             tono = nxTonoDeFlotilla(estadoDeLaUnidad.tono)
         }
-        return NxListRow(
-            title: v.titulo,
-            subtitle: FlotillaRules.quienLoTrae(v),
-            meta: partes.isEmpty ? nil : partes.joined(separator: " · "),
-            chipText: chip,
-            chipTone: tono,
-            onClick: { abierto = v }
-        )
+        let delMesTexto: String? = partes.isEmpty ? nil : partes.joined(separator: " · ")
+        return Button {
+            NxHaptics.tick()
+            abierto = v
+        } label: {
+            FilaDeVehiculo(
+                titulo: v.titulo,
+                detalles: [FlotillaRules.quienLoTrae(v), delMesTexto].compactMap { $0 },
+                chipTexto: chip,
+                chipTono: tono
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityHint("Abre la ficha del vehículo")
     }
 
     private func cambiar(a nuevo: String) {
@@ -284,55 +298,36 @@ private func nxTonoDeFlotilla(_ tono: FlotillaRules.Tono) -> NxTone {
     }
 }
 
-/// Una solicitud de otra persona: quién, qué vehículo, para qué y cuándo. La tarjeta solo lleva «Revisar ›»;
-/// aprobar y rechazar viven en la hoja de revisión.
-private struct TarjetaSolicitudVehiculo: View {
+/// Una solicitud de otra persona, como fila de la lista agrupada: el vehículo, quién lo pide, cuándo y para qué, con el
+/// chip «Por aprobar» a la derecha. Toda la fila abre la hoja de revisión: aprobar y rechazar viven ahí.
+private struct FilaSolicitudVehiculo: View {
     let solicitud: SolicitudPorAprobar
     let decidiendo: Bool
     let onRevisar: () -> Void
 
-    private var fechas: String? {
-        FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada)
+    private var detalles: [String] {
+        [
+            FlotillaRules.quienPide(solicitud),
+            FlotillaRules.rango(inicio: solicitud.fechaInicioSolicitada, fin: solicitud.fechaFinSolicitada),
+            solicitud.actividad?.titulo?.nilSiVacio,
+            solicitud.motivoUso?.nilSiVacio,
+        ].compactMap { $0 }
     }
 
     var body: some View {
-        MoreTarjeta {
-            VStack(alignment: .leading, spacing: NxSpacing.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
-                    Text(FlotillaRules.vehiculoDe(solicitud))
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    NxStatusChip(text: "Por aprobar", tone: .warning)
-                }
-                Text(FlotillaRules.quienPide(solicitud))
-                    .font(NxType.bodyMedium)
-                    .foregroundStyle(NxColors.fg)
-                if let fechas {
-                    Text(fechas)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                }
-                if let actividad = solicitud.actividad?.titulo?.nilSiVacio {
-                    Text(actividad)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
-                }
-                if let motivo = solicitud.motivoUso?.nilSiVacio {
-                    Text(motivo)
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .lineLimit(2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-
-            NxSecondaryButton("Revisar ›", enabled: !decidiendo, fullWidth: true, action: onRevisar)
-                .accessibilityLabel("Revisar la solicitud de \(FlotillaRules.quienPide(solicitud))")
+        Button(action: onRevisar) {
+            FilaDeVehiculo(
+                titulo: FlotillaRules.vehiculoDe(solicitud),
+                detalles: detalles,
+                chipTexto: "Por aprobar",
+                chipTono: .warning
+            )
+            .contentShape(Rectangle())
         }
+        .buttonStyle(NxPressableStyle())
+        .disabled(decidiendo)
+        .accessibilityLabel("Solicitud de \(FlotillaRules.quienPide(solicitud)): \(FlotillaRules.vehiculoDe(solicitud))")
+        .accessibilityHint("Abre la solicitud para aprobarla o rechazarla")
     }
 }
 
@@ -346,10 +341,19 @@ struct FichaDireccionView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                NxSectionHeader(title: vehiculo.titulo, subtitle: FlotillaRules.quienLoTrae(vehiculo))
+            LazyVStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(vehiculo.titulo)
+                        .font(NxV2Type.titulo)
+                        .foregroundStyle(NxColors.fg)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(FlotillaRules.quienLoTrae(vehiculo))
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                }
+                .padding(.horizontal, 4)
                 if cargando && ficha == nil {
-                    NxSkeletonList(itemCount: 3, itemHeight: 96)
+                    NxEsqueletoAgrupada(filas: 3)
                 }
                 if let error {
                     NxErrorBlock(message: error, onRetry: { Task { await cargar() } })
@@ -369,28 +373,27 @@ struct FichaDireccionView: View {
 
     @ViewBuilder
     private func contenido(_ f: FichaDireccion) -> some View {
-        VStack(spacing: NxSpacing.listGap) {
-            HStack(spacing: NxSpacing.listGap) {
-                NxKpiCard(kpi: NxKpi(label: "Cada kilómetro", value: FlotillaRules.pesos2(f.costos?.porKm)))
-                NxKpiCard(kpi: NxKpi(label: "Rendimiento", value: FlotillaRules.kmPorLitro(f.rendimiento?.usado)))
-            }
-            HStack(spacing: NxSpacing.listGap) {
-                NxKpiCard(kpi: NxKpi(label: "Odómetro", value: FlotillaRules.km(f.odometro?.km)))
-                NxKpiCard(kpi: NxKpi(label: "Próximo servicio", value: FlotillaRules.textoServicio(f.proximoServicio)))
-            }
+        NxAgrupada {
+            FilaCifra(etiqueta: "Cada kilómetro", valor: FlotillaRules.pesos2(f.costos?.porKm))
+            NxAgrupadaDivisor()
+            FilaCifra(etiqueta: "Rendimiento", valor: FlotillaRules.kmPorLitro(f.rendimiento?.usado))
+            NxAgrupadaDivisor()
+            FilaCifra(etiqueta: "Odómetro", valor: FlotillaRules.km(f.odometro?.km))
+            NxAgrupadaDivisor()
+            FilaCifra(etiqueta: "Próximo servicio", valor: FlotillaRules.textoServicio(f.proximoServicio))
         }
         if let partes = f.costos?.desglose, !partes.isEmpty {
-            NxPanelShell {
-                TituloPanel(texto: "En qué se va cada kilómetro")
-                ForEach(partes, id: \.self) { p in
+            NxAgrupada(titulo: "En qué se va cada kilómetro") {
+                ForEach(Array(partes.enumerated()), id: \.offset) { indice, p in
+                    if indice > 0 { NxAgrupadaDivisor() }
                     FilaImporte(titulo: p.nombre ?? "", detalle: nil, importe: FlotillaRules.pesos2(p.importe))
                 }
             }
         }
-        NxPanelShell {
-            TituloPanel(texto: "Gasolina")
+        NxAgrupada(titulo: "Gasolina") {
             if f.cargas.isEmpty { TextoVacio(texto: "Sin cargas todavía.") }
-            ForEach(f.cargas, id: \.self) { c in
+            ForEach(Array(f.cargas.enumerated()), id: \.offset) { indice, c in
+                if indice > 0 { NxAgrupadaDivisor() }
                 FilaImporte(
                     titulo: FlotillaRules.fechaCorta(c.fecha),
                     detalle: detalle(de: c),
@@ -398,10 +401,10 @@ struct FichaDireccionView: View {
                 )
             }
         }
-        NxPanelShell {
-            TituloPanel(texto: "Viajes")
+        NxAgrupada(titulo: "Viajes") {
             if f.viajes.isEmpty { TextoVacio(texto: "Sin viajes registrados.") }
-            ForEach(f.viajes, id: \.self) { t in
+            ForEach(Array(f.viajes.enumerated()), id: \.offset) { indice, t in
+                if indice > 0 { NxAgrupadaDivisor() }
                 FilaImporte(
                     titulo: t.destino?.nombre ?? t.actividad?.titulo ?? "Sin ligar",
                     detalle: detalle(de: t),
@@ -409,13 +412,14 @@ struct FichaDireccionView: View {
                 )
             }
         }
-        NxPanelShell {
-            TituloPanel(texto: "Mantenimiento")
+        NxAgrupada(titulo: "Mantenimiento") {
             if let m = f.costos?.mantenimiento {
                 FilaImporte(titulo: "Gastado", detalle: "Reservado: \(FlotillaRules.pesos(m.apartado))", importe: FlotillaRules.pesos(m.gastado))
+                NxAgrupadaDivisor()
             }
             if f.servicios.isEmpty { TextoVacio(texto: "Sin servicios registrados.") }
-            ForEach(f.servicios, id: \.self) { s in
+            ForEach(Array(f.servicios.enumerated()), id: \.offset) { indice, s in
+                if indice > 0 { NxAgrupadaDivisor() }
                 FilaImporte(
                     titulo: s.concepto ?? "",
                     detalle: detalle(de: s),
@@ -425,8 +429,9 @@ struct FichaDireccionView: View {
         }
         if f.costos == nil {
             Text("Falta llenar su ficha de costos: se hace en la web, en Vehículos.")
-                .font(NxType.bodySmall)
+                .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.muted)
+                .padding(.horizontal, 4)
         }
         // «Quién cambió qué» del vehículo: cambios con su antes y su después, notas y lo que Nexara hace sola.
         if vehiculo.id > 0 {
@@ -439,9 +444,16 @@ struct FichaDireccionView: View {
                 )
                 .nxBrandNavBar(title: "Historial")
             } label: {
-                HistorialEnlaceTarjeta()
+                NxAgrupada {
+                    NxFila(
+                        titulo: "Quién cambió qué",
+                        subtitulo: "Cambios, notas y lo que Nexara hace sola.",
+                        chevron: true
+                    )
+                }
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Abre el historial de cambios y notas")
         }
     }
 
@@ -474,24 +486,71 @@ struct FichaDireccionView: View {
     }
 }
 
-private struct TituloPanel: View {
-    let texto: String
-
-    var body: some View {
-        Text(texto)
-            .font(NxType.titleMedium)
-            .foregroundStyle(NxColors.fg)
-            .padding(.bottom, 2)
-    }
-}
-
 private struct TextoVacio: View {
     let texto: String
 
     var body: some View {
         Text(texto)
-            .font(NxType.bodySmall)
+            .font(NxV2Type.secundario)
             .foregroundStyle(NxColors.muted)
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.vertical, NxSpacing.s + 2)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+    }
+}
+
+/// Una cifra de la lista agrupada: etiqueta a la izquierda (17), cifra tabular a la derecha (22 seminegrita) y, si hace
+/// falta, una nota de 13 debajo de la etiqueta. Con letra muy grande, una debajo de la otra.
+private struct FilaCifra: View {
+    let etiqueta: String
+    let valor: String
+    var nota: String? = nil
+
+    @Environment(\.dynamicTypeSize) private var tamano
+
+    var body: some View {
+        Group {
+            if tamano.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    textos
+                    cifra
+                }
+            } else {
+                HStack(alignment: .center, spacing: NxSpacing.m) {
+                    textos
+                    cifra
+                }
+            }
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s + 2)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var textos: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(etiqueta)
+                .font(NxV2Type.cuerpo)
+                .foregroundStyle(NxColors.fg)
+            if let nota, !nota.isEmpty {
+                Text(nota)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var cifra: some View {
+        Text(valor)
+            .font(NxV2Type.cifra)
+            .monospacedDigit()
+            .foregroundStyle(NxColors.fg)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .layoutPriority(1)
     }
 }
 
@@ -503,14 +562,14 @@ private struct FilaImporte: View {
     var extra: String? = nil
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: NxSpacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(titulo)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxV2Type.cuerpo)
                     .foregroundStyle(NxColors.fg)
                 if let detalle, !detalle.isEmpty {
                     Text(detalle)
-                        .font(NxType.bodySmall)
+                        .font(NxV2Type.nota)
                         .foregroundStyle(NxColors.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -518,15 +577,19 @@ private struct FilaImporte: View {
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(importe)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(NxV2Type.cuerpoFuerte)
+                    .monospacedDigit()
                     .foregroundStyle(NxColors.fg)
                 if let extra, !extra.isEmpty {
                     Text(extra)
-                        .font(NxType.bodySmall)
+                        .font(NxV2Type.nota)
                         .foregroundStyle(NxColors.muted)
                 }
             }
         }
-        .padding(.vertical, 6)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.s + 2)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -17,6 +17,8 @@ struct NexaraApp: App {
             .environmentObject(session)
             // Tamaño de letra propio («Mi perfil»): se suma al del sistema para todo el texto que sigue Dynamic Type.
             .nxTamanoDeLetra()
+            // Solo el demo de las capturas puede forzar el tema (`NEXARA_DEMO_TEMA`); fuera de él es `nil` y manda el sistema.
+            .preferredColorScheme(DemoMode.temaForzado)
             .onOpenURL { url in
                 DeepLinkCoordinator.shared.ingest(url)
             }

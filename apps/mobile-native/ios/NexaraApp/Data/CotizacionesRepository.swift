@@ -729,6 +729,87 @@ final class CotizacionesRepository {
         let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/rechazar", body: CotizacionPerderCuerpo(motivo: limpio))
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
     }
+
+    // MARK: Acciones del seguimiento (las mismas de la web)
+
+    /// «Marcar como revisada»: `POST cotizaciones/:id/revisar`. Deja constancia de quién la revisó, sin cambiar el
+    /// estado (la web la ofrece en toda cotización que no está ganada). Solo con señal.
+    func marcarRevisada(id: Int) async throws {
+        struct Vacio: Encodable {}
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON("cotizaciones/\(id)/revisar", body: Vacio())
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// A quién se la puedes pasar: `GET cotizaciones/companeros` (solo salen quienes pueden cotizar, sin ti).
+    func companeros() async throws -> [CotizacionCompanero] {
+        let data = try await ApiClient.shared.get("cotizaciones/companeros")
+        if let filas = try? JSONDecoder().decode([CotizacionCompanero].self, from: data) {
+            return filas
+        }
+        throw CotizacionesErrorLegible(mensaje: "No se pudo leer a quién se la puedes pasar.")
+    }
+
+    /// «Pasar a un compañero»: `POST cotizaciones/:id/asignar { destinatarioId, nota }`. La cotización sigue siendo de
+    /// quien la hizo (el folio no cambia); solo dice a quién le toca ahora, y a esa persona le llega el aviso. Solo con
+    /// señal.
+    func pasarACompanero(id: Int, destinatarioId: Int, nota: String) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.postJSON(
+            "cotizaciones/\(id)/asignar",
+            body: CotizacionPasarCuerpo(destinatarioId: destinatarioId, nota: nota)
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
+    /// «Retomar como borrador»: `PUT cotizaciones/:id { status: "BORRADOR" }`, lo mismo que hace la web con una perdida
+    /// o vencida (la API guarda la versión que vio el cliente y la deja como borrador). Editarla sigue siendo de la
+    /// computadora. Solo con señal.
+    func retomarComoBorrador(id: Int) async throws {
+        try await CoreRepository.requireOnline()
+        let data = try await ApiClient.shared.putJSON("cotizaciones/\(id)", body: CotizacionRetomarCuerpo())
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+}
+
+/// Un compañero que puede recibir una cotización (`GET cotizaciones/companeros`): `{ id, nombre, puesto }`.
+struct CotizacionCompanero: Decodable, Identifiable, Hashable {
+    let id: Int
+    let nombre: String
+    let puesto: String?
+
+    private enum CodingKeys: String, CodingKey { case id, nombre, puesto }
+
+    init(id: Int, nombre: String, puesto: String? = nil) {
+        self.id = id
+        self.nombre = nombre
+        self.puesto = puesto
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        nombre = (try? c.decode(String.self, forKey: .nombre)) ?? ""
+        puesto = try? c.decodeIfPresent(String.self, forKey: .puesto)
+    }
+}
+
+/// Cuerpo de `POST cotizaciones/:id/asignar`: `{ "destinatarioId": 12, "nota": "Falta el precio del NVR" }` (la nota
+/// solo viaja si trae algo).
+struct CotizacionPasarCuerpo: Encodable, Equatable {
+    let destinatarioId: Int
+    let nota: String?
+
+    init(destinatarioId: Int, nota: String) {
+        self.destinatarioId = destinatarioId
+        let limpia = nota.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.nota = limpia.isEmpty ? nil : limpia
+    }
+}
+
+/// Cuerpo de `PUT cotizaciones/:id` para retomar: `{ "status": "BORRADOR" }`.
+struct CotizacionRetomarCuerpo: Encodable, Equatable {
+    let status = "BORRADOR"
 }
 
 // MARK: - «La ganamos» y «La perdimos»

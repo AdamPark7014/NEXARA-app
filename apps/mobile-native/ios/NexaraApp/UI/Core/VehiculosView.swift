@@ -132,13 +132,13 @@ struct VehiculosView: View {
 
     private var paraQuienUsaVehiculos: some View {
         ScrollView {
-            // Entre secciones 24; entre tarjetas de una sección 12.
+            // Entre secciones 24; dentro de cada grupo, filas con separador fino (lista agrupada, sin borde).
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 if muestraRevision {
                     RevisionVehiculosAcceso(porRevisar: porRevisar)
                 }
                 if cargando && !cargado {
-                    NxSkeletonList(itemCount: 3, itemHeight: 96)
+                    NxEsqueletoAgrupada(filas: 3)
                 }
                 if let error {
                     if vacio {
@@ -155,15 +155,20 @@ struct VehiculosView: View {
                     )
                 }
                 if !datos.solicitudes.isEmpty {
-                    VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                        NxSectionHeader(title: "Mis solicitudes · \(datos.solicitudes.count)")
-                        ForEach(datos.solicitudes) { SolicitudVehiculoRow(solicitud: $0) }
+                    NxAgrupada(titulo: "Mis solicitudes · \(datos.solicitudes.count)") {
+                        ForEach(Array(datos.solicitudes.enumerated()), id: \.element.id) { indice, solicitud in
+                            if indice > 0 { NxAgrupadaDivisor() }
+                            SolicitudVehiculoRow(solicitud: solicitud)
+                        }
                     }
                 }
                 if !disponibles.isEmpty {
-                    VStack(alignment: .leading, spacing: NxSpacing.listGap) {
-                        NxSectionHeader(title: "Disponibles · \(disponibles.count)", subtitle: "«Registrar salida» la saca ahora; «Solicitar» la pide para otro día")
-                        ForEach(disponibles) { vehiculo in
+                    NxAgrupada(
+                        titulo: "Disponibles · \(disponibles.count)",
+                        subtitulo: "«Registrar salida» la saca ahora; «Solicitar» la pide para otro día"
+                    ) {
+                        ForEach(Array(disponibles.enumerated()), id: \.element.id) { indice, vehiculo in
+                            if indice > 0 { NxAgrupadaDivisor() }
                             DisponibleVehiculoRow(
                                 vehiculo: vehiculo,
                                 estado: FlotillaRules.estadoDeUnidad(vehiculo, solicitudes: datos.solicitudes),
@@ -347,10 +352,10 @@ private struct AsignacionActivaCard: View {
         let vehicleId = activa.vehiculo?.id ?? 0
         let puedeCargarGasolina = activa.requiereDevolucion && vehicleId > 0
 
-        NxPanelShell(spacing: NxSpacing.xs) {
+        NxProtagonista(spacing: NxSpacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
                 Text(nombre)
-                    .font(NxType.titleSmall)
+                    .font(Font.system(.title3, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -359,18 +364,18 @@ private struct AsignacionActivaCard: View {
             // A qué actividad va la unidad: «Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul».
             if let destino {
                 Text(destino)
-                    .font(NxType.bodyMedium)
+                    .font(NxV2Type.cuerpo)
                     .foregroundStyle(NxColors.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let fechas {
                 Text(fechas)
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
             }
             if let salida {
                 Text(salida)
-                    .font(NxType.bodySmall)
+                    .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
             }
             if activa.requiereSalida || activa.requiereDevolucion {
@@ -412,6 +417,67 @@ private func nxTone(_ tono: FlotillaRules.Tono) -> NxTone {
 
 // MARK: - Filas
 
+/// Una fila de la lista agrupada de vehículos: nombre (17 seminegrita) y líneas de detalle (15 secundario) a la
+/// izquierda, el chip de estado a la derecha y, si hace falta, un pie de acciones de texto. Mide 64 pt o más.
+struct FilaDeVehiculo<Pie: View>: View {
+    let titulo: String
+    var detalles: [String]
+    var chipTexto: String?
+    var chipTono: NxTone
+    let pie: Pie
+
+    init(
+        titulo: String,
+        detalles: [String] = [],
+        chipTexto: String? = nil,
+        chipTono: NxTone = .neutral,
+        @ViewBuilder pie: () -> Pie
+    ) {
+        self.titulo = titulo
+        self.detalles = detalles
+        self.chipTexto = chipTexto
+        self.chipTono = chipTono
+        self.pie = pie()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: NxSpacing.m) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titulo)
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    ForEach(Array(detalles.enumerated()), id: \.offset) { _, linea in
+                        Text(linea)
+                            .font(NxV2Type.secundario)
+                            .foregroundStyle(NxColors.muted)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let chipTexto, !chipTexto.isEmpty {
+                    NxStatusChip(text: chipTexto, tone: chipTono)
+                        .fixedSize()
+                }
+            }
+            pie
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.top, NxSpacing.s + 2)
+        .padding(.bottom, NxSpacing.s + 2)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+    }
+}
+
+extension FilaDeVehiculo where Pie == EmptyView {
+    init(titulo: String, detalles: [String] = [], chipTexto: String? = nil, chipTono: NxTone = .neutral) {
+        self.init(titulo: titulo, detalles: detalles, chipTexto: chipTexto, chipTono: chipTono, pie: { EmptyView() })
+    }
+}
+
 private struct SolicitudVehiculoRow: View {
     let solicitud: SolicitudResumen
 
@@ -442,19 +508,20 @@ private struct SolicitudVehiculoRow: View {
 
     var body: some View {
         let estatus = solicitud.estatusAprobacion.trimmingCharacters(in: .whitespaces)
-        NxListRow(
-            title: titulo,
-            subtitle: fechas,
-            meta: entrega,
-            chipText: estatus.isEmpty ? "Pendiente" : NxStatusText.label(estatus),
-            chipTone: tono
+        FilaDeVehiculo(
+            titulo: titulo,
+            detalles: [fechas, entrega].compactMap { $0 },
+            chipTexto: estatus.isEmpty ? "Pendiente" : NxStatusText.label(estatus),
+            chipTono: tono
         )
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Una unidad libre: su nombre y placas, kilometraje y gasolina, su estado y, debajo, las dos
-/// acciones a 8 pt una de otra (44 pt o más de alto), AMBAS de contorno: la acción llena de la pantalla
-/// es «Regreso» del vehículo que ya traigo; con varias unidades libres, ninguna lleva relleno.
+/// Una unidad libre: su nombre y placas, kilometraje y gasolina y, debajo, las dos acciones de texto («Registrar
+/// salida» y «Solicitar») a 44 pt de alto, sin borde ni relleno: la acción llena de la pantalla es «Registrar regreso»
+/// del vehículo que ya traigo. El chip solo sale cuando dice algo que el grupo «Disponibles» no dice
+/// («Solicitud pendiente»).
 private struct DisponibleVehiculoRow: View {
     let vehiculo: VehiculoFlota
     let estado: FlotillaRules.EstadoMostrado
@@ -468,37 +535,34 @@ private struct DisponibleVehiculoRow: View {
     /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
     private var yaSolicitada: Bool { estado.texto == "Solicitud pendiente" }
 
-    @ViewBuilder
-    private var botones: some View {
+    private var acciones: [NxAccionesEnFila.Accion] {
+        var lista = [
+            NxAccionesEnFila.Accion(
+                id: "salida",
+                titulo: FlotillaRules.accionRegistrarSalida,
+                etiquetaAccesible: "\(FlotillaRules.accionRegistrarSalida) de \(vehiculo.titulo)",
+                accion: onSalida
+            )
+        ]
         if !yaSolicitada {
-            NxSecondaryButton("Solicitar", fullWidth: true, action: onSolicitar)
-                .accessibilityLabel("Solicitar \(vehiculo.titulo)")
+            lista.append(NxAccionesEnFila.Accion(
+                id: "solicitar",
+                titulo: "Solicitar",
+                etiquetaAccesible: "Solicitar \(vehiculo.titulo)",
+                accion: onSolicitar
+            ))
         }
-        NxSecondaryButton(FlotillaRules.accionRegistrarSalida, fullWidth: true, action: onSalida)
-            .accessibilityLabel("\(FlotillaRules.accionRegistrarSalida) de \(vehiculo.titulo)")
+        return lista
     }
 
     var body: some View {
-        NxPanelShell(spacing: NxSpacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
-                Text(vehiculo.titulo)
-                    .font(NxType.titleSmall)
-                    .foregroundStyle(NxColors.fg)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                NxStatusChip(text: estado.texto, tone: nxTone(estado.tono))
-            }
-            if let detalle {
-                Text(detalle)
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-            }
-            // Con letra grande «Solicitar» y «Registrar salida» no caben lado a lado: una debajo de la otra.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { botones }
-                VStack(spacing: 8) { botones }
-            }
-            .padding(.top, NxSpacing.s)
+        FilaDeVehiculo(
+            titulo: vehiculo.titulo,
+            detalles: [detalle].compactMap { $0 },
+            chipTexto: yaSolicitada ? estado.texto : nil,
+            chipTono: nxTone(estado.tono)
+        ) {
+            NxAccionesEnFila(acciones: acciones)
         }
     }
 }

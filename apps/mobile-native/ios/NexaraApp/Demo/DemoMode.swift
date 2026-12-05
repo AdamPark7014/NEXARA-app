@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Modo demostración: la app entera funciona SIN cuenta y SIN red, con datos ficticios.
 ///
@@ -81,6 +82,24 @@ enum DemoMode {
     /// actividades, notificaciones, aprobaciones y clientes contestan «nada» (ver `DemoBackend.cuerpoVacio`).
     static var vacio: Bool {
         ProcessInfo.processInfo.environment["NEXARA_DEMO_VACIO"] == "1"
+    }
+
+    /// Sin la franja «Modo demostración» (`NEXARA_DEMO_SIN_BANNER=1`): solo para las capturas de la ficha de App Store,
+    /// que no deben llevar el aviso del demo. El demo de siempre (login, revisión de Apple) la sigue mostrando.
+    static var sinBanner: Bool {
+        ProcessInfo.processInfo.environment["NEXARA_DEMO_SIN_BANNER"] == "1"
+    }
+
+    /// Tema forzado en el demo (`NEXARA_DEMO_TEMA=oscuro` o `claro`): solo para capturar las pantallas en oscuro con un
+    /// resultado fijo (el argumento `-AppleInterfaceStyle` no siempre llega al simulador). Fuera del demo no hace nada:
+    /// la app sigue el tema del sistema.
+    static var temaForzado: ColorScheme? {
+        guard isActive else { return nil }
+        switch ProcessInfo.processInfo.environment["NEXARA_DEMO_TEMA"]?.lowercased() {
+        case "oscuro": return .dark
+        case "claro": return .light
+        default: return nil
+        }
     }
 
     /// Demo lento (`NEXARA_DEMO_LENTO=1`): las lecturas de esas mismas listas tardan 40 s, así el esqueleto de

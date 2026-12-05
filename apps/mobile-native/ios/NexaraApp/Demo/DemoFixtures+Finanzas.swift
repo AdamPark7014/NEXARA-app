@@ -24,6 +24,8 @@ private final class FinDemoEstado {
     var estadosDeCotizacion: [Int: String] = [:]
     /// El motivo con el que se marcó como perdida («La perdimos») en esta sesión.
     var motivosDePerdida: [Int: String] = [:]
+    /// A quién se le pasó una cotización en esta sesión («Pasar a un compañero»), con su nota.
+    var pasadas: [Int: (destinatarioId: Int, nota: String)] = [:]
 }
 
 private struct FinPartida {
@@ -173,6 +175,11 @@ extension DemoStore {
             var cambiada = semilla
             cambiada.estado = nuevo
             if nuevo == "ENVIADA" { cambiada.enviadaHaceDias = 0 }
+            // Retomada como borrador: la versión que vio el cliente queda guardada y ya no hay rechazo vigente.
+            if nuevo == "BORRADOR" {
+                cambiada.enviadaHaceDias = nil
+                cambiada.rechazo = nil
+            }
             if nuevo == "RECHAZADA", let motivo = FinDemoEstado.shared.motivosDePerdida[semilla.id] {
                 cambiada.rechazo = motivo
             }
@@ -323,11 +330,40 @@ extension DemoStore {
                 FinDemoEstado.shared.estadosDeCotizacion[id] = "RECHAZADA"
                 FinDemoEstado.shared.motivosDePerdida[id] = motivo
                 return finRespuesta(dj(["id": id, "estado": "RECHAZADA"]))
+            case "revisar":
+                // «Marcar como revisada»: deja constancia, sin cambiar el estado (no vale en una ganada de la web, pero la
+                // API la acepta).
+                return finRespuesta(dj(["id": id, "estado": semilla.estado]))
+            case "asignar":
+                // «Pasar a un compañero»: solo un borrador (la enviada está bloqueada) y a alguien que cotiza.
+                guard semilla.estado == "BORRADOR" else {
+                    return finFallo(400, "Una cotización enviada o cerrada ya no se puede pasar a otra persona.")
+                }
+                guard let destino = json["destinatarioId"] as? Int,
+                      DemoData.people.contains(where: { $0.id == destino }) else {
+                    return finFallo(400, "Elige a quién se la pasas.")
+                }
+                FinDemoEstado.shared.pasadas[id] = (destino, (json["nota"] as? String) ?? "")
+                return finRespuesta(dj(["id": id]))
             default:
                 return nil
             }
         }
+        // PUT cotizaciones/:id { status: "BORRADOR" }: retomar una perdida o vencida.
+        if method == "PUT", parts.count == 2, let id = Int(parts[1]),
+           let semilla = finCotizaciones.first(where: { $0.id == id }) {
+            guard (json["status"] as? String) == "BORRADOR" else { return finRespuesta(dj(["id": id])) }
+            guard semilla.estado == "RECHAZADA" || semilla.estado == "VENCIDA" || semilla.estado == "ENVIADA" else {
+                return finFallo(400, "No se puede pasar de \(finEstadoEtiqueta(semilla.estado)) a Borrador.")
+            }
+            FinDemoEstado.shared.estadosDeCotizacion[id] = "BORRADOR"
+            return finRespuesta(dj(["id": id, "estado": "BORRADOR"]))
+        }
         guard method == "GET" else { return nil }
+        // cotizaciones/companeros: quienes pueden cotizar (sin quien pregunta).
+        if parts.count == 2, parts[1] == "companeros" {
+            return finRespuesta([101, 103, 108].map { finPersona($0) })
+        }
         // cotizaciones/core · cotizaciones/core/:id
         if parts.count >= 2, parts[1] == "core" {
             if parts.count == 2 { return finRespuesta(finCotizaciones.map { finCotizacionResumen($0) }) }
@@ -515,6 +551,15 @@ extension DemoStore {
             detalle["asignadoPor"] = dj(["id": coordina.id, "nombre": coordina.nombre, "puesto": coordina.puesto])
             detalle["asignadoNota"] = "Programar con el cliente la primera visita."
             detalle["asignadoEn"] = finHace(dias: max(0, (s.enviadaHaceDias ?? 1) - 2), horas: 4)
+        }
+        // «Pasar a un compañero» en esta sesión: a quién le toca ahora.
+        if let pasada = FinDemoEstado.shared.pasadas[s.id], s.estado == "BORRADOR" {
+            let destino = finGente(pasada.destinatarioId)
+            let yo = finGente(s.elaboroId)
+            detalle["asignadoA"] = dj(["id": destino.id, "nombre": destino.nombre, "puesto": destino.puesto])
+            detalle["asignadoPor"] = dj(["id": yo.id, "nombre": yo.nombre, "puesto": yo.puesto])
+            detalle["asignadoNota"] = finNulo(pasada.nota.isEmpty ? nil : pasada.nota)
+            detalle["asignadoEn"] = finHace(dias: 0, horas: 0)
         }
         detalle["grupos"] = grupos
         detalle["items"] = capturadas

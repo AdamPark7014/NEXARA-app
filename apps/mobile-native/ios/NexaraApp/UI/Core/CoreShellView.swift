@@ -197,7 +197,7 @@ struct CoreShellView: View {
     /// en medio.
     private var barraInferior: some View {
         VStack(spacing: 0) {
-            if DemoMode.isActive {
+            if DemoMode.isActive && !DemoMode.sinBanner {
                 DemoBanner()
                     .padding(.bottom, NxSpacing.xs)
             }

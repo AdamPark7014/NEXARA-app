@@ -27,24 +27,14 @@ struct RevisionVehiculosAcceso: View {
             RevisionVehiculosView()
                 .nxBrandNavBar(title: "Revisión")
         } label: {
-            NxPanelShell(padding: NxSpacing.m) {
-                HStack(alignment: .center, spacing: NxSpacing.s) {
-                    NxIconBadge(systemName: "checkmark.seal", size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Revisión")
-                            .font(NxType.titleSmall)
-                            .foregroundStyle(NxColors.fg)
-                        Text(subtitulo)
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
-                }
+            NxAgrupada {
+                NxFila(
+                    titulo: "Revisión",
+                    subtitulo: subtitulo,
+                    chevron: true,
+                    leading: { NxIconBadge(systemName: "checkmark.seal", size: 40) },
+                    trailing: { EmptyView() }
+                )
             }
         }
         .buttonStyle(.plain)
@@ -94,7 +84,7 @@ struct RevisionVehiculosView: View {
             VStack(alignment: .leading, spacing: NxSpacing.sectionGap) {
                 resumen
                 if modelo.cargando && !modelo.cargado {
-                    NxSkeletonList(itemCount: 3, itemHeight: 160)
+                    NxEsqueletoAgrupada(filas: 3)
                 } else if let error = modelo.error, !modelo.cargado {
                     NxErrorBlock(message: error, onRetry: { modelo.reintentar() })
                 } else {
@@ -155,8 +145,9 @@ struct RevisionVehiculosView: View {
                 systemImage: "checkmark.seal"
             )
         } else {
-            VStack(spacing: NxSpacing.listGap) {
-                ForEach(modelo.danos) { hallazgo in
+            NxAgrupada {
+                ForEach(Array(modelo.danos.enumerated()), id: \.element.id) { indice, hallazgo in
+                    if indice > 0 { NxAgrupadaDivisor() }
                     NavigationLink {
                         DanoDetalleView(hallazgoId: hallazgo.id, modelo: modelo)
                             .nxBrandNavBar(title: "Daño")
@@ -182,8 +173,9 @@ struct RevisionVehiculosView: View {
                 systemImage: "car"
             )
         } else {
-            VStack(spacing: NxSpacing.listGap) {
-                ForEach(modelo.visibles) { incidencia in
+            NxAgrupada {
+                ForEach(Array(modelo.visibles.enumerated()), id: \.element.id) { indice, incidencia in
+                    if indice > 0 { NxAgrupadaDivisor() }
                     FilaIncidencia(
                         incidencia: incidencia,
                         ocupada: modelo.incidenciaOcupada == incidencia.id,
@@ -203,7 +195,7 @@ struct RevisionVehiculosView: View {
 
 // MARK: - Un daño en la lista
 
-/// La tarjeta del daño: unidad, severidad, antes y después lado a lado y qué vio la IA. La decisión vive en el
+/// El renglón del daño (en la lista agrupada, sin borde): unidad, severidad, antes y después lado a lado y qué vio la IA. La decisión vive en el
 /// detalle (una sola acción por pantalla): la tarjeta solo lleva «Revisar ›».
 private struct TarjetaDano: View {
     let hallazgo: HallazgoDanoVehiculo
@@ -212,7 +204,7 @@ private struct TarjetaDano: View {
         let severidad = RevisionVehiculosRules.severidad(hallazgo.severidad)
         let contexto = RevisionVehiculosRules.contextoHallazgo(hallazgo)
         let descripcion = RevisionVehiculosRules.descripcionHallazgo(hallazgo)
-        NxPanelShell(spacing: NxSpacing.s) {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(RevisionVehiculosRules.unidadTexto(hallazgo))
@@ -253,6 +245,9 @@ private struct TarjetaDano: View {
                     .frame(minHeight: NxMetrics.minTap)
             }
         }
+        .padding(NxSpacing.screenH)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 
@@ -316,7 +311,7 @@ private struct FilaIncidencia: View {
             RevisionVehiculosRules.detalleIncidencia(incidencia),
         ].filter { !$0.isEmpty }.joined(separator: " · ")
 
-        NxPanelShell(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(RevisionVehiculosRules.unidadDeIncidencia(incidencia))
@@ -362,6 +357,8 @@ private struct FilaIncidencia: View {
                     .disabled(ocupada)
             }
         }
+        .padding(NxSpacing.screenH)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -439,7 +436,7 @@ struct DanoDetalleView: View {
                 FotoDeDano(titulo: "Regreso", url: hallazgo.fotoDevolucionUrl, descripcion: "\(zona) al regresar", alto: 220, modo: .fit)
             }
 
-            NxPanelShell(spacing: NxSpacing.xs) {
+            NxProtagonista(spacing: NxSpacing.xs) {
                 Text("Lo que vio la IA")
                     .font(NxType.labelMedium)
                     .foregroundStyle(NxColors.muted)

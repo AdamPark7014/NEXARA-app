@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// El detalle de una aprobación: aquí se decide. La lista solo avisa («Revisar ›»); Aprobar (la ÚNICA acción
+/// El detalle de una aprobación: aquí se decide. La lista solo avisa (toda la fila abre este detalle); Aprobar (la ÚNICA acción
 /// primaria llena de la pantalla) y Rechazar viven abajo, después de ver QUÉ es, de QUIÉN, CUÁNTO y la
 /// cadena completa de aprobaciones. Si la cubres por delegación, arriba dice «Cubres a Luis · hasta el 14 dic».
 ///
@@ -71,7 +71,7 @@ struct AprobacionDetalleView: View {
     /// ÚNICO chip de estado.
     private func cabecera(_ fila: AprobacionesRules.Pendiente) -> some View {
         let chip = fila.chipEspera
-        return NxPanelShell(spacing: NxSpacing.s) {
+        return NxProtagonista(spacing: NxSpacing.s) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
                 Text(fila.titulo)
                     .font(NxType.titleLarge)
@@ -125,22 +125,22 @@ struct AprobacionDetalleView: View {
     /// Los datos de la solicitud, una fila por dato con su separador.
     private func datos(_ fila: AprobacionesRules.Pendiente) -> some View {
         let rol = fila.solicitaRol == AprobacionesRules.sinDato ? nil : fila.solicitaRol
-        return NxFormGroup(header: "Solicitud") {
+        return NxAgrupada(titulo: "Solicitud") {
             FilaDeDato(etiqueta: "Solicita", valor: fila.solicita, pie: rol)
             if let folio = fila.folio {
-                NxInsetDivider()
+                NxAgrupadaDivisor()
                 FilaDeDato(etiqueta: "Folio", valor: folio.replacingOccurrences(of: "Folio ", with: ""))
             }
             if fila.flujo != fila.titulo {
-                NxInsetDivider()
+                NxAgrupadaDivisor()
                 FilaDeDato(etiqueta: "Flujo", valor: fila.flujo)
             }
             if fila.recibida != AprobacionesRules.sinDato {
-                NxInsetDivider()
+                NxAgrupadaDivisor()
                 FilaDeDato(etiqueta: "Recibida", valor: fila.recibida)
             }
             if let paso = fila.pasoNumeros {
-                NxInsetDivider()
+                NxAgrupadaDivisor()
                 FilaDeDato(etiqueta: "Tu paso", valor: paso, pie: fila.pasoNombre)
             }
         }
@@ -148,9 +148,9 @@ struct AprobacionDetalleView: View {
 
     /// Quién ya aprobó (y en nombre de quién, si fue un delegado), dónde estás tú y quién falta: una fila por paso.
     private func cadenaDeAprobaciones(_ fila: AprobacionesRules.Pendiente) -> some View {
-        NxFormGroup(header: "Aprobaciones") {
+        NxAgrupada(titulo: "Aprobaciones") {
             ForEach(Array(fila.cadena.enumerated()), id: \.offset) { indice, paso in
-                if indice > 0 { NxInsetDivider() }
+                if indice > 0 { NxAgrupadaDivisor() }
                 FilaDeFirma(paso: paso)
             }
         }

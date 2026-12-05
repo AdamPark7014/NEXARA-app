@@ -90,119 +90,73 @@ final class StoreScreenshotsUITests: XCTestCase {
 
     // MARK: - Test
 
+    /// La ficha de App Store 1.5.2 (05-12-2026): ocho capturas, en el orden en que cuentan el diseño nuevo.
+    ///   01 inicio del director · 02 asignar con IA y por voz · 03 Módulos · 04 chat · 05 cotizaciones ·
+    ///   06 inicio del técnico (la actividad de ahora) · 07 vehículos · 08 inicio del director en oscuro.
+    /// Cada bloque relanza el demo con el reloj congelado (viernes 4 de diciembre, 09:41) y SIN la franja «Modo
+    /// demostración» (`NEXARA_DEMO_SIN_BANNER`): una captura de tienda no lleva el aviso del demo.
     func testCapturasDeTienda() throws {
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llego a primer plano")
-        despejarAlertas()
-
-        // El shell (barra de pestanas) existe si el modo demo salto login y onboarding.
-        // Rediseño v2: la app arranca en Inicio; Clientes y Mi perfil viven en «Módulos».
-        guard buscar(elementosDePestana(.inicio), timeout: 30) != nil
-            || buscar(elementosDePestana(.actividades), timeout: 5) != nil else {
-            adjuntarJerarquia("dbg-sin-shell")
-            XCTFail("No aparece la barra de pestanas: el modo demo (-NEXARA_DEMO 1) no llego al shell")
-            return
-        }
-        Thread.sleep(forTimeInterval: 1.5)
-
-        // 1. Inicio: jornada, aviso, actividad de ahora y siguientes.
-        capturar(1, "inicio")
-        adjuntarJerarquia("dbg-inicio")
-
-        // 2. Actividades / pizarra del equipo.
-        if irAPestana(.actividades) {
-            capturar(2, "actividades")
-            adjuntarJerarquia("dbg-actividades")
-
-            // 3. Detalle de una actividad (primera tarjeta) y volver.
-            let tituloRaiz = tituloActual()
-            if abrirPrimeraFila() {
-                capturar(3, "detalle-actividad")
-                volver(a: tituloRaiz)
-            } else {
-                omitir("detalle-actividad: no se encontro una tarjeta que abra el detalle")
-            }
+        // Dirección: el inicio y «Asignar con IA» ya interpretado.
+        guard relanzar(direccion: true, asistente: "propuestas", oscuro: false) else { return }
+        capturar(1, "inicio-director")
+        adjuntarJerarquia("dbg-inicio-director")
+        let asignar = [
+            app.descendants(matching: .any).matching(identifier: "asistente-boton").firstMatch,
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Asignar")).firstMatch
+        ]
+        if tocarSiExiste(asignar, timeout: 10) {
+            Thread.sleep(forTimeInterval: 2.5)
+            capturar(2, "asignar-con-ia")
         } else {
-            omitir("actividades / detalle-actividad: no se encontro la pestana")
+            omitir("asignar-con-ia: no se encontro el boton «Asignar» en el inicio de direccion")
+            adjuntarJerarquia("dbg-sin-asistente")
         }
 
-        // 4. Asistencia.
-        if irAPestana(.asistencias) {
-            capturar(4, "asistencias")
-        } else {
-            omitir("asistencias: no se encontro la pestana")
-        }
+        // Técnico: la actividad de ahora, Módulos, el chat, cotizaciones y vehículos.
+        guard relanzar(direccion: false, asistente: nil, oscuro: false) else { return }
+        capturar(6, "inicio-tecnico")
 
-        // 5 y 6. Chat: la lista de canales y un canal abierto con mensajes.
         if irAPestana(.chat) {
-            capturar(5, "chat-canales")
             let tituloChat = tituloActual()
-            if abrirPrimeraFila() {
-                Thread.sleep(forTimeInterval: 0.8)
-                capturar(6, "chat-canal")
+            let fila = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            if tocarSiExiste([fila], timeout: 8) {
+                Thread.sleep(forTimeInterval: 1.5)
+                capturar(4, "chat")
                 volver(a: tituloChat)
             } else {
-                omitir("chat-canal: no se encontro un canal que abrir")
+                omitir("chat: no se encontro una conversacion que abrir")
+                adjuntarJerarquia("dbg-sin-chat")
             }
         } else {
             omitir("chat: no se encontro la pestana")
         }
 
-        // 7. Hub «Módulos» (quinta pestaña).
         if irAPestana(.mas) {
-            capturar(7, "mas-modulos")
-            let tituloMas = tituloActual()
-
-            // 8. Clientes (renglón del hub) y volver.
-            if tocarSiExiste(renglonDelHub("modulos-clientes", etiqueta: "Clientes"), timeout: 5) {
-                capturar(8, "clientes")
-                volver(a: tituloMas)
+            capturar(3, "modulos")
+            let raizMas = tituloActual()
+            if abrirModuloDelHub("modulos-erp-cotizaciones", "Cotizaciones") {
+                capturar(5, "cotizaciones")
+                volver(a: raizMas)
             } else {
-                omitir("clientes: no se encontro modulos-clientes en «Módulos»")
+                omitir("cotizaciones: no se abrio desde «Módulos»")
+                adjuntarJerarquia("dbg-sin-cotizaciones")
             }
-
-            // App por rol (04-11-2026): la bandeja, un proyecto abierto y viáticos.
-            if tocarSiExiste(renglonDelHub("modulos-erp-aprobaciones", etiqueta: "Aprobaciones"), timeout: 5) {
-                capturar(11, "aprobaciones")
-                volver(a: tituloMas)
+            if abrirModuloDelHub("modulos-erp-vehiculos", "Vehículos") {
+                capturar(7, "vehiculos")
+                volver(a: raizMas)
             } else {
-                omitir("aprobaciones: no se encontro en «Módulos»")
-            }
-            if tocarSiExiste(renglonDelHub("modulos-erp-proyectos", etiqueta: "Proyectos"), timeout: 5) {
-                capturar(12, "proyectos")
-                let tarjeta = app.descendants(matching: .any).matching(identifier: "proyecto-tarjeta").firstMatch
-                if tocarSiExiste([tarjeta], timeout: 5) {
-                    capturar(13, "proyecto-detalle")
-                }
-                volver(a: tituloMas)
-            } else {
-                omitir("proyectos: no se encontro en «Módulos»")
-            }
-            if tocarSiExiste(renglonDelHub("modulos-viatics", etiqueta: "Viáticos"), timeout: 5) {
-                capturar(14, "viaticos")
-                volver(a: tituloMas)
-            } else {
-                omitir("viaticos: no se encontro en «Módulos»")
-            }
-
-            // 9. Notificaciones (campana).
-            if tocarSiExiste(botonCampana(), timeout: 5) {
-                capturar(9, "notificaciones")
-                cerrarPantallaModal()
-            } else {
-                omitir("notificaciones: no se encontro bell-button")
-                adjuntarJerarquia("dbg-sin-campana")
-            }
-
-            // 10. Mi perfil (renglón de arriba del hub).
-            if tocarSiExiste(renglonDelHub("modulos-perfil", etiqueta: "Mi perfil"), timeout: 5) {
-                capturar(10, "mi-perfil")
-                volver(a: tituloMas)
-            } else {
-                omitir("mi-perfil: no se encontro modulos-perfil en «Módulos»")
+                omitir("vehiculos: no se abrio desde «Módulos»")
+                adjuntarJerarquia("dbg-sin-vehiculos")
             }
         } else {
-            omitir("mas-modulos / clientes / notificaciones / mi-perfil: no se encontro la pestana Más")
+            omitir("modulos / cotizaciones / vehiculos: no se encontro la pestana Módulos")
             adjuntarJerarquia("dbg-sin-mas")
+        }
+
+        // Dirección en oscuro: el mismo inicio con el tema oscuro.
+        if relanzar(direccion: true, asistente: nil, oscuro: true) {
+            capturar(8, "inicio-director-oscuro")
         }
 
         let listaCapturadas = capturadas.joined(separator: ", ")
@@ -212,6 +166,51 @@ final class StoreScreenshotsUITests: XCTestCase {
             "Capturadas (\(capturadas.count)): \(listaCapturadas)\nOmitidas (\(omitidas.count)):\n\(listaOmitidas)\n"
         )
         XCTAssertFalse(capturadas.isEmpty, "No se pudo hacer ni una sola captura")
+    }
+
+    /// Relanza el demo con el rol, el asistente y el tema pedidos (siempre sin la franja del demo) y espera al shell.
+    private func relanzar(direccion: Bool, asistente: String?, oscuro: Bool) -> Bool {
+        app.terminate()
+        for clave in ["NEXARA_DEMO_CEO", "NEXARA_DEMO_ASISTENTE", "NEXARA_DEMO_TEMA"] {
+            app.launchEnvironment.removeValue(forKey: clave)
+        }
+        app.launchEnvironment["NEXARA_DEMO_SIN_BANNER"] = "1"
+        if direccion { app.launchEnvironment["NEXARA_DEMO_CEO"] = "1" }
+        if let asistente { app.launchEnvironment["NEXARA_DEMO_ASISTENTE"] = asistente }
+        if oscuro { app.launchEnvironment["NEXARA_DEMO_TEMA"] = "oscuro" }
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llego a primer plano")
+        despejarAlertas()
+        guard buscar(elementosDePestana(.inicio), timeout: 30) != nil else {
+            adjuntarJerarquia("dbg-sin-shell")
+            XCTFail("No aparece la barra de pestanas: el modo demo no llego al shell")
+            return false
+        }
+        Thread.sleep(forTimeInterval: 2)
+        return true
+    }
+
+    /// Abre un módulo de «Módulos» (deslizando si hace falta) y comprueba que se abrio ESE: el titulo de la barra es
+    /// su nombre. Si cayo en otro, vuelve y sigue buscando.
+    private func abrirModuloDelHub(_ id: String, _ etiqueta: String) -> Bool {
+        let raiz = tituloActual()
+        for _ in 0..<8 {
+            guard let fila = buscar(renglonDelHub(id, etiqueta: etiqueta), timeout: 1) else {
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.5)
+                continue
+            }
+            guard fila.isHittable else {
+                if fila.frame.minY < 160 { app.swipeDown() } else { app.swipeUp() }
+                Thread.sleep(forTimeInterval: 0.5)
+                continue
+            }
+            tocar(fila)
+            Thread.sleep(forTimeInterval: 1.5)
+            if tituloActual() == etiqueta { return true }
+            volver(a: raiz)
+        }
+        return false
     }
 
     // MARK: - Captura
