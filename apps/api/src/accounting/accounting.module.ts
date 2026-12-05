@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { DineroController } from './dinero/dinero.controller.js';
+import { DineroService } from './dinero/dinero.service.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
@@ -66,6 +68,7 @@ import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.
     VendorProjectFinanceController,
     MesaContableController,
     BuzonSatController,
+    DineroController,
   ],
   providers: [
     AccountingService,
@@ -84,7 +87,8 @@ import { EstadoCuentaImportService } from './banco/estado-cuenta-import.service.
     FacturaIaService,
     E2E4ContabilidadService,
     EstadoCuentaImportService,
+    DineroService,
   ],
-  exports: [AccountingService, VendorProjectFinanceService, BuzonSatService],
+  exports: [AccountingService, VendorProjectFinanceService, BuzonSatService, DineroService],
 })
 export class AccountingModule {}
