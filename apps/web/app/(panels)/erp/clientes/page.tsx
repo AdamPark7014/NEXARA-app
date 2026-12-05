@@ -356,7 +356,7 @@ export default function ClientesHubPage() {
               aria-label="Buscar clientes"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Nombre, razón social, RFC o correo"
+              placeholder="Buscar cliente o RFC"
               shortcut="/"
             />
           }

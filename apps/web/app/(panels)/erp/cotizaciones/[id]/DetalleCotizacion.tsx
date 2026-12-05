@@ -36,7 +36,7 @@ import {
   type AccionDeDetalle,
 } from "@/lib/cotizaciones-detalle";
 import { fechaLarga, leerOrdenDeLista, seguimientoDe, tonoDeEstado, vecinosEnLista } from "@/lib/cotizaciones-lista";
-import { esCorreo } from "@/lib/cotizacion-documento";
+import { esCorreo, unidadParaCantidad } from "@/lib/cotizacion-documento";
 import { folioCorto } from "@/lib/cotizacion-folio";
 import { formatApiError } from "@/lib/erp-api";
 import { triggerFileDownload } from "@/lib/file-download";
@@ -533,7 +533,7 @@ export default function DetalleCotizacion({
                     <span className={`${s.pmImporte} nx-tnum`}>{formatoMoneda(r.importe, moneda)}</span>
                     <span className={`${s.pmDetalle} nx-tnum`}>
                       {r.cantidad.toLocaleString("es-MX")}
-                      {r.unidad ? ` ${r.unidad}` : ""} × {formatoMoneda(r.precio, moneda)}
+                      {r.unidad ? ` ${unidadParaCantidad(r.unidad, r.cantidad)}` : ""} × {formatoMoneda(r.precio, moneda)}
                     </span>
                   </li>
                 ))}
@@ -576,7 +576,7 @@ export default function DetalleCotizacion({
                       </td>
                       <td data-col="cantidad" className={`${s.num} nx-tnum`}>
                         {r.cantidad.toLocaleString("es-MX")}
-                        {r.unidad ? <span className={s.unidad}> {r.unidad}</span> : null}
+                        {r.unidad ? <span className={s.unidad}> {unidadParaCantidad(r.unidad, r.cantidad)}</span> : null}
                       </td>
                       <td data-col="precio" className={`${s.num} nx-tnum`}>{formatoMoneda(r.precio, moneda)}</td>
                       <td data-col="importe" className={`${s.num} ${s.importeFila} nx-tnum`}>{formatoMoneda(r.importe, moneda)}</td>

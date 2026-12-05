@@ -99,7 +99,7 @@ export const BarraDeBusqueda = forwardRef<
           className={s.buscaCampo}
           value={filtros.q}
           onChange={(e) => onFiltros({ q: e.target.value })}
-          placeholder="Buscar por folio, cliente o persona"
+          placeholder="Buscar folio o cliente"
           autoComplete="off"
         />
         <Kbd>/</Kbd>

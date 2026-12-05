@@ -556,7 +556,7 @@ export default function ProyectosPage() {
                 ref={buscador}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Cliente, razón social o RFC"
+                placeholder="Buscar cliente o RFC"
                 aria-label="Buscar clientes de proyecto"
                 shortcut="/"
               />
@@ -741,7 +741,7 @@ export default function ProyectosPage() {
                 ref={buscador}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Proyecto, cliente, responsable o folio"
+                placeholder="Buscar proyecto o cliente"
                 aria-label="Buscar proyectos"
                 shortcut="/"
               />

@@ -212,6 +212,29 @@ export const esBloqueDePaquete = (b: Pick<BloqueEditor, "clave">) => b.clave.sta
 /** Unidades de la propuesta modelo, más las que se usan en obra. */
 export const UNIDADES = ["Pieza", "Servicio", "Licencia", "Insumo", "Metro", "Rollo", "Caja", "Kit", "Juego", "Lote", "Hora"] as const;
 
+const PLURAL_DE_UNIDAD: Record<string, string> = {
+  pieza: "piezas",
+  servicio: "servicios",
+  licencia: "licencias",
+  insumo: "insumos",
+  metro: "metros",
+  rollo: "rollos",
+  caja: "cajas",
+  kit: "kits",
+  juego: "juegos",
+  lote: "lotes",
+  hora: "horas",
+};
+
+/** La unidad concordada con la cantidad, en minúsculas: «1 pieza», «6 piezas». Una unidad que no está en la lista queda como se escribió. */
+export function unidadParaCantidad(unidad: string | null | undefined, cantidad: number): string {
+  const texto = String(unidad ?? "").trim();
+  if (!texto) return "";
+  const clave = texto.toLowerCase();
+  if (!(clave in PLURAL_DE_UNIDAD)) return texto;
+  return cantidad === 1 ? clave : PLURAL_DE_UNIDAD[clave]!;
+}
+
 /** Porcentaje con el que abre una cotización nueva. 20 → el total con IVA × 1.20. */
 export const MARGEN_INICIAL = VALORES_RESPALDO.marginPercent;
 

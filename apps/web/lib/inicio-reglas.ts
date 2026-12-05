@@ -648,6 +648,8 @@ export function actividadReciente(items: readonly ActivityFeedItem[], ahora: Dat
     .map((i) => ({ i, t: new Date(i.at).getTime() }))
     .filter(({ t }) => Number.isFinite(t) && t <= t0 + 60_000 && t0 - t <= 36 * 3_600_000)
     .sort((a, b) => b.t - a.t)
+    // El mismo aviso a la misma hora (dos registros del servidor para un solo hecho) se cuenta una vez.
+    .filter(({ i, t }, n, todos) => todos.findIndex((o) => o.i.title === i.title && Math.floor(o.t / 60_000) === Math.floor(t / 60_000)) === n)
     .slice(0, max)
     .map(({ i, t }) => {
       const d = new Date(t);

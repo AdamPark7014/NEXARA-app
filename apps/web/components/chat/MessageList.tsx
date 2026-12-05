@@ -8,6 +8,7 @@ import EntityCards from "./EntityCards";
 import { Avatar, ReceiptTicks } from "./ChatAtoms";
 import { ChatIcon } from "./ChatIcons";
 import { renderMessageBody } from "./rich-text";
+import { acortarFolios } from "@/lib/cotizacion-folio";
 import {
   REACCIONES_RAPIDAS,
   attachmentHref,
@@ -340,7 +341,7 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
             ) : null}
             {textoVisible ? (
               <div className={`${styles.msgBody} ${!m.attachmentUrl && isJumboEmoji(m.body) ? styles.msgBodyJumbo : ""}`}>
-                {renderMessageBody(textoVisible)}
+                {renderMessageBody(acortarFolios(textoVisible))}
               </div>
             ) : null}
           </>

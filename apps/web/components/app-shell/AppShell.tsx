@@ -1677,6 +1677,7 @@ const SLUG_FRASES: Record<string, string> = {
   prenomina: "Pre-nómina",
   "cuentas-por-cobrar": "Por cobrar",
   "cuentas-por-pagar": "Por pagar",
+  "cuando-no-este": "Cuando no esté",
 };
 
 function humanize(slug: string) {
