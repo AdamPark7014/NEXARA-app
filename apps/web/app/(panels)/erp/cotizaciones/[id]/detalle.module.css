@@ -571,6 +571,12 @@
   text-align: right;
 }
 
+/* Lo que ya va dentro del renglón de arriba (el margen antes del IVA): apagado y chico, no se suma. */
+.totales .incluye {
+  font-size: var(--ui-fs-meta, 12px);
+  color: var(--ui-fg-3);
+}
+
 .totales .total {
   margin-top: 4px;
   padding-top: 4px;

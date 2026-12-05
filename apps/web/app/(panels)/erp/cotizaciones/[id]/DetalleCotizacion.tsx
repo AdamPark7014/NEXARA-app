@@ -598,10 +598,35 @@ export default function DetalleCotizacion({
               <dl className="nx-tnum">
                 <dt>Subtotal</dt>
                 <dd>{formatoMoneda(desglose.subtotal, moneda)}</dd>
+                {/* Con el margen antes del IVA ya va dentro del subtotal: se dice cuánto es, no se suma otra vez. */}
+                {desglose.margenIncluido ? (
+                  <>
+                    <dt className={s.incluye}>Incluye margen {desglose.margenIncluido.porcentaje} %</dt>
+                    <dd className={s.incluye}>{formatoMoneda(desglose.margenIncluido.monto, moneda)}</dd>
+                  </>
+                ) : null}
+                {desglose.descuento ? (
+                  <>
+                    <dt>Descuento</dt>
+                    <dd>−{formatoMoneda(desglose.descuento, moneda)}</dd>
+                  </>
+                ) : null}
                 {desglose.conIva ? (
                   <>
                     <dt>{desglose.tasaIva != null ? `IVA ${desglose.tasaIva} %` : "IVA"}</dt>
                     <dd>{formatoMoneda(desglose.iva, moneda)}</dd>
+                  </>
+                ) : null}
+                {desglose.ieps ? (
+                  <>
+                    <dt>IEPS</dt>
+                    <dd>{formatoMoneda(desglose.ieps, moneda)}</dd>
+                  </>
+                ) : null}
+                {desglose.retenciones ? (
+                  <>
+                    <dt>Retenciones</dt>
+                    <dd>−{formatoMoneda(desglose.retenciones, moneda)}</dd>
                   </>
                 ) : null}
                 {desglose.ajuste != null ? (
