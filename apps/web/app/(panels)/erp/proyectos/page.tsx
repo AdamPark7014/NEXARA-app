@@ -59,6 +59,7 @@ import { hitoVencido, hoyISO } from "@/lib/proyecto-plan";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { toneDe } from "./_componentes/tono";
 import styles from "./lista.module.css";
+import v2 from "./lista-v2.module.css";
 
 /** Filtros de salud: «En riesgo» es la bandera calculada (incluye los retrasados). */
 const FILTROS_SALUD = [
@@ -747,7 +748,7 @@ export default function ProyectosPage() {
                 </FilterChip>
               ))}
             </FilterChips>
-            <div className={styles.selects}>
+            <div className={`${styles.selects} ${v2.selects}`}>
               <Select
                 aria-label="Responsable"
                 controlSize="sm"
