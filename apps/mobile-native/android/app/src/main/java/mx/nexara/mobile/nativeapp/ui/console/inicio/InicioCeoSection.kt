@@ -338,8 +338,8 @@ private fun FilaEspera(
     ) {
         NxFila(
             principal = e.titulo,
-            // La persona va sola en su línea; lo que lleva esperando, a la derecha bajo el importe.
-            secundario = e.solicita ?: e.detalle,
+            // La persona va sola en su línea (y, si cubres a alguien, «Cubres a Sofía» en la siguiente); lo que lleva esperando, a la derecha bajo el importe.
+            secundario = listOfNotNull(e.solicita, e.cubresANombre?.let { "Cubres a $it" }).joinToString("\n").ifBlank { e.detalle },
             inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
             fin = if (e.importeCentavos != null || e.espera != null || e.origen == InicioV2Rules.Origen.WORKFLOW) {
                 {

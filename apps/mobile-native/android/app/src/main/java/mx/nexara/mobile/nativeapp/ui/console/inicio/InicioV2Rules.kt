@@ -49,10 +49,15 @@ object InicioV2Rules {
         val solicita: String? = null,
         /** Cuánto lleva esperando, corto («hace 5 días»): va a la derecha, bajo el importe. */
         val espera: String? = null,
+        /** De quién cubres esto («Sofía»): la aprobación te llegó por «Cuando no esté» y la fila lo dice (API v2). */
+        val cubresANombre: String? = null,
     ) {
-        /** Aprobar deslizando: solo workflow, con importe CONOCIDO y bajo el umbral. Sin importe, siempre la hoja. */
+        /**
+         * Aprobar deslizando: solo workflow, con importe CONOCIDO y bajo el umbral. Sin importe, siempre la hoja. Lo que cubres por otra persona
+         * tampoco se desliza: va por la hoja, donde se lee de quién es antes de firmarlo.
+         */
         val sePuedeDeslizar: Boolean
-            get() = origen == Origen.WORKFLOW && aprobacionId != null && importeCentavos != null && importeCentavos < UMBRAL_DESLIZAR_CENTAVOS
+            get() = origen == Origen.WORKFLOW && aprobacionId != null && importeCentavos != null && importeCentavos < UMBRAL_DESLIZAR_CENTAVOS && cubresANombre == null
     }
 
     /** Todo lo que espera la firma, lo más viejo primero dentro del workflow. */
@@ -76,6 +81,7 @@ object InicioV2Rules {
                     tipo = p.tipo,
                     solicita = p.solicita.takeIf { it != "Sin solicitante" },
                     espera = esperaCorta(p.horasEsperando),
+                    cubresANombre = p.cubresANombre,
                 ),
             )
         }

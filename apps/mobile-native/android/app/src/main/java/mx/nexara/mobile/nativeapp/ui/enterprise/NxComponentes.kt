@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -263,6 +264,12 @@ fun NxSheet(
     subtitulo: String? = null,
     /** `true` para hojas con formulario largo que deben abrirse completas; por omisión, detent medio si el contenido es corto. */
     abrirCompleta: Boolean = false,
+    /**
+     * Alto fijo como fracción de la pantalla (p. ej. 0.88) para formularios cuyo contenido cambia de tamaño al cargar o al elegir: la hoja de Material no
+     * vuelve a acomodarse cuando su contenido crece después de abrirse (el contenido se salía por abajo y la acción quedaba fuera de la vista). Con alto
+     * fijo la hoja siempre mide lo mismo, no llega a la barra de estado y la acción queda abajo. `null`: se ajusta al contenido.
+     */
+    fraccionDeAlto: Float? = null,
     etiquetaAccion: String? = null,
     onAccion: (() -> Unit)? = null,
     accionHabilitada: Boolean = true,
@@ -275,13 +282,14 @@ fun NxSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = abrirCompleta || fraccionDeAlto != null),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         containerColor = NxColors.Card,
         dragHandle = { BottomSheetDefaults.DragHandle(color = NxColors.BorderStrong) },
         modifier = modifier,
     ) {
         NxHojaContenido(
+            fraccionDeAlto = fraccionDeAlto,
             onDismiss = onDismiss,
             titulo = titulo,
             subtitulo = subtitulo,
@@ -303,6 +311,7 @@ fun NxSheet(
  */
 @Composable
 internal fun NxHojaContenido(
+    fraccionDeAlto: Float? = null,
     onDismiss: () -> Unit,
     titulo: String?,
     subtitulo: String?,
@@ -318,6 +327,7 @@ internal fun NxHojaContenido(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (fraccionDeAlto != null) Modifier.fillMaxHeight(fraccionDeAlto) else Modifier)
                 .navigationBarsPadding(),
         ) {
             if (titulo != null) {
@@ -341,7 +351,7 @@ internal fun NxHojaContenido(
             }
             Column(
                 modifier = Modifier
-                    .weight(1f, fill = false)
+                    .weight(1f, fill = fraccionDeAlto != null)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = NxMedidas.MargenLateral),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

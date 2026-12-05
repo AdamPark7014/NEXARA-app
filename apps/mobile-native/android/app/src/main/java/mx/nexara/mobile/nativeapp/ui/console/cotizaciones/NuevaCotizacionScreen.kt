@@ -343,7 +343,7 @@ private fun TotalesEnVivo(s: NuevaCotizacionUiState) {
                 }
             }
             Text(
-                if (s.calculando) "Calculando… · Montos en ${s.valores.moneda}" else "El servidor calcula estos montos · Montos en ${s.valores.moneda}",
+                if (s.calculando) "Calculando… · Montos en ${s.valores.moneda}" else "Montos en ${s.valores.moneda}, calculados al momento",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

@@ -17,6 +17,13 @@ object DelegacionesRules {
     const val MOTIVO_MIN = 3
     const val MOTIVO_MAX = 300
 
+    /** Cuántas personas se enseñan sin buscar: la hoja es un formulario corto (cabe sin llegar a la barra de estado), no un directorio. Lo demás se alcanza escribiendo un nombre. */
+    const val PERSONAS_VISIBLES = 3
+
+    /** ¿Hay otra persona con el mismo nombre en la lista? Solo entonces el correo se enseña, para distinguirlas. */
+    fun nombreRepetido(p: mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto, todas: List<mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto>): Boolean =
+        todas.count { it.id != p.id && it.nombre.trim().equals(p.nombre.trim(), ignoreCase = true) } > 0
+
     /** Los permisos con los que el servidor deja crear una delegación (`PERMISOS_DECIDIR_FLUJO`): quien puede decidir aprobaciones. */
     private val PERMISOS = listOf("workflow.view", "workflow.manage", "console.admin")
 

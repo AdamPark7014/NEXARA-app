@@ -28,6 +28,14 @@ class InicioV2RulesTest {
     }
 
     @Test
+    fun loQueCubresPorOtraPersonaNoSeDeslizaSinVerDeQuienEs() {
+        val propia = InicioV2Rules.Espera("c", InicioV2Rules.Origen.WORKFLOW, "Viático 311", "x", 950_00, aprobacionId = 7L)
+        assertTrue(propia.sePuedeDeslizar)
+        val cubierta = propia.copy(cubresANombre = "Sofía")
+        assertFalse("la hoja dice «Cubres a Sofía» antes de firmar", cubierta.sePuedeDeslizar)
+    }
+
+    @Test
     fun laFraseDelDia() {
         assertEquals("Nada espera tu aprobación", InicioV2Rules.resumenDelDia(emptyList()))
         assertEquals("1 aprobación espera", InicioV2Rules.resumenDelDia(listOf(espera(centavos = null))))

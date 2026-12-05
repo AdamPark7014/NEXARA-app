@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
 import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -131,7 +132,7 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
         onDismiss = vm::cerrarHoja,
         titulo = "Cuando no esté",
         subtitulo = "Elige quién aprueba por ti entre dos días",
-        abrirCompleta = true,
+        fraccionDeAlto = 0.88f,
         etiquetaAccion = "Delegar mis aprobaciones",
         onAccion = vm::enviar,
         accionHabilitada = listo && !s.enviando,
@@ -141,7 +142,8 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
             NxGrupo(color = NxColors.Surface) {
                 NxFila(
                     principal = s.delegado.nombre.ifBlank { "Persona" },
-                    secundario = s.delegado.email.ifBlank { null },
+                    secundario = "Aprobará por ti",
+                    inicio = { NxAvatar(s.delegado.nombre, lado = 40.dp, semilla = s.delegado.id.toString()) },
                     fin = { Text("Cambiar", style = MaterialTheme.typography.labelLarge, color = c.brandText) },
                     flecha = false,
                     onClick = { vm.elegirPersona(null) },
@@ -163,7 +165,8 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
                 s.errorPersonas != null -> Text(s.errorPersonas, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
                 s.buscandoPersonas && s.personas == null -> CircularProgressIndicator(color = NxColors.Brand, modifier = Modifier.padding(8.dp))
                 else -> {
-                    val lista = s.personas.orEmpty().take(6)
+                    val todas = s.personas.orEmpty()
+                    val lista = todas.take(DelegacionesRules.PERSONAS_VISIBLES)
                     if (lista.isEmpty()) {
                         Text("Nadie coincide con lo que escribiste.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                     } else {
@@ -171,12 +174,17 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
                             lista.forEachIndexed { i, p ->
                                 NxFila(
                                     principal = p.nombre.ifBlank { "Persona ${p.id}" },
-                                    secundario = p.email.ifBlank { null },
+                                    // El correo solo desempata a dos personas con el mismo nombre; si no, es ruido.
+                                    secundario = if (DelegacionesRules.nombreRepetido(p, todas)) p.email.ifBlank { null } else null,
+                                    inicio = { NxAvatar(p.nombre, lado = 40.dp, semilla = p.id.toString()) },
                                     flecha = false,
                                     onClick = { vm.elegirPersona(p) },
                                     separador = i < lista.lastIndex,
                                 )
                             }
+                        }
+                        if (todas.size > lista.size) {
+                            Text("Escribe un nombre para ver a las otras ${todas.size - lista.size}.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                         }
                     }
                 }
@@ -188,7 +196,7 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
             value = s.motivo,
             onValueChange = vm::cambiarMotivo,
             modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
+            minLines = 1,
             maxLines = 4,
             shape = NxShapes.Field,
             label = { Text("Motivo") },

@@ -77,6 +77,8 @@ internal fun AprobacionHoja(
         onDismiss = onCerrar,
         titulo = espera.titulo,
         subtitulo = p?.flujo,
+        // Con el concepto, el paso y quién cubres el contenido pasa de media pantalla: abierta a medias, «Aprobar» y «Rechazar» quedaban fuera de la vista.
+        abrirCompleta = true,
         etiquetaAccion = "Aprobar",
         onAccion = { decidir(true, null) },
         accionCargando = enviando,
@@ -129,6 +131,8 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
     if (p?.cubresA != null) MarcaCubres(p.cubresA)
     if (p != null) {
         NxGrupo(color = NxColors.Surface) {
+            // El concepto que la lista ya enseña (cliente · proyecto, proveedor, categoría): la hoja no puede decir menos que la fila.
+            p.detalle?.takeIf { it.isNotBlank() }?.let { NxFila(principal = "De qué", secundario = it, flecha = false, maxLineasSecundario = 3) }
             NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)
             NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu aprobación es la última" else "", flecha = false)
             NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida.replaceFirstChar { it.lowercase() }}", flecha = false, separador = false)

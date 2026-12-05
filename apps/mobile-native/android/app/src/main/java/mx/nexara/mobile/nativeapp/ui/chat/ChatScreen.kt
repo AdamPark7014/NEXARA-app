@@ -2030,9 +2030,6 @@ fun ChatScreen(
                         IconButton(onClick = { vm.toggleSearch() }) {
                             Icon(Icons.Default.Search, "Buscar mensajes")
                         }
-                        IconButton(onClick = { vm.refreshMessages(channel.id) }) {
-                            Icon(Icons.Default.Refresh, "Actualizar")
-                        }
                         Box {
                             IconButton(onClick = { channelMenuExpanded = true }) {
                                 Icon(Icons.Default.MoreVert, "Opciones del canal")
@@ -2041,6 +2038,15 @@ fun ChatScreen(
                                 expanded = channelMenuExpanded,
                                 onDismissRequest = { channelMenuExpanded = false },
                             ) {
+                                // «Actualizar» vive aquí (y en el gesto de jalar): como ícono suelto le quitaba el ancho al título y partía «Canal público · 9 miembros».
+                                DropdownMenuItem(
+                                    text = { Text("Actualizar") },
+                                    leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                    onClick = {
+                                        channelMenuExpanded = false
+                                        vm.refreshMessages(channel.id)
+                                    },
+                                )
                                 if (canInviteMembers) {
                                     DropdownMenuItem(
                                         text = { Text("Invitar miembro") },
