@@ -94,4 +94,34 @@ class PerfilV2RulesTest {
         assertTrue(b.last().esHoy)
         assertEquals(5, b.size)
     }
+
+    @Test
+    fun lasCifrasDeQuienChecaSonHorasDiasYHoy() {
+        val dias = listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-04", 49))
+        val c = PerfilV2Rules.cifrasDeSemana(PerfilV2Rules.semana(dias, viernes))
+        assertEquals(listOf("16 h 34", "3", "49 min"), c.map { it.valor })
+        assertEquals(listOf("esta semana", "días con jornada", "hoy"), c.map { it.pie })
+        assertTrue("sin horas no se inventan cifras", PerfilV2Rules.cifrasDeSemana(PerfilV2Rules.semana(null, viernes)).isEmpty())
+    }
+
+    @Test
+    fun lasCifrasDelQueDecideSalenDeLaSemanaDelServidor() {
+        val s = mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 9, rechazadas = 1, montoAprobado = "184500.5", esperaPromedioHoras = 0.3)
+        val c = MiFirmaReglas.cifras(s)
+        assertEquals(listOf("10", "18 min", "$184 mil"), c.map { it.valor })
+        assertEquals("decisiones esta semana", c.first().pie)
+        assertEquals("una sola decisión va en singular", "decisión esta semana", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).first().pie)
+        assertEquals("sin monto ni espera no se inventan: raya", listOf("1", "—", "—"), MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).map { it.valor })
+        assertTrue("sin decisiones no hay cifras", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto()).isEmpty())
+    }
+
+    @Test
+    fun elMontoCortoNuncaRedondeaHaciaArriba() {
+        assertEquals("$850", MiFirmaReglas.montoCorto("850.99"))
+        assertEquals("$999 mil", MiFirmaReglas.montoCorto("999999"))
+        assertEquals("$1.2 M", MiFirmaReglas.montoCorto("1299999"))
+        assertEquals("$2 M", MiFirmaReglas.montoCorto("2000000"))
+        assertEquals(null, MiFirmaReglas.montoCorto("0"))
+        assertEquals(null, MiFirmaReglas.montoCorto(null))
+    }
 }

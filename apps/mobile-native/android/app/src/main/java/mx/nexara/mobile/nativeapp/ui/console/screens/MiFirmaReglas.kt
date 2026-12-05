@@ -35,6 +35,8 @@ object MiFirmaReglas {
         val descripcionBarras: String,
         val pie: String,
         val sinDecisiones: Boolean,
+        /** Las tres cifras bajo la foto del perfil (decisiones, respuesta promedio, monto autorizado); vacío si esta semana no decidió nada. */
+        val cifras: List<PerfilV2Rules.Cifra> = emptyList(),
     )
 
     private fun n(v: Int?): Int = (v ?: 0).coerceAtLeast(0)
@@ -79,6 +81,29 @@ object MiFirmaReglas {
         return listOfNotNull(cuentas.takeIf { it.isNotEmpty() }, montos, otraMoneda, enNombre, espera)
     }
 
+    /** «$184 mil», «$1.2 M», «$850»: el monto en pocas letras para una cifra grande (se trunca, nunca se redondea hacia arriba). */
+    fun montoCorto(texto: String?): String? {
+        val centavos = NuevaCotizacionRules.centavosDe(texto)?.takeIf { it > 0L } ?: return null
+        val pesos = centavos / 100.0
+        return when {
+            pesos >= 1_000_000.0 -> "$" + (Math.floor(pesos / 100_000.0) / 10.0).toString().removeSuffix(".0") + " M"
+            pesos >= 1_000.0 -> "$" + Math.floor(pesos / 1_000.0).toLong() + " mil"
+            else -> "$" + Math.floor(pesos).toLong()
+        }
+    }
+
+    /** Las tres cifras del perfil de quien decide: cuántas decisiones esta semana, en cuánto responde y cuánto autorizó. */
+    fun cifras(s: MiFirmaSemanaDto?): List<PerfilV2Rules.Cifra> {
+        val decisiones = n(s?.aprobadas) + n(s?.rechazadas)
+        if (decisiones == 0) return emptyList()
+        val espera = s?.esperaPromedioHoras?.takeIf { it >= 0.0 && it.isFinite() }?.let { NxFormatoCampo.duracion(Math.round(it * 60.0)) } ?: "—"
+        return listOf(
+            PerfilV2Rules.Cifra(decisiones.toString(), if (decisiones == 1) "decisión esta semana" else "decisiones esta semana"),
+            PerfilV2Rules.Cifra(espera, "respuesta promedio"),
+            PerfilV2Rules.Cifra(montoCorto(s?.montoAprobado) ?: "—", "monto autorizado"),
+        )
+    }
+
     private val ETIQUETA_SEMANA = NxFormat.patron("d MMM")
 
     /** Las barras: una por semana (decisiones = aprobadas + rechazadas), rotuladas con el lunes («30 nov»); «—» si no hubo ninguna. */
@@ -121,6 +146,7 @@ object MiFirmaReglas {
             descripcionBarras = "Decisiones por semana: " + barras.joinToString(", ") { "${it.letra} ${if (it.valor == 0) "ninguna" else it.valor.toString()}" },
             pie = pie(dto),
             sinDecisiones = sin,
+            cifras = cifras(actual),
         )
     }
 }

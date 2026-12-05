@@ -141,9 +141,9 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
         if (s.delegado != null) {
             NxGrupo(color = NxColors.Surface) {
                 NxFila(
-                    principal = s.delegado.nombre.ifBlank { "Persona" },
+                    principal = s.delegado.nombre.orEmpty().ifBlank { "Persona" },
                     secundario = "Aprobará por ti",
-                    inicio = { NxAvatar(s.delegado.nombre, lado = 40.dp, semilla = s.delegado.id.toString()) },
+                    inicio = { NxAvatar(s.delegado.nombre.orEmpty(), lado = 40.dp, semilla = s.delegado.id.toString()) },
                     fin = { Text("Cambiar", style = MaterialTheme.typography.labelLarge, color = c.brandText) },
                     flecha = false,
                     onClick = { vm.elegirPersona(null) },
@@ -173,10 +173,8 @@ private fun HojaDelegar(vm: DelegacionesViewModel, s: DelegacionesUiState) {
                         NxGrupo(color = NxColors.Surface) {
                             lista.forEachIndexed { i, p ->
                                 NxFila(
-                                    principal = p.nombre.ifBlank { "Persona ${p.id}" },
-                                    // El correo solo desempata a dos personas con el mismo nombre; si no, es ruido.
-                                    secundario = if (DelegacionesRules.nombreRepetido(p, todas)) p.email.ifBlank { null } else null,
-                                    inicio = { NxAvatar(p.nombre, lado = 40.dp, semilla = p.id.toString()) },
+                                    principal = p.nombre.orEmpty().ifBlank { "Persona ${p.id}" },
+                                    inicio = { NxAvatar(p.nombre.orEmpty(), lado = 40.dp, semilla = p.id.toString()) },
                                     flecha = false,
                                     onClick = { vm.elegirPersona(p) },
                                     separador = i < lista.lastIndex,

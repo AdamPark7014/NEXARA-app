@@ -3,6 +3,7 @@ package mx.nexara.mobile.nativeapp.ui.console.screens
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.SessionUser
+import mx.nexara.mobile.nativeapp.data.api.CandidatoDelegacionDto
 import mx.nexara.mobile.nativeapp.data.api.DelegacionDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 
@@ -20,9 +21,15 @@ object DelegacionesRules {
     /** Cuántas personas se enseñan sin buscar: la hoja es un formulario corto (cabe sin llegar a la barra de estado), no un directorio. Lo demás se alcanza escribiendo un nombre. */
     const val PERSONAS_VISIBLES = 3
 
-    /** ¿Hay otra persona con el mismo nombre en la lista? Solo entonces el correo se enseña, para distinguirlas. */
-    fun nombreRepetido(p: mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto, todas: List<mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto>): Boolean =
-        todas.count { it.id != p.id && it.nombre.trim().equals(p.nombre.trim(), ignoreCase = true) } > 0
+    private fun sinAcentos(t: String): String =
+        java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase().trim()
+
+    /** Los candidatos que contienen [consulta] en el nombre (sin acentos ni mayúsculas); sin consulta, todos. El servidor ya los dejó por nombre. */
+    fun filtrar(candidatos: List<CandidatoDelegacionDto>, consulta: String?): List<CandidatoDelegacionDto> {
+        val q = sinAcentos(consulta.orEmpty())
+        val conNombre = candidatos.filter { !it.nombre.isNullOrBlank() }
+        return if (q.isEmpty()) conNombre else conNombre.filter { sinAcentos(it.nombre.orEmpty()).contains(q) }
+    }
 
     /** Los permisos con los que el servidor deja crear una delegación (`PERMISOS_DECIDIR_FLUJO`): quien puede decidir aprobaciones. */
     private val PERMISOS = listOf("workflow.view", "workflow.manage", "console.admin")

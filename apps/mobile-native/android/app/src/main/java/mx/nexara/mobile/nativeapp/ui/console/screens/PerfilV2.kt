@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,9 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,6 +101,22 @@ object PerfilV2Rules {
     fun barrasDeHoras(semana: List<DiaSemana>): List<BarraDia> =
         semana.map { BarraDia(it.letra, it.minutos, horasCorto(it.minutos), it.esHoy) }
 
+    /** Una cifra del perfil: lo que más dice de la persona, en grande, con su pie. */
+    data class Cifra(val valor: String, val pie: String)
+
+    /** Las tres cifras de quien checa: horas de la semana, días con jornada y lo que lleva hoy. Salen de la misma semana de «Tu semana». */
+    fun cifrasDeSemana(semana: List<DiaSemana>): List<Cifra> {
+        val total = totalMinutos(semana)
+        if (total <= 0) return emptyList()
+        val dias = semana.count { it.minutos > 0 }
+        val hoy = semana.firstOrNull { it.esHoy }?.minutos ?: 0
+        return listOf(
+            Cifra(horasCorto(total), "esta semana"),
+            Cifra(dias.toString(), if (dias == 1) "día con jornada" else "días con jornada"),
+            Cifra(horasCorto(hoy), "hoy"),
+        )
+    }
+
     fun puestoYEquipo(role: String?, department: String?): Pair<String, String?> =
         (role?.takeIf { it.isNotBlank() } ?: "Equipo NEXARA") to department?.takeIf { it.isNotBlank() }
 }
@@ -119,6 +139,36 @@ fun PerfilHero(nombre: String, fotoUrl: String?, puesto: String, equipo: String?
         )
         Text(puesto, style = MaterialTheme.typography.bodyLarge, color = NxColors.Fg2, textAlign = TextAlign.Center)
         if (equipo != null) Text(equipo, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, textAlign = TextAlign.Center)
+    }
+}
+
+/** Tres cifras con su pie bajo la foto (maqueta v2, pantalla 6): una sola fila, separadas por una línea fina. */
+@Composable
+fun PerfilCifras(cifras: List<PerfilV2Rules.Cifra>, modifier: Modifier = Modifier) {
+    if (cifras.isEmpty()) return
+    NxGrupo(modifier = modifier.semantics(mergeDescendants = true) { contentDescription = cifras.joinToString(". ") { "${it.valor} ${it.pie}" } }) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            cifras.forEachIndexed { i, c ->
+                if (i > 0) VerticalDivider(modifier = Modifier.padding(vertical = 12.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
+                Column(
+                    Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    // La cifra se achica hasta caber: «$184 mil» o «1 h 45» nunca pierden un dígito (letra grande incluida).
+                    var tamano by remember(c.valor) { mutableStateOf(22f) }
+                    Text(
+                        c.valor,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = tamano.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                        color = NxColors.Slate,
+                        maxLines = 1,
+                        softWrap = false,
+                        onTextLayout = { if (it.hasVisualOverflow && tamano > 12f) tamano -= 1f },
+                    )
+                    Text(c.pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.Center, maxLines = 2)
+                }
+            }
+        }
     }
 }
 

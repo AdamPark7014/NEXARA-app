@@ -592,8 +592,7 @@ class CapturasV2Test {
             else PerfilHero(DatosDeCaptura.DIEGO, null, "Técnico de campo", "Instalaciones · Puebla")
             if (direccion) {
                 // Lo que cuenta el servidor (`workflow/mi-firma`): esta semana 9 aprobadas y 1 rechazada, seis personas destrabadas, 18 min de respuesta.
-                PerfilFirma(
-                    vista = mx.nexara.mobile.nativeapp.ui.console.screens.MiFirmaReglas.vista(
+                val vistaFirma = mx.nexara.mobile.nativeapp.ui.console.screens.MiFirmaReglas.vista(
                         mx.nexara.mobile.nativeapp.data.api.MiFirmaDto(
                             semanas = listOf(
                                 mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(semana = "2026-10-26", aprobadas = 7, rechazadas = 1),
@@ -606,10 +605,10 @@ class CapturasV2Test {
                                 ),
                             ),
                         ),
-                        DatosDeCaptura.HOY,
-                    ),
-                    onVerPendientes = {},
+                    DatosDeCaptura.HOY,
                 )
+                mx.nexara.mobile.nativeapp.ui.console.screens.PerfilCifras(vistaFirma?.cifras.orEmpty())
+                PerfilFirma(vista = vistaFirma, onVerPendientes = {})
             }
             val dias = if (direccion) {
                 listOf(AttendanceDayDto("2026-11-30", 545), AttendanceDayDto("2026-12-01", 520), AttendanceDayDto("2026-12-02", 555), AttendanceDayDto("2026-12-03", 530), AttendanceDayDto("2026-12-04", 49))
@@ -618,7 +617,10 @@ class CapturasV2Test {
                 listOf(AttendanceDayDto("2026-11-30", 480), AttendanceDayDto("2026-12-01", 465), AttendanceDayDto("2026-12-02", 500), AttendanceDayDto("2026-12-03", 440), AttendanceDayDto("2026-12-04", 49))
             }
             // Dirección no checa (no lleva «Tu semana»): la pantalla real solo la pinta a quien checa.
-            if (!direccion) PerfilSemana(PerfilV2Rules.semana(dias, DatosDeCaptura.HOY))
+            if (!direccion) {
+                mx.nexara.mobile.nativeapp.ui.console.screens.PerfilCifras(PerfilV2Rules.cifrasDeSemana(PerfilV2Rules.semana(dias, DatosDeCaptura.HOY)))
+                PerfilSemana(PerfilV2Rules.semana(dias, DatosDeCaptura.HOY))
+            }
             val oscuroTema = NxTheme.colors.isDark
             PerfilAccesos(
                 listOf(

@@ -13,6 +13,7 @@ import retrofit2.http.Query
  * | Pantalla                    | Endpoint                                   |
  * |-----------------------------|--------------------------------------------|
  * | Crear                       | `POST workflow/delegaciones`               |
+ * | A quién puedo delegar       | `GET workflow/delegaciones/candidatos`     |
  * | Mis delegaciones            | `GET workflow/delegaciones/mias`           |
  * | Cancelar (o devolver)       | `POST workflow/delegaciones/{id}/cancelar` |
  *
@@ -25,6 +26,13 @@ interface DelegacionesApi {
     /** `201` con la [DelegacionDto]. Repetir exactamente la misma delegación devuelve la que ya existe (el doble toque no duplica). */
     @POST("workflow/delegaciones")
     suspend fun crear(@Body body: CrearDelegacionBody): DelegacionDto
+
+    /**
+     * `[{ id, nombre }]`: las personas activas de la empresa que el servidor dejaría decidir aprobaciones (la misma prueba que `crear`), sin la persona
+     * de la sesión y por nombre. Con esta lista nadie elegido da 422. Mismo permiso que crear.
+     */
+    @GET("workflow/delegaciones/candidatos")
+    suspend fun candidatos(): List<CandidatoDelegacionDto>
 
     /** Por omisión solo lo `programada` o `vigente`; con `historial=1`, también lo vencido o cancelado de los últimos 90 días. */
     @GET("workflow/delegaciones/mias")
@@ -41,6 +49,12 @@ data class CrearDelegacionBody(
     val desde: String,
     val hasta: String,
     val motivo: String,
+)
+
+/** Una persona a quien se le puede delegar (`GET workflow/delegaciones/candidatos`). El nombre puede venir vacío en el servidor. */
+data class CandidatoDelegacionDto(
+    val id: Long = 0L,
+    val nombre: String? = null,
 )
 
 data class DelegacionPersonaDto(

@@ -50,7 +50,7 @@ class ApiV2ContratoTest {
          "motivo":"Viaje a Monterrey","estado":"programada","canceladaAt":null,"canceladaPorId":null,"creadaAt":"2026-12-04T18:00:00.000Z"}
     """.trimIndent()
 
-    private fun delegaciones(f: ContratoFalso) = DelegacionesRepository(f.api(DelegacionesApi::class.java), f.api(ChatApi::class.java))
+    private fun delegaciones(f: ContratoFalso) = DelegacionesRepository(f.api(DelegacionesApi::class.java))
 
     @Test fun `crear manda el cuerpo del contrato y lee la Delegacion`() = runBlocking {
         val f = ContratoFalso().responde(delegacion, 201)
@@ -106,12 +106,14 @@ class ApiV2ContratoTest {
         assertNull(DelegacionesRules.lineaDada(d, hoy).accion)
     }
 
-    @Test fun `el selector de personas es chat colleagues con la busqueda`() = runBlocking {
-        val f = ContratoFalso().responde("""[{"id":3,"nombre":"Sofía Navarro","email":"sofia@ejemplo.test"}]""")
+    @Test fun `el selector de personas es el endpoint de candidatos y la busqueda filtra por nombre`() = runBlocking {
+        val f = ContratoFalso().responde("""[{"id":3,"nombre":"Sofía Navarro"},{"id":8,"nombre":"Diego Ramírez"},{"id":9,"nombre":null}]""")
         val gente = delegaciones(f).personas("  sof ")
-        assertEquals("/api/chat/colleagues", f.peticiones.single().ruta)
-        assertEquals("q=sof", f.peticiones.single().consulta)
-        assertEquals("Sofía Navarro", gente.single().nombre)
+        val p = f.peticiones.single()
+        assertEquals("GET", p.metodo)
+        assertEquals("/api/workflow/delegaciones/candidatos", p.ruta)
+        assertEquals("la búsqueda es local: el servidor no recibe consulta", "", p.consulta.orEmpty())
+        assertEquals(listOf("Sofía Navarro"), gente.map { it.nombre })
     }
 
     @Test fun `los errores del servidor llegan tal cual (400 403 409 422)`() = runBlocking {

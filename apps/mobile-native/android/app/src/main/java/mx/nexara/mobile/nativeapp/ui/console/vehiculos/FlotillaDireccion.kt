@@ -4,6 +4,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
 import android.app.Application
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,12 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -37,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,19 +65,17 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlert
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxAlertBanner
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.punto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpi
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxKpiGrid
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxListRow
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPeriodNavigator
-import mx.nexara.mobile.nativeapp.ui.enterprise.NxPanelShell
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionHeader
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTactil
@@ -295,8 +296,8 @@ internal fun FlotillaDireccionContenido(
     val ocupados = vehiculos.count { !it.conductor?.nombre.isNullOrBlank() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(NxMedidas.MargenLateral),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
     ) {
         item {
             // Navegador de periodo único: «‹ Diciembre 2026 ›»; la flecha del mes de hoy queda visible en
@@ -312,19 +313,19 @@ internal fun FlotillaDireccionContenido(
         }
         encabezado?.let { tarjeta -> item { tarjeta() } }
         if (solicitudes.isNotEmpty()) {
-            item(key = "solicitudes-cabecera") {
-                NxSectionHeader(title = "Solicitudes por aprobar", subtitle = "${solicitudes.size} esperando tu visto bueno")
-            }
-            errorDecision?.let { mensaje ->
-                item(key = "solicitudes-error") { Text(mensaje, fontSize = 13.sp, color = NxColors.DangerText) }
-            }
-            items(solicitudes, key = { "solicitud-${it.id}" }) { solicitud ->
-                TarjetaSolicitud(
-                    solicitud = solicitud,
-                    decidiendo = decidiendo,
-                    onAprobar = { onAprobar(solicitud) },
-                    onRechazar = { onRechazar(solicitud) },
-                )
+            // La cuenta va dentro del título, no suelta a la derecha: un grupo, una fila por solicitud (como en iOS).
+            item(key = "solicitudes") {
+                NxGrupo(titulo = "Solicitudes por aprobar · ${solicitudes.size}", pie = errorDecision) {
+                    solicitudes.forEachIndexed { i, solicitud ->
+                        FilaSolicitud(
+                            solicitud = solicitud,
+                            decidiendo = decidiendo,
+                            separador = i < solicitudes.lastIndex,
+                            onAprobar = { onAprobar(solicitud) },
+                            onRechazar = { onRechazar(solicitud) },
+                        )
+                    }
+                }
             }
         }
         if (cargando && vehiculos.isEmpty()) {
@@ -332,37 +333,46 @@ internal fun FlotillaDireccionContenido(
         }
         error?.let { item { NxErrorBlock(it, onRetry = onReintentar) } }
         datos?.resumen?.let { r ->
-            item {
-                NxKpiGrid(
-                    items = listOf(
-                        NxKpi(label = "Costo del mes", value = FlotillaRules.pesos(r.costoMes)),
-                        NxKpi(label = "Recorridos", value = FlotillaRules.km(r.km)),
-                        NxKpi(label = "Por kilómetro", value = FlotillaRules.pesos2(r.porKm)),
-                        NxKpi(label = "A indirectos", value = FlotillaRules.pesos(r.aIndirectos), tone = NxTone.Warning),
-                    ),
-                )
+            item(key = "este-mes") {
+                NxGrupo(titulo = "Este mes") {
+                    FilaCifra("Costo del mes", FlotillaRules.pesos(r.costoMes))
+                    FilaCifra("Recorridos", FlotillaRules.km(r.km))
+                    FilaCifra("Por kilómetro", FlotillaRules.pesos2(r.porKm))
+                    FilaCifra(
+                        "Gastos generales",
+                        FlotillaRules.pesos(r.aIndirectos),
+                        nota = "La parte del costo que no es de un proyecto: oficina y vehículos parados.",
+                        separador = false,
+                    )
+                }
             }
         }
-        items(datos?.avisos.orEmpty(), key = { "${it.vehicleId}-${it.titulo}" }) { aviso ->
-            NxAlertBanner(
-                NxAlert(
-                    id = "${aviso.vehicleId}-${aviso.titulo}",
-                    title = aviso.titulo.orEmpty(),
-                    subtitle = aviso.texto,
-                    tone = when (aviso.tono) {
-                        "danger" -> NxTone.Danger
-                        "warning" -> NxTone.Warning
-                        else -> NxTone.Info
-                    },
-                ),
-            )
+        val avisos = datos?.avisos.orEmpty()
+        if (avisos.isNotEmpty()) {
+            // Todos los avisos juntos en un grupo: el punto de color dice cuánto urge cada uno.
+            item(key = "por-atender") {
+                NxGrupo(titulo = "Por atender · ${avisos.size}") {
+                    avisos.forEachIndexed { i, aviso ->
+                        val tono = when (aviso.tono) {
+                            "danger" -> NxTone.Danger
+                            "warning" -> NxTone.Warning
+                            else -> NxTone.Info
+                        }
+                        NxFila(
+                            principal = aviso.titulo.orEmpty(),
+                            secundario = aviso.texto,
+                            inicio = { Box(Modifier.size(10.dp).background(tono.punto(), CircleShape)) },
+                            sangriaSeparador = 38.dp,
+                            separador = i < avisos.lastIndex,
+                        )
+                    }
+                }
+            }
         }
         if (reparto.isNotEmpty()) {
-            item {
-                NxPanelShell {
-                    Text("A dónde se fue", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                    Spacer(Modifier.height(6.dp))
-                    reparto.forEach { r ->
+            item(key = "reparto") {
+                NxGrupo(titulo = "A dónde se fue") {
+                    reparto.forEachIndexed { i, r ->
                         FilaImporte(
                             titulo = r.nombre,
                             detalle = r.nota,
@@ -371,19 +381,20 @@ internal fun FlotillaDireccionContenido(
                                 r.km?.takeIf { it > 0 }?.let(FlotillaRules::km),
                                 "${r.pct} %",
                             ).joinToString(" · "),
+                            separador = i < reparto.lastIndex,
                         )
                     }
                 }
             }
         }
-        item {
-            NxSectionHeader(
-                title = "Flotilla",
-                subtitle = if (vehiculos.isEmpty()) null else "${vehiculos.size} en total, $ocupados afuera",
-            )
-        }
-        items(vehiculos, key = { it.id ?: 0L }) { v ->
-            FilaVehiculo(v, delMes[v.id], onClick = { onAbrir(v) })
+        if (vehiculos.isNotEmpty()) {
+            item(key = "flotilla") {
+                NxGrupo(titulo = "Flotilla", pie = "${vehiculos.size} en total, $ocupados afuera") {
+                    vehiculos.forEachIndexed { i, v ->
+                        FilaVehiculo(v, delMes[v.id], separador = i < vehiculos.lastIndex, onClick = { onAbrir(v) })
+                    }
+                }
+            }
         }
         if (!cargando && error == null && vehiculos.isEmpty()) {
             item {
@@ -398,29 +409,37 @@ internal fun FlotillaDireccionContenido(
     }
 }
 
+/** Una solicitud de otra persona: el vehículo, quién lo pide, cuándo y para qué; Rechazar y Aprobar en la misma fila. */
 @Composable
-private fun TarjetaSolicitud(
+private fun FilaSolicitud(
     solicitud: SolicitudVehiculoDto,
     decidiendo: Boolean,
+    separador: Boolean,
     onAprobar: () -> Unit,
     onRechazar: () -> Unit,
 ) {
-    NxPanelShell {
-        Text(FlotillaRules.nombreSolicitud(solicitud), fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-        Text(FlotillaRules.quienPide(solicitud), fontSize = 15.sp, color = NxColors.Slate)
-        solicitud.actividad?.titulo?.takeIf { it.isNotBlank() }?.let {
-            Text(it, fontSize = 13.sp, color = NxColors.Muted)
-        }
-        val fechas = listOfNotNull(
-            solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-            solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
-        ).joinToString(" → ")
-        if (fechas.isNotBlank()) Text(fechas, fontSize = 13.sp, color = NxColors.Muted)
-        solicitud.motivoUso?.takeIf { it.isNotBlank() }?.let {
-            Text("«$it»", fontSize = 13.sp, color = NxColors.Muted)
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val fechas = listOfNotNull(
+        solicitud.fechaInicioSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
+        solicitud.fechaFinSolicitada?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
+    ).joinToString(" → ")
+    val detalle = listOfNotNull(
+        FlotillaRules.quienPide(solicitud),
+        fechas.takeIf { it.isNotBlank() },
+        solicitud.actividad?.titulo?.takeIf { it.isNotBlank() },
+        solicitud.motivoUso?.takeIf { it.isNotBlank() }?.let { "«$it»" },
+    ).joinToString("\n")
+    Column(Modifier.fillMaxWidth()) {
+        NxFila(
+            principal = FlotillaRules.nombreSolicitud(solicitud),
+            secundario = detalle,
+            maxLineasSecundario = 4,
+            fin = { NxStatusChip("Por aprobar", NxTone.Warning) },
+            separador = false,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = NxMedidas.MargenLateral, end = NxMedidas.MargenLateral, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             MoreBotonContorno(
                 onClick = onRechazar,
                 enabled = !decidiendo,
@@ -433,6 +452,7 @@ private fun TarjetaSolicitud(
                 modifier = Modifier.weight(1.4f),
             ) { Text("Aprobar", fontWeight = FontWeight.SemiBold) }
         }
+        if (separador) HorizontalDivider(modifier = Modifier.padding(start = NxMedidas.MargenLateral), color = NxColors.BorderSubtle, thickness = 0.5.dp)
     }
 }
 
@@ -478,47 +498,71 @@ private fun DialogoRechazarSolicitud(
 }
 
 @Composable
-private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, onClick: () -> Unit) {
+private fun FilaVehiculo(v: VehiculoFlotaDto, delMes: VehiculoDelMesDto?, separador: Boolean, onClick: () -> Unit) {
     val servicio = delMes?.proximoServicio
-    val vencido = servicio?.estado == "VENCIDO"
-    NxListRow(
-        title = FlotillaRules.nombre(v),
-        subtitle = FlotillaRules.quienLoTrae(v),
-        meta = listOfNotNull(
-            delMes?.kmDelMes?.takeIf { it > 0 }?.let { "${FlotillaRules.km(it)} este mes" },
-            delMes?.porKm?.let { "${FlotillaRules.pesos2(it)} por km" },
-        ).joinToString(" · ").ifBlank { null },
-        chipText = when {
-            vencido -> "Servicio vencido"
-            servicio?.estado == "PRONTO" -> "Servicio pronto"
-            else -> null
-        },
-        chipTone = if (vencido) NxTone.Danger else NxTone.Warning,
+    // Cada fila lleva SU chip: el servicio si pide atención; si no, «En uso» (quién la trae) o «Disponible» (glosario de Vehículos).
+    val (chip, tono) = when {
+        servicio?.estado == "VENCIDO" -> "Servicio vencido" to NxTone.Danger
+        servicio?.estado == "PRONTO" -> "Servicio pronto" to NxTone.Warning
+        !v.conductor?.nombre.isNullOrBlank() -> "En uso" to NxTone.Brand
+        else -> "Disponible" to NxTone.Neutral
+    }
+    val delMesTexto = listOfNotNull(
+        delMes?.kmDelMes?.takeIf { it > 0 }?.let { "${FlotillaRules.km(it)} este mes" },
+        delMes?.porKm?.let { "${FlotillaRules.pesos2(it)} por km" },
+    ).joinToString(" · ").ifBlank { null }
+    NxFila(
+        principal = FlotillaRules.nombre(v),
+        secundario = listOfNotNull(FlotillaRules.quienLoTrae(v), delMesTexto).joinToString("\n"),
+        fin = { NxStatusChip(chip, tono) },
+        flecha = true,
+        separador = separador,
         onClick = onClick,
+    )
+}
+
+/** Una cifra del mes: la etiqueta a la izquierda y la cifra tabular a la derecha. */
+@Composable
+private fun FilaCifra(etiqueta: String, valor: String, nota: String? = null, separador: Boolean = true) {
+    NxFila(
+        principal = etiqueta,
+        secundario = nota,
+        negrita = false,
+        fin = {
+            Text(
+                valor,
+                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                color = NxColors.Slate,
+                maxLines = 1,
+            )
+        },
+        flecha = false,
+        separador = separador,
     )
 }
 
 /** Un renglón con su importe a la derecha. El nombre va en su propia línea, como en toda la app. */
 @Composable
-private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra: String? = null) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            if (!detalle.isNullOrBlank()) {
-                Text(detalle, fontSize = 13.sp, color = NxColors.Muted)
+private fun FilaImporte(titulo: String, detalle: String?, importe: String, extra: String? = null, separador: Boolean = true) {
+    NxFila(
+        principal = titulo,
+        secundario = detalle,
+        fin = {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    importe,
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    color = NxColors.Slate,
+                    maxLines = 1,
+                )
+                if (!extra.isNullOrBlank()) {
+                    Text(extra, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.End, maxLines = 1)
+                }
             }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(importe, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-            if (!extra.isNullOrBlank()) {
-                Text(extra, fontSize = 13.sp, color = NxColors.Muted, textAlign = TextAlign.End)
-            }
-        }
-    }
+        },
+        flecha = false,
+        separador = separador,
+    )
 }
 
 /** La ficha de un vehículo para el CEO: solo lectura. Editarla sigue en la web. */
@@ -535,8 +579,8 @@ internal fun FichaDireccionContenido(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(NxMedidas.MargenLateral),
+        verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreSecciones),
     ) {
         item {
             TextButton(onClick = onVolver, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
@@ -552,34 +596,28 @@ internal fun FichaDireccionContenido(
         }
         error?.let { item { NxErrorBlock(it, onRetry = onReintentar) } }
         ficha?.let { f ->
-            item {
-                NxKpiGrid(
-                    items = listOf(
-                        NxKpi(label = "Cada kilómetro", value = FlotillaRules.pesos2(f.costos?.porKm)),
-                        NxKpi(label = "Rendimiento", value = FlotillaRules.kmPorLitro(f.rendimiento?.usado)),
-                        NxKpi(label = "Odómetro", value = FlotillaRules.km(f.odometro?.km?.toDouble())),
-                        NxKpi(label = "Próximo servicio", value = FlotillaRules.textoServicio(f.proximoServicio)),
-                    ),
-                )
+            item(key = "cifras") {
+                NxGrupo(titulo = "Este vehículo") {
+                    FilaCifra("Cada kilómetro", FlotillaRules.pesos2(f.costos?.porKm))
+                    FilaCifra("Rendimiento", FlotillaRules.kmPorLitro(f.rendimiento?.usado))
+                    FilaCifra("Odómetro", FlotillaRules.km(f.odometro?.km?.toDouble()))
+                    FilaCifra("Próximo servicio", FlotillaRules.textoServicio(f.proximoServicio), separador = false)
+                }
             }
             f.costos?.desglose?.takeIf { it.isNotEmpty() }?.let { partes ->
-                item {
-                    NxPanelShell {
-                        Text("En qué se va cada kilómetro", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                        Spacer(Modifier.height(6.dp))
-                        partes.forEach { p ->
-                            FilaImporte(titulo = p.nombre.orEmpty(), detalle = null, importe = FlotillaRules.pesos2(p.importe))
+                item(key = "por-km") {
+                    NxGrupo(titulo = "En qué se va cada kilómetro") {
+                        partes.forEachIndexed { i, p ->
+                            FilaImporte(titulo = p.nombre.orEmpty(), detalle = null, importe = FlotillaRules.pesos2(p.importe), separador = i < partes.lastIndex)
                         }
                     }
                 }
             }
-            item {
-                NxPanelShell {
-                    Text("Gasolina", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                    Spacer(Modifier.height(6.dp))
-                    val cargas = f.cargas.orEmpty()
-                    if (cargas.isEmpty()) TextoVacio("Sin cargas todavía.")
-                    cargas.forEach { c ->
+            item(key = "gasolina") {
+                val cargas = f.cargas.orEmpty()
+                NxGrupo(titulo = "Gasolina") {
+                    if (cargas.isEmpty()) FilaVacia("Sin cargas todavía.")
+                    cargas.forEachIndexed { i, c ->
                         FilaImporte(
                             titulo = FlotillaRules.fechaCorta(c.fecha),
                             detalle = listOf(
@@ -588,17 +626,16 @@ internal fun FichaDireccionContenido(
                                 if (c.tanqueLleno == true) "Lleno" else "Parcial",
                             ).joinToString(" · "),
                             importe = FlotillaRules.pesos2(c.importe),
+                            separador = i < cargas.lastIndex,
                         )
                     }
                 }
             }
-            item {
-                NxPanelShell {
-                    Text("Viajes", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                    Spacer(Modifier.height(6.dp))
-                    val viajes = f.viajes.orEmpty()
-                    if (viajes.isEmpty()) TextoVacio("Sin viajes registrados.")
-                    viajes.forEach { t ->
+            item(key = "viajes") {
+                val viajes = f.viajes.orEmpty()
+                NxGrupo(titulo = "Viajes") {
+                    if (viajes.isEmpty()) FilaVacia("Sin viajes registrados.")
+                    viajes.forEachIndexed { i, t ->
                         FilaImporte(
                             titulo = t.destino?.nombre ?: t.actividad?.titulo ?: "Sin ligar",
                             detalle = listOfNotNull(
@@ -607,29 +644,31 @@ internal fun FichaDireccionContenido(
                                 "Sin foto".takeIf { t.sinFoto == true },
                             ).joinToString(" · "),
                             importe = FlotillaRules.pesos(t.importe),
+                            separador = i < viajes.lastIndex,
                         )
                     }
                 }
             }
-            item {
-                NxPanelShell {
-                    Text("Mantenimiento", fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
-                    Spacer(Modifier.height(6.dp))
-                    f.costos?.mantenimiento?.let { m ->
+            item(key = "mantenimiento") {
+                val servicios = f.servicios.orEmpty()
+                val gastado = f.costos?.mantenimiento
+                NxGrupo(titulo = "Mantenimiento") {
+                    gastado?.let { m ->
                         FilaImporte(
                             titulo = "Gastado",
                             detalle = "Apartado ${FlotillaRules.pesos(m.apartado)}",
                             importe = FlotillaRules.pesos(m.gastado),
+                            separador = servicios.isNotEmpty(),
                         )
                     }
-                    val servicios = f.servicios.orEmpty()
-                    if (servicios.isEmpty()) TextoVacio("Sin servicios registrados.")
-                    servicios.forEach { s ->
+                    if (servicios.isEmpty()) FilaVacia("Sin servicios registrados.")
+                    servicios.forEachIndexed { i, s ->
                         FilaImporte(
                             titulo = s.concepto.orEmpty(),
                             detalle = listOfNotNull(FlotillaRules.fechaCorta(s.fecha), s.proveedor?.takeIf { it.isNotBlank() })
                                 .joinToString(" · "),
                             importe = FlotillaRules.pesos(s.costo),
+                            separador = i < servicios.lastIndex,
                         )
                     }
                 }
@@ -638,7 +677,7 @@ internal fun FichaDireccionContenido(
                 item {
                     Text(
                         "Falta llenar su ficha de costos: se hace en la web, en Vehículos.",
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = NxColors.Muted,
                     )
                 }
@@ -649,6 +688,6 @@ internal fun FichaDireccionContenido(
 }
 
 @Composable
-private fun TextoVacio(texto: String) {
-    Text(texto, fontSize = 13.sp, color = NxColors.Muted)
+private fun FilaVacia(texto: String) {
+    NxFila(principal = texto, negrita = false, flecha = false, separador = false)
 }

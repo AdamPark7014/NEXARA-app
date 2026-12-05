@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto
+import mx.nexara.mobile.nativeapp.data.api.CandidatoDelegacionDto
 import mx.nexara.mobile.nativeapp.data.api.DelegacionDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.DelegacionesRepository
@@ -30,11 +30,11 @@ data class DelegacionesUiState(
     val hoy: String? = null,
     // ── El formulario ──
     val hojaAbierta: Boolean = false,
-    val personas: List<ChatColleagueDto>? = null,
+    val personas: List<CandidatoDelegacionDto>? = null,
     val buscandoPersonas: Boolean = false,
     val errorPersonas: String? = null,
     val consulta: String = "",
-    val delegado: ChatColleagueDto? = null,
+    val delegado: CandidatoDelegacionDto? = null,
     val desde: String = "",
     val hasta: String = "",
     val motivo: String = "",
@@ -96,7 +96,7 @@ class DelegacionesViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(hojaAbierta = false, enviando = false, errorEnvio = null) }
     }
 
-    /** La gente que ya tiene las apps; filtrar al teclear, esperando a que termine (300 ms). */
+    /** Los candidatos del servidor, filtrados por nombre al teclear (esperando a que termine, 300 ms). */
     fun buscarPersonas(texto: String) {
         busqueda?.cancel()
         _state.update { it.copy(consulta = texto, errorPersonas = null) }
@@ -123,7 +123,7 @@ class DelegacionesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun elegirPersona(p: ChatColleagueDto?) = _state.update { it.copy(delegado = p, errorEnvio = null) }
+    fun elegirPersona(p: CandidatoDelegacionDto?) = _state.update { it.copy(delegado = p, errorEnvio = null) }
     fun cambiarDesde(v: String) = _state.update { it.copy(desde = v, errorEnvio = null) }
     fun cambiarHasta(v: String) = _state.update { it.copy(hasta = v, errorEnvio = null) }
     fun cambiarMotivo(v: String) = _state.update { it.copy(motivo = DelegacionesRules.motivoAcotado(v), errorEnvio = null) }

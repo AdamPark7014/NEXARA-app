@@ -5,12 +5,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
-import mx.nexara.mobile.nativeapp.data.api.ChatApi
-import mx.nexara.mobile.nativeapp.data.api.ChatColleagueDto
+import mx.nexara.mobile.nativeapp.data.api.CandidatoDelegacionDto
 import mx.nexara.mobile.nativeapp.data.api.CrearDelegacionBody
 import mx.nexara.mobile.nativeapp.data.api.DelegacionDto
 import mx.nexara.mobile.nativeapp.data.api.DelegacionesApi
 import mx.nexara.mobile.nativeapp.data.api.MisDelegacionesDto
+import mx.nexara.mobile.nativeapp.ui.console.screens.DelegacionesRules
 
 /**
  * «Cuando no esté» (API v2): ceder las aprobaciones del flujo a otra persona entre dos días.
@@ -19,16 +19,14 @@ import mx.nexara.mobile.nativeapp.data.api.MisDelegacionesDto
  * «para cuando vuelva la señal» haría creer que alguien ya cubre cuando no es así. Las reglas (traslapes, 90 días, quién puede aprobar) son del
  * servidor y sus mensajes viajan tal cual hasta la pantalla (`toUserMessage`).
  *
- * El selector de persona es la lista de gente que ya tiene las apps (`chat/colleagues`); si eligen a alguien que no puede aprobar, el servidor
- * contesta 422 con su nombre.
+ * El selector de persona es `GET workflow/delegaciones/candidatos`: solo quien el servidor dejaría decidir aprobaciones, así que nadie elegido
+ * da 422 por falta de permiso (el servidor sigue siendo quien decide).
  */
 class DelegacionesRepository internal constructor(
     private val api: DelegacionesApi,
-    private val chat: ChatApi,
 ) {
     constructor(context: Context) : this(
         api = autenticada(context).create(DelegacionesApi::class.java),
-        chat = autenticada(context).create(ChatApi::class.java),
     )
 
     /** `GET workflow/delegaciones/mias`; [historial] suma lo vencido y cancelado de los últimos 90 días. */
@@ -40,9 +38,9 @@ class DelegacionesRepository internal constructor(
 
     suspend fun cancelar(id: Long): DelegacionDto = withContext(Dispatchers.IO) { api.cancelar(id) }
 
-    /** Las personas que ya tienen las apps, con búsqueda por nombre; el servidor deja fuera a quien pregunta. */
-    suspend fun personas(consulta: String? = null): List<ChatColleagueDto> =
-        withContext(Dispatchers.IO) { chat.listColleagues(consulta?.trim()?.takeIf { it.isNotEmpty() }) }
+    /** A quién se le puede delegar (el servidor ya dejó fuera a quien pregunta y a quien no puede aprobar); [consulta] filtra por nombre, sin acentos ni mayúsculas. */
+    suspend fun personas(consulta: String? = null): List<CandidatoDelegacionDto> =
+        withContext(Dispatchers.IO) { DelegacionesRules.filtrar(api.candidatos(), consulta) }
 
     private companion object {
         fun autenticada(context: Context): retrofit2.Retrofit {

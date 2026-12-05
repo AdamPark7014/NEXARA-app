@@ -378,7 +378,13 @@ fun MyProfileScreen(
                         (rango.users?.firstOrNull { it.userId == user.id } ?: rango.users?.firstOrNull())?.days
                     }.getOrNull()
                 }
-                if (dias != null) PerfilSemana(PerfilV2Rules.semana(dias, hoy))
+                if (dias != null) {
+                    val semana = PerfilV2Rules.semana(dias, hoy)
+                    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                        PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
+                        PerfilSemana(semana)
+                    }
+                }
             }
         }
         if (conFirma) {
@@ -393,13 +399,16 @@ fun MyProfileScreen(
                     },
                 )
                 val firma by firmaVm.state.collectAsState()
-                PerfilFirma(
-                    vista = firma.vista,
-                    cargando = firma.cargando,
-                    error = firma.error,
-                    onReintentar = firmaVm::cargar,
-                    onVerPendientes = onOpenAprobaciones,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                    PerfilCifras(firma.vista?.cifras.orEmpty())
+                    PerfilFirma(
+                        vista = firma.vista,
+                        cargando = firma.cargando,
+                        error = firma.error,
+                        onReintentar = firmaVm::cargar,
+                        onVerPendientes = onOpenAprobaciones,
+                    )
+                }
             }
         }
         if (puedeDelegar && delegacionesVm != null) {
