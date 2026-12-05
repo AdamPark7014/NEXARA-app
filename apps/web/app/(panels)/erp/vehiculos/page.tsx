@@ -313,8 +313,6 @@ export default function VehiculosPage() {
 
   const primeraCarga = cargando && !cargadoUnaVez;
   const hayFiltro = filtro !== "todos" || busqueda.trim() !== "";
-  // Con la flotilla vacía la acción vive en el estado vacío: un solo primario por pantalla.
-  const altaEnEncabezado = puedeAlta && (!cargadoUnaVez || vehiculos.length > 0);
 
   return (
     <div className={`${styles.wrap} ${styles.flotilla}`}>
@@ -361,7 +359,7 @@ export default function VehiculosPage() {
           </>
         }
         primaryAction={
-          altaEnEncabezado ? (
+          puedeAlta ? (
             <ButtonLink href={`${VEHICULOS_PATH}/nuevo`} variant="primary">
               Agregar vehículo
             </ButtonLink>
@@ -508,14 +506,7 @@ export default function VehiculosPage() {
             onRowClick={abrirFicha}
             emptyTitle="Sin vehículos"
             emptyDescription={
-              puedeAlta ? "Agrega la primera unidad con su manual." : "La flotilla está vacía."
-            }
-            emptyAction={
-              puedeAlta ? (
-                <ButtonLink size="sm" variant="primary" href={`${VEHICULOS_PATH}/nuevo`}>
-                  Agregar vehículo
-                </ButtonLink>
-              ) : undefined
+              puedeAlta ? "Agrega la primera unidad con su manual desde «Agregar vehículo», arriba." : "La flotilla está vacía."
             }
           />
         )}
