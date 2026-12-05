@@ -92,6 +92,8 @@ export type RespuestaControl = {
   congelada: boolean;
   montosOcultos: boolean;
   puedeEditar: boolean;
+  /** Qué botones enseñar; la API vuelve a exigir lo mismo al hacer clic. */
+  permisos: { verMontos: boolean; editar: boolean; cerrar: boolean; reabrir: boolean };
   scope: 'company' | 'subtree';
   generadoAt: string;
 };
@@ -133,7 +135,7 @@ export class ControlNominaService {
     viewer: Viewer,
     companyId: number | null | undefined,
     semana: string,
-    opciones: { verMontos: boolean; puedeEditar: boolean },
+    opciones: { verMontos: boolean; puedeEditar: boolean; puedeCerrar?: boolean },
   ): Promise<RespuestaControl> {
     const tenantId = requireCompanyId(companyId);
     const lunes = this.resolverSemana(semana);
@@ -187,6 +189,12 @@ export class ControlNominaService {
       congelada,
       montosOcultos: !opciones.verMontos,
       puedeEditar: opciones.puedeEditar && !congelada && !esContadoraNomina(viewer),
+      permisos: {
+        verMontos: opciones.verMontos,
+        editar: opciones.puedeEditar && !congelada && !esContadoraNomina(viewer),
+        cerrar: Boolean(opciones.puedeCerrar) && opciones.verMontos && !congelada,
+        reabrir: Boolean(opciones.puedeCerrar) && congelada,
+      },
       scope,
       generadoAt: new Date().toISOString(),
     };

@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import {
   BadRequestException,
+  ForbiddenException,
   Body,
   Controller,
   Delete,
@@ -84,6 +85,21 @@ export class ControlNominaController {
     };
   }
 
+  /**
+   * Cerrar o reabrir la semana (FIN-07): dirección, quien administra contabilidad y la contadora
+   * (Paulina). Antes la contadora no podía cerrar porque su Mesa no trae CONTABILIDAD_MANAGE. Pagar
+   * sigue siendo solo de dirección (regla de Christian, `registrar-pago`).
+   */
+  private puedeCerrar(user: any): boolean {
+    const permisos: string[] = Array.isArray(user?.permissions) ? user.permissions : [];
+    return esSuperAdmin(user) || permisos.includes(PERMISSIONS.CONTABILIDAD_MANAGE) || esContadoraNomina(this.viewer(user));
+  }
+
+  private exigirCierre(user: any) {
+    if (this.puedeCerrar(user)) return;
+    throw new ForbiddenException('Cerrar la semana de nómina es de contabilidad o dirección');
+  }
+
   private gate(user: any, companyId: number | null) {
     const v = this.viewer(user);
     if (esRhNomina(v) || esContadoraNomina(v)) return;
@@ -101,7 +117,10 @@ export class ControlNominaController {
     @Query('semana') semana?: string,
   ) {
     if (!semana) throw new BadRequestException('semana es obligatoria (AAAA-MM-DD, el lunes)');
-    return this.service.consultar(this.viewer(user), companyId, semana, await this.acceso(user, companyId));
+    return this.service.consultar(this.viewer(user), companyId, semana, {
+      ...(await this.acceso(user, companyId)),
+      puedeCerrar: this.puedeCerrar(user),
+    });
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
@@ -186,7 +205,7 @@ export class ControlNominaController {
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_MANAGE, PERMISSIONS.CONTABILIDAD_VIEW] })
   @Post('cerrar')
   async cerrar(
     @CurrentUser() user: any,
@@ -194,11 +213,12 @@ export class ControlNominaController {
     @Body() body: SemanaControlDto,
   ) {
     await this.gate(user, companyId);
+    this.exigirCierre(user);
     return this.service.cerrar(this.viewer(user), this.actor(user), companyId, body);
   }
 
   @UseGuards(AuthGuard('jwt'), RbacGuard)
-  @RBAC({ permissions: [PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_MANAGE, PERMISSIONS.CONTABILIDAD_VIEW] })
   @Post('reabrir')
   async reabrir(
     @CurrentUser() user: any,
@@ -206,6 +226,7 @@ export class ControlNominaController {
     @Body() body: ReabrirSemanaControlDto,
   ) {
     await this.gate(user, companyId);
+    this.exigirCierre(user);
     return this.service.reabrir(this.actor(user), companyId, body);
   }
 

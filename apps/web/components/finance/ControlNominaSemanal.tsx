@@ -208,8 +208,9 @@ export default function ControlNominaSemanal({
   const verMontos = vigente ? montosVisibles(vigente) : true;
   const permisos = vigente?.permisos;
   const puedeEditar = Boolean(canEdit && verMontos && (permisos?.editar ?? true) && !cerrada);
-  const puedeCerrar = Boolean(canEdit && verMontos && (permisos?.cerrar ?? permisos?.editar ?? true) && !cerrada);
-  const puedeReabrir = Boolean(canEdit && verMontos && (permisos?.reabrir ?? permisos?.editar ?? true) && cerrada);
+  // La API dice si se puede cerrar (la contadora cierra aunque no edite filas); sin el dato, como antes.
+  const puedeCerrar = Boolean(verMontos && !cerrada && (permisos?.cerrar ?? (canEdit && (permisos?.editar ?? true))));
+  const puedeReabrir = Boolean(verMontos && cerrada && (permisos?.reabrir ?? (canEdit && (permisos?.editar ?? true))));
 
   const filas = useMemo(() => vigente?.filas ?? [], [vigente]);
   const dias = vigente?.dias ?? [];
