@@ -62,7 +62,7 @@ enum TeamEvidenceUI {
         if ejecutores > 0 && terminaron >= ejecutores {
             return Tone(label: "En revisión", color: CorePalette.orange, icon: TeGlyph.toReview)
         }
-        return Tone(label: "En curso", color: CorePalette.blue, icon: TeGlyph.inProgress)
+        return Tone(label: "En curso", color: NxColors.brand, icon: TeGlyph.inProgress)
     }
 
     static func isTeamFinalizada(ejecutores: Int, aprobadas: Int) -> Bool {
@@ -84,7 +84,7 @@ enum TeamEvidenceUI {
         if ev.status == CoreEvidence.completed {
             return Tone(label: "Por revisar", color: CorePalette.orange, icon: TeGlyph.toReview)
         }
-        return Tone(label: "En curso", color: CorePalette.blue, icon: TeGlyph.inProgress)
+        return Tone(label: "En curso", color: NxColors.brand, icon: TeGlyph.inProgress)
     }
 
     /// Ya la envió, nadie la ha aprobado ni devuelto y a mí me toca revisarla.

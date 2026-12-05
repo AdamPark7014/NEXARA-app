@@ -24,7 +24,8 @@ enum CoreStatusUI {
         let s = (raw ?? "").lowercased()
         // Antes que todo: ninguna otra regla debe ganarle a «No cumplida».
         if esNoCumplida(raw) { return ("No cumplida", CorePalette.red) }
-        if s.contains("proceso") { return ("En curso", CorePalette.blue) }
+        // «En curso» es SIEMPRE el verde de marca (SISTEMA-APPS, ronda 5).
+        if s.contains("proceso") { return ("En curso", NxColors.brand) }
         if s.contains("validar") { return ("En revisión", CorePalette.purple) }
         if s.contains("rechazada") { return ("Te la regresaron", CorePalette.red) }
         if s.contains("finalizada") || s.contains("completada") || s.contains("aprobada") {
