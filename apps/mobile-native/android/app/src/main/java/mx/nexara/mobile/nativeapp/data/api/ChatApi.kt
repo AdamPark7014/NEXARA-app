@@ -30,6 +30,15 @@ data class ChatChannelDto(
     val lastMessageAt: String? = null,
     val lastMessagePreview: String? = null,
     val lastReadAt: String? = null,
+    /** En un mensaje directo, la otra persona (con su foto); `null` en canales. */
+    val peer: ChatPeerDto? = null,
+)
+
+/** La otra persona de un mensaje directo (`peer` de `GET chat/channels`). */
+data class ChatPeerDto(
+    val id: Long = 0L,
+    val nombre: String? = null,
+    val avatarUrl: String? = null,
 )
 
 data class ChatReactionUserDto(

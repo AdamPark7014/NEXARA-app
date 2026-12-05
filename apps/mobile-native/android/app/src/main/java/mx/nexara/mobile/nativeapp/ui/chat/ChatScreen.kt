@@ -2886,7 +2886,7 @@ private fun ChannelListItem(
 internal fun AvatarCanal(ch: ChatChannelDto, lado: androidx.compose.ui.unit.Dp) {
     val c = NxTheme.colors
     if (ch.kind.equals("DIRECT", ignoreCase = true)) {
-        NxAvatar(ch.name, lado = lado, semilla = ch.id.toString())
+        NxAvatar(ch.name, lado = lado, semilla = ch.id.toString(), fotoUrl = ch.peer?.avatarUrl?.let { toAbsoluteAssetUrl(it) })
     } else {
         val tinta = remember(ch.name, c.isDark) { NxTintas.dePersona(ch.name, c.isDark) }
         Box(Modifier.size(lado).clip(RoundedCornerShape(lado * 0.29f)).background(tinta), contentAlignment = Alignment.Center) {
