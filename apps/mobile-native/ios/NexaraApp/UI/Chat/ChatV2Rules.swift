@@ -402,6 +402,14 @@ enum ChatV2Rules {
         return CotizacionesRules.estado(estado) == .enviada
     }
 
+    /// Igual que Android y que las aprobaciones de Inicio: de $5,000 en adelante (o sin importe en pesos) aprobar NO es de un
+    /// toque desde el chat: «Aprobar» abre la ficha de la cotización, donde se decide con todo a la vista. Solo lo pequeño
+    /// se aprueba aquí, con su confirmación.
+    static func aprobacionPorHoja(monto: ChatLigaMonto?) -> Bool {
+        guard let monto, monto.moneda.uppercased() == "MXN", monto.total.isFinite else { return true }
+        return Int((monto.total * 100).rounded()) >= InicioV2Rules.umbralDeslizarCentavos
+    }
+
     /// «Revisar» siempre que la tarjeta se pueda abrir; «Aprobar» solo si espera la aprobación de quien mira.
     static func botonesDeCotizacion(esperaAprobacion: Bool, aprobada: Bool) -> [String] {
         (esperaAprobacion && !aprobada) ? ["Revisar", "Aprobar"] : ["Revisar"]

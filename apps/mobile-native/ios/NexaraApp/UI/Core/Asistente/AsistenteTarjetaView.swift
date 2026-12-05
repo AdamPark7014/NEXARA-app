@@ -123,7 +123,7 @@ struct AsistenteSelectorSheet: View {
     }
 
     var body: some View {
-        NxSheet(title: titulo, size: .alta, scrolls: false, onCancel: onCancelar) {
+        NxSheet(title: titulo, size: .completa, scrolls: false, onCancel: onCancelar) {
             VStack(spacing: 0) {
                 if opciones.count > 8 { buscador }
                 ScrollView {

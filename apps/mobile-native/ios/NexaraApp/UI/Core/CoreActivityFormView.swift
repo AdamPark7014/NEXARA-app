@@ -1296,7 +1296,7 @@ struct CoreSelfAssignSheet: View {
     }
 
     var body: some View {
-        NxSheet(title: "Tomar actividad", size: .alta, scrolls: false, onCancel: { dismiss() }) {
+        NxSheet(title: "Tomar actividad", size: .completa, scrolls: false, onCancel: { dismiss() }) {
             // El `NavigationStack` se queda (los selectores del formulario empujan pantallas) con su
             // barra oculta: el título y «Cancelar» son los de la hoja.
             NavigationStack {

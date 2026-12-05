@@ -16,13 +16,16 @@ import SwiftUI
 enum NxSheetSize {
     /// Contenido corto: abre a la mitad y se puede subir.
     case corta
-    /// Formulario largo o lista: abre completa.
+    /// Formulario o lista: la misma receta que `corta` (abre a la mitad y se sube con el dedo). Una hoja que abría a
+    /// toda altura con tres renglones quedaba medio vacía (Gasolina, Adjuntar, Pasar a un compañero).
     case alta
+    /// Solo para lo que necesita toda la pantalla (un hilo de chat, la captura guiada, un editor de propuestas).
+    case completa
 
     var detents: Set<PresentationDetent> {
         switch self {
-        case .corta: return [.medium, .large]
-        case .alta: return [.large]
+        case .corta, .alta: return [.medium, .large]
+        case .completa: return [.large]
         }
     }
 }

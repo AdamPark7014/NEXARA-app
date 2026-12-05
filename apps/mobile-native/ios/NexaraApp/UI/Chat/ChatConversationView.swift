@@ -921,7 +921,7 @@ struct ChatThreadSheet: View {
     /// Hoja única (`NxSheet`, alta): «Cerrar» arriba a la izquierda; la raíz, las respuestas y el campo para
     /// responder van dentro.
     var body: some View {
-        NxSheet(title: "Hilo", cancelLabel: "Cerrar", size: .alta, onCancel: { dismiss() }) {
+        NxSheet(title: "Hilo", cancelLabel: "Cerrar", size: .completa, onCancel: { dismiss() }) {
             VStack(alignment: .leading, spacing: 8) {
                 if let root = store.threadRoot {
                     ChatMessageCard(msg: root, currentUserId: store.currentUserId, showThreadHint: false, actions: actions)

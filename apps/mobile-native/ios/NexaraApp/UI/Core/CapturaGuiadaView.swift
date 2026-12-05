@@ -519,7 +519,7 @@ struct CapturaGuiadaView: View {
             actionEnabled: modelo.puedeContinuar,
             actionLoading: modelo.enviando,
             disabledReason: modelo.motivoApagado,
-            size: .alta,
+            size: .completa,
             dismissDisabled: modelo.enviando,
             swipeDisabled: modelo.tieneAvance,
             onCancel: { cancelar() },

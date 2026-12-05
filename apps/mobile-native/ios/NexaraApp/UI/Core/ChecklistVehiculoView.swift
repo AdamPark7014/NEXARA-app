@@ -190,7 +190,7 @@ struct ChecklistVehiculoView: View {
             actionEnabled: accionActiva,
             actionLoading: enviando,
             disabledReason: motivoApagado,
-            size: .alta,
+            size: .completa,
             dismissDisabled: enviando,
             swipeDisabled: tieneAvance,
             onCancel: {

@@ -285,7 +285,12 @@ private struct ChatLigaCard: View {
                 .accessibilityIdentifier("chat-cotizacion-revisar")
                 if pideAprobar {
                     NxPrimaryButton("Aprobar", loading: enviando, fullWidth: true) {
-                        confirmando = true
+                        if ChatV2Rules.aprobacionPorHoja(monto: tarjeta?.monto) {
+                            NxHaptics.tick()
+                            ChatLinks.open(href)
+                        } else {
+                            confirmando = true
+                        }
                     }
                     .accessibilityIdentifier("chat-cotizacion-aprobar")
                 }
