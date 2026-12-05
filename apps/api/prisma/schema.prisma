@@ -7105,6 +7105,9 @@ model ChatMessage {
   body           String                @db.Text
   attachmentUrl  String?               @db.VarChar(500)
   attachmentName String?               @db.VarChar(255)
+  /// Duración de la nota de voz (adjunto de audio) en milisegundos. La manda quien sube el audio; `null` si no vino o
+  /// el adjunto no es audio. Las apps antiguas la leían del nombre del archivo (`nota-de-voz-<ms>-<N>s.m4a`).
+  duracionMs     Int?
   pinnedAt       DateTime?
   pinnedById     Int?
   editedAt       DateTime?

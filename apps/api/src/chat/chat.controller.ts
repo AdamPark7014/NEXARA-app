@@ -170,6 +170,8 @@ export class ChatController {
       parentId?: number | null;
       attachmentUrl?: string | null;
       attachmentName?: string | null;
+      /** Nota de voz: duración en ms (opcional). */
+      duracionMs?: number | null;
     },
   ) {
     return this.chat.postMessage(id, user.id, body, companyId);
@@ -302,10 +304,11 @@ export class ChatController {
 
   @Post('upload')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
-  upload(@UploadedFile() file?: MulterFile) {
+  upload(@UploadedFile() file?: MulterFile, @Body() body?: { duracionMs?: unknown }) {
     if (!file) {
       throw new BadRequestException('Archivo requerido');
     }
-    return this.chat.saveAttachment(file);
+    // Campo de texto opcional del formulario multipart: la duración de una nota de voz, en ms.
+    return this.chat.saveAttachment(file, body?.duracionMs);
   }
 }

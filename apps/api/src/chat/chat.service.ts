@@ -23,6 +23,7 @@ import { assertCompanyAccess, companyWhere, requireCompanyId, resolveRequiredCom
 import { appUrls } from '../common/app-urls.js';
 import { buildReceipts, type ChatReceipt } from './chat-receipt.js';
 import { citaDeRespuesta, puedeEliminarMensajesDeChat } from './chat-delete-permission.js';
+import { duracionParaGuardar, esAdjuntoDeAudio, leerDuracionMs } from './nota-de-voz.js';
 
 type UploadedChatFile = {
   originalname: string;
@@ -63,6 +64,8 @@ export type PostMessageInput = {
   kind?: ChatMessageKind;
   attachmentUrl?: string | null;
   attachmentName?: string | null;
+  /** Duración de la nota de voz en ms (opcional; solo se guarda si el adjunto es un audio). */
+  duracionMs?: unknown;
 };
 
 @Injectable()
@@ -761,6 +764,7 @@ export class ChatService {
     body: string;
     attachmentUrl: string | null;
     attachmentName: string | null;
+    duracionMs?: number | null;
     pinnedAt?: Date | null;
     editedAt: Date | null;
     createdAt: Date;
@@ -806,6 +810,7 @@ export class ChatService {
       body: m.body,
       attachmentUrl: m.attachmentUrl,
       attachmentName: m.attachmentName,
+      duracionMs: m.duracionMs ?? null,
       pinnedAt: m.pinnedAt ?? null,
       editedAt: m.editedAt,
       createdAt: m.createdAt,
@@ -829,6 +834,8 @@ export class ChatService {
       throw new BadRequestException('El mensaje no puede estar vacío');
     }
     if (body.length > 8000) throw new BadRequestException('Mensaje demasiado largo');
+    const duracion = leerDuracionMs(input.duracionMs);
+    if (!duracion.ok) throw new BadRequestException(duracion.error);
 
     let parentId: number | null = input.parentId ?? null;
     if (parentId) {
@@ -847,6 +854,7 @@ export class ChatService {
         body: body || (input.attachmentName ? `Archivo: ${input.attachmentName}` : ''),
         attachmentUrl: input.attachmentUrl ?? null,
         attachmentName: input.attachmentName ?? null,
+        duracionMs: duracionParaGuardar(duracion.valor, input),
         companyId: channel.companyId,
       },
       include: {
@@ -1800,10 +1808,12 @@ export class ChatService {
     }
   }
 
-  async saveAttachment(file: UploadedChatFile) {
+  async saveAttachment(file: UploadedChatFile, duracionMsCrudo?: unknown) {
     if (!file?.buffer?.length) {
       throw new BadRequestException('Archivo vacío o inválido');
     }
+    const duracion = leerDuracionMs(duracionMsCrudo);
+    if (!duracion.ok) throw new BadRequestException(duracion.error);
     if (file.size > 20 * 1024 * 1024) {
       throw new BadRequestException('El archivo excede el límite de 20 MB');
     }
@@ -1828,6 +1838,8 @@ export class ChatService {
       name: file.originalname,
       mime: file.mimetype,
       size: file.size,
+      // Se devuelve para que el cliente la mande al crear el mensaje; solo cuenta si el archivo es un audio.
+      duracionMs: esAdjuntoDeAudio(file.originalname) ? duracion.valor : null,
     };
   }
 }
