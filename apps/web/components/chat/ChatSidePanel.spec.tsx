@@ -1,73 +1,181 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { MembersPanel, ThreadPanel } from "./ChatSidePanel";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ChannelPanel, ThreadPanel, creadorDe, refsDeActividadesLigadas, rolDeMiembro } from "./ChatSidePanel";
+import { limpiarCacheTarjetas } from "./EntityCards";
 import type { MessageListCtx } from "./MessageList";
 import type { Channel, Message } from "./types";
-import styles from "../WorkspaceChat.module.css";
 
-const general: Channel = {
+const miembros = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: i + 1,
+    nombre: i === 0 ? "Valeria Montes" : `Persona ${i + 1}`,
+    email: `p${i + 1}@empresa.test`,
+    role: i === 0 ? "owner" : "member",
+  }));
+
+const general = (n = 3, extra: Partial<Channel> = {}): Channel => ({
   id: 1,
   kind: "PUBLIC",
-  slug: "general",
-  name: "General",
-  memberCount: 4,
-  members: [{ id: 1, nombre: "Ana Ruiz", email: "ana@empresa.test", role: "owner" }],
-};
+  slug: "operaciones",
+  name: "operaciones",
+  memberCount: n,
+  description: "Operación diaria",
+  members: miembros(n),
+  ...extra,
+});
 
-function subtituloDe(titulo: string): HTMLElement {
-  return screen.getByRole("heading", { name: titulo }).nextElementSibling as HTMLElement;
-}
+const mensaje = (id: number, body: string, extra: Partial<Message> = {}): Message => ({
+  id,
+  channelId: 1,
+  authorId: 2,
+  parentId: null,
+  kind: "TEXT",
+  body,
+  createdAt: "2026-12-04T15:34:00.000Z",
+  author: { id: 2, nombre: "Mariana López", email: "m@empresa.test" },
+  replyCount: 0,
+  reactions: [],
+  ...extra,
+});
 
-function panelMiembros(canal: Channel) {
-  render(
-    <MembersPanel
-      detail={canal}
-      currentUserId={1}
-      presence={{}}
-      onClose={vi.fn()}
-      onInvite={vi.fn()}
-      onOpenDm={vi.fn()}
-    />,
+function simularLigas(tarjetas: Record<string, object>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      const refs: string[] = JSON.parse(String(init?.body ?? "{}")).refs ?? [];
+      const body = Object.fromEntries(refs.filter((r) => tarjetas[r]).map((r) => [r, { ref: r, ...tarjetas[r] }]));
+      return { ok: true, status: 200, text: async () => JSON.stringify(body) } as Response;
+    }),
   );
 }
 
-describe("ChatSidePanel", () => {
-  it("el canal y los miembros son dos datos, y la cuenta dice «miembros»", () => {
-    panelMiembros(general);
+const baseTarjeta = { tipo: "actividad", acceso: true, detalle: [], monto: null, estado: null, folio: null };
 
-    expect(screen.getByRole("button", { name: "Volver al canal" })).toHaveTextContent("‹ Chat");
-    expect(screen.getByRole("button", { name: "Invitar" })).toBeInTheDocument();
+function panel(canal: Channel, over: Partial<React.ComponentProps<typeof ChannelPanel>> = {}) {
+  const props: React.ComponentProps<typeof ChannelPanel> = {
+    detail: canal,
+    currentUserId: 1,
+    presence: {},
+    messages: [],
+    pinned: [],
+    token: "tkn",
+    starred: false,
+    onToggleStar: vi.fn(),
+    onToggleMute: vi.fn(),
+    onClose: vi.fn(),
+    onInvite: vi.fn(),
+    onOpenDm: vi.fn(),
+    onGoToMessage: vi.fn(),
+    onOpenPins: vi.fn(),
+    ...over,
+  };
+  return { props, ...render(<ChannelPanel {...props} />) };
+}
 
-    const datos = [...subtituloDe("Miembros").querySelectorAll(`.${styles.panelSubDato}`)].map((n) =>
-      n.textContent?.replace(/\s+/g, " ").trim(),
-    );
-    expect(datos).toEqual(["#General", "4 miembros"]);
-    // El « · » de escritorio no se lee en voz alta; en teléfono se oculta y cada dato baja de renglón.
-    expect(subtituloDe("Miembros").querySelector(`.${styles.panelSubSep}`)).toHaveAttribute("aria-hidden", "true");
+beforeEach(() => limpiarCacheTarjetas());
+afterEach(() => vi.unstubAllGlobals());
+
+describe("ChatSidePanel · reglas", () => {
+  it("el creador es el miembro con rol owner y solo él lleva «Administrador»", () => {
+    expect(creadorDe(general())).toBe("Valeria Montes");
+    expect(creadorDe({ members: [{ id: 3, nombre: "Ana", email: "a@x.mx", role: "member" }] })).toBeNull();
+    expect(rolDeMiembro({ role: "owner" })).toBe("Administrador");
+    expect(rolDeMiembro({ role: "member" })).toBeNull();
   });
 
-  it("con una persona dice «1 miembro»", () => {
-    panelMiembros({ ...general, memberCount: 1 });
-    const datos = [...subtituloDe("Miembros").querySelectorAll(`.${styles.panelSubDato}`)].map((n) =>
-      n.textContent?.trim(),
-    );
-    expect(datos[1]).toBe("1 miembro");
+  it("las actividades ligadas salen de los mensajes: la más reciente primero y sin repetir", () => {
+    const refs = refsDeActividadesLigadas([
+      mensaje(1, "Va [AN-0015 · Cableado](/erp/actividades/20)"),
+      mensaje(2, "Otra [AN-0031 · Lector](/erp/actividades/31) y la cotización [NEX-LJ75100126-0007](/erp/cotizaciones/7)"),
+      mensaje(3, "De nuevo [AN-0015 · Cableado](/erp/actividades/20)"),
+      mensaje(4, "[AN-0099 · Borrada](/erp/actividades/99)", { deleted: true }),
+    ]);
+    expect(refs.map((r) => r.ref)).toEqual(["/erp/actividades/20", "/erp/actividades/31"]);
+  });
+});
+
+describe("ChannelPanel · panel de detalles", () => {
+  it("dice cuántas personas son y quién creó el canal, con Silenciar y Fijar", () => {
+    const { props } = panel(general(13));
+    expect(screen.getByRole("heading", { name: "operaciones" })).toBeInTheDocument();
+    expect(screen.getByText("13 personas · creado por Valeria Montes")).toBeInTheDocument();
+    expect(screen.getByText("Operación diaria")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Silenciar" }));
+    expect(props.onToggleMute).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Fijar" }));
+    expect(props.onToggleStar).toHaveBeenCalledTimes(1);
   });
 
+  it("silenciado y fijado se leen como estado", () => {
+    panel(general(3, { muted: true }), { starred: true });
+    expect(screen.getByRole("button", { name: "Silenciado" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Fijado" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("en supervisión (solo lectura) no hay Silenciar, Fijar ni Invitar", () => {
+    panel(general(3, { readOnly: true, supervised: true }));
+    expect(screen.queryByRole("button", { name: "Silenciar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Fijar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Invitar" })).not.toBeInTheDocument();
+  });
+
+  it("enseña 5 personas con su rol y «Ver las N restantes» abre el resto con buscador", () => {
+    const { props } = panel(general(13));
+    expect(screen.getByText("Valeria Montes (tú)")).toBeInTheDocument();
+    expect(screen.getByText("Administrador")).toBeInTheDocument();
+    expect(screen.queryByText("Persona 8")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Ver las 8 restantes/ }));
+    expect(screen.getByText("Persona 13")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Buscar miembro" }), { target: { value: "persona 13" } });
+    expect(screen.getAllByRole("button", { name: /^Mensaje directo a / })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Mensaje directo a Persona 13" }));
+    expect(props.onOpenDm).toHaveBeenCalledWith(13);
+    fireEvent.click(screen.getByRole("button", { name: "Invitar" }));
+    expect(props.onInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it("lo fijado enseña el mensaje y lleva a él", () => {
+    const fijado = mensaje(5, "Salida de camioneta a las 07:30.", { pinnedAt: "2026-12-04T15:00:00.000Z" });
+    const { props } = panel(general(), { pinned: [fijado] });
+    fireEvent.click(screen.getByRole("button", { name: /Salida de camioneta/ }));
+    expect(props.onGoToMessage).toHaveBeenCalledWith(5);
+  });
+
+  it("sin nada ligado ni fijado lo dice, no inventa filas", () => {
+    panel(general());
+    expect(screen.getByText(/Nada ligado todavía/)).toBeInTheDocument();
+    expect(screen.getByText(/Fija un mensaje desde su barra de acciones/)).toBeInTheDocument();
+  });
+
+  it("las actividades ligadas salen con su estado y responsable y abren la actividad", async () => {
+    simularLigas({
+      "/erp/actividades/20": {
+        ...baseTarjeta,
+        folio: "AN-0015",
+        titulo: "Revisión de cámaras perimetrales",
+        estado: "En curso",
+        detalle: ["Diego Ramírez"],
+        href: "/erp/actividades/20",
+      },
+    });
+    panel(general(), { messages: [mensaje(1, "Va [AN-0015 · Revisión](/erp/actividades/20)")] });
+    const enlace = await screen.findByRole("link", { name: /Revisión de cámaras perimetrales/ });
+    expect(enlace).toHaveAttribute("href", "/erp/actividades/20");
+    expect(within(enlace).getByText("En curso · Diego Ramírez")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: /Actividades ligadas/ })).toHaveTextContent("1"));
+  });
+
+  it("un mensaje directo no habla de personas ni de creador", () => {
+    panel({ ...general(2), kind: "DIRECT", name: "Ana Ruiz", peer: { id: 2, nombre: "Ana Ruiz", email: "a@x.mx" } });
+    expect(screen.getByText("Mensaje directo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Invitar" })).not.toBeInTheDocument();
+  });
+});
+
+describe("ThreadPanel", () => {
   it("el hilo nombra el canal y conserva la vuelta", () => {
-    const root: Message = {
-      id: 10,
-      channelId: 1,
-      authorId: 2,
-      parentId: null,
-      kind: "TEXT",
-      body: "Hola",
-      createdAt: new Date().toISOString(),
-      author: { id: 2, nombre: "Luis Mora", email: "luis@empresa.test" },
-      replyCount: 0,
-      reactions: [],
-    };
+    const root = mensaje(10, "Hola");
     const ctx = {
       currentUserId: 1,
       token: "tkn",
@@ -91,12 +199,21 @@ describe("ChatSidePanel", () => {
       onOpenReadInfo: vi.fn(),
       onAskDelete: vi.fn(),
     } satisfies MessageListCtx;
-
+    const onClose = vi.fn();
     render(
-      <ThreadPanel detail={general} root={root} replies={[]} ctx={ctx} onClose={vi.fn()} composer={<div>redactor</div>} />,
+      <ThreadPanel
+        detail={general()}
+        root={root}
+        replies={[mensaje(11, "Respuesta")]}
+        ctx={ctx}
+        onClose={onClose}
+        composer={<div>redactor</div>}
+      />,
     );
-
-    expect(screen.getByRole("button", { name: "Volver al canal" })).toHaveTextContent("‹ Chat");
-    expect(subtituloDe("Hilo")).toHaveTextContent("#General");
+    expect(screen.getByRole("heading", { name: "Hilo" }).nextElementSibling).toHaveTextContent("#operaciones");
+    expect(screen.getByText("1 respuesta")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a la conversación" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("redactor")).toBeInTheDocument();
   });
 });

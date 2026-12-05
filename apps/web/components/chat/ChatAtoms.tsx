@@ -1,77 +1,83 @@
 "use client";
 
 import Skeleton from "@/components/ui/Skeleton";
-import { useState, type ReactNode } from "react";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import styles from "../WorkspaceChat.module.css";
-import { attachmentHref, initials } from "./chat-utils";
-import type { ChannelKind, MessageReceipt, ReactionUser, ReceiptState } from "./types";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import styles from "./chat-v2.module.css";
+import { attachmentHref } from "./chat-utils";
+import { ChatIcon } from "./ChatIcons";
+import { inicialesDe, inicialesDeCanal, tintaDeCanal, tinteDeAvatar } from "./chat-visual";
+import type { Channel, ChannelKind, MessageReceipt, ReactionUser, ReceiptState } from "./types";
 
-export function avatarHue(id: number) {
-  return styles[`avatarHue${id % 6}` as keyof typeof styles] ?? styles.avatarHue0;
-}
+type AvatarSize = 24 | 28 | 32 | 36 | 40 | 44;
+/** Los cuatro tamaños con nombre del encabezado anterior (`ChannelHeader.tsx`, sin uso desde la v2). */
+type AvatarSizeLegacy = "lg" | "md" | "sm" | "xs";
+const TAMANO_LEGACY: Record<AvatarSizeLegacy, AvatarSize> = { lg: 36, md: 32, sm: 28, xs: 24 };
 
-type AvatarSize = "lg" | "md" | "sm" | "xs";
-
-const SIZE_CLASS: Record<AvatarSize, string | undefined> = {
-  lg: undefined,
-  md: styles.avatarMd,
-  sm: styles.avatarSm,
-  xs: styles.avatarXs,
-};
+/** Estado del punto del avatar: en línea, ausente o sin conexión (o sin punto). */
+export type EstadoPunto = "ok" | "warn" | "off" | null;
 
 /**
- * Foto de perfil cuando la API trae `avatarUrl`; si no hay o la imagen falla, iniciales sobre un
- * tinte estable por persona.
+ * Avatar de iniciales (`nx-av` de la dirección v2): foto de perfil si la API la trae; si no hay o
+ * falla la imagen, iniciales sobre un tinte estable por persona. El punto de presencia es opcional.
  */
 export function Avatar({
   user,
-  size = "lg",
+  size = 32,
+  estado = null,
   className,
 }: {
   user: { id: number; nombre: string; avatarUrl?: string | null };
-  size?: AvatarSize;
+  size?: AvatarSize | AvatarSizeLegacy;
+  estado?: EstadoPunto;
   className?: string;
 }) {
   const [imgError, setImgError] = useState(false);
-  const cls = [styles.avatar, SIZE_CLASS[size], className].filter(Boolean).join(" ");
-  if (user.avatarUrl && !imgError) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={attachmentHref(user.avatarUrl)}
-        alt=""
-        className={`${cls} ${styles.avatarImg}`}
-        onError={() => setImgError(true)}
-      />
-    );
-  }
+  const px: AvatarSize = typeof size === "string" ? TAMANO_LEGACY[size] : size;
+  const { fondo, tinta } = tinteDeAvatar(user.nombre || String(user.id));
+  const estilo = { "--ab": fondo, "--ac": tinta } as CSSProperties;
+  const conFoto = Boolean(user.avatarUrl) && !imgError;
   return (
-    <span className={`${cls} ${avatarHue(user.id)}`} aria-hidden="true">
-      {initials(user.nombre)}
+    <span
+      className={["nx-av", styles.avatarTinte, className].filter(Boolean).join(" ")}
+      data-s={px === 32 ? undefined : px}
+      data-st={estado === "ok" ? "" : (estado ?? undefined)}
+      style={estilo}
+      aria-hidden="true"
+    >
+      {conFoto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={attachmentHref(user.avatarUrl as string)} alt="" onError={() => setImgError(true)} />
+      ) : (
+        inicialesDe(user.nombre)
+      )}
     </span>
   );
 }
 
-/** Avatar de un reactor: imagen si hay avatarUrl (con fallback a iniciales si falla), o iniciales. */
-export function ReactorAvatar({ user }: { user: ReactionUser }) {
-  const [imgError, setImgError] = useState(false);
-  if (user.avatarUrl && !imgError) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={attachmentHref(user.avatarUrl)}
-        alt=""
-        className={styles.reactorAvatarImg}
-        onError={() => setImgError(true)}
-      />
-    );
-  }
+/** Mosaico de iniciales de un canal, en su tinta (`data-m` pone `--t`). */
+export function MonoCanal({
+  canal,
+  grande = false,
+  className,
+}: {
+  canal: Pick<Channel, "id" | "slug" | "name">;
+  grande?: boolean;
+  className?: string;
+}) {
   return (
-    <div className={`${styles.avatar} ${avatarHue(user.id)}`} style={{ width: 30, height: 30, fontSize: 11, marginTop: 0 }}>
-      {initials(user.nombre)}
-    </div>
+    <span
+      className={[grande ? styles.panelMono : styles.mono, className].filter(Boolean).join(" ")}
+      data-m={tintaDeCanal(canal)}
+      aria-hidden="true"
+    >
+      {inicialesDeCanal(canal.name)}
+    </span>
   );
+}
+
+/** Avatar de un reactor: foto si hay, si no iniciales. */
+export function ReactorAvatar({ user }: { user: ReactionUser }) {
+  return <Avatar user={user} size={32} />;
 }
 
 function CheckMark() {
@@ -94,17 +100,12 @@ export function ReceiptTicks({
   pending?: boolean;
   failed?: boolean;
 }) {
-  if (failed) return <span className={styles.receiptFailed}>No se envió</span>;
+  if (failed) return <span className={styles.receiptFalla}>No se envió</span>;
   const state: ReceiptState = pending || !receipt ? "sent" : receipt.state;
-  const title =
-    state === "read" ? "Visto por todos" : state === "delivered" ? "Entregado" : "Enviado";
+  const title = state === "read" ? "Visto por todos" : state === "delivered" ? "Entregado" : "Enviado";
   const double = state === "delivered" || state === "read";
   return (
-    <span
-      className={`${styles.ticks} ${state === "read" ? styles.ticksRead : ""}`}
-      title={title}
-      aria-label={title}
-    >
+    <span className={`${styles.ticks} ${state === "read" ? styles.ticksRead : ""}`} title={title} aria-label={title}>
       <CheckMark />
       {double ? (
         <span className={styles.tickSecond}>
@@ -115,15 +116,14 @@ export function ReceiptTicks({
   );
 }
 
-/** Prefijo visual del canal: candado para privados, "#" para públicos, null para directos. */
+/** Prefijo visual del canal: candado para privados, «#» para públicos, nada para directos. */
 export function channelPrefixNode(kind: ChannelKind): ReactNode {
   if (kind === "DIRECT") return null;
   if (kind === "PRIVATE") {
     return (
-      <LockOutlinedIcon
-        titleAccess="Canal privado"
-        sx={{ fontSize: 14, verticalAlign: "middle", display: "inline-block" }}
-      />
+      <span title="Canal privado" role="img" aria-label="Canal privado" style={{ display: "inline-flex" }}>
+        <ChatIcon name="lock" size={12} />
+      </span>
     );
   }
   return "#";
@@ -132,13 +132,13 @@ export function channelPrefixNode(kind: ChannelKind): ReactNode {
 /** Mensajes mientras llegan: la silueta de la conversación, no un «Cargando…» suelto. */
 export function MensajesCargando() {
   return (
-    <div className={styles.esqueletoLista} role="status" aria-label="Cargando mensajes">
-      {[72, 46, 88, 58].map((ancho) => (
-        <div key={ancho} className={styles.esqueletoMensaje}>
-          <Skeleton width={36} height={36} radius={10} />
-          <div className={styles.esqueletoTexto}>
-            <Skeleton width={130} height={11} />
-            <Skeleton width={`${ancho}%`} height={11} />
+    <div className={styles.esqMensajes} role="status" aria-label="Cargando mensajes">
+      {[72, 46, 88].map((ancho, i) => (
+        <div key={ancho} className={styles.esqMensaje} style={i === 1 ? { justifyContent: "flex-end" } : undefined}>
+          {i === 1 ? null : <Skeleton width={32} height={32} radius={16} />}
+          <div className={styles.esqBurbuja} style={{ width: `${ancho}%`, maxWidth: 360 }}>
+            {i === 1 ? null : <Skeleton width={110} height={11} />}
+            <Skeleton width="86%" height={11} />
           </div>
         </div>
       ))}
@@ -146,14 +146,17 @@ export function MensajesCargando() {
   );
 }
 
-/** Lista de canales mientras llega. */
+/** Lista de conversaciones mientras llega. */
 export function CanalesCargando() {
   return (
-    <div className={styles.esqueletoCanales} role="status" aria-label="Cargando conversaciones">
-      {[64, 82, 54, 72].map((ancho) => (
-        <div key={ancho} className={styles.esqueletoCanal}>
-          <Skeleton width={22} height={22} radius={7} />
-          <Skeleton width={`${ancho}%`} height={11} />
+    <div role="status" aria-label="Cargando conversaciones">
+      {[64, 82, 54, 72, 60].map((ancho) => (
+        <div key={ancho} className={styles.esqFila}>
+          <Skeleton width={40} height={40} radius={8} />
+          <div className={styles.esqLineas}>
+            <Skeleton width={`${ancho}%`} height={12} />
+            <Skeleton width={`${Math.max(30, ancho - 18)}%`} height={11} />
+          </div>
         </div>
       ))}
     </div>

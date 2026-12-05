@@ -1,9 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ChatSidebar from "./ChatSidebar";
 import { SECTIONS_KEY } from "./chat-utils";
-import type { Channel } from "./types";
+import type { Channel, Message } from "./types";
 
 const canal = (id: number, name: string, extra: Partial<Channel> = {}): Channel => ({
   id,
@@ -14,28 +14,40 @@ const canal = (id: number, name: string, extra: Partial<Channel> = {}): Channel 
   ...extra,
 });
 
-const general = canal(1, "general");
-const operaciones = canal(2, "operaciones", { unread: true, unreadCount: 3 });
-const ventas = canal(3, "ventas");
-const ana = canal(10, "Ana Ruiz", { kind: "DIRECT", slug: null, peer: { id: 7, nombre: "Ana Ruiz", email: "ana@nexara.mx" } });
+const general = canal(1, "general", { lastMessageAt: "2026-12-04T15:00:00.000Z", lastMessagePreview: "Buenos días" });
+const operaciones = canal(2, "operaciones", {
+  unread: true,
+  unreadCount: 3,
+  lastMessageAt: "2026-12-04T16:00:00.000Z",
+  lastMessagePreview: "Ya quedó el tablero",
+});
+const ventas = canal(3, "ventas", { lastMessageAt: "2026-12-04T14:00:00.000Z" });
+const ana = canal(10, "Ana Ruiz", {
+  kind: "DIRECT",
+  slug: null,
+  peer: { id: 7, nombre: "Ana Ruiz", email: "ana@nexara.mx" },
+  lastMessageAt: "2026-12-04T13:00:00.000Z",
+  lastMessagePreview: "Archivo: nota-de-voz-1733.m4a",
+});
 
 function pintar(over: Partial<React.ComponentProps<typeof ChatSidebar>> = {}) {
   const props: React.ComponentProps<typeof ChatSidebar> = {
-    starred: [],
-    publics: [general, operaciones, ventas],
-    dms: [ana],
+    channels: [general, operaciones, ventas, ana],
     activeId: 1,
     loading: false,
     presence: {},
     starredIds: [],
-    totalUnread: 3,
-    filter: "",
-    onFilterChange: vi.fn(),
+    filtro: "todos",
+    onFiltro: vi.fn(),
+    consulta: "",
+    onConsulta: vi.fn(),
+    hallazgos: [],
+    buscandoMensajes: false,
+    onPickHit: vi.fn(),
     onSelect: vi.fn(),
     onToggleStar: vi.fn(),
     onNewChannel: vi.fn(),
     onNewDm: vi.fn(),
-    onOpenSwitcher: vi.fn(),
     ...over,
   };
   return { props, ...render(<ChatSidebar {...props} />) };
@@ -45,68 +57,138 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-describe("ChatSidebar · secciones plegables", () => {
-  it("pliega Canales, conserva el abierto y lo no leído, y recuerda el estado", () => {
+describe("ChatSidebar · lista de la dirección v2", () => {
+  it("titula «Chat», ordena por actividad y lee la nota de voz como «Nota de voz»", () => {
     pintar();
-    const toggle = screen.getByRole("button", { name: /^Canales/ });
+    expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
+    const filas = screen.getAllByRole("button", { name: /^(Canal|Mensaje directo con) / });
+    expect(filas.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Canal operaciones, 3 sin leer",
+      "Canal general",
+      "Canal ventas",
+      "Mensaje directo con Ana Ruiz",
+    ]);
+    expect(within(screen.getByRole("button", { name: "Mensaje directo con Ana Ruiz" })).getByText("Nota de voz")).toBeInTheDocument();
+  });
+
+  it("las fichas llevan su conteo de no leídos y avisan el filtro elegido", () => {
+    const { props } = pintar();
+    const noLeidos = screen.getByRole("button", { name: /^No leídos/ });
+    expect(noLeidos).toHaveTextContent("No leídos1");
+    expect(screen.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(noLeidos);
+    expect(props.onFiltro).toHaveBeenCalledWith("noleidos");
+    fireEvent.click(screen.getByRole("button", { name: "Directos" }));
+    expect(props.onFiltro).toHaveBeenCalledWith("directos");
+  });
+
+  it("filtra por ficha: Directos solo trae a las personas", () => {
+    pintar({ filtro: "directos" });
+    expect(screen.getByRole("button", { name: "Mensaje directo con Ana Ruiz" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Canal ventas" })).not.toBeInTheDocument();
+  });
+
+  it("«Fijados» sale solo si hay fijados y la estrella de siempre los fija o los suelta", () => {
+    const { rerender, props } = pintar();
+    expect(screen.queryByRole("button", { name: /^Fijados/ })).not.toBeInTheDocument();
+    rerender(<ChatSidebar {...props} starredIds={[3]} />);
+    expect(screen.getByRole("button", { name: /^Fijados/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "Quitar ventas de fijados" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Canal ventas, fijado" })).toBeInTheDocument();
+  });
+
+  it("pliega «Recientes», conserva el abierto y lo no leído, y recuerda el estado", () => {
+    pintar();
+    const toggle = screen.getByRole("button", { name: /^Recientes/ });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "Canal ventas" })).toBeInTheDocument();
-
     fireEvent.click(toggle);
-
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("button", { name: "Canal ventas" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Canal general" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Canal operaciones, 3 sin leer" })).toBeInTheDocument();
-    expect(screen.getByLabelText("1 ocultos")).toHaveTextContent("+1");
-    expect(JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}")).toMatchObject({ canales: true });
-
+    expect(screen.getByLabelText("2 ocultos")).toHaveTextContent("+2");
+    expect(JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}")).toMatchObject({ recientes: true });
     fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Canal ventas" })).toBeInTheDocument();
   });
 
-  it("arranca con el estado guardado y lo ignora mientras se filtra", () => {
-    localStorage.setItem(SECTIONS_KEY, JSON.stringify({ directos: true }));
-    const { rerender, props } = pintar();
-    expect(screen.getByRole("button", { name: /^Mensajes directos/ })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: "Mensaje directo con Ana Ruiz" })).not.toBeInTheDocument();
-
-    rerender(<ChatSidebar {...props} filter="ana" />);
-    expect(screen.getByRole("button", { name: /^Mensajes directos/ })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "Mensaje directo con Ana Ruiz" })).toBeInTheDocument();
+  it("al buscar no se pliega nada y Enter abre la primera conversación", () => {
+    localStorage.setItem(SECTIONS_KEY, JSON.stringify({ recientes: true }));
+    const { props } = pintar({ consulta: "ven" });
+    expect(screen.getByRole("button", { name: /^Recientes/ })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(screen.getByRole("searchbox", { name: "Buscar conversación o mensaje" }), { key: "Enter" });
+    expect(props.onSelect).toHaveBeenCalledWith(3);
   });
 
-  it("Favoritos solo aparece si hay favoritos", () => {
-    const { rerender, props } = pintar();
-    expect(screen.queryByRole("button", { name: /^Favoritos/ })).not.toBeInTheDocument();
-    rerender(<ChatSidebar {...props} starred={[ventas]} publics={[general, operaciones]} starredIds={[3]} />);
-    expect(screen.getByRole("button", { name: /^Favoritos/ })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "Quitar ventas de favoritos" })).toHaveAttribute("aria-pressed", "true");
+  it("escribir en la búsqueda lo avisa y los mensajes encontrados se pueden abrir", () => {
+    const hit = {
+      id: 90,
+      channelId: 2,
+      authorId: 6,
+      parentId: null,
+      kind: "TEXT",
+      body: "El tablero ya quedó",
+      createdAt: "2026-12-04T16:00:00.000Z",
+      author: { id: 6, nombre: "Mariana López", email: "m@nexara.mx" },
+      replyCount: 0,
+      reactions: [],
+      channel: { id: 2, name: "operaciones", kind: "PUBLIC", slug: "operaciones" },
+    } as Message;
+    const { props } = pintar({ consulta: "tablero", hallazgos: [hit] });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar conversación o mensaje" }), { target: { value: "tablero x" } });
+    expect(props.onConsulta).toHaveBeenCalledWith("tablero x");
+    fireEvent.click(within(screen.getByRole("group", { name: "Mensajes que coinciden" })).getByRole("button"));
+    expect(props.onPickHit).toHaveBeenCalledWith(hit);
   });
-});
 
-describe("ChatSidebar · acciones", () => {
-  it("el «+» de cada sección abre el diálogo que corresponde", () => {
+  it("el lápiz ofrece mensaje directo y crear canal", () => {
     const { props } = pintar();
-    fireEvent.click(screen.getAllByRole("button", { name: "Crear canal" })[0]!);
-    fireEvent.click(screen.getAllByRole("button", { name: "Nuevo mensaje directo" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo mensaje" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Crear canal" }));
     expect(props.onNewChannel).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo mensaje" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mensaje directo" }));
     expect(props.onNewDm).toHaveBeenCalledTimes(1);
   });
 
-  it("selecciona canales y marca favoritos sin abrir el canal", () => {
+  it("selecciona conversaciones y fija sin abrirlas", () => {
     const { props } = pintar();
     fireEvent.click(screen.getByRole("button", { name: "Canal ventas" }));
-    fireEvent.click(screen.getByRole("button", { name: "Añadir ventas a favoritos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fijar ventas" }));
     expect(props.onSelect).toHaveBeenCalledWith(3);
     expect(props.onSelect).toHaveBeenCalledTimes(1);
     expect(props.onToggleStar).toHaveBeenCalledWith(3);
   });
 
-  it("marca el canal abierto y el contador total de no leídos", () => {
-    pintar();
-    expect(screen.getByRole("button", { name: "Canal general" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByLabelText("3 mensajes sin leer")).toHaveTextContent("3");
+  it("marca la conversación abierta y no cuenta como pendiente la que estás leyendo", () => {
+    pintar({ activeId: 2 });
+    expect(screen.getByRole("button", { name: "Canal operaciones" })).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("ChatSidebar · estados", () => {
+  it("cargando muestra el esqueleto de filas", () => {
+    pintar({ channels: [], loading: true });
+    expect(screen.getByRole("status", { name: "Cargando conversaciones" })).toBeInTheDocument();
+  });
+
+  it("sin conversaciones invita a escribir a alguien", () => {
+    const { props } = pintar({ channels: [] });
+    expect(screen.getByText("Aún no tienes conversaciones")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Escribir a alguien" }));
+    expect(props.onNewDm).toHaveBeenCalledTimes(1);
+  });
+
+  it("con la ficha «No leídos» y todo leído dice que estás al día", () => {
+    pintar({ filtro: "noleidos", channels: [general, ventas] });
+    expect(screen.getByText("Estás al día")).toBeInTheDocument();
+  });
+
+  it("si la lista no llegó dice por qué y deja reintentar", () => {
+    const reintentar = vi.fn();
+    pintar({ channels: [], falla: { mensaje: "Sin servicio", reintentar } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Sin servicio");
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(reintentar).toHaveBeenCalledTimes(1);
   });
 });

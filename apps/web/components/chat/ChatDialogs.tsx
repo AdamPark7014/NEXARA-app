@@ -12,10 +12,10 @@ import HowToRegOutlinedIcon from "@mui/icons-material/HowToRegOutlined";
 import FlightTakeoffOutlinedIcon from "@mui/icons-material/FlightTakeoffOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import InlineAlert from "@/components/ui/InlineAlert";
-import styles from "../WorkspaceChat.module.css";
-import { Avatar, ReactorAvatar, channelPrefixNode } from "./ChatAtoms";
+import styles from "./chat-v2.module.css";
+import { Avatar, ReactorAvatar, type EstadoPunto } from "./ChatAtoms";
 import { formatMexicoDateTime, formatRelativeTime } from "./chat-utils";
-import type { Channel, ChatUser, MentionEntity, Message, ReactionUser, ReadPerson } from "./types";
+import type { ChatUser, MentionEntity, Message, ReactionUser, ReadPerson } from "./types";
 import { PESTANAS_LIGAR } from "@/lib/ligas";
 
 export const MENTION_KIND_ICON: Record<MentionEntity["kind"], SvgIconComponent> = {
@@ -145,10 +145,10 @@ export function NewChannelDialog({
         </p>
       ) : null}
       <div className={styles.modalActions}>
-        <button type="button" className={styles.actionBtn} onClick={onClose}>
+        <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={onClose}>
           Cancelar
         </button>
-        <button type="button" className={styles.sendBtn} onClick={onCreate} disabled={!name.trim() || creating}>
+        <button type="button" className={`${styles.btn} ${styles.btnPri}`} onClick={onCreate} disabled={!name.trim() || creating}>
           {creating ? "Creando…" : "Crear canal"}
         </button>
       </div>
@@ -165,15 +165,11 @@ function ColleagueButton({
   presence: Record<number, "online" | "away">;
   onClick: () => void;
 }) {
+  const p = presence[user.id];
+  const estado: EstadoPunto = p === "online" ? "ok" : p === "away" ? "warn" : "off";
   return (
     <button type="button" className={styles.colleagueBtn} onClick={onClick}>
-      <span className={styles.presenceWrap}>
-        <Avatar user={user} size="md" />
-        <span
-          className={`${styles.presenceDot} ${presence[user.id] === "online" ? styles.presenceOnline : ""}`}
-          style={{ borderColor: "var(--surface)" }}
-        />
-      </span>
+      <Avatar user={user} size={36} estado={estado} />
       <div className={styles.colleagueMeta}>
         <div className={styles.colleagueName}>{user.nombre}</div>
         <div className={styles.colleagueEmail}>{user.email}</div>
@@ -219,11 +215,11 @@ export function ColleaguesDialog({
           <ColleagueButton key={u.id} user={u} presence={presence} onClick={() => onPick(u.id)} />
         ))}
         {colleagues.length === 0 && (
-          <div style={{ fontSize: 13, color: "var(--text-tertiary)", padding: 8 }}>Sin resultados</div>
+          <div className={styles.notaVacia}>Sin resultados</div>
         )}
       </div>
       <div className={styles.modalActions}>
-        <button type="button" className={styles.actionBtn} onClick={onClose}>
+        <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={onClose}>
           Cerrar
         </button>
       </div>
@@ -308,75 +304,10 @@ export function EntityPickerDialog({
         )}
       </div>
       <div className={styles.modalActions}>
-        <button type="button" className={styles.actionBtn} onClick={onClose}>
+        <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={onClose}>
           Cerrar
         </button>
       </div>
-    </Modal>
-  );
-}
-
-export function SwitcherDialog({
-  query,
-  onQuery,
-  items,
-  index,
-  onIndex,
-  onPick,
-  onClose,
-}: {
-  query: string;
-  onQuery: (q: string) => void;
-  items: Channel[];
-  index: number;
-  onIndex: (next: number | ((i: number) => number)) => void;
-  onPick: (id: number) => void;
-  onClose: () => void;
-}) {
-  return (
-    <Modal labelledBy="chat-modal-switcher" onClose={onClose} className={styles.switcher}>
-      <div className={styles.modalTitle} id="chat-modal-switcher">
-        Ir a canal
-      </div>
-      <input
-        className={styles.modalInput}
-        placeholder="Escribe para filtrar…"
-        aria-label="Filtrar canales"
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-        autoFocus
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            onIndex((i) => Math.min(i + 1, Math.max(items.length - 1, 0)));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            onIndex((i) => Math.max(i - 1, 0));
-          } else if (e.key === "Enter" && items[index]) {
-            e.preventDefault();
-            onPick(items[index].id);
-          }
-        }}
-      />
-      <div className={styles.switcherList}>
-        {items.map((c, i) => (
-          <button
-            key={c.id}
-            type="button"
-            className={`${styles.switcherItem} ${i === index ? styles.switcherItemActive : ""}`}
-            onMouseEnter={() => onIndex(i)}
-            onClick={() => onPick(c.id)}
-          >
-            <span className={styles.channelPrefix}>{channelPrefixNode(c.kind) ?? "·"}</span>
-            <span className={styles.channelLabel}>{c.name}</span>
-            {(c.unreadCount ?? 0) > 0 && <span className={styles.unreadBadge}>{c.unreadCount}</span>}
-          </button>
-        ))}
-        {items.length === 0 && (
-          <div style={{ fontSize: 13, color: "var(--text-tertiary)", padding: 10 }}>Sin coincidencias</div>
-        )}
-      </div>
-      <div className={styles.switcherHint}>↑↓ navegar · Enter abrir · Esc cerrar</div>
     </Modal>
   );
 }
@@ -426,7 +357,7 @@ export function ReadInfoDialog({
         </div>
       )}
       <div className={styles.modalActions}>
-        <button type="button" className={styles.actionBtn} onClick={onClose}>
+        <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={onClose}>
           Cerrar
         </button>
       </div>
@@ -499,11 +430,11 @@ export function ReactionsDialog({
           </div>
         ))}
         {activeReactors.length === 0 && (
-          <div style={{ fontSize: 13, color: "var(--text-tertiary)", padding: 8 }}>Sin reacciones</div>
+          <div className={styles.notaVacia}>Sin reacciones</div>
         )}
       </div>
       <div className={styles.modalActions}>
-        <button type="button" className={styles.actionBtn} onClick={onClose}>
+        <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={onClose}>
           Cerrar
         </button>
       </div>

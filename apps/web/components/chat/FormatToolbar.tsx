@@ -10,7 +10,7 @@ import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
 import CodeIcon from "@mui/icons-material/Code";
 import DataObjectIcon from "@mui/icons-material/DataObject";
-import styles from "../WorkspaceChat.module.css";
+import styles from "./chat-v2.module.css";
 import type { AccionFormato } from "./formato";
 
 type Boton = { accion: AccionFormato; etiqueta: string; atajo?: string; Icon: SvgIconComponent };

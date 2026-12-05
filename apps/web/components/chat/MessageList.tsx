@@ -1,28 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import PushPinIcon from "@mui/icons-material/PushPin";
-import PushPinOutlinedIcon from "@mui/icons-material/PushPinOutlined";
-import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import AddReactionOutlinedIcon from "@mui/icons-material/AddReactionOutlined";
-import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import styles from "../WorkspaceChat.module.css";
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import styles from "./chat-v2.module.css";
 import MentionTextarea from "./MentionTextarea";
 import EmojiPicker from "./EmojiPicker";
 import EntityCards from "./EntityCards";
 import { Avatar, ReceiptTicks } from "./ChatAtoms";
+import { ChatIcon } from "./ChatIcons";
 import { renderMessageBody } from "./rich-text";
 import {
   REACCIONES_RAPIDAS,
   attachmentHref,
-  dayKey,
-  dayLabel,
-  formatClock,
   formatMexicoDateTime,
   isImageAttachment,
   summarizeReactors,
 } from "./chat-utils";
+import {
+  claveDia,
+  esNotaDeVoz,
+  etiquetaDia,
+  horaMensaje,
+  indiceAutor,
+  ondaDeAdorno,
+  relojDuracion,
+} from "./chat-visual";
 import { isJumboEmoji } from "@/lib/chat-emoji";
 import type { Message } from "./types";
 
@@ -65,15 +66,68 @@ type ListProps = {
   unreadBoundaryTs?: number | null;
 };
 
-function MessageRow({
-  m,
-  ctx,
-  compact,
-}: {
-  m: Message;
-  ctx: MessageListCtx;
-  compact: boolean;
-}) {
+/**
+ * Nota de voz: reproductor con onda y duración. La onda es de adorno, estable por nota (no es el
+ * audio real); marca cuánto va reproducido y al pulsarla salta a ese punto.
+ */
+export function NotaDeVozAdjunta({ url, nombre, semilla }: { url: string; nombre: string | null | undefined; semilla: string }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [sonando, setSonando] = useState(false);
+  const [duracion, setDuracion] = useState(0);
+  const [posicion, setPosicion] = useState(0);
+  const barras = useMemo(() => ondaDeAdorno(semilla, 28), [semilla]);
+  const avance = duracion > 0 ? Math.min(1, posicion / duracion) : 0;
+  const tiempo = sonando || posicion > 0 ? posicion : duracion;
+
+  const alternar = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (a.paused) void a.play().catch(() => setSonando(false));
+    else a.pause();
+  };
+  const saltar = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    const a = audioRef.current;
+    if (!a || !Number.isFinite(a.duration) || a.duration <= 0) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * a.duration;
+  };
+
+  return (
+    <div className={styles.voz}>
+      <audio
+        ref={audioRef}
+        preload="metadata"
+        src={attachmentHref(url)}
+        onLoadedMetadata={(e) => setDuracion(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onDurationChange={(e) => setDuracion(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onTimeUpdate={(e) => setPosicion(e.currentTarget.currentTime)}
+        onPlay={() => setSonando(true)}
+        onPause={() => setSonando(false)}
+        onEnded={() => {
+          setSonando(false);
+          setPosicion(0);
+        }}
+      />
+      <button
+        type="button"
+        className={styles.vozPlay}
+        aria-label={sonando ? "Pausar la nota de voz" : "Reproducir la nota de voz"}
+        title={nombre ?? "Nota de voz"}
+        onClick={alternar}
+      >
+        <ChatIcon name={sonando ? "pause" : "play"} size={14} />
+      </button>
+      <button type="button" className={styles.vozOnda} aria-label="Saltar a un punto de la nota de voz" onClick={saltar}>
+        {barras.map((h, i) => (
+          <i key={i} className={i / barras.length < avance ? "p" : undefined} style={{ height: `${Math.round(6 + h * 22)}px` }} />
+        ))}
+      </button>
+      <span className={styles.vozTiempo}>{duracion > 0 || posicion > 0 ? relojDuracion(tiempo) : "—:—"}</span>
+    </div>
+  );
+}
+
+function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; compact: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement | null>(null);
   const moreBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -81,8 +135,7 @@ function MessageRow({
   const ts = new Date(m.createdAt).getTime();
   const mine = m.authorId === currentUserId;
   const canEdit = mine && Date.now() - ts <= 60 * 60 * 1000;
-  const mineReaction = (emoji: string) =>
-    m.reactions.some((r) => r.emoji === emoji && r.userIds.includes(currentUserId));
+  const mineReaction = (emoji: string) => m.reactions.some((r) => r.emoji === emoji && r.userIds.includes(currentUserId));
   const pinned = Boolean(m.pinnedAt) && !m.deleted;
 
   useEffect(() => {
@@ -100,6 +153,11 @@ function MessageRow({
   const showInfo = !readOnly && mine && !m.pending && m.id > 0;
   const showDelete = canDeleteMessages && !m.pending && m.id > 0;
   const toolbarOpen = moreOpen || ctx.emojiPickerFor === m.id;
+  const esImagen = Boolean(m.attachmentUrl) && isImageAttachment(m.attachmentName ?? "");
+  const esVoz = Boolean(m.attachmentUrl) && !esImagen && esNotaDeVoz(m.attachmentName);
+  const textoVisible =
+    m.body && m.body !== `Archivo: ${m.attachmentName}` ? m.body : "";
+  const mostrarAutor = !mine && !compact;
 
   const moreItem = (label: string, onClick: () => void, opts?: { danger?: boolean; title?: string }) => (
     <button
@@ -139,102 +197,158 @@ function MessageRow({
         ctx.highlightId === m.id ? styles.msgHighlight : "",
         mine ? styles.msgMine : "",
         pinned ? styles.msgPinned : "",
-        toolbarOpen ? styles.msgToolbarOpen : "",
+        toolbarOpen ? styles.msgToolOpen : "",
       ]
         .filter(Boolean)
         .join(" ")}
       id={`msg-${m.id}`}
       {...(!mine && m.id > 0 ? { "data-incoming-msg": String(m.id), "data-channel-id": String(m.channelId) } : {})}
     >
-      {compact ? (
-        <>
-          <span className={styles.msgTimeHover}>{formatClock(m.createdAt)}</span>
-          <div className={styles.avatarSpacer} />
-        </>
-      ) : (
-        <Avatar user={m.author} />
-      )}
-      <div className={styles.msgContent}>
-        {pinned && (
-          <div className={styles.pinNote} title={m.pinnedAt ? `Fijado el ${formatMexicoDateTime(m.pinnedAt)}` : undefined}>
-            <PushPinIcon aria-hidden="true" sx={{ fontSize: 12 }} />
-            Fijado
-          </div>
-        )}
-        {!compact && (
-          <div className={styles.msgMeta}>
-            <span className={styles.msgAuthor}>{m.author.nombre}</span>
-            <time className={styles.msgTime} dateTime={m.createdAt} title={formatMexicoDateTime(m.createdAt)}>
-              {formatClock(m.createdAt)}
-            </time>
-            {m.editedAt && !m.deleted && <span className={styles.edited}>(editado)</span>}
-            {mine && !m.deleted && (
+      {mine ? null : compact ? <span className={styles.msgCara} /> : <span className={styles.msgCara}><Avatar user={m.author} size={32} /></span>}
+      <div className={`${styles.bub} ${esImagen ? styles.bubFoto : ""}`}>
+        {!m.deleted && (!readOnly || canDeleteMessages) ? (
+          <div className={styles.mtool} data-emoji-picker role="toolbar" aria-label="Acciones del mensaje">
+            {!readOnly
+              ? REACCIONES_RAPIDAS.map((e) => (
+                  <button
+                    key={e}
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.mtoolEmoji}`}
+                    aria-label={`Reaccionar con ${e}`}
+                    aria-pressed={mineReaction(e)}
+                    onClick={() => ctx.onReact(m.id, e)}
+                  >
+                    <span aria-hidden="true">{e}</span>
+                  </button>
+                ))
+              : null}
+            {!readOnly ? (
               <button
                 type="button"
-                className={styles.receiptBtn}
-                title="Visto por"
-                aria-label="Visto por"
-                disabled={Boolean(m.pending) || m.id < 0}
-                onClick={() => ctx.onOpenReadInfo(m.id)}
+                className={styles.iconBtn}
+                aria-label="Elegir otra reacción"
+                aria-expanded={ctx.emojiPickerFor === m.id}
+                aria-haspopup="dialog"
+                onClick={() => ctx.onEmojiPickerFor((cur) => (cur === m.id ? null : m.id))}
               >
-                <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
+                <ChatIcon name="smile" size={16} />
               </button>
-            )}
+            ) : null}
+            {!readOnly && ctx.emojiPickerFor === m.id ? (
+              <div data-emoji-picker>
+                <EmojiPicker
+                  title="Reaccionar con un emoji"
+                  className={styles.reactionPickerPos}
+                  onSelect={(emoji) => {
+                    ctx.onReact(m.id, emoji);
+                    ctx.onEmojiPickerFor(null);
+                  }}
+                  onClose={() => ctx.onEmojiPickerFor(null)}
+                />
+              </div>
+            ) : null}
+            {!readOnly ? <span className={styles.mtoolSep} aria-hidden="true" /> : null}
+            {!readOnly && !m.parentId ? (
+              <button type="button" className={styles.iconBtn} aria-label="Responder en hilo" onClick={() => ctx.onOpenThread(m)}>
+                <ChatIcon name="reply" size={16} />
+              </button>
+            ) : null}
+            {!readOnly ? (
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={m.pinnedAt ? "Quitar de fijados" : "Fijar mensaje"}
+                aria-pressed={Boolean(m.pinnedAt)}
+                onClick={() => ctx.onTogglePin(m.id)}
+              >
+                <ChatIcon name="pushpin" size={16} />
+              </button>
+            ) : null}
+            {showEdit || showInfo || showDelete ? (
+              <span className={styles.menuAnchor}>
+                <button
+                  ref={moreBtnRef}
+                  type="button"
+                  className={`${styles.iconBtn} ${moreOpen ? styles.iconBtnOn : ""}`}
+                  aria-label="Más acciones"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((v) => !v)}
+                >
+                  <ChatIcon name="more" size={16} />
+                </button>
+                {moreOpen ? (
+                  <div ref={moreRef} className={styles.menu} role="menu" aria-label="Más acciones">
+                    {showEdit &&
+                      moreItem("Editar mensaje", () => ctx.onStartEdit(m), {
+                        title: "Disponible durante 1 hora después de enviar",
+                      })}
+                    {showInfo && moreItem("Visto por", () => ctx.onOpenReadInfo(m.id))}
+                    {showDelete && moreItem("Eliminar para todos", () => ctx.onAskDelete(m), { danger: true })}
+                  </div>
+                ) : null}
+              </span>
+            ) : null}
           </div>
-        )}
+        ) : null}
 
-        {m.replyTo?.deleted && !m.deleted && <div className={styles.replyCite}>Mensaje eliminado</div>}
+        {pinned ? (
+          <div className={styles.pinNota} title={m.pinnedAt ? `Fijado el ${formatMexicoDateTime(m.pinnedAt)}` : undefined}>
+            <ChatIcon name="pushpin" size={12} />
+            Fijado
+          </div>
+        ) : null}
+        {mostrarAutor ? <span className={`${styles.bubAutor} ${styles[`autor${indiceAutor(m.authorId)}` as keyof typeof styles]}`}>{m.author.nombre}</span> : null}
+
+        {m.replyTo?.deleted && !m.deleted ? <div className={styles.replyCite}>Mensaje eliminado</div> : null}
 
         {m.deleted ? (
-          <div className={styles.msgDeleted}>Mensaje eliminado</div>
+          <div className={styles.msgEliminado}>Mensaje eliminado</div>
         ) : ctx.editingId === m.id ? (
           <div className={styles.editBox}>
             <MentionTextarea value={ctx.editDraft} onChange={ctx.onEditDraft} rows={3} aria-label="Editar mensaje" />
-            <div className={styles.editActions}>
-              <button type="button" className={styles.sendBtn} onClick={() => ctx.onSaveEdit(m.id)}>
+            <div className={styles.editAcciones}>
+              <button type="button" className={`${styles.btn} ${styles.btnPri}`} onClick={() => ctx.onSaveEdit(m.id)}>
                 Guardar
               </button>
-              <button type="button" className={styles.actionBtn} onClick={ctx.onCancelEdit}>
+              <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={ctx.onCancelEdit}>
                 Cancelar
               </button>
             </div>
           </div>
         ) : (
-          m.body &&
-          m.body !== `Archivo: ${m.attachmentName}` && (
-            <div
-              className={`${styles.msgBody} ${!m.attachmentUrl && isJumboEmoji(m.body) ? styles.msgBodyJumbo : ""}`}
-            >
-              {renderMessageBody(m.body)}
-            </div>
-          )
+          <>
+            {esImagen && m.attachmentUrl ? (
+              <a href={attachmentHref(m.attachmentUrl)} target="_blank" rel="noreferrer" className={styles.adjImg}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={attachmentHref(m.attachmentUrl)} alt={m.attachmentName ?? "Adjunto"} />
+              </a>
+            ) : null}
+            {textoVisible ? (
+              <div className={`${styles.msgBody} ${!m.attachmentUrl && isJumboEmoji(m.body) ? styles.msgBodyJumbo : ""}`}>
+                {renderMessageBody(textoVisible)}
+              </div>
+            ) : null}
+          </>
         )}
 
         {!m.deleted && ctx.editingId !== m.id && m.body ? <EntityCards body={m.body} token={ctx.token} /> : null}
 
-        {!m.deleted &&
-          m.attachmentUrl &&
-          ctx.editingId !== m.id &&
-          (isImageAttachment(m.attachmentName ?? "") ? (
-            <a href={attachmentHref(m.attachmentUrl)} target="_blank" rel="noreferrer" className={styles.msgAttachmentImageLink}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={attachmentHref(m.attachmentUrl)}
-                alt={m.attachmentName ?? "Adjunto"}
-                className={styles.msgAttachmentImage}
-              />
-            </a>
+        {!m.deleted && m.attachmentUrl && ctx.editingId !== m.id && !esImagen ? (
+          esVoz ? (
+            <NotaDeVozAdjunta url={m.attachmentUrl} nombre={m.attachmentName} semilla={`${m.id}-${m.attachmentName ?? ""}`} />
           ) : (
-            <a href={attachmentHref(m.attachmentUrl)} target="_blank" rel="noreferrer" className={styles.msgAttachmentFile}>
-              <span className={styles.attachChipIcon}>
-                <DescriptionOutlinedIcon aria-hidden="true" sx={{ fontSize: 18 }} />
+            <a href={attachmentHref(m.attachmentUrl)} target="_blank" rel="noreferrer" className={styles.adjArchivo}>
+              <span className={styles.adjIcono}>
+                <ChatIcon name="file" size={18} />
               </span>
-              <span className={styles.attachChipName}>{m.attachmentName ?? "Archivo"}</span>
-              <span className={styles.msgAttachmentDownload}>Descargar</span>
+              <span className={styles.adjNombre}>{m.attachmentName ?? "Archivo"}</span>
+              <span className={styles.adjBajar}>Descargar</span>
             </a>
-          ))}
+          )
+        ) : null}
 
-        {!m.deleted && m.reactions?.length > 0 && (
+        {!m.deleted && m.reactions?.length > 0 ? (
           <div className={styles.reactions}>
             {m.reactions.map((r) => (
               <div
@@ -272,137 +386,23 @@ function MessageRow({
                 ) : null}
               </div>
             ))}
-            {!readOnly && (
+            {!readOnly ? (
               <button
                 type="button"
                 className={`${styles.reaction} ${styles.reactionAdd}`}
                 aria-label="Agregar reacción"
                 onClick={() => ctx.onEmojiPickerFor((cur) => (cur === m.id ? null : m.id))}
               >
-                <AddReactionOutlinedIcon aria-hidden="true" sx={{ fontSize: 15 }} />
+                <ChatIcon name="plus" size={14} />
               </button>
-            )}
+            ) : null}
           </div>
-        )}
+        ) : null}
 
-        {!m.deleted && (!readOnly || canDeleteMessages) && (
-          <div className={styles.msgActions} data-emoji-picker role="toolbar" aria-label="Acciones del mensaje">
-            {!readOnly &&
-              REACCIONES_RAPIDAS.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  className={`${styles.actionBtn} ${styles.actionEmoji}`}
-                  aria-label={`Reaccionar con ${e}`}
-                  aria-pressed={mineReaction(e)}
-                  data-tip={`Reaccionar con ${e}`}
-                  onClick={() => ctx.onReact(m.id, e)}
-                >
-                  <span aria-hidden="true">{e}</span>
-                </button>
-              ))}
-            {!readOnly && (
-              <button
-                type="button"
-                className={styles.actionBtn}
-                aria-label="Elegir otra reacción"
-                data-tip="Reaccionar"
-                aria-expanded={ctx.emojiPickerFor === m.id}
-                aria-haspopup="dialog"
-                onClick={() => ctx.onEmojiPickerFor((cur) => (cur === m.id ? null : m.id))}
-              >
-                <AddReactionOutlinedIcon aria-hidden="true" sx={{ fontSize: 17 }} />
-              </button>
-            )}
-            {!readOnly && ctx.emojiPickerFor === m.id && (
-              <div data-emoji-picker>
-                <EmojiPicker
-                  title="Reaccionar con un emoji"
-                  className={styles.reactionPickerPos}
-                  onSelect={(emoji) => {
-                    ctx.onReact(m.id, emoji);
-                    ctx.onEmojiPickerFor(null);
-                  }}
-                  onClose={() => ctx.onEmojiPickerFor(null)}
-                />
-              </div>
-            )}
-            {!readOnly && <span className={styles.actionSep} aria-hidden="true" />}
-            {!readOnly && !m.parentId && (
-              <button
-                type="button"
-                className={styles.actionBtn}
-                aria-label="Responder en hilo"
-                data-tip="Responder en hilo"
-                onClick={() => ctx.onOpenThread(m)}
-              >
-                <ForumOutlinedIcon aria-hidden="true" sx={{ fontSize: 17 }} />
-              </button>
-            )}
-            {!readOnly && (
-              <button
-                type="button"
-                className={styles.actionBtn}
-                aria-label={m.pinnedAt ? "Quitar de fijados" : "Fijar mensaje"}
-                aria-pressed={Boolean(m.pinnedAt)}
-                data-tip={m.pinnedAt ? "Quitar de fijados" : "Fijar mensaje"}
-                onClick={() => ctx.onTogglePin(m.id)}
-              >
-                {m.pinnedAt ? (
-                  <PushPinIcon aria-hidden="true" sx={{ fontSize: 16 }} />
-                ) : (
-                  <PushPinOutlinedIcon aria-hidden="true" sx={{ fontSize: 16 }} />
-                )}
-              </button>
-            )}
-            {(showEdit || showInfo || showDelete) && (
-              <span className={styles.menuAnchor}>
-                <button
-                  ref={moreBtnRef}
-                  type="button"
-                  className={`${styles.actionBtn} ${moreOpen ? styles.actionBtnOn : ""}`}
-                  aria-label="Más acciones"
-                  aria-haspopup="menu"
-                  aria-expanded={moreOpen}
-                  data-tip="Más"
-                  onClick={() => setMoreOpen((v) => !v)}
-                >
-                  <MoreHorizIcon aria-hidden="true" sx={{ fontSize: 17 }} />
-                </button>
-                {moreOpen && (
-                  <div ref={moreRef} className={`${styles.menu} ${styles.menuMsg}`} role="menu" aria-label="Más acciones">
-                    {showEdit &&
-                      moreItem("Editar mensaje", () => ctx.onStartEdit(m), {
-                        title: "Disponible durante 1 hora después de enviar",
-                      })}
-                    {showInfo && moreItem("Visto por", () => ctx.onOpenReadInfo(m.id))}
-                    {showDelete && moreItem("Eliminar para todos", () => ctx.onAskDelete(m), { danger: true })}
-                  </div>
-                )}
-              </span>
-            )}
-          </div>
-        )}
-
-        {mine && compact && !m.deleted && (
-          <div className={styles.receiptLine}>
-            <button
-              type="button"
-              className={styles.receiptBtn}
-              title="Visto por"
-              aria-label="Visto por"
-              disabled={Boolean(m.pending) || m.id < 0}
-              onClick={() => ctx.onOpenReadInfo(m.id)}
-            >
-              <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
-            </button>
-          </div>
-        )}
-
-        {!m.parentId && m.replyCount > 0 && (
+        {!m.parentId && m.replyCount > 0 ? (
           <button
             type="button"
-            className={`${styles.threadHint} ${ctx.openThreadId === m.id ? styles.threadHintOpen : ""}`}
+            className={`${styles.hilo} ${ctx.openThreadId === m.id ? styles.hiloAbierto : ""}`}
             onClick={() => ctx.onOpenThread(m)}
           >
             <span>
@@ -413,7 +413,28 @@ function MessageRow({
               <span>Ver hilo</span>
             </span>
           </button>
-        )}
+        ) : null}
+
+        {!m.deleted ? (
+          <div className={styles.bubPie}>
+            {m.editedAt ? <span className={styles.editado}>editado</span> : null}
+            <time dateTime={m.createdAt} title={formatMexicoDateTime(m.createdAt)}>
+              {horaMensaje(m.createdAt)}
+            </time>
+            {mine ? (
+              <button
+                type="button"
+                className={styles.receiptBtn}
+                title="Visto por"
+                aria-label="Visto por"
+                disabled={Boolean(m.pending) || m.id < 0}
+                onClick={() => ctx.onOpenReadInfo(m.id)}
+              >
+                <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -421,7 +442,7 @@ function MessageRow({
 
 /**
  * Lista de mensajes con separadores de día y de «Nuevos». Agrupa por autor: dentro de 5 minutos y
- * el mismo día, el siguiente mensaje de la misma persona va sin foto ni nombre.
+ * el mismo día, el siguiente mensaje de la misma persona va sin foto ni nombre y más pegado.
  */
 export default function MessageList({ list, ctx, compactStart, unreadBoundaryTs }: ListProps) {
   let lastAuthor: number | null = null;
@@ -431,7 +452,7 @@ export default function MessageList({ list, ctx, compactStart, unreadBoundaryTs 
   return (
     <>
       {list.map((m) => {
-        const dk = dayKey(m.createdAt);
+        const dk = claveDia(m.createdAt);
         const showDay = dk !== lastDay;
         lastDay = dk;
         const ts = new Date(m.createdAt).getTime();
@@ -448,19 +469,19 @@ export default function MessageList({ list, ctx, compactStart, unreadBoundaryTs 
         lastAuthor = m.authorId;
         lastTs = ts;
         return (
-          <div key={m.id}>
-            {showDay && (
-              <div className={styles.dayDivider} role="separator" aria-label={dayLabel(m.createdAt)}>
-                <span>{dayLabel(m.createdAt)}</span>
+          <Fragment key={m.id}>
+            {showDay ? (
+              <div className={styles.dsep} role="separator" aria-label={etiquetaDia(m.createdAt)}>
+                {etiquetaDia(m.createdAt)}
               </div>
-            )}
-            {showUnreadDivider && (
-              <div className={styles.newDivider} role="separator" aria-label="Mensajes nuevos">
-                <span>Nuevos</span>
+            ) : null}
+            {showUnreadDivider ? (
+              <div className={`${styles.dsep} ${styles.dsepNuevos}`} role="separator" aria-label="Mensajes nuevos">
+                Nuevos
               </div>
-            )}
+            ) : null}
             <MessageRow m={m} ctx={ctx} compact={compact} />
-          </div>
+          </Fragment>
         );
       })}
     </>

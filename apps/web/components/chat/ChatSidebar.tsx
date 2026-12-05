@@ -1,330 +1,421 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
-import AddIcon from "@mui/icons-material/Add";
-import SearchIcon from "@mui/icons-material/Search";
-import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
-import NotificationsOffOutlinedIcon from "@mui/icons-material/NotificationsOffOutlined";
-import StarIcon from "@mui/icons-material/Star";
-import StarBorderIcon from "@mui/icons-material/StarBorder";
-import styles from "../WorkspaceChat.module.css";
-import { Avatar, channelPrefixNode, CanalesCargando } from "./ChatAtoms";
-import { SECTIONS_KEY, loadJson, readableChatPreview, saveJson } from "./chat-utils";
-import type { Channel } from "./types";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import styles from "./chat-v2.module.css";
+import { Avatar, CanalesCargando, MonoCanal, type EstadoPunto } from "./ChatAtoms";
+import { ChatIcon } from "./ChatIcons";
+import { SECTIONS_KEY, formatClock, loadJson, readableChatPreview, saveJson } from "./chat-utils";
+import { agruparConversaciones, horaDeFila, vistaPreviaDeFila, type FiltroLista } from "./chat-visual";
+import { highlightMatches } from "./rich-text";
+import type { Channel, Message } from "./types";
 
-export type SectionId = "favoritos" | "canales" | "directos";
+export type SectionId = "fijados" | "recientes";
 
 type Props = {
-  starred: Channel[];
-  publics: Channel[];
-  dms: Channel[];
+  /** Todas las conversaciones de la persona; aquí se filtran y se agrupan. */
+  channels: Channel[];
   activeId: number | null;
   loading: boolean;
   /** La lista no llegó: se dice aquí también, que en teléfono es lo único que se ve. */
   falla?: { mensaje: string; reintentar: () => void } | null;
   presence: Record<number, "online" | "away">;
   starredIds: number[];
-  totalUnread: number;
-  filter: string;
-  onFilterChange: (value: string) => void;
+  filtro: FiltroLista;
+  onFiltro: (f: FiltroLista) => void;
+  /** Lo escrito en «Buscar conversación o mensaje». */
+  consulta: string;
+  onConsulta: (value: string) => void;
+  /** Mensajes de todos los canales que coinciden con la búsqueda. */
+  hallazgos: Message[];
+  buscandoMensajes: boolean;
+  onPickHit: (hit: Message) => void;
   onSelect: (id: number) => void;
   onToggleStar: (id: number) => void;
   onNewChannel: () => void;
   onNewDm: () => void;
-  onOpenSwitcher: () => void;
 };
-
-function unreadOf(c: Channel) {
-  return c.unreadCount ?? 0;
-}
 
 function badgeText(n: number) {
   return n > 99 ? "99+" : String(n);
 }
 
-function Section({
-  title,
-  collapsed,
+function estadoDe(c: Channel, presence: Props["presence"]): EstadoPunto {
+  if (c.kind !== "DIRECT" || !c.peer) return null;
+  const p = presence[c.peer.id];
+  return p === "online" ? "ok" : p === "away" ? "warn" : "off";
+}
+
+const FILTROS: Array<{ id: FiltroLista; etiqueta: string }> = [
+  { id: "todos", etiqueta: "Todos" },
+  { id: "noleidos", etiqueta: "No leídos" },
+  { id: "directos", etiqueta: "Directos" },
+  { id: "canales", etiqueta: "Canales" },
+];
+
+/**
+ * Sección plegable. Plegada, sigue enseñando la conversación abierta y las que tienen pendientes:
+ * lo no leído nunca se esconde.
+ */
+function Grupo({
+  titulo,
+  icono,
+  plegado,
   onToggle,
-  addLabel,
-  onAdd,
-  rows,
+  filas,
   activeId,
-  renderRow,
-  footer,
+  renderFila,
 }: {
-  title: string;
-  collapsed: boolean;
+  titulo: string;
+  icono?: ReactNode;
+  plegado: boolean;
   onToggle: () => void;
-  addLabel?: string;
-  onAdd?: () => void;
-  rows: Channel[];
+  filas: Channel[];
   activeId: number | null;
-  renderRow: (c: Channel) => ReactNode;
-  footer?: ReactNode;
+  renderFila: (c: Channel) => ReactNode;
 }) {
   const baseId = useId();
-  // Plegada, la sección sigue enseñando el canal abierto y los que tienen pendientes: lo no leído
-  // nunca se esconde.
-  const visibles = collapsed ? rows.filter((c) => c.id === activeId || unreadOf(c) > 0) : rows;
-  const ocultos = rows.length - visibles.length;
+  const visibles = plegado ? filas.filter((c) => c.id === activeId || (c.unreadCount ?? 0) > 0) : filas;
+  const ocultos = filas.length - visibles.length;
   return (
-    <div className={styles.section} role="group" aria-labelledby={`${baseId}-h`}>
-      <div className={styles.secHead}>
+    <div role="group" aria-labelledby={`${baseId}-h`}>
+      <div className={styles.grupo}>
         <button
           id={`${baseId}-h`}
           type="button"
-          className={styles.secToggle}
-          aria-expanded={!collapsed}
+          className={styles.grupoBtn}
+          aria-expanded={!plegado}
           aria-controls={`${baseId}-l`}
           onClick={onToggle}
         >
-          {collapsed ? (
-            <KeyboardArrowRightIcon aria-hidden="true" sx={{ fontSize: 16 }} />
-          ) : (
-            <KeyboardArrowDownIcon aria-hidden="true" sx={{ fontSize: 16 }} />
-          )}
-          <span>{title}</span>
-          {collapsed && ocultos > 0 ? (
-            <span className={styles.secCount} aria-label={`${ocultos} ocultos`}>
+          {icono}
+          <span>{titulo}</span>
+          {plegado && ocultos > 0 ? (
+            <span className={styles.grupoCuenta} aria-label={`${ocultos} ocultos`}>
               +{ocultos}
             </span>
           ) : null}
         </button>
-        {onAdd && addLabel ? (
-          <button
-            type="button"
-            className={styles.secAdd}
-            aria-label={addLabel}
-            data-tip={addLabel}
-            onClick={onAdd}
-          >
-            <AddIcon aria-hidden="true" sx={{ fontSize: 17 }} />
-          </button>
-        ) : null}
       </div>
-      <div id={`${baseId}-l`} className={styles.rows}>
-        {visibles.map(renderRow)}
-        {!collapsed ? footer : null}
-      </div>
+      <div id={`${baseId}-l`}>{visibles.map(renderFila)}</div>
     </div>
   );
 }
 
-/** Barra lateral del chat: Favoritos, Canales y Mensajes directos, cada una plegable. */
+/**
+ * Lista de conversaciones de la dirección v2: título «Chat» con el botón de nuevo mensaje, búsqueda
+ * (conversaciones y mensajes), fichas Todos · No leídos · Directos · Canales con sus conteos, y las
+ * secciones «Fijados» (la estrella de siempre) y «Recientes», cada una plegable. Una fila: cara
+ * (mosaico del canal o avatar con su punto), nombre, vista previa, hora y píldora de no leídos.
+ */
 export default function ChatSidebar({
-  starred,
-  publics,
-  dms,
+  channels,
   activeId,
   loading,
   falla = null,
   presence,
   starredIds,
-  totalUnread,
-  filter,
-  onFilterChange,
+  filtro,
+  onFiltro,
+  consulta,
+  onConsulta,
+  hallazgos,
+  buscandoMensajes,
+  onPickHit,
   onSelect,
   onToggleStar,
   onNewChannel,
   onNewDm,
-  onOpenSwitcher,
 }: Props) {
-  const [collapsed, setCollapsed] = useState<Partial<Record<SectionId, boolean>>>(() =>
+  const [plegados, setPlegados] = useState<Partial<Record<SectionId, boolean>>>(() =>
     loadJson<Partial<Record<SectionId, boolean>>>(SECTIONS_KEY, {}),
   );
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const menuBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    saveJson(SECTIONS_KEY, collapsed);
-  }, [collapsed]);
+    saveJson(SECTIONS_KEY, plegados);
+  }, [plegados]);
 
-  const filtering = filter.trim().length > 0;
-  const isCollapsed = (id: SectionId) => !filtering && Boolean(collapsed[id]);
-  const toggle = (id: SectionId) => setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
+  useEffect(() => {
+    if (!menuAbierto) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("[role='menuitem']")?.focus();
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t) && !menuBtnRef.current?.contains(t)) setMenuAbierto(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [menuAbierto]);
 
-  const row = (c: Channel) => {
-    const active = activeId === c.id;
-    const unread = unreadOf(c);
-    const isUnread = Boolean(c.unread) && !active;
-    const isStarred = starredIds.includes(c.id);
-    const preview = c.lastMessagePreview ? readableChatPreview(c.lastMessagePreview) : null;
+  const buscando = consulta.trim().length > 0;
+  const grupos = useMemo(
+    () => agruparConversaciones(channels, { filtro, consulta, fijadosIds: starredIds }),
+    [channels, filtro, consulta, starredIds],
+  );
+  const estaPlegado = (id: SectionId) => !buscando && Boolean(plegados[id]);
+  const alternar = (id: SectionId) => setPlegados((prev) => ({ ...prev, [id]: !prev[id] }));
+  const hayConversaciones = grupos.fijados.length + grupos.recientes.length > 0;
+
+  const fila = (c: Channel) => {
+    const activo = activeId === c.id;
+    const sinLeer = c.unreadCount ?? 0;
+    const conSinLeer = sinLeer > 0 && !activo;
+    const fijado = starredIds.includes(c.id);
+    const vista = vistaPreviaDeFila(c.lastMessagePreview ? readableChatPreview(c.lastMessagePreview) : null);
+    const hora = horaDeFila(c.lastMessageAt);
     return (
       <div
         key={c.id}
-        className={[
-          styles.row,
-          active ? styles.rowActive : "",
-          isUnread ? styles.rowUnread : "",
-          c.muted ? styles.rowMuted : "",
-        ]
+        className={[styles.fila, activo ? styles.filaOn : "", conSinLeer ? styles.filaSinLeer : "", c.muted ? styles.filaMudo : ""]
           .filter(Boolean)
           .join(" ")}
       >
         <button
           type="button"
-          className={styles.rowMain}
+          className={styles.filaMain}
           onClick={() => onSelect(c.id)}
-          title={preview ?? c.topic ?? c.name}
-          aria-current={active ? "page" : undefined}
+          title={vista?.texto ?? c.topic ?? c.name}
+          aria-current={activo ? "page" : undefined}
           aria-label={`${c.kind === "DIRECT" ? "Mensaje directo con " : "Canal "}${c.name}${
-            unread > 0 && !active ? `, ${unread} sin leer` : ""
-          }${c.muted ? ", silenciado" : ""}`}
+            conSinLeer ? `, ${sinLeer} sin leer` : ""
+          }${c.muted ? ", silenciado" : ""}${fijado ? ", fijado" : ""}`}
         >
-          {c.kind === "DIRECT" ? (
-            <span className={styles.rowAvatar}>
-              <Avatar user={{ id: c.peer?.id ?? c.id, nombre: c.name, avatarUrl: c.peer?.avatarUrl }} size="xs" />
-              <span
-                className={`${styles.presenceDot} ${
-                  c.peer && presence[c.peer.id] === "online" ? styles.presenceOnline : ""
-                }`}
+          <span className={styles.filaCara}>
+            {c.kind === "DIRECT" ? (
+              <Avatar
+                user={{ id: c.peer?.id ?? c.id, nombre: c.name, avatarUrl: c.peer?.avatarUrl }}
+                size={40}
+                estado={estadoDe(c, presence)}
               />
+            ) : (
+              <MonoCanal canal={c} />
+            )}
+          </span>
+          <span className={styles.filaTxt}>
+            <span className={styles.filaNombre}>
+              <span>{c.name}</span>
+              {c.kind === "PRIVATE" ? <ChatIcon name="lock" size={12} /> : null}
+              {c.supervised ? <span className={styles.supTag}>Sup</span> : null}
+              {c.muted ? <ChatIcon name="bellOff" size={13} /> : null}
             </span>
-          ) : (
-            <span className={styles.rowIcon}>{channelPrefixNode(c.kind)}</span>
-          )}
-          <span className={styles.rowName}>{c.name}</span>
-          {c.supervised ? <span className={styles.superviseTag}>Sup</span> : null}
-          {c.muted ? (
-            <span className={styles.rowMeta} aria-hidden="true">
-              <NotificationsOffOutlinedIcon sx={{ fontSize: 14 }} />
-            </span>
-          ) : null}
-          {unread > 0 && !active ? (
-            <span className={`${styles.unreadBadge} ${c.muted ? styles.unreadBadgeMuted : ""}`} aria-hidden="true">
-              {badgeText(unread)}
-            </span>
-          ) : null}
+            {vista ? (
+              <span className={styles.filaPrev}>
+                {vista.tipo === "voz" ? <ChatIcon name="mic" size={13} /> : null}
+                {vista.tipo === "foto" ? <ChatIcon name="image" size={13} /> : null}
+                {vista.tipo === "archivo" ? <ChatIcon name="clip" size={13} /> : null}
+                <span>{vista.texto}</span>
+              </span>
+            ) : null}
+          </span>
+          <span className={styles.filaMeta}>
+            {hora ? (
+              <span className={styles.filaHora} title={c.lastMessageAt ? formatClock(c.lastMessageAt) : undefined}>
+                {hora}
+              </span>
+            ) : null}
+            {conSinLeer ? (
+              <span className={`${styles.filaBadge} ${c.muted ? styles.filaBadgeMudo : ""}`} aria-hidden="true">
+                {badgeText(sinLeer)}
+              </span>
+            ) : null}
+          </span>
         </button>
         <button
           type="button"
-          className={`${styles.rowStar} ${isStarred ? styles.rowStarOn : ""}`}
-          aria-label={isStarred ? `Quitar ${c.name} de favoritos` : `Añadir ${c.name} a favoritos`}
-          aria-pressed={isStarred}
-          title={isStarred ? "Quitar de favoritos" : "Añadir a favoritos"}
+          className={`${styles.filaPin} ${fijado ? styles.filaPinOn : ""}`}
+          aria-label={fijado ? `Quitar ${c.name} de fijados` : `Fijar ${c.name}`}
+          aria-pressed={fijado}
+          title={fijado ? "Quitar de fijados" : "Fijar arriba"}
           onClick={() => onToggleStar(c.id)}
         >
-          {isStarred ? (
-            <StarIcon aria-hidden="true" sx={{ fontSize: 14 }} />
-          ) : (
-            <StarBorderIcon aria-hidden="true" sx={{ fontSize: 14 }} />
-          )}
+          <ChatIcon name="pushpin" size={14} />
         </button>
       </div>
     );
   };
 
-  return (
-    <aside className={styles.sidebar} aria-label="Canales y mensajes directos">
-      <div className={styles.workspaceHead}>
-        <div className={styles.workspaceName}>
-          <span className={styles.liveDot} />
-          <span className={styles.workspaceTitle}>NEXARA</span>
-          {totalUnread > 0 && (
-            <span className={styles.unreadBadge} aria-label={`${totalUnread} mensajes sin leer`}>
-              {badgeText(totalUnread)}
-            </span>
-          )}
+  const nota = useMemo(() => {
+    if (loading || falla) return null;
+    if (channels.length === 0) {
+      return (
+        <div className={styles.listaVacia}>
+          <strong>Aún no tienes conversaciones</strong>
+          Abre un mensaje directo o crea un canal para empezar.
+          <div>
+            <button type="button" className={`${styles.btn} ${styles.btnPri}`} onClick={onNewDm}>
+              Escribir a alguien
+            </button>
+          </div>
         </div>
-        <div className={styles.headActions}>
+      );
+    }
+    if (!hayConversaciones) {
+      return (
+        <div className={styles.listaVacia}>
+          <strong>{buscando ? "Sin coincidencias" : filtro === "noleidos" ? "Estás al día" : "Nada por aquí"}</strong>
+          {buscando
+            ? `Ninguna conversación se llama «${consulta.trim()}».`
+            : filtro === "noleidos"
+              ? "No tienes mensajes sin leer."
+              : "Cambia la ficha para ver otras conversaciones."}
+        </div>
+      );
+    }
+    return null;
+  }, [loading, falla, channels.length, hayConversaciones, buscando, filtro, consulta, onNewDm]);
+
+  return (
+    <aside className={styles.sidebar} aria-label="Conversaciones">
+      <div className={styles.listHead}>
+        <h2 className={styles.listTitle}>Chat</h2>
+        <div className={styles.menuAnchor}>
           <button
+            ref={menuBtnRef}
             type="button"
-            className={`${styles.headIcon} ${styles.tipBelow}`}
-            aria-label="Ir a un canal (Ctrl+K)"
-            data-tip="Ir a un canal (Ctrl+K)"
-            onClick={onOpenSwitcher}
+            className={`${styles.iconBtn} ${styles.iconBtnLine} ${styles.tipLeft}`}
+            aria-label="Nuevo mensaje"
+            data-tip="Nuevo mensaje"
+            aria-haspopup="menu"
+            aria-expanded={menuAbierto}
+            onClick={() => setMenuAbierto((v) => !v)}
           >
-            <SearchIcon aria-hidden="true" sx={{ fontSize: 18 }} />
+            <ChatIcon name="pencil" size={16} />
           </button>
-          <button
-            type="button"
-            className={`${styles.headIcon} ${styles.headIconStrong} ${styles.tipBelow}`}
-            aria-label="Nuevo mensaje directo"
-            data-tip="Nuevo mensaje directo"
-            onClick={onNewDm}
-          >
-            <EditNoteOutlinedIcon aria-hidden="true" sx={{ fontSize: 18 }} />
-          </button>
+          {menuAbierto ? (
+            <div ref={menuRef} className={styles.menu} role="menu" aria-label="Nuevo mensaje">
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.menuItem}
+                onClick={() => {
+                  setMenuAbierto(false);
+                  onNewDm();
+                }}
+              >
+                <ChatIcon name="user" size={16} />
+                Mensaje directo
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.menuItem}
+                onClick={() => {
+                  setMenuAbierto(false);
+                  onNewChannel();
+                }}
+              >
+                <ChatIcon name="plus" size={16} />
+                Crear canal
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <div className={styles.sidebarSearch}>
-        <SearchIcon aria-hidden="true" sx={{ fontSize: 16 }} />
+      <div className={styles.listSearch}>
+        <ChatIcon name="search" size={16} />
         <input
-          aria-label="Filtrar canales"
-          placeholder="Filtrar canales y personas…"
-          value={filter}
-          onChange={(e) => onFilterChange(e.target.value)}
+          type="search"
+          aria-label="Buscar conversación o mensaje"
+          placeholder="Buscar conversación o mensaje"
+          value={consulta}
+          onChange={(e) => onConsulta(e.target.value)}
           onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-              e.preventDefault();
-              onOpenSwitcher();
+            if (e.key === "Enter") {
+              const primera = grupos.fijados[0] ?? grupos.recientes[0];
+              if (primera) {
+                e.preventDefault();
+                onSelect(primera.id);
+              }
+            } else if (e.key === "Escape" && consulta) {
+              e.stopPropagation();
+              onConsulta("");
             }
           }}
         />
-        <span className={styles.kbd}>Ctrl K</span>
       </div>
 
-      <nav className={styles.sidebarScroll} aria-label="Conversaciones">
+      <div className={styles.filtros} role="group" aria-label="Filtrar conversaciones">
+        {FILTROS.map((f) => {
+          const cuenta = f.id === "noleidos" ? grupos.conteos.noleidos : null;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              className={`${styles.filtro} ${filtro === f.id ? styles.filtroOn : ""}`}
+              aria-pressed={filtro === f.id}
+              onClick={() => onFiltro(f.id)}
+            >
+              {f.etiqueta}
+              {cuenta != null && cuenta > 0 ? <b>{cuenta}</b> : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <nav className={styles.listScroll} aria-label="Lista de conversaciones">
         {falla ? (
-          <div className={styles.sidebarFalla}>
+          <div className={styles.listaFalla} role="alert">
             <strong>No se pudo cargar la lista</strong>
             <span>{falla.mensaje}</span>
-            <button type="button" className={styles.sidebarFallaBoton} onClick={falla.reintentar}>
+            <button type="button" className={`${styles.btn} ${styles.btnOut}`} onClick={falla.reintentar}>
               Reintentar
             </button>
           </div>
         ) : null}
-        {starred.length > 0 && (
-          <Section
-            title="Favoritos"
-            collapsed={isCollapsed("favoritos")}
-            onToggle={() => toggle("favoritos")}
-            rows={starred}
+        {loading && channels.length === 0 ? <CanalesCargando /> : null}
+        {grupos.fijados.length > 0 ? (
+          <Grupo
+            titulo="Fijados"
+            icono={<ChatIcon name="pushpin" size={12} />}
+            plegado={estaPlegado("fijados")}
+            onToggle={() => alternar("fijados")}
+            filas={grupos.fijados}
             activeId={activeId}
-            renderRow={row}
+            renderFila={fila}
           />
-        )}
-        <Section
-          title="Canales"
-          collapsed={isCollapsed("canales")}
-          onToggle={() => toggle("canales")}
-          addLabel="Crear canal"
-          onAdd={onNewChannel}
-          rows={publics}
-          activeId={activeId}
-          renderRow={row}
-          footer={
-            <>
-              {loading && <CanalesCargando />}
-              <button type="button" className={styles.rowAdd} onClick={onNewChannel}>
-                <span className={styles.plusBox} aria-hidden="true">
-                  <AddIcon sx={{ fontSize: 14 }} />
-                </span>
-                Crear canal
-              </button>
-            </>
-          }
-        />
-        <Section
-          title="Mensajes directos"
-          collapsed={isCollapsed("directos")}
-          onToggle={() => toggle("directos")}
-          addLabel="Nuevo mensaje directo"
-          onAdd={onNewDm}
-          rows={dms}
-          activeId={activeId}
-          renderRow={row}
-          footer={
-            <button type="button" className={styles.rowAdd} onClick={onNewDm}>
-              <span className={styles.plusBox} aria-hidden="true">
-                <AddIcon sx={{ fontSize: 14 }} />
+        ) : null}
+        {grupos.recientes.length > 0 ? (
+          <Grupo
+            titulo="Recientes"
+            plegado={estaPlegado("recientes")}
+            onToggle={() => alternar("recientes")}
+            filas={grupos.recientes}
+            activeId={activeId}
+            renderFila={fila}
+          />
+        ) : null}
+        {nota}
+        {buscando && consulta.trim().length >= 2 ? (
+          <div role="group" aria-label="Mensajes que coinciden">
+            <div className={styles.grupo}>
+              <span className={styles.grupoBtn} style={{ cursor: "default" }}>
+                Mensajes
               </span>
-              Escribir a alguien
-            </button>
-          }
-        />
+            </div>
+            {buscandoMensajes && hallazgos.length === 0 ? <div className={styles.listaNota}>Buscando…</div> : null}
+            {!buscandoMensajes && hallazgos.length === 0 ? (
+              <div className={styles.listaNota}>Sin mensajes para «{consulta.trim()}».</div>
+            ) : null}
+            {hallazgos.map((h) => (
+              <button key={h.id} type="button" className={styles.hallazgo} onClick={() => onPickHit(h)}>
+                <span className={styles.hallazgoMeta}>
+                  <strong>{h.author.nombre}</strong>
+                  {h.channel ? (
+                    <span>
+                      {h.channel.kind === "PUBLIC" ? "#" : ""}
+                      {h.channel.name}
+                    </span>
+                  ) : null}
+                  <span>{horaDeFila(h.createdAt)}</span>
+                  {h.parentId ? <span>en un hilo</span> : null}
+                </span>
+                <span className={styles.hallazgoCuerpo}>{highlightMatches(readableChatPreview(h.body), consulta)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
       </nav>
     </aside>
   );

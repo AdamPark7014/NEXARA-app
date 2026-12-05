@@ -1,140 +1,288 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import CloseIcon from "@mui/icons-material/Close";
-import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
-import styles from "../WorkspaceChat.module.css";
-import { Avatar, channelPrefixNode } from "./ChatAtoms";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import ModuloTile from "@/components/ui/ModuloTile";
+import styles from "./chat-v2.module.css";
+import { Avatar, MonoCanal, type EstadoPunto } from "./ChatAtoms";
+import { ChatIcon } from "./ChatIcons";
+import { pedirTarjeta } from "./EntityCards";
 import MessageList, { type MessageListCtx } from "./MessageList";
-import type { Channel, Message } from "./types";
+import { readableChatPreview } from "./chat-utils";
+import { horaMensaje } from "./chat-visual";
+import { refsDelMensaje, type TarjetaLiga } from "@/lib/ligas";
+import type { Channel, ChannelMember, Message } from "./types";
 
-function PanelHead({
-  title,
-  subtitle,
-  onClose,
-  closeLabel,
-  actions,
-}: {
-  title: string;
-  subtitle?: ReactNode;
-  onClose: () => void;
-  closeLabel: string;
-  actions?: ReactNode;
-}) {
+/** Personas que se enseñan antes de «Ver las N restantes». */
+export const PERSONAS_VISIBLES = 5;
+/** Actividades ligadas que se enseñan en el panel (las más recientes del canal). */
+export const LIGADAS_VISIBLES = 4;
+
+/** «Administrador» solo para quien creó el canal (el API le da `owner`); el resto no lleva rótulo. */
+export function rolDeMiembro(m: Pick<ChannelMember, "role">): string | null {
+  return m.role === "owner" ? "Administrador" : null;
+}
+
+/** Quién creó el canal: el único miembro con `owner` (se asigna solo al crearlo). */
+export function creadorDe(detail: Pick<Channel, "members"> | null): string | null {
+  const owner = detail?.members?.find((m) => m.role === "owner");
+  return owner?.nombre ?? null;
+}
+
+/**
+ * Actividades que el canal tiene ligadas: las que se mencionan en sus mensajes cargados (pastilla
+ * del selector «Ligar» o folio escrito), de la más reciente a la más vieja y sin repetir.
+ */
+export function refsDeActividadesLigadas(messages: Message[], max = 12) {
+  const vistas = new Set<string>();
+  const out: ReturnType<typeof refsDelMensaje> = [];
+  for (let i = messages.length - 1; i >= 0 && out.length < max; i -= 1) {
+    const m = messages[i]!;
+    if (m.deleted || !m.body) continue;
+    for (const r of refsDelMensaje(m.body)) {
+      if (r.tipo !== "actividad" || vistas.has(r.ref)) continue;
+      vistas.add(r.ref);
+      out.push(r);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+function ActividadesLigadas({ messages, token }: { messages: Message[]; token: string }) {
+  const refsCrudas = useMemo(() => refsDeActividadesLigadas(messages), [messages]);
+  // Mientras no cambie la lista de ligas, no se vuelve a pedir ni a parpadear.
+  const clave = refsCrudas.map((r) => r.ref).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const refs = useMemo(() => refsCrudas, [clave]);
+  const [tarjetas, setTarjetas] = useState<Record<string, TarjetaLiga>>({});
+  const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    if (!refs.length || !token) {
+      setTarjetas({});
+      setCargando(false);
+      return;
+    }
+    setCargando(true);
+    void Promise.all(refs.map((r) => pedirTarjeta(r, token))).then((lista) => {
+      if (!vivo) return;
+      setTarjetas(Object.fromEntries(lista.map((t) => [t.ref, t])));
+      setCargando(false);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [refs, token]);
+
+  const visibles = refs
+    .map((r) => tarjetas[r.ref])
+    .filter((t): t is TarjetaLiga => Boolean(t?.acceso))
+    .slice(0, LIGADAS_VISIBLES);
+
   return (
-    <div className={styles.panelHead}>
-      <button type="button" className={styles.mobileBack} aria-label="Volver al canal" onClick={onClose}>
-        ‹ Chat
-      </button>
-      <div className={styles.panelTitleBlock}>
-        <h3 className={styles.panelTitle}>{title}</h3>
-        {subtitle ? <div className={styles.panelSub}>{subtitle}</div> : null}
-      </div>
-      <div className={styles.panelActions}>
-        {actions}
-        <button type="button" className={styles.panelClose} aria-label={closeLabel} data-tip="Cerrar" onClick={onClose}>
-          <CloseIcon aria-hidden="true" sx={{ fontSize: 18 }} />
-        </button>
-      </div>
-    </div>
+    <>
+      <h3 className={styles.panelSec}>
+        Actividades ligadas <small>{visibles.length}</small>
+      </h3>
+      {cargando && visibles.length === 0 ? (
+        <div className={styles.listaNota} role="status">
+          Buscando…
+        </div>
+      ) : visibles.length === 0 ? (
+        <div className={styles.listaNota}>Nada ligado todavía. Usa «Ligar a actividad» al escribir.</div>
+      ) : (
+        visibles.map((t) => (
+          <a key={t.ref} className={styles.ligada} href={t.href}>
+            <ModuloTile tinta="actividades" glifo="task" size={28} />
+            <span>
+              <span className={styles.ligadaA}>{t.titulo}</span>
+              <span className={styles.ligadaB} style={{ display: "block" }}>
+                {[t.estado, ...t.detalle.slice(0, 1)].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </a>
+        ))
+      )}
+    </>
   );
 }
 
-export function MembersPanel({
+/**
+ * Panel de detalles del canal (derecha): cara y nombre, «13 personas · creado por …», Silenciar y
+ * Fijar, las actividades ligadas, lo fijado y las personas con su presencia. Colapsable desde el
+ * encabezado; en teléfono sube como hoja.
+ */
+export function ChannelPanel({
   detail,
   currentUserId,
   presence,
+  messages,
+  pinned,
+  token,
+  starred,
+  onToggleStar,
+  onToggleMute,
   onClose,
   onInvite,
   onOpenDm,
+  onGoToMessage,
+  onOpenPins,
 }: {
   detail: Channel | null;
   currentUserId: number;
   presence: Record<number, "online" | "away">;
+  messages: Message[];
+  pinned: Message[];
+  token: string;
+  starred: boolean;
+  onToggleStar: () => void;
+  onToggleMute: () => void;
   onClose: () => void;
   onInvite: () => void;
   onOpenDm: (userId: number) => void;
+  onGoToMessage: (id: number) => void;
+  onOpenPins: () => void;
 }) {
+  const [verTodos, setVerTodos] = useState(false);
   const [q, setQ] = useState("");
-  const members = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const all = detail?.members ?? [];
-    if (!needle) return all;
-    return all.filter((m) => m.nombre.toLowerCase().includes(needle) || m.email.toLowerCase().includes(needle));
-  }, [detail?.members, q]);
+  useEffect(() => {
+    setVerTodos(false);
+    setQ("");
+  }, [detail?.id]);
+
+  const miembros = detail?.members ?? [];
+  const aguja = q.trim().toLowerCase();
+  const filtrados = aguja
+    ? miembros.filter((m) => m.nombre.toLowerCase().includes(aguja) || m.email.toLowerCase().includes(aguja))
+    : miembros;
+  const visibles = verTodos || aguja ? filtrados : filtrados.slice(0, PERSONAS_VISIBLES);
+  const restantes = filtrados.length - visibles.length;
+  const esDirecto = detail?.kind === "DIRECT";
+  const creador = creadorDe(detail);
+  const personas = detail?.memberCount ?? miembros.length;
+  const cuenta = esDirecto
+    ? "Mensaje directo"
+    : `${personas} ${personas === 1 ? "persona" : "personas"}${creador ? ` · creado por ${creador}` : ""}`;
+  const estadoDe = (id: number): EstadoPunto => (presence[id] === "online" ? "ok" : presence[id] === "away" ? "warn" : "off");
+  const puedeInvitar = detail && detail.kind !== "DIRECT" && !detail.readOnly;
 
   return (
     <>
-      <PanelHead
-        title="Miembros"
-        subtitle={
-          detail ? (
-            <span className={styles.panelSubDatos}>
-              <span className={styles.panelSubDato}>
-                {channelPrefixNode(detail.kind)}
-                {detail.name}
-              </span>
-              <span className={styles.panelSubSep} aria-hidden="true">
-                {" · "}
-              </span>
-              <span className={styles.panelSubDato}>
-                {detail.memberCount} {detail.memberCount === 1 ? "miembro" : "miembros"}
-              </span>
-            </span>
-          ) : null
-        }
-        onClose={onClose}
-        closeLabel="Cerrar panel"
-        actions={
-          detail?.kind !== "DIRECT" && !detail?.readOnly ? (
-            <button type="button" className={styles.ghostBtn} onClick={onInvite}>
-              <PersonAddAltOutlinedIcon aria-hidden="true" sx={{ fontSize: 15 }} />
-              Invitar
-            </button>
-          ) : null
-        }
-      />
-      <div className={styles.panelBody}>
-        {detail?.description ? <p className={styles.panelAbout}>{detail.description}</p> : null}
-        <div className={styles.panelSearch}>
-          <input
-            className={styles.modalInput}
-            aria-label="Buscar miembro"
-            placeholder="Buscar miembro…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </div>
-        {members.map((m) => (
-          <div key={m.id} className={styles.memberRow}>
-            <span className={styles.presenceWrap}>
-              <Avatar user={m} />
-              <span
-                className={`${styles.presenceDot} ${presence[m.id] === "online" ? styles.presenceOnline : ""}`}
-                style={{ borderColor: "var(--surface)" }}
+      <div className={styles.panelScroll}>
+        <button type="button" className={`${styles.iconBtn} ${styles.panelCerrar}`} aria-label="Cerrar el panel" onClick={onClose}>
+          <ChatIcon name="x" size={18} />
+        </button>
+        <div className={styles.panelHero}>
+          {detail ? (
+            esDirecto ? (
+              <Avatar
+                user={{ id: detail.peer?.id ?? detail.id, nombre: detail.name, avatarUrl: detail.peer?.avatarUrl }}
+                size={44}
+                estado={detail.peer ? estadoDe(detail.peer.id) : null}
               />
-            </span>
-            <div className={styles.memberMeta}>
-              <div className={styles.memberName}>
-                {m.nombre}
-                {m.role === "owner" ? <span className={styles.roleBadge}>Administrador</span> : null}
-              </div>
-              <div className={styles.memberEmail}>{m.email}</div>
-            </div>
-            {m.id !== currentUserId && (
+            ) : (
+              <MonoCanal canal={detail} grande />
+            )
+          ) : null}
+          <h3 className={styles.panelNombre}>{detail?.name ?? "…"}</h3>
+          <div className={styles.panelSub}>{cuenta}</div>
+          {detail && !detail.readOnly ? (
+            <div className={styles.panelAcciones}>
               <button
                 type="button"
-                className={styles.ghostBtn}
-                style={{ marginLeft: "auto" }}
-                aria-label={`Mensaje directo a ${m.nombre}`}
-                onClick={() => onOpenDm(m.id)}
+                className={`${styles.btn} ${styles.btnOut} ${detail.muted ? styles.btnOn : ""}`}
+                aria-pressed={Boolean(detail.muted)}
+                onClick={onToggleMute}
               >
-                Mensaje
+                <ChatIcon name={detail.muted ? "bellOff" : "bell"} size={16} />
+                {detail.muted ? "Silenciado" : "Silenciar"}
               </button>
-            )}
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnOut} ${starred ? styles.btnOn : ""}`}
+                aria-pressed={starred}
+                onClick={onToggleStar}
+              >
+                <ChatIcon name="pushpin" size={16} />
+                {starred ? "Fijado" : "Fijar"}
+              </button>
+            </div>
+          ) : null}
+          {detail?.description ? <p className={styles.panelAcerca}>{detail.description}</p> : null}
+        </div>
+
+        <ActividadesLigadas messages={messages} token={token} />
+
+        <h3 className={styles.panelSec}>
+          Fijado <small>{pinned.length}</small>
+        </h3>
+        {pinned.length === 0 ? (
+          <div className={styles.listaNota}>Fija un mensaje desde su barra de acciones y quedará aquí.</div>
+        ) : (
+          <>
+            {pinned.slice(0, 2).map((p) => (
+              <button key={p.id} type="button" className={styles.fijadoCaja} onClick={() => onGoToMessage(p.id)}>
+                <small>
+                  {p.author.nombre} · {horaMensaje(p.createdAt)}
+                </small>
+                <span>{p.attachmentName && !p.body ? `Adjunto: ${p.attachmentName}` : readableChatPreview(p.body)}</span>
+              </button>
+            ))}
+            {pinned.length > 2 ? (
+              <button type="button" className={styles.verMas} onClick={onOpenPins}>
+                Ver los {pinned.length} fijados
+                <ChatIcon name="right" size={14} />
+              </button>
+            ) : null}
+          </>
+        )}
+
+        <h3 className={styles.panelSec}>
+          Personas <small>{personas}</small>
+          {puedeInvitar ? (
+            <button type="button" className={`${styles.btn} ${styles.btnSm}`} onClick={onInvite}>
+              <ChatIcon name="userPlus" size={14} />
+              Invitar
+            </button>
+          ) : null}
+        </h3>
+        {verTodos || miembros.length > PERSONAS_VISIBLES ? (
+          <div className={styles.panelBuscar}>
+            <ChatIcon name="search" size={14} />
+            <input aria-label="Buscar miembro" placeholder="Buscar miembro" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-        ))}
-        {members.length === 0 && <div className={styles.loadingLine}>Sin coincidencias</div>}
+        ) : null}
+        {visibles.map((m) => {
+          const rol = rolDeMiembro(m);
+          return (
+            <div key={m.id} className={styles.persona}>
+              <Avatar user={m} size={28} estado={estadoDe(m.id)} />
+              <span className={styles.personaNombre} title={m.email}>
+                {m.nombre}
+                {m.id === currentUserId ? " (tú)" : ""}
+              </span>
+              {rol ? <span className={styles.personaRol}>{rol}</span> : null}
+              {m.id !== currentUserId ? (
+                <button
+                  type="button"
+                  className={`${styles.iconBtn} ${styles.personaMsg}`}
+                  aria-label={`Mensaje directo a ${m.nombre}`}
+                  onClick={() => onOpenDm(m.id)}
+                >
+                  <ChatIcon name="chat" size={16} />
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+        {filtrados.length === 0 ? <div className={styles.listaNota}>Sin coincidencias</div> : null}
+        {restantes > 0 ? (
+          <button type="button" className={styles.verMas} onClick={() => setVerTodos(true)}>
+            Ver las {restantes} restantes
+            <ChatIcon name="right" size={14} />
+          </button>
+        ) : null}
       </div>
     </>
   );
@@ -157,29 +305,35 @@ export function ThreadPanel({
 }) {
   return (
     <>
-      <PanelHead
-        title="Hilo"
-        subtitle={
-          detail ? (
-            <>
-              {channelPrefixNode(detail.kind)}
+      <div className={styles.panelHead}>
+        <button type="button" className={`${styles.iconBtn} ${styles.mobileBack}`} aria-label="Volver a la conversación" onClick={onClose}>
+          <ChatIcon name="left" size={20} />
+        </button>
+        <div className={styles.panelHeadTitulo}>
+          <h3 className={styles.panelTitle}>Hilo</h3>
+          {detail ? (
+            <div className={styles.panelSubDatos}>
+              {detail.kind === "PUBLIC" ? "#" : ""}
               {detail.name}
-            </>
-          ) : null
-        }
-        onClose={onClose}
-        closeLabel="Cerrar hilo"
-      />
-      <div className={styles.panelBody}>
-        <MessageList list={[root]} ctx={ctx} compactStart />
-        {replies.length > 0 && (
-          <div className={styles.threadCount}>
-            {replies.length} {replies.length === 1 ? "respuesta" : "respuestas"}
-          </div>
-        )}
-        <MessageList list={replies} ctx={ctx} />
+            </div>
+          ) : null}
+        </div>
+        <button type="button" className={styles.iconBtn} aria-label="Cerrar el hilo" data-tip="Cerrar" onClick={onClose}>
+          <ChatIcon name="x" size={18} />
+        </button>
       </div>
-      <div className={styles.composerWrap}>
+      <div className={styles.panelScroll} style={{ padding: 0 }}>
+        <div className={styles.hiloLista}>
+          <MessageList list={[root]} ctx={ctx} compactStart />
+          {replies.length > 0 ? (
+            <div className={styles.hiloCuenta}>
+              {replies.length} {replies.length === 1 ? "respuesta" : "respuestas"}
+            </div>
+          ) : null}
+          <MessageList list={replies} ctx={ctx} />
+        </div>
+      </div>
+      <div className={styles.composerWrapHilo}>
         {detail?.readOnly ? (
           <div className={styles.superviseBanner} role="status">
             Solo lectura en supervisión

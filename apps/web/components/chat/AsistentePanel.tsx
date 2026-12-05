@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import CloseIcon from "@mui/icons-material/Close";
-import styles from "../WorkspaceChat.module.css";
+import styles from "./chat-v2.module.css";
 import EntityCards from "./EntityCards";
 import { renderMessageBody } from "./rich-text";
 import {

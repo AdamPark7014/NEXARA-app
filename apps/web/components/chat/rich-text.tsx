@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styles from "../WorkspaceChat.module.css";
+import styles from "./chat-v2.module.css";
 
 /**
  * Formato en línea del mensaje: menciones `[@Nombre](user:ID)`, pastillas de entidad

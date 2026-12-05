@@ -1,16 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType } from "react";
-import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
-import PhotoCameraOutlinedIcon from "@mui/icons-material/PhotoCameraOutlined";
-import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
-import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
-import HowToRegOutlinedIcon from "@mui/icons-material/HowToRegOutlined";
-import FlightTakeoffOutlinedIcon from "@mui/icons-material/FlightTakeoffOutlined";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import styles from "../WorkspaceChat.module.css";
+import { useEffect, useMemo, useState } from "react";
+import ModuloTile from "@/components/ui/ModuloTile";
+import type { ShellIconName } from "@/components/app-shell/ShellIcons";
+import type { TintaModulo } from "@/lib/tintas-modulo";
+import styles from "./chat-v2.module.css";
 import { apiFetch } from "./chat-utils";
 import { tonoDeEstado } from "./folios";
 import {
@@ -29,23 +23,23 @@ import {
  *
  * Las peticiones de todas las tarjetas que se pintan a la vez (una página de mensajes) se juntan en
  * una sola llamada, y cada liga se pide una vez por sesión.
+ *
+ * Cara de la dirección v2: mosaico del módulo, «Cotización NEX-0010», cliente y concepto, el importe
+ * en grande con el chip de estado y «Abrir». Solo trae los botones que la API respalda: abrir el
+ * registro (la API no manda «aprobable por ti», así que no hay «Revisar y aprobar» inventado).
  */
 
-type IconoMui = ComponentType<{ "aria-hidden"?: boolean | "true"; sx?: Record<string, unknown> }>;
-
-export const ICONO_TIPO: Record<TipoLiga, IconoMui> = {
-  actividad: AssignmentOutlinedIcon,
-  evidencia: PhotoCameraOutlinedIcon,
-  cotizacion: DescriptionOutlinedIcon,
-  cliente: BusinessOutlinedIcon,
-  proyecto: AccountTreeOutlinedIcon,
-  asistencia: HowToRegOutlinedIcon,
-  viatico: FlightTakeoffOutlinedIcon,
-  factura: ReceiptLongOutlinedIcon,
+/** Tinta y glifo del mosaico de cada tipo de liga (las tintas de módulo de la dirección v2). */
+export const MOSAICO_TIPO: Record<TipoLiga, { tinta: TintaModulo; glifo: ShellIconName }> = {
+  actividad: { tinta: "actividades", glifo: "task" },
+  evidencia: { tinta: "actividades", glifo: "camera" },
+  cotizacion: { tinta: "cotizaciones", glifo: "quote" },
+  cliente: { tinta: "clientes", glifo: "users" },
+  proyecto: { tinta: "proyectos", glifo: "folder" },
+  asistencia: { tinta: "asistencia", glifo: "clock" },
+  viatico: { tinta: "viaticos", glifo: "wallet" },
+  factura: { tinta: "contable", glifo: "receipt" },
 };
-
-/** Comercial y dinero en verde de marca; operación en azul. */
-const TIPOS_DE_MARCA = new Set<TipoLiga>(["cotizacion", "cliente", "viatico", "factura"]);
 
 const resueltas = new Map<string, TarjetaLiga>();
 const enVuelo = new Map<string, Promise<TarjetaLiga>>();
@@ -131,35 +125,36 @@ function formatoMoneda(total: number, moneda: string | null) {
   }
 }
 
-function Chip({ texto }: { texto: string }) {
-  const cls = {
-    proc: styles.chipProc,
-    val: styles.chipVal,
-    fin: styles.chipFin,
-    alta: styles.chipAlta,
-    neu: styles.chipNeu,
-  }[tonoDeEstado(texto)];
-  return <span className={`${styles.chip} ${cls}`}>{texto}</span>;
-}
+const TONO_CHIP: Record<ReturnType<typeof tonoDeEstado>, string | undefined> = {
+  proc: "info",
+  val: "warn",
+  fin: "ok",
+  alta: "bad",
+  neu: undefined,
+};
 
-function Encabezado({ tipo, folio }: { tipo: TipoLiga; folio: string | null }) {
-  const Icon = ICONO_TIPO[tipo];
+function Chip({ texto }: { texto: string }) {
   return (
-    <>
-      <span className={styles.ecardKind}>
-        <Icon aria-hidden="true" sx={{ fontSize: 14 }} />
-        {ETIQUETA_TIPO[tipo]}
-      </span>
-      {folio ? <span className={styles.ecardFolio}>{folio}</span> : null}
-    </>
+    <span className="nx-chip" data-tone={TONO_CHIP[tonoDeEstado(texto)]}>
+      <i aria-hidden="true" />
+      {texto}
+    </span>
   );
 }
 
-function Abrir({ href, tipo, nombre }: { href: string; tipo: TipoLiga; nombre: string }) {
+function Mosaico({ tipo }: { tipo: TipoLiga }) {
+  const { tinta, glifo } = MOSAICO_TIPO[tipo];
+  return <ModuloTile tinta={tinta} glifo={glifo} size={32} />;
+}
+
+function Abrir({ href, tipo, nombre, principal }: { href: string; tipo: TipoLiga; nombre: string; principal?: boolean }) {
   return (
-    <a className={styles.ecardOpen} href={href} aria-label={`Abrir ${ETIQUETA_TIPO[tipo].toLowerCase()} ${nombre}`}>
+    <a
+      className={`${styles.btn} ${principal ? styles.btnPri : styles.btnOut}`}
+      href={href}
+      aria-label={`Abrir ${ETIQUETA_TIPO[tipo].toLowerCase()} ${nombre}`}
+    >
       Abrir
-      <OpenInNewIcon aria-hidden="true" sx={{ fontSize: 13 }} />
     </a>
   );
 }
@@ -186,18 +181,18 @@ export function LigaCard({ liga, token }: { liga: RefLiga; token: string }) {
   }, [clave]);
 
   const tipo = datos?.tipo ?? liga.tipo;
-  const cls = `${styles.ecard} ${TIPOS_DE_MARCA.has(tipo) ? styles.ecardQuote : ""}`;
   const nombre = datos?.folio || datos?.titulo || liga.folio || "";
+  const encabezado = `${ETIQUETA_TIPO[tipo]}${(datos?.folio ?? liga.folio) ? ` ${datos?.folio ?? liga.folio}` : ""}`;
 
   if (!datos) {
     return (
-      <div className={cls} role="group" aria-busy="true" aria-label={`${ETIQUETA_TIPO[tipo]} ${liga.folio ?? ""}`.trim()}>
-        <div className={styles.ecardStrip} />
-        <div className={styles.ecardIn}>
-          <div className={styles.ecardTop}>
-            <Encabezado tipo={tipo} folio={liga.folio} />
+      <div className={styles.ecard} role="group" aria-busy="true" aria-label={`${ETIQUETA_TIPO[tipo]} ${liga.folio ?? ""}`.trim()}>
+        <div className={styles.ecardTop}>
+          <Mosaico tipo={tipo} />
+          <div className={styles.ecardTitulo}>
+            <span className={styles.ecardKind}>{encabezado}</span>
+            <span className={styles.ecardSub}>Cargando…</span>
           </div>
-          <div className={styles.ecardLoading}>Cargando…</div>
         </div>
       </div>
     );
@@ -205,44 +200,51 @@ export function LigaCard({ liga, token }: { liga: RefLiga; token: string }) {
 
   if (!datos.acceso) {
     return (
-      <div className={`${cls} ${styles.ecardCompact}`} role="group" aria-label={datos.titulo}>
-        <div className={styles.ecardStrip} />
-        <div className={styles.ecardIn}>
-          <div className={styles.ecardTop}>
-            <Encabezado tipo={tipo} folio={datos.folio} />
-            {datos.motivo ? <span className={styles.ecardHint}>{datos.motivo}</span> : null}
-            <Abrir href={datos.href} tipo={tipo} nombre={nombre} />
+      <div className={`${styles.ecard} ${styles.ecardCompacta}`} role="group" aria-label={datos.titulo}>
+        <div className={styles.ecardTop}>
+          <Mosaico tipo={tipo} />
+          <div className={styles.ecardTitulo}>
+            <span className={styles.ecardKind}>{encabezado}</span>
+            {datos.motivo ? <span className={styles.ecardSub}>{datos.motivo}</span> : null}
           </div>
+          <Abrir href={datos.href} tipo={tipo} nombre={nombre} />
         </div>
       </div>
     );
   }
 
+  const sub = [datos.titulo, ...datos.detalle].filter(Boolean).join(" · ");
+  const partes = [datos.titulo, ...datos.detalle].filter(Boolean);
   return (
-    <div className={cls} role="group" aria-label={`${ETIQUETA_TIPO[tipo]} ${nombre}`}>
-      <div className={styles.ecardStrip} />
-      <div className={styles.ecardIn}>
-        <div className={styles.ecardTop}>
-          <Encabezado tipo={tipo} folio={datos.folio} />
-          <span className={styles.ecardChips}>{datos.estado ? <Chip texto={datos.estado} /> : null}</span>
+    <div className={styles.ecard} role="group" aria-label={`${ETIQUETA_TIPO[tipo]} ${nombre}`}>
+      <div className={styles.ecardTop}>
+        <Mosaico tipo={tipo} />
+        <div className={styles.ecardTitulo}>
+          <span className={styles.ecardKind}>{encabezado}</span>
+          <span className={styles.ecardSub} title={sub}>
+            {partes.map((p) => (
+              <span key={p}>{p}</span>
+            ))}
+          </span>
         </div>
-        <div className={styles.ecardTitle}>{datos.titulo}</div>
-        <div className={styles.ecardMeta}>
-          {datos.detalle.map((d) => (
-            <span key={d}>{d}</span>
-          ))}
+      </div>
+      {datos.monto || datos.montoOculto || datos.estado ? (
+        <div className={styles.ecardMonto}>
           {datos.monto ? (
-            <span>
-              <b className={styles.ecardNum}>{formatoMoneda(datos.monto.total, datos.monto.moneda)}</b>
-              <small>{datos.monto.moneda}</small>
-            </span>
+            <b className={styles.ecardNum}>
+              {formatoMoneda(datos.monto.total, datos.monto.moneda)}
+              <small className={styles.ecardMoneda}>{datos.monto.moneda}</small>
+            </b>
           ) : datos.montoOculto ? (
-            <span>
-              <b className={styles.ecardNum}>Confidencial</b>
-            </span>
-          ) : null}
-          <Abrir href={datos.href} tipo={tipo} nombre={nombre} />
+            <b className={styles.ecardNum}>Confidencial</b>
+          ) : (
+            <span />
+          )}
+          {datos.estado ? <Chip texto={datos.estado} /> : null}
         </div>
+      ) : null}
+      <div className={styles.ecardAcciones}>
+        <Abrir href={datos.href} tipo={tipo} nombre={nombre} />
       </div>
     </div>
   );

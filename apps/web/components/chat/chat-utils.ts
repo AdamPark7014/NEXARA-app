@@ -169,3 +169,9 @@ export function readableChatPreview(body: string): string {
   if (!limpio && body.trim()) return body.trim();
   return limpio;
 }
+
+/** La API contestó 403: el cuerpo trae `statusCode: 403` (`apiFetch` lanza el texto de la respuesta). */
+export function esSinPermiso(e: unknown): boolean {
+  const texto = e instanceof Error ? e.message : String(e ?? "");
+  return /"statusCode"\s*:\s*403/.test(texto) || /\bForbidden\b/i.test(texto);
+}

@@ -60,6 +60,12 @@ function simularApi(opts: { crearCanal?: { status: number; body: unknown } } = {
   return llamadas;
 }
 
+/** «Crear canal» vive en el menú del lápiz de la lista («Nuevo mensaje»). */
+function abrirCrearCanal() {
+  fireEvent.click(screen.getByRole("button", { name: "Nuevo mensaje" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Crear canal" }));
+}
+
 beforeEach(() => {
   localStorage.clear();
   Element.prototype.scrollTo = function scrollTo() {};
@@ -79,12 +85,16 @@ describe("WorkspaceChat · armado por piezas", () => {
     expect(await screen.findByText("Buenos días")).toBeInTheDocument();
     expect(screen.getByText("revisar cámaras").closest("ul")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Tema: Avisos del equipo. Editar tema" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Mensajes/ })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("toolbar", { name: "Formato del mensaje" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fijados" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("textbox", { name: "Mensaje a #general" })).toBeInTheDocument();
+    // La barra de formato se abre desde «Formato del texto».
+    expect(screen.queryByRole("toolbar", { name: "Formato del mensaje" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Formato del texto" }));
+    expect(screen.getByRole("toolbar", { name: "Formato del mensaje" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: /Fijados/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fijados" }));
     expect(await screen.findByText(/Aún no hay mensajes fijados/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fijados" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("«Crear canal» manda nombre, tema, descripción y privacidad", async () => {
@@ -92,7 +102,7 @@ describe("WorkspaceChat · armado por piezas", () => {
     render(<WorkspaceChat token="tkn" currentUserId={5} />);
     await screen.findByRole("heading", { level: 2, name: "general" });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Crear canal" })[0]!);
+    abrirCrearCanal();
     const dialogo = screen.getByRole("dialog", { name: "Crear canal" });
     fireEvent.change(within(dialogo).getByLabelText("Nombre del canal"), { target: { value: "obra" } });
     fireEvent.change(within(dialogo).getByLabelText(/^Tema/), { target: { value: "Avance diario" } });
@@ -111,7 +121,7 @@ describe("WorkspaceChat · armado por piezas", () => {
     render(<WorkspaceChat token="tkn" currentUserId={5} />);
     await screen.findByRole("heading", { level: 2, name: "general" });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Crear canal" })[0]!);
+    abrirCrearCanal();
     const dialogo = screen.getByRole("dialog", { name: "Crear canal" });
     fireEvent.change(within(dialogo).getByLabelText("Nombre del canal"), { target: { value: "general" } });
     fireEvent.click(within(dialogo).getByRole("button", { name: "Crear canal" }));

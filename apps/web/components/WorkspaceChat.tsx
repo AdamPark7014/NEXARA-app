@@ -3,13 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { type Socket } from "socket.io-client";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
-import styles from "./WorkspaceChat.module.css";
+import styles from "./chat/chat-v2.module.css";
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { type MentionTextareaHandle } from "./chat/MentionTextarea";
 import { esCeoChristian } from "@/lib/ceo-user";
 import { formatApiError } from "@/lib/erp-api";
 import InlineAlert from "@/components/ui/InlineAlert";
-import { Button } from "@/components/base";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
 import {
   entityMentionToken,
@@ -33,6 +32,7 @@ import {
   FAVORITES_KEY,
   apiFetch,
   channelPrefix,
+  esSinPermiso,
   findMessageInLists,
   formatMexicoDateTime,
   loadJson,
@@ -40,12 +40,14 @@ import {
   readableChatPreview,
   saveJson,
 } from "./chat/chat-utils";
-import { Avatar, MensajesCargando } from "./chat/ChatAtoms";
+import { Avatar, MensajesCargando, type EstadoPunto } from "./chat/ChatAtoms";
 import ChatSidebar from "./chat/ChatSidebar";
-import ChannelHeader, { TAB_IDS } from "./chat/ChannelHeader";
+import ChannelHeaderV2, { PANEL_IDS } from "./chat/ChannelHeaderV2";
 import MessageList, { type MessageListCtx } from "./chat/MessageList";
 import Composer from "./chat/Composer";
-import { MembersPanel, ThreadPanel } from "./chat/ChatSidePanel";
+import { ChannelPanel, ThreadPanel } from "./chat/ChatSidePanel";
+import { ChatIcon } from "./chat/ChatIcons";
+import { horaMensaje, type FiltroLista } from "./chat/chat-visual";
 import AsistentePanel, { type ItemAsistente } from "./chat/AsistentePanel";
 import { ID_ASISTENTE, MENCION_ASISTENTE, preguntarAsistente } from "@/lib/asistente-chat-api";
 import {
@@ -54,8 +56,15 @@ import {
   NewChannelDialog,
   ReactionsDialog,
   ReadInfoDialog,
-  SwitcherDialog,
 } from "./chat/ChatDialogs";
+
+/** Preferencia del panel de detalles en este navegador. */
+const INFO_KEY = "nexara.chat.info";
+
+/** `matchMedia` con red de seguridad (no existe en pruebas ni en navegadores muy viejos). */
+function coincide(consulta: string): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(consulta).matches;
+}
 
 type Props = {
   token: string;
@@ -83,12 +92,22 @@ export default function WorkspaceChat({
   // La lista de conversaciones no llegó. Sin esto el chat se veía vacío y en
   // calma, como si nadie hubiera escrito nunca.
   const [fallaCanales, setFallaCanales] = useState<string | null>(null);
+  /** La falla de la lista es un 403: no tiene «Reintentar», se explica. */
+  const [listaSinPermiso, setListaSinPermiso] = useState(false);
   const [threadRoot, setThreadRoot] = useState<Message | null>(null);
   const [threadReplies, setThreadReplies] = useState<Message[]>([]);
   const [threadDraft, setThreadDraft] = useState("");
   const [showNewChannel, setShowNewChannel] = useState(false);
   const [showDm, setShowDm] = useState(false);
-  const [showMembers, setShowMembers] = useState(false);
+  /** Panel de detalles del canal (derecha). En escritorio ancho arranca abierto; la elección se recuerda. */
+  const [infoOpen, setInfoOpen] = useState(false);
+  /** Ficha de filtro de la lista: Todos · No leídos · Directos · Canales. */
+  const [listFilter, setListFilter] = useState<FiltroLista>("todos");
+  /** Mensajes de todos los canales que coinciden con lo escrito en la búsqueda de la lista. */
+  const [listHits, setListHits] = useState<Message[]>([]);
+  const [listSearching, setListSearching] = useState(false);
+  /** La API negó el acceso a la conversación abierta (403). */
+  const [sinAcceso, setSinAcceso] = useState<number | null>(null);
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelTopic, setNewChannelTopic] = useState("");
   const [newChannelDescription, setNewChannelDescription] = useState("");
@@ -112,9 +131,6 @@ export default function WorkspaceChat({
   const [mentionOpen, setMentionOpen] = useState(false);
   const [mentionQ, setMentionQ] = useState("");
   const [mentionIndex, setMentionIndex] = useState(0);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [switcherQ, setSwitcherQ] = useState("");
-  const [switcherIndex, setSwitcherIndex] = useState(0);
   const [soundOn, setSoundOn] = useState(() => {
     if (typeof window === "undefined") return true;
     return localStorage.getItem("nexara.chat.sound") !== "0";
@@ -160,6 +176,8 @@ export default function WorkspaceChat({
   /** Mensaje al que saltar en cuanto llegue a la lista (búsqueda o fijados de un mensaje no cargado). */
   const pendingJumpRef = useRef<number | null>(null);
   const searchSeqRef = useRef(0);
+  const listSearchSeqRef = useRef(0);
+  const shellRef = useRef<HTMLDivElement | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -281,6 +299,55 @@ export default function WorkspaceChat({
   useEffect(() => {
     saveJson(FAVORITES_KEY, starredIds);
   }, [starredIds]);
+
+  // Panel de detalles: abierto por omisión solo con pantalla ancha, y se recuerda lo que la persona elija.
+  const infoListoRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const ancha = coincide("(min-width: 1181px)");
+    let guardado: string | null = null;
+    try {
+      guardado = localStorage.getItem(INFO_KEY);
+    } catch {
+      /* sin almacenamiento: queda el valor por omisión */
+    }
+    setInfoOpen(ancha && guardado !== "0");
+    infoListoRef.current = true;
+  }, []);
+  useEffect(() => {
+    if (!infoListoRef.current || typeof window === "undefined") return;
+    if (!coincide("(min-width: 1181px)")) return;
+    try {
+      localStorage.setItem(INFO_KEY, infoOpen ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, [infoOpen]);
+
+  // Teléfono: con el teclado abierto la altura útil es la del viewport visible, para que el redactor
+  // quede pegado arriba del teclado y no debajo.
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    const el = shellRef.current;
+    if (!vv || !el) return;
+    const ajustar = () => {
+      const telefono = coincide("(max-width: 900px)");
+      if (telefono && vv.height < window.innerHeight - 120) {
+        const arriba = Math.max(0, el.getBoundingClientRect().top);
+        el.style.setProperty("--chat-vvh", `${Math.max(220, Math.round(vv.offsetTop + vv.height - arriba))}px`);
+      } else {
+        el.style.removeProperty("--chat-vvh");
+      }
+    };
+    ajustar();
+    vv.addEventListener("resize", ajustar);
+    vv.addEventListener("scroll", ajustar);
+    return () => {
+      vv.removeEventListener("resize", ajustar);
+      vv.removeEventListener("scroll", ajustar);
+      el.style.removeProperty("--chat-vvh");
+    };
+  }, []);
 
   useEffect(() => {
     mutedIdsRef.current = new Set(channels.filter((c) => c.muted).map((c) => c.id));
@@ -513,10 +580,8 @@ export default function WorkspaceChat({
     }
     setActiveId(id);
     setDraft(draftsRef.current[id] ?? "");
-    setSwitcherOpen(false);
-    setSwitcherQ("");
     setThreadRoot(null);
-    setShowMembers(false);
+    setSinAcceso(null);
     setMobilePane("chat");
     deepMsgRef.current = null;
     syncChatUrl(id, null);
@@ -527,6 +592,7 @@ export default function WorkspaceChat({
     setLoadingChannels(true);
     setError(null);
     setFallaCanales(null);
+    setListaSinPermiso(false);
     try {
       const data = await apiFetch("chat/channels", token);
       const list: Channel[] = (Array.isArray(data) ? data : []).filter(
@@ -548,7 +614,10 @@ export default function WorkspaceChat({
         return next;
       });
     } catch (e) {
-      const texto = formatApiError(e, "No se pudo cargar el chat");
+      setListaSinPermiso(esSinPermiso(e));
+      const texto = esSinPermiso(e)
+        ? "Tu rol no tiene acceso al chat del equipo. Si lo necesitas, pídelo a quien administra los permisos."
+        : formatApiError(e, "No se pudo cargar el chat");
       setError(texto);
       setFallaCanales(texto);
     } finally {
@@ -607,7 +676,8 @@ export default function WorkspaceChat({
           ),
         );
       } catch (e) {
-        setError(formatApiError(e, "No se pudieron cargar los mensajes"));
+        if (esSinPermiso(e)) setSinAcceso(channelId);
+        else setError(formatApiError(e, "No se pudieron cargar los mensajes"));
       } finally {
         setLoadingMessages(false);
       }
@@ -623,7 +693,6 @@ export default function WorkspaceChat({
     if (!activeId) return;
     setThreadRoot(null);
     setThreadReplies([]);
-    setShowMembers(false);
     setSearchHits([]);
     setSearchQ("");
     setShowPins(false);
@@ -873,15 +942,10 @@ export default function WorkspaceChat({
   }, [detail?.readOnly, queueReceipt]);
 
   useEffect(() => {
+    // Ctrl K ya lo atiende la paleta de la barra superior (módulos, clientes, folios y personas);
+    // aquí «Buscar conversación o mensaje» cubre el salto entre canales.
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSwitcherOpen(true);
-        setSwitcherQ("");
-        setSwitcherIndex(0);
-      }
       if (e.key === "Escape") {
-        setSwitcherOpen(false);
         setSearchOpen(false);
         setMentionOpen(false);
         setEmojiPickerFor(null);
@@ -892,7 +956,6 @@ export default function WorkspaceChat({
         setShowInvite(false);
         setReadInfoId(null);
         setThreadRoot(null);
-        setShowMembers(false);
         setMobilePane((pane) => (pane === "panel" ? "chat" : pane));
       }
     };
@@ -944,7 +1007,6 @@ export default function WorkspaceChat({
 
   const openThread = async (msg: Message) => {
     setThreadRoot(msg);
-    setShowMembers(false);
     setMobilePane("panel");
     syncChatUrl(msg.channelId, msg.id);
     try {
@@ -1519,39 +1581,31 @@ export default function WorkspaceChat({
     return false;
   };
 
-  const filteredChannels = useMemo(() => {
-    const q = sidebarFilter.trim().toLowerCase();
-    const match = (c: Channel) =>
-      !q ||
-      c.name.toLowerCase().includes(q) ||
-      (c.lastMessagePreview ?? "").toLowerCase().includes(q);
-    const starredSet = new Set(starredIds);
-    const publics = channels.filter((c) => (c.kind === "PUBLIC" || c.kind === "PRIVATE") && match(c));
-    const dms = channels.filter((c) => c.kind === "DIRECT" && match(c));
-    const starred = channels.filter((c) => starredSet.has(c.id) && match(c));
-    return {
-      starred,
-      publics: publics.filter((c) => !starredSet.has(c.id)),
-      dms,
-    };
-  }, [channels, sidebarFilter, starredIds]);
-
-  const switcherItems = useMemo(() => {
-    const q = switcherQ.trim().toLowerCase();
-    const ranked = [...channels].sort((a, b) => {
-      const au = a.unreadCount ?? 0;
-      const bu = b.unreadCount ?? 0;
-      if (au !== bu) return bu - au;
-      return (b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0) -
-        (a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0);
-    });
-    return ranked.filter(
-      (c) =>
-        !q ||
-        c.name.toLowerCase().includes(q) ||
-        (c.slug ?? "").includes(q),
-    ).slice(0, 12);
-  }, [channels, switcherQ]);
+  /** «Buscar conversación o mensaje»: además de filtrar la lista, busca el texto en todos los canales. */
+  useEffect(() => {
+    const q = sidebarFilter.trim();
+    const seq = ++listSearchSeqRef.current;
+    if (q.length < 2) {
+      setListHits([]);
+      setListSearching(false);
+      return;
+    }
+    setListSearching(true);
+    const timer = window.setTimeout(() => {
+      void apiFetch(`chat/search?q=${encodeURIComponent(q)}`, token)
+        .then((data) => {
+          if (seq !== listSearchSeqRef.current) return;
+          setListHits(Array.isArray(data?.messages) ? data.messages.slice(0, 20) : []);
+        })
+        .catch(() => {
+          if (seq === listSearchSeqRef.current) setListHits([]);
+        })
+        .finally(() => {
+          if (seq === listSearchSeqRef.current) setListSearching(false);
+        });
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [sidebarFilter, token]);
 
   const typingLabel = useMemo(() => {
     const names = Object.values(typingUsers).map((t) => t.nombre);
@@ -1608,32 +1662,46 @@ export default function WorkspaceChat({
   const unreadBoundaryTs =
     unreadBoundary && unreadBoundary.channelId === activeId ? new Date(unreadBoundary.before).getTime() : null;
 
-  const panelOpen = Boolean(threadRoot || showMembers);
+  const panelOpen = Boolean(threadRoot) || infoOpen;
   const shellClass = [
     styles.shell,
-    styles.shellBleed,
-    panelOpen ? styles.shellWithPanel : "",
-    mobilePane === "list" ? styles.mobilePaneList : "",
-    mobilePane === "chat" ? styles.mobilePaneChat : "",
-    mobilePane === "panel" ? styles.mobilePanePanel : "",
+    panelOpen ? styles.shellInfo : "",
+    mobilePane === "list" ? styles.paneLista : "",
+    mobilePane === "chat" ? styles.paneChat : "",
+    mobilePane === "panel" ? styles.panePanel : "",
   ]
     .filter(Boolean)
     .join(" ");
 
+  const esTelefono = () => coincide("(max-width: 900px)");
+
+  /** Cierra el panel de la derecha: el hilo si hay uno abierto; si no, los detalles del canal. */
   const closeSidePanel = () => {
-    setThreadRoot(null);
-    setShowMembers(false);
+    if (threadRoot) setThreadRoot(null);
+    else setInfoOpen(false);
     setMobilePane("chat");
     if (activeId) syncChatUrl(activeId, null);
   };
 
-  const toggleMembersPanel = () => {
-    setShowMembers((v) => {
-      const next = !v;
-      setMobilePane(next ? "panel" : "chat");
-      return next;
-    });
-    setThreadRoot(null);
+  /** Botón «Detalles del canal»: en teléfono sube la hoja; en escritorio abre o cierra el panel. */
+  const toggleInfoPanel = () => {
+    if (esTelefono()) {
+      if (mobilePane === "panel" && !threadRoot) {
+        setInfoOpen(false);
+        setMobilePane("chat");
+      } else {
+        setThreadRoot(null);
+        setInfoOpen(true);
+        setMobilePane("panel");
+      }
+      return;
+    }
+    if (threadRoot) {
+      setThreadRoot(null);
+      setInfoOpen(true);
+    } else {
+      setInfoOpen((v) => !v);
+    }
   };
 
   const openDmDialog = () => {
@@ -1650,334 +1718,372 @@ export default function WorkspaceChat({
   const channelLabel = `Mensaje a ${channelPrefix(detail?.kind ?? "PUBLIC")}${detail?.name ?? "canal"}`;
   const channelPlaceholder = esGeneral ? `${channelLabel} · escribe @asistente para preguntarle a NEXARA` : channelLabel;
 
+  const peerEstado: EstadoPunto =
+    detail?.kind === "DIRECT" && detail.peer
+      ? presence[detail.peer.id] === "online"
+        ? "ok"
+        : presence[detail.peer.id] === "away"
+          ? "warn"
+          : "off"
+      : null;
+
   return (
     <>
       <div className={styles.fill}>
-      <div className={shellClass}>
-        <ChatSidebar
-          starred={filteredChannels.starred}
-          publics={filteredChannels.publics}
-          dms={filteredChannels.dms}
-          activeId={activeId}
-          loading={loadingChannels}
-          presence={presence}
-          starredIds={starredIds}
-          totalUnread={totalUnread}
-          filter={sidebarFilter}
-          onFilterChange={setSidebarFilter}
-          onSelect={selectChannel}
-          onToggleStar={(id) => toggleStar(id)}
-          onNewChannel={openNewChannelDialog}
-          onNewDm={openDmDialog}
-          onOpenSwitcher={() => setSwitcherOpen(true)}
-          falla={sinConversaciones ? { mensaje: fallaCanales ?? "", reintentar: () => void loadChannels() } : null}
-        />
+        <div className={shellClass} ref={shellRef}>
+          <ChatSidebar
+            channels={channels}
+            activeId={activeId}
+            loading={loadingChannels}
+            presence={presence}
+            starredIds={starredIds}
+            filtro={listFilter}
+            onFiltro={setListFilter}
+            consulta={sidebarFilter}
+            onConsulta={setSidebarFilter}
+            hallazgos={listHits}
+            buscandoMensajes={listSearching}
+            onPickHit={openSearchHit}
+            onSelect={selectChannel}
+            onToggleStar={(id) => toggleStar(id)}
+            onNewChannel={openNewChannelDialog}
+            onNewDm={openDmDialog}
+            falla={sinConversaciones ? { mensaje: fallaCanales ?? "", reintentar: () => void loadChannels() } : null}
+          />
 
-        <section className={styles.main} aria-label="Conversación">
-          {sinConversaciones ? (
-            <div className={styles.emptyMain} role="alert">
-              <div>
-                <div className={`${styles.emptyMark} ${styles.emptyMarkFalla}`} aria-hidden="true">!</div>
-                <h3>No se pudo abrir el chat</h3>
-                <p>{fallaCanales}</p>
-                <div className={styles.emptyAccion}>
-                  <Button onClick={() => void loadChannels()}>Reintentar</Button>
-                </div>
-              </div>
-            </div>
-          ) : !activeId ? (
-            <div className={styles.emptyMain}>
-              <div>
-                <div className={styles.emptyMark}>N</div>
-                <h3>Chat del equipo</h3>
-                <p>Elige un canal a la izquierda o abre un mensaje directo para empezar.</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <ChannelHeader
-                detail={detail}
-                starred={starredIds.includes(activeId)}
-                onToggleStar={() => toggleStar(activeId)}
-                showMembers={showMembers}
-                onToggleMembers={toggleMembersPanel}
-                soundOn={soundOn}
-                onToggleSound={() => setSoundOn((v) => !v)}
-                notifyOn={notifyOn}
-                onToggleNotify={toggleNotify}
-                onToggleMute={() => void toggleChannelMute()}
-                canLeave={
-                  detail?.kind !== "DIRECT" &&
-                  detail?.slug !== "general" &&
-                  detail?.slug !== "anuncios" &&
-                  !detail?.readOnly
-                }
-                onLeave={leaveCurrentChannel}
-                onSaveTopic={(topic) => void saveTopic(topic)}
-                tab={showPins ? "pins" : "messages"}
-                onTab={(tab) => setShowPins(tab === "pins")}
-                pinnedCount={pinned.length}
-                searchOpen={searchOpen}
-                onSearchOpen={setSearchOpen}
-                searchQ={searchQ}
-                onSearch={(q) => void runSearch(q)}
-                searchScope={searchScope}
-                onSearchScope={changeSearchScope}
-                searchHits={searchHits}
-                onPickHit={openSearchHit}
-                onMobileBack={() => setMobilePane("list")}
-              />
-
-              {showPins && (
-                <div
-                  className={styles.pinsPanel}
-                  id={TAB_IDS.pins.panel}
-                  role="tabpanel"
-                  aria-labelledby={TAB_IDS.pins.tab}
-                >
-                  {pinned.length === 0 ? (
-                    <div className={styles.pinsEmpty}>
-                      Aún no hay mensajes fijados en este canal. Pasa el puntero sobre un mensaje y usa el alfiler para
-                      fijarlo.
-                    </div>
-                  ) : (
-                    pinned.map((p) => (
-                      <button key={p.id} type="button" className={styles.pinItem} onClick={() => goToMessage(p.id)}>
-                        <Avatar user={p.author} size="md" />
-                        <span className={styles.pinItemText}>
-                          <span className={styles.pinItemHead}>
-                            <strong className={styles.pinItemAuthor}>{p.author.nombre}</strong>
-                            <span className={styles.pinItemWhen}>
-                              {p.pinnedAt
-                                ? `Fijado el ${formatMexicoDateTime(p.pinnedAt)}`
-                                : formatMexicoDateTime(p.createdAt)}
-                            </span>
-                          </span>
-                          <span className={styles.pinItemBody}>
-                            {p.attachmentName ? `Adjunto: ${p.attachmentName}` : readableChatPreview(p.body).slice(0, 160)}
-                          </span>
-                        </span>
-                        <span className={styles.pinItemGo}>Ir al mensaje</span>
+          <section className={styles.main} aria-label="Conversación">
+            {sinConversaciones ? (
+              <div className={styles.emptyMain} role="alert">
+                <div>
+                  <div className={`${styles.emptyMark} ${styles.emptyMarkFalla}`} aria-hidden="true">
+                    !
+                  </div>
+                  <h3>{listaSinPermiso ? "Sin acceso al chat" : "No se pudo abrir el chat"}</h3>
+                  <p>{fallaCanales}</p>
+                  {listaSinPermiso ? null : (
+                    <div className={styles.emptyAccion}>
+                      <button type="button" className={`${styles.btn} ${styles.btnPri} ${styles.btnLg}`} onClick={() => void loadChannels()}>
+                        Reintentar
                       </button>
-                    ))
+                    </div>
                   )}
                 </div>
-              )}
-
-              <div
-                className={styles.messages}
-                ref={messagesRef}
-                onScroll={onScrollMessages}
-                hidden={showPins}
-                id={TAB_IDS.messages.panel}
-                role="tabpanel"
-                aria-labelledby={TAB_IDS.messages.tab}
-              >
-                <div className={styles.messagesInner}>
-                {hasMore && (
-                  <button
-                    type="button"
-                    className={styles.loadOlder}
-                    onClick={() => {
-                      if (messages[0]) void loadMessages(activeId, { beforeId: messages[0].id, append: true });
-                    }}
-                  >
-                    Cargar anteriores
-                  </button>
-                )}
-                {loadingMessages &&
-                  (messages.length ? <div className={styles.loadingLine}>Cargando…</div> : <MensajesCargando />)}
-                {!loadingMessages && messages.length === 0 && (
-                  <div className={styles.emptyMain}>
-                    <div>
-                      <div className={styles.emptyMark}>#</div>
-                      <h3>Canal listo</h3>
-                      <p>Escribe el primer mensaje. Enter envía, Shift+Enter nueva línea.</p>
-                    </div>
-                  </div>
-                )}
-                <MessageList list={messages} ctx={listCtx} unreadBoundaryTs={unreadBoundaryTs} />
-                <div ref={bottomRef} />
-                {showJump && (
-                  <button
-                    type="button"
-                    className={styles.jumpLatest}
-                    onClick={() => {
-                      nearBottomRef.current = true;
-                      scrollMessagesToBottom();
-                      setShowJump(false);
-                    }}
-                  >
-                    ↓ Recientes
-                  </button>
-                )}
+              </div>
+            ) : !activeId ? (
+              <div className={styles.emptyMain}>
+                <div>
+                  <div className={styles.emptyMark}>N</div>
+                  <h3>Chat del equipo</h3>
+                  <p>Elige una conversación de la lista o abre un mensaje directo para empezar.</p>
                 </div>
               </div>
-
-              <div
-                className={`${styles.composerWrap} ${dragOver ? styles.composerDragOver : ""}`}
-                onDragEnter={(e) => {
-                  if (detail?.readOnly) return;
-                  e.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragOver={(e) => {
-                  if (detail?.readOnly) return;
-                  e.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={(e) => {
-                  if (e.currentTarget === e.target) setDragOver(false);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOver(false);
-                  if (detail?.readOnly) return;
-                  void onFilesDropped(e.dataTransfer.files, false);
-                }}
-              >
-                {detail?.readOnly ? (
-                  <div className={styles.superviseBanner} role="status">
-                    Vista de supervisión — puedes leer esta conversación, pero no publicar ni editar.
+            ) : sinAcceso === activeId ? (
+              <div className={styles.emptyMain} role="alert">
+                <div>
+                  <div className={`${styles.emptyMark} ${styles.emptyMarkFalla}`} aria-hidden="true">
+                    <ChatIcon name="lock" size={22} />
                   </div>
-                ) : (
-                  <>
-                {dragOver && (
-                  <div className={styles.dropOverlay} aria-hidden>
-                    Suelta el archivo para adjuntarlo
+                  <h3>No tienes acceso a esta conversación</h3>
+                  <p>Pide que te inviten al canal o elige otra conversación de la lista.</p>
+                  <div className={styles.emptyAccion}>
+                    <button type="button" className={`${styles.btn} ${styles.btnOut} ${styles.btnLg}`} onClick={() => setMobilePane("list")}>
+                      Ver mis conversaciones
+                    </button>
                   </div>
-                )}
-                <div className={styles.typingLine} aria-live="polite">
-                  {typingLabel ? (
-                    <>
-                      <span className={styles.typingDots}>
-                        <span /><span /><span />
-                      </span>
-                      {typingLabel}…
-                    </>
-                  ) : null}
                 </div>
-                {error && (
-                  <div style={{ marginBottom: 8 }}>
-                    <InlineAlert variant="danger" dense message={error} onDismiss={() => setError(null)} />
-                  </div>
-                )}
-                {esGeneral ? (
-                  <AsistentePanel
-                    items={asistente}
-                    token={token}
-                    onSugerencia={(t) => void preguntar(`[@Asistente](user:${ID_ASISTENTE}) ${t}`)}
-                    onCerrar={() => setAsistente([])}
-                  />
-                ) : null}
-                <Composer
-                  variant="main"
-                  textareaRef={composerRef}
-                  value={draft}
-                  onChange={onDraftChange}
-                  placeholder={channelPlaceholder}
-                  ariaLabel={channelLabel}
-                  attachment={attachment}
-                  uploading={uploading}
-                  onRemoveAttachment={() => setAttachment(null)}
-                  onPickFile={(file) => void onPickFile(file, false)}
-                  onSend={() => void send()}
-                  onSticker={(emoji) => {
-                    setComposerEmojiFor(null);
-                    void send(null, emoji);
-                  }}
-                  sendDisabled={sending || uploading || (!draft.trim() && !attachment)}
-                  sendLabel="Enviar"
-                  emojiOpen={composerEmojiFor === "main"}
-                  onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "main" ? null : "main"))}
-                  onCloseEmoji={() => setComposerEmojiFor(null)}
-                  onOpenEntityPicker={(kind) => openEntityPicker(kind)}
-                  onKeyDownBefore={onMentionKeys}
-                  hint="Enter envía · Shift + Enter salto de línea"
-                  menu={
-                    mentionOpen && mentionCandidates.length > 0 ? (
-                      <div className={styles.mentionMenu} role="listbox" aria-label="Personas para mencionar">
-                        {mentionCandidates.map((u, i) => (
-                          <button
-                            key={u.id}
-                            type="button"
-                            role="option"
-                            aria-selected={i === mentionIndex}
-                            className={`${styles.mentionItem} ${i === mentionIndex ? styles.mentionItemActive : ""}`}
-                            onClick={() => insertMention(u)}
-                          >
-                            <Avatar user={u} size="sm" />
-                            <span>
-                              <strong>{u.nombre}</strong>
-                              <div style={{ fontSize: 11, color: "var(--text-tertiary)" }}>{u.email}</div>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : null
+              </div>
+            ) : (
+              <>
+                <ChannelHeaderV2
+                  detail={detail}
+                  peerEstado={peerEstado}
+                  infoOpen={infoOpen && !threadRoot}
+                  onToggleInfo={toggleInfoPanel}
+                  showPins={showPins}
+                  onTogglePins={() => setShowPins((v) => !v)}
+                  pinnedCount={pinned.length}
+                  soundOn={soundOn}
+                  onToggleSound={() => setSoundOn((v) => !v)}
+                  notifyOn={notifyOn}
+                  onToggleNotify={toggleNotify}
+                  onToggleMute={() => void toggleChannelMute()}
+                  canLeave={
+                    detail?.kind !== "DIRECT" &&
+                    detail?.slug !== "general" &&
+                    detail?.slug !== "anuncios" &&
+                    !detail?.readOnly
                   }
+                  onLeave={leaveCurrentChannel}
+                  onSaveTopic={(topic) => void saveTopic(topic)}
+                  searchOpen={searchOpen}
+                  onSearchOpen={setSearchOpen}
+                  searchQ={searchQ}
+                  onSearch={(q) => void runSearch(q)}
+                  searchScope={searchScope}
+                  onSearchScope={changeSearchScope}
+                  searchHits={searchHits}
+                  onPickHit={openSearchHit}
+                  onMobileBack={() => setMobilePane("list")}
                 />
-                  </>
+
+                {showPins && (
+                  <div className={styles.fijadosVista} id={PANEL_IDS.pins} role="region" aria-label="Mensajes fijados">
+                    {pinned.length === 0 ? (
+                      <div className={styles.vacioNota}>
+                        Aún no hay mensajes fijados en este canal. Pasa el puntero sobre un mensaje y usa el alfiler para
+                        fijarlo.
+                      </div>
+                    ) : (
+                      pinned.map((p) => (
+                        <button key={p.id} type="button" className={styles.fijadoItem} onClick={() => goToMessage(p.id)}>
+                          <Avatar user={p.author} size={32} />
+                          <span className={styles.fijadoTxt}>
+                            <span className={styles.fijadoCab}>
+                              <strong>{p.author.nombre}</strong>
+                              <span>
+                                {p.pinnedAt ? `Fijado el ${formatMexicoDateTime(p.pinnedAt)}` : formatMexicoDateTime(p.createdAt)}
+                              </span>
+                            </span>
+                            <span className={styles.fijadoCuerpo}>
+                              {p.attachmentName ? `Adjunto: ${p.attachmentName}` : readableChatPreview(p.body).slice(0, 160)}
+                            </span>
+                          </span>
+                          <span className={styles.fijadoIr}>Ir al mensaje</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
                 )}
-              </div>
+
+                <div
+                  className={styles.messages}
+                  ref={messagesRef}
+                  onScroll={onScrollMessages}
+                  hidden={showPins}
+                  id={PANEL_IDS.messages}
+                  role="region"
+                  aria-label="Mensajes"
+                >
+                  <div className={styles.messagesInner}>
+                    {hasMore && (
+                      <button
+                        type="button"
+                        className={styles.loadOlder}
+                        onClick={() => {
+                          if (messages[0]) void loadMessages(activeId, { beforeId: messages[0].id, append: true });
+                        }}
+                      >
+                        Cargar anteriores
+                      </button>
+                    )}
+                    {loadingMessages &&
+                      (messages.length ? <div className={styles.loadingLine}>Cargando…</div> : <MensajesCargando />)}
+                    {!loadingMessages && messages.length === 0 && (
+                      <div className={styles.emptyCanal}>
+                        <div className={styles.emptyMark}>#</div>
+                        <h3>Canal listo</h3>
+                        <p>Escribe el primer mensaje. Enter envía, Shift+Enter nueva línea.</p>
+                      </div>
+                    )}
+                    <MessageList list={messages} ctx={listCtx} unreadBoundaryTs={unreadBoundaryTs} />
+                    <div ref={bottomRef} />
+                    {showJump && (
+                      <button
+                        type="button"
+                        className={styles.jumpLatest}
+                        onClick={() => {
+                          nearBottomRef.current = true;
+                          scrollMessagesToBottom();
+                          setShowJump(false);
+                        }}
+                      >
+                        ↓ Recientes
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  className={`${styles.composerWrap} ${dragOver ? styles.composerDrag : ""}`}
+                  onDragEnter={(e) => {
+                    if (detail?.readOnly) return;
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragOver={(e) => {
+                    if (detail?.readOnly) return;
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={(e) => {
+                    if (e.currentTarget === e.target) setDragOver(false);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setDragOver(false);
+                    if (detail?.readOnly) return;
+                    void onFilesDropped(e.dataTransfer.files, false);
+                  }}
+                >
+                  {detail?.readOnly ? (
+                    <div className={styles.superviseBanner} role="status">
+                      Vista de supervisión — puedes leer esta conversación, pero no publicar ni editar.
+                    </div>
+                  ) : (
+                    <>
+                      {dragOver && (
+                        <div className={styles.dropOverlay} aria-hidden>
+                          Suelta el archivo para adjuntarlo
+                        </div>
+                      )}
+                      <div className={styles.typingLine} aria-live="polite">
+                        {typingLabel ? (
+                          <>
+                            <span className={styles.typingDots}>
+                              <span />
+                              <span />
+                              <span />
+                            </span>
+                            {typingLabel}…
+                          </>
+                        ) : null}
+                      </div>
+                      {error && (
+                        <div className={styles.errorLinea}>
+                          <InlineAlert variant="danger" dense message={error} onDismiss={() => setError(null)} />
+                        </div>
+                      )}
+                      {esGeneral ? (
+                        <AsistentePanel
+                          items={asistente}
+                          token={token}
+                          onSugerencia={(t) => void preguntar(`[@Asistente](user:${ID_ASISTENTE}) ${t}`)}
+                          onCerrar={() => setAsistente([])}
+                        />
+                      ) : null}
+                      <Composer
+                        variant="main"
+                        textareaRef={composerRef}
+                        value={draft}
+                        onChange={onDraftChange}
+                        placeholder={channelPlaceholder}
+                        ariaLabel={channelLabel}
+                        attachment={attachment}
+                        uploading={uploading}
+                        onRemoveAttachment={() => setAttachment(null)}
+                        onPickFile={(file) => void onPickFile(file, false)}
+                        onSend={() => void send()}
+                        onSticker={(emoji) => {
+                          setComposerEmojiFor(null);
+                          void send(null, emoji);
+                        }}
+                        sendDisabled={sending || uploading || (!draft.trim() && !attachment)}
+                        sendLabel="Enviar"
+                        emojiOpen={composerEmojiFor === "main"}
+                        onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "main" ? null : "main"))}
+                        onCloseEmoji={() => setComposerEmojiFor(null)}
+                        onOpenEntityPicker={(kind) => openEntityPicker(kind)}
+                        onKeyDownBefore={onMentionKeys}
+                        hint="Enter envía · Shift + Enter salto de línea"
+                        menu={
+                          mentionOpen && mentionCandidates.length > 0 ? (
+                            <div className={styles.mentionMenu} role="listbox" aria-label="Personas para mencionar">
+                              {mentionCandidates.map((u, i) => (
+                                <button
+                                  key={u.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={i === mentionIndex}
+                                  className={`${styles.mentionItem} ${i === mentionIndex ? styles.mentionItemOn : ""}`}
+                                  onClick={() => insertMention(u)}
+                                >
+                                  <Avatar user={u} size={28} />
+                                  <span>
+                                    <strong>{u.nombre}</strong>
+                                    <small>{u.email}</small>
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : null
+                        }
+                      />
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+          </section>
+
+          {panelOpen && (
+            <>
+              <div className={styles.sheetScrim} onClick={closeSidePanel} aria-hidden="true" />
+              <aside className={styles.sidePanel} aria-label={threadRoot ? "Hilo" : "Detalles del canal"}>
+                {threadRoot ? (
+                  <ThreadPanel
+                    detail={detail}
+                    root={threadRoot}
+                    replies={threadReplies}
+                    ctx={listCtx}
+                    onClose={closeSidePanel}
+                    composer={
+                      <Composer
+                        variant="thread"
+                        textareaRef={threadComposerRef}
+                        value={threadDraft}
+                        onChange={setThreadDraft}
+                        placeholder="Responder en el hilo…"
+                        ariaLabel="Responder en el hilo"
+                        attachment={threadAttachment}
+                        uploading={uploading}
+                        onRemoveAttachment={() => setThreadAttachment(null)}
+                        onPickFile={(file) => void onPickFile(file, true)}
+                        onSend={() => void send(threadRoot.id)}
+                        onSticker={(emoji) => {
+                          setComposerEmojiFor(null);
+                          void send(threadRoot.id, emoji);
+                        }}
+                        sendDisabled={sending || uploading || (!threadDraft.trim() && !threadAttachment)}
+                        sendLabel="Responder"
+                        emojiOpen={composerEmojiFor === "thread"}
+                        onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "thread" ? null : "thread"))}
+                        onCloseEmoji={() => setComposerEmojiFor(null)}
+                        onOpenEntityPicker={(kind) => openEntityPicker(kind, "thread")}
+                        hint="Respuesta al hilo"
+                      />
+                    }
+                  />
+                ) : (
+                  <ChannelPanel
+                    detail={detail}
+                    currentUserId={currentUserId}
+                    presence={presence}
+                    messages={messages}
+                    pinned={pinned}
+                    token={token}
+                    starred={activeId != null && starredIds.includes(activeId)}
+                    onToggleStar={() => activeId != null && toggleStar(activeId)}
+                    onToggleMute={() => void toggleChannelMute()}
+                    onClose={closeSidePanel}
+                    onInvite={() => {
+                      setShowInvite(true);
+                      void searchColleagues("");
+                    }}
+                    onOpenDm={(userId) => void openDm(userId)}
+                    onGoToMessage={goToMessage}
+                    onOpenPins={() => {
+                      setShowPins(true);
+                      if (esTelefono()) {
+                        setInfoOpen(false);
+                        setMobilePane("chat");
+                      }
+                    }}
+                  />
+                )}
+              </aside>
             </>
           )}
-        </section>
-
-        {panelOpen && (
-          <aside className={styles.sidePanel} aria-label={threadRoot ? "Hilo" : "Miembros"}>
-            {showMembers && (
-              <MembersPanel
-                detail={detail}
-                currentUserId={currentUserId}
-                presence={presence}
-                onClose={closeSidePanel}
-                onInvite={() => {
-                  setShowInvite(true);
-                  void searchColleagues("");
-                }}
-                onOpenDm={(userId) => void openDm(userId)}
-              />
-            )}
-
-            {threadRoot && (
-              <ThreadPanel
-                detail={detail}
-                root={threadRoot}
-                replies={threadReplies}
-                ctx={listCtx}
-                onClose={closeSidePanel}
-                composer={
-                  <Composer
-                    variant="thread"
-                    textareaRef={threadComposerRef}
-                    value={threadDraft}
-                    onChange={setThreadDraft}
-                    placeholder="Responder en el hilo…"
-                    ariaLabel="Responder en el hilo"
-                    attachment={threadAttachment}
-                    uploading={uploading}
-                    onRemoveAttachment={() => setThreadAttachment(null)}
-                    onPickFile={(file) => void onPickFile(file, true)}
-                    onSend={() => void send(threadRoot.id)}
-                    onSticker={(emoji) => {
-                      setComposerEmojiFor(null);
-                      void send(threadRoot.id, emoji);
-                    }}
-                    sendDisabled={sending || uploading || (!threadDraft.trim() && !threadAttachment)}
-                    sendLabel="Responder"
-                    emojiOpen={composerEmojiFor === "thread"}
-                    onToggleEmoji={() => setComposerEmojiFor((cur) => (cur === "thread" ? null : "thread"))}
-                    onCloseEmoji={() => setComposerEmojiFor(null)}
-                    onOpenEntityPicker={(kind) => openEntityPicker(kind, "thread")}
-                    hint="Respuesta al hilo"
-                  />
-                }
-              />
-            )}
-          </aside>
-        )}
-      </div>
+        </div>
       </div>
 
       {showNewChannel && (
@@ -2040,21 +2146,6 @@ export default function WorkspaceChat({
           loading={entityLoading}
           onPick={insertEntityMention}
           onClose={() => setEntityPickerOpen(false)}
-        />
-      )}
-
-      {switcherOpen && (
-        <SwitcherDialog
-          query={switcherQ}
-          onQuery={(q) => {
-            setSwitcherQ(q);
-            setSwitcherIndex(0);
-          }}
-          items={switcherItems}
-          index={switcherIndex}
-          onIndex={setSwitcherIndex}
-          onPick={selectChannel}
-          onClose={() => setSwitcherOpen(false)}
         />
       )}
 

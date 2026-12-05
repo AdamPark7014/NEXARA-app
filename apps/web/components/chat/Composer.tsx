@@ -1,15 +1,11 @@
 "use client";
 
-import { useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
-import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
-import AddLinkOutlinedIcon from "@mui/icons-material/AddLinkOutlined";
-import SentimentSatisfiedAltOutlinedIcon from "@mui/icons-material/SentimentSatisfiedAltOutlined";
-import AlternateEmailIcon from "@mui/icons-material/AlternateEmail";
-import SendIcon from "@mui/icons-material/Send";
-import styles from "../WorkspaceChat.module.css";
+import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import styles from "./chat-v2.module.css";
 import MentionTextarea, { type MentionTextareaHandle } from "./MentionTextarea";
 import EmojiPicker from "./EmojiPicker";
 import FormatToolbar from "./FormatToolbar";
+import { ChatIcon } from "./ChatIcons";
 import { accionDeAtajo, aplicarFormato, type AccionFormato } from "./formato";
 import { attachmentHref, formatFileSize, isImageAttachment } from "./chat-utils";
 import type { Attachment, MentionEntity } from "./types";
@@ -41,9 +37,10 @@ type Props = {
 };
 
 /**
- * Redactor del canal y del hilo: barra de formato, `textarea` con pastillas, adjunto y barra de
- * acciones. Enter envía, Shift+Enter hace salto de línea. «Ligar» abre el selector de todo lo que
- * se puede ligar (actividades, cotizaciones, asistencia, clientes, proyectos, viáticos, facturas).
+ * Redactor del canal y del hilo (dirección v2): caja blanca con el mensaje arriba y, abajo, adjuntar,
+ * formato, mencionar, emoji, «Ligar a actividad», la pista de teclas y enviar. Enter envía,
+ * Shift+Enter hace salto de línea. «Ligar» abre el selector de todo lo que se puede ligar
+ * (actividades, cotizaciones, asistencia, clientes, proyectos, viáticos, facturas).
  */
 export default function Composer({
   variant,
@@ -70,6 +67,7 @@ export default function Composer({
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const emojiBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [formatOpen, setFormatOpen] = useState(false);
 
   const format = (accion: AccionFormato) => {
     const handle = textareaRef.current;
@@ -82,37 +80,32 @@ export default function Composer({
   };
 
   return (
-    <div className={`${styles.composer} ${variant === "thread" ? styles.composerThread : ""}`}>
+    <div className={`${styles.composer} ${variant === "thread" ? styles.composerHilo : ""}`}>
       {menu}
-      <FormatToolbar onFormat={format} />
-      {(attachment || uploading) && (
+      {formatOpen ? <FormatToolbar onFormat={format} /> : null}
+      {attachment || uploading ? (
         <div className={styles.attachChip}>
           {attachment ? (
             <>
               {isImageAttachment(attachment.name) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={attachmentHref(attachment.url)} alt={attachment.name} className={styles.attachChipThumb} />
+                <img src={attachmentHref(attachment.url)} alt={attachment.name} className={styles.attachThumb} />
               ) : (
-                <span className={styles.attachChipIcon}>
-                  <AttachFileOutlinedIcon aria-hidden="true" sx={{ fontSize: 18 }} />
+                <span className={styles.adjIcono}>
+                  <ChatIcon name="clip" size={16} />
                 </span>
               )}
-              <span className={styles.attachChipName}>{attachment.name}</span>
-              <span className={styles.attachChipSize}>{formatFileSize(attachment.size)}</span>
-              <button
-                type="button"
-                className={styles.attachChipRemove}
-                aria-label={`Quitar ${attachment.name}`}
-                onClick={onRemoveAttachment}
-              >
-                ×
+              <span className={styles.adjNombre}>{attachment.name}</span>
+              <span className={styles.attachSize}>{formatFileSize(attachment.size)}</span>
+              <button type="button" className={styles.attachQuitar} aria-label={`Quitar ${attachment.name}`} onClick={onRemoveAttachment}>
+                <ChatIcon name="x" size={14} />
               </button>
             </>
           ) : (
-            <span className={styles.attachChipName}>Subiendo…</span>
+            <span className={styles.adjNombre}>Subiendo…</span>
           )}
         </div>
-      )}
+      ) : null}
       <MentionTextarea
         ref={textareaRef}
         className={styles.composerTextarea}
@@ -144,13 +137,13 @@ export default function Composer({
         <div className={styles.composerBarLeft}>
           <button
             type="button"
-            className={styles.toolBtn}
+            className={`${styles.toolBtn} ${styles.tipUp}`}
             aria-label="Adjuntar archivo"
             data-tip="Adjuntar archivo"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
           >
-            <AttachFileOutlinedIcon aria-hidden="true" sx={{ fontSize: 18 }} />
+            <ChatIcon name="clip" size={18} />
           </button>
           <input
             ref={fileInputRef}
@@ -161,20 +154,39 @@ export default function Composer({
               e.target.value = "";
             }}
           />
+          <button
+            type="button"
+            className={`${styles.toolBtn} ${formatOpen ? styles.toolBtnOn : ""} ${styles.tipUp}`}
+            aria-label="Formato del texto"
+            aria-pressed={formatOpen}
+            data-tip="Formato del texto"
+            onClick={() => setFormatOpen((v) => !v)}
+          >
+            <ChatIcon name="type" size={18} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.toolBtn} ${styles.tipUp}`}
+            aria-label="Mencionar persona"
+            data-tip="Mencionar persona"
+            onClick={() => onOpenEntityPicker("USER")}
+          >
+            <ChatIcon name="at" size={18} />
+          </button>
           <span className={styles.emojiAnchor}>
             <button
               ref={emojiBtnRef}
               type="button"
-              className={styles.toolBtn}
+              className={`${styles.toolBtn} ${emojiOpen ? styles.toolBtnOn : ""} ${styles.tipUp}`}
               aria-label="Emojis y stickers"
               data-tip="Emojis y stickers"
               aria-haspopup="dialog"
               aria-expanded={emojiOpen}
               onClick={onToggleEmoji}
             >
-              <SentimentSatisfiedAltOutlinedIcon aria-hidden="true" sx={{ fontSize: 18 }} />
+              <ChatIcon name="smile" size={18} />
             </button>
-            {emojiOpen && (
+            {emojiOpen ? (
               <EmojiPicker
                 title={variant === "thread" ? "Emojis y stickers del hilo" : "Emojis y stickers"}
                 className={styles.composerPickerPos}
@@ -186,33 +198,28 @@ export default function Composer({
                 onSticker={onSticker}
                 onClose={onCloseEmoji}
               />
-            )}
+            ) : null}
           </span>
           <button
             type="button"
-            className={styles.toolBtn}
-            aria-label="Mencionar persona"
-            data-tip="Mencionar persona"
-            onClick={() => onOpenEntityPicker("USER")}
-          >
-            <AlternateEmailIcon aria-hidden="true" sx={{ fontSize: 18 }} />
-          </button>
-          <span className={styles.barSep} aria-hidden="true" />
-          <button
-            type="button"
             className={styles.entityBtn}
-            aria-label="Ligar actividad, cotización, asistencia y más"
-            data-tip="Ligar actividad, cotización, asistencia…"
+            title="Ligar una actividad, cotización, asistencia, cliente, proyecto, viático o factura"
             onClick={() => onOpenEntityPicker("ACTIVITY")}
           >
-            <AddLinkOutlinedIcon aria-hidden="true" sx={{ fontSize: 16 }} />
-            <span>Ligar</span>
+            <ChatIcon name="link" size={16} />
+            <span className={styles.entityTxt}>Ligar a actividad</span>
           </button>
         </div>
         <span className={styles.composerHint}>{hint}</span>
-        <button type="button" className={styles.sendBtn} disabled={sendDisabled} onClick={onSend}>
-          <SendIcon aria-hidden="true" sx={{ fontSize: 15 }} />
-          {sendLabel}
+        <button
+          type="button"
+          className={`${styles.sendBtn} ${styles.tipLeft} ${styles.tipUp}`}
+          aria-label={sendLabel}
+          data-tip={sendLabel}
+          disabled={sendDisabled}
+          onClick={onSend}
+        >
+          <ChatIcon name="send" size={16} />
         </button>
       </div>
     </div>
