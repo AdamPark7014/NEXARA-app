@@ -40,7 +40,7 @@ describe("«Asignar con IA» en cajón", () => {
 });
 
 describe("useAsignarDisponible", () => {
-  it("solo aparece si la API dice que esta persona puede usarlo (o trae su frase de «sin IA»)", async () => {
+  it("solo aparece si la API dice que esta persona puede usarlo ahora (con la IA caída no hay botón que abra un cajón vacío)", async () => {
     estado.mockResolvedValueOnce({ disponible: true });
     const si = renderHook(() => useAsignarDisponible("t", true));
     await waitFor(() => expect(si.result.current).toBe(true));
@@ -52,7 +52,8 @@ describe("useAsignarDisponible", () => {
 
     estado.mockResolvedValueOnce({ disponible: false, mensaje: "La IA no está activa hoy." });
     const frase = renderHook(() => useAsignarDisponible("t", true));
-    await waitFor(() => expect(frase.result.current).toBe(true));
+    await waitFor(() => expect(estado).toHaveBeenCalledTimes(3));
+    expect(frase.result.current).toBe(false);
   });
 
   it("sin sesión o fuera de Core no pregunta nada; si la API falla, no aparece", async () => {

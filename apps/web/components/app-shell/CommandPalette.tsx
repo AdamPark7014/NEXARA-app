@@ -29,6 +29,8 @@ import {
 import { resolveCrossPanelHref, isCrossPanelHref, detectCurrentPanelId } from "@/lib/cross-panel-handoff";
 import type { UserAccessInput } from "@/lib/user-access";
 import { fetchGlobalSearch, type GlobalSearchResult } from "@/lib/search-api";
+import { formatoMoneda, listarCotizaciones, type CotizacionRow } from "@/lib/cotizaciones-api";
+import { canUserAccessPath } from "@/lib/user-access";
 import {
   searchResultIcon,
   searchResultTypeLabel,
@@ -235,10 +237,13 @@ export default function CommandPalette({
   const [entityResults, setEntityResults] = useState<GlobalSearchResult[]>([]);
   const [entityLoading, setEntityLoading] = useState(false);
   const [entityHint, setEntityHint] = useState<string | null>(null);
+  /** Folios y clientes de las cotizaciones que coinciden (solo para quien tiene Cotizaciones; la API decide lo demás). */
+  const [cotizacionesHalladas, setCotizacionesHalladas] = useState<CotizacionRow[]>([]);
   const [filtro, setFiltro] = useState<FiltroPaleta>("todo");
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
+  const puedeCotizaciones = useMemo(() => Boolean(user) && canUserAccessPath(user, "/erp/cotizaciones"), [user]);
 
   useEffect(() => {
     if (!open) return;
@@ -246,6 +251,7 @@ export default function CommandPalette({
     setFiltro("todo");
     setActiveIdx(0);
     setEntityResults([]);
+    setCotizacionesHalladas([]);
     setEntityHint(null);
     const prevFocus = document.activeElement as HTMLElement | null;
     const soltarScroll = lockScroll();
@@ -260,32 +266,46 @@ export default function CommandPalette({
   useEffect(() => {
     if (!open || !token) {
       setEntityResults([]);
+      setCotizacionesHalladas([]);
       setEntityHint(null);
       return;
     }
     const q = query.trim();
     if (q.length < 2) {
       setEntityResults([]);
+      setCotizacionesHalladas([]);
       setEntityHint(null);
       return;
     }
 
+    let vigente = true;
     setEntityLoading(true);
     const timer = window.setTimeout(() => {
-      fetchGlobalSearch(token, q, 10)
+      const entidades = fetchGlobalSearch(token, q, 10)
         .then((res) => {
+          if (!vigente) return;
           setEntityResults(res.results);
           setEntityHint(res.intelligence?.why ?? null);
         })
         .catch(() => {
+          if (!vigente) return;
           setEntityResults([]);
           setEntityHint(null);
-        })
-        .finally(() => setEntityLoading(false));
+        });
+      // Los folios no están en la búsqueda global: se piden a Cotizaciones, que ya filtra por rol. Si falla, no estorba.
+      const folios = puedeCotizaciones
+        ? listarCotizaciones(token, q)
+            .then((filas) => vigente && setCotizacionesHalladas(filas.slice(0, 5)))
+            .catch(() => vigente && setCotizacionesHalladas([]))
+        : Promise.resolve();
+      void Promise.all([entidades, folios]).finally(() => vigente && setEntityLoading(false));
     }, 280);
 
-    return () => window.clearTimeout(timer);
-  }, [open, query, token]);
+    return () => {
+      vigente = false;
+      window.clearTimeout(timer);
+    };
+  }, [open, query, token, puedeCotizaciones]);
 
   const modules = useMemo<Action[]>(() => {
     const userJson = user ? JSON.stringify(user) : null;
@@ -367,6 +387,20 @@ export default function CommandPalette({
     ];
   }, [onToggleDark, onLogout, onAsignar, newActivityUrl, user]);
 
+  const cotizacionActions = useMemo<Action[]>(
+    () =>
+      cotizacionesHalladas.map((c) => ({
+        id: `entity:cotizacion:${c.id}`,
+        label: [c.folio, c.clienteEmpresa || c.clienteNombre].filter(Boolean).join(" · "),
+        description: [c.projectName, c.estadoEtiqueta, formatoMoneda(c.total, c.currency || "MXN")].filter(Boolean).join(" · "),
+        icon: "quote",
+        group: ROTULO_TIPO.cotizacion,
+        url: `/erp/cotizaciones/${c.id}`,
+        keywords: [c.folio],
+      })),
+    [cotizacionesHalladas],
+  );
+
   const entityActions = useMemo<Action[]>(() => {
     const userJson = user ? JSON.stringify(user) : null;
     const current = detectCurrentPanelId();
@@ -393,8 +427,8 @@ export default function CommandPalette({
   }, [entityResults, user]);
 
   const allActions = useMemo<Action[]>(
-    () => [...entityActions, ...modules, ...globalActions],
-    [entityActions, modules, globalActions],
+    () => [...entityActions, ...cotizacionActions, ...modules, ...globalActions],
+    [entityActions, cotizacionActions, modules, globalActions],
   );
 
   const results = useMemo(() => {
@@ -403,7 +437,7 @@ export default function CommandPalette({
       return allActions.slice(0, 40);
     }
 
-    const entityIds = new Set(entityActions.map((a) => a.id));
+    const entityIds = new Set([...entityActions, ...cotizacionActions].map((a) => a.id));
     const scored = allActions
       .filter((a) => !entityIds.has(a.id))
       .map((a) => {
@@ -427,8 +461,8 @@ export default function CommandPalette({
       .slice(0, 30)
       .map((r) => r.action);
 
-    return [...entityActions, ...scored].slice(0, 40);
-  }, [query, allActions, entityActions]);
+    return [...entityActions, ...cotizacionActions, ...scored].slice(0, 40);
+  }, [query, allActions, entityActions, cotizacionActions]);
 
   const fichas = useMemo(() => fichasDe(results.map((a) => a.id), filtro), [results, filtro]);
   const visibles = useMemo(
@@ -689,6 +723,7 @@ export default function CommandPalette({
 function IconoDeResultado({ id }: { id: string }) {
   const tipo = tipoDeResultado(id);
   if (tipo === "modulo") return <ModuloTile moduleId={id.slice(4)} size={32} className={styles.mosaico} />;
+  if (tipo === "cotizacion") return <ModuloTile tinta="cotizaciones" glifo={moduleIconName("erp-cotizaciones")} size={32} className={styles.mosaico} />;
   if (tipo === "cliente") return <ModuloTile tinta="clientes" glifo={moduleIconName("erp-clients")} size={32} className={styles.mosaico} />;
   if (tipo === "actividad") return <ModuloTile tinta="actividades" glifo={moduleIconName("mis-actividades")} size={32} className={styles.mosaico} />;
   if (id === "act:asignar-ia") return <ModuloTile tinta="inicio" glifo="sparkle" size={32} className={styles.mosaico} />;

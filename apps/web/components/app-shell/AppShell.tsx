@@ -85,6 +85,7 @@ import CelebracionesBanner from "./CelebracionesBanner";
 import { ShellIcon } from "./ShellIcons";
 import ModuloTile from "@/components/ui/ModuloTile";
 import { useAsignarDisponible } from "./useAsignarDisponible";
+import { pestañasInferiores } from "./barra-inferior";
 import {
   CHAT_MODULE_IDS,
   DEFAULT_FOLDED_GROUP_IDS,
@@ -576,6 +577,12 @@ export default function AppShell({ panel, children }: AppShellProps) {
         navGroups.flatMap((group) => group.items.map((item) => getModuleUrl(item.id))),
       ),
     [pathname, navGroups],
+  );
+
+  // Barra inferior del teléfono: las pestañas a las que esta persona tiene acceso (el menú ya viene filtrado por rol).
+  const pestañas = useMemo(
+    () => pestañasInferiores(navGroups.flatMap((group) => group.items.map((item) => item.id))),
+    [navGroups],
   );
 
   const activeGroup = useMemo(
@@ -1173,6 +1180,40 @@ export default function AppShell({ panel, children }: AppShellProps) {
         role="presentation"
         onClick={() => setMobileOpen(false)}
       />
+
+      {/* ───────── BARRA INFERIOR (teléfono) ───────── */}
+      <nav className={styles.tabBar} aria-label="Navegación principal" style={{ "--tabs": pestañas.length + 1 } as React.CSSProperties}>
+        {pestañas.map((p) => {
+          const modulo = navGroups.flatMap((group) => group.items).find((item) => item.id === p.moduloId);
+          if (!modulo) return null;
+          const destino = getModuleUrl(modulo.id);
+          const activa = destino === activeMenuTarget;
+          const cuenta = navCounts[p.moduloId];
+          return (
+            <Link key={p.clave} href={destino} className={styles.tab} aria-current={activa ? "page" : undefined}>
+              <span className={styles.tabIcon} aria-hidden="true">
+                <ShellIcon name={p.glifo} size={22} />
+                {cuenta ? <span className={styles.tabBadge}>{cuenta.text}</span> : null}
+              </span>
+              <span className={styles.tabLabel}>{p.etiqueta}</span>
+              {cuenta ? <span className={styles.srOnly}>, {cuenta.label}</span> : null}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          className={styles.tab}
+          onClick={() => setMobileOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={mobileOpen}
+          aria-controls="nx-sidebar-nav"
+        >
+          <span className={styles.tabIcon} aria-hidden="true">
+            <ShellIcon name="grid" size={22} />
+          </span>
+          <span className={styles.tabLabel}>Módulos</span>
+        </button>
+      </nav>
 
       {/* ───────── TOPBAR ───────── */}
       <header className={styles.topbar}>

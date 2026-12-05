@@ -5,6 +5,7 @@ describe("tipoDeResultado", () => {
   it("separa módulos, clientes, actividades, otras entidades y acciones por su id", () => {
     expect(tipoDeResultado("mod:erp-cotizaciones")).toBe("modulo");
     expect(tipoDeResultado("entity:sales-client:12")).toBe("cliente");
+    expect(tipoDeResultado("entity:cotizacion:9")).toBe("cotizacion");
     expect(tipoDeResultado("entity:activity:7")).toBe("actividad");
     expect(tipoDeResultado("entity:user:3")).toBe("otro");
     expect(tipoDeResultado("act:dark")).toBe("accion");

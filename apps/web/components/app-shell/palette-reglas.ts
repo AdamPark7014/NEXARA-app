@@ -4,7 +4,7 @@
  * para probarlas solas. Nada de aquí inventa resultados: solo ordena y rotula lo que la búsqueda ya trajo.
  */
 
-export type TipoResultado = "modulo" | "cliente" | "actividad" | "otro" | "accion";
+export type TipoResultado = "modulo" | "cliente" | "cotizacion" | "actividad" | "otro" | "accion";
 export type FiltroPaleta = "todo" | TipoResultado;
 
 /** El tipo de un resultado según su id (`mod:…`, `entity:<tipo>:<id>`, `act:…`). */
@@ -13,6 +13,7 @@ export function tipoDeResultado(id: string): TipoResultado {
   if (id.startsWith("entity:")) {
     const tipo = id.split(":")[1] ?? "";
     if (tipo === "sales-client") return "cliente";
+    if (tipo === "cotizacion") return "cotizacion";
     if (tipo === "activity") return "actividad";
     return "otro";
   }
@@ -23,12 +24,13 @@ export function tipoDeResultado(id: string): TipoResultado {
 export const ROTULO_TIPO: Readonly<Record<TipoResultado, string>> = {
   modulo: "Módulos",
   cliente: "Clientes",
+  cotizacion: "Cotizaciones",
   actividad: "Actividades",
   otro: "Otros",
   accion: "Acciones",
 };
 
-const ORDEN_FICHAS: readonly TipoResultado[] = ["modulo", "cliente", "actividad", "otro", "accion"];
+const ORDEN_FICHAS: readonly TipoResultado[] = ["modulo", "cliente", "cotizacion", "actividad", "otro", "accion"];
 
 export type Ficha = { id: FiltroPaleta; etiqueta: string; cuantos: number };
 
