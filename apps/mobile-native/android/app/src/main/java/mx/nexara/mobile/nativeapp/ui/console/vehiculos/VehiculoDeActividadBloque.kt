@@ -32,6 +32,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSectionTitle
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
@@ -119,6 +120,19 @@ object VehiculoDeActividadRules {
         danosPorRevisar(u) > 0 || danosConfirmados(u) > 0 || !u.incidencias.isNullOrEmpty()
 
     const val RECORDATORIO_FUERA = "La unidad sigue fuera. Al terminar, registra el regreso con sus fotos en Módulos › Vehículos."
+
+    /** Lo que se lee con el botón «Registrar regreso» al lado: dice qué pide el regreso, sin mandar a navegar. */
+    const val RECORDATORIO_FUERA_CON_BOTON = "La unidad sigue fuera. Al terminar, registra el regreso con sus fotos."
+
+    /**
+     * ¿Se ofrece «Registrar regreso»? La unidad sigue fuera y quien mira responde por ella (encargado o, si no hay, solicitante):
+     * es a quien la API le pide el regreso. A los demás (la gestora, dirección) se les deja solo el aviso.
+     */
+    fun puedeRegistrarRegreso(u: UsoDeActividadDto, miId: Long?): Boolean {
+        if (miId == null || !sigueFuera(u)) return false
+        val responde = u.encargado?.id ?: u.solicitante?.id
+        return responde != null && responde == miId
+    }
 }
 
 /**
@@ -126,7 +140,13 @@ object VehiculoDeActividadRules {
  * permiso, o sin señal) no pinta nada ni deja un hueco. [refreshKey] relee tras una recarga de la actividad.
  */
 @Composable
-fun VehiculoDeActividadBloque(activityId: Long, refreshKey: Any? = null, modifier: Modifier = Modifier) {
+fun VehiculoDeActividadBloque(
+    activityId: Long,
+    refreshKey: Any? = null,
+    modifier: Modifier = Modifier,
+    /** «Registrar regreso» (abre el checklist de regreso); null = el rol no abre Vehículos y queda solo el aviso. */
+    onRegistrarRegreso: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val repo = remember(context) { CapturaGuiadaRepository(context.applicationContext) }
     val esGestor = remember(context) {
@@ -135,12 +155,19 @@ fun VehiculoDeActividadBloque(activityId: Long, refreshKey: Any? = null, modifie
     val usos by produceState<List<UsoDeActividadDto>>(initialValue = emptyList(), activityId, refreshKey) {
         value = runCatching { repo.porActividad(activityId).usos.orEmpty() }.getOrDefault(emptyList())
     }
-    VehiculoDeActividadContenido(usos = usos, esGestor = esGestor, modifier = modifier)
+    val miId = remember(context) { AuthRepository(context).loadSession()?.id }
+    VehiculoDeActividadContenido(usos = usos, esGestor = esGestor, modifier = modifier, miId = miId, onRegistrarRegreso = onRegistrarRegreso)
 }
 
 /** El contenido sin estado propio: se pinta igual en la app y en las capturas de la JVM. */
 @Composable
-internal fun VehiculoDeActividadContenido(usos: List<UsoDeActividadDto>, esGestor: Boolean, modifier: Modifier = Modifier) {
+internal fun VehiculoDeActividadContenido(
+    usos: List<UsoDeActividadDto>,
+    esGestor: Boolean,
+    modifier: Modifier = Modifier,
+    miId: Long? = null,
+    onRegistrarRegreso: (() -> Unit)? = null,
+) {
     if (!VehiculoDeActividadRules.hayQueMostrar(usos)) return
     val oscuro = NxTheme.colors.isDark
     val tinta = remember(oscuro) { mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule.VEHICULOS.key, oscuro) }
@@ -189,12 +216,22 @@ internal fun VehiculoDeActividadContenido(usos: List<UsoDeActividadDto>, esGesto
                     }
                 }
                 if (VehiculoDeActividadRules.sigueFuera(u)) {
+                    val conBoton = onRegistrarRegreso != null && VehiculoDeActividadRules.puedeRegistrarRegreso(u, miId)
                     Text(
-                        VehiculoDeActividadRules.RECORDATORIO_FUERA,
+                        if (conBoton) VehiculoDeActividadRules.RECORDATORIO_FUERA_CON_BOTON else VehiculoDeActividadRules.RECORDATORIO_FUERA,
                         style = MaterialTheme.typography.bodyMedium,
                         color = NxTheme.colors.fg2,
-                        modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral).padding(bottom = 14.dp),
+                        modifier = Modifier.padding(horizontal = NxMedidas.MargenLateral).padding(bottom = if (conBoton) 10.dp else 14.dp),
                     )
+                    // El botón en vez de «ve a Módulos › Vehículos»: a quien responde por la unidad le lleva directo al checklist de regreso.
+                    if (conBoton && onRegistrarRegreso != null) {
+                        NxPrimaryButton(
+                            text = "Registrar regreso",
+                            onClick = onRegistrarRegreso,
+                            icon = Icons.Outlined.DirectionsCar,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = NxMedidas.MargenLateral).padding(bottom = 14.dp).heightIn(min = 56.dp),
+                        )
+                    }
                 }
             }
         }

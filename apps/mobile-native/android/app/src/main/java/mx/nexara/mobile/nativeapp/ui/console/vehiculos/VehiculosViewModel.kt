@@ -54,6 +54,30 @@ data class FlujoGasolina(
     val errorFicha: String? = null,
 )
 
+/** El nombre con el que se rotula una asignación: «Nissan Frontier · TXA-12-34» o «Vehículo asignado». */
+fun AsignacionActivaDto.rotulo(): String = listOfNotNull(
+    vehiculo?.nombre?.takeIf { it.isNotBlank() },
+    vehiculo?.placas?.takeIf { it.isNotBlank() },
+).joinToString(" · ").ifBlank { "Vehículo asignado" }
+
+/**
+ * El checklist de REGRESO de lo que traigo asignado. Lo usan el botón «Regreso» de la ficha y el acceso directo «Registrar regreso»
+ * (desde la tarjeta «Ahora» y desde la actividad): los dos abren el mismo flujo, con el km de salida y el encabezado con el trabajo.
+ */
+fun AsignacionActivaDto.flujoDeRegreso(): FlujoChecklist = FlujoChecklist(
+    id = id ?: 0L,
+    vehiculo = rotulo(),
+    devolucion = true,
+    inventario = esInventario,
+    kmInicio = odometroInicio,
+    encabezadoRegreso = GasolinaRules.encabezadoRegreso(
+        nombre = vehiculo?.nombre,
+        placas = vehiculo?.placas,
+        actividad = actividad?.titulo,
+        proyecto = actividad?.proyecto,
+    ),
+)
+
 data class VehiculosUiState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,

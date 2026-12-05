@@ -72,6 +72,12 @@ fun VehiculosScreen(
     onOpenHistorial: ((Long, String?) -> Unit)? = null,
     /** Abre la bandeja «Revisión» (daños de la IA e incidencias); solo se ofrece a quien tiene `vehicles.review`. */
     onOpenRevision: (() -> Unit)? = null,
+    /**
+     * «Registrar regreso» desde la tarjeta «Ahora» o desde la actividad: al cargar, abre directo el checklist de regreso de lo que traigo
+     * (un toque menos que buscar «Regreso» en la ficha). [onRegresoAbierto] apaga la bandera: se abrió o no había nada que regresar.
+     */
+    abrirRegreso: Boolean = false,
+    onRegresoAbierto: () -> Unit = {},
 ) {
     val vm: VehiculosViewModel = viewModel()
     val state by vm.state.collectAsState()
@@ -101,6 +107,17 @@ fun VehiculosScreen(
         null
     }
     var dandoDeAlta by remember { mutableStateOf(false) }
+
+    LaunchedEffect(abrirRegreso, state.loading, state.activa) {
+        if (!abrirRegreso || state.loading) return@LaunchedEffect
+        val activa = state.activa
+        if (activa != null && activa.pideDevolucion) {
+            vm.abrirChecklist(activa.flujoDeRegreso())
+        } else {
+            vm.avisar("No tienes ninguna unidad por regresar")
+        }
+        onRegresoAbierto()
+    }
 
     LaunchedEffect(state.mensaje) {
         val msg = state.mensaje ?: return@LaunchedEffect
@@ -417,23 +434,7 @@ private fun AsignacionActivaCard(
             }
             if (activa.pideDevolucion) {
                 MoreBoton(
-                    onClick = {
-                        onAccion(
-                            FlujoChecklist(
-                                id = activa.id ?: 0L,
-                                vehiculo = nombre,
-                                devolucion = true,
-                                inventario = activa.esInventario,
-                                kmInicio = activa.odometroInicio,
-                                encabezadoRegreso = GasolinaRules.encabezadoRegreso(
-                                    nombre = activa.vehiculo?.nombre,
-                                    placas = activa.vehiculo?.placas,
-                                    actividad = activa.actividad?.titulo,
-                                    proyecto = activa.actividad?.proyecto,
-                                ),
-                            ),
-                        )
-                    },
+                    onClick = { onAccion(activa.flujoDeRegreso()) },
                     modifier = Modifier.weight(1f),
                 ) { Text("Regreso") }
             }

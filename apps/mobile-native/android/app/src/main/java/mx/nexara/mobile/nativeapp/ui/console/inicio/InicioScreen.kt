@@ -162,6 +162,8 @@ fun InicioScreen(
     onAsignarConIa: (() -> Unit)? = null,
     /** La foto del saludo abre «Mi perfil». */
     onOpenPerfil: (() -> Unit)? = null,
+    /** «Registrar regreso» de la unidad que sigue fuera: abre Vehículos directo en el checklist de regreso; null = el rol no abre Vehículos. */
+    onRegistrarRegreso: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -332,6 +334,9 @@ fun InicioScreen(
                                 },
                                 onDetalle = { onOpenActivity(actual.id, null) },
                                 onPausar = { pausandoId = actual.id },
+                                onTerminar = { onOpenActivity(actual.id, ActividadesUx.TAB_EVIDENCIAS) },
+                                vehiculo = state.vehiculoFuera?.takeIf { onRegistrarRegreso != null && InicioRules.regresoDeVehiculo(actual, it) }?.let { InicioRules.unidadTexto(it) },
+                                onRegresoVehiculo = onRegistrarRegreso,
                             )
                         }
                         if (state.error != null) {

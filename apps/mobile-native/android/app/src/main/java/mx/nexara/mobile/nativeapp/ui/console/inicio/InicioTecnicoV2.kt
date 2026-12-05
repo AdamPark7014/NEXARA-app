@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.LocalGasStation
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material3.Checkbox
@@ -141,6 +142,11 @@ internal fun AhoraTarjeta(
     onPrimary: (InicioRules.Accion) -> Unit,
     onDetalle: () -> Unit,
     onPausar: () -> Unit,
+    /** «Terminar actividad» a la vista (abre Evidencias sin cámara, con lo que falta); null = no se ofrece. */
+    onTerminar: (() -> Unit)? = null,
+    /** La unidad que sigue fuera («Nissan Frontier · TXA-12-34») y el atajo «Registrar regreso»; null = no hay unidad por regresar. */
+    vehiculo: String? = null,
+    onRegresoVehiculo: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -253,6 +259,41 @@ internal fun AhoraTarjeta(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     principal(Modifier.weight(if (pausable) 3f else 1f))
                     if (pausable) pausar(Modifier.weight(2f))
+                }
+            }
+            // «Terminar actividad» siempre a la vista cuando ya empezó la captura y la principal es otra (fotos, hoja): lleva a
+            // Evidencias, sin abrir la cámara, y dice qué falta. Cuando la principal YA es terminar, no se repite.
+            if (onTerminar != null && InicioRules.terminarAparte(a, accion)) {
+                NxSecondaryButton(
+                    text = "Terminar actividad",
+                    onClick = onTerminar,
+                    icon = Icons.Outlined.TaskAlt,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                )
+                InicioRules.textoFaltan(InicioRules.pasosQueFaltan(a))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }
+            }
+            // La unidad sigue fuera: «Registrar regreso» en la misma tarjeta, en una fila (con la tinta de Vehículos) y a un toque del
+            // checklist de regreso. Antes el texto mandaba a navegar a Módulos › Vehículos.
+            if (vehiculo != null && onRegresoVehiculo != null) {
+                androidx.compose.material3.HorizontalDivider(color = c.border, thickness = 0.5.dp)
+                val fuenteRegreso = remember { MutableInteractionSource() }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .nxPresion(fuenteRegreso)
+                        .clickable(interactionSource = fuenteRegreso, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onRegresoVehiculo)
+                        .heightIn(min = 56.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = "Registrar regreso de $vehiculo. La unidad sigue fuera." },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    NxMosaico(mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, c.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text("Registrar regreso", style = MaterialTheme.typography.titleSmall, color = c.brandText)
+                        Text("$vehiculo sigue fuera", style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
                 }
             }
             InicioRules.notaAccion(accion)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted) }

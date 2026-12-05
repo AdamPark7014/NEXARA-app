@@ -646,7 +646,7 @@ class CapturasV2Test {
     private val enCurso = MyActivityItemDto(
         id = 156, anNumber = "AN-0156", titulo = "Cableado de nodos, planta baja", estatus = "En Proceso", coreKind = "tarea",
         cliente = "Clínica Santa Elena", fechaInicio = Instant.now().minus(1, ChronoUnit.HOURS).toString(),
-        evidenceStatus = "ENTRY_PHOTO_UPLOADED", aceptacion = "ACEPTADA", inicioRealAt = Instant.now().minus(40, ChronoUnit.MINUTES).toString(),
+        evidenceStatus = "EVIDENCE_PHOTOS", aceptacion = "ACEPTADA", inicioRealAt = Instant.now().minus(40, ChronoUnit.MINUTES).toString(),
         minutosPlan = 120.0, minutosReales = 36.0, semaforo = "verde", enCurso = true,
         sesionAbiertaDesde = Instant.now().minus(36, ChronoUnit.MINUTES).toString(),
     )
@@ -660,11 +660,17 @@ class CapturasV2Test {
     )
 
     @Composable
-    private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico() {
+    private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico(conUnidad: Boolean = false) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = "Diego Ramírez", fotoUrl = null, onAvatar = {})
             JornadaLinea("En jornada · entrada 08:52 · GPS activo", "49 min", enJornada = true)
-            AhoraTarjeta(a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {})
+            AhoraTarjeta(
+                a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {},
+                // «Terminar actividad» a la vista (ya pasó la foto de inicio y faltan pasos) y, si la unidad sigue fuera, «Registrar regreso».
+                onTerminar = {},
+                vehiculo = if (conUnidad) "Nissan Frontier · TXA-12-34" else null,
+                onRegresoVehiculo = if (conUnidad) ({}) else null,
+            )
             AccesosRapidos(extras = listOf(CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VIATICOS, CoreExtraModule.VEHICULOS), onAbrir = {})
             androidx.compose.material3.Text("Lo que sigue hoy", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = NxColors.Slate)
             SiguientesCard(items = siguientes, onOpen = {})
@@ -674,6 +680,8 @@ class CapturasV2Test {
 
     @Test fun tecnicoClaro() = capturar("7-inicio-tecnico", false, completa = true) { InicioTecnico() }
     @Test fun tecnicoOscuro() = capturar("7-inicio-tecnico", true) { InicioTecnico() }
+    @Test fun tecnicoConUnidadClaro() = capturar("7-inicio-tecnico-con-unidad", false, completa = true) { InicioTecnico(conUnidad = true) }
+    @Test fun tecnicoConUnidadOscuro() = capturar("7-inicio-tecnico-con-unidad", true) { InicioTecnico(conUnidad = true) }
     @Test fun miniReproductorClaro() = capturar("7-mini-reproductor", false) { ChatLista(conMiniReproductor = true) }
     @Test fun miniReproductorOscuro() = capturar("7-mini-reproductor", true) { ChatLista(conMiniReproductor = true) }
 

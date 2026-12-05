@@ -207,7 +207,8 @@ class CapturasVehiculosGuiadaTest {
     )
 
     @Test fun bloqueVehiculoFueraClaro() = capturar("9-actividad-vehiculo-fuera", false) {
-        Column(Modifier.padding(16.dp)) { VehiculoDeActividadContenido(listOf(uso), esGestor = false) }
+        // Diego (7) es el encargado de la unidad que sigue fuera: ve «Registrar regreso» en vez de «ve a Módulos › Vehículos».
+        Column(Modifier.padding(16.dp)) { VehiculoDeActividadContenido(listOf(uso), esGestor = false, miId = 7L, onRegistrarRegreso = {}) }
     }
 
     @Test fun bloqueVehiculoDevueltoOscuro() = capturar("9-actividad-vehiculo-devuelto", true) {

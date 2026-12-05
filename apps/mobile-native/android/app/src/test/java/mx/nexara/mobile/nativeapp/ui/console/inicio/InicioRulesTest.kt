@@ -181,4 +181,84 @@ class InicioRulesTest {
         assertEquals("1 h 05 min", InicioRules.tiempoCorrido(65 * 60))
         assertEquals("2 h", InicioRules.tiempoCorrido(2 * 3600 + 30))
     }
+
+    // ── «Terminar actividad» y «Registrar regreso» a la vista en la tarjeta «Ahora» ──
+
+    @Test
+    fun terminarAparte_apareceConLaCapturaEmpezadaYLaPrincipalEsOtra() {
+        // Fotos en sitio y hoja de servicio: la principal sigue la captura, «Terminar» se ofrece aparte.
+        assertTrue(InicioRules.terminarAparte(act(1, evidenceStatus = "EVIDENCE_PHOTOS", enCurso = true, estatus = "En Proceso")))
+        assertTrue(InicioRules.terminarAparte(act(2, evidenceStatus = "SERVICE_SHEET_PDF", coreKind = "servicio", enCurso = true, estatus = "En Proceso")))
+    }
+
+    @Test
+    fun terminarAparte_noSeRepiteNiAparecePrematuramente() {
+        // Formulario y foto de salida: la principal YA es «Terminar actividad» (un solo primario por pantalla).
+        assertEquals("Terminar actividad", InicioRules.accion(act(1, evidenceStatus = "SERVICE_SHEET_DATA", enCurso = true, estatus = "En Proceso")).label)
+        assertEquals(false, InicioRules.terminarAparte(act(1, evidenceStatus = "SERVICE_SHEET_DATA", enCurso = true, estatus = "En Proceso")))
+        assertEquals(false, InicioRules.terminarAparte(act(2, evidenceStatus = "EXIT_PHOTO", enCurso = true, estatus = "En Proceso")))
+        // Antes de la foto de inicio no hay nada que terminar; con la evidencia completa tampoco (ya salió a revisión).
+        assertEquals(false, InicioRules.terminarAparte(act(3, evidenceStatus = "ENTRY_PHOTO", enCurso = true, estatus = "En Proceso")))
+        assertEquals(false, InicioRules.terminarAparte(act(4, evidenceStatus = "COMPLETED", estatus = "Por Validar")))
+        // Sin empezar o en pausa: la principal es Iniciar o Reanudar.
+        assertEquals(false, InicioRules.terminarAparte(act(5)))
+        assertEquals(false, InicioRules.terminarAparte(act(6, evidenceStatus = "EVIDENCE_PHOTOS", enPausa = true, estatus = "En Proceso")))
+    }
+
+    @Test
+    fun pasosQueFaltan_cuentanDesdeElPasoEnCursoSegunElTipo() {
+        assertEquals(listOf("fotos en sitio", "formulario", "foto de salida"), InicioRules.pasosQueFaltan(act(1, evidenceStatus = "EVIDENCE_PHOTOS")))
+        assertEquals(
+            listOf("fotos en sitio", "hoja de servicio", "formulario", "foto de salida"),
+            InicioRules.pasosQueFaltan(act(2, evidenceStatus = "EVIDENCE_PHOTOS", coreKind = "servicio")),
+        )
+        assertEquals(listOf("foto de salida"), InicioRules.pasosQueFaltan(act(3, evidenceStatus = "EXIT_PHOTO")))
+        // Un estado que la app no conoce no inventa pasos.
+        assertEquals(emptyList<String>(), InicioRules.pasosQueFaltan(act(4, evidenceStatus = "ENTRY_PHOTO_UPLOADED")))
+        assertEquals(emptyList<String>(), InicioRules.pasosQueFaltan(act(5)))
+    }
+
+    @Test
+    fun textoFaltan_singularPluralYVacio() {
+        assertEquals("Falta foto de salida.", InicioRules.textoFaltan(listOf("foto de salida")))
+        assertEquals("Faltan fotos en sitio y foto de salida.", InicioRules.textoFaltan(listOf("fotos en sitio", "foto de salida")))
+        assertEquals("Faltan fotos en sitio, formulario y foto de salida.", InicioRules.textoFaltan(listOf("fotos en sitio", "formulario", "foto de salida")))
+        assertNull(InicioRules.textoFaltan(emptyList()))
+    }
+
+    @Test
+    fun conLaEvidenciaCompletaSeDiceQueYaSalioARevision() {
+        val completa = InicioRules.accion(act(1, evidenceStatus = "COMPLETED", estatus = "Por Validar"))
+        assertEquals(AccionKind.VER, completa.kind)
+        assertEquals("Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide.", InicioRules.notaAccion(completa))
+        assertNull(InicioRules.notaAccion(InicioRules.accion(act(2, evidenceStatus = "EVIDENCE_PHOTOS", enCurso = true, estatus = "En Proceso"))))
+    }
+
+    private fun asignacion(devolucion: Boolean = true, actividadId: Long? = 1L, nombre: String? = "Nissan Frontier", placas: String? = "TXA-12-34") =
+        mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto(
+            id = 9,
+            vehiculo = mx.nexara.mobile.nativeapp.data.api.VehiculoRefDto(id = 3, nombre = nombre, placas = placas),
+            actividad = actividadId?.let { mx.nexara.mobile.nativeapp.data.api.ActividadDeViajeDto(id = it, titulo = "Cableado") },
+            requiereDevolucion = devolucion,
+        )
+
+    @Test
+    fun registrarRegreso_soloSiLaUnidadSigueFueraYEsDeEstaActividadODeInventario() {
+        val ahora = act(1, enCurso = true, estatus = "En Proceso")
+        assertTrue(InicioRules.regresoDeVehiculo(ahora, asignacion()))
+        // Salida directa de inventario: sin actividad, la unidad es de quien la trae.
+        assertTrue(InicioRules.regresoDeVehiculo(ahora, asignacion(actividadId = null)))
+        // Cargada a OTRA actividad: el regreso se registra desde esa.
+        assertEquals(false, InicioRules.regresoDeVehiculo(ahora, asignacion(actividadId = 77L)))
+        // Ya regresó (la API ya no pide devolución) o no hay unidad.
+        assertEquals(false, InicioRules.regresoDeVehiculo(ahora, asignacion(devolucion = false)))
+        assertEquals(false, InicioRules.regresoDeVehiculo(ahora, null))
+    }
+
+    @Test
+    fun unidadTexto_nombreYPlacasOUnaFraseNeutra() {
+        assertEquals("Nissan Frontier · TXA-12-34", InicioRules.unidadTexto(asignacion()))
+        assertEquals("Nissan Frontier", InicioRules.unidadTexto(asignacion(placas = " ")))
+        assertEquals("la unidad", InicioRules.unidadTexto(asignacion(nombre = null, placas = null)))
+    }
 }

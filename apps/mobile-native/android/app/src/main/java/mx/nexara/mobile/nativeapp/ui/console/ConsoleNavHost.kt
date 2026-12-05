@@ -417,6 +417,8 @@ fun ConsoleNavHost(
     var proyectoResaltado by remember { mutableStateOf<Long?>(null) }
     /** `comidas` cuando un aviso de hora de comida abre Asistencias. */
     var attendanceTab by remember { mutableStateOf<String?>(null) }
+    /** «Registrar regreso» (tarjeta «Ahora» o actividad): Vehículos abre directo el checklist de regreso y apaga la bandera. */
+    var vehiculoRegreso by remember { mutableStateOf(false) }
     /** `?nueva=` de la web: la actividad recién auto-asignada se resalta en Mis actividades. */
     var nuevaActividadId by remember { mutableStateOf<Long?>(null) }
     var unreadCount by remember { mutableIntStateOf(0) }
@@ -549,6 +551,10 @@ fun ConsoleNavHost(
     }
     val openPerson: (Long) -> Unit = { personId ->
         navController.navigate("console/board/$personId") { launchSingleTop = true }
+    }
+    val registrarRegreso: () -> Unit = {
+        vehiculoRegreso = true
+        navController.navigate(ConsoleRoutes.Vehiculos) { launchSingleTop = true }
     }
     val openSelfAssign: () -> Unit = {
         navController.navigate(ConsoleRoutes.selfAssign()) { launchSingleTop = true }
@@ -728,6 +734,7 @@ fun ConsoleNavHost(
                     },
                     onAsignarConIa = if (asistenteDisponible) ({ asistenteAbierto = true }) else null,
                     onOpenPerfil = { navController.navigate(ConsoleRoutes.MyProfile) { launchSingleTop = true } },
+                    onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
                 )
             }
             nxComposable(ConsoleRoutes.Activities) {
@@ -893,6 +900,8 @@ fun ConsoleNavHost(
                     onOpenRevision = {
                         navController.navigate(ConsoleRoutes.VehiculosRevision) { launchSingleTop = true }
                     },
+                    abrirRegreso = vehiculoRegreso,
+                    onRegresoAbierto = { vehiculoRegreso = false },
                 )
             }
             // Revisión: la bandeja de la gestora de vehículos y de dirección. La pantalla comprueba `vehicles.review`;
@@ -1099,6 +1108,7 @@ fun ConsoleNavHost(
                     onOpenHistorial = { referencia ->
                         navController.navigate(ConsoleRoutes.activityHistorial(id, referencia)) { launchSingleTop = true }
                     },
+                    onRegistrarRegreso = if (CoreExtraModule.VEHICULOS in extras) registrarRegreso else null,
                 )
             }
             nxComposable(ConsoleRoutes.ActivityHistorial, style = NxNavAnimStyle.Push) { entry ->

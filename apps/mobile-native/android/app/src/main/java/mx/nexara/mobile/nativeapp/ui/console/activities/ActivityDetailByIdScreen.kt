@@ -30,6 +30,8 @@ fun ConsoleActivityDetailByIdScreen(
     onOpenGps: (() -> Unit)? = null,
     /** Abre el Historial de la actividad; recibe «AN-0407 · Título» para ubicarse. */
     onOpenHistorial: ((String?) -> Unit)? = null,
+    /** «Registrar regreso» de la unidad de esta actividad: lleva directo al checklist de regreso; null = el rol no abre Vehículos. */
+    onRegistrarRegreso: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val repo = remember(context) { ConsoleRepository(context) }
@@ -58,6 +60,7 @@ fun ConsoleActivityDetailByIdScreen(
             initialTab = initialTab,
             onOpenGps = onOpenGps,
             onOpenHistorial = onOpenHistorial,
+            onRegistrarRegreso = onRegistrarRegreso,
         )
         // Un solo camino claro: reintentar (volver ya está en la barra superior).
         else -> NxErrorState(

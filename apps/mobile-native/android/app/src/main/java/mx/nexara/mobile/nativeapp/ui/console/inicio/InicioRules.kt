@@ -1,6 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo
+import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActividadesUx
 import mx.nexara.mobile.nativeapp.ui.console.activities.ActivitySemaforo
@@ -295,8 +296,61 @@ object InicioRules {
     }
 
     /** Lo que aclara el mockup bajo el botón: terminar la actividad no toca la jornada. */
-    fun notaAccion(accion: Accion): String? =
-        if (accion.label == "Terminar actividad") "Te pide la foto final. No toca tu jornada." else null
+    fun notaAccion(accion: Accion): String? = when {
+        accion.label == "Terminar actividad" -> "Te pide la foto final. No toca tu jornada."
+        // Con la evidencia completa la actividad ya salió a revisión (la foto final la manda): se dice, no se pide nada más.
+        accion.kind == AccionKind.VER -> "Ya la mandaste a revisión. Te avisamos cuando tu jefe la valide."
+        else -> null
+    }
+
+    /** Cómo se llama cada paso de evidencia en una frase («Faltan fotos en sitio y foto de salida»). */
+    private val PASO_EN_FRASE = mapOf(
+        CoreActivityRules.STEP_ENTRY to "foto de inicio",
+        CoreActivityRules.STEP_PHOTOS to "fotos en sitio",
+        CoreActivityRules.STEP_PDF to "hoja de servicio",
+        CoreActivityRules.STEP_DATA to "formulario",
+        CoreActivityRules.STEP_EXIT to "foto de salida",
+    )
+
+    /** Los pasos de evidencia que faltan, empezando por el que está en curso; vacío si no se sabe en cuál va. */
+    fun pasosQueFaltan(a: MyActivityItemDto): List<String> {
+        val pasos = CoreActivityRules.evidenceStepsForKind(a.coreKind)
+        val i = pasos.indexOf(a.evidenceStatus)
+        if (i < 0) return emptyList()
+        return pasos.drop(i).mapNotNull { PASO_EN_FRASE[it] }
+    }
+
+    /** «Falta la foto de salida.» · «Faltan fotos en sitio, formulario y foto de salida.»; null si no hay nada que decir. */
+    fun textoFaltan(pasos: List<String>): String? = when (pasos.size) {
+        0 -> null
+        1 -> "Falta ${pasos[0]}."
+        else -> "Faltan ${pasos.dropLast(1).joinToString(", ")} y ${pasos.last()}."
+    }
+
+    /**
+     * «Terminar actividad» a la vista aunque la acción principal sea otra: cuando ya pasó la foto de inicio y todavía faltan
+     * pasos (fotos en sitio, hoja de servicio). Cuando la principal YA es terminar (formulario o foto de salida) no se repite
+     * (un solo primario por pantalla), y antes de la foto de inicio no hay nada que terminar.
+     */
+    fun terminarAparte(a: MyActivityItemDto, accion: Accion = accion(a)): Boolean =
+        accion.kind == AccionKind.CONTINUAR && accion.label != "Terminar actividad" &&
+            (a.evidenceStatus == CoreActivityRules.STEP_PHOTOS || a.evidenceStatus == CoreActivityRules.STEP_PDF)
+
+    /**
+     * «Registrar regreso» en la tarjeta de ahora: la unidad sigue fuera (la API pide la devolución) y es de ESTA actividad o de
+     * una salida directa de inventario (sin actividad). Una unidad cargada a otra actividad se registra desde esa.
+     */
+    fun regresoDeVehiculo(a: MyActivityItemDto, activa: AsignacionActivaDto?): Boolean {
+        if (activa == null || !activa.pideDevolucion) return false
+        val deActividad = activa.actividad?.id
+        return deActividad == null || deActividad <= 0L || deActividad == a.id
+    }
+
+    /** «Nissan Frontier · TXA-12-34», o «la unidad» si la API no manda nombre. */
+    fun unidadTexto(activa: AsignacionActivaDto): String = listOfNotNull(
+        activa.vehiculo?.nombre?.trim()?.takeIf { it.isNotEmpty() },
+        activa.vehiculo?.placas?.trim()?.takeIf { it.isNotEmpty() },
+    ).joinToString(" · ").ifEmpty { "la unidad" }
 
     /** Pastilla de la banda: el semáforo («En tiempo», «Por vencer», «Atrasada») o nada. */
     fun pastillaBanda(a: MyActivityItemDto): String? = ActivitySemaforo.luz(a.semaforo)?.etiqueta

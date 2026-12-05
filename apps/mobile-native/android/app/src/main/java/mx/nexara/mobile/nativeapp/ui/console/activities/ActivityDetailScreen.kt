@@ -84,6 +84,8 @@ fun ActivityDetailScreen(
     @Suppress("UNUSED_PARAMETER") onOpenGps: (() -> Unit)? = null,
     /** Abre el Historial (quién cambió qué y notas); recibe «AN-0407 · Título» para ubicarse. */
     onOpenHistorial: ((String?) -> Unit)? = null,
+    /** «Registrar regreso» de la unidad de esta actividad (solo a quien responde por ella); null = el rol no abre Vehículos. */
+    onRegistrarRegreso: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val c = NxTheme.colors
@@ -580,6 +582,7 @@ fun ActivityDetailScreen(
                                     mx.nexara.mobile.nativeapp.ui.console.vehiculos.VehiculoDeActividadBloque(
                                         activityId = detail.id,
                                         refreshKey = recarga,
+                                        onRegistrarRegreso = onRegistrarRegreso,
                                     )
                                     // Documentos en toda actividad (Adam, 29-10): PowerPoint, Excel, Word o PDF; las fotos van en Evidencias.
                                     if (ActividadAdjuntosRules.aplica(detail.coreKind)) {

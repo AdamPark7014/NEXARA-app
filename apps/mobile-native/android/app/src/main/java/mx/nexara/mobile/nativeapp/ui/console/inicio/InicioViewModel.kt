@@ -16,6 +16,7 @@ import mx.nexara.mobile.nativeapp.access.CoreKeys
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AprobacionPendienteDto
+import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.FestivosMioDto
 import mx.nexara.mobile.nativeapp.data.api.KpisEquipoDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
@@ -30,6 +31,8 @@ import mx.nexara.mobile.nativeapp.data.console.DineroInicioRules
 import mx.nexara.mobile.nativeapp.data.console.DineroRepository
 import mx.nexara.mobile.nativeapp.data.console.PagosEmpleadosRepository
 import mx.nexara.mobile.nativeapp.data.realtime.refreshOnModels
+import mx.nexara.mobile.nativeapp.data.vehicles.VehiclesRepository
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
 
 data class InicioUiState(
@@ -52,6 +55,8 @@ data class InicioUiState(
     val ceo: CeoInicio? = null,
     /** `GET festivos/mio` (`FestivoRules`); null si falló o la API aún no lo tiene. */
     val festivos: FestivosMioDto? = null,
+    /** La unidad que traigo asignada (`GET vehicles/mis-vehiculos`, la «activa»); null sin unidad, sin permiso de Vehículos o sin señal. */
+    val vehiculoFuera: AsignacionActivaDto? = null,
 ) {
     val actual: MyActivityItemDto? get() = InicioRules.actividadActual(open)
     val siguientes: List<MyActivityItemDto> get() = InicioRules.siguientes(open, actual)
@@ -86,6 +91,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     private val pagosRepo = PagosEmpleadosRepository(app.applicationContext)
     private val extrasRepo = CoreExtrasRepository(app.applicationContext)
     private val dineroRepo = DineroRepository(app.applicationContext)
+    private val vehiculosRepo = VehiclesRepository(app.applicationContext)
     private val _state = MutableStateFlow(
         authRepo.loadSession().let { session ->
             InicioUiState(
@@ -121,6 +127,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                 isRefreshing = !initial,
             )
         }
+        cargarVehiculo()
         viewModelScope.launch {
             try {
                 val data = withContext(Dispatchers.IO) { repo.myActivities() }
@@ -144,6 +151,18 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * La unidad que sigue fuera, para «Registrar regreso» en la tarjeta de ahora. Solo se pide si el rol abre Vehículos; si la llamada
+     * falla se queda lo último que se supo (sin señal no se esconde un regreso pendiente) y si contesta «nada», se quita.
+     */
+    private fun cargarVehiculo() {
+        if (CoreExtraModule.VEHICULOS !in CoreMenu.extraModulesFor(authRepo.loadSession())) return
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { vehiculosRepo.misVehiculos().activa } }
+            r.onSuccess { activa -> _state.update { it.copy(vehiculoFuera = activa) } }
         }
     }
 
