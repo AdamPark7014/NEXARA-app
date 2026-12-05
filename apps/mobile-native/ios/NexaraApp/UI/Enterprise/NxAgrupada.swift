@@ -395,13 +395,16 @@ struct NxSwipeFila<Content: View>: View {
 
     var body: some View {
         ZStack {
-            HStack(spacing: 0) {
+            // Las acciones solo existen mientras la fila se desplaza: en reposo no asoman por las esquinas.
+            if desplazamiento != 0 {
                 HStack(spacing: 0) {
-                    ForEach(leading) { a in boton(a) }
-                }
-                Spacer(minLength: 0)
-                HStack(spacing: 0) {
-                    ForEach(trailing) { a in boton(a) }
+                    HStack(spacing: 0) {
+                        ForEach(leading) { a in boton(a) }
+                    }
+                    Spacer(minLength: 0)
+                    HStack(spacing: 0) {
+                        ForEach(trailing) { a in boton(a) }
+                    }
                 }
             }
             content

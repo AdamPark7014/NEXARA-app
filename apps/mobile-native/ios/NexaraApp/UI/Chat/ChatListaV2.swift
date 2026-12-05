@@ -51,6 +51,9 @@ struct ChatV2FilaCanal: View {
             }
             .buttonStyle(NxPressableStyle())
         }
+        // La vista previa del menú es un rectángulo: sin esto, iOS 26 recorta cada fila con esquinas redondeadas y la
+        // lista agrupada parece una pila de píldoras.
+        .contentShape(.contextMenuPreview, Rectangle())
         .contextMenu { menu }
         .accessibilityIdentifier("chat-fila-\(canal.id)")
     }

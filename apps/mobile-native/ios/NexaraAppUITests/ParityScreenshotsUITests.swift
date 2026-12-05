@@ -13,7 +13,7 @@ import XCTest
 ///   33-34 herramientas de dirección · 35-39 herramientas del personal y «Pedir préstamo» · 40 quien administra
 ///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
-///   67-69 estados vacíos · 70-72 estados cargando · 73-81 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
+///   67-69 estados vacíos · 70-72 estados cargando · 73-83 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
 /// Identificadores que usa (los pone la app):
@@ -392,6 +392,15 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("inicio")
         deslizarYCapturar("inicio-abajo")
 
+        // La campana vive solo en Inicio (una sola cabecera por pestaña raíz): ahí se abre la bandeja.
+        let raizInicio = tituloActual()
+        if tocarSiExiste(notificaciones(), timeout: 4) {
+            capturar("notificaciones")
+            volver(a: raizInicio)
+        } else {
+            omitir("notificaciones: no hay bell-button en Inicio")
+        }
+
         if irA("tab-actividades", "Actividades") {
             capturar("actividades")
             if tocarSiExiste(textoTocable("Mi equipo"), timeout: 3) {
@@ -429,7 +438,10 @@ final class ParityScreenshotsUITests: XCTestCase {
         if irA("tab-chat", "Chat") {
             capturar("chat")
             let raiz = tituloActual()
-            if abrirPrimeraFila() {
+            // La fila por su identificador: la primera cosa tocable de la pantalla es «Nueva conversación».
+            let filaDeChat = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+            if abrirPrimeraFila([filaDeChat]) {
                 Thread.sleep(forTimeInterval: 0.8)
                 capturar("chat-conversacion")
                 volver(a: raiz)
@@ -448,13 +460,6 @@ final class ParityScreenshotsUITests: XCTestCase {
         capturar("mas")
         deslizarYCapturar("mas-abajo")
         let raizMas = tituloActual()
-
-        if tocarSiExiste(notificaciones(), timeout: 4) {
-            capturar("notificaciones")
-            volver(a: raizMas)
-        } else {
-            omitir("notificaciones: no hay bell-button")
-        }
 
         abrirDelHub("modulos-perfil", "Mi perfil", nombre: "mi-perfil", raiz: raizMas, conScroll: true)
         abrirDelHub("modulos-clientes", "Clientes", nombre: "clientes", raiz: raizMas, conScroll: false)
@@ -635,6 +640,15 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1.5)
         numero = 66
+        // La campana vive solo en Inicio: ahí se abre la bandeja (vacía).
+        let raizInicio = tituloActual()
+        if tocarSiExiste(notificaciones(), timeout: 4) {
+            Thread.sleep(forTimeInterval: 1.5)
+            capturar("notificaciones-vacio")
+            volver(a: raizInicio)
+        } else {
+            omitir("notificaciones-vacio: no hay bell-button en Inicio")
+        }
         if irA("tab-actividades", "Actividades") {
             Thread.sleep(forTimeInterval: 1.5)
             capturar("actividades-vacio")
@@ -642,14 +656,6 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("actividades-vacio: no hay pestaña")
         }
         if irA("tab-mas", "Módulos") {
-            let raizMas = tituloActual()
-            if tocarSiExiste(notificaciones(), timeout: 4) {
-                Thread.sleep(forTimeInterval: 1.5)
-                capturar("notificaciones-vacio")
-                volver(a: raizMas)
-            } else {
-                omitir("notificaciones-vacio: no hay bell-button")
-            }
             subirAlPrincipio()
             if tocarRenglonDelHub("modulos-clientes", "Clientes") {
                 Thread.sleep(forTimeInterval: 1.5)
@@ -677,6 +683,14 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
         Thread.sleep(forTimeInterval: 1)
         numero = 69
+        let raizInicio = tituloActual()
+        if tocarSiExiste(notificaciones(), timeout: 4) {
+            Thread.sleep(forTimeInterval: 1)
+            capturar("cargando-notificaciones")
+            volver(a: raizInicio)
+        } else {
+            omitir("cargando-notificaciones: no hay bell-button en Inicio")
+        }
         if irA("tab-actividades", "Actividades") {
             Thread.sleep(forTimeInterval: 1)
             capturar("cargando-actividades")
@@ -684,14 +698,6 @@ final class ParityScreenshotsUITests: XCTestCase {
             omitir("cargando-actividades: no hay pestaña")
         }
         if irA("tab-mas", "Módulos") {
-            let raizMas = tituloActual()
-            if tocarSiExiste(notificaciones(), timeout: 4) {
-                Thread.sleep(forTimeInterval: 1)
-                capturar("cargando-notificaciones")
-                volver(a: raizMas)
-            } else {
-                omitir("cargando-notificaciones: no hay bell-button")
-            }
             subirAlPrincipio()
             if tocarRenglonDelHub("modulos-clientes", "Clientes") {
                 Thread.sleep(forTimeInterval: 1)
@@ -1096,6 +1102,37 @@ final class ParityScreenshotsUITests: XCTestCase {
             capturar("cotizacion-historial")
         } else {
             omitir("cotizacion-historial: no hay «Historial»")
+        }
+        cerrarRecorrido()
+    }
+
+    /// Chat v2: una conversación (burbujas, tarjeta de cotización accionable, nota de voz) y la hoja «+» de mosaicos.
+    /// Capturas 82 y 83.
+    func testChatConversacion() throws {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "La app no llegó a primer plano")
+        despejarAlertas()
+        guard buscar(pestana("tab-inicio", "Inicio"), timeout: 30) != nil, irA("tab-chat", "Chat") else {
+            adjuntarJerarquia("dbg-chat-conversacion-sin-shell")
+            XCTFail("No se llegó a «Chat» en el demo")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        let fila = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
+        guard tocarSiExiste([fila], timeout: 8) else {
+            adjuntarJerarquia("dbg-chat-conversacion-sin-fila")
+            XCTFail("No hay conversaciones en la lista de Chat")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 81
+        capturar("chat-conversacion")
+        let mas = app.descendants(matching: .any).matching(identifier: "chat-mas").firstMatch
+        if tocarSiExiste([mas], timeout: 4) {
+            Thread.sleep(forTimeInterval: 0.8)
+            capturar("chat-adjuntar")
+        } else {
+            omitir("chat-adjuntar: no hay botón «+»")
         }
         cerrarRecorrido()
     }

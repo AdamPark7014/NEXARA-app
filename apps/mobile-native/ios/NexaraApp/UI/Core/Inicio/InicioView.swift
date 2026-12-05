@@ -87,8 +87,8 @@ struct InicioView: View {
             VStack(alignment: .leading, spacing: 12) {
                 InicioHeader(
                     titulo: esDireccion ? "Tu equipo hoy" : "Mi día",
-                    saludo: esDireccion ? nil : InicioRules.saludo(session.currentUser?.nombre),
-                    grande: !esDireccion,
+                    saludo: InicioRules.saludo(session.currentUser?.nombre),
+                    grande: true,
                     onOpenNotifications: onOpenNotifications
                 )
                 if !esDireccion, let franja = textoFranja {
@@ -208,7 +208,7 @@ struct InicioView: View {
         InicioJornadaCard(
             vm: attendance,
             festivo: festivoDeHoy == .labora ? store.festivos?.festivoHoy : nil,
-            compacta: !esDireccion,
+            compacta: true,
             onMark: { marcar($0) },
             onTerminar: { preguntandoSalida = true },
             onDeshacer: { Task { await attendance.deshacerSalida() } },

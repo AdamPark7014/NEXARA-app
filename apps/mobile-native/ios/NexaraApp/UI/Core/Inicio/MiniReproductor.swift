@@ -101,7 +101,8 @@ struct MiniReproductor: View {
                         .font(NxV2Type.secundarioFuerte)
                         .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
-                        .padding(.horizontal, 12)
+                        .padding(.leading, 12)
+                        .padding(.trailing, NxSpacing.screenH)
                         .frame(minWidth: NxMetrics.minTap, minHeight: 48)
                         .contentShape(Rectangle())
                 }
