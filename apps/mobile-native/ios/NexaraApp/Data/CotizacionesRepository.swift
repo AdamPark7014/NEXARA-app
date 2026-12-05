@@ -530,6 +530,15 @@ struct CotizacionDetalle: Decodable, Hashable {
     var marginPercent: String? = nil
     /// Suma de los descuentos de las partidas (antes de IVA).
     var discountTotal: String? = nil
+    /// Dónde se aplicó el margen general: `ANTES_IVA` (las nuevas: subtotal, IVA y demás ya lo traen) o `DESPUES_IVA`
+    /// (las de siempre: se suma al final). Una API vieja no lo manda y se lee como `DESPUES_IVA` (`modoMargen`).
+    var marginMode: String? = nil
+    /// IEPS y retenciones del total, tal como los guardó el servidor (con `ANTES_IVA` ya traen el margen).
+    var iepsTotal: String? = nil
+    var retentionTotal: String? = nil
+    /// Lo que el margen suma al subtotal antes de impuestos. El detalle de hoy no lo manda (solo la vista previa de
+    /// totales): sin él la ficha dice «Incluye margen X %» sin la cifra, y nunca la calcula en el teléfono.
+    var marginSubtotalAmount: String? = nil
     /// A quién va dirigida («Atención»).
     var atencion: String? = nil
     /// Tiempo de entrega capturado a la antigua; las condiciones comerciales lo pisan si traen el suyo.
@@ -545,6 +554,7 @@ struct CotizacionDetalle: Decodable, Hashable {
     private enum CodingKeys: String, CodingKey {
         case salesClientId
         case marginPercent, discountTotal, atencion, deliveryTime, aceptadaAt, updatedAt, hilo, opciones, items
+        case marginMode, iepsTotal, retentionTotal, marginSubtotalAmount
         case id, folio, folioBase, quoteNumber, conNomenclatura, necesitaRefolio, revision
         case cadenaParticipantes, estado, estadoEtiqueta, bloqueada, segmento, segmentoEtiqueta
         case clientName, clientCompany, clientEmail, clientPhone, clientAddress, projectName, scope
@@ -602,6 +612,10 @@ struct CotizacionDetalle: Decodable, Hashable {
         salesClientId = CotizacionLectura.entero(c, .salesClientId)
         marginPercent = CotizacionLectura.texto(c, .marginPercent)
         discountTotal = CotizacionLectura.texto(c, .discountTotal)
+        marginMode = CotizacionLectura.texto(c, .marginMode)
+        iepsTotal = CotizacionLectura.texto(c, .iepsTotal)
+        retentionTotal = CotizacionLectura.texto(c, .retentionTotal)
+        marginSubtotalAmount = CotizacionLectura.texto(c, .marginSubtotalAmount)
         atencion = CotizacionLectura.texto(c, .atencion)
         deliveryTime = CotizacionLectura.texto(c, .deliveryTime)
         aceptadaAt = CotizacionLectura.texto(c, .aceptadaAt)
@@ -610,6 +624,10 @@ struct CotizacionDetalle: Decodable, Hashable {
         opciones = CotizacionLectura.objeto(c, .opciones, CotizacionOpciones.self)
         items = CotizacionLectura.lista(c, .items, CotizacionPartida.self)
     }
+
+    /// Dónde se aplicó el margen general. Sin `marginMode` (API vieja o cotización de antes), después del IVA: la forma
+    /// de siempre.
+    var modoMargen: CotizacionMargenModo { CotizacionMargenModo.desdeApi(marginMode) }
 }
 
 // MARK: - Repositorio
