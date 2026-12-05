@@ -317,7 +317,7 @@ export default function ApprovalsPage() {
       subtitle={cfg.subtitle}
       secondaryActions={
         <>
-          <Link href="/erp/approvals/cuando-no-este" className={s.entityLink}>
+          <Link href="/erp/approvals/cuando-no-este" className={`${s.entityLink} ${s.enlaceMarca}`}>
             Cuando no esté
           </Link>
           <Button variant="ghost" iconLeft="↻" onClick={() => void fetchPending()} loading={loading && data !== null} disabled={loading}>

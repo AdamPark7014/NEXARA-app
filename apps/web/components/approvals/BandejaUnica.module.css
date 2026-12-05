@@ -98,6 +98,12 @@
   min-width: 0;
 }
 
+.ejemplos li span > span,
+.ejemplos li small > span {
+  display: block;
+  flex: none;
+}
+
 .boton {
   align-self: flex-start;
   margin-top: auto;

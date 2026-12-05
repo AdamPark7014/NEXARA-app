@@ -173,6 +173,8 @@
 }
 
 .entityLink:hover { text-decoration: underline; }
+/* El enlace «Cuando no esté» del encabezado: el verde de marca sobre el fondo gris no llega a 4.5:1 como texto de 13 px. */
+.enlaceMarca { color: var(--ui-brand-text, #0f6b59); }
 
 .chain {
   background: color-mix(in srgb, var(--surface-2) 50%, transparent);
