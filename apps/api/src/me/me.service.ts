@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { AuthService } from '../auth/auth.service.js';
 import {
   ALMACEN_POR_CORREO_URL_RULES,
@@ -41,6 +42,7 @@ export class MeService {
     private readonly policy: ModulePolicyService,
     private readonly prisma: PrismaService,
     private readonly teamBoard: TeamBoardService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   async navigation(userId: number, companyId?: number | null) {
@@ -141,6 +143,11 @@ export class MeService {
        */
       hiddenModuleIds: recortada.hiddenModuleIds,
       porEstrenar,
+      /**
+       * Parámetros de la empresa que web y apps usan sin red (radio de la zona, tamaño de foto,
+       * hora de entrada…). Las versiones viejas lo ignoran y siguen con sus valores fijos.
+       */
+      parametros: this.parametros ? await this.parametros.publicos(companyId ?? null).catch(() => ({})) : {},
       rules: rules.map((r) => ({
         path: r.path,
         methods: r.methods ?? null,

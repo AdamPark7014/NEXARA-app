@@ -1,0 +1,93 @@
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { CATALOGO_PARAMETROS, defDe, leerValor, validarValor } from './catalogo.js';
+
+const CACHE_MS = 60_000;
+
+/**
+ * Parámetros de empresa con valor por omisión (PAR-07). Lee `system_settings` (empresa sobre
+ * plataforma) con caché de 60 s que se borra al guardar. Un solo lugar para leerlos: los servicios
+ * ya no repiten la consulta cada uno a su manera.
+ */
+@Injectable()
+export class ParametrosService {
+  private cache = new Map<number, { hasta: number; valores: Map<string, string | null> }>();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly audit?: AuditService,
+  ) {}
+
+  private async crudos(companyId: number | null): Promise<Map<string, string | null>> {
+    const cid = companyId != null && companyId > 0 ? companyId : 0;
+    const vivo = this.cache.get(cid);
+    if (vivo && vivo.hasta > Date.now()) return vivo.valores;
+    const filas = await this.prisma.systemSetting.findMany({
+      where: {
+        key: { in: CATALOGO_PARAMETROS.map((p) => p.clave) },
+        ...(cid ? { OR: [{ companyId: null }, { companyId: cid }] } : { companyId: null }),
+      },
+      select: { key: true, value: true, companyId: true },
+    });
+    const valores = new Map<string, string | null>();
+    for (const f of filas.filter((x) => x.companyId == null)) valores.set(f.key, f.value);
+    for (const f of filas.filter((x) => x.companyId != null)) valores.set(f.key, f.value);
+    this.cache.set(cid, { hasta: Date.now() + CACHE_MS, valores });
+    return valores;
+  }
+
+  async numero(clave: string, companyId: number | null): Promise<number> {
+    const def = defDe(clave);
+    if (!def) throw new Error(`Parámetro desconocido: ${clave}`);
+    return Number(leerValor(def, (await this.crudos(companyId)).get(clave)));
+  }
+
+  async texto(clave: string, companyId: number | null): Promise<string> {
+    const def = defDe(clave);
+    if (!def) throw new Error(`Parámetro desconocido: ${clave}`);
+    return String(leerValor(def, (await this.crudos(companyId)).get(clave)));
+  }
+
+  /** Para la pantalla: cada parámetro con su valor vigente y si es el de fábrica. */
+  async todos(companyId: number | null) {
+    const crudos = await this.crudos(companyId);
+    return CATALOGO_PARAMETROS.map((def) => {
+      const crudo = crudos.get(def.clave);
+      return { ...def, valor: leerValor(def, crudo), esPorOmision: crudo == null || crudo.trim() === '' };
+    });
+  }
+
+  /** Lo que web y apps necesitan sin red (va en `/me/navigation`). */
+  async publicos(companyId: number | null): Promise<Record<string, string | number>> {
+    const crudos = await this.crudos(companyId);
+    return Object.fromEntries(CATALOGO_PARAMETROS.filter((d) => d.publico).map((d) => [d.clave, leerValor(d, crudos.get(d.clave))]));
+  }
+
+  async guardar(companyId: number, clave: string, valor: unknown, actorId: number) {
+    const def = defDe(clave);
+    if (!def) throw new BadRequestException('Ese parámetro no existe');
+    const antes = (await this.crudos(companyId)).get(clave) ?? null;
+    // Vacío = volver al valor por omisión.
+    const vacio = valor == null || String(valor).trim() === '';
+    let nuevo: string | null = null;
+    if (!vacio) {
+      const r = validarValor(def, valor);
+      if (!r.ok) throw new BadRequestException(r.error);
+      nuevo = String(r.valor);
+    }
+    const existente = await this.prisma.systemSetting.findFirst({ where: { key: clave, companyId } });
+    if (nuevo == null) {
+      if (existente) await this.prisma.systemSetting.delete({ where: { id: existente.id } });
+    } else if (existente) {
+      await this.prisma.systemSetting.update({ where: { id: existente.id }, data: { value: nuevo } });
+    } else {
+      await this.prisma.systemSetting.create({ data: { key: clave, value: nuevo, category: 'parametros', label: def.etiqueta, companyId } });
+    }
+    this.cache.delete(companyId);
+    await this.audit
+      ?.log({ entityType: 'Parametro', entityId: 0, action: 'UPDATE', changes: { clave, antes, despues: nuevo, companyId } }, actorId)
+      .catch(() => undefined);
+    return { clave, valor: leerValor(def, nuevo), esPorOmision: nuevo == null };
+  }
+}

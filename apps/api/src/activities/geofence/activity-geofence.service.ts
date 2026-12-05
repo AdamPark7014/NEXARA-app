@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { ParametrosService } from '../../parametros/parametros.service.js';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationHierarchyService } from '../../notifications/notification-hierarchy.service.js';
 import { saveBase64Photo } from '../../common/file-upload.util';
@@ -76,7 +77,14 @@ export class ActivityGeofenceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationHierarchy: NotificationHierarchyService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
+
+  /** Radio de la zona de la empresa (parámetro `actividades.radio_geocerca_m`; sin él, 500 m). */
+  private async radio(companyId: number | null | undefined): Promise<number> {
+    if (!this.parametros) return RADIO_ACTIVIDAD_M;
+    return this.parametros.numero('actividades.radio_geocerca_m', companyId ?? null).catch(() => RADIO_ACTIVIDAD_M);
+  }
 
   /** Punto de inicio de esa persona en esa actividad (foto de entrada), si lo hay. */
   async origen(activityId: number, userId: number) {
@@ -130,11 +138,12 @@ export class ActivityGeofenceService {
     const punto = puntoReal(latitude, longitude);
     if (!o || !punto) return; // sin punto de inicio (evidencias viejas) no hay contra qué medir
     const d = distanciaM(o.punto, punto);
-    if (d > RADIO_ACTIVIDAD_M) {
+    const radio = await this.radio(o.companyId);
+    if (d > radio) {
       if (await this.justificoSalida(activityId, userId)) return;
       // Deja la alerta abierta para que la pueda justificar desde la actividad.
       await this.evaluarActividad(activityId, userId, o.companyId, o.punto, punto).catch(() => undefined);
-      throw new BadRequestException(mensajeSalidaFueraDeZona(d));
+      throw new BadRequestException(mensajeSalidaFueraDeZona(d, radio));
     }
   }
 
@@ -178,11 +187,12 @@ export class ActivityGeofenceService {
 
   private async evaluarActividad(activityId: number, userId: number, companyId: number, origen: Punto, punto: Punto) {
     const d = distanciaM(origen, punto);
+    const radio = await this.radio(companyId);
     const abierta = await this.prisma.activityGeofenceAlert.findFirst({
       where: { activityId, userId, returnedAt: null },
       orderBy: { detectedAt: 'desc' },
     });
-    if (d > RADIO_ACTIVIDAD_M) {
+    if (d > radio) {
       if (abierta) {
         if (d > abierta.maxDistanceM) {
           await this.prisma.activityGeofenceAlert.update({ where: { id: abierta.id }, data: { maxDistanceM: d } });
@@ -200,7 +210,7 @@ export class ActivityGeofenceService {
           longitude: punto.lng,
           distanceM: d,
           maxDistanceM: d,
-          radiusM: RADIO_ACTIVIDAD_M,
+          radiusM: radio,
         },
       });
       void Promise.resolve(
@@ -248,6 +258,7 @@ export class ActivityGeofenceService {
         .filter((p): p is NonNullable<typeof p> => p != null);
     }
     const ultimo = puntos[0] ?? null;
+    const radio = await this.radio(o?.companyId);
     const salidaJustificada = salidaDeZonaJustificada(alertas);
     // Las apps (web, Android, iOS) solo pre-bloquean la foto de salida con esta bandera en true.
     const exigeMismaUbicacion = !salidaJustificada && (await this.exigeMismaUbicacion(activityId));
@@ -256,10 +267,10 @@ export class ActivityGeofenceService {
       /** Según el tipo de actividad: la foto de salida tiene que coincidir con el inicio, salvo salida justificada. */
       exigeMismaUbicacion,
       salidaJustificada,
-      radioM: RADIO_ACTIVIDAD_M,
+      radioM: radio,
       origen: o ? { latitude: o.punto.lat, longitude: o.punto.lng, at: o.at } : null,
       seguimientoActivo: Boolean(o && !o.salidaAt && o.status !== 'COMPLETED'),
-      dentro: ultimo ? ultimo.distanciaM != null && ultimo.distanciaM <= RADIO_ACTIVIDAD_M : null,
+      dentro: ultimo ? ultimo.distanciaM != null && ultimo.distanciaM <= radio : null,
       ultimo,
       // El rastro completo, solo dirección; «dentro/fuera» y las alertas siguen para todos.
       puntos: verRecorrido ? puntos : [],

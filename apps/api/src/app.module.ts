@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ParametrosModule } from './parametros/parametros.module.js';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/errors/all-exception.filter';
 import { CajaNegraModule } from './common/caja-negra/caja-negra.module';
@@ -153,6 +154,7 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     DevicesModule,
     NotificationsModule,
     AlertsModule,
+    ParametrosModule,
     ViaticosModule,
     GestionViaticosModule,
     AttendanceModule,
