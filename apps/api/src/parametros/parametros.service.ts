@@ -67,6 +67,7 @@ export class ParametrosService {
   async guardar(companyId: number, clave: string, valor: unknown, actorId: number) {
     const def = defDe(clave);
     if (!def) throw new BadRequestException('Ese parámetro no existe');
+    if (!def.activo) throw new BadRequestException(`${def.etiqueta} todavía está fijo en el sistema: cambiarlo aquí no haría nada`);
     const antes = (await this.crudos(companyId)).get(clave) ?? null;
     // Vacío = volver al valor por omisión.
     const vacio = valor == null || String(valor).trim() === '';

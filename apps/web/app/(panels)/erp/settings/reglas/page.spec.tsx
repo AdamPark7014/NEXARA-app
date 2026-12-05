@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 vi.mock("@/components/UserContext", () => ({ useUser: () => ({ user: usuario.actual, token: "jwt" }) }));
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
-const RADIO = { clave: "actividades.radio_geocerca_m", etiqueta: "Radio de la zona de la actividad", ayuda: "x", grupo: "Actividades", tipo: "entero", porOmision: 500, min: 100, max: 5000, unidad: "m", valor: 500, esPorOmision: true };
+const RADIO = { clave: "actividades.radio_geocerca_m", etiqueta: "Radio de la zona de la actividad", ayuda: "x", grupo: "Actividades", tipo: "entero", porOmision: 500, min: 100, max: 5000, unidad: "m", valor: 500, esPorOmision: true, activo: true };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -31,6 +31,14 @@ describe("Reglas de la empresa", () => {
     const put = llamadas.find((l) => l.init?.method === "PUT");
     expect(put?.url).toContain("parametros/actividades.radio_geocerca_m");
     expect(JSON.parse(String(put?.init?.body))).toEqual({ valor: "800" });
+  });
+
+  it("una regla que el sistema aún no lee no se edita", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json([{ ...RADIO, clave: "jornada.entrada", etiqueta: "Hora de entrada", tipo: "hora", valor: "10:00", activo: false }])));
+    render(<ReglasEmpresaPage />);
+    const campo = (await screen.findByLabelText("Hora de entrada")) as HTMLInputElement;
+    expect(campo.disabled).toBe(true);
+    expect(screen.getByText("Aún fijo en el sistema")).toBeTruthy();
   });
 
   it("quien no es dirección solo consulta", async () => {

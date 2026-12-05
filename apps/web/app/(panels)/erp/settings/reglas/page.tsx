@@ -24,6 +24,8 @@ type Parametro = {
   unidad?: string;
   valor: string | number;
   esPorOmision: boolean;
+  /** Ya lo lee el sistema; si no, se enseña como «aún fijo» y no se edita. */
+  activo?: boolean;
 };
 
 /**
@@ -92,7 +94,7 @@ export default function ReglasEmpresaPage() {
       <PageHeader
         eyebrow="Core · Configuración"
         title="Reglas de la empresa"
-        subtitle="Lo que antes estaba fijo en el sistema. Un cambio aplica en la web y en las apps al volver a abrirlas."
+        subtitle="Lo que antes estaba fijo en el sistema. Las marcadas «Aún fijo» se irán abriendo; las demás aplican en la web y en las apps al volver a abrirlas."
         density="ops"
         backHref="/erp/settings"
         backLabel="Configuración"
@@ -119,6 +121,7 @@ export default function ReglasEmpresaPage() {
                 const actual = borrador[p.clave] ?? String(p.valor);
                 const cambiado = borrador[p.clave] != null && borrador[p.clave] !== String(p.valor);
                 const id = `param-${p.clave}`;
+                const editable = puedeEditar && Boolean(p.activo);
                 return (
                   <li key={p.clave} className={s.fila}>
                     <div className={s.texto}>
@@ -136,17 +139,23 @@ export default function ReglasEmpresaPage() {
                         min={p.min}
                         max={p.max}
                         value={actual}
-                        disabled={!puedeEditar || guardando === p.clave}
+                        disabled={!editable || guardando === p.clave}
                         onChange={(e) => setBorrador((b) => ({ ...b, [p.clave]: e.target.value }))}
                       />
                       {p.unidad && <span className={s.unidad}>{p.unidad}</span>}
-                      {p.esPorOmision ? <Tag variant="neutral">De fábrica</Tag> : <Tag variant="accent">Ajustado</Tag>}
-                      {puedeEditar && cambiado && (
+                      {!p.activo ? (
+                        <Tag variant="neutral">Aún fijo en el sistema</Tag>
+                      ) : p.esPorOmision ? (
+                        <Tag variant="neutral">De fábrica</Tag>
+                      ) : (
+                        <Tag variant="accent">Ajustado</Tag>
+                      )}
+                      {editable && cambiado && (
                         <Button size="sm" variant="primary" disabled={guardando === p.clave} onClick={() => void guardar(p, actual)}>
                           Guardar
                         </Button>
                       )}
-                      {puedeEditar && !p.esPorOmision && !cambiado && (
+                      {editable && !p.esPorOmision && !cambiado && (
                         <Button size="sm" variant="ghost" disabled={guardando === p.clave} onClick={() => void guardar(p, "")}>
                           Volver a {String(p.porOmision)}
                         </Button>
