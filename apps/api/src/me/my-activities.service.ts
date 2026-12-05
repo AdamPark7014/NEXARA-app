@@ -6,6 +6,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
 import { alertaDto } from '../activities/geofence/activity-geofence.service.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import { ActivityTeamService, type AssigneeRole } from '../activities/activity-team.service.js';
@@ -309,6 +310,7 @@ export class MyActivitiesService {
     private readonly activityTools: ActivityToolsService,
     @Optional() private readonly sesiones?: ActivitySessionsService,
     @Optional() private readonly trayectos?: TrayectosService,
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   /**
@@ -858,8 +860,12 @@ export class MyActivitiesService {
     dto: AprobarLoteDto,
   ): Promise<{ aprobadas: Array<{ activityId: number; userId: number }>; fallidas: Array<{ activityId: number; userId: number; motivo: string }> }> {
     const items = Array.isArray(dto?.items) ? dto.items : [];
-    if (!items.length || items.length > APROBAR_LOTE_MAX) {
-      throw new BadRequestException(`Manda de 1 a ${APROBAR_LOTE_MAX} evidencias`);
+    // Parámetro de la empresa `evidencias.lote_max` (sin él, 100).
+    const tope = this.parametros
+      ? await this.parametros.numero('evidencias.lote_max', companyId).catch(() => APROBAR_LOTE_MAX)
+      : APROBAR_LOTE_MAX;
+    if (!items.length || items.length > tope) {
+      throw new BadRequestException(`Manda de 1 a ${tope} evidencias`);
     }
     const revision: RevisarEvidenciaDto = {
       decision: 'aprobar',
