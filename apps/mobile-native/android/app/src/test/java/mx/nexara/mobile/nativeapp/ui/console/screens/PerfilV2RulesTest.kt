@@ -108,20 +108,10 @@ class PerfilV2RulesTest {
     fun lasCifrasDelQueDecideSalenDeLaSemanaDelServidor() {
         val s = mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 9, rechazadas = 1, montoAprobado = "184500.5", esperaPromedioHoras = 0.3)
         val c = MiFirmaReglas.cifras(s)
-        assertEquals(listOf("10", "18 min", "$184 mil"), c.map { it.valor })
+        assertEquals(listOf("10", "18 min", "$184,500.50"), c.map { it.valor })
         assertEquals("decisiones esta semana", c.first().pie)
         assertEquals("una sola decisión va en singular", "decisión esta semana", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).first().pie)
         assertEquals("sin monto ni espera no se inventan: raya", listOf("1", "—", "—"), MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(aprobadas = 1)).map { it.valor })
         assertTrue("sin decisiones no hay cifras", MiFirmaReglas.cifras(mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto()).isEmpty())
-    }
-
-    @Test
-    fun elMontoCortoNuncaRedondeaHaciaArriba() {
-        assertEquals("$850", MiFirmaReglas.montoCorto("850.99"))
-        assertEquals("$999 mil", MiFirmaReglas.montoCorto("999999"))
-        assertEquals("$1.2 M", MiFirmaReglas.montoCorto("1299999"))
-        assertEquals("$2 M", MiFirmaReglas.montoCorto("2000000"))
-        assertEquals(null, MiFirmaReglas.montoCorto("0"))
-        assertEquals(null, MiFirmaReglas.montoCorto(null))
     }
 }

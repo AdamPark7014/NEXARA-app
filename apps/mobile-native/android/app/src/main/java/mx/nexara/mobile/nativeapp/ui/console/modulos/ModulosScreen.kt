@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -258,34 +257,26 @@ internal fun ModulosContenido(
                     }
                 }
             } else if (restantes.isNotEmpty()) {
-                // Cuadrículas de 4 columnas por FAMILIA (Clientes y obra · Equipo · Recursos · Dinero · Plataforma), cada
-                // una con su rótulo de 13: el color dice la familia y el rótulo la nombra, como pide la dirección v2.
+                // UNA cuadrícula de 4 columnas con todos los módulos (maqueta de la dirección v2, pantalla 3: «Todos los módulos · 12»): el color de
+                // cada mosaico ya dice la familia, y partirla en rótulos por familia dejaba un mosaico solo en cada renglón. Los rótulos por familia
+                // quedan para la lista de letra grande.
                 item(key = "todos") {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        NxSectionTitle(title = if (favoritos.isEmpty() && !editando) "Módulos" else "Más módulos")
-                        familias.forEach { (familia, modulos) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    familia.titulo,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = NxColors.Muted,
-                                    modifier = Modifier.semantics { heading() },
-                                )
-                                modulos.chunked(4).forEach { fila ->
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                        fila.forEach { m ->
-                                            CeldaMosaico(
-                                                modulo = m,
-                                                tinta = tintas.getValue(m.clave),
-                                                esFavorito = m.clave in favoritos.map { it.clave },
-                                                editando = editando,
-                                                onClick = { if (editando) alternar(m) else abrir(m) },
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
-                                    }
+                    val planos = familias.flatMap { it.second }
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NxSectionTitle(title = (if (favoritos.isEmpty() && !editando) "Todos los módulos" else "Más módulos") + " · ${planos.size}")
+                        planos.chunked(4).forEach { fila ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                fila.forEach { m ->
+                                    CeldaMosaico(
+                                        modulo = m,
+                                        tinta = tintas.getValue(m.clave),
+                                        esFavorito = m.clave in favoritos.map { it.clave },
+                                        editando = editando,
+                                        onClick = { if (editando) alternar(m) else abrir(m) },
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
+                                repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }

@@ -151,7 +151,8 @@ fun PerfilCifras(cifras: List<PerfilV2Rules.Cifra>, modifier: Modifier = Modifie
             cifras.forEachIndexed { i, c ->
                 if (i > 0) VerticalDivider(modifier = Modifier.padding(vertical = 12.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)
                 Column(
-                    Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 14.dp),
+                    // Una cifra larga («$184,500.50») pide más ancho que «10»: el reparto sigue el largo del texto, con tope.
+                    Modifier.weight((c.valor.length / 6f).coerceIn(1f, 1.8f)).padding(horizontal = 6.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {

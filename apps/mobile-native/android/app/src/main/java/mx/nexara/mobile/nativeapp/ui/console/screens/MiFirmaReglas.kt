@@ -81,17 +81,6 @@ object MiFirmaReglas {
         return listOfNotNull(cuentas.takeIf { it.isNotEmpty() }, montos, otraMoneda, enNombre, espera)
     }
 
-    /** «$184 mil», «$1.2 M», «$850»: el monto en pocas letras para una cifra grande (se trunca, nunca se redondea hacia arriba). */
-    fun montoCorto(texto: String?): String? {
-        val centavos = NuevaCotizacionRules.centavosDe(texto)?.takeIf { it > 0L } ?: return null
-        val pesos = centavos / 100.0
-        return when {
-            pesos >= 1_000_000.0 -> "$" + (Math.floor(pesos / 100_000.0) / 10.0).toString().removeSuffix(".0") + " M"
-            pesos >= 1_000.0 -> "$" + Math.floor(pesos / 1_000.0).toLong() + " mil"
-            else -> "$" + Math.floor(pesos).toLong()
-        }
-    }
-
     /** Las tres cifras del perfil de quien decide: cuántas decisiones esta semana, en cuánto responde y cuánto autorizó. */
     fun cifras(s: MiFirmaSemanaDto?): List<PerfilV2Rules.Cifra> {
         val decisiones = n(s?.aprobadas) + n(s?.rechazadas)
@@ -100,7 +89,7 @@ object MiFirmaReglas {
         return listOf(
             PerfilV2Rules.Cifra(decisiones.toString(), if (decisiones == 1) "decisión esta semana" else "decisiones esta semana"),
             PerfilV2Rules.Cifra(espera, "respuesta promedio"),
-            PerfilV2Rules.Cifra(montoCorto(s?.montoAprobado) ?: "—", "monto autorizado"),
+            PerfilV2Rules.Cifra(pesos(s?.montoAprobado) ?: "—", "monto autorizado"),
         )
     }
 
