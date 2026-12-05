@@ -213,7 +213,9 @@ export default function ChannelHeaderV2({
                 aria-label={detail?.topic ? `Tema: ${detail.topic}. Editar tema` : "Añadir tema"}
                 title={detail?.topic || detail?.description || undefined}
               >
-                <span className={styles.cvTemaTxt}>{tema || "Añadir tema…"}</span>
+                <span className={styles.cvTemaTxt} title={tema || undefined}>
+                  {tema || "Añadir tema…"}
+                </span>
               </button>
             )}
           </div>

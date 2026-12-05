@@ -8,14 +8,14 @@ import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import type { Carga } from "./useCarga";
 import s from "./inicio.module.css";
 
-function Contenido({ e }: { e: EventoVivo }) {
+function Contenido({ e, telefono }: { e: EventoVivo; telefono: boolean }) {
   const completo = [e.actor, e.detalle].filter(Boolean).join(" · ");
   return (
     <>
       <ModuloTile tinta={e.tinta} glifo={e.glifo} size={24} />
       <div className={s.tx}>
         <b title={e.titulo}>{e.titulo}</b>
-        {completo ? <span title={completo}>{recortar(completo, 72)}</span> : null}
+        {completo ? <span title={completo}>{recortar(completo, telefono ? 44 : 72)}</span> : null}
       </div>
       <span className={s.hora}>{e.hora}</span>
     </>
@@ -75,11 +75,11 @@ export default function ActividadViva({ carga, eventos: todos, hora }: { carga: 
             <div key={e.id} role="listitem">
               {e.href ? (
                 <Link href={e.href} className={s.evento}>
-                  <Contenido e={e} />
+                  <Contenido e={e} telefono={telefono} />
                 </Link>
               ) : (
                 <div className={s.evento}>
-                  <Contenido e={e} />
+                  <Contenido e={e} telefono={telefono} />
                 </div>
               )}
             </div>

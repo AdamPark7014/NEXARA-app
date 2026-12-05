@@ -732,6 +732,19 @@ export default function WorkspaceChat({
     setShowJump(false);
   }, [messages, activeId]);
 
+  // Las tarjetas ligadas (cotización, actividad…) se cargan después del mensaje y alargan la lista: sin esto el canal se
+  // abría con el último globo cortado. Mientras la persona esté al final, el final se queda a la vista.
+  useEffect(() => {
+    const lista = messagesRef.current;
+    const interior = lista?.firstElementChild;
+    if (!lista || !interior || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (nearBottomRef.current && !skipAutoScrollRef.current && deepMsgRef.current == null) lista.scrollTop = lista.scrollHeight;
+    });
+    ro.observe(interior);
+    return () => ro.disconnect();
+  }, [activeId]);
+
   useEffect(() => {
     if (!token) return;
     const socket = createRealtimeSocket(getSocketBaseUrl(), {
