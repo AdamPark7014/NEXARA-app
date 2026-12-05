@@ -160,8 +160,15 @@ export default function BandejaUnica({
             <ul className={s.ejemplos}>
               {g.ejemplos.map((e, i) => (
                 <li key={i}>
-                  <span>{e.titulo}</span>
-                  {e.detalle ? <small>{e.detalle}</small> : null}
+                  {/* Cada texto va dentro de su propia caja que recorta: lo cortado con «…» no queda debajo del vecino. */}
+                  <span>
+                    <span title={e.titulo}>{e.titulo}</span>
+                  </span>
+                  {e.detalle ? (
+                    <small>
+                      <span title={e.detalle}>{e.detalle}</span>
+                    </small>
+                  ) : null}
                 </li>
               ))}
             </ul>
