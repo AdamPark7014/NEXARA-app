@@ -2986,3 +2986,98 @@ button.cvTema:hover {
     font-size: 16px;
   }
 }
+
+/* ─── Capataz 04-12-2026: lo que el teléfono y el contraste piden ─────────────────────────────────────────────── */
+
+/* Los nombres largos se leen completos (con «…» se encimaban con el rol). */
+.personaNombre {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+/* La lista de mensajes nunca se desliza de lado. */
+.messages {
+  overflow-x: hidden;
+}
+
+/* Fila elegida en oscuro: el segundo renglón sube de tinta (3.2:1 sobre el verde profundo no alcanza). */
+.filaOn .filaPrev {
+  color: var(--ui-fg-2);
+}
+
+/* Pantallas táctiles: objetivos de 44 px y 8 px entre uno y otro. */
+@media (pointer: coarse) {
+  .iconBtn,
+  .toolBtn,
+  .sendBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cvAcciones,
+  .composerBar,
+  .composerBarLeft {
+    gap: 8px;
+  }
+
+  .entityBtn {
+    height: 44px;
+    margin-left: 0;
+  }
+
+  button.cvTema {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .receiptBtn {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    margin: -14px -12px -14px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Encabezado en dos filas: nombre y tema arriba; las acciones, con sus 44 px, abajo y a la derecha. */
+  .cvHead {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    row-gap: 4px;
+  }
+
+  .cvAcciones {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  .messagesInner {
+    padding-inline: 12px;
+  }
+
+  .msg {
+    max-width: 92%;
+  }
+
+  /* Burbujas seguidas: 8 px de aire en vez de 2 (se veían amontonadas). */
+  .msgCompact {
+    margin-top: 0;
+  }
+}
+
+/* Los campos llevan borde real de 3:1 (WCAG 1.4.11): la sombra suave sola no cuenta como borde. */
+.buscaCampo,
+.listSearch,
+.composer {
+  border: 1px solid var(--ui-field-border);
+}
+
+.buscaCampo:focus-within,
+.listSearch:focus-within,
+.composer:focus-within {
+  border-color: var(--ui-brand);
+}

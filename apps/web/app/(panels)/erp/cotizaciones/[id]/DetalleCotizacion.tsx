@@ -40,6 +40,7 @@ import { esCorreo } from "@/lib/cotizacion-documento";
 import { formatApiError } from "@/lib/erp-api";
 import { triggerFileDownload } from "@/lib/file-download";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { conRegreso, useRegreso } from "@/lib/regreso";
 import { avisarCotizacionGuardada } from "./eventos";
 import { DialogoGanada, DialogoPerdida } from "../_editor/ComoTermino";
@@ -97,6 +98,7 @@ export default function DetalleCotizacion({
   const { token, user } = useUser();
   const veCostos = hasPermission(user, PERMISSIONS.COTIZACIONES_ACCESS);
   const regreso = useRegreso({ href: "/erp/cotizaciones", label: "Cotizaciones" });
+  const movil = useAnchoMenorQue(721);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [ocupado, setOcupado] = useState<AccionDeDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -238,7 +240,7 @@ export default function DetalleCotizacion({
   return (
     <div className={s.pagina}>
       <header className={s.cabeza}>
-        <ButtonLink href={regreso.href} variant="secondary" icon aria-label={`Volver a ${regreso.label.toLowerCase()}`} title={regreso.label}>
+        <ButtonLink href={regreso.href} variant="secondary" icon className={s.cuadrado} aria-label={`Volver a ${regreso.label.toLowerCase()}`} title={regreso.label}>
           <Ico nombre="left" size={16} />
         </ButtonLink>
         <h1 className={s.titulo}>
@@ -258,6 +260,7 @@ export default function DetalleCotizacion({
               href={vecinos.anterior ? `/erp/cotizaciones/${vecinos.anterior}` : "#"}
               variant="secondary"
               icon
+              className={s.cuadrado}
               aria-label="Cotización anterior"
               aria-disabled={!vecinos.anterior}
               tabIndex={vecinos.anterior ? 0 : -1}
@@ -269,6 +272,7 @@ export default function DetalleCotizacion({
               href={vecinos.siguiente ? `/erp/cotizaciones/${vecinos.siguiente}` : "#"}
               variant="secondary"
               icon
+              className={s.cuadrado}
               aria-label="Cotización siguiente"
               aria-disabled={!vecinos.siguiente}
               tabIndex={vecinos.siguiente ? 0 : -1}
@@ -318,7 +322,7 @@ export default function DetalleCotizacion({
             }
           </Desplegable>
         ) : null}
-        <ol className={s.etapas} aria-label="Etapas" data-scroll-x>
+        <ol className={s.etapas} aria-label="Etapas" data-scroll-x tabIndex={0}>
           {etapas.map((e) => (
             <li key={e.id} className={s.etapa} data-estado={e.estado} aria-current={e.estado === "actual" ? "step" : undefined}>
               {e.estado === "hecha" ? <Ico nombre="check" size={13} strokeWidth={2.6} /> : null}
@@ -465,6 +469,30 @@ export default function DetalleCotizacion({
               ) : null}
             </div>
             {renglones.length ? (
+              <>
+              {/* Teléfono: una lista de filas (concepto, importe y «cantidad × precio»); la tabla se esconde. */}
+              {movil ? (
+              <ul className={s.partidasMovil} aria-label="Partidas">
+                {renglones.map((r) => (
+                  <li key={`m-${r.numero}-${r.concepto}`} className={s.pm}>
+                    <span className={s.pmConcepto}>
+                      {r.concepto}
+                      {r.costoCambio ? (
+                        <span className="nx-chip" data-tone="warn" style={{ marginLeft: 8 }}>
+                          CT {r.costoCambio.diferencia >= 0 ? "+" : "−"}
+                          {Math.round(Math.abs(r.costoCambio.diferencia) * 100)} %
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className={`${s.pmImporte} nx-tnum`}>{formatoMoneda(r.importe, moneda)}</span>
+                    <span className={`${s.pmDetalle} nx-tnum`}>
+                      {r.cantidad.toLocaleString("es-MX")}
+                      {r.unidad ? ` ${r.unidad}` : ""} × {formatoMoneda(r.precio, moneda)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              ) : (
               <table className={s.tablaPartidas}>
                 <colgroup>
                   <col className={s.colNumero} />
@@ -498,10 +526,6 @@ export default function DetalleCotizacion({
                             ) : null}
                           </span>
                           {r.detalle ? <small>{r.detalle}</small> : null}
-                          <small className={`${s.cantidadMovil} nx-tnum`}>
-                            {r.cantidad.toLocaleString("es-MX")}
-                            {r.unidad ? ` ${r.unidad}` : ""} × {formatoMoneda(r.precio, moneda)}
-                          </small>
                         </div>
                       </td>
                       <td data-col="cantidad" className={`${s.num} nx-tnum`}>
@@ -514,6 +538,8 @@ export default function DetalleCotizacion({
                   ))}
                 </tbody>
               </table>
+              )}
+              </>
             ) : (
               <p className={s.nota} style={{ padding: "4px 20px 16px" }}>
                 Todavía no tiene partidas.{" "}

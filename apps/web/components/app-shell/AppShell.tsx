@@ -84,6 +84,7 @@ import BarreraJornada from "@/components/jornada/BarreraJornada";
 import CelebracionesBanner from "./CelebracionesBanner";
 import { ShellIcon } from "./ShellIcons";
 import ModuloTile from "@/components/ui/ModuloTile";
+import { tintaDeModulo } from "@/lib/tintas-modulo";
 import { useAsignarDisponible } from "./useAsignarDisponible";
 import { pestañasInferiores } from "./barra-inferior";
 import {
@@ -1190,7 +1191,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
           const activa = destino === activeMenuTarget;
           const cuenta = navCounts[p.moduloId];
           return (
-            <Link key={p.clave} href={destino} className={styles.tab} aria-current={activa ? "page" : undefined}>
+            <Link key={p.clave} href={destino} className={styles.tab} data-m={tintaDeModulo(modulo.id)} aria-current={activa ? "page" : undefined}>
               <span className={styles.tabIcon} aria-hidden="true">
                 <ShellIcon name={p.glifo} size={22} />
                 {cuenta ? <span className={styles.tabBadge}>{cuenta.text}</span> : null}
@@ -1203,6 +1204,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
         <button
           type="button"
           className={styles.tab}
+          data-m="proyectos"
           onClick={() => setMobileOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={mobileOpen}
@@ -1241,7 +1243,6 @@ export default function AppShell({ panel, children }: AppShellProps) {
           type="button"
           className={styles.topSearch}
           onClick={() => setPaletteOpen(true)}
-          aria-label="Buscar módulos, clientes, folios y personas"
           aria-keyshortcuts="Control+K Meta+K"
           aria-haspopup="dialog"
           aria-expanded={paletteOpen}

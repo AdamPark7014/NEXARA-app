@@ -221,7 +221,7 @@ export function FichasDeEstado({
   onElegir: (e: EstadoCotizacion | null) => void;
 }) {
   return (
-    <div className={s.fichas} role="group" aria-label="Filtrar por estado">
+    <div className={s.fichas} role="group" aria-label="Filtrar por estado" data-scroll-x>
       <button type="button" className={s.ficha} aria-pressed={!activo} onClick={() => onElegir(null)}>
         Todas <span className={s.fichaN}>{total}</span>
       </button>

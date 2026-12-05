@@ -616,16 +616,13 @@ a.evento:focus-visible {
   display: block;
   font-weight: 600;
   color: var(--ui-fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Se lee completo: un título cortado con «…» se encimaba con la hora y no había forma de ver el resto. */
+  overflow-wrap: anywhere;
 }
 
 .evento .tx span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .agenda {

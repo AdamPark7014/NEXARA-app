@@ -232,7 +232,7 @@ export default function ChannelHeaderV2({
             className={`${styles.iconBtn} ${showPins ? styles.iconBtnOn : ""}`}
             aria-label={pinnedCount > 0 ? `Fijados, ${pinnedCount}` : "Fijados"}
             aria-pressed={showPins}
-            aria-controls={PANEL_IDS.pins}
+            aria-controls={showPins ? PANEL_IDS.pins : undefined}
             data-tip="Mensajes fijados"
             onClick={onTogglePins}
           >

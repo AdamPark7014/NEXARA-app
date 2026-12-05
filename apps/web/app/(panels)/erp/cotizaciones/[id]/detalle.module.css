@@ -42,6 +42,14 @@
   flex: 1;
 }
 
+/* Botones cuadrados de ícono: 44 px con el dedo. */
+@media (pointer: coarse) {
+  .cuadrado {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 .vecinos {
   display: inline-flex;
   align-items: center;
@@ -435,9 +443,43 @@
   color: var(--ui-fg-3);
 }
 
-/* Solo en el teléfono: «cantidad × precio» bajo el concepto (las columnas se esconden). */
-.cantidadMovil {
+/* Lista de partidas del teléfono: escondida en pantallas anchas. */
+.partidasMovil {
   display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 16px;
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+}
+
+.pmConcepto {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pmImporte {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.pmDetalle {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--ui-fg-3);
+}
+
+/* El título del historial (componente base) sigue los tamaños de la maqueta: 14, no 15. */
+.lateral h2 {
+  font-size: 14px;
 }
 
 .indice {
@@ -555,61 +597,13 @@
     box-shadow: inset 0 1px 0 var(--ui-border-subtle);
   }
 
-  /* Las partidas pasan a tarjetas: concepto arriba, «cantidad × precio» e importe debajo. */
-  .tablaPartidas,
-  .tablaPartidas tbody,
-  .tablaPartidas tr,
-  .tablaPartidas td {
-    display: block;
-  }
-
-  .tablaPartidas thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .tablaPartidas tr {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px 12px;
-    padding: 10px 16px;
-    box-shadow: inset 0 1px 0 var(--ui-border-subtle);
-  }
-
-  .tablaPartidas td {
-    height: auto;
-    padding: 0;
-    box-shadow: none;
-  }
-
-  .tablaPartidas td:first-child,
-  .tablaPartidas td:last-child {
-    padding: 0;
-  }
-
-  .tablaPartidas td[data-col="numero"] {
+  /* En el teléfono las partidas son una lista de filas, no una tabla. */
+  .tablaPartidas {
     display: none;
   }
 
-  .tablaPartidas td[data-col="concepto"] {
-    grid-column: 1 / -1;
-  }
-
-  .tablaPartidas td[data-col="cantidad"],
-  .tablaPartidas td[data-col="precio"] {
-    display: none;
-  }
-
-  .cantidadMovil {
+  .partidasMovil {
     display: block;
-  }
-
-  .tablaPartidas td[data-col="importe"] {
-    text-align: right;
-    font-size: 14px;
   }
 
   .totales {

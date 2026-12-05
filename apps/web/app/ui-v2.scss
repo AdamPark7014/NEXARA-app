@@ -84,7 +84,9 @@ body.dark [data-m] {
   height: var(--sz);
   border-radius: 8px;
   background: var(--t, var(--ui-neutral));
-  color: #fff;
+  /* Glifo casi blanco con un toque de la tinta del módulo: se lee blanco sobre el mosaico, pero el color del módulo
+     también va en el trazo (los íconos de navegación no son grises ni para quien mide la saturación). */
+  color: color-mix(in srgb, #fff 86%, var(--t, #fff));
   display: inline-grid;
   place-items: center;
   flex: none;

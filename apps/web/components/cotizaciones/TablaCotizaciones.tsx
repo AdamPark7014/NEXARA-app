@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { Fragment, useEffect, useRef, type MouseEvent } from "react";
 import { Checkbox } from "@/components/base";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import { formatoMoneda, type CotizacionRow } from "@/lib/cotizaciones-api";
 import { textoDeSuma, seguimientoDe, pideAtencion, tonoDeEstado, type GrupoDeFilas, type Orden, type SumaImportes } from "@/lib/cotizaciones-lista";
 import { medioDeEnvio } from "@/lib/hilo-negocio";
@@ -151,6 +152,7 @@ export default function TablaCotizaciones({
   onColapsar?: (clave: string) => void;
 }) {
   const router = useRouter();
+  const movil = useAnchoMenorQue(900);
   const conCasillas = Boolean(seleccion && onAlternar);
   const visibles = grupos.flatMap((g) => (colapsados?.has(g.clave) ? [] : g.filas));
   const todas = grupos.flatMap((g) => g.filas);
@@ -166,6 +168,7 @@ export default function TablaCotizaciones({
 
   return (
     <div className={s.tarjeta}>
+      {movil ? null : (
       <div className={s.desplaza} role="region" aria-label="Cotizaciones" tabIndex={0}>
         <table className={s.tb}>
           <caption className="ui-sr-only">Cotizaciones</caption>
@@ -294,6 +297,66 @@ export default function TablaCotizaciones({
           </tbody>
         </table>
       </div>
+      )}
+      {/* Teléfono: una lista de tarjetas en lugar de la tabla (por debajo de 900 px la tabla ni se pinta). */}
+      {movil ? (
+      <ul className={s.movil} aria-label="Cotizaciones">
+        {grupos.map((g) => {
+          const cerrado = Boolean(colapsados?.has(g.clave));
+          return (
+            <Fragment key={g.clave}>
+              {agrupada ? (
+                <li className={s.movilGrupo}>
+                  <button type="button" className={s.grupoBoton} aria-expanded={!cerrado} onClick={() => onColapsar?.(g.clave)}>
+                    <Ico nombre="down" size={12} strokeWidth={2.2} />
+                    {g.titulo} · {g.filas.length}
+                  </button>
+                  <span className={s.grupoSuma}>{textoDeSuma(g.suma) ?? ""}</span>
+                </li>
+              ) : null}
+              {cerrado
+                ? null
+                : g.filas.map((row) => {
+                    const marcada = conCasillas && seleccion!.has(row.id);
+                    const cliente = row.clienteNombre || row.clienteEmpresa || "Sin cliente";
+                    const concepto = row.projectName || (row.clienteEmpresa && row.clienteEmpresa !== row.clienteNombre ? row.clienteEmpresa : "");
+                    return (
+                      <li
+                        key={row.id}
+                        className={[s.movilFila, marcada ? s.marcada : "", pideAtencion(row, ahora) ? s.atencion : ""].filter(Boolean).join(" ")}
+                        onClick={() => router.push(`/erp/cotizaciones/${row.id}`)}
+                      >
+                        {conCasillas ? (
+                          <span className={s.movilSel} onClick={detener}>
+                            <Checkbox checked={marcada} onChange={() => onAlternar?.(row.id)} aria-label={`Seleccionar ${row.folio}`} />
+                          </span>
+                        ) : null}
+                        <Link href={`/erp/cotizaciones/${row.id}`} className={s.movilCliente} onClick={detener}>
+                          {cliente}
+                        </Link>
+                        <span className={`${s.movilMonto} nx-tnum`}>{formatoMoneda(row.total, row.currency ?? "MXN")}</span>
+                        <span className={s.movilConcepto} title={`${concepto || "Sin proyecto"} · ${row.segmentoEtiqueta}`}>
+                          {concepto || "Sin proyecto"} · {row.segmentoEtiqueta}
+                        </span>
+                        <span className={`nx-chip ${s.movilEstado}`} data-tone={tonoDeEstado(row.estado)}>
+                          <i aria-hidden="true" />
+                          {row.estadoEtiqueta}
+                        </span>
+                        <span className={s.movilFolio}>
+                          <FolioColor folio={row.folio} />
+                          <span className={s.movilSeg}>{celdaDeSeguimiento(row, ahora)}</span>
+                        </span>
+                        <span className={s.movilAcc} onClick={detener}>
+                          <MenuDeFila row={row} acciones={acciones} />
+                        </span>
+                      </li>
+                    );
+                  })}
+            </Fragment>
+          );
+        })}
+      </ul>
+      ) : null}
       <div className={s.pie}>
         <span>
           {cuantas === 1 ? "1 cotización" : `${cuantas} cotizaciones`} · Total de la vista

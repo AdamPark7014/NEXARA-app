@@ -134,7 +134,8 @@
   height: 36px;
   border-radius: 8px;
   background: var(--ui-surface);
-  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
+  /* Borde real (no sombra): así lo leen el contraste de campos (WCAG 1.4.11) y los lectores. */
+  border: 1px solid var(--ui-field-border);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -145,7 +146,8 @@
 }
 
 .busca:focus-within {
-  box-shadow: inset 0 0 0 1px var(--ui-brand), var(--ui-ring);
+  border-color: var(--ui-brand);
+  box-shadow: var(--ui-ring);
 }
 
 .buscaLupa {
@@ -256,7 +258,7 @@
 .fichas {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -307,7 +309,7 @@
 .pager {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   font-size: 13px;
   color: var(--ui-fg-3);
   font-variant-numeric: tabular-nums;
@@ -995,17 +997,35 @@
     flex-wrap: wrap;
   }
 
+  /* Lupa y campo en una sola fila; las facetas puestas bajan debajo (sin ellas, el span ni se pinta) y el atajo de
+     teclado no tiene sentido en el teléfono. */
   .busca {
     flex: 1 1 100%;
     flex-wrap: wrap;
-    padding-block: 6px;
+    padding-block: 0;
     height: auto;
     min-height: 44px;
   }
 
   .buscaCampo {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .facetas {
+    order: 3;
     flex: 1 1 100%;
-    min-height: 32px;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+  }
+
+  .facetas:empty {
+    display: none;
+  }
+
+  .busca kbd {
+    display: none;
   }
 
   .fichasFila {
@@ -1272,5 +1292,135 @@
 @media (max-width: 899px) {
   .botonControl {
     height: 44px;
+  }
+}
+
+/* ─── Teléfono: lista de tarjetas (la tabla se esconde) ─────────────────── */
+.movil {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 899px) {
+  .desplaza {
+    display: none;
+  }
+
+  .movil {
+    display: block;
+    padding: 4px 0;
+  }
+
+  .movilGrupo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    background: var(--ui-surface-2);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ui-fg-2);
+  }
+
+  .movilFila {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "sel cliente monto"
+      "sel concepto estado"
+      "sel folio acciones";
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 8px 4px 8px 0;
+    box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+    cursor: pointer;
+  }
+
+  .movilFila.atencion {
+    box-shadow: inset 3px 0 0 var(--ui-warning), inset 0 1px 0 var(--ui-border-subtle);
+  }
+
+  .movilFila.marcada {
+    background: var(--ui-brand-soft);
+  }
+
+  .movilFila:not(:has(.movilSel)) {
+    padding-left: 12px;
+  }
+
+  .movilSel {
+    grid-area: sel;
+    width: 44px;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+  }
+
+  .movilSel input {
+    width: 24px;
+    height: 24px;
+  }
+
+  .movilCliente {
+    grid-area: cliente;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ui-fg);
+    text-decoration: none;
+  }
+
+  .movilMonto {
+    grid-area: monto;
+    padding-right: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .movilConcepto {
+    grid-area: concepto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ui-fg-3);
+  }
+
+  .movilEstado {
+    grid-area: estado;
+    justify-self: end;
+    margin-right: 8px;
+  }
+
+  .movilFolio {
+    grid-area: folio;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+    font-size: 12px;
+    color: var(--ui-fg-3);
+  }
+
+  .movilSeg {
+    min-width: 0;
+  }
+
+  .movilAcc {
+    grid-area: acciones;
+    justify-self: end;
+    margin-block: -8px;
   }
 }
