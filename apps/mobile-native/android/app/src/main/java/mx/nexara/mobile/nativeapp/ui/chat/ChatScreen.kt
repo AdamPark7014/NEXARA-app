@@ -1488,11 +1488,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Una nota de voz grabada: se sube como adjunto de audio y sale como mensaje; el archivo de la caché se borra. */
-    fun sendVoiceNote(file: java.io.File) {
-        uploadAndSend(Uri.fromFile(file), borrar = file)
+    fun sendVoiceNote(file: java.io.File, duracionMs: Long? = null) {
+        uploadAndSend(Uri.fromFile(file), borrar = file, duracionMs = duracionMs)
     }
 
-    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null, borrar: java.io.File? = null) {
+    /** [duracionMs]: solo para notas de voz; viaja en el campo `duracionMs` de la subida y del mensaje (API v2). */
+    fun uploadAndSend(uri: Uri, text: String = "", parentId: Long? = null, borrar: java.io.File? = null, duracionMs: Long? = null) {
         val ch = _state.value.selectedChannel ?: return
         val effectiveParentId = parentId
             ?: _state.value.threadRoot?.id
@@ -1501,8 +1502,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(uploading = true, messagesError = null) }
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val upload = repo.uploadAttachment(uri)
-                    repo.send(ch.id, text, effectiveParentId, upload.url, upload.name)
+                    val upload = repo.uploadAttachment(uri, duracionMs)
+                    repo.send(ch.id, text, effectiveParentId, upload.url, upload.name, upload.duracionMs ?: duracionMs)
                 }
             }.onSuccess { msg ->
                 _state.update { s ->
@@ -2120,7 +2121,7 @@ fun ChatScreen(
                             onDismiss = { vm.setReplyTo(null) },
                         )
                     }
-                    val notaDeVoz = rememberNotaDeVoz { archivo -> vm.sendVoiceNote(archivo) }
+                    val notaDeVoz = rememberNotaDeVoz { archivo, ms -> vm.sendVoiceNote(archivo, ms) }
                     ChatComposeBar(
                         draft = draft,
                         onDraftChange = {
@@ -3620,9 +3621,11 @@ internal fun ChatMessageCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (msg.body.isNotBlank()) {
+            // El cuerpo «Archivo: nota-de-voz-….m4a» es el que guarda la API cuando solo se manda el adjunto: no se repite arriba del reproductor.
+            val cuerpoVisible = CuerpoAdjunto.textoVisible(msg.body, msg.attachmentName)
+            if (cuerpoVisible != null) {
                 ChatMessageBodyText(
-                    body = msg.body,
+                    body = cuerpoVisible,
                     primaryColor = primaryTextColor,
                     linkColor = if (isOwn) Color.White else NxColors.BrandDark,
                     mentionColor = if (isOwn) Color.White else NxColors.BrandDark,
@@ -3639,7 +3642,7 @@ internal fun ChatMessageCard(
             msg.attachmentUrl?.takeIf { it.isNotBlank() }?.let { url ->
                 val name = msg.attachmentName?.takeIf { it.isNotBlank() } ?: "Adjunto"
                 if (NotaDeVozRules.esNotaDeVoz(msg.attachmentName ?: url)) {
-                    NotaDeVozReproductor(url = url, nombre = msg.attachmentName, propia = isOwn)
+                    NotaDeVozReproductor(url = url, nombre = msg.attachmentName, propia = isOwn, duracionMs = msg.duracionMs)
                 } else if (isImageAttachment(msg.attachmentName, url)) {
                     NxAsyncImage(
                         model = toAbsoluteAssetUrl(url),

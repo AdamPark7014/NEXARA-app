@@ -119,6 +119,16 @@ object NotaDeVozRules {
         return "nota-de-voz-$ahoraMs${seg?.let { "-${it}s" }.orEmpty()}.m4a"
     }
 
+    /** Lo más que acepta el servidor para `duracionMs` (una hora); la grabación en la app es mucho más corta. */
+    const val MAX_SERVIDOR_MS = 3_600_000L
+
+    /**
+     * La duración de una nota que ya existe: la que guardó el servidor (`duracionMs`, API v2) y, si no hay (notas anteriores a la API v2), la que dice
+     * el nombre del archivo («…-23s.m4a»). `null` = se sabrá al oírla; entonces la burbuja dice «Nota de voz» sin inventar un tiempo.
+     */
+    fun duracionDe(duracionMs: Long?, nombre: String?): Long? =
+        duracionMs?.takeIf { it in 1L..MAX_SERVIDOR_MS } ?: duracionDeNombre(nombre)
+
     private val SEGUNDOS_EN_NOMBRE = Regex("-(\\d{1,5})s\\.[a-z0-9]{2,4}$")
 
     /** Los milisegundos que dice el nombre de una nota de la app; null en notas viejas, de la web o de otro origen. */
@@ -165,7 +175,8 @@ enum class FaseNota { REPOSO, GRABANDO, BLOQUEADA }
 class NotaDeVozEstado internal constructor(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val alTerminar: (File) -> Unit,
+    /** Entrega el archivo y cuánto duró la grabación en milisegundos (se manda como `duracionMs` al subirla). */
+    private val alTerminar: (File, Long) -> Unit,
 ) {
     private val grabador = GrabadorVoz(context)
     private var ticker: Job? = null
@@ -227,7 +238,7 @@ class NotaDeVozEstado internal constructor(
             }
             else -> {
                 val destino = File(archivo.parentFile, NotaDeVozRules.nombreArchivo(System.currentTimeMillis(), duracion))
-                alTerminar(if (archivo.renameTo(destino)) destino else archivo)
+                alTerminar(if (archivo.renameTo(destino)) destino else archivo, duracion)
             }
         }
     }
@@ -244,11 +255,11 @@ class NotaDeVozEstado internal constructor(
 }
 
 @Composable
-fun rememberNotaDeVoz(alTerminar: (File) -> Unit): NotaDeVozEstado {
+fun rememberNotaDeVoz(alTerminar: (File, Long) -> Unit): NotaDeVozEstado {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val actual = androidx.compose.runtime.rememberUpdatedState(alTerminar)
-    val estado = remember(context) { NotaDeVozEstado(context, scope) { actual.value(it) } }
+    val estado = remember(context) { NotaDeVozEstado(context, scope) { archivo, ms -> actual.value(archivo, ms) } }
     DisposableEffect(estado) { onDispose { estado.liberar() } }
     return estado
 }
@@ -387,13 +398,13 @@ private enum class Repro { LISTA, CARGANDO, REPRODUCIENDO, PAUSA, ERROR }
  * baja una sola vez (con la sesión) a la caché y se reproduce desde ahí.
  */
 @Composable
-fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier: Modifier = Modifier) {
+fun NotaDeVozReproductor(url: String, nombre: String?, propia: Boolean, modifier: Modifier = Modifier, duracionMs: Long? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val c = NxTheme.colors
     var estado by remember { mutableStateOf(Repro.LISTA) }
-    // La duración sale del nombre («...-23s.m4a») para decirla antes de bajar el audio; al reproducir manda la del archivo.
-    var duracion by remember(nombre) { mutableLongStateOf(NotaDeVozRules.duracionDeNombre(nombre) ?: 0L) }
+    // La duración sale del servidor (`duracionMs`) o, en las notas viejas, del nombre («...-23s.m4a»): se dice antes de bajar el audio; al reproducir manda la del archivo.
+    var duracion by remember(nombre, duracionMs) { mutableLongStateOf(NotaDeVozRules.duracionDe(duracionMs, nombre) ?: 0L) }
     var posicion by remember { mutableLongStateOf(0L) }
     var velocidad by remember { mutableFloatStateOf(1f) }
     val reproductor = remember { arrayOfNulls<MediaPlayer>(1) }

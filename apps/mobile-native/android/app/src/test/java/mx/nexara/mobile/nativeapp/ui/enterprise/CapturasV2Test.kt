@@ -559,7 +559,7 @@ class CapturasV2Test {
             ChatComposeBar(
                 draft = "", onDraftChange = {}, onSend = {}, onPickActivity = {}, onPickEvidence = {}, attachMenuExpanded = false,
                 onAttachClick = {}, onAttachMenuDismiss = {}, onPickImage = {}, onPickPdf = {}, placeholder = "Escribe un mensaje", sending = false, uploading = false,
-                nota = mx.nexara.mobile.nativeapp.ui.chat.rememberNotaDeVoz {},
+                nota = mx.nexara.mobile.nativeapp.ui.chat.rememberNotaDeVoz { _, _ -> },
             )
         }
     }
@@ -591,10 +591,23 @@ class CapturasV2Test {
             if (direccion) PerfilHero(DatosDeCaptura.VALERIA, null, "Directora general", "Dirección · Puebla")
             else PerfilHero(DatosDeCaptura.DIEGO, null, "Técnico de campo", "Instalaciones · Puebla")
             if (direccion) {
-                // Lo que el teléfono sabe de sí mismo (FirmaLocalStore): lo aprobado esta semana, por día de lunes a viernes (2+3+2+2+1 = las 10 de 9 aprobadas y 1 rechazada).
+                // Lo que cuenta el servidor (`workflow/mi-firma`): esta semana 9 aprobadas y 1 rechazada, seis personas destrabadas, 18 min de respuesta.
                 PerfilFirma(
-                    resumen = mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas.Resumen(aprobadas = 9, rechazadas = 1, personas = 6, maxEsperaHoras = 2, minutosPromedio = 18),
-                    semana = PerfilV2Rules.barrasDeAprobaciones(listOf(2, 3, 2, 2, 1), DatosDeCaptura.HOY),
+                    vista = mx.nexara.mobile.nativeapp.ui.console.screens.MiFirmaReglas.vista(
+                        mx.nexara.mobile.nativeapp.data.api.MiFirmaDto(
+                            semanas = listOf(
+                                mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(semana = "2026-10-26", aprobadas = 7, rechazadas = 1),
+                                mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(semana = "2026-11-02", aprobadas = 5, rechazadas = 0),
+                                mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(semana = "2026-11-09", aprobadas = 8, rechazadas = 2),
+                                mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(semana = "2026-11-16", aprobadas = 6, rechazadas = 1),
+                                mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(semana = "2026-11-23", aprobadas = 10, rechazadas = 0),
+                                mx.nexara.mobile.nativeapp.data.api.MiFirmaSemanaDto(
+                                    semana = "2026-11-30", aprobadas = 9, rechazadas = 1, personasDestrabadas = 6, montoAprobado = "184500.5", esperaPromedioHoras = 0.3,
+                                ),
+                            ),
+                        ),
+                        DatosDeCaptura.HOY,
+                    ),
                     onVerPendientes = {},
                 )
             }

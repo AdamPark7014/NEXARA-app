@@ -88,16 +88,6 @@ class PerfilV2RulesTest {
     }
 
     @Test
-    fun lasBarrasDeAprobacionesDicenCuantasCadaDiaYMarcanHoy() {
-        val b = PerfilV2Rules.barrasDeAprobaciones(listOf(2, 3, 0, 2, 1), viernes)
-        assertEquals(listOf("Lun", "Mar", "Mié", "Jue", "Vie"), b.map { it.letra })
-        assertEquals(listOf("2", "3", "—", "2", "1"), b.map { it.etiqueta })
-        assertEquals(listOf(false, false, false, false, true), b.map { it.esHoy })
-        // Si faltan días, no truena: un día sin dato es cero.
-        assertEquals(listOf(0, 0, 0, 0, 0), PerfilV2Rules.barrasDeAprobaciones(emptyList(), viernes).map { it.valor })
-    }
-
-    @Test
     fun lasBarrasDeHorasUsanLaMismaFormaQueLasDeAprobaciones() {
         val b = PerfilV2Rules.barrasDeHoras(PerfilV2Rules.semana(listOf(AttendanceDayDto("2026-12-04", 49)), viernes))
         assertEquals("49 min", b.last().etiqueta)

@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
 import mx.nexara.mobile.nativeapp.data.api.RevisorDto
+import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.clients.ClientsRepository
 import mx.nexara.mobile.nativeapp.data.console.CotizacionesRepository
@@ -46,6 +47,13 @@ data class NuevaCotizacionUiState(
     val creadaId: Long? = null,
     val creadaFolio: String? = null,
     val errorRevision: String? = null,
+    /** Con qué abre una cotización nueva (API v2); los de siempre mientras la API no contesta. */
+    val valores: NuevaCotizacionRules.Valores = NuevaCotizacionRules.Valores.RESPALDO,
+    /** Los totales que calculó el servidor para las partidas de ahora (`cotizaciones/vista-previa`); null sin partidas o antes de la primera respuesta. */
+    val totales: VistaPreviaDto? = null,
+    /** Se está pidiendo un cálculo nuevo: lo que se ve son los totales de antes, atenuados. */
+    val calculando: Boolean = false,
+    val errorTotales: String? = null,
 )
 
 class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
@@ -56,6 +64,52 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<NuevaCotizacionUiState> = _state
 
     private var busqueda: Job? = null
+    private var calculo: Job? = null
+
+    init { cargarValores() }
+
+    /** Margen, anticipo, vigencia e IVA con los que abre la cotización (`valores-por-omision`). Si no contesta, valen los de siempre. */
+    private fun cargarValores() {
+        viewModelScope.launch {
+            try {
+                val v = NuevaCotizacionRules.valoresDe(repo.valoresPorOmision())
+                _state.update { it.copy(valores = v) }
+                // Si ya había partidas, los totales se piden otra vez con los valores buenos.
+                if (_state.value.borrador.partidas.isNotEmpty()) recalcular()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // Sin respuesta rigen los valores de respaldo; el servidor sigue siendo quien calcula.
+            }
+        }
+    }
+
+    /**
+     * Pide al servidor los totales de las partidas de ahora esperando 350 ms a que la persona termine de tocar «+» o «−»; cada cambio cancela el
+     * cálculo anterior, así lo que se pinta nunca es de unas partidas que ya no están. Sin partidas se limpian. Un error no tumba nada: el subtotal local
+     * sigue a la vista y el total se calcula al guardar.
+     */
+    private fun recalcular() {
+        calculo?.cancel()
+        val s = _state.value
+        val cuerpo = NuevaCotizacionRules.cuerpoVistaPrevia(s.borrador, s.valores)
+        if (cuerpo == null) {
+            _state.update { it.copy(totales = null, calculando = false, errorTotales = null) }
+            return
+        }
+        _state.update { it.copy(calculando = true, errorTotales = null) }
+        calculo = viewModelScope.launch {
+            delay(350)
+            try {
+                val r = repo.vistaPrevia(cuerpo)
+                _state.update { it.copy(totales = r, calculando = false, errorTotales = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(calculando = false, totales = null, errorTotales = e.toUserMessage("No se pudo calcular el total")) }
+            }
+        }
+    }
 
     // ── Cliente ─────────────────────────────────────────────────────────────
 
@@ -169,17 +223,26 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    private fun agregar(arma: (Long) -> Partida) = _state.update {
-        val clave = NuevaCotizacionRules.siguienteClave(it.borrador.partidas)
-        it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas + arma(clave)), error = null)
+    private fun agregar(arma: (Long) -> Partida) {
+        _state.update {
+            val clave = NuevaCotizacionRules.siguienteClave(it.borrador.partidas)
+            it.copy(borrador = it.borrador.copy(partidas = it.borrador.partidas + arma(clave)), error = null)
+        }
+        recalcular()
     }
 
-    fun cambiarCantidad(clave: Long, cantidad: Int) = _state.update {
-        it.copy(borrador = it.borrador.copy(partidas = NuevaCotizacionRules.conCantidad(it.borrador.partidas, clave, cantidad)))
+    fun cambiarCantidad(clave: Long, cantidad: Int) {
+        _state.update {
+            it.copy(borrador = it.borrador.copy(partidas = NuevaCotizacionRules.conCantidad(it.borrador.partidas, clave, cantidad)))
+        }
+        recalcular()
     }
 
-    fun quitar(clave: Long) = _state.update {
-        it.copy(borrador = it.borrador.copy(partidas = NuevaCotizacionRules.sinPartida(it.borrador.partidas, clave)))
+    fun quitar(clave: Long) {
+        _state.update {
+            it.copy(borrador = it.borrador.copy(partidas = NuevaCotizacionRules.sinPartida(it.borrador.partidas, clave)))
+        }
+        recalcular()
     }
 
     // ── Revisión ────────────────────────────────────────────────────────────
@@ -222,7 +285,7 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val hoy = LocalDate.now(ZoneId.of("America/Mexico_City"))
-                val creada = repo.crear(NuevaCotizacionRules.cuerpo(s.borrador, hoy))
+                val creada = repo.crear(NuevaCotizacionRules.cuerpo(s.borrador, hoy, s.valores))
                 val id = creada.id
                 if (id == null || id <= 0L) {
                     _state.update { it.copy(guardando = false, error = "El servidor no devolvió la cotización. Revisa la lista antes de volver a intentar.") }

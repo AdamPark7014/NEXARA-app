@@ -78,9 +78,15 @@ object AprobacionesRules {
      * el primero que se pueda leer gana.
      */
     fun centavosDe(dto: AprobacionPendienteDto): Long? {
+        // `resumen.monto` (de `my-pending`, en la moneda de la entidad) manda; `instance.amount/total` quedan por si algún día los trae.
+        centavos(dto.resumen?.monto)?.let { return it }
         val instancia = dto.instance ?: return null
         return centavos(instancia.amount) ?: centavos(instancia.total)
     }
+
+    /** La moneda del resumen cuando NO es pesos (`USD`); `null` en pesos o sin dato: los pesos no se rotulan en cada fila. */
+    fun otraMoneda(dto: AprobacionPendienteDto): String? =
+        dto.resumen?.moneda?.trim()?.uppercase(ESPANOL)?.takeIf { it.isNotEmpty() && it != "MXN" }
 
     // ── Tipo de entidad ──────────────────────────────────────────────────────
 
@@ -110,7 +116,11 @@ object AprobacionesRules {
         "PROJECT" to "Proyecto",
         "SALES_PROJECT" to "Proyecto",
         "OPPORTUNITY" to "Oportunidad",
+        "ACTIVITY_CLOSURE" to "Cierre de actividad",
     )
+
+    /** Los tipos cuyo `resumen.titulo` ya es el folio («Cotización NEX-0010», «Orden de compra 1187», «AN-0156 · …»): ese titular manda sobre «Cotización 10». */
+    private val TIPOS_CON_FOLIO = setOf("QUOTE", "COTIZACION", "PURCHASE_ORDER", "ACTIVITY_CLOSURE")
 
     fun etiquetaTipo(tipo: String?): String {
         val crudo = tipo?.trim().orEmpty()
@@ -209,6 +219,29 @@ object AprobacionesRules {
         else -> "Lleva ${horas / 24L} días sin resolver"
     }
 
+    // ── «Cubres a …» (API v2, «Cuando no esté») ─────────────────────────────
+
+    /**
+     * «Cubres a Luis · hasta el 14 dic» (el día se escribe sin año si es el actual, como el resto de la app); `null` si la aprobación te toca por ti
+     * mismo. Sin nombre no se afirma de quién: «Cubres a otra persona». Sin fecha, solo «Cubres a Luis».
+     */
+    fun cubresA(d: mx.nexara.mobile.nativeapp.data.api.DelegadoDeDto?, hoy: java.time.LocalDate = NxFormat.hoyMexico()): String? {
+        d ?: return null
+        val nombre = d.nombre?.trim()?.takeIf { it.isNotEmpty() } ?: "otra persona"
+        val hasta = d.hasta?.trim()?.take(10)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        return "Cubres a $nombre" + (hasta?.let { " · hasta el ${NxFormat.fechaCorta(it, hoy)}" } ?: "")
+    }
+
+    /** «aprobó Sofía en nombre de Luis» / «aprobó Sofía» / «aprobado»; el verbo según [aprobado]. */
+    fun quienDecidio(aprobado: Boolean, decidio: String?, enNombreDe: String?): String {
+        val verbo = if (aprobado) "aprobó" else "rechazó"
+        return when {
+            decidio != null && enNombreDe != null -> "$verbo $decidio en nombre de $enNombreDe"
+            decidio != null -> "$verbo $decidio"
+            else -> if (aprobado) "aprobado" else "rechazado"
+        }
+    }
+
     // ── La cadena de pasos ───────────────────────────────────────────────────
 
     enum class EstadoPaso { APROBADO, RECHAZADO, PENDIENTE, EN_ESPERA }
@@ -222,6 +255,8 @@ object AprobacionesRules {
         val esElTuyo: Boolean,
         /** Quién lo decidió, cuando ya está decidido. */
         val decidioNombre: String? = null,
+        /** Si lo decidió un delegado, a nombre de quién (API v2): «aprobó Sofía en nombre de Luis». */
+        val enNombreDe: String? = null,
     )
 
     /**
@@ -251,6 +286,7 @@ object AprobacionesRules {
                 },
                 esElTuyo = aprobacion != null && aprobacion.id == dto.id,
                 decidioNombre = aprobacion?.decidedBy?.nombre?.trim()?.ifEmpty { null },
+                enNombreDe = aprobacion?.enNombreDe?.nombre?.trim()?.ifEmpty { null },
             )
         }
     }
@@ -281,6 +317,14 @@ object AprobacionesRules {
         val atrasada: Boolean,
         val esperaTexto: String,
         val cadena: List<PasoCadena>,
+        /** Segunda línea del servidor (`resumen.detalle` o, en gastos y viáticos, el concepto): cliente · proyecto, proveedor, categoría; `null` si no hay. */
+        val detalle: String? = null,
+        /** «Cubres a Luis · hasta el 14 dic» cuando la aprobación te llegó por una delegación (API v2); `null` si te toca por ti mismo. */
+        val cubresA: String? = null,
+        /** Solo el nombre de quien cubres («Luis»), para el título corto de la hoja. */
+        val cubresANombre: String? = null,
+        /** `USD` y demás cuando el importe no es en pesos; `null` en pesos. */
+        val otraMoneda: String? = null,
     ) {
         /** Clave estable de lista: la aprobación es única por paso e instancia. */
         val clave: String get() = "aprobacion-$aprobacionId"
@@ -299,12 +343,24 @@ object AprobacionesRules {
         val total = cadena.size.takeIf { it > 0 } ?: instancia?.workflow?.steps?.size ?: 0
         val nombrePaso = enGlosario(dto.step?.name?.trim()?.ifEmpty { null }) ?: etiquetaAprobador(dto.step)
         val horas = horasEsperando(dto.createdAt, ahora)
+        val claveTipo = (instancia?.entityType ?: instancia?.workflow?.entityType)?.trim().orEmpty().uppercase(ESPANOL).removeSuffix("_MONTO")
+        val tituloServidor = dto.resumen?.titulo?.trim()?.takeIf { it.isNotEmpty() }
+        val conFolio = claveTipo in TIPOS_CON_FOLIO && tituloServidor != null
+        val moneda = otraMoneda(dto)
+        val centavos = centavosDe(dto)
 
         return Pendiente(
             aprobacionId = dto.id,
             instanciaId = instancia?.id ?: 0L,
             tipo = tipo,
-            titulo = instancia?.entityId?.let { "$tipo $it" } ?: tipo,
+            titulo = if (conFolio) tituloServidor!! else instancia?.entityId?.let { "$tipo $it" } ?: tipo,
+            detalle = listOfNotNull(
+                tituloServidor.takeIf { !conFolio && it != null },
+                dto.resumen?.detalle?.trim()?.takeIf { it.isNotEmpty() },
+            ).joinToString(" · ").ifBlank { null },
+            cubresA = cubresA(dto.delegadoDe),
+            cubresANombre = dto.delegadoDe?.nombre?.trim()?.takeIf { it.isNotEmpty() },
+            otraMoneda = moneda,
             flujo = enGlosario(instancia?.workflow?.name?.trim()?.ifEmpty { null }) ?: tipo,
             paso = when {
                 miPaso != null && total > 0 -> "Paso $miPaso de $total · $nombrePaso"
@@ -316,8 +372,9 @@ object AprobacionesRules {
             cierraElFlujo = total > 0 && miPaso != null && miPaso >= total,
             solicita = instancia?.startedBy?.nombre?.trim()?.ifEmpty { null } ?: "Sin solicitante",
             solicitaRol = instancia?.startedBy?.role?.nombre?.trim()?.ifEmpty { null } ?: SIN_DATO,
-            importe = centavosDe(dto)?.let { Dinero.pesos(it) } ?: SIN_DATO,
-            importeCentavos = centavosDe(dto),
+            importe = centavos?.let { Dinero.pesos(it) + (moneda?.let { m -> " $m" } ?: "") } ?: SIN_DATO,
+            // Lo que no está en pesos no entra a las sumas de la bandeja (se mezclarían monedas).
+            importeCentavos = if (moneda == null) centavos else null,
             recibida = recibidaTexto(dto.createdAt, ahora, zona),
             horasEsperando = horas,
             atrasada = estaAtrasada(horas),
@@ -499,12 +556,16 @@ object AprobacionesRules {
      * intención —si se pidió aprobar y el servidor contesta `cancelled`, mandó
      * el servidor—, porque es él quien acaba de escribir en la base.
      */
-    fun mensajeDeDecision(aprobado: Boolean, respuesta: DecisionRespuestaDto): String = when {
-        !aprobado || respuesta.cancelled ->
-            "Rechazada: la solicitud queda cancelada y el solicitante ya fue avisado."
-        respuesta.nextStep != null -> "Aprobada: pasa al paso ${respuesta.nextStep}."
-        respuesta.complete -> "Aprobada: el flujo queda cerrado."
-        else -> "Aprobada."
+    fun mensajeDeDecision(aprobado: Boolean, respuesta: DecisionRespuestaDto): String {
+        // Si la decidió un delegado, la respuesta trae a nombre de quién (API v2): se dice en la primera palabra.
+        val enNombre = respuesta.enNombreDe?.nombre?.trim()?.takeIf { it.isNotEmpty() }?.let { " en nombre de $it" } ?: ""
+        return when {
+            !aprobado || respuesta.cancelled ->
+                "Rechazada$enNombre: la solicitud queda cancelada y el solicitante ya fue avisado."
+            respuesta.nextStep != null -> "Aprobada$enNombre: pasa al paso ${respuesta.nextStep}."
+            respuesta.complete -> "Aprobada$enNombre: el flujo queda cerrado."
+            else -> "Aprobada$enNombre."
+        }
     }
 
     // ── Constantes ───────────────────────────────────────────────────────────

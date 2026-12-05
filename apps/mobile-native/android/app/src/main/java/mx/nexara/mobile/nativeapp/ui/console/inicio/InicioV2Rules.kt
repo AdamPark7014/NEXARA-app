@@ -68,7 +68,7 @@ object InicioV2Rules {
                     clave = "aprobacion-${p.aprobacionId}",
                     origen = Origen.WORKFLOW,
                     titulo = p.titulo,
-                    detalle = "${p.solicita} · ${p.esperaTexto}",
+                    detalle = (p.cubresANombre?.let { "Cubres a $it · " }.orEmpty()) + "${p.solicita} · ${p.esperaTexto}",
                     importeCentavos = p.importeCentavos,
                     aprobacionId = p.aprobacionId,
                     atrasada = p.atrasada,

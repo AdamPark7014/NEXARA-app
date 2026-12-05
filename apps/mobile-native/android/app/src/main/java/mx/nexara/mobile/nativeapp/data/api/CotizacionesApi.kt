@@ -91,7 +91,74 @@ interface CotizacionesApi {
     /** El padrón comercial: el mismo que usa el editor de la web (`sector=COMERCIAL`). */
     @GET("ventas/clientes")
     suspend fun clientes(@Query("sector") sector: String): List<CotizacionClienteDto>
+
+    /**
+     * Subtotal, IVA, margen, total y anticipo SIN guardar nada (API v2 §3.2): el mismo cálculo que al guardar. Es `POST` pero contesta `200`.
+     * Pide `cotizaciones.access`. El cuerpo solo acepta `items`, `marginPercent`, `depositPercent` y `conIva` (otro campo es 400).
+     */
+    @POST("cotizaciones/vista-previa")
+    suspend fun vistaPrevia(@Body body: VistaPreviaBody): VistaPreviaDto
+
+    /** Con qué abre una cotización nueva (API v2 §3.1): margen, anticipo, vigencia e IVA. La app los manda explícitos al guardar. */
+    @GET("cotizaciones/valores-por-omision")
+    suspend fun valoresPorOmision(): ValoresPorOmisionDto
 }
+
+/**
+ * `GET cotizaciones/valores-por-omision`: `{ marginPercent: 20, depositPercent: 50, validityDays: 15, taxPercent: 16, conIva: true, currency: "MXN" }`.
+ * La API no los aplica por su cuenta al guardar; son lo que se SUGIERE al empezar.
+ */
+data class ValoresPorOmisionDto(
+    val marginPercent: Double? = null,
+    val depositPercent: Int? = null,
+    val validityDays: Int? = null,
+    val taxPercent: Int? = null,
+    val conIva: Boolean? = null,
+    val currency: String? = null,
+)
+
+/** Cuerpo de `POST cotizaciones/vista-previa`; lo nulo no viaja. `marginPercent` es el margen GENERAL, sobre el total con IVA. */
+data class VistaPreviaBody(
+    val items: List<VistaPreviaPartidaBody>,
+    val marginPercent: Double? = null,
+    val depositPercent: Int? = null,
+    val conIva: Boolean? = null,
+)
+
+/** De cada partida solo cuentan estos campos (nombre y textos se ignoran); los mismos que viajan al guardar. */
+data class VistaPreviaPartidaBody(
+    val qty: Int,
+    val unitPrice: Double,
+    val unitCost: Double? = null,
+    val discount: Int = 0,
+    val tax: Int,
+)
+
+/**
+ * Respuesta de `POST cotizaciones/vista-previa`. Todo importe es `String?` y se lee con `NuevaCotizacionRules.centavosDe`: la app **no suma
+ * ni multiplica** nada, pinta lo que el servidor calculó. `subtotal` va antes del descuento y sin margen; `total` es el que se guardaría.
+ */
+data class VistaPreviaDto(
+    val conIva: Boolean? = null,
+    val subtotal: String? = null,
+    val discountTotal: String? = null,
+    val taxTotal: String? = null,
+    val iepsTotal: String? = null,
+    val retentionTotal: String? = null,
+    val baseConImpuestos: String? = null,
+    val marginPercent: String? = null,
+    val marginAmount: String? = null,
+    val total: String? = null,
+    val depositPercent: Int? = null,
+    val depositAmount: String? = null,
+    val balanceAmount: String? = null,
+    val items: List<VistaPreviaRenglonDto>? = null,
+)
+
+data class VistaPreviaRenglonDto(
+    val unitPrice: String? = null,
+    val lineTotal: String? = null,
+)
 
 /** Un cliente del padrón, con lo que la cotización copia (razón social, correo y teléfono de facturación). */
 data class CotizacionClienteDto(
@@ -156,7 +223,7 @@ data class CrearCotizacionBody(
     val issueDate: String? = null,
     val validUntil: String? = null,
     val depositPercent: Int? = null,
-    val marginPercent: Int? = null,
+    val marginPercent: Double? = null,
     val conIva: Boolean? = null,
     val currency: String? = null,
     val items: List<CotizacionPartidaBody>,

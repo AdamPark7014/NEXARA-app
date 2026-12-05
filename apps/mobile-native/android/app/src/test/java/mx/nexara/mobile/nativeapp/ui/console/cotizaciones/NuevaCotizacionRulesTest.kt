@@ -164,7 +164,7 @@ class NuevaCotizacionRulesTest {
         assertEquals("2026-12-04", cuerpo.issueDate)
         assertEquals("2026-12-19", cuerpo.validUntil)
         assertEquals(50, cuerpo.depositPercent)
-        assertEquals(20, cuerpo.marginPercent)
+        assertEquals(20.0, cuerpo.marginPercent!!, 0.0)
         assertEquals("MXN", cuerpo.currency)
         assertEquals(true, cuerpo.conIva)
         assertEquals(2, cuerpo.items.size)

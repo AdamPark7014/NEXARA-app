@@ -164,4 +164,14 @@ class CapturaGuiadaRulesTest {
         assertEquals("Lleno", CapturaGuiadaRules.gasolinaCorta(100))
         assertEquals("0:14", CapturaGuiadaRules.reloj(14.4))
     }
+
+    @Test
+    fun `lo que falta para seguir no es un error y no va en rojo`() {
+        assertFalse(CapturaGuiadaRules.avisoEsError("Toma la foto para seguir"))
+        assertFalse(CapturaGuiadaRules.avisoEsError("Graba la vuelta completa para seguir"))
+        assertFalse(CapturaGuiadaRules.avisoEsError("Elige la actividad a la que va la unidad"))
+        assertTrue(CapturaGuiadaRules.avisoEsError("El kilometraje (100) es menor al último registro de la unidad (200)"))
+        assertTrue(CapturaGuiadaRules.avisoEsError("La vuelta debe durar entre 10 y 20 segundos; grábala otra vez"))
+        assertTrue(CapturaGuiadaRules.avisoEsError("No se pudo leer el video; grábalo otra vez"))
+    }
 }

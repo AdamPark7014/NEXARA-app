@@ -38,7 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -204,7 +207,7 @@ internal fun NuevaCotizacionContenido(
                 item(key = "proyecto") {
                     NxFormTextField(value = b.proyecto, onValueChange = onProyecto, label = "Proyecto (opcional)", singleLine = false, minLines = 1, imeAction = ImeAction.Done)
                 }
-                item(key = "partidas") { SeccionPartidas(b = b, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar) }
+                item(key = "partidas") { SeccionPartidas(s = s, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar) }
                 item(key = "revision") { SeccionRevision(s.revisores, b.revisorId, onElegir = onElegirRevisor) }
                 s.error?.let { item(key = "error") { NxErrorBlock(it) } }
                 if (s.creadaId != null && s.errorRevision != null) {
@@ -269,7 +272,8 @@ private fun SeccionCliente(b: Borrador, onElegir: () -> Unit) {
 }
 
 @Composable
-private fun SeccionPartidas(b: Borrador, onAgregar: () -> Unit, onCantidad: (Long, Int) -> Unit, onQuitar: (Long) -> Unit) {
+private fun SeccionPartidas(s: NuevaCotizacionUiState, onAgregar: () -> Unit, onCantidad: (Long, Int) -> Unit, onQuitar: (Long) -> Unit) {
+    val b = s.borrador
     val c = NxTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NxSectionTitle(title = "Partidas", subtitle = if (b.partidas.isEmpty()) null else NuevaCotizacionRules.textoPartidas(b.partidas.size))
@@ -286,13 +290,55 @@ private fun SeccionPartidas(b: Borrador, onAgregar: () -> Unit, onCantidad: (Lon
                 separador = false,
             )
         }
-        if (b.partidas.isNotEmpty()) {
-            // Un subtotal para orientarse: el IVA, el margen y el total los calcula el servidor al guardar (no se recalculan aquí).
+        if (b.partidas.isNotEmpty()) TotalesEnVivo(s)
+    }
+}
+
+/**
+ * Los totales de lo que va en la cotización, calculados por el servidor sin guardar (`cotizaciones/vista-previa`): Subtotal, IVA, Margen, Total y Anticipo.
+ * La app no suma nada. Mientras llega un cálculo nuevo, los de antes se ven atenuados («Calculando…»); si el servidor no contesta queda el subtotal de las
+ * partidas y se dice que el total se calcula al guardar. La moneda se dice una vez («Montos en MXN»).
+ */
+@Composable
+private fun TotalesEnVivo(s: NuevaCotizacionUiState) {
+    val c = NxTheme.colors
+    val b = s.borrador
+    val filas = NuevaCotizacionRules.filasDeTotales(s.totales, s.valores)
+    if (filas == null) {
+        Text(
+            when {
+                s.errorTotales != null -> "${s.errorTotales}. Subtotal sin IVA ${Dinero.pesos(NuevaCotizacionRules.subtotalCentavos(b.partidas))}; el total se calcula al guardar."
+                else -> "Calculando el total…"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (s.errorTotales != null) c.dangerText else c.muted,
+            modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        return
+    }
+    NxGrupo(titulo = "Totales", modifier = Modifier.alpha(if (s.calculando) 0.55f else 1f)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            filas.forEach { f ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        f.etiqueta,
+                        style = if (f.destacada) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                        color = if (f.destacada) c.fg else c.fg2,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        Dinero.pesos(f.centavos),
+                        style = (if (f.destacada) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium).copy(fontFeatureSettings = "tnum"),
+                        color = c.fg,
+                        maxLines = 1,
+                    )
+                }
+            }
             Text(
-                "Subtotal sin IVA ${Dinero.pesos(NuevaCotizacionRules.subtotalCentavos(b.partidas))}. El total con IVA lo calcula el sistema al guardar.",
+                if (s.calculando) "Calculando… · Montos en ${s.valores.moneda}" else "El servidor calcula estos montos · Montos en ${s.valores.moneda}",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }

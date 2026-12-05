@@ -77,6 +77,8 @@ data class ChatMessageDto(
     val reactions: List<ChatReactionDto> = emptyList(),
     /** Palomitas del mensaje propio; null en lo de otros (y en lo que la API aún no cuenta). */
     val receipt: ChatReceiptDto? = null,
+    /** API v2: duración de la nota de voz en milisegundos; `null` en lo que no es audio y en las notas viejas (esas se leen del nombre del archivo). */
+    val duracionMs: Long? = null,
 )
 
 data class ChatMessagesResponse(
@@ -99,6 +101,10 @@ data class ChatMentionDto(
 data class ChatUploadResponse(
     val url: String = "",
     val name: String = "",
+    val mime: String? = null,
+    val size: Long? = null,
+    /** API v2: lo que se mandó en `duracionMs` si el archivo es audio; `null` si no vino o no es audio. */
+    val duracionMs: Long? = null,
 )
 
 data class PostChatMessageBody(
@@ -106,6 +112,8 @@ data class PostChatMessageBody(
     val parentId: Long? = null,
     val attachmentUrl: String? = null,
     val attachmentName: String? = null,
+    /** API v2: duración de la nota de voz (1 a 3 600 000 ms). Se guarda solo si el adjunto es audio. */
+    val duracionMs: Long? = null,
 )
 
 data class PostChatReactionBody(
@@ -207,6 +215,7 @@ data class ChatSearchHitDto(
     val createdAt: String = "",
     val author: ChatAuthorDto? = null,
     val channel: ChatSearchChannelDto? = null,
+    val duracionMs: Long? = null,
 )
 
 data class ChatSearchResponse(
@@ -355,9 +364,10 @@ interface ChatApi {
         @Body body: PostChatMessageBody,
     ): ChatMessageDto
 
+    /** `duracion` es el campo de texto opcional `duracionMs` (ver `ChatRepository.parteDeDuracion`); sin él (null) no viaja nada. */
     @Multipart
     @POST("chat/upload")
-    suspend fun uploadAttachment(@Part file: MultipartBody.Part): ChatUploadResponse
+    suspend fun uploadAttachment(@Part file: MultipartBody.Part, @Part duracion: MultipartBody.Part? = null): ChatUploadResponse
 
     @POST("chat/messages/{id}/reactions")
     suspend fun toggleReaction(

@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesRules
+import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.MarcaCubres
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -125,6 +126,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
         color = NxColors.Slate,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (p?.cubresA != null) MarcaCubres(p.cubresA)
     if (p != null) {
         NxGrupo(color = NxColors.Surface) {
             NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)

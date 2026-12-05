@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,7 +32,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import java.time.LocalDate
 import mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto
-import mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
@@ -96,33 +96,6 @@ object PerfilV2Rules {
     /** Las horas de cada día como barras (el perfil de quien checa). */
     fun barrasDeHoras(semana: List<DiaSemana>): List<BarraDia> =
         semana.map { BarraDia(it.letra, it.minutos, horasCorto(it.minutos), it.esHoy) }
-
-    /** Lo aprobado o rechazado cada día de la semana como barras (el perfil de dirección): bajo cada barra, cuántas; «—» si ninguna. */
-    fun barrasDeAprobaciones(porDia: List<Int>, hoy: LocalDate): List<BarraDia> {
-        val lunes = lunesDe(hoy)
-        return LETRAS.mapIndexed { i, letra ->
-            val n = porDia.getOrElse(i) { 0 }
-            BarraDia(letra, n, if (n <= 0) "—" else n.toString(), esHoy = lunes.plusDays(i.toLong()) == hoy)
-        }
-    }
-
-    /** La frase de «Tus aprobaciones»: a cuántas personas se destrabó y la espera mayor; sin personas conocidas, cuántas solicitudes se aprobaron. */
-    fun titularFirma(r: FirmaLocalReglas.Resumen): String = when {
-        r.aprobadas > 0 && r.personas > 0 ->
-            "Esta semana destrabaste a ${r.personas} ${if (r.personas == 1) "persona" else "personas"}." +
-                (r.maxEsperaHoras?.let { " La espera mayor fue de $it h." } ?: "")
-        r.aprobadas > 0 -> "Esta semana aprobaste ${r.aprobadas} ${if (r.aprobadas == 1) "solicitud" else "solicitudes"}."
-        else -> "Esta semana rechazaste ${r.rechazadas} ${if (r.rechazadas == 1) "solicitud" else "solicitudes"}."
-    }
-
-    /** «Aprobaste 5 · Rechazaste 1» y, si se supo, «18 min de respuesta promedio». */
-    fun detalleFirma(r: FirmaLocalReglas.Resumen): String = listOfNotNull(
-        listOfNotNull(
-            r.aprobadas.takeIf { it > 0 }?.let { "Aprobaste $it" },
-            r.rechazadas.takeIf { it > 0 }?.let { "Rechazaste $it" },
-        ).joinToString(" · ").ifBlank { null },
-        r.minutosPromedio?.let { "${mx.nexara.mobile.nativeapp.ui.enterprise.NxFormatoCampo.duracion(it)} de respuesta promedio" },
-    ).joinToString("\n")
 
     fun puestoYEquipo(role: String?, department: String?): Pair<String, String?> =
         (role?.takeIf { it.isNotBlank() } ?: "Equipo NEXARA") to department?.takeIf { it.isNotBlank() }
@@ -242,36 +215,41 @@ fun PerfilAccesos(accesos: List<PerfilAcceso>, modifier: Modifier = Modifier) {
 }
 
 /**
- * «Tus aprobaciones» (solo dirección): qué destrabaste esta semana, cuántas aprobaste o rechazaste cada día (barras L–V) y en cuánto tiempo respondiste, con lo
- * hecho DESDE ESTE TELÉFONO (`FirmaLocalStore`). La API todavía no cuenta lo aprobado por persona y semana, y lo hecho en la computadora no entra a esta cuenta:
- * la tarjeta lo dice en su pie, para que nadie la tome por el total de la empresa. Sin aprobaciones no se inventa una frase: dice que no hay y lleva a lo que
- * espera tu aprobación.
+ * «Tus aprobaciones» (dirección y quien decide aprobaciones): lo que decidiste esta semana y las cinco anteriores, contado por el servidor
+ * (`GET workflow/mi-firma`; también entra lo decidido en la computadora). El pie dice el alcance: solo el flujo de aprobaciones. Sin decisiones no se
+ * inventa una frase: dice que no hay y lleva a lo que espera tu aprobación. Cargando y con error la tarjeta lo dice, no desaparece.
  */
 @Composable
 fun PerfilFirma(
-    resumen: FirmaLocalReglas.Resumen?,
+    vista: MiFirmaReglas.Vista?,
     modifier: Modifier = Modifier,
-    /** Aprobadas y rechazadas de cada día de la semana (lunes a viernes), como barras; null o sin resumen no se pinta. */
-    semana: List<PerfilV2Rules.BarraDia>? = null,
+    cargando: Boolean = false,
+    /** El motivo si no se pudo leer (mensaje del servidor o de red); con [vista] ya pintada se conserva lo último y se avisa. */
+    error: String? = null,
+    onReintentar: (() -> Unit)? = null,
     /** «Ver lo que espera tu aprobación»: abre Aprobaciones; null = el rol no lo abre. */
     onVerPendientes: (() -> Unit)? = null,
 ) {
     NxGrupo(modifier = modifier, titulo = "Tus aprobaciones") {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (resumen == null) {
-                Text("Aún no apruebas nada desde este teléfono esta semana.", style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-            } else {
-                Text(PerfilV2Rules.titularFirma(resumen), style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
-                if (semana != null) {
-                    BarrasLV(semana, "Aprobaciones por día: " + semana.joinToString(", ") { "${it.letra} ${if (it.valor == 0) "ninguna" else it.valor.toString()}" })
+            when {
+                vista == null && cargando -> Text("Contando tus aprobaciones…", style = MaterialTheme.typography.titleSmall, color = NxColors.Muted)
+                vista == null -> {
+                    Text(error ?: "No se pudieron contar tus aprobaciones.", style = MaterialTheme.typography.titleSmall, color = NxColors.DangerText)
+                    if (onReintentar != null) {
+                        androidx.compose.material3.TextButton(onClick = onReintentar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reintentar") }
+                    }
                 }
-                Text(PerfilV2Rules.detalleFirma(resumen), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                else -> {
+                    Text(vista.titular, style = MaterialTheme.typography.titleSmall, color = NxColors.Slate)
+                    if (!vista.sinDecisiones) BarrasLV(vista.barras, vista.descripcionBarras)
+                    if (vista.detalle.isNotEmpty()) {
+                        Text(vista.detalle.joinToString("\n"), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
+                    }
+                    if (error != null) Text("No se pudo actualizar: $error", style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
+                    Text(vista.pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+                }
             }
-            Text(
-                "Solo cuenta lo que apruebas o rechazas desde este teléfono; lo de la computadora no entra aquí.",
-                style = MaterialTheme.typography.bodySmall,
-                color = NxColors.Muted,
-            )
         }
         if (onVerPendientes != null) {
             androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(start = 16.dp), color = NxColors.BorderSubtle, thickness = 0.5.dp)

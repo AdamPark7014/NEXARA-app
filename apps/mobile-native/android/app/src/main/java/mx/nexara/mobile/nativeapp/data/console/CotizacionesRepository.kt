@@ -15,6 +15,9 @@ import mx.nexara.mobile.nativeapp.data.api.RevisorDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionResumenDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionesApi
 import mx.nexara.mobile.nativeapp.data.api.MarcarEnviadaBody
+import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
+import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
+import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
 
 /**
  * Cotizaciones de Core.
@@ -23,19 +26,23 @@ import mx.nexara.mobile.nativeapp.data.api.MarcarEnviadaBody
  * consultarla, enseñarla, mandar el PDF, decir que ya salió y, a dirección, aprobarla. Lo que la app
  * no hace lo dice la pantalla; no hay ningún botón que eche al navegador.
  */
-class CotizacionesRepository(context: Context) {
-    private val authRepo = AuthRepository(context)
-    private val api: CotizacionesApi = ApiClient.authed(
-        tokenProvider = { authRepo.token() },
-        companyIdProvider = { authRepo.companyId() },
-    ).create(CotizacionesApi::class.java)
-
+class CotizacionesRepository internal constructor(
+    private val api: CotizacionesApi,
     /** Sin cola: el servidor decide según el estado de ese momento, y encolado daría por hecho algo que puede rechazar. */
-    private val apiSinCola: CotizacionesApi = ApiClient.authed(
-        tokenProvider = { authRepo.token() },
-        companyIdProvider = { authRepo.companyId() },
-        withOffline = false,
-    ).create(CotizacionesApi::class.java)
+    private val apiSinCola: CotizacionesApi,
+) {
+    constructor(context: Context) : this(construir(context, conCola = true), construir(context, conCola = false))
+
+    private companion object {
+        fun construir(context: Context, conCola: Boolean): CotizacionesApi {
+            val authRepo = AuthRepository(context)
+            return ApiClient.authed(
+                tokenProvider = { authRepo.token() },
+                companyIdProvider = { authRepo.companyId() },
+                withOffline = conCola,
+            ).create(CotizacionesApi::class.java)
+        }
+    }
 
     /**
      * La lista completa, sin `search`.
@@ -89,6 +96,12 @@ class CotizacionesRepository(context: Context) {
     suspend fun revisores(): List<RevisorDto> = withContext(Dispatchers.IO) { apiSinCola.revisores() }
 
     suspend fun crear(cuerpo: CrearCotizacionBody): CotizacionCreadaDto = withContext(Dispatchers.IO) { apiSinCola.crear(cuerpo) }
+
+    /** Con qué abre una cotización nueva (`GET cotizaciones/valores-por-omision`); quien llama cae en sus valores de respaldo si no contesta. */
+    suspend fun valoresPorOmision(): ValoresPorOmisionDto = withContext(Dispatchers.IO) { apiSinCola.valoresPorOmision() }
+
+    /** Subtotal, IVA, margen, total y anticipo calculados por el servidor SIN guardar (`POST cotizaciones/vista-previa`). */
+    suspend fun vistaPrevia(cuerpo: VistaPreviaBody): VistaPreviaDto = withContext(Dispatchers.IO) { apiSinCola.vistaPrevia(cuerpo) }
 
     suspend fun pedirRevision(id: Long, userId: Long, nota: String? = null) = withContext(Dispatchers.IO) {
         apiSinCola.pedirRevision(id, PedirRevisionBody(userId, nota?.trim()?.takeIf { it.isNotEmpty() })).close()

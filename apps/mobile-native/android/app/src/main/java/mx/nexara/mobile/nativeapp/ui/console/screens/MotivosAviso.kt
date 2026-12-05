@@ -106,7 +106,8 @@ fun MotivoAvisoFranja(aviso: String, modifier: Modifier = Modifier) {
     val vigente = MotivosAvisoRules.vigente(mios, aviso)
     val objetado = mios.firstOrNull { it.aviso == aviso && it.estado == "objetado" }
 
-    NxCard(modifier = modifier.padding(horizontal = NxMedidas.MargenLateral)) {
+    // Sin margen propio: la lista que la pone ya trae el de 16 dp (con el suyo quedaba a 32).
+    NxCard(modifier = modifier) {
         if (vigente != null) {
             Text(MotivosAvisoRules.textoVigente(vigente, ::horaCorta), style = MaterialTheme.typography.bodyMedium, color = NxColors.Fg2)
         } else {

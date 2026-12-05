@@ -468,7 +468,8 @@ internal fun CapturaGuiadaPantalla(
 
             if (paso == PASOS_TOTAL) PasoKmYGasolina(km, onKm, nivel, onNivel, lectura, kmAnterior, actividades, actividadId, onActividad)
 
-            aviso?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText) }
+            // Lo que falta para seguir («Toma la foto…») se dice en ámbar: el rojo es para lo que salió mal (km menor, video inválido).
+            aviso?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (CapturaGuiadaRules.avisoEsError(it)) c.dangerText else c.warningText) }
             error?.let { NxErrorBlock(it) }
         }
         Row(

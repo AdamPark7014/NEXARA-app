@@ -77,6 +77,8 @@ data class DecisionRespuestaDto(
     val complete: Boolean = false,
     val cancelled: Boolean = false,
     val nextStep: Int? = null,
+    /** API v2: si decidió un delegado, a nombre de quién; si no, no viene. */
+    val enNombreDe: WfPersonaDto? = null,
 )
 
 /** Persona del flujo. El servidor usa `nombre`, no `name`. */
@@ -124,6 +126,10 @@ data class WfAprobacionDto(
     val createdAt: String? = null,
     val step: WfPasoDto? = null,
     val decidedBy: WfPersonaDto? = null,
+    /** API v2: la decisión la tomó un delegado en nombre de esta persona («Aprobó Sofía en nombre de Luis»); `null` si no hubo delegación. */
+    val enNombreDe: WfPersonaDto? = null,
+    val enNombreDeId: Long? = null,
+    val delegacionId: Long? = null,
 )
 
 /**
@@ -153,6 +159,32 @@ data class WfInstanciaDto(
     val total: String? = null,
 )
 
+/**
+ * De quién cubres esta aprobación (API v2, «Cuando no esté»): `null` cuando le toca a la persona por sí misma. Si viene, la tarjeta dice
+ * «Cubres a Luis · hasta el 14 dic».
+ */
+data class DelegadoDeDto(
+    val id: Long? = null,
+    val nombre: String? = null,
+    val delegacionId: Long? = null,
+    /** Último día de la delegación (`AAAA-MM-DD`, México). */
+    val hasta: String? = null,
+)
+
+/**
+ * `resumen` de `my-pending` (`armarResumen` de `entity-summary.ts`): de qué es y de cuánto, con el folio de la entidad
+ * («Cotización NEX-0010», «Orden de compra 1187»). `monto` viaja como número y se declara `String?` (regla de los DTO). `null` si el tipo no se
+ * conoce o la entidad ya no está; entonces la bandeja se pinta como siempre.
+ */
+data class WfResumenDto(
+    val titulo: String? = null,
+    /** Segunda línea: cliente · proyecto, proveedor, categoría… */
+    val detalle: String? = null,
+    /** Importe en la moneda de la entidad; `null` si el tipo no tiene importe (cierres de actividad). */
+    val monto: String? = null,
+    val moneda: String? = null,
+)
+
 /** Una fila de `GET workflow/my-pending`: tu paso pendiente y su instancia. */
 data class AprobacionPendienteDto(
     val id: Long = 0L,
@@ -162,4 +194,6 @@ data class AprobacionPendienteDto(
     val createdAt: String? = null,
     val step: WfPasoDto? = null,
     val instance: WfInstanciaDto? = null,
+    val resumen: WfResumenDto? = null,
+    val delegadoDe: DelegadoDeDto? = null,
 )

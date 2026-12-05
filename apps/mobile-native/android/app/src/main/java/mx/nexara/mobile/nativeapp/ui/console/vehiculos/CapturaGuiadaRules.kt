@@ -16,6 +16,13 @@ import kotlin.math.roundToInt
  */
 object CapturaGuiadaRules {
 
+    /**
+     * ¿El aviso es un error de verdad (km menor al registro, vuelta fuera de rango, video ilegible) o solo lo que falta para seguir («Toma la foto para
+     * seguir»)? El rojo es para lo primero; lo segundo se dice en ámbar.
+     */
+    fun avisoEsError(aviso: String): Boolean =
+        aviso.startsWith("El kilometraje (") || aviso.startsWith("La vuelta debe durar") || aviso.startsWith("No se pudo")
+
     data class Vista(val slot: String, val etiqueta: String)
 
     data class Paso(val paso: Int, val id: String, val etiqueta: String, val instruccion: String)

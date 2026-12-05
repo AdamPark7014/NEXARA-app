@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.SupervisedUserCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -494,7 +495,7 @@ private fun TarjetaDeAprobacion(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        fila.flujo,
+                        fila.detalle ?: fila.flujo,
                         style = MaterialTheme.typography.bodySmall,
                         color = NxColors.Muted,
                         maxLines = 2,
@@ -511,6 +512,7 @@ private fun TarjetaDeAprobacion(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            fila.cubresA?.let { MarcaCubres(it) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -554,6 +556,7 @@ private fun HojaDeAprobacion(
         etiquetaCancelar = null,
     ) {
         NxStatusChip(fila.esperaTexto, if (fila.atrasada) NxTone.Danger else NxTone.Neutral)
+        fila.cubresA?.let { MarcaCubres(it) }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -586,6 +589,28 @@ private fun HojaDeAprobacion(
         if (fila.cierraElFlujo) {
             NxStatusChip("Tu aprobación es la última", NxTone.Warning)
         }
+    }
+}
+
+/**
+ * «Cubres a Luis · hasta el 14 dic»: la aprobación te llegó porque alguien delegó en ti sus aprobaciones («Cuando no esté», API v2). Un renglón de texto con
+ * su ícono en el azul informativo (AA), nunca otro chip: el estado de la solicitud ya ocupa el chip de la tarjeta.
+ */
+@Composable
+internal fun MarcaCubres(texto: String, modifier: Modifier = Modifier) {
+    val c = mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = texto },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        androidx.compose.material3.Icon(
+            Icons.Outlined.SupervisedUserCircle,
+            contentDescription = null,
+            tint = c.infoText,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = c.infoText, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -654,8 +679,9 @@ private fun CadenaDeFirmas(pasos: List<AprobacionesRules.PasoCadena>) {
             val situacion = when {
                 paso.esElTuyo -> "te toca a ti"
                 paso.estado == AprobacionesRules.EstadoPaso.APROBADO ->
-                    paso.decidioNombre?.let { "aprobó $it" } ?: "aprobado"
-                paso.estado == AprobacionesRules.EstadoPaso.RECHAZADO -> "rechazado"
+                    AprobacionesRules.quienDecidio(true, paso.decidioNombre, paso.enNombreDe)
+                paso.estado == AprobacionesRules.EstadoPaso.RECHAZADO ->
+                    AprobacionesRules.quienDecidio(false, paso.decidioNombre, paso.enNombreDe)
                 paso.estado == AprobacionesRules.EstadoPaso.PENDIENTE -> "pendiente"
                 else -> "aún no le toca"
             }

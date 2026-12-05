@@ -78,8 +78,6 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.DatePickerField
 import mx.nexara.mobile.nativeapp.ui.console.vehiculos.PermisoLecturaIa
 import mx.nexara.mobile.nativeapp.data.AuthRepository
-import mx.nexara.mobile.nativeapp.data.console.FirmaLocalReglas
-import mx.nexara.mobile.nativeapp.data.console.FirmaLocalStore
 import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
 import mx.nexara.mobile.nativeapp.security.AppLock
 import mx.nexara.mobile.nativeapp.ui.NexaraAppMeta
@@ -346,13 +344,17 @@ fun MyProfileScreen(
         // Dirección (Christian, Claudia) y cuentas de sistema no llevan expediente de RH ni checador.
         val cuentaDireccion = PlatformAccounts.isCeoEquivalentEmail(user.email) ||
             PlatformAccounts.isNonEmployeeEmail(user.email)
+        // El rol de dirección (CEO) tampoco checa; ve «Tus aprobaciones». Quien puede decidir aprobaciones las ve y puede ofrecer «Cuando no esté».
+        val sinChecador = cuentaDireccion || PlatformAccounts.esDireccion(user.email, user.roleKey)
+        val puedeDelegar = DelegacionesRules.puedeDelegar(user)
+        val conFirma = sinChecador || puedeDelegar
         // Posición del bloque «Mis datos» (hero + semana o firma + resumen), para llevar ahí a «Completar».
-        val conSemana = !cuentaDireccion && !user.isClient && !user.isBranchUser
+        val conSemana = !sinChecador && !user.isClient && !user.isBranchUser
         val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
-        val indiceDatos = 1 + (if (conSemana) 1 else 0) + (if (cuentaDireccion) 1 else 0) + (if (conResumen) 1 else 0)
+        val indiceDatos = 1 + (if (conSemana) 1 else 0) + (if (conFirma) 1 else 0) + (if (puedeDelegar) 1 else 0) + (if (conResumen) 1 else 0)
 
-        // ── Tu semana (quien checa) · Tus aprobaciones (dirección: lo hecho desde este teléfono, con barras L–V) ──
-        if (!cuentaDireccion && !user.isClient && !user.isBranchUser) {
+        // ── Tu semana (quien checa) · Tus aprobaciones y Cuando no esté (quien decide aprobaciones: lo cuenta el servidor) ──
+        if (conSemana) {
             item(key = "semana") {
                 val hoy = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
                 val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
@@ -365,17 +367,38 @@ fun MyProfileScreen(
                 if (dias != null) PerfilSemana(PerfilV2Rules.semana(dias, hoy))
             }
         }
-        if (cuentaDireccion) {
+        if (conFirma) {
             item(key = "firma") {
-                // Lo aprobado desde este teléfono esta semana (la API aún no cuenta lo aprobado por semana): se relee al volver al perfil.
-                val decisiones = remember(user.id) { FirmaLocalStore(context.applicationContext).decisiones(user.id) }
-                val ahoraMs = remember(user.id) { NxReloj.ahoraMs() }
-                val hoy = remember(user.id) { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+                // Lo decidido por semana lo cuenta el servidor (`workflow/mi-firma`): también entra lo aprobado en la computadora.
+                val firmaVm: MiFirmaViewModel = viewModel(
+                    key = "mi-firma-${user.id}",
+                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                            MiFirmaViewModel(context.applicationContext as android.app.Application) as T
+                    },
+                )
+                val firma by firmaVm.state.collectAsState()
                 PerfilFirma(
-                    resumen = FirmaLocalReglas.resumenSemana(decisiones, ahoraMs),
-                    semana = PerfilV2Rules.barrasDeAprobaciones(FirmaLocalReglas.porDiaDeSemana(decisiones, ahoraMs), hoy),
+                    vista = firma.vista,
+                    cargando = firma.cargando,
+                    error = firma.error,
+                    onReintentar = firmaVm::cargar,
                     onVerPendientes = onOpenAprobaciones,
                 )
+            }
+        }
+        if (puedeDelegar) {
+            item(key = "cuando-no-este") {
+                val delegacionesVm: DelegacionesViewModel = viewModel(
+                    key = "delegaciones-${user.id}",
+                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                            DelegacionesViewModel(context.applicationContext as android.app.Application) as T
+                    },
+                )
+                PerfilCuandoNoEsta(delegacionesVm)
             }
         }
 

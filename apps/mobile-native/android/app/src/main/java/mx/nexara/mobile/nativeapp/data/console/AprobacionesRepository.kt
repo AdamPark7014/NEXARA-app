@@ -22,14 +22,9 @@ import mx.nexara.mobile.nativeapp.data.api.DecisionRespuestaDto
  * decidió, y guardarla para «cuando vuelva la señal» haría creer que está
  * firmada cuando no lo está. Sin red, falla y se ve que falló.
  */
-class AprobacionesRepository(context: Context) {
+class AprobacionesRepository internal constructor(private val api: AprobacionesApi) {
 
-    private val appContext = context.applicationContext
-    private val authRepo = AuthRepository(context)
-    private val api: AprobacionesApi = ApiClient.authed(
-        tokenProvider = { authRepo.token() },
-        companyIdProvider = { authRepo.companyId() },
-    ).create(AprobacionesApi::class.java)
+    constructor(context: Context) : this(construir(context))
 
     /**
      * Lo que espera tu firma.
@@ -39,7 +34,7 @@ class AprobacionesRepository(context: Context) {
      * esta pantalla. El orden y las cifras los pone [AprobacionesRules].
      */
     suspend fun pendientes(): List<AprobacionPendienteDto> =
-        withContext(Dispatchers.IO) { api.pendientes().also { FirmaLocalStore.recordarPendientes(it) } }
+        withContext(Dispatchers.IO) { api.pendientes() }
 
     /**
      * Aprobar o rechazar.
@@ -53,28 +48,25 @@ class AprobacionesRepository(context: Context) {
         aprobar: Boolean,
         motivo: String? = null,
     ): DecisionRespuestaDto = withContext(Dispatchers.IO) {
-        val r = api.decidir(
+        // «Tus aprobaciones» (Perfil) ya no se anota aquí: el servidor cuenta lo decidido (`GET workflow/mi-firma`, también lo hecho en la web).
+        api.decidir(
             aprobacionId,
             DecisionRequestDto(
                 decision = if (aprobar) DECISION_APROBAR else DECISION_RECHAZAR,
                 comments = motivo?.trim()?.takeIf { it.isNotEmpty() },
             ),
         )
-        // «Tu firma» (Perfil): se anota solo lo que el servidor confirmó, con a quién se destrababa y cuánto llevaba esperando.
-        if (r.decided) {
-            authRepo.loadSession()?.id?.let { yo ->
-                runCatching {
-                    FirmaLocalStore(appContext).registrar(
-                        yo,
-                        FirmaLocalReglas.decision(aprobar, System.currentTimeMillis(), FirmaLocalStore.dePendiente(aprobacionId)),
-                    )
-                }
-            }
-        }
-        r
     }
 
     private companion object {
+        fun construir(context: Context): AprobacionesApi {
+            val authRepo = AuthRepository(context)
+            return ApiClient.authed(
+                tokenProvider = { authRepo.token() },
+                companyIdProvider = { authRepo.companyId() },
+            ).create(AprobacionesApi::class.java)
+        }
+
         /** Los dos únicos valores que acepta el controlador. */
         const val DECISION_APROBAR = "APPROVED"
         const val DECISION_RECHAZAR = "REJECTED"

@@ -6,6 +6,10 @@ import mx.nexara.mobile.nativeapp.data.api.CotizacionClienteDto
 import mx.nexara.mobile.nativeapp.data.api.CotizacionPartidaBody
 import mx.nexara.mobile.nativeapp.data.api.CrearCotizacionBody
 import mx.nexara.mobile.nativeapp.data.api.PartidaFrecuenteDto
+import mx.nexara.mobile.nativeapp.data.api.ValoresPorOmisionDto
+import mx.nexara.mobile.nativeapp.data.api.VistaPreviaBody
+import mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto
+import mx.nexara.mobile.nativeapp.data.api.VistaPreviaPartidaBody
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 
 /**
@@ -13,9 +17,12 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
  * El objetivo, el alcance, los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla:
  * el folio, los totales, la vigencia y quién puede enviarla los decide el servidor (`POST cotizaciones`).
  *
- * **Valores por omisión.** Son los mismos de `documentoVacio` de la web (`apps/web/lib/cotizacion-documento.ts`), para que un borrador hecho
- * en el teléfono y otro hecho en la computadora salgan iguales: segmento Comercial, trabajo «Ventas», vigencia de 15 días, anticipo de 50 %,
- * margen de 20 % sobre el total, IVA de 16 % y pesos. Hoy esos valores viven en la web y no en la API (nota para el coordinador).
+ * **Valores por omisión.** Se leen de la API (`GET cotizaciones/valores-por-omision`, API v2) para que un borrador hecho en el teléfono y otro hecho
+ * en la computadora salgan iguales: vigencia de 15 días, anticipo de 50 %, margen de 20 % sobre el total, IVA de 16 % y pesos. Si la API no
+ * contesta o manda algo fuera de rango, rigen [Valores.RESPALDO], que son los mismos números. Segmento Comercial y trabajo «Ventas» siguen fijos.
+ *
+ * **Totales en vivo.** Subtotal, IVA, margen, total y anticipo los calcula el servidor sin guardar (`POST cotizaciones/vista-previa`, el mismo cálculo que al
+ * guardar): la app no suma ni multiplica, solo manda las partidas y pinta lo que vuelve ([filasDeTotales]).
  *
  * Sin Android: `NuevaCotizacionRulesTest`.
  */
@@ -28,6 +35,47 @@ object NuevaCotizacionRules {
     const val IVA_PCT = 16
     const val MONEDA = "MXN"
     const val UNIDAD = "Pieza"
+
+    /**
+     * Con qué abre una cotización nueva. [RESPALDO] son los números de siempre (`documentoVacio` de la web) y rigen mientras la API no contesta.
+     * Los porcentajes del margen y del anticipo son SUGERENCIAS: al guardar se mandan explícitos (la API no los aplica por su cuenta).
+     */
+    data class Valores(
+        val margenPct: Double,
+        val anticipoPct: Int,
+        val vigenciaDias: Long,
+        val ivaPct: Int,
+        val conIva: Boolean,
+        val moneda: String,
+    ) {
+        companion object {
+            val RESPALDO = Valores(
+                margenPct = MARGEN_PCT.toDouble(),
+                anticipoPct = ANTICIPO_PCT,
+                vigenciaDias = VIGENCIA_DIAS,
+                ivaPct = IVA_PCT,
+                conIva = true,
+                moneda = MONEDA,
+            )
+        }
+    }
+
+    /**
+     * Lo que manda `valores-por-omision`, campo por campo: el que falte o venga fuera de rango (margen de −100 a 1000, anticipo de 0 a 100, vigencia de
+     * 1 a 365 días, IVA de 0 a 100) cae en su valor de [Valores.RESPALDO]. Una moneda desconocida no se acepta: la app solo cotiza en pesos.
+     */
+    fun valoresDe(dto: ValoresPorOmisionDto?): Valores {
+        val base = Valores.RESPALDO
+        dto ?: return base
+        return Valores(
+            margenPct = dto.marginPercent?.takeIf { it.isFinite() && it >= -100.0 && it <= 1000.0 } ?: base.margenPct,
+            anticipoPct = dto.depositPercent?.takeIf { it in 0..100 } ?: base.anticipoPct,
+            vigenciaDias = dto.validityDays?.takeIf { it in 1..365 }?.toLong() ?: base.vigenciaDias,
+            ivaPct = dto.taxPercent?.takeIf { it in 0..100 } ?: base.ivaPct,
+            conIva = dto.conIva ?: base.conIva,
+            moneda = dto.currency?.trim()?.uppercase()?.takeIf { it == MONEDA } ?: base.moneda,
+        )
+    }
 
     /** El catálogo se consulta con 2 letras o más (`MIN_LETRAS_BUSQUEDA` de la API); con menos casi todo coincide. */
     private val CORREO = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
@@ -183,8 +231,24 @@ object NuevaCotizacionRules {
     /** El texto del botón principal: con revisión pedida lo dice, para que nadie crea que solo guardó. */
     fun textoBoton(b: Borrador): String = if (b.revisorId != null) "Guardar y pedir revisión" else "Guardar borrador"
 
-    /** El cuerpo de `POST cotizaciones` con los valores por omisión de la web. [hoy] en hora de México. */
-    fun cuerpo(b: Borrador, hoy: LocalDate): CrearCotizacionBody {
+    /** Las partidas como viajan a la API: las MISMAS para guardar y para la vista previa, así los totales en vivo son los que se guardarán. */
+    private fun partidasDeApi(ps: List<Partida>, v: Valores): List<CotizacionPartidaBody> = ps.map { p ->
+        CotizacionPartidaBody(
+            name = p.nombre,
+            description = p.descripcion,
+            brand = p.marca,
+            model = p.modelo,
+            unit = p.unidad,
+            qty = p.cantidad,
+            unitPrice = Dinero.aApi(p.precioCentavos),
+            unitCost = p.costoCentavos?.let { Dinero.aApi(it) },
+            discount = 0,
+            tax = v.ivaPct,
+        )
+    }
+
+    /** El cuerpo de `POST cotizaciones` con los valores por omisión de la API ([valores]). [hoy] en hora de México. */
+    fun cuerpo(b: Borrador, hoy: LocalDate, valores: Valores = Valores.RESPALDO): CrearCotizacionBody {
         val c = requireNotNull(b.cliente) { "Falta el cliente" }
         return CrearCotizacionBody(
             segmento = SEGMENTO,
@@ -198,25 +262,56 @@ object NuevaCotizacionRules {
             trabajo = TRABAJO,
             projectName = b.proyecto.trim().takeIf { it.isNotEmpty() },
             issueDate = hoy.toString(),
-            validUntil = hoy.plusDays(VIGENCIA_DIAS).toString(),
-            depositPercent = ANTICIPO_PCT,
-            marginPercent = MARGEN_PCT,
-            conIva = true,
-            currency = MONEDA,
-            items = b.partidas.map { p ->
-                CotizacionPartidaBody(
-                    name = p.nombre,
-                    description = p.descripcion,
-                    brand = p.marca,
-                    model = p.modelo,
-                    unit = p.unidad,
-                    qty = p.cantidad,
-                    unitPrice = Dinero.aApi(p.precioCentavos),
-                    unitCost = p.costoCentavos?.let { Dinero.aApi(it) },
-                    discount = 0,
-                    tax = IVA_PCT,
-                )
-            },
+            validUntil = hoy.plusDays(valores.vigenciaDias).toString(),
+            depositPercent = valores.anticipoPct,
+            marginPercent = valores.margenPct,
+            conIva = valores.conIva,
+            currency = valores.moneda,
+            items = partidasDeApi(b.partidas, valores),
+        )
+    }
+
+    // ── Totales en vivo ─────────────────────────────────────────────────────
+
+    /** El cuerpo de `POST cotizaciones/vista-previa` para lo que hay en el borrador; null sin partidas (no hay nada que calcular). */
+    fun cuerpoVistaPrevia(b: Borrador, valores: Valores = Valores.RESPALDO): VistaPreviaBody? {
+        if (b.partidas.isEmpty()) return null
+        return VistaPreviaBody(
+            items = partidasDeApi(b.partidas, valores).map { VistaPreviaPartidaBody(it.qty, it.unitPrice, it.unitCost, it.discount, it.tax) },
+            marginPercent = valores.margenPct,
+            depositPercent = valores.anticipoPct,
+            conIva = valores.conIva,
+        )
+    }
+
+    /** Un renglón del bloque de totales: lo que el servidor calculó, ya en centavos. */
+    data class FilaTotal(val etiqueta: String, val centavos: Long, val destacada: Boolean = false)
+
+    /** `20` → «20», `20.5` → «20.5»: el porcentaje sin ceros de sobra. */
+    fun porcentaje(valor: Double): String =
+        if (valor == Math.rint(valor)) valor.toLong().toString() else valor.toString().trimEnd('0').trimEnd('.')
+
+    /**
+     * Los renglones de totales de lo que contestó el servidor, en el orden de la ficha: Subtotal · Descuento · IVA · Margen · Total · Anticipo. Solo salen
+     * los que existen y valen algo (un descuento de cero no se enseña); el margen y el anticipo llevan su porcentaje («Margen 20 %»). null si el servidor no
+     * mandó total: no se pinta una cuenta a medias.
+     */
+    fun filasDeTotales(v: VistaPreviaDto?, valores: Valores = Valores.RESPALDO): List<FilaTotal>? {
+        v ?: return null
+        val total = centavosDe(v.total) ?: return null
+        val subtotal = centavosDe(v.subtotal)
+        val descuento = centavosDe(v.discountTotal)?.takeIf { it > 0L }
+        val iva = centavosDe(v.taxTotal)?.takeIf { v.conIva != false && it != 0L }
+        val margen = centavosDe(v.marginAmount)?.takeIf { it != 0L }
+        val anticipo = centavosDe(v.depositAmount)?.takeIf { (v.depositPercent ?: 0) > 0 }
+        val margenPct = v.marginPercent?.trim()?.toDoubleOrNull()?.let { porcentaje(it) } ?: porcentaje(valores.margenPct)
+        return listOfNotNull(
+            subtotal?.let { FilaTotal("Subtotal", it) },
+            descuento?.let { FilaTotal("Descuento", -it) },
+            iva?.let { FilaTotal("IVA ${valores.ivaPct} %", it) },
+            margen?.let { FilaTotal("Margen $margenPct %", it) },
+            FilaTotal("Total", total, destacada = true),
+            anticipo?.let { FilaTotal("Anticipo ${v.depositPercent} %", it) },
         )
     }
 }

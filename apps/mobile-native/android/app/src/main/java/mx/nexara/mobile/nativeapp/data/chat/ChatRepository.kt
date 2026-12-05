@@ -126,6 +126,8 @@ class ChatRepository(context: Context) {
         parentId: Long? = null,
         attachmentUrl: String? = null,
         attachmentName: String? = null,
+        /** Duración de la nota de voz en ms (API v2); solo para audio. */
+        duracionMs: Long? = null,
     ): ChatMessageDto = api.postMessage(
         channelId,
         PostChatMessageBody(
@@ -133,12 +135,14 @@ class ChatRepository(context: Context) {
             parentId = parentId,
             attachmentUrl = attachmentUrl,
             attachmentName = attachmentName,
+            duracionMs = duracionMs?.takeIf { it in 1L..DURACION_MAX_MS },
         ),
     )
 
-    suspend fun uploadAttachment(uri: Uri): ChatUploadResponse {
+    /** [duracionMs]: si el archivo es una nota de voz, cuánto dura (API v2); el servidor la guarda y la devuelve en cada mensaje. */
+    suspend fun uploadAttachment(uri: Uri, duracionMs: Long? = null): ChatUploadResponse {
         val part = filePart(uri) ?: throw IllegalStateException("No se pudo leer el archivo")
-        return api.uploadAttachment(part)
+        return api.uploadAttachment(part, parteDeDuracion(duracionMs))
     }
 
     suspend fun toggleReaction(messageId: Long, emoji: String): ChatMessageDto =
@@ -198,6 +202,15 @@ class ChatRepository(context: Context) {
     /** Crea la actividad de una propuesta del asistente (la persona tocó «Crear»). */
     suspend fun createProposedActivity(payload: Map<String, Any?>): ChatActividadCreadaDto =
         api.createProposedActivity(payload)
+
+    companion object {
+        /** El máximo que acepta `chat/upload` y `chat/channels/:id/messages` para `duracionMs`: una hora. */
+        const val DURACION_MAX_MS = 3_600_000L
+
+        /** El campo de texto `duracionMs` de `POST chat/upload`; null (no viaja nada) si no hay duración válida (1 ms a una hora). */
+        fun parteDeDuracion(duracionMs: Long?): MultipartBody.Part? =
+            duracionMs?.takeIf { it in 1L..DURACION_MAX_MS }?.let { MultipartBody.Part.createFormData("duracionMs", it.toString()) }
+    }
 
     private fun filePart(uri: Uri): MultipartBody.Part? {
         val resolver = appContext.contentResolver
