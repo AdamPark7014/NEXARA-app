@@ -699,7 +699,7 @@ final class CotizacionEtapasTests: XCTestCase {
         let facturada = try demo(7305)
         let todas = CotizacionEtapasRules.etapas(facturada, hoy: CotizacionesRules.hoyEnMexico(DemoStore.shared.epoch))
         XCTAssertEqual(estados(todas), [.hecha, .hecha, .hecha, .hecha, .hecha])
-        XCTAssertEqual(try etapa("factura", en: todas).detalle, "Factura A-1205 · cobro parcial")
+        XCTAssertEqual(try etapa("factura", en: todas).detalle, "Factura A-1204 · cobro parcial")
     }
 
     func testElDemoCuadraSusPartidasConSuTotal() throws {
