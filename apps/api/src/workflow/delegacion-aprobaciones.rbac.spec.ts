@@ -12,6 +12,7 @@ describe('rutas de delegación y de «Tu firma» por rol', () => {
   it.each(CON_FLUJO)('%s puede crear, ver y cancelar sus delegaciones', (rol) => {
     expect(checkUrlAccess(rol, '/api/workflow/delegaciones', 'POST').allowed).toBe(true);
     expect(checkUrlAccess(rol, '/api/workflow/delegaciones/mias', 'GET').allowed).toBe(true);
+    expect(checkUrlAccess(rol, '/api/workflow/delegaciones/candidatos', 'GET').allowed).toBe(true);
     expect(checkUrlAccess(rol, '/api/workflow/delegaciones/12/cancelar', 'POST').allowed).toBe(true);
   });
 

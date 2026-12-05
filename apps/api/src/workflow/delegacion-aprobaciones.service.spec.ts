@@ -86,12 +86,18 @@ function montar(usuarios: Usuario[], filas: Fila[] = []) {
       if (empresa != null && !u.empresas.includes(empresa)) return null;
       return u;
     }),
-    findMany: jest.fn(async ({ where }: any) => {
-      const ids: number[] = where.id.in;
+    findMany: jest.fn(async ({ where, orderBy }: any) => {
+      const ids: number[] | undefined = where.id?.in;
+      const sinId: number | undefined = where.id?.not;
       const empresa = where.companyMemberships?.some?.companyId;
-      return usuarios.filter(
-        (u) => ids.includes(u.id) && (!where.isActive || u.isActive) && (empresa == null || u.empresas.includes(empresa)),
+      const filas = usuarios.filter(
+        (u) =>
+          (!ids || ids.includes(u.id)) &&
+          (sinId == null || u.id !== sinId) &&
+          (!where.isActive || u.isActive) &&
+          (empresa == null || u.empresas.includes(empresa)),
       );
+      return orderBy?.nombre ? [...filas].sort((a, b) => a.nombre.localeCompare(b.nombre)) : filas;
     }),
     findUnique: jest.fn(async ({ where }: any) => usuarios.find((u) => u.id === where.id) ?? null),
   };
@@ -245,6 +251,26 @@ describe('DelegacionAprobacionesService.crear', () => {
     createNotification.mockRejectedValueOnce(new Error('push caído'));
     await expect(servicio.crear({ id: 1 }, cuerpo, EMPRESA, AHORA)).resolves.toMatchObject({ estado: 'programada' });
     expect(tabla).toHaveLength(1);
+  });
+});
+
+describe('DelegacionAprobacionesService.candidatos', () => {
+  it('solo activos de la empresa que pueden aprobar, sin mí y por nombre (los mismos que crear aceptaría)', async () => {
+    const { servicio } = montar(TODOS);
+    const r = await servicio.candidatos({ id: 1 }, EMPRESA);
+    expect(r).toEqual([
+      { id: 2, nombre: 'Sofía' },
+      { id: 3, nombre: 'Tere' },
+    ]);
+    for (const c of r) {
+      const { servicio: otro } = montar(TODOS);
+      await expect(otro.crear({ id: 1 }, { ...cuerpo, delegadoId: c.id }, EMPRESA, AHORA)).resolves.toBeDefined();
+    }
+  });
+
+  it('exige empresa', async () => {
+    const { servicio } = montar(TODOS);
+    await expect(servicio.candidatos({ id: 1 }, null)).rejects.toBeDefined();
   });
 });
 

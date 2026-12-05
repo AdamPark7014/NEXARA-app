@@ -92,13 +92,33 @@ export class DelegacionAprobacionesService {
       include: { role: true },
     });
     if (!user) return { encontrada: false, puede: false, nombre: null };
+    return { encontrada: true, puede: this.puedeDecidir(user), nombre: user.nombre ?? null };
+  }
+
+  /** La misma prueba de `capacidad` sobre una persona ya leída (con su rol). */
+  private puedeDecidir(user: any): boolean {
     const email = user.email ?? '';
     const esSuper = isSuperAdminEmail(email) || isCeoEquivalentEmail(email);
     const roleKey = this.auth.resolveEffectiveRoleKey(user);
     const permisos = this.auth.resolveUserPermissions(user, esSuper);
     const conPermiso = PERMISOS_DECIDIR_FLUJO.some((p) => permisos.includes(p));
     const conMatriz = roleKey == null || checkUrlAccess(roleKey, RUTA_DECIDIR_FLUJO, 'POST').allowed;
-    return { encontrada: true, puede: esSuper || (conPermiso && conMatriz), nombre: user.nombre ?? null };
+    return esSuper || (conPermiso && conMatriz);
+  }
+
+  /**
+   * A quién puedo delegar: las personas activas de la empresa que el servidor dejaría decidir aprobaciones (la misma
+   * prueba que `crear`), sin mí, ordenadas por nombre. Así la app no ofrece a nadie que después daría 422.
+   */
+  async candidatos(actor: { id: number }, companyId: number | null | undefined): Promise<Array<{ id: number; nombre: string | null }>> {
+    const tenantId = requireCompanyId(companyId);
+    const usuarios = await this.prisma.user.findMany({
+      where: { isActive: true, id: { not: actor.id }, companyMemberships: { some: { companyId: tenantId } } },
+      include: { role: true },
+      orderBy: { nombre: 'asc' },
+      take: 500,
+    });
+    return usuarios.filter((u) => this.puedeDecidir(u)).map((u) => ({ id: u.id, nombre: u.nombre ?? null }));
   }
 
   private async nombres(ids: number[]): Promise<Map<number, string | null>> {

@@ -27,6 +27,13 @@ export class DelegacionAprobacionesController {
     return this.service.crear({ id: Number(user.id) }, body, companyId);
   }
 
+  /** `[{ id, nombre }]`: a quién puedo delegar (activos de la empresa que sí pueden aprobar, sin mí). */
+  @Get('candidatos')
+  @RBAC({ anyPermissions: PERMISOS_DECIDIR_FLUJO })
+  candidatos(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    return this.service.candidatos({ id: Number(user.id) }, companyId);
+  }
+
   /** `{ hoy, dadas, recibidas }`; con `?historial=1`, también lo cancelado o vencido de los últimos 90 días. */
   @Get('mias')
   @RBAC({})
