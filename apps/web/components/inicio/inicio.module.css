@@ -69,6 +69,7 @@
 
 .lineaEquipo {
   margin: 0;
+  min-height: 20px;
   font-size: 14px;
   line-height: 1.4;
   color: var(--ui-fg-2);
@@ -452,7 +453,7 @@ a.celda:focus-visible {
 }
 
 .bloque {
-  padding: 0 0 4px;
+  padding: 0 0 8px;
 }
 
 .bloque + .bloque {

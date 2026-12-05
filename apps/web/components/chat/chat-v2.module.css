@@ -2954,7 +2954,11 @@ button.cvTema:hover {
   /* Con dedo la estrella de fijar es un botón de 44 px a la derecha de la fila, no una chapita encima del texto. */
   .fila {
     display: flex;
-    align-items: center;
+    align-items: stretch;
+  }
+  /* 8 px de aire entre el título del grupo y la primera conversación (dos objetivos táctiles). */
+  .grupo {
+    padding-bottom: 8px;
   }
   .filaMain {
     flex: 1 1 auto;
@@ -2967,7 +2971,8 @@ button.cvTema:hover {
     opacity: 1;
     pointer-events: auto;
     width: 44px;
-    height: 44px;
+    height: auto;
+    min-height: 44px;
     margin-right: 4px;
     background: transparent;
     box-shadow: none;

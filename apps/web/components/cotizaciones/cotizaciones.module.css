@@ -975,12 +975,10 @@
 /* ─── Medianos (tablet 820 y laptop 1366): se compacta ─────────────────── */
 
 @media (max-width: 1439px) {
+  /* La columna «Tipo» se esconde; su dato no se pega al concepto (con ese texto de más el renglón pasaba a dos líneas y
+     la fila a 52 px; el canon pide 32–44). Se ve en la lista del teléfono y se filtra por la ficha «Tipo». */
   .cTipo {
     display: none;
-  }
-
-  .tipoEnLinea {
-    display: inline;
   }
 
   .cifras {

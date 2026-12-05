@@ -3032,7 +3032,14 @@
    las barras fijas no se coman casi un tercio de la pantalla (capataz: máximo cómodo 22 %). */
 @media (max-width: 900px) and (max-height: 480px) {
   .shell {
-    --shell-topbar-h: 40px;
+    --shell-topbar-h: 44px;
+    /* La barra superior se va con el desplazamiento: queda fija solo la barra de pestañas (y las cabeceras pegadas ya no
+       dejan hueco para una barra que no las sigue). */
+    --ui-sticky-top: 0px;
+  }
+
+  .topbar {
+    position: static;
   }
 
   .tabBar {
@@ -3045,5 +3052,15 @@
     flex-direction: row;
     min-height: 44px;
     gap: 8px;
+  }
+}
+
+/* Tablet y laptop angosta (hasta 1279 px): las migas se reducen a la página actual. «NEXARA Core › Resumen general» no
+   cabe junto al buscador y a las acciones, y lo que se corta con «…» deja su resto debajo de la miga de al lado. */
+@media (max-width: 1279px) {
+  .breadcrumbs > .crumbHome,
+  .breadcrumbs > .crumb:not([data-last]),
+  .breadcrumbs .crumbSep {
+    display: none;
   }
 }

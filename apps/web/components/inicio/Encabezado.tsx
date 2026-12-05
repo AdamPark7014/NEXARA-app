@@ -52,7 +52,11 @@ export default function Encabezado({
         <p className={s.lineaEquipo} aria-hidden="true">
           <span className={s.sk} style={{ width: "min(560px, 90%)", height: 16, display: "block", marginTop: 4 }} />
         </p>
-      ) : null}
+      ) : (
+        // Sin equipo a cargo no hay frase, pero el renglón conserva su alto: si desaparecía al terminar de cargar, todo
+        // lo de abajo subía 24 px (salto de diseño).
+        <p className={s.lineaEquipo} aria-hidden="true" />
+      )}
       {conPeriodo ? (
         <div className={s.periodo}>
           <Segmented items={PERIODOS_INICIO} value={periodo} onChange={onPeriodo} ariaLabel="Periodo de las cifras" />
