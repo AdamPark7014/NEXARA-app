@@ -62,6 +62,10 @@ article > b.kpiCifra {
   font-size: var(--ui-text-stat);
 }
 
+article > span.kpiTexto {
+  font-size: var(--ui-text-base);
+}
+
 .titulo {
   margin: 0;
   font-family: var(--ui-font-display);

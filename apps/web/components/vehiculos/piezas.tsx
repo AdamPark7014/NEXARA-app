@@ -14,7 +14,7 @@ export function KpiBanda({ cifra, texto, tono }: { cifra: ReactNode; texto: Reac
   return (
     <article className={c.kpi} data-tone={tono}>
       <b className={v.kpiCifra}>{cifra}</b>
-      <span>{texto}</span>
+      <span className={v.kpiTexto}>{texto}</span>
     </article>
   );
 }

@@ -656,56 +656,56 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
 
   return (
     <div className={styles.wrapper}>
-      {/* El resumen se aparta desde la primera pintura (con cifras en esqueleto): si llegaba con los datos, empujaba toda la lista hacia abajo. */}
-      {(cargandoLista || (!loading && items.length > 0)) && (
-        <StatRow ariaLabel="Resumen de inventario" cols={4}>
-          <Stat
-            label="Herramientas"
-            value={counts.total}
-            hint={includeRetired && counts.retired > 0 ? `dadas de alta · ${counts.retired} retiradas` : 'dadas de alta'}
-            icon={<HandymanOutlined />}
-            loading={cargandoLista}
-            onClick={() => setEstadoFiltro('todas')}
-            pressed={estadoFiltro === 'todas'}
-          />
-          <Stat
-            label="Disponibles"
-            value={counts.available}
-            hint="se pueden prestar"
-            tone={counts.available > 0 ? 'success' : 'default'}
-            icon={<CheckCircleOutline />}
-            iconTone="success"
-            loading={cargandoLista}
-            onClick={() => alternarFiltro('AVAILABLE')}
-            pressed={estadoFiltro === 'AVAILABLE'}
-          />
-          <Stat
-            label="Asignadas"
-            value={counts.assigned}
-            hint={enKit + prestadas > 0 ? `${enKit} en kit · ${prestadas} prestadas` : 'en manos de alguien'}
-            icon={<LocalShippingOutlined />}
-            iconTone="info"
-            loading={cargandoLista}
-            onClick={() => alternarFiltro('ASSIGNED')}
-            pressed={estadoFiltro === 'ASSIGNED'}
-          />
-          <Stat
-            label="En reparación"
-            value={counts.inRepair}
-            hint="fuera de servicio"
-            tone={counts.inRepair > 0 ? 'warning' : 'default'}
-            icon={<BuildOutlined />}
-            iconTone={counts.inRepair > 0 ? 'warning' : 'neutral'}
-            semaforo={counts.inRepair > 0 ? 'ambar' : 'verde'}
-            loading={cargandoLista}
-            onClick={() => alternarFiltro('IN_REPAIR')}
-            pressed={estadoFiltro === 'IN_REPAIR'}
-          />
-        </StatRow>
-      )}
+      {/* El resumen se aparta desde la primera pintura (con cifras en esqueleto) y se queda aunque no haya herramientas (ceros):
+          si llegaba o se iba con la respuesta, empujaba toda la lista. */}
+      <StatRow ariaLabel="Resumen de inventario" cols={4}>
+        <Stat
+          label="Herramientas"
+          value={counts.total}
+          hint={includeRetired && counts.retired > 0 ? `dadas de alta · ${counts.retired} retiradas` : 'dadas de alta'}
+          icon={<HandymanOutlined />}
+          loading={cargandoLista}
+          onClick={() => setEstadoFiltro('todas')}
+          pressed={estadoFiltro === 'todas'}
+        />
+        <Stat
+          label="Disponibles"
+          value={counts.available}
+          hint="se pueden prestar"
+          tone={counts.available > 0 ? 'success' : 'default'}
+          icon={<CheckCircleOutline />}
+          iconTone="success"
+          loading={cargandoLista}
+          onClick={() => alternarFiltro('AVAILABLE')}
+          pressed={estadoFiltro === 'AVAILABLE'}
+        />
+        <Stat
+          label="Asignadas"
+          value={counts.assigned}
+          hint={enKit + prestadas > 0 ? `${enKit} en kit · ${prestadas} prestadas` : 'en manos de alguien'}
+          icon={<LocalShippingOutlined />}
+          iconTone="info"
+          loading={cargandoLista}
+          onClick={() => alternarFiltro('ASSIGNED')}
+          pressed={estadoFiltro === 'ASSIGNED'}
+        />
+        <Stat
+          label="En reparación"
+          value={counts.inRepair}
+          hint="fuera de servicio"
+          tone={counts.inRepair > 0 ? 'warning' : 'default'}
+          icon={<BuildOutlined />}
+          iconTone={counts.inRepair > 0 ? 'warning' : 'neutral'}
+          semaforo={counts.inRepair > 0 ? 'ambar' : 'verde'}
+          loading={cargandoLista}
+          onClick={() => alternarFiltro('IN_REPAIR')}
+          pressed={estadoFiltro === 'IN_REPAIR'}
+        />
+      </StatRow>
 
       {mostrarAlta && (
-        <form onSubmit={createItem}>
+        // Si el alta se abre sola (no hay herramientas) va DESPUÉS de la lista: arriba empujaba la lista 700 px al llegar la respuesta.
+        <form onSubmit={createItem} className={altaAbierta ? undefined : styles.altaAutomatica}>
           <FormSection
             title="Dar de alta una herramienta"
             description="Nombre, modelo, serie y las dos fotos: así se reconoce al entregarla y al recibirla."
@@ -1036,14 +1036,14 @@ const ToolInventoryPanel: React.FC<ToolInventoryPanelProps> = ({ busquedaInicial
               size="compact"
               icon={<HandymanOutlined />}
               title="Todavía no hay ninguna herramienta"
-              description="Da de alta la primera arriba: nombre, modelo, serie y las dos fotos."
+              description="Da de alta la primera abajo: nombre, modelo, serie y las dos fotos."
             />
           ) : (
             <EmptyState
               size="compact"
               icon={<HandymanOutlined />}
               title="Ninguna herramienta activa"
-              description="Puede que todas estén retiradas. Marca «Ver retiradas» para comprobarlo, o da una de alta arriba."
+              description="Puede que todas estén retiradas. Marca «Ver retiradas» para comprobarlo, o da una de alta abajo."
             />
           )
         ) : filas.length === 0 ? (

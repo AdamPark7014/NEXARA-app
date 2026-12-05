@@ -302,7 +302,7 @@ export default function VehiculosPage() {
       <header className={`${c.band} ${styles.bandaCore}`}>
         <div className={c.bandHead}>
           <div>
-            <div className={c.crumb}>{datosMes ? nombreMes(datosMes.mes) : "Core · Vehículos"}</div>
+            <div className={`${c.crumb} ${styles.migaBanda}`}>{datosMes ? nombreMes(datosMes.mes) : "Core · Vehículos"}</div>
             <h1 className={`${c.bandTitle} ${styles.tituloPagina}`}>Vehículos</h1>
             <p className={c.bandSub}>Cuánto cuesta cada kilómetro, a qué trabajo se fue y cuándo le toca servicio a cada vehículo.</p>
           </div>

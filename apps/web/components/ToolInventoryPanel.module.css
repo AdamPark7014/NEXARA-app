@@ -13,6 +13,11 @@
   min-width: 0;
 }
 
+/* El alta que se abre sola (sin herramientas) va debajo de la lista, no arriba. */
+.altaAutomatica {
+  order: 2;
+}
+
 /* ─── Formularios ──────────────────────────────────────────────────────── */
 
 .formCuerpo {
