@@ -514,6 +514,8 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   { path: '/api/users/mfa/confirm', methods: ['POST'], scope: 'write' },
   { path: '/api/users/mfa/disable', methods: ['POST'], scope: 'write' },
   { path: '/api/workflow/my-pending', methods: ['GET'], scope: 'read' },
+  // «Tu firma»: lo que la propia persona decidió en el flujo (el servicio solo mira sus decisiones). A quien no aprueba nada le contesta en ceros.
+  { path: '/api/workflow/mi-firma', methods: ['GET'], scope: 'read' },
   { path: '/api/ai/voz/estado', methods: ['GET'], scope: 'read' },
 ];
 

@@ -1,6 +1,7 @@
-import { Body, Controller, ForbiddenException, Get, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { WorkflowService } from './workflow.service.js';
+import { MiFirmaService } from './mi-firma.service.js';
 import { PERMISOS_DECIDIR_FLUJO } from './delegacion-aprobaciones.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
@@ -15,7 +16,10 @@ const DECIDE = PERMISOS_DECIDIR_FLUJO;
 @Controller('workflow')
 @UseGuards(AuthGuard('jwt'), RbacGuard)
 export class WorkflowController {
-  constructor(private readonly service: WorkflowService) {}
+  constructor(
+    private readonly service: WorkflowService,
+    private readonly miFirma: MiFirmaService,
+  ) {}
 
   @Get('definitions')
   @RBAC({ anyPermissions: VIEW })
@@ -50,6 +54,21 @@ export class WorkflowController {
   @RBAC({})
   myPending(@CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
     return this.service.listMyPending(user.id, companyId);
+  }
+
+  /**
+   * «Tu firma»: lo que decidí en el flujo (aprobadas, rechazadas, montos) por semana de México. `?desde=&hasta=`
+   * (`AAAA-MM-DD`, se redondea a semanas completas; sin ellos, las últimas 8 semanas; máximo 26). Solo mis decisiones.
+   */
+  @Get('mi-firma')
+  @RBAC({})
+  miFirmaResumen(
+    @CurrentUser() user: any,
+    @Query('desde') desde: string | undefined,
+    @Query('hasta') hasta: string | undefined,
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.miFirma.resumen(Number(user.id), companyId, { desde, hasta });
   }
 
   @Get('instances/:id')

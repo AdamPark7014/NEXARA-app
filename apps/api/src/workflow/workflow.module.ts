@@ -10,6 +10,7 @@ import { WorkflowTimeoutCronService } from './workflow-timeout.cron.js';
 import { ApprovalThresholdService } from './approval-thresholds.service.js';
 import { DelegacionAprobacionesService } from './delegacion-aprobaciones.service.js';
 import { DelegacionAprobacionesController } from './delegacion-aprobaciones.controller.js';
+import { MiFirmaService } from './mi-firma.service.js';
 import { ActivitiesModule } from '../activities/activities.module.js';
 
 @Module({
@@ -21,6 +22,7 @@ import { ActivitiesModule } from '../activities/activities.module.js';
     WorkflowTimeoutCronService,
     ApprovalThresholdService,
     DelegacionAprobacionesService,
+    MiFirmaService,
   ],
   controllers: [WorkflowController, DelegacionAprobacionesController],
   exports: [WorkflowService, AutoApprovalService, WorkflowSeedService, ApprovalThresholdService, DelegacionAprobacionesService],
