@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ventaSinIva } from '../costos/calculos/libro-costos.js';
 import { companyWhere, requireCompanyId } from '../common/tenant/tenant-scope.js';
 import { CotizacionesService } from '../cotizaciones/cotizaciones.service.js';
 import { ESTADO, estadoDesdeDb, motivoTransicionInvalida } from '../cotizaciones/estado-cotizacion.js';
@@ -96,7 +97,9 @@ export class CotizacionGanadaService {
   ) {
     if (!cotizacion.salesClient) throw new BadRequestException('La cotización no tiene un cliente del padrón');
     const clientId = await this.operacion.ensureServiceClientForProject(cotizacion.salesClient, tenantId);
-    const subtotal = Number(cotizacion.subtotal ?? 0);
+    // ALM-05: el presupuesto es la venta sin IVA con descuento y margen general, el mismo número que usa
+    // el libro de costos; antes era el subtotal bruto y el margen salía mejor de lo real.
+    const venta = ventaSinIva(cotizacion);
     const titulo =
       cotizacion.projectName?.trim() || cotizacion.clientCompany?.trim() || cotizacion.clientName?.trim() || cotizacion.quoteNumber;
     // Ganar es de quien vende, y crear proyectos asignando a otros suele ser de quien coordina. El
@@ -111,7 +114,7 @@ export class CotizacionGanadaService {
         cotizacionId: cotizacion.id,
         importarAlcanceDeCotizacion: true,
         scopeItems: alcanceDePartidas(cotizacion.items),
-        ...(subtotal > 0 ? { budgetAmount: subtotal } : {}),
+        ...(venta > 0 ? { budgetAmount: venta } : {}),
         ...(cotizacion.currency ? { currency: cotizacion.currency } : {}),
         startDate: startDate || workDateKey(new Date()),
         endDate: startDate || workDateKey(new Date()),

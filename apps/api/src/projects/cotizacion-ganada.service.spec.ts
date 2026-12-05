@@ -14,6 +14,8 @@ const COT = {
   clientName: null,
   quoteNumber: 'NEX-0042',
   subtotal: 269379.31,
+  discountTotal: 0 as number,
+  marginPercent: null as number | null,
   currency: 'MXN',
   salesClient: { id: 3, name: 'Plaza Norte' },
   items: [
@@ -63,6 +65,12 @@ describe('La ganamos', () => {
     });
     expect(dto.scopeItems).toEqual([{ kind: 'ENTREGABLE', titulo: 'Cámara domo 4 MP', detalle: '32 pza', origenClave: 'partida:1' }]);
     expect(r).toEqual({ cotizacionId: 7, proyecto: { id: 99, title: 'Videovigilancia Plaza Norte' }, errorProyecto: null });
+  });
+
+  it('el presupuesto es la venta sin IVA con descuento (ALM-05)', async () => {
+    const { servicio, proyectos } = armar({ subtotal: 100000, discountTotal: 10000 });
+    await servicio.ganar(7, { responsableId: 20 }, ACTOR, 1);
+    expect(proyectos.crear.mock.calls[0][0].budgetAmount).toBe(90000);
   });
 
   it('un borrador no se gana: primero tiene que salir', async () => {
