@@ -65,17 +65,20 @@ export default function ActividadViva({ carga, eventos, hora }: { carga: Carga<u
         <p className={s.estadoLado}>Sin movimientos recientes. Lo que pase en las últimas horas aparecerá aquí.</p>
       ) : (
         <div role="list" aria-label="Actividad reciente">
-          {eventos.map((e) =>
-            e.href ? (
-              <Link key={e.id} href={e.href} className={s.evento} role="listitem">
-                <Contenido e={e} />
-              </Link>
-            ) : (
-              <div key={e.id} className={s.evento} role="listitem">
-                <Contenido e={e} />
-              </div>
-            ),
-          )}
+          {eventos.map((e) => (
+            // El renglón es el elemento de la lista; el enlace va dentro (un <a> no puede ser role="listitem").
+            <div key={e.id} role="listitem">
+              {e.href ? (
+                <Link href={e.href} className={s.evento}>
+                  <Contenido e={e} />
+                </Link>
+              ) : (
+                <div className={s.evento}>
+                  <Contenido e={e} />
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </div>

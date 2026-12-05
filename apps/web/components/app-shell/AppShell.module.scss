@@ -2884,7 +2884,7 @@
     display: grid;
     grid-template-columns: repeat(var(--tabs, 5), minmax(0, 1fr));
     gap: 8px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     background: var(--ui-surface);
     box-shadow: 0 -1px 0 var(--ui-border-subtle);
   }
@@ -2903,7 +2903,8 @@
     color: var(--ui-fg-3);
     font: inherit;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     line-height: 1.2;
     text-decoration: none;
     cursor: pointer;
@@ -2911,6 +2912,7 @@
 
     &[aria-current="page"] {
       color: var(--ui-brand-text);
+      font-weight: 600;
     }
 
     &:focus-visible {
@@ -2974,6 +2976,7 @@
   /* El chat ocupa toda la ventana menos la barra inferior. */
   .shell[data-chat="true"] .contentInner {
     inset: 0 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0;
+    height: auto !important;
   }
 }
 

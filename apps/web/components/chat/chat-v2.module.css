@@ -1474,6 +1474,7 @@ button.cvTema:hover {
 /* Tarjeta de lo ligado al mensaje (actividad, cotización, cliente…). */
 .ecards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin-top: 8px;
 }
