@@ -26,6 +26,8 @@ import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
+import mx.nexara.mobile.nativeapp.data.console.DineroInicioRules
+import mx.nexara.mobile.nativeapp.data.console.DineroRepository
 import mx.nexara.mobile.nativeapp.data.console.PagosEmpleadosRepository
 import mx.nexara.mobile.nativeapp.data.realtime.refreshOnModels
 import mx.nexara.mobile.nativeapp.ui.console.CoreMenu
@@ -68,6 +70,8 @@ data class CeoInicio(
     val kpis: KpisEquipoDto? = null,
     /** Los 7 días anteriores a `kpis`, para la comparación «▲ 4 vs semana pasada». */
     val kpisAnterior: KpisEquipoDto? = null,
+    /** Caja, por cobrar y por pagar (`GET accounting/dinero`); null sin permiso de contabilidad o si el endpoint falló. */
+    val dinero: DineroInicioRules.Resumen? = null,
 )
 
 /**
@@ -81,6 +85,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     private val aprobacionesRepo = AprobacionesRepository(app.applicationContext)
     private val pagosRepo = PagosEmpleadosRepository(app.applicationContext)
     private val extrasRepo = CoreExtrasRepository(app.applicationContext)
+    private val dineroRepo = DineroRepository(app.applicationContext)
     private val _state = MutableStateFlow(
         authRepo.loadSession().let { session ->
             InicioUiState(
@@ -159,7 +164,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     /** Última carga del tablero de dirección: los avisos en vivo no lo vuelven a pedir antes de 30 s. */
     private var ceoCargadoMs = 0L
 
-    /** El tablero de dirección: cinco consultas a la vez, cada una por su lado. */
+    /** El tablero de dirección: seis consultas a la vez, cada una por su lado. */
     private fun cargarCeo(initial: Boolean, enVivo: Boolean) {
         val ahora = System.currentTimeMillis()
         if (enVivo && _state.value.ceo != null && ahora - ceoCargadoMs < 30_000) return
@@ -176,7 +181,9 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
                     val kpis = async { runCatching { extrasRepo.kpisEquipo(desde, hasta) }.getOrNull() }
                     val (desdeAnt, hastaAnt) = InicioCeoRules.rangoSemanaAnterior()
                     val kpisAnt = async { runCatching { extrasRepo.kpisEquipo(desdeAnt, hastaAnt) }.getOrNull() }
-                    CeoInicio(equipo.await(), revisiones.await(), aprobaciones.await(), pagos.await(), kpis.await(), kpisAnt.await())
+                    // Solo con permiso de contabilidad: sin él ni se pide (el servidor lo negaría) y la fila no sale.
+                    val dinero = async { if (dineroRepo.puedeVer()) runCatching { DineroInicioRules.resumen(dineroRepo.resumen()) }.getOrNull() else null }
+                    CeoInicio(equipo.await(), revisiones.await(), aprobaciones.await(), pagos.await(), kpis.await(), kpisAnt.await(), dinero.await())
                 }
             }
             val nada = ceo.equipo == null && ceo.revisiones == null && ceo.aprobaciones == null && ceo.kpis == null

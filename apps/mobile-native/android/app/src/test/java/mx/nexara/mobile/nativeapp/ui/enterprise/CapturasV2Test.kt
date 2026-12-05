@@ -620,6 +620,13 @@ class CapturasV2Test {
         pagos = emptyList(),
         kpis = kpis(86.0),
         kpisAnterior = kpis(82.0),
+        // Lo que contestaría `GET accounting/dinero` a quien tiene permiso de contabilidad (pasa por el mismo lector que la app).
+        dinero = mx.nexara.mobile.nativeapp.data.console.DineroInicioRules.resumen(
+            moshi.adapter(mx.nexara.mobile.nativeapp.data.api.DineroDto::class.java).fromJson(
+                """{"hoy":"2026-12-04","caja":{"total":1250000.5,"cuentas":[{"id":1,"nombre":"BBVA","saldo":1000000.25,"moneda":"MXN"},{"id":2,"nombre":"Santander","saldo":250000.25,"moneda":"MXN"}]},
+                "porCobrar":297134,"porPagar":{"proveedores":12000,"nomina":0,"gastos":3200.25,"viaticos":950,"total":16150.25},"alerta":null}""",
+            ),
+        ),
     )
 
     @Composable
