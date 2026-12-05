@@ -8,6 +8,8 @@ import { AutoApprovalService } from './auto-approval.service.js';
 import { WorkflowSeedService } from './workflow-seed.service.js';
 import { WorkflowTimeoutCronService } from './workflow-timeout.cron.js';
 import { ApprovalThresholdService } from './approval-thresholds.service.js';
+import { DelegacionAprobacionesService } from './delegacion-aprobaciones.service.js';
+import { DelegacionAprobacionesController } from './delegacion-aprobaciones.controller.js';
 import { ActivitiesModule } from '../activities/activities.module.js';
 
 @Module({
@@ -18,8 +20,9 @@ import { ActivitiesModule } from '../activities/activities.module.js';
     WorkflowSeedService,
     WorkflowTimeoutCronService,
     ApprovalThresholdService,
+    DelegacionAprobacionesService,
   ],
-  controllers: [WorkflowController],
-  exports: [WorkflowService, AutoApprovalService, WorkflowSeedService, ApprovalThresholdService],
+  controllers: [WorkflowController, DelegacionAprobacionesController],
+  exports: [WorkflowService, AutoApprovalService, WorkflowSeedService, ApprovalThresholdService, DelegacionAprobacionesService],
 })
 export class WorkflowModule {}

@@ -107,7 +107,7 @@ const CONSULTAS: Record<string, { modelo: string; select: Fila }> = {
 
 const ALIAS: Record<string, string> = { QUOTE: 'COTIZACION', VIATICS: 'VIATIC' };
 // `COTIZACION_MONTO` (autorización por monto) se resume como la cotización que es.
-const canonico = (tipo: string) => ALIAS[tipoBase(tipo)] ?? tipoBase(tipo);
+export const canonico = (tipo: string) => ALIAS[tipoBase(tipo)] ?? tipoBase(tipo);
 
 /**
  * Resúmenes de todas las entidades de una bandeja, una consulta por tipo. Lo que no se encuentre

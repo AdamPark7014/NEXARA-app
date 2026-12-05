@@ -6061,6 +6061,10 @@ model WorkflowApproval {
   instance    WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
   step        WorkflowStep     @relation(fields: [stepId], references: [id])
   decidedBy   User?            @relation("ApprovalDecider", fields: [decidedById], references: [id])
+  /// «Cuando no esté»: si decidió alguien con una delegación vigente, aquí queda la persona cuya aprobación ejerció
+  /// y la delegación. `decidedById` sigue siendo quien apretó el botón. Sin llaves foráneas (como `motivos_aviso`).
+  enNombreDeId Int?
+  delegacionId Int?
 
   @@index([instanceId, status])
   @@map("workflow_approvals")
@@ -9694,4 +9698,27 @@ model MotivoAviso {
   @@index([userId, fecha])
   @@index([companyId, estado, fecha])
   @@map("motivos_aviso")
+}
+
+/// «Cuando no esté» (04-12-2026): quien aprueba (`delegadorId`) cede sus aprobaciones del flujo a otra persona
+/// (`delegadoId`) entre dos días de México, ambos inclusive. Mientras dura, lo que le tocaría al delegador también
+/// le aparece y le toca decidir al delegado, y cada decisión queda en `workflow_approvals.enNombreDeId`. NO es el
+/// alta delegada de usuarios (`users-delegation`). Se cancela con `canceladaAt`, nunca se borra. Sin llaves foráneas.
+model DelegacionAprobacion {
+  id             Int       @id @default(autoincrement())
+  companyId      Int
+  delegadorId    Int
+  delegadoId     Int
+  /// Primer día (México), inclusive.
+  desde          DateTime  @db.Date
+  /// Último día (México), inclusive.
+  hasta          DateTime  @db.Date
+  motivo         String    @db.VarChar(300)
+  canceladaAt    DateTime?
+  canceladaPorId Int?
+  createdAt      DateTime  @default(now())
+
+  @@index([companyId, delegadoId, canceladaAt])
+  @@index([companyId, delegadorId, canceladaAt])
+  @@map("delegaciones_aprobacion")
 }

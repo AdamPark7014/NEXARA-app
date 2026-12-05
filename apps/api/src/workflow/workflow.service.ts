@@ -11,21 +11,17 @@ import { DomainEventBusService } from '../domain-events/domain-event-bus.service
 import { appUrls } from '../common/app-urls.js';
 import { resumenDe, resumirEntidades } from './entity-summary.js';
 import { tipoBase } from './approval-thresholds.js';
+import { esAprobadorDeRespaldo } from './aprobador-respaldo.js';
+import { solicitantesDe, solicitantesDeEntidad } from './solicitantes-entidad.js';
+import { DelegacionAprobacionesService, type Delegante } from './delegacion-aprobaciones.service.js';
+import {
+  clausulasDeBandeja,
+  leTocaEnBandeja,
+  motivoNoAprobarLoSuyo,
+} from './delegacion-aprobaciones.js';
 
-/**
- * Quien puede decidir cualquier paso aunque no sea su aprobador: el equipo de desarrollo y los roles
- * con acceso de administración de consola (la dirección). Es el mismo criterio con el que `decide`
- * autoriza, para que la bandeja muestre exactamente lo que esa persona puede resolver.
- */
-export function esAprobadorDeRespaldo(
-  actor: { roleKey?: string | null; role?: { nombre?: string | null; accesoConsoleAdmin?: boolean | null } | null } | null | undefined,
-): boolean {
-  return (
-    actor?.roleKey === 'super_admin' ||
-    Boolean(actor?.role?.accesoConsoleAdmin) ||
-    (actor?.role?.nombre || '').toLowerCase().includes('super')
-  );
-}
+// Mismo nombre y mismo criterio de siempre (ahora vive en `aprobador-respaldo.ts` para no formar un ciclo).
+export { esAprobadorDeRespaldo };
 
 @Injectable()
 export class WorkflowService {
@@ -35,7 +31,37 @@ export class WorkflowService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly domainEvents: DomainEventBusService,
+    private readonly delegaciones: DelegacionAprobacionesService,
   ) {}
+
+  /**
+   * Agrega `enNombreDe: { id, nombre } | null` a cada aprobación que se decidió por delegación («aprobó X en nombre
+   * de Y»). Una sola consulta de nombres para todo el lote; sin delegaciones no consulta nada.
+   */
+  private async anotarEnNombreDe<A extends { enNombreDeId?: number | null }>(
+    aprobaciones: A[],
+  ): Promise<Array<A & { enNombreDe: { id: number; nombre: string | null } | null }>> {
+    const ids = [...new Set(aprobaciones.map((a) => a.enNombreDeId).filter((id): id is number => typeof id === 'number'))];
+    const nombres = new Map<number, string | null>();
+    if (ids.length) {
+      const filas = await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, nombre: true } });
+      for (const u of filas) nombres.set(u.id, u.nombre ?? null);
+    }
+    return aprobaciones.map((a) => ({
+      ...a,
+      enNombreDe: a.enNombreDeId ? { id: a.enNombreDeId, nombre: nombres.get(a.enNombreDeId) ?? null } : null,
+    }));
+  }
+
+  private async anotarInstancias<I extends { approvals: Array<{ enNombreDeId?: number | null }> }>(instancias: I[]) {
+    const todas = await this.anotarEnNombreDe(instancias.flatMap((i) => i.approvals));
+    let corte = 0;
+    return instancias.map((i) => {
+      const propias = todas.slice(corte, corte + i.approvals.length);
+      corte += i.approvals.length;
+      return { ...i, approvals: propias };
+    });
+  }
 
   // ── Definiciones ──────────────────────────────────────────────
   async listDefinitions(companyId?: number | null) {
@@ -172,7 +198,8 @@ export class WorkflowService {
       },
     });
     assertCompanyAccess(instance, tenantId, 'Instancia');
-    return instance;
+    const [anotada] = await this.anotarInstancias([instance]);
+    return anotada;
   }
 
   /**
@@ -182,7 +209,7 @@ export class WorkflowService {
    */
   async listInstancesForEntity(entityType: string, entityId: number, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
-    return this.prisma.workflowInstance.findMany({
+    const instancias = await this.prisma.workflowInstance.findMany({
       where: {
         entityType: entityType.toUpperCase(),
         entityId,
@@ -205,6 +232,7 @@ export class WorkflowService {
       },
       orderBy: { startedAt: 'desc' },
     });
+    return this.anotarInstancias(instancias);
   }
 
   async listMyPending(userId: number, companyId?: number | null) {
@@ -218,18 +246,18 @@ export class WorkflowService {
     });
     // Los pasos sin aprobador (los que trae la siembra) no le tocan a nadie en particular: los puede
     // decidir la dirección (`decide` ya la deja), pero antes no le aparecían en la bandeja.
-    const sinAprobador = esAprobadorDeRespaldo(user)
-      ? [{ step: { approverUserId: null, approverRoleId: null } }]
-      : [];
+    const yo = { id: userId, roleId: user?.roleId ?? null, roleKey: user?.roleKey, role: user?.role };
+    // «Cuando no esté»: lo que hoy le tocaría a quien me delegó también me aparece a mí.
+    const delegantes = await this.delegaciones.delegantesVigentes(userId, tenantId);
+    const condiciones = new Map<string, ReturnType<typeof clausulasDeBandeja>[number]>();
+    for (const persona of [yo, ...delegantes.map((d) => d.persona)]) {
+      for (const c of clausulasDeBandeja(persona)) condiciones.set(JSON.stringify(c), c);
+    }
     const pendientes = await this.prisma.workflowApproval.findMany({
       where: {
         status: 'PENDING',
         instance: { ...companyWhere(tenantId) },
-        OR: [
-          { step: { approverUserId: userId } },
-          { step: { approverRoleId: user?.roleId ?? -1 } },
-          ...sinAprobador,
-        ],
+        OR: [...condiciones.values()],
       },
       include: {
         step: { include: { approverRole: { select: { nombre: true } }, approverUser: { select: { nombre: true } } } },
@@ -269,10 +297,65 @@ export class WorkflowService {
       pendientes.map((p) => ({ entityType: p.instance.entityType, entityId: p.instance.entityId })),
       tenantId,
     );
-    return pendientes.map((p) => ({
-      ...p,
-      resumen: resumenDe(resumenes, p.instance.entityType, p.instance.entityId),
-    }));
+
+    // Lo que no es mío por mí mismo me llegó por una delegación: se dice de quién y nunca se ofrece lo que yo mismo
+    // pedí ni lo que pidió quien me delegó (nadie aprueba lo suyo).
+    const delegadoDe = await this.cubiertasPorDelegacion(
+      yo,
+      delegantes,
+      pendientes.filter((p) => !leTocaEnBandeja(yo, p.step)),
+      tenantId,
+    );
+    const visibles = pendientes.filter((p) => leTocaEnBandeja(yo, p.step) || delegadoDe.has(p.id));
+    const instancias = await this.anotarInstancias(visibles.map((p) => p.instance));
+    return visibles.map((p, i) => {
+      const por = delegadoDe.get(p.id);
+      return {
+        ...p,
+        instance: instancias[i],
+        resumen: resumenDe(resumenes, p.instance.entityType, p.instance.entityId),
+        delegadoDe: por ? { id: por.persona.id, nombre: por.persona.nombre, delegacionId: por.delegacionId, hasta: por.hasta } : null,
+      };
+    });
+  }
+
+  /**
+   * De las pendientes que no son suyas por sí mismo, cuáles le tocan por una delegación vigente (y de quién).
+   * Si no se puede saber quién pidió cada cosa, se cierra: no se ofrece nada por delegación (queda en el log).
+   */
+  private async cubiertasPorDelegacion(
+    yo: { id: number },
+    delegantes: Delegante[],
+    ajenas: Array<{
+      id: number;
+      step: { approverUserId: number | null; approverRoleId: number | null };
+      instance: { entityType: string; entityId: number; startedById: number };
+    }>,
+    companyId: number,
+  ): Promise<Map<number, Delegante>> {
+    const salida = new Map<number, Delegante>();
+    if (!delegantes.length || !ajenas.length) return salida;
+    let solicitantes: Map<string, number[]>;
+    try {
+      solicitantes = await solicitantesDe(
+        this.prisma,
+        ajenas.map((p) => ({ entityType: p.instance.entityType, entityId: p.instance.entityId })),
+        companyId,
+      );
+    } catch (error) {
+      this.logger.warn(`Delegación: no se pudo saber quién pidió lo pendiente; no se ofrece nada por delegación (${String(error)})`);
+      return salida;
+    }
+    for (const p of ajenas) {
+      const involucrados = solicitantesDeEntidad(solicitantes, p.instance.entityType, p.instance.entityId);
+      const elegido = delegantes.find(
+        (d) =>
+          leTocaEnBandeja(d.persona, p.step) &&
+          motivoNoAprobarLoSuyo({ actorId: yo.id, delegador: d.persona, startedById: p.instance.startedById, solicitantes: involucrados }) == null,
+      );
+      if (elegido) salida.set(p.id, elegido);
+    }
+    return salida;
   }
 
   async decide(
@@ -308,14 +391,31 @@ export class WorkflowService {
       isElevated ||
       approval.step.approverUserId === userId ||
       (approval.step.approverRoleId != null && approval.step.approverRoleId === actor?.roleId);
-    if (!isApprover) {
-      throw new ForbiddenException('No eres el aprobador de este paso');
-    }
+    // «Cuando no esté»: quien no es el aprobador puede decidir si cubre hoy a quien sí lo es. Decide él (queda como
+    // `decidedById`) y queda anotado en nombre de quién. Lo propio o lo del delegador nunca se aprueba así.
+    const enNombreDe = isApprover ? null : await this.delegadoPara(userId, approval, tenantId);
 
-    await this.prisma.workflowApproval.update({
-      where: { id: approvalId },
-      data: { status: decision, comments: comments?.trim() || null, decidedById: userId, decidedAt: new Date() },
-    });
+    // Solo se decide una vez: si otra persona (el delegador o su delegado) se adelantó, esta ya no aplica.
+    const decidir = (db: { workflowApproval: { updateMany: (args: any) => Promise<{ count: number }> } }) =>
+      db.workflowApproval.updateMany({
+        where: { id: approvalId, status: 'PENDING' },
+        data: {
+          status: decision,
+          comments: comments?.trim() || null,
+          decidedById: userId,
+          decidedAt: new Date(),
+          ...(enNombreDe ? { enNombreDeId: enNombreDe.persona.id, delegacionId: enNombreDe.delegacionId } : {}),
+        },
+      });
+    // Por delegación, la decisión solo se escribe si la delegación sigue vigente en ese mismo instante.
+    const guardada = enNombreDe
+      ? await this.delegaciones.conDelegacionVigente(enNombreDe.delegacionId, userId, tenantId, decidir)
+      : await decidir(this.prisma);
+    if (guardada.count === 0) throw new BadRequestException('Esta aprobación ya fue decidida');
+    const via = enNombreDe ? { enNombreDe: { id: enNombreDe.persona.id, nombre: enNombreDe.persona.nombre } } : {};
+    if (enNombreDe) {
+      await this.avisarAlDelegante(enNombreDe, userId, decision, approval.instance, comments, tenantId);
+    }
 
     if (decision === 'REJECTED') {
       await this.prisma.workflowInstance.update({
@@ -348,7 +448,7 @@ export class WorkflowService {
           comments: comments?.trim() || null,
         },
       });
-      return { decided: true, complete: true, cancelled: true };
+      return { decided: true, complete: true, cancelled: true, ...via };
     }
 
     // APPROVED: avanzar al siguiente paso, o cerrar instancia
@@ -377,7 +477,7 @@ export class WorkflowService {
           `Auto-approve chain: ${err instanceof Error ? err.message : err}`,
         ),
       );
-      return { decided: true, complete: false, nextStep: nextStep.stepNumber };
+      return { decided: true, complete: false, nextStep: nextStep.stepNumber, ...via };
     }
 
     // Sin más pasos → completado
@@ -400,7 +500,78 @@ export class WorkflowService {
       triggerUserId: userId,
       excludeActor: true,
     } as any).catch(() => null);
-    return { decided: true, complete: true };
+    return { decided: true, complete: true, ...via };
+  }
+
+  /**
+   * ¿A quién cubre `userId` en este paso? La primera delegación vigente cuyo delegador es de quien le toca el paso
+   * (su persona, su rol o, siendo dirección, un paso sin aprobador: lo mismo que ve en su bandeja) y que no choca
+   * con «nadie aprueba lo suyo». Sin ninguna, 403 como siempre (o el motivo, si fue ese el choque).
+   */
+  private async delegadoPara(
+    userId: number,
+    approval: {
+      step: { approverUserId: number | null; approverRoleId: number | null };
+      instance: { entityType: string; entityId: number; startedById: number };
+    },
+    companyId: number,
+  ): Promise<Delegante> {
+    const delegantes = await this.delegaciones.delegantesVigentes(userId, companyId);
+    const candidatos = delegantes.filter((d) => leTocaEnBandeja(d.persona, approval.step));
+    if (!candidatos.length) throw new ForbiddenException('No eres el aprobador de este paso');
+
+    // Si no se puede saber quién pidió esto, no se aprueba: el error sube y el paso queda pendiente.
+    const solicitantes = await solicitantesDe(
+      this.prisma,
+      [{ entityType: approval.instance.entityType, entityId: approval.instance.entityId }],
+      companyId,
+    );
+    const involucrados = solicitantesDeEntidad(solicitantes, approval.instance.entityType, approval.instance.entityId);
+    let primerMotivo: string | null = null;
+    for (const d of candidatos) {
+      const motivo = motivoNoAprobarLoSuyo({
+        actorId: userId,
+        delegador: d.persona,
+        startedById: approval.instance.startedById,
+        solicitantes: involucrados,
+      });
+      if (!motivo) return d;
+      primerMotivo ??= motivo;
+    }
+    throw new ForbiddenException(primerMotivo ?? 'No eres el aprobador de este paso');
+  }
+
+  /** «X aprobó en tu nombre»: el delegador se entera de lo que se decidió por él. Un aviso caído no tumba la decisión. */
+  private async avisarAlDelegante(
+    delegante: Delegante,
+    decididoPorId: number,
+    decision: 'APPROVED' | 'REJECTED',
+    instance: { id: number; entityType: string; entityId: number; workflow: { name: string } },
+    comments: string | undefined,
+    companyId: number,
+  ): Promise<void> {
+    try {
+      const quien = await this.prisma.user.findUnique({ where: { id: decididoPorId }, select: { nombre: true } });
+      const accion = decision === 'APPROVED' ? 'aprobó' : 'rechazó';
+      await this.notifications.createNotification({
+        userId: delegante.persona.id,
+        type: decision === 'APPROVED' ? 'WORKFLOW_APPROVED' : 'WORKFLOW_REJECTED',
+        category: 'workflow',
+        channel: 'approvals',
+        title: decision === 'APPROVED' ? '✅ Aprobaron en tu nombre' : '❌ Rechazaron en tu nombre',
+        message: `${quien?.nombre ?? 'Tu delegado'} ${accion} en tu nombre "${instance.workflow.name}" (${instance.entityType} #${instance.entityId}).${
+          comments?.trim() ? ` Comentario: ${comments.trim()}` : ''
+        }`,
+        entityType: instance.entityType,
+        relatedEntityId: instance.entityId,
+        relatedUrl: appUrls.erpApprovals(instance.id),
+        triggerUserId: decididoPorId,
+        companyId,
+        dedupeSeconds: 0,
+      } as any);
+    } catch (error) {
+      this.logger.warn(`No se pudo avisar al delegador (${delegante.persona.id}): ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   private async buildEntityContext(
@@ -640,19 +811,52 @@ export class WorkflowService {
           importe = ` por ${monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}`;
         }
       }
-      await this.notifications.createNotification({
-        userId,
+      const aviso = {
         type: 'WORKFLOW_PENDING',
         category: 'workflow',
         channel: 'approvals',
         title: '🛡️ Aprobación pendiente',
-        message: `Tienes una solicitud de aprobación: ${workflowName} — ${entityType} #${entityId}${importe}`,
         entityType,
         relatedEntityId: entityId,
         relatedUrl: appUrls.erpApprovals(instanceId),
+      };
+      await this.notifications.createNotification({
+        ...aviso,
+        userId,
+        message: `Tienes una solicitud de aprobación: ${workflowName} — ${entityType} #${entityId}${importe}`,
       } as any);
+      await this.avisarADelegados(userId, aviso, `${workflowName} — ${entityType} #${entityId}${importe}`, instanceId, companyId);
     } catch {
       // silent
+    }
+  }
+
+  /** «Cuando no esté»: quien hoy cubre a este aprobador recibe también el aviso (salvo si la pidió él mismo). */
+  private async avisarADelegados(
+    aprobadorId: number,
+    aviso: Record<string, unknown>,
+    detalle: string,
+    instanceId: number,
+    companyId?: number,
+  ): Promise<void> {
+    if (companyId == null) return;
+    try {
+      const delegados = await this.delegaciones.delegadosVigentesDe(aprobadorId, companyId);
+      if (!delegados.length) return;
+      const [instancia, aprobador] = await Promise.all([
+        this.prisma.workflowInstance.findUnique({ where: { id: instanceId }, select: { startedById: true } }),
+        this.prisma.user.findUnique({ where: { id: aprobadorId }, select: { nombre: true } }),
+      ]);
+      for (const delegadoId of delegados) {
+        if (delegadoId === instancia?.startedById) continue;
+        await this.notifications.createNotification({
+          ...aviso,
+          userId: delegadoId,
+          message: `Cubres a ${aprobador?.nombre ?? 'quien te delegó'}: tiene una solicitud de aprobación: ${detalle}`,
+        } as any);
+      }
+    } catch (error) {
+      this.logger.warn(`No se pudo avisar a los delegados de ${aprobadorId}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 }

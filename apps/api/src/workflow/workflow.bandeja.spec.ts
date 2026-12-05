@@ -13,7 +13,13 @@ function crear(usuario: any, respaldo: Array<{ id: number }> = []) {
     purchaseOrder: { findFirst: jest.fn(async () => ({ totalAmount: 48250 })) },
     expense: { findFirst: jest.fn(async () => null) },
   };
-  const servicio = new WorkflowService(prisma, { createNotification } as any, { publishEntityLifecycle: jest.fn() } as any);
+  const delegaciones = { delegantesVigentes: jest.fn(async () => []), delegadosVigentesDe: jest.fn(async () => []) };
+  const servicio = new WorkflowService(
+    prisma,
+    { createNotification } as any,
+    { publishEntityLifecycle: jest.fn() } as any,
+    delegaciones as any,
+  );
   return { servicio, findMany, userFindMany, createNotification };
 }
 

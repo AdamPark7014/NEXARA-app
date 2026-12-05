@@ -1,6 +1,7 @@
 import { Body, Controller, ForbiddenException, Get, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { WorkflowService } from './workflow.service.js';
+import { PERMISOS_DECIDIR_FLUJO } from './delegacion-aprobaciones.js';
 import { RBAC, RbacGuard } from '../common/rbac.guard.js';
 import { PERMISSIONS } from '../common/permissions.js';
 import { CurrentUser } from '../common/current-user.decorator.js';
@@ -8,11 +9,8 @@ import { CurrentCompanyId } from '../common/tenant/current-company.decorator.js'
 
 const VIEW = [PERMISSIONS.WORKFLOW_VIEW, PERMISSIONS.WORKFLOW_MANAGE, PERMISSIONS.CONSOLE_ADMIN];
 const MANAGE = [PERMISSIONS.WORKFLOW_MANAGE, PERMISSIONS.CONSOLE_ADMIN];
-const DECIDE = [
-  PERMISSIONS.WORKFLOW_VIEW,
-  PERMISSIONS.WORKFLOW_MANAGE,
-  PERMISSIONS.CONSOLE_ADMIN,
-];
+// Los mismos permisos que comprueba la delegación («Cuando no esté») antes de aceptar a un delegado.
+const DECIDE = PERMISOS_DECIDIR_FLUJO;
 
 @Controller('workflow')
 @UseGuards(AuthGuard('jwt'), RbacGuard)

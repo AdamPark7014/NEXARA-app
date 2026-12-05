@@ -178,6 +178,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   'ReglaNuevaConteo',
   // Motivos de los avisos insistentes (03-12-2026).
   'MotivoAviso',
+  // «Cuando no esté» (04-12-2026): delegación de aprobaciones.
+  'DelegacionAprobacion',
 ]);
 
 /** Models where missing companyId on create is a hard error (not soft-injected). */
