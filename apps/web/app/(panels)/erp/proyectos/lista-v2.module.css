@@ -1,0 +1,9 @@
+/* Ajustes de la dirección v2 sobre `lista.module.css` (que otra sesión tiene en edición): se suman por clase, no la reemplazan. */
+
+/* Con dedo, el selector de responsables mide 44 px; su renglón también, para que no se monte 6 px sobre el de los chips. */
+@media (pointer: coarse) {
+  .selects {
+    min-height: var(--ui-touch-min, 44px);
+    align-items: center;
+  }
+}
