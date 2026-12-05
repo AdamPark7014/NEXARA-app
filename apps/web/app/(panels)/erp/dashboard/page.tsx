@@ -16,6 +16,7 @@ import {
   DashPill,
   DashEmpty,
   DashSkeleton,
+  DashSkeletonFilas,
 } from "@/components/dashboard/DashKit";
 import { useUser } from "@/components/UserContext";
 import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
@@ -211,7 +212,7 @@ export default function ErpDashboardPage() {
   }, [exec]);
 
   const pendingTotal = pendings?.length ?? 0;
-  const statSkeleton = <DashSkeleton width={96} height={26} />;
+  const statSkeleton = <DashSkeleton width={96} height={28} />;
   const change = exec?.headlineKpis.revenueMoMChange ?? 0;
 
   return (
@@ -376,7 +377,7 @@ export default function ErpDashboardPage() {
             >
               {!areas ? (
                 loading ? (
-                  <DashSkeleton rows={5} height={14} gap={16} />
+                  <DashSkeletonFilas rows={5} />
                 ) : (
                   <DashEmpty title="Sin datos por ahora" description="No pudimos leer las cifras por área." />
                 )

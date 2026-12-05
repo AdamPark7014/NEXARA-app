@@ -333,6 +333,30 @@ export function DashEmpty({
 }
 
 /** Bloque de carga con la forma aproximada del contenido final (evita saltos de layout). */
+/**
+ * Renglones de carga con la silueta exacta de `ListRow` (mismo alto de renglón): cuando llegan los datos, lo que queda
+ * debajo no se mueve (salto de diseño de «Por área» en la tablet vertical, CLS 0.10).
+ */
+export function DashSkeletonFilas({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <div className={styles.row} key={i}>
+          <div className={styles.rowMain}>
+            <div className={styles.skelLinea}>
+              <span className={styles.skeleton} style={{ width: i % 2 ? "38%" : "52%", height: 10 }} />
+            </div>
+            <div className={`${styles.skelLinea} ${styles.skelSubLinea}`}>
+              <span className={styles.skeleton} style={{ width: i % 2 ? "70%" : "84%", height: 10 }} />
+            </div>
+          </div>
+          <span className={styles.skeleton} style={{ width: 64, height: 22, borderRadius: 11 }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function DashSkeleton({
   width = "100%",
   height = 12,

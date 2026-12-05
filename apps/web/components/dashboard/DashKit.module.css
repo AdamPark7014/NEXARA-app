@@ -459,6 +459,14 @@ a.statCard:hover {
   flex-wrap: wrap;
 }
 
+/* Renglón de carga con la silueta de .row: alto de línea de --ui-text-sm × 1.5, como el texto real. */
+.skelLinea {
+  display: flex;
+  align-items: center;
+  height: calc(var(--ui-text-sm) * 1.5);
+}
+.skelSubLinea { margin-top: 1px; }
+
 /* ── Skeleton de carga ─────────────────────────────────────── */
 .skeleton {
   display: block;

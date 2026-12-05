@@ -126,7 +126,7 @@ export default function BandejaUnica({
         <article key={g.clave} className={s.tarjeta} data-clave={g.clave}>
           <header className={s.cabeza}>
             <span className={s.cantidad}>{g.cantidad}</span>
-            <h3 className={s.titulo}>{g.titulo}</h3>
+            <h2 className={s.titulo}>{g.titulo}</h2>
           </header>
           <p className={s.resumen}>{g.resumen}</p>
           {g.clave === "bajas" && pendientes.length ? (

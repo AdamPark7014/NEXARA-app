@@ -81,6 +81,9 @@ export default function ClientesHubPage() {
   const qDiferida = useDeferredValue(q);
   const [estado, setEstado] = useState<FiltroEstado>("TODOS");
   const [permisos, setPermisos] = useState<ClientPermissions>(NO_CLIENT_PERMISSIONS);
+  // Hasta que llegan los permisos el lugar de «Nuevo cliente» se aparta con una silueta: en el teléfono el botón baja a su propio
+  // renglón y, si aparecía después, todo lo de abajo saltaba 60 px.
+  const [permisosListos, setPermisosListos] = useState(false);
   const buscador = useRef<HTMLInputElement>(null);
   const turno = useRef(0);
 
@@ -96,8 +99,16 @@ export default function ClientesHubPage() {
     if (!token) return;
     let vivo = true;
     getClientPermissions(token)
-      .then((p) => vivo && setPermisos(p))
-      .catch(() => vivo && setPermisos(NO_CLIENT_PERMISSIONS));
+      .then((p) => {
+        if (!vivo) return;
+        setPermisos(p);
+        setPermisosListos(true);
+      })
+      .catch(() => {
+        if (!vivo) return;
+        setPermisos(NO_CLIENT_PERMISSIONS);
+        setPermisosListos(true);
+      });
     return () => {
       vivo = false;
     };
@@ -260,7 +271,9 @@ export default function ClientesHubPage() {
       description={meta.help}
       icon={<GroupsOutlinedIcon />}
       primaryAction={
-        puedeAgregar && !(sinRegistros && !error) ? (
+        !permisosListos ? (
+          <span className="ui-skeleton" style={{ width: 148, height: "var(--ui-control-h)", display: "block" }} aria-hidden="true" />
+        ) : puedeAgregar && !(sinRegistros && !error) ? (
           <ButtonLink variant="primary" href={hrefNuevo} iconStart={<AddRoundedIcon />} kbd="N">
             Nuevo cliente
           </ButtonLink>
