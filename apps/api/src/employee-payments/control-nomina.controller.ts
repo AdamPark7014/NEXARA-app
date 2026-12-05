@@ -278,6 +278,28 @@ export class ControlNominaController {
     );
   }
 
+  /** GET …/dispersion?semana — CSV para pagar la semana desde el banco (solo dirección). */
+  @UseGuards(AuthGuard('jwt'), RbacGuard)
+  @RBAC({ anyPermissions: [PERMISSIONS.CONTABILIDAD_VIEW, PERMISSIONS.CONTABILIDAD_MANAGE] })
+  @Get('dispersion')
+  async dispersion(
+    @CurrentUser() user: any,
+    @CurrentCompanyId() companyId: number | null,
+    @Res() res: Response,
+    @Query('semana') semana?: string,
+  ) {
+    if (!semana) throw new BadRequestException('semana es obligatoria');
+    await this.gate(user, companyId);
+    const r = await this.pagos.dispersion(this.viewer(user), companyId, semana, await this.acceso(user, companyId));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="dispersion-nomina-${semana}.csv"`);
+    res.setHeader('X-Personas', String(r.personas));
+    res.setHeader('X-Total', r.total.toFixed(2));
+    res.setHeader('X-Sin-Clabe', encodeURIComponent(JSON.stringify(r.sinClabe.map((p) => p.nombre))));
+    // BOM para que Excel abra los acentos bien.
+    res.send(`﻿${r.csv}`);
+  }
+
   /** GET …/comprobante/:id — el archivo, solo con el mismo alcance que el pago. */
   @UseGuards(AuthGuard('jwt'), RbacGuard)
   @RBAC({

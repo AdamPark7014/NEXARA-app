@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, EmptyState, SkeletonRows, Stat, StatRow, StatusBadge } from "@/components/base";
 import { formatApiError } from "@/lib/erp-api";
-import { ETIQUETA_ESTADO, formatoAjuste, formatoMonedaMx, semanaPago, type SemanaPago } from "@/lib/nomina-pago-api";
+import { ETIQUETA_ESTADO, descargarDispersion, formatoAjuste, formatoMonedaMx, semanaPago, type SemanaPago } from "@/lib/nomina-pago-api";
+import { toast } from "@/components/Toast";
 import DetallePago from "./DetallePago";
 import s from "./pago.module.css";
 
@@ -87,6 +88,20 @@ export default function PagoSemanal({ token, semana, onCambio }: { token: string
       </StatRow>
       {v.puedeRegistrar && siguiente ? (
         <div className={s.acciones}>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void descargarDispersion(token, semana)
+                .then((r) => {
+                  const falta = r.sinClabe.length ? ` Sin CLABE (págales aparte): ${r.sinClabe.join(", ")}.` : "";
+                  if (r.sinClabe.length) toast.warning(`Archivo con ${r.personas} personas por ${formatoMonedaMx(r.total)}.${falta}`);
+                  else toast.success(`Archivo con ${r.personas} personas por ${formatoMonedaMx(r.total)}.`);
+                })
+                .catch((e) => toast.error(formatApiError(e, "No se pudo generar el archivo para el banco.")))
+            }
+          >
+            Archivo para el banco
+          </Button>
           <Button
             variant="primary"
             onClick={() => setAbierto({ userId: siguiente.userId, nombre: siguiente.nombre, vista: "registrar" })}

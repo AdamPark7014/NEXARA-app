@@ -23,6 +23,7 @@ import { ControlNominaService, ESTADO_SEMANA, type FilaRespuesta } from './contr
 import { conceptoPagoSemana, domingoDe, fechaValida } from './control-nomina.js';
 import { EmployeePaymentsService } from './employee-payments.service.js';
 import { REGISTRO_VIGENTE, candadoPagoSemana } from './pago-candado.js';
+import { armarDispersion } from './dispersion.js';
 import {
   comoSeCalculoDeFila,
   estadoDePago,
@@ -110,6 +111,33 @@ export class NominaPagoService {
           }
         : null,
     };
+  }
+
+  /**
+   * Archivo de dispersión de la semana (FIN-10): lo que falta pagar a cada quien con su CLABE, para
+   * pagar a todos con un solo cargo desde el banco. Solo dirección (quien registra los pagos). No
+   * registra nada: los pagos se siguen anotando al confirmar con el banco.
+   */
+  async dispersion(viewer: Viewer, companyId: number | null, semana: string, acceso: Acceso) {
+    if (!this.puedeRegistrar(viewer)) throw new ForbiddenException('El archivo de pago al banco es de dirección');
+    const tenantId = requireCompanyId(companyId);
+    const datos = await this.semana(viewer, tenantId, semana, acceso);
+    if (datos.montosOcultos) throw new ForbiddenException('No ves los montos de esta semana');
+    const ids = datos.filas.map((f) => f.userId);
+    const perfiles = ids.length
+      ? await this.prisma.userProfile.findMany({ where: { userId: { in: ids } }, select: { userId: true, clabe: true, banco: true } })
+      : [];
+    const de = new Map(perfiles.map((p) => [p.userId, p]));
+    return armarDispersion(
+      datos.filas.map((f) => ({
+        userId: f.userId,
+        nombre: f.nombre,
+        clabe: de.get(f.userId)?.clabe ?? null,
+        banco: de.get(f.userId)?.banco ?? null,
+        saldo: Number(f.saldo?.saldo ?? 0),
+      })),
+      `Nomina semana ${datos.semana.inicio}`,
+    );
   }
 
   /** «Cómo se calculó»: renglones, saldo y movimientos de una persona. */

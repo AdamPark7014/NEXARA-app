@@ -138,3 +138,41 @@ export async function abrirComprobante(token: string, registroId: number): Promi
   window.open(url, "_blank", "noopener");
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+/**
+ * Archivo para pagar la semana desde el banco (FIN-10): CSV con nombre, CLABE, banco e importe de lo
+ * que falta pagar. Solo dirección. Regresa a quién le falta CLABE para pagarle aparte.
+ */
+export async function descargarDispersion(token: string, semana: string): Promise<{ personas: number; total: number; sinClabe: string[] }> {
+  const res = await fetch(buildApiUrl(`${CONTROL_PAGO_BASE}/dispersion?semana=${encodeURIComponent(semana)}`), {
+    credentials: "include",
+    headers: withTenantHeaders({ Authorization: `Bearer ${token}` }),
+  });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    let m = t;
+    try {
+      const j = JSON.parse(t) as { message?: string | string[] };
+      m = Array.isArray(j.message) ? j.message[0] : j.message ?? t;
+    } catch {
+      /* texto plano */
+    }
+    throw new Error(m || `HTTP ${res.status}`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `dispersion-nomina-${semana}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  let sinClabe: string[] = [];
+  try {
+    sinClabe = JSON.parse(decodeURIComponent(res.headers.get("X-Sin-Clabe") ?? "%5B%5D"));
+  } catch {
+    sinClabe = [];
+  }
+  return { personas: Number(res.headers.get("X-Personas") ?? 0), total: Number(res.headers.get("X-Total") ?? 0), sinClabe };
+}
