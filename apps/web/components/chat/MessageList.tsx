@@ -28,6 +28,8 @@ import { isJumboEmoji } from "@/lib/chat-emoji";
 import type { Message } from "./types";
 
 export type MessageListCtx = {
+  /** Teléfono (menos de 641 px): las palomitas del mensaje propio no son un botón de 15 px. */
+  telefono?: boolean;
   currentUserId: number;
   token: string;
   readOnly: boolean;
@@ -422,16 +424,23 @@ function MessageRow({ m, ctx, compact }: { m: Message; ctx: MessageListCtx; comp
               {horaMensaje(m.createdAt)}
             </time>
             {mine ? (
-              <button
-                type="button"
-                className={styles.receiptBtn}
-                title="Visto por"
-                aria-label="Visto por"
-                disabled={Boolean(m.pending) || m.id < 0}
-                onClick={() => ctx.onOpenReadInfo(m.id)}
-              >
-                <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
-              </button>
+              ctx.telefono ? (
+                // En el teléfono las palomitas no son un botón de 15 px: «Visto por» vive en el menú «⋯» del mensaje.
+                <span className={styles.receiptBtn}>
+                  <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.receiptBtn}
+                  title="Visto por"
+                  aria-label="Visto por"
+                  disabled={Boolean(m.pending) || m.id < 0}
+                  onClick={() => ctx.onOpenReadInfo(m.id)}
+                >
+                  <ReceiptTicks receipt={m.receipt} pending={m.pending} failed={m.failed} />
+                </button>
+              )
             ) : null}
           </div>
         ) : null}

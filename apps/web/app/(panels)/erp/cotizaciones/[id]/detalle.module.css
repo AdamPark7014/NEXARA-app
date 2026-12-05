@@ -121,6 +121,14 @@
   display: none;
 }
 
+/* Es una región que se desliza: con el dedo mide 44 px (las píldoras de 32 caben dentro). */
+@media (pointer: coarse) {
+  .etapas {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
 .etapa {
   --punta: 10px;
   flex: none;
@@ -477,8 +485,10 @@
   color: var(--ui-fg-3);
 }
 
-/* El título del historial (componente base) sigue los tamaños de la maqueta: 14, no 15. */
-.lateral h2 {
+/* El título y el vacío del historial (componente base) siguen los tamaños de la maqueta: 14, no 15. */
+.lateral h2,
+.lateral [class*="cardTitle"],
+.lateral [class*="emptyTitle"] {
   font-size: 14px;
 }
 

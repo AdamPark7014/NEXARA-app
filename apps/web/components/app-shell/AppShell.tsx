@@ -1014,7 +1014,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
                   >
                     <span className={styles.groupTitleText}>{group.title}</span>
                     <span className={styles.groupChevron} aria-hidden="true">
-                      <ShellIcon name="right" size={14} />
+                      <ShellIcon name="right" size={14} className="chevron" />
                     </span>
                   </button>
                   <div id={listId} className={styles.groupItems} hidden={folded}>
@@ -1591,7 +1591,7 @@ function Breadcrumbs({
         return (
           <span key={target} className={styles.crumb} data-last={isLast ? "true" : undefined}>
             <span className={styles.crumbSep} aria-hidden="true">
-              <ShellIcon name="right" size={14} />
+              <ShellIcon name="right" size={14} className="chevron" />
             </span>
             {isLast ? (
               <span className={styles.crumbCurrent} aria-current="page">

@@ -839,3 +839,20 @@ a.evento:focus-visible {
   color: var(--ui-warning-text);
   font-weight: 600;
 }
+
+/* Teléfono: equipo, actividad y agenda son tres tarjetas, no una sola de casi toda la pantalla. */
+@media (max-width: 900px) {
+  .lado {
+    background: transparent;
+    box-shadow: none;
+    display: grid;
+    gap: 12px;
+  }
+
+  .lado > * {
+    background: var(--ui-surface);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-elev-1);
+    overflow: hidden;
+  }
+}

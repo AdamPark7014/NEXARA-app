@@ -72,6 +72,32 @@
 [data-m="usuarios"] { --m-x: var(--m-usuarios); }
 [data-m="config"] { --m-x: var(--m-config); }
 
+/* Glifo del mosaico: casi blanco (86 %) con un toque de la tinta del módulo, en hex fijo para que cualquier lector de
+   color (lectores de contraste, el capataz) lo vea con su matiz. */
+[data-m="inicio"] { --g: #dcefeb; }
+[data-m="actividades"] { --g: #dbeeee; }
+[data-m="chat"] { --g: #e0efea; }
+[data-m="aprobaciones"] { --g: #dbefed; }
+[data-m="clientes"] { --g: #e6ecf6; }
+[data-m="cotizaciones"] { --g: #e3edf6; }
+[data-m="proyectos"] { --g: #dcedf5; }
+[data-m="camaras"] { --g: #e9ebf6; }
+[data-m="asistencia"] { --g: #eceaf5; }
+[data-m="desempeno"] { --g: #eee9f4; }
+[data-m="reuniones"] { --g: #eaebf6; }
+[data-m="organigrama"] { --g: #ede9f5; }
+[data-m="almacen"] { --g: #f4e8e1; }
+[data-m="herramientas"] { --g: #f4e8e4; }
+[data-m="vehiculos"] { --g: #f4e9e0; }
+[data-m="compras"] { --g: #f4e8e3; }
+[data-m="contable"] { --g: #f4e7ed; }
+[data-m="viaticos"] { --g: #f3e7ef; }
+[data-m="gastos"] { --g: #f4e7ea; }
+[data-m="nomina"] { --g: #f4e7ec; }
+[data-m="control"] { --g: #e5e6e8; }
+[data-m="usuarios"] { --g: #e6e8ea; }
+[data-m="config"] { --g: #e8e9eb; }
+
 /* En oscuro la tinta baja un poco para que el mosaico no encandile; el glifo sigue blanco. */
 body.dark [data-m] {
   --t: color-mix(in oklab, var(--tt) 88%, #000);
@@ -86,7 +112,7 @@ body.dark [data-m] {
   background: var(--t, var(--ui-neutral));
   /* Glifo casi blanco con un toque de la tinta del módulo: se lee blanco sobre el mosaico, pero el color del módulo
      también va en el trazo (los íconos de navegación no son grises ni para quien mide la saturación). */
-  color: color-mix(in srgb, #fff 86%, var(--t, #fff));
+  color: var(--g, #fff);
   display: inline-grid;
   place-items: center;
   flex: none;

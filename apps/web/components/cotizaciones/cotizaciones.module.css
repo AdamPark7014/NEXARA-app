@@ -1310,7 +1310,7 @@
 
   .movil {
     display: block;
-    padding: 4px 0;
+    padding: 4px 0 16px;
   }
 
   .movilGrupo {
@@ -1369,9 +1369,7 @@
   .movilCliente {
     grid-area: cliente;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-size: 14px;
     font-weight: 600;
     color: var(--ui-fg);
@@ -1390,9 +1388,7 @@
   .movilConcepto {
     grid-area: concepto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-size: 13px;
     color: var(--ui-fg-3);
   }

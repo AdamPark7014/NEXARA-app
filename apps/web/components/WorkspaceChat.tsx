@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { type Socket } from "socket.io-client";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
+import { useAnchoMenorQue } from "@/lib/use-ancho-menor";
 import styles from "./chat/chat-v2.module.css";
 import { createRealtimeSocket } from '@/lib/realtime-socket';
 import { type MentionTextareaHandle } from "./chat/MentionTextarea";
@@ -77,6 +78,7 @@ export default function WorkspaceChat({
   currentUserId,
   currentUserName = "Tú",
 }: Props) {
+  const enTelefono = useAnchoMenorQue(641);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Channel | null>(null);
@@ -1632,6 +1634,7 @@ export default function WorkspaceChat({
   }, [totalUnread]);
 
   const listCtx: MessageListCtx = {
+    telefono: enTelefono,
     currentUserId,
     token,
     readOnly: Boolean(detail?.readOnly),

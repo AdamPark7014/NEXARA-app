@@ -3082,3 +3082,22 @@ button.cvTema:hover {
 .composer:focus-within {
   border-color: var(--ui-brand);
 }
+
+/* Segundo renglón de la tarjeta de lo ligado: más tinta (3.2:1 sobre las burbujas en oscuro no alcanza). */
+.ecardSub,
+.ecardSub > span {
+  color: var(--ui-fg-2);
+}
+
+@media (pointer: coarse) {
+  .entityBtn {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .cvHead {
+    row-gap: 8px;
+  }
+}
