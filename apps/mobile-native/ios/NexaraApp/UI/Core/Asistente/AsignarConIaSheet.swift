@@ -518,7 +518,8 @@ struct AsignarConIaSheet: View {
             }
         }
         .padding(.horizontal, NxSpacing.screenH)
-        .padding(.vertical, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity)
         .background(NxColors.surface)
         .overlay(alignment: .top) {

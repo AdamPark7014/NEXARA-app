@@ -305,7 +305,7 @@ struct NxFiltroChipM3: View {
             }
             .padding(.leading, systemImage == nil ? 16 : 8)
             .padding(.trailing, 16)
-            .frame(height: 32)
+            .frame(height: 36)
             .background(
                 selected ? NxColors.brandSoft2 : Color.clear,
                 in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)

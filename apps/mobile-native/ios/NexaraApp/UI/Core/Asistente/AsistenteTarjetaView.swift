@@ -47,13 +47,13 @@ struct AsistenteMicrofonoBoton: View {
             Circle().fill(grabando ? NxColors.danger : NxColors.brandSoft)
             Circle().strokeBorder(grabando ? Color.clear : NxColors.brand, lineWidth: 2)
             Image(systemName: "mic.fill")
-                .font(.system(size: 34, weight: .semibold))
+                .font(.system(size: 38, weight: .semibold))
                 .foregroundStyle(grabando ? Color.white : NxColors.brandText)
         }
-        .frame(width: 88, height: 88)
+        .frame(width: 96, height: 96)
         .scaleEffect(grabando ? 1.12 : 1)
         .animation(reducirMovimiento ? nil : .easeOut(duration: 0.15), value: grabando)
-        .frame(width: 104, height: 104)
+        .frame(width: 112, height: 112)
         .contentShape(Circle())
         .gesture(arrastre)
         .accessibilityElement(children: .ignore)
@@ -100,10 +100,14 @@ struct AsistenteSelectorSheet: View {
     var opcionVacia: String? = nil
     /// Lo que se dice si la lista está vacía.
     var textoVacio: String = "No hay nada que elegir."
+    /// `nil`: el buscador sale solo con listas largas (más de 8).
+    var conBusqueda: Bool? = nil
     let onElegir: (Int?) -> Void
     let onCancelar: () -> Void
 
     @State private var consulta = ""
+
+    private var mostrarBuscador: Bool { conBusqueda ?? (opciones.count > 8) }
 
     private var visibles: [AsistenteOpcion] {
         let buscado = AsistenteIaRules.normalizar(consulta)
@@ -123,9 +127,10 @@ struct AsistenteSelectorSheet: View {
     }
 
     var body: some View {
-        NxSheet(title: titulo, size: .completa, scrolls: false, onCancel: onCancelar) {
+        // Con buscador la lista es larga y lleva teclado: toda la altura. Una lista corta abre a la mitad.
+        NxSheet(title: titulo, size: mostrarBuscador ? .completa : .corta, scrolls: false, onCancel: onCancelar) {
             VStack(spacing: 0) {
-                if opciones.count > 8 { buscador }
+                if mostrarBuscador { buscador }
                 ScrollView {
                     contenido
                         .padding(NxSpacing.screenH)
@@ -259,7 +264,7 @@ struct AsistenteCuandoSheet: View {
 /// actividad». Los cambios van al modelo (`editar`), que los junta con lo que mandó la IA al crear.
 struct AsistenteTarjeta: View {
     private enum Hoja: String, Identifiable {
-        case persona, cliente, tarea, cuando
+        case persona, cliente, tarea, cuando, servicio, duracion, complejidad, prioridad, encargo
 
         var id: String { rawValue }
     }
@@ -350,12 +355,10 @@ struct AsistenteTarjeta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             encabezado
-            NxOutlinedCampo(label: "Título", text: ligar(\.titulo), multiline: true, minLines: 1)
+            NxFormGroup { filaCampo("Título", texto: ligar(\.titulo), lineas: 1...3) }
             tipoSeccion
             datosGrupo
-            diaRapido
-            tiempoSeccion
-            ajustesSeccion
+            detalleDeTiempo
             notasSeccion
             pie
         }
@@ -419,15 +422,6 @@ struct AsistenteTarjeta: View {
                     .foregroundStyle(NxColors.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if propuesta.tipo == .servicio {
-                filaDeChips {
-                    ForEach(AsistenteIaRules.tiposServicio, id: \.id) { servicio in
-                        NxFiltroChipM3(label: servicio.etiqueta, selected: propuesta.subtipo == servicio.id) {
-                            modelo.editar(propuesta.indice) { $0.subtipo = servicio.id }
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -469,17 +463,47 @@ struct AsistenteTarjeta: View {
         .accessibilityHint(accion == nil ? "" : "Toca para cambiarlo")
     }
 
+    /// Un campo de texto como fila de la lista agrupada: la etiqueta chica arriba y lo escrito abajo (sin etiqueta que flota).
+    private func filaCampo(_ titulo: String, texto: Binding<String>, lineas: ClosedRange<Int>) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo)
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+            TextField(titulo, text: texto, prompt: Text("Escribe aquí").foregroundStyle(NxColors.muted), axis: .vertical)
+                .lineLimit(lineas)
+                .font(NxType.bodyLarge)
+                .foregroundStyle(NxColors.fg)
+                .tint(NxColors.brand)
+        }
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .accessibilityElement(children: .contain)
+    }
+
     /// Sin la lista de clientes de la API no hay de dónde elegir: la fila solo informa.
     private var accionDelCliente: (() -> Void)? {
         if modelo.clientes.isEmpty { return nil }
         return { hojaAbierta = .cliente }
     }
 
+    private var textoServicio: String {
+        AsistenteIaRules.tiposServicio.first { $0.id == propuesta.subtipo }?.etiqueta ?? "Elegir…"
+    }
+
+    /// Todo lo que se decide de la actividad, en UNA lista agrupada: cada fila abre su selector. Los chips quedan solo
+    /// para el tipo (lo primero que se corrige); seis filas de chips apiladas eran un formulario de web encogido.
     private var datosGrupo: some View {
         NxFormGroup {
             if propuesta.tipo == .tarea {
                 filaDato("Qué tarea", valor: propuesta.subtipo ?? "Elegir…", pendiente: propuesta.subtipo == nil) {
                     hojaAbierta = .tarea
+                }
+                NxInsetDivider()
+            }
+            if propuesta.tipo == .servicio {
+                filaDato("Servicio", valor: textoServicio, pendiente: propuesta.subtipo == nil) {
+                    hojaAbierta = .servicio
                 }
                 NxInsetDivider()
             }
@@ -496,30 +520,30 @@ struct AsistenteTarjeta: View {
             filaDato("Cuándo", valor: textoCuando, pendiente: propuesta.dia == nil) {
                 hojaAbierta = .cuando
             }
-        }
-    }
-
-    private var diaRapido: some View {
-        filaDeChips {
-            NxFiltroChipM3(label: "Hoy", selected: propuesta.dia == hoy) {
-                modelo.elegirDia(propuesta.indice, dia: hoy)
+            NxInsetDivider()
+            filaDato("Cuánto tiempo", valor: AsistenteIaRules.textoDuracion(propuesta.duracionMin), pendiente: (propuesta.duracionMin ?? 0) <= 0) {
+                hojaAbierta = .duracion
             }
-            NxFiltroChipM3(label: "Mañana", selected: propuesta.dia == manana) {
-                modelo.elegirDia(propuesta.indice, dia: manana)
+            NxInsetDivider()
+            filaDato("Complejidad", valor: propuesta.complejidad?.label ?? "Sin definir") {
+                hojaAbierta = .complejidad
             }
-        }
-    }
-
-    private var tiempoSeccion: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            etiqueta("Cuánto tiempo")
-            filaDeChips {
-                ForEach(duraciones, id: \.self) { minutos in
-                    NxFiltroChipM3(label: AsistenteIaRules.textoDuracion(minutos), selected: propuesta.duracionMin == minutos) {
-                        modelo.editar(propuesta.indice) { $0.duracionMin = minutos }
-                    }
+            NxInsetDivider()
+            filaDato("Prioridad", valor: propuesta.prioridad) {
+                hojaAbierta = .prioridad
+            }
+            if modelo.regla(de: propuesta).ofrecer {
+                NxInsetDivider()
+                filaDato("Encargo", valor: propuesta.encargo?.title ?? "Elegir…", pendiente: propuesta.encargo == nil) {
+                    hojaAbierta = .encargo
                 }
             }
+        }
+    }
+
+    /// Lo que explica el tiempo (de dónde salió) y, si lo cambiaste, el porqué.
+    private var detalleDeTiempo: some View {
+        VStack(alignment: .leading, spacing: 8) {
             if let detalle = propuesta.duracionDetalle {
                 Text(detalle)
                     .font(NxType.bodySmall)
@@ -527,45 +551,14 @@ struct AsistenteTarjeta: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if AsistenteIaRules.pideMotivoDeTiempo(propuesta) {
-                NxOutlinedCampo(label: "¿Por qué cambias el tiempo?", text: ligar(\.motivoCambioTiempo), multiline: true, minLines: 1)
-            }
-        }
-    }
-
-    private var ajustesSeccion: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            etiqueta("Complejidad")
-            filaDeChips {
-                ForEach(CoreComplejidad.allCases) { nivel in
-                    NxFiltroChipM3(label: nivel.label, selected: propuesta.complejidad == nivel) {
-                        modelo.editar(propuesta.indice) { $0.complejidad = nivel }
-                    }
-                }
-            }
-            etiqueta("Prioridad")
-            filaDeChips {
-                ForEach(AsistenteIaRules.prioridades, id: \.self) { prioridad in
-                    NxFiltroChipM3(label: prioridad, selected: propuesta.prioridad == prioridad) {
-                        modelo.editar(propuesta.indice) { $0.prioridad = prioridad }
-                    }
-                }
-            }
-            if modelo.regla(de: propuesta).ofrecer {
-                etiqueta("Encargo")
-                filaDeChips {
-                    ForEach(CoreAssignmentCharge.allCases) { encargo in
-                        NxFiltroChipM3(label: encargo.title, selected: propuesta.encargo == encargo) {
-                            modelo.editar(propuesta.indice) { $0.encargo = encargo }
-                        }
-                    }
-                }
+                NxFormGroup { filaCampo("¿Por qué cambias el tiempo?", texto: ligar(\.motivoCambioTiempo), lineas: 1...3) }
             }
         }
     }
 
     private var notasSeccion: some View {
         VStack(alignment: .leading, spacing: 8) {
-            NxOutlinedCampo(label: "Indicaciones (opcional)", text: ligar(\.indicaciones), multiline: true, minLines: 2)
+            NxFormGroup { filaCampo("Indicaciones (opcional)", texto: ligar(\.indicaciones), lineas: 2...5) }
             if !propuesta.herramientas.isEmpty {
                 Text("Lleva: \(propuesta.herramientas.joined(separator: ", "))")
                     .font(NxType.bodySmall)
@@ -701,6 +694,76 @@ struct AsistenteTarjeta: View {
                     if let id, CoreTareaTipo.all.indices.contains(id - 1) {
                         let etiqueta = CoreTareaTipo.all[id - 1].label
                         modelo.editar(propuesta.indice) { $0.subtipo = etiqueta }
+                    }
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .servicio:
+            AsistenteSelectorSheet(
+                titulo: "Tipo de servicio",
+                opciones: AsistenteIaRules.tiposServicio.enumerated().map { AsistenteOpcion(id: $0.offset + 1, titulo: $0.element.etiqueta) },
+                seleccionado: AsistenteIaRules.tiposServicio.firstIndex { $0.id == propuesta.subtipo }.map { $0 + 1 },
+                onElegir: { id in
+                    if let id, AsistenteIaRules.tiposServicio.indices.contains(id - 1) {
+                        let servicio = AsistenteIaRules.tiposServicio[id - 1].id
+                        modelo.editar(propuesta.indice) { $0.subtipo = servicio }
+                    }
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .duracion:
+            AsistenteSelectorSheet(
+                titulo: "¿Cuánto tiempo toma?",
+                opciones: duraciones.map { AsistenteOpcion(id: $0, titulo: AsistenteIaRules.textoDuracion($0)) },
+                seleccionado: propuesta.duracionMin,
+                conBusqueda: false,
+                onElegir: { minutos in
+                    if let minutos { modelo.editar(propuesta.indice) { $0.duracionMin = minutos } }
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .complejidad:
+            AsistenteSelectorSheet(
+                titulo: "Complejidad",
+                opciones: CoreComplejidad.allCases.enumerated().map { AsistenteOpcion(id: $0.offset + 1, titulo: $0.element.label) },
+                seleccionado: propuesta.complejidad.flatMap { CoreComplejidad.allCases.firstIndex(of: $0) }.map { $0 + 1 },
+                onElegir: { id in
+                    if let id, CoreComplejidad.allCases.indices.contains(id - 1) {
+                        let nivel = CoreComplejidad.allCases[id - 1]
+                        modelo.editar(propuesta.indice) { $0.complejidad = nivel }
+                    }
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .prioridad:
+            AsistenteSelectorSheet(
+                titulo: "Prioridad",
+                opciones: AsistenteIaRules.prioridades.enumerated().map { AsistenteOpcion(id: $0.offset + 1, titulo: $0.element) },
+                seleccionado: AsistenteIaRules.prioridades.firstIndex(of: propuesta.prioridad).map { $0 + 1 },
+                onElegir: { id in
+                    if let id, AsistenteIaRules.prioridades.indices.contains(id - 1) {
+                        let prioridad = AsistenteIaRules.prioridades[id - 1]
+                        modelo.editar(propuesta.indice) { $0.prioridad = prioridad }
+                    }
+                    hojaAbierta = nil
+                },
+                onCancelar: { hojaAbierta = nil }
+            )
+        case .encargo:
+            AsistenteSelectorSheet(
+                titulo: "Encargo",
+                opciones: CoreAssignmentCharge.allCases.enumerated().map {
+                    AsistenteOpcion(id: $0.offset + 1, titulo: $0.element.title, detalle: $0.element.help)
+                },
+                seleccionado: propuesta.encargo.flatMap { CoreAssignmentCharge.allCases.firstIndex(of: $0) }.map { $0 + 1 },
+                onElegir: { id in
+                    if let id, CoreAssignmentCharge.allCases.indices.contains(id - 1) {
+                        let encargo = CoreAssignmentCharge.allCases[id - 1]
+                        modelo.editar(propuesta.indice) { $0.encargo = encargo }
                     }
                     hojaAbierta = nil
                 },
