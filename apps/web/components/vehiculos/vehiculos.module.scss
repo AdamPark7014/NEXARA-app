@@ -66,6 +66,11 @@ article > span.kpiTexto {
   font-size: var(--ui-text-base);
 }
 
+/* Espacios de la rejilla de 4 px (la banda de Costos trae 2 px entre cifra y texto). */
+article.kpiBanda {
+  gap: 4px;
+}
+
 .titulo {
   margin: 0;
   font-family: var(--ui-font-display);
@@ -154,7 +159,7 @@ article > span.kpiTexto {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px 12px;
   padding: 8px 0;
   border-top: 1px solid var(--ui-border-subtle);
   font-size: 14px;

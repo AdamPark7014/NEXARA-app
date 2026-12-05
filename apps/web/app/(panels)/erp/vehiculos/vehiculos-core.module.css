@@ -20,6 +20,11 @@
   font-size: var(--ui-text-base);
 }
 
+/* Pestañas de la banda con espacios de la rejilla de 4 px (traían 6 y 13). */
+.wrap .bandaCore .tabBanda {
+  padding: 8px 12px;
+}
+
 .migas {
   font-size: 0.75rem;
   color: var(--text-secondary);

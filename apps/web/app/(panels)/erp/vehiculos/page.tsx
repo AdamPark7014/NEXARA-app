@@ -341,19 +341,19 @@ export default function VehiculosPage() {
           )}
         </div>
         <nav className={c.tabs} aria-label="Vehículos">
-          <Link href={VEHICULOS_PATH} className={c.tab} aria-current="page">
+          <Link href={VEHICULOS_PATH} className={`${c.tab} ${styles.tabBanda}`} aria-current="page">
             Flotilla
           </Link>
-          <Link href={MIS_VEHICULOS_PATH} className={c.tab}>
+          <Link href={MIS_VEHICULOS_PATH} className={`${c.tab} ${styles.tabBanda}`}>
             Mis vehículos
           </Link>
           {puedeRevisarVehiculos(user) && (
-            <Link href={VEHICULOS_REVISION_PATH} className={c.tab}>
+            <Link href={VEHICULOS_REVISION_PATH} className={`${c.tab} ${styles.tabBanda}`}>
               Revisión
             </Link>
           )}
           {verGps && (
-            <Link href={VEHICULOS_GPS_PATH} className={c.tab}>
+            <Link href={VEHICULOS_GPS_PATH} className={`${c.tab} ${styles.tabBanda}`}>
               Mapa
             </Link>
           )}

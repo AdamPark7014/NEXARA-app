@@ -59,7 +59,8 @@ export default function KpiCard({
   const interactive = Boolean(onClick);
   return (
     <Stat
-      as="article"
+      // Una cifra que abre algo es un botón de verdad (un <article role="button"> no lo permite ARIA); la que no, un artículo.
+      as={interactive ? undefined : "article"}
       className="nx-kpi"
       label={label}
       value={value}
