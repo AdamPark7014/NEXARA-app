@@ -492,7 +492,8 @@ private fun FilaDeAprobacion(
         principal = fila.titulo,
         secundario = listOfNotNull(
             fila.solicita.takeIf { it.isNotBlank() },
-            fila.detalle ?: fila.flujo,
+            // Igual que en el Inicio: si te llegó por una delegación, «Cubres a Sofía» ocupa el lugar del detalle (el detalle completo está en la hoja).
+            fila.cubresANombre?.let { "Cubres a $it" } ?: fila.detalle ?: fila.flujo,
         ).joinToString("\n"),
         inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
         fin = {
@@ -514,7 +515,6 @@ private fun FilaDeAprobacion(
         separador = separador,
         onClick = onRevisar,
         maxLineasSecundario = 2,
-        extra = fila.cubresA?.let { texto -> { MarcaCubres(texto, Modifier.padding(start = 68.dp, end = NxMedidas.MargenLateral, bottom = 10.dp)) } },
     )
 }
 
