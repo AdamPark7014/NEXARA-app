@@ -105,7 +105,7 @@ export function ReceiptTicks({
   const title = state === "read" ? "Visto por todos" : state === "delivered" ? "Entregado" : "Enviado";
   const double = state === "delivered" || state === "read";
   return (
-    <span className={`${styles.ticks} ${state === "read" ? styles.ticksRead : ""}`} title={title} aria-label={title}>
+    <span className={`${styles.ticks} ${state === "read" ? styles.ticksRead : ""}`} role="img" title={title} aria-label={title}>
       <CheckMark />
       {double ? (
         <span className={styles.tickSecond}>

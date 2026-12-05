@@ -177,11 +177,10 @@ export default function ChatSidebar({
           onClick={() => onSelect(c.id)}
           title={vista?.texto ?? c.topic ?? c.name}
           aria-current={activo ? "page" : undefined}
-          aria-label={`${c.kind === "DIRECT" ? "Mensaje directo con " : "Canal "}${c.name}${
-            conSinLeer ? `, ${sinLeer} sin leer` : ""
-          }${c.muted ? ", silenciado" : ""}${fijado ? ", fijado" : ""}`}
         >
-          <span className={styles.filaCara}>
+          {/* El nombre sale del contenido visible (axe: el nombre accesible debe contener lo que se ve); lo que no se ve va oculto. */}
+          <span className="ui-sr-only">{c.kind === "DIRECT" ? "Mensaje directo con " : "Canal "}</span>
+          <span className={styles.filaCara} aria-hidden="true">
             {c.kind === "DIRECT" ? (
               <Avatar
                 user={{ id: c.peer?.id ?? c.id, nombre: c.name, avatarUrl: c.peer?.avatarUrl }}
@@ -219,6 +218,9 @@ export default function ChatSidebar({
                 {badgeText(sinLeer)}
               </span>
             ) : null}
+          </span>
+          <span className="ui-sr-only">
+            {[conSinLeer ? `${sinLeer} sin leer` : null, c.muted ? "silenciado" : null, fijado ? "fijado" : null].filter(Boolean).map((t) => `, ${t}`).join("")}
           </span>
         </button>
         <button

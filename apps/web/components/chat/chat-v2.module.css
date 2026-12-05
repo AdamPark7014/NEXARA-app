@@ -3101,3 +3101,9 @@ button.cvTema:hover {
     row-gap: 8px;
   }
 }
+
+@media (max-width: 640px) {
+  .composerWrap {
+    padding-top: 12px;
+  }
+}

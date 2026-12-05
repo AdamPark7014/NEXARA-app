@@ -489,7 +489,7 @@
 .lateral h2,
 .lateral [class*="cardTitle"],
 .lateral [class*="emptyTitle"] {
-  font-size: 14px;
+  font-size: 14px !important;
 }
 
 .indice {

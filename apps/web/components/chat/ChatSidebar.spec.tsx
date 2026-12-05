@@ -62,13 +62,12 @@ describe("ChatSidebar · lista de la dirección v2", () => {
     pintar();
     expect(screen.getByRole("heading", { name: "Chat" })).toBeInTheDocument();
     const filas = screen.getAllByRole("button", { name: /^(Canal|Mensaje directo con) / });
-    expect(filas.map((b) => b.getAttribute("aria-label"))).toEqual([
-      "Canal operaciones, 3 sin leer",
-      "Canal general",
-      "Canal ventas",
-      "Mensaje directo con Ana Ruiz",
-    ]);
-    expect(within(screen.getByRole("button", { name: "Mensaje directo con Ana Ruiz" })).getByText("Nota de voz")).toBeInTheDocument();
+    // El nombre sale del contenido visible más lo que no se ve («Canal», «, 3 sin leer»).
+    expect(filas[0]).toHaveAccessibleName(/^Canal operaciones.*, 3 sin leer$/);
+    expect(filas[1]).toHaveAccessibleName(/^Canal general/);
+    expect(filas[2]).toHaveAccessibleName(/^Canal ventas/);
+    expect(filas[3]).toHaveAccessibleName(/^Mensaje directo con Ana Ruiz/);
+    expect(within(screen.getByRole("button", { name: /^Mensaje directo con Ana Ruiz/ })).getByText("Nota de voz")).toBeInTheDocument();
   });
 
   it("las fichas llevan su conteo de no leídos y avisan el filtro elegido", () => {
@@ -84,8 +83,8 @@ describe("ChatSidebar · lista de la dirección v2", () => {
 
   it("filtra por ficha: Directos solo trae a las personas", () => {
     pintar({ filtro: "directos" });
-    expect(screen.getByRole("button", { name: "Mensaje directo con Ana Ruiz" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Canal ventas" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Mensaje directo con Ana Ruiz/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Canal ventas/ })).not.toBeInTheDocument();
   });
 
   it("«Fijados» sale solo si hay fijados y la estrella de siempre los fija o los suelta", () => {
@@ -94,7 +93,7 @@ describe("ChatSidebar · lista de la dirección v2", () => {
     rerender(<ChatSidebar {...props} starredIds={[3]} />);
     expect(screen.getByRole("button", { name: /^Fijados/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Quitar ventas de fijados" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Canal ventas, fijado" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Canal ventas.*, fijado$/ })).toBeInTheDocument();
   });
 
   it("pliega «Recientes», conserva el abierto y lo no leído, y recuerda el estado", () => {
@@ -103,13 +102,13 @@ describe("ChatSidebar · lista de la dirección v2", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: "Canal ventas" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Canal general" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Canal operaciones, 3 sin leer" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Canal ventas/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Canal general/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Canal operaciones.*, 3 sin leer$/ })).toBeInTheDocument();
     expect(screen.getByLabelText("2 ocultos")).toHaveTextContent("+2");
     expect(JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}")).toMatchObject({ recientes: true });
     fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Canal ventas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Canal ventas/ })).toBeInTheDocument();
   });
 
   it("al buscar no se pliega nada y Enter abre la primera conversación", () => {
@@ -153,7 +152,7 @@ describe("ChatSidebar · lista de la dirección v2", () => {
 
   it("selecciona conversaciones y fija sin abrirlas", () => {
     const { props } = pintar();
-    fireEvent.click(screen.getByRole("button", { name: "Canal ventas" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Canal ventas/ }));
     fireEvent.click(screen.getByRole("button", { name: "Fijar ventas" }));
     expect(props.onSelect).toHaveBeenCalledWith(3);
     expect(props.onSelect).toHaveBeenCalledTimes(1);
@@ -162,7 +161,7 @@ describe("ChatSidebar · lista de la dirección v2", () => {
 
   it("marca la conversación abierta y no cuenta como pendiente la que estás leyendo", () => {
     pintar({ activeId: 2 });
-    expect(screen.getByRole("button", { name: "Canal operaciones" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: /^Canal operaciones/ })).toHaveAttribute("aria-current", "page");
   });
 });
 
