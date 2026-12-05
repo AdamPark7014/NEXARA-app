@@ -244,6 +244,15 @@ export class RegisterPaymentDto {
   @IsInt()
   bankAccountId?: number;
 
+  /**
+   * FIN-05: el depósito ya está en el estado de cuenta. El cobro se liga a ese movimiento y no se
+   * crea otro (que luego salía dos veces).
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  movimientoExistenteId?: number;
+
   @IsOptional()
   @IsString()
   notes?: string;
