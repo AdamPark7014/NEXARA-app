@@ -297,9 +297,11 @@ struct AsignarConIaSheet: View {
     }
 
     private var campoTexto: some View {
+        // El ejemplo va en `prompt` para pintarlo con la tinta secundaria (el gris del sistema medía 1.7:1).
         TextField(
-            "Ej.: \(AsistenteIaRules.ejemplos[0])",
+            "Qué hay que asignar",
             text: Binding(get: { modelo.texto }, set: { modelo.escribir($0) }),
+            prompt: Text("Ej.: \(AsistenteIaRules.ejemplos[0])").foregroundStyle(NxColors.muted),
             axis: .vertical
         )
         .lineLimit(4...8)

@@ -121,7 +121,9 @@ struct PerfilSemanaView: View {
                     .frame(height: 4)
                 if altura > 0 {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(dia.esHoy ? NxColors.brand : NxColors.brand.opacity(0.5))
+                        // Los días cerrados a 80 %: la barra llega a 3:1 contra la superficie en claro y en oscuro (a 50 % medía
+                        // 1.9:1); hoy se distingue además por la letra y la cifra en negrita y en tinta plena.
+                        .fill(dia.esHoy ? NxColors.brand : NxColors.brand.opacity(0.8))
                         .frame(height: CGFloat(max(6.0, 40.0 * altura)))
                 }
             }

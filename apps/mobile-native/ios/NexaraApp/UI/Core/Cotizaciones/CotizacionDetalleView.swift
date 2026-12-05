@@ -437,7 +437,7 @@ struct CotizacionDetalleView: View {
                         titulo: accion.titulo,
                         subtitulo: accion.subtitulo,
                         tituloColor: accion.esDestructiva ? NxColors.dangerText : NxColors.fg,
-                        chevron: !accion.esDestructiva,
+                        chevron: false,
                         onClick: { abrir(accion) },
                         leading: {
                             Image(systemName: accion.icono)

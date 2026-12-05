@@ -929,11 +929,12 @@ extension DemoStore {
                 "id": 61,
                 "origen": "solicitud",
                 "vehiculo": dj(["id": 11, "nombre": "Ford Ranger", "placas": "DEM-123-A"]),
+                // La actividad que el técnico trae en curso (AN-0156 en `DemoData`): la camioneta va a donde él trabaja.
                 "actividad": dj([
-                    "id": 7,
-                    "folio": "DEM-0107",
-                    "titulo": "Instalación de cámaras",
-                    "proyecto": "Cámaras de Bodega Norte",
+                    "id": 5156,
+                    "folio": "AN-0156",
+                    "titulo": "Cableado de nodos, planta baja",
+                    "proyecto": "Clínica Santa Elena",
                 ]),
                 "inicio": iso(-45),
                 "fin": iso(300),
@@ -994,9 +995,10 @@ extension DemoStore {
         dj([
             "vehiculos": [
                 dj(["id": 11, "kmDelMes": 450, "porKm": 6.64, "proximoServicio": dj(["faltanKm": 7540, "estado": "OK"])]),
-                dj(["id": 12, "kmDelMes": 0, "proximoServicio": dj(["faltanKm": -320, "estado": "VENCIDO"])]),
+                // El servicio vencido es de la unidad que anda en la calle (la Hilux), no de una que se ofrece como libre.
+                dj(["id": 12, "kmDelMes": 0, "proximoServicio": dj(["faltanKm": 3100, "estado": "OK"])]),
                 dj(["id": 13, "kmDelMes": 0, "proximoServicio": dj(["faltanKm": 5200, "estado": "OK"])]),
-                dj(["id": 14, "kmDelMes": 210, "porKm": 4.1, "proximoServicio": dj(["faltanKm": 400, "estado": "PRONTO"])]),
+                dj(["id": 14, "kmDelMes": 210, "porKm": 4.1, "proximoServicio": dj(["faltanKm": -120, "estado": "VENCIDO"])]),
             ],
             "reparto": dj([
                 "proyectos": dj(["km": 450, "importe": 2988.35]),

@@ -39,7 +39,7 @@ enum CotizacionAccionesRules {
 
         var icono: String {
             switch self {
-            case .pasar: return "person.crop.circle.badge.arrow.right"
+            case .pasar: return "person.2"
             case .revisar: return "eye"
             case .retomar: return "arrow.uturn.backward.circle"
             case .descartar: return "trash"

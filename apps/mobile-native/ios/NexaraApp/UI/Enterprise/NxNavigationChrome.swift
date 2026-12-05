@@ -68,7 +68,9 @@ enum NxNavBarEstilo {
     var tamanoTitulo: CGFloat { self == .portal ? 16 : 17 }
     /// La verde se pinta con rasgo oscuro: así la flecha de volver y los botones con el acento
     /// salen blancos (`AccentColor` es blanco con rasgo oscuro y `NxBarraSuperior.tinte` también).
-    var esquema: ColorScheme { self == .portal ? .dark : .light }
+    /// La de Core NO fuerza nada (`nil`): sigue el tema de la app. Antes se forzaba `.light` y, con el teléfono en
+    /// oscuro, la barra salía clara sobre un cuerpo oscuro, con el título y el reloj invisibles (revisión del 05-12).
+    var esquema: ColorScheme? { self == .portal ? .dark : nil }
 }
 
 /// Lo que SwiftUI no deja pintar por pantalla: el color de la flecha de volver del sistema.
@@ -116,8 +118,8 @@ private struct NxBrandNavBarModifier: ViewModifier {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(estilo.fondo, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        // Core: barra clara (la hora y la batería en oscuro las pone `NxStatusBar` desde el
-        // shell). Portal: barra «oscura» para que la flecha y los botones salgan blancos.
+        // Core: la barra toma el tema de la app (clara de día, oscura de noche; la hora y la batería las pone
+        // `NxStatusBar`). Portal: barra «oscura» para que la flecha y los botones salgan blancos.
         .toolbarColorScheme(estilo.esquema, for: .navigationBar)
         // Volver = solo la flecha, sin el nombre de la pantalla anterior (Android).
         .toolbarRole(.editor)

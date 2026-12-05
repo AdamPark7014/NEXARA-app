@@ -294,13 +294,13 @@ struct NxFiltroChipM3: View {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(selected ? NxColors.brandDeep : NxColors.brandText)
+                        .foregroundStyle(selected ? NxColors.brandSobreSuave : NxColors.brandText)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                 }
                 Text(label)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(selected ? NxColors.brandDeep : NxColors.muted)
+                    .foregroundStyle(selected ? NxColors.brandSobreSuave : NxColors.muted)
                     .lineLimit(1)
             }
             .padding(.leading, systemImage == nil ? 16 : 8)

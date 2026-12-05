@@ -30,6 +30,9 @@ enum NxColors {
     static let brandText = dyn(NxTokens.Light.brandText, NxTokens.Dark.brandText)
     /// Superficies fuertes con letra blanca (`--ui-brand-press`).
     static let brandDeep = dyn(NxTokens.Light.brandPress, NxTokens.Dark.brandPress)
+    /// Letra y glifo de marca SOBRE un relleno suave (chip de filtro elegido): el verde profundo de siempre en claro y el
+    /// verde de texto en oscuro. `brandDeep` es una superficie, no una tinta: en oscuro mide 1.69:1 sobre `brandSoft2`.
+    static let brandSobreSuave = dyn(NxTokens.Light.brandPress, NxTokens.Dark.brandText)
     /// Fondo de chips, iconos y baldosas.
     static let brandSoft = dyn(NxTokens.Light.brandSoft, NxTokens.Dark.brandSoft)
     /// Pastilla activa, bordes de marca.
@@ -52,6 +55,10 @@ enum NxColors {
     // ── Superficies y bordes ────────────────────────────────────────────────
     /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
     static let surface = dyn(NxTokens.Light.bg, NxTokens.Dark.bg)
+    /// El mismo fondo, como `UIColor` dinámico (para lo que SwiftUI no pinta: el fondo de la ventana).
+    static let uiSurface = UIColor { traits in
+        UIColor(traits.userInterfaceStyle == .dark ? NxTokens.Dark.bg : NxTokens.Light.bg)
+    }
     /// Tarjetas (`--ui-surface`).
     static let card = dyn(NxTokens.Light.surface, NxTokens.Dark.surface)
     /// Superficie hundida (pista de progreso, campo de solo lectura).

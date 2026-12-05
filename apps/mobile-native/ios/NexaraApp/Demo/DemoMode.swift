@@ -102,6 +102,22 @@ enum DemoMode {
         }
     }
 
+    /// `preferredColorScheme` solo cambia lo que SwiftUI pinta; la barra de estado y las barras del sistema leen el
+    /// rasgo de la VENTANA. Con el tema forzado también se le pone a las ventanas, para que el demo oscuro se vea como un
+    /// teléfono en oscuro de verdad (revisión del 05-12: reloj negro sobre fondo oscuro y barra clara). Sin tema forzado
+    /// no hace nada.
+    @MainActor
+    static func aplicarTemaALasVentanas() {
+        guard let tema = temaForzado else { return }
+        let estilo: UIUserInterfaceStyle = tema == .dark ? .dark : .light
+        for escena in UIApplication.shared.connectedScenes {
+            guard let ventanas = (escena as? UIWindowScene)?.windows else { continue }
+            for ventana in ventanas where ventana.overrideUserInterfaceStyle != estilo {
+                ventana.overrideUserInterfaceStyle = estilo
+            }
+        }
+    }
+
     /// Demo lento (`NEXARA_DEMO_LENTO=1`): las lecturas de esas mismas listas tardan 40 s, así el esqueleto de
     /// carga se queda en pantalla para la captura de «cargando».
     static var lento: Bool {

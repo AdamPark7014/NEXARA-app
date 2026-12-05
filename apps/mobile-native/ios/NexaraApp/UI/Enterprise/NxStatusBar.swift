@@ -16,8 +16,25 @@ import UIKit
 enum NxStatusBar {
     @MainActor
     static func textoBlanco(_ blanco: Bool) {
-        let estilo: UIStatusBarStyle = blanco ? .lightContent : .darkContent
+        // `.default` sigue el tema: letras oscuras sobre el claro y claras sobre el oscuro (`.darkContent` fijo dejaba
+        // la hora negra sobre un fondo oscuro).
+        let estilo: UIStatusBarStyle = blanco ? .lightContent : .default
         guard UIApplication.shared.statusBarStyle != estilo else { return }
         UIApplication.shared.setStatusBarStyle(estilo, animated: false)
+    }
+}
+
+/// El fondo de la ventana. Al abrir una hoja a pantalla casi completa, iOS encoge la pantalla de atrás y deja ver lo que
+/// haya DEBAJO: la ventana. Sin fondo propio era negro puro (una franja de 63 pt arriba de «Asignar con IA» con la hora
+/// negra encima, invisible); con el lienzo de la app queda del mismo gris que el resto y la hora se lee.
+enum NxVentana {
+    @MainActor
+    static func pintarFondo() {
+        for escena in UIApplication.shared.connectedScenes {
+            guard let ventanas = (escena as? UIWindowScene)?.windows else { continue }
+            for ventana in ventanas where ventana.backgroundColor != NxColors.uiSurface {
+                ventana.backgroundColor = NxColors.uiSurface
+            }
+        }
     }
 }

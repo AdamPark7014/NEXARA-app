@@ -19,6 +19,10 @@ struct NexaraApp: App {
             .nxTamanoDeLetra()
             // Solo el demo de las capturas puede forzar el tema (`NEXARA_DEMO_TEMA`); fuera de él es `nil` y manda el sistema.
             .preferredColorScheme(DemoMode.temaForzado)
+            .onAppear {
+                DemoMode.aplicarTemaALasVentanas()
+                NxVentana.pintarFondo()
+            }
             .onOpenURL { url in
                 DeepLinkCoordinator.shared.ingest(url)
             }
@@ -30,6 +34,10 @@ struct NexaraApp: App {
                 await EstadoUbicacionMonitor.shared.revisar()
             }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    DemoMode.aplicarTemaALasVentanas()
+                    NxVentana.pintarFondo()
+                }
                 guard phase == .active, session.currentUser != nil else { return }
                 Task { await AuthRepository.shared.maybeExtendSession() }
                 Task { await ShiftGpsTracker.shared.resumeIfNeeded() }
