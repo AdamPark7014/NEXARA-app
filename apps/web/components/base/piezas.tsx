@@ -210,6 +210,7 @@ export function StatRow({
       aria-label={ariaLabel}
       className={[s.stats, variant === "strip" ? s.statsStrip : "", className].filter(Boolean).join(" ")}
       data-cols={cols ? "fijo" : undefined}
+      data-n={cols}
       style={cols ? ({ "--stat-cols": cols } as CSSProperties) : undefined}
     >
       {children}
