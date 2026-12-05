@@ -429,6 +429,17 @@
   font-weight: 600;
 }
 
+.unidad {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ui-fg-3);
+}
+
+/* Solo en el teléfono: «cantidad × precio» bajo el concepto (las columnas se esconden). */
+.cantidadMovil {
+  display: none;
+}
+
 .indice {
   color: var(--ui-fg-3);
 }
@@ -592,9 +603,8 @@
     display: none;
   }
 
-  .tablaPartidas td[data-col="detalle"] {
-    font-size: 12px;
-    color: var(--ui-fg-3);
+  .cantidadMovil {
+    display: block;
   }
 
   .tablaPartidas td[data-col="importe"] {

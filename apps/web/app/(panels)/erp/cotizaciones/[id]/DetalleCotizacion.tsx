@@ -498,11 +498,15 @@ export default function DetalleCotizacion({
                             ) : null}
                           </span>
                           {r.detalle ? <small>{r.detalle}</small> : null}
+                          <small className={`${s.cantidadMovil} nx-tnum`}>
+                            {r.cantidad.toLocaleString("es-MX")}
+                            {r.unidad ? ` ${r.unidad}` : ""} × {formatoMoneda(r.precio, moneda)}
+                          </small>
                         </div>
                       </td>
                       <td data-col="cantidad" className={`${s.num} nx-tnum`}>
                         {r.cantidad.toLocaleString("es-MX")}
-                        {r.unidad ? ` ${r.unidad}` : ""}
+                        {r.unidad ? <span className={s.unidad}> {r.unidad}</span> : null}
                       </td>
                       <td data-col="precio" className={`${s.num} nx-tnum`}>{formatoMoneda(r.precio, moneda)}</td>
                       <td data-col="importe" className={`${s.num} ${s.importeFila} nx-tnum`}>{formatoMoneda(r.importe, moneda)}</td>
