@@ -510,7 +510,7 @@ enum CotizacionEtapasRules {
 
         // Un 0 % no es un dato: se calla.
         if let margen = decimal(detalle.marginPercent), margen != 0, let texto = CotizacionesRules.numeroTexto(detalle.marginPercent) {
-            datos.append(Dato(etiqueta: "Margen", valor: "\(texto) %", nota: "Sobre el total con IVA"))
+            datos.append(Dato(etiqueta: "Margen", valor: "\(texto) %", nota: detalle.modoMargen.notaDelDato))
         }
         if let descuento = CotizacionesRules.centavos(detalle.discountTotal), descuento > 0 {
             datos.append(Dato(etiqueta: "Descuento", valor: Dinero.pesos(descuento), nota: "Antes de IVA"))
@@ -749,35 +749,129 @@ enum CotizacionEtapasRules {
 
     // MARK: - Totales
 
+    /// Una fila del desglose de totales, lista para pintar.
+    struct FilaDeTotales: Equatable {
+        let etiqueta: String
+        let valor: String
+        /// El total, que va grande al final.
+        var destacada: Bool = false
+    }
+
     struct Desglose: Equatable {
         let subtotalCentavos: Int?
         let ivaCentavos: Int?
         /// «16» si todas las partidas llevan la misma tasa; `nil` si no (o si no hay partidas capturadas).
         let tasaIva: String?
-        /// Lo que sobra entre subtotal + IVA y el total (descuento o margen). `nil` si cuadra.
+        /// Lo que sobra entre lo que se ve y el total. Después del IVA: total − subtotal − IVA (descuento o margen).
+        /// Antes del IVA el margen ya está en el subtotal y en el IVA, así que solo sobra lo que no explican el
+        /// descuento, el IEPS y las retenciones (en una cotización bien guardada, nada). `nil` si cuadra.
         let ajusteCentavos: Int?
         let totalCentavos: Int?
         let conIva: Bool
         let moneda: String
+        /// Dónde se aplicó el margen general; sin `marginMode`, después del IVA (la forma de siempre).
+        let modoMargen: CotizacionMargenModo
+        /// «12» o «12.5» si la cotización lleva margen general; `nil` si no (un 0 % no es un dato).
+        let margenTexto: String?
+        /// Lo que el margen suma al subtotal antes de impuestos (`marginSubtotalAmount`); `nil` si el servidor no lo manda.
+        let margenIncluidoCentavos: Int?
+        let descuentoCentavos: Int?
+        let iepsCentavos: Int?
+        let retencionCentavos: Int?
 
         var ivaEtiqueta: String {
             if let tasaIva { return "IVA \(tasaIva) %" }
             return "IVA"
         }
+
+        /// Antes del IVA el subtotal ya trae el margen y lo dice; después del IVA, o sin margen, es el de siempre.
+        var subtotalEtiqueta: String {
+            if modoMargen == .antesIva, let margenTexto { return "Subtotal (con margen \(margenTexto) %)" }
+            return "Subtotal"
+        }
+
+        /// La línea tenue bajo los totales de una cotización con margen antes del IVA: «Incluye margen 12 %: $1,200.00».
+        /// Sin la cifra del servidor, solo «Incluye margen 12 %». Después del IVA no hay nota: el margen es un renglón.
+        var notaDeMargen: String? {
+            guard modoMargen == .antesIva, let margenTexto else { return nil }
+            if let incluido = margenIncluidoCentavos, incluido != 0 {
+                return "Incluye margen \(margenTexto) %: \(Dinero.pesos(incluido))"
+            }
+            return "Incluye margen \(margenTexto) %"
+        }
+
+        /// El total con sus dos decimales. «MXN» ya se dijo UNA vez en la cabecera de la ficha: solo otra moneda se
+        /// nombra aquí («$1,200.00 USD»).
+        var totalTexto: String {
+            let cifra = textoDe(totalCentavos)
+            return moneda == "MXN" ? cifra : "\(cifra) \(moneda)"
+        }
+
+        /// Las filas que se enseñan, en orden. Después del IVA: Subtotal, IVA, Ajuste (si lo hay) y Total, como siempre.
+        /// Antes del IVA: Subtotal (con margen), Descuento, IVA, IEPS, Retenciones y Total; cada cifra sale de la API
+        /// y las que valen cero no se enseñan. Nunca suma un margen aparte: ya está dentro del subtotal.
+        var filas: [FilaDeTotales] {
+            let antes = modoMargen == .antesIva
+            var salida: [FilaDeTotales] = []
+            salida.append(FilaDeTotales(etiqueta: subtotalEtiqueta, valor: textoDe(subtotalCentavos)))
+            if antes, let descuento = descuentoCentavos, descuento > 0 {
+                salida.append(FilaDeTotales(etiqueta: "Descuento", valor: Dinero.pesos(-descuento)))
+            }
+            if conIva {
+                salida.append(FilaDeTotales(etiqueta: ivaEtiqueta, valor: textoDe(ivaCentavos)))
+            } else {
+                salida.append(FilaDeTotales(etiqueta: "IVA", valor: "Sin IVA (sin factura)"))
+            }
+            if antes, let ieps = iepsCentavos, ieps > 0 {
+                salida.append(FilaDeTotales(etiqueta: "IEPS", valor: Dinero.pesos(ieps)))
+            }
+            if antes, let retencion = retencionCentavos, retencion > 0 {
+                salida.append(FilaDeTotales(etiqueta: "Retenciones", valor: Dinero.pesos(-retencion)))
+            }
+            if let ajuste = ajusteCentavos {
+                salida.append(FilaDeTotales(etiqueta: "Ajuste", valor: Dinero.pesos(ajuste)))
+            }
+            salida.append(FilaDeTotales(etiqueta: conIva ? "Total con IVA" : "Total", valor: totalTexto, destacada: true))
+            return salida
+        }
+
+        private func textoDe(_ centavos: Int?) -> String {
+            centavos.map { Dinero.pesos($0) } ?? "—"
+        }
     }
 
-    /// Subtotal, IVA, ajuste y total como la web (`desgloseDeTotal`), a partir de lo que ya calculó el servidor.
+    /// Subtotal, IVA, ajuste y total como la web (`desgloseDeTotal`), a partir de lo que ya calculó el servidor. Con el
+    /// margen antes del IVA (`marginMode` = `ANTES_IVA`) el subtotal, el descuento, el IVA, el IEPS y las retenciones ya
+    /// traen el margen: se enseñan tal cual y no se vuelve a sumar nada.
     static func desglose(_ detalle: CotizacionDetalle) -> Desglose {
         let subtotal = CotizacionesRules.centavos(detalle.subtotal)
         let conIva = detalle.conIva != false
         let iva = CotizacionesRules.centavos(detalle.taxTotal)
         let total = CotizacionesRules.centavos(detalle.total)
+        let modo = detalle.modoMargen
+        let descuento = CotizacionesRules.centavos(detalle.discountTotal)
+        let ieps = CotizacionesRules.centavos(detalle.iepsTotal)
+        let retencion = CotizacionesRules.centavos(detalle.retentionTotal)
 
         var ajuste: Int?
         if let subtotal, let total {
-            let resto = total - subtotal - (iva ?? 0)
+            var resto: Int = total - subtotal
+            switch modo {
+            case .despuesIva:
+                resto -= iva ?? 0
+            case .antesIva:
+                resto += descuento ?? 0
+                resto -= iva ?? 0
+                resto -= ieps ?? 0
+                resto += retencion ?? 0
+            }
             // Menos de un centavo de diferencia es redondeo, no un ajuste.
             if abs(resto) > 1 { ajuste = resto }
+        }
+
+        var margenTexto: String?
+        if let margen = decimal(detalle.marginPercent), margen != 0 {
+            margenTexto = CotizacionesRules.numeroTexto(detalle.marginPercent)
         }
 
         var tasa: String?
@@ -797,7 +891,13 @@ enum CotizacionEtapasRules {
             ajusteCentavos: ajuste,
             totalCentavos: total,
             conIva: conIva,
-            moneda: moneda(detalle)
+            moneda: moneda(detalle),
+            modoMargen: modo,
+            margenTexto: margenTexto,
+            margenIncluidoCentavos: CotizacionesRules.centavos(detalle.marginSubtotalAmount),
+            descuentoCentavos: descuento,
+            iepsCentavos: ieps,
+            retencionCentavos: retencion
         )
     }
 

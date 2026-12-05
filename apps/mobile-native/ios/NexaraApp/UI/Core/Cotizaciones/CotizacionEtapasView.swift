@@ -643,45 +643,31 @@ private struct FichaFilaDePartida: View {
     }
 }
 
-/// Subtotal, IVA, ajuste (descuento o margen) y total, con el total destacado. La moneda se dice una vez, en la cabecera.
+/// Las filas de los totales que decide `CotizacionEtapasRules.Desglose.filas` (después del IVA: subtotal, IVA, ajuste y
+/// total; antes del IVA: subtotal con margen, descuento, IVA, IEPS, retenciones y total), con el total destacado. La
+/// moneda se dice una vez, en la cabecera. Con el margen antes del IVA, una línea tenue al pie dice cuánto incluye.
 private struct FichaTotales: View {
     let desglose: CotizacionEtapasRules.Desglose
     let soloSuministro: Bool
 
     @Environment(\.dynamicTypeSize) private var tamano
 
+    /// El pie de la lista: lo que incluye el margen y, si es solo suministro, que no cobra instalación.
+    private var pie: String? {
+        var lineas: [String] = []
+        if let nota = desglose.notaDeMargen { lineas.append(nota) }
+        if soloSuministro { lineas.append("Solo suministro: esta propuesta no cobra instalación.") }
+        return lineas.isEmpty ? nil : lineas.joined(separator: "\n")
+    }
+
     var body: some View {
-        NxAgrupada(pie: soloSuministro ? "Solo suministro: esta propuesta no cobra instalación." : nil) {
-            fila("Subtotal", valor: texto(desglose.subtotalCentavos))
-            NxAgrupadaDivisor()
-            if desglose.conIva {
-                fila(desglose.ivaEtiqueta, valor: texto(desglose.ivaCentavos))
-            } else {
-                fila("IVA", valor: "Sin IVA (sin factura)")
+        NxAgrupada(pie: pie) {
+            ForEach(Array(desglose.filas.enumerated()), id: \.offset) { indice, renglon in
+                if indice > 0 { NxAgrupadaDivisor() }
+                fila(renglon.etiqueta, valor: renglon.valor, destacado: renglon.destacada)
             }
-            if let ajuste = desglose.ajusteCentavos {
-                NxAgrupadaDivisor()
-                fila("Ajuste", valor: Dinero.pesos(ajuste))
-            }
-            NxAgrupadaDivisor()
-            fila(
-                desglose.conIva ? "Total con IVA" : "Total",
-                valor: totalConMoneda,
-                destacado: true
-            )
         }
         .accessibilityIdentifier("cotizacion-totales")
-    }
-
-    private func texto(_ centavos: Int?) -> String {
-        centavos.map { Dinero.pesos($0) } ?? "—"
-    }
-
-    /// El total con sus dos decimales. «MXN» ya se dijo UNA vez arriba (cabecera de la ficha): solo otra moneda se
-    /// nombra aquí («$1,200.00 USD»).
-    private var totalConMoneda: String {
-        let cifra = texto(desglose.totalCentavos)
-        return desglose.moneda == "MXN" ? cifra : "\(cifra) \(desglose.moneda)"
     }
 
     @ViewBuilder
