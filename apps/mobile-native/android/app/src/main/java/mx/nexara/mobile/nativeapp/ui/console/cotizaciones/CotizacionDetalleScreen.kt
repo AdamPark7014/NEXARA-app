@@ -489,21 +489,16 @@ private fun ContenidoBotonPdf(descargando: Boolean, colorProgreso: androidx.comp
     }
 }
 
-/** Subtotal, impuestos y total, con el total destacado. */
+/**
+ * Subtotal, impuestos y total, con el total destacado. Los renglones de arriba dependen de dónde se aplicó el margen (`marginMode`): ver
+ * `CotizacionesRules.renglonesDeImportes`. Una cotización sin el campo se ve como siempre.
+ */
 @Composable
 internal fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto) {
     val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
 
     MoreTarjeta {
-        FilaImporte("Subtotal", CotizacionesRules.pesos(cotizacion.subtotal))
-        FilaImporte(
-            "Impuestos",
-            if (cotizacion.conIva == false) "Sin IVA (sin factura)" else CotizacionesRules.pesos(cotizacion.taxTotal),
-        )
-        // Lo que sobra entre subtotal + IVA y el total (el margen sobre el total con IVA): sin esta fila las cuentas no cuadraban a la vista.
-        CotizacionesRules.ajusteCentavos(cotizacion)?.let { ajuste ->
-            FilaImporte(CotizacionesRules.margenTexto(cotizacion) ?: "Ajuste", Dinero.pesos(ajuste))
-        }
+        CotizacionesRules.renglonesDeImportes(cotizacion).forEach { FilaImporte(it.etiqueta, it.valor) }
         HorizontalDivider(color = NxColors.Surface)
         FilaImporte(
             etiqueta = "Total",

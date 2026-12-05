@@ -805,6 +805,46 @@ class CapturasV2Test {
     @Test fun nuevaCotizacionLlenaOscuro() = capturar("5-nueva-cotizacion", true) { NuevaCotizacion(nuevaLlena) }
     @Test fun nuevaCotizacionLetraGrande() = capturar("12-letra-grande-nueva-cotizacion", false, letra = 1.3f) { NuevaCotizacion(nuevaLlena) }
 
+    /**
+     * Las mismas partidas con lo que contestaría la API en cada modo del margen (20 %): el total es el mismo ($36,169.73) y cambia el desglose.
+     * Antes del IVA el subtotal y el IVA ya traen el margen y no hay renglón «Margen»; después del IVA va como siempre.
+     */
+    private fun nuevaConTotales(modo: mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo): mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState {
+        val json = if (modo == mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo.ANTES_IVA) {
+            """{"conIva":true,"marginMode":"ANTES_IVA","subtotal":31180.8,"discountTotal":0,"taxTotal":4988.93,"iepsTotal":0,"retentionTotal":0,"baseConImpuestos":30141.44,
+                "marginPercent":20,"marginAmount":6028.29,"marginSubtotalAmount":5196.8,"total":36169.73,"depositPercent":50,"depositAmount":18084.87,"balanceAmount":18084.86}"""
+        } else {
+            """{"conIva":true,"marginMode":"DESPUES_IVA","subtotal":25984,"discountTotal":0,"taxTotal":4157.44,"iepsTotal":0,"retentionTotal":0,"baseConImpuestos":30141.44,
+                "marginPercent":20,"marginAmount":6028.29,"marginSubtotalAmount":0,"total":36169.73,"depositPercent":50,"depositAmount":18084.87,"balanceAmount":18084.86}"""
+        }
+        return nuevaLlena.copy(
+            borrador = nuevaLlena.borrador.copy(modoMargen = modo),
+            totales = moshi.adapter(mx.nexara.mobile.nativeapp.data.api.VistaPreviaDto::class.java).fromJson(json),
+        )
+    }
+
+    /** Con las partidas se ve el desglose (la captura «completa» deja ver lo que queda bajo el botón de guardar); sin ellas, el selector «Margen general» entero. */
+    @Test fun nuevaCotizacionMargenAntesClaro() = capturar("5-nueva-cotizacion-margen-antes", false, completa = true) {
+        NuevaCotizacion(nuevaConTotales(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo.ANTES_IVA))
+    }
+    @Test fun nuevaCotizacionMargenDespuesClaro() = capturar("5-nueva-cotizacion-margen-despues", false, completa = true) {
+        NuevaCotizacion(nuevaConTotales(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo.DESPUES_IVA))
+    }
+    @Test fun nuevaCotizacionSelectorMargenClaro() = capturar("5-nueva-cotizacion-selector-margen", false) {
+        NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState())
+    }
+    @Test fun nuevaCotizacionSelectorMargenOscuro() = capturar("5-nueva-cotizacion-selector-margen", true) {
+        // «Después del IVA» elegido, para ver el otro radio marcado.
+        NuevaCotizacion(
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(
+                borrador = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionRules.Borrador(modoMargen = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo.DESPUES_IVA),
+            ),
+        )
+    }
+    @Test fun nuevaCotizacionSelectorMargenLetraGrande() = capturar("12-letra-grande-nueva-cotizacion-selector-margen", false, letra = 1.3f) {
+        NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState())
+    }
+
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Test fun nuevaCotizacionHojaClientesClaro() = capturar("5-nueva-cotizacion-hoja-clientes", false) {
         // Con «Nuevo cliente» arriba (quien puede dar de alta) y «Cancelar» a la vista, como la hoja real.

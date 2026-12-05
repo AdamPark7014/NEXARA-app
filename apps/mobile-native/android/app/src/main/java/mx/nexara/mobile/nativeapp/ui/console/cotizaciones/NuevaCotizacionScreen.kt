@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,6 +30,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -104,6 +108,7 @@ fun NuevaCotizacionScreen(
         onAgregar = { vm.limpiarBusqueda(); hoja = Hoja.PARTIDA },
         onCantidad = vm::cambiarCantidad,
         onQuitar = { haptics.tick(); vm.quitar(it) },
+        onModoMargen = { haptics.tick(); vm.elegirModoMargen(it) },
         onElegirRevisor = { hoja = Hoja.REVISOR; vm.cargarRevisores() },
         onAbrirSinRevision = { vm.abrirSinRevision(onCreada) },
         onGuardar = { haptics.exito(); vm.guardar(onCreada) },
@@ -194,6 +199,8 @@ internal fun NuevaCotizacionContenido(
     onAbrirSinRevision: () -> Unit,
     onGuardar: () -> Unit,
     modifier: Modifier = Modifier,
+    /** «Margen antes / después del IVA». */
+    onModoMargen: (MargenModo) -> Unit = {},
 ) {
     val b = s.borrador
     NxScreenScaffold(modifier = modifier) {
@@ -208,6 +215,7 @@ internal fun NuevaCotizacionContenido(
                     NxFormTextField(value = b.proyecto, onValueChange = onProyecto, label = "Proyecto (opcional)", singleLine = false, minLines = 1, imeAction = ImeAction.Done)
                 }
                 item(key = "partidas") { SeccionPartidas(s = s, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar) }
+                item(key = "margen") { SeccionMargen(s = s, onElegir = onModoMargen) }
                 item(key = "revision") { SeccionRevision(s.revisores, b.revisorId, onElegir = onElegirRevisor) }
                 s.error?.let { item(key = "error") { NxErrorBlock(it) } }
                 if (s.creadaId != null && s.errorRevision != null) {
@@ -304,6 +312,7 @@ private fun SeccionPartidas(s: NuevaCotizacionUiState, onAgregar: () -> Unit, on
 
 /**
  * Los totales de lo que va en la cotización, calculados por el servidor sin guardar (`cotizaciones/vista-previa`): Subtotal, IVA, Margen, Total y Anticipo.
+ * Con el margen antes del IVA el desglose cambia de forma (sin renglón «Margen», con la nota «Incluye margen…»; ver `filasDeTotales`).
  * La app no suma nada. Mientras llega un cálculo nuevo, los de antes se ven atenuados («Calculando…»); si el servidor no contesta queda el subtotal de las
  * partidas y se dice que el total se calcula al guardar. La moneda se dice una vez («Montos en MXN»).
  */
@@ -327,6 +336,15 @@ private fun TotalesEnVivo(s: NuevaCotizacionUiState) {
     NxGrupo(titulo = "Totales", modifier = Modifier.alpha(if (s.calculando) 0.55f else 1f)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             filas.forEach { f ->
+                // «Incluye margen 20 %: $…» es una nota, no un renglón de la suma: más chica y tenue, en una sola línea.
+                if (f.tenue) {
+                    Text(
+                        "${f.etiqueta}: ${Dinero.pesos(f.centavos)}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = c.muted,
+                    )
+                    return@forEach
+                }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         f.etiqueta,
@@ -348,6 +366,36 @@ private fun TotalesEnVivo(s: NuevaCotizacionUiState) {
                 color = c.muted,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+        }
+    }
+}
+
+/**
+ * Dónde se aplica el margen general: las dos opciones a la vista, una sola elegida («Margen antes del IVA» por omisión). Es una lista de radios y no un
+ * segmentado: los textos son largos y el segmentado los cortaba. Cada fila es un solo objetivo táctil de 56 con el texto y su explicación (TalkBack lo lee
+ * junto con «seleccionado»). El total es el mismo en las dos; lo que cambia es el desglose de arriba, que sale de la API. Ya guardada, no se cambia.
+ */
+@Composable
+private fun SeccionMargen(s: NuevaCotizacionUiState, onElegir: (MargenModo) -> Unit) {
+    val actual = NuevaCotizacionRules.modoDe(s.borrador, s.valores)
+    val habilitado = !s.guardando && s.creadaId == null
+    NxGrupo(
+        titulo = "Margen general",
+        pie = "Margen de ${NuevaCotizacionRules.porcentaje(s.valores.margenPct)} %. El total es el mismo en las dos opciones; cambia cómo se desglosa.",
+    ) {
+        Column(Modifier.selectableGroup()) {
+            MargenModo.entries.forEachIndexed { i, modo ->
+                val elegida = modo == actual
+                NxFila(
+                    principal = modo.etiqueta,
+                    secundario = modo.explicacion,
+                    inicio = { RadioButton(selected = elegida, onClick = null, enabled = habilitado) },
+                    flecha = false,
+                    separador = i < MargenModo.entries.lastIndex,
+                    sangriaSeparador = 56.dp,
+                    modifier = Modifier.selectable(selected = elegida, enabled = habilitado, role = Role.RadioButton, onClick = { onElegir(modo) }),
+                )
+            }
         }
     }
 }
