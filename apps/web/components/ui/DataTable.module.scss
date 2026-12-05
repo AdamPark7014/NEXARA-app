@@ -330,6 +330,8 @@
 @media (pointer: coarse), (hover: none) {
   .rowActions {
     opacity: 1;
+    /* Con el dedo, 8 px entre un botón y el de al lado (objetivos táctiles de 44). */
+    gap: 8px;
   }
 }
 

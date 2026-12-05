@@ -896,7 +896,8 @@ button.cvTema:hover {
   flex-direction: column;
   justify-content: flex-end;
   gap: 8px;
-  padding: 16px 24px 8px;
+  /* 16 px abajo: con la lista al final, el último globo queda a 12–16 px del redactor (a 4–8 px se veían pegados). */
+  padding: 16px 24px 16px;
 }
 .loadOlder {
   align-self: center;
