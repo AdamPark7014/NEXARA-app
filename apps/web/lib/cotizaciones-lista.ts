@@ -103,7 +103,9 @@ export function pideAtencion(row: CotizacionRow, ahora = new Date()): boolean {
  * El texto de la columna «Seguimiento», calculado de las fechas reales de la fila:
  * «Sin enviar», «Enviada hoy 09:12», «Vence en 2 días», «Falta crear el proyecto»…
  */
-export function seguimientoDe(row: CotizacionRow, ahora = new Date()): SeguimientoFila {
+export type EntradaSeguimiento = Pick<CotizacionRow, "estado" | "sentAt" | "validUntil" | "aceptadaAt" | "updatedAt" | "proyectoId">;
+
+export function seguimientoDe(row: EntradaSeguimiento, ahora = new Date()): SeguimientoFila {
   switch (row.estado) {
     case "BORRADOR":
       return { texto: row.sentAt ? "Retomada, sin reenviar" : "Sin enviar", aviso: false, reloj: false };
@@ -142,6 +144,23 @@ function enviadaEn(sentAt: string, ahora: Date): string {
   if (dias === 0) return `Enviada hoy ${hora(sentAt)}`;
   if (dias === 1) return `Enviada ayer ${hora(sentAt)}`;
   return `Enviada hace ${dias} días`;
+}
+
+/** «Hoy 09:14», «Ayer 17:30» o «28 nov 16:12»: cuándo pasó algo, en hora de México. */
+export function cuandoEnPalabras(iso: string, ahora = new Date()): string {
+  const dias = diasDesdeHoy(iso, ahora);
+  if (dias === null) return "";
+  if (dias <= 0) return `Hoy ${hora(iso)}`;
+  if (dias === 1) return `Ayer ${hora(iso)}`;
+  return `${diaMes(iso, false)} ${hora(iso)}`;
+}
+
+/** «19 de diciembre», para una fecha sin hora (vigencia, emisión). */
+export function fechaLarga(valor: string | null | undefined): string | null {
+  if (!valor) return null;
+  const f = new Date(valor);
+  if (Number.isNaN(f.getTime())) return null;
+  return f.toLocaleDateString("es-MX", { day: "numeric", month: "long", timeZone: esSoloFecha(valor) ? "UTC" : ZONA });
 }
 
 /* ─── Importes ─────────────────────────────────────────────────────────── */

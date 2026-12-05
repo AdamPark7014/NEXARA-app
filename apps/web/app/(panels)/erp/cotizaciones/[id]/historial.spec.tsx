@@ -13,7 +13,7 @@ import CotizacionDetallePage from "./page";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   usePathname: () => "/erp/cotizaciones/7",
-  useSearchParams: () => new URLSearchParams(""),
+  useSearchParams: () => new URLSearchParams("editar=1"),
   useParams: () => ({ id: "7" }),
 }));
 

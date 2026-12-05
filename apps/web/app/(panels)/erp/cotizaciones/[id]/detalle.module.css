@@ -1,0 +1,617 @@
+/*
+ * Cotización · DETALLE (dirección visual v2, 04-12-2026). Maqueta: direccion-v2/muestra.html, pantalla 3.
+ * Solo tokens --ui-*: claro y oscuro (body.dark) salen de ellos. Letras: 12 · 13 · 14 · 22 · 28 px.
+ * Radios: 6 · 8 · 14 · píldora. Una sola tinta de acción (--ui-brand).
+ */
+
+.pagina {
+  width: 100%;
+  max-width: var(--nx-content-max, 1680px);
+  margin: 0 auto;
+  min-width: 0;
+}
+
+/* ─── Encabezado: volver, folio · cliente, estado y vecinos de la lista ─── */
+
+.cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  flex-wrap: wrap;
+}
+
+.titulo {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-title);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ui-fg);
+  overflow-wrap: anywhere;
+}
+
+.folio {
+  color: var(--ui-fg-3);
+  font-weight: 600;
+}
+
+.espacio {
+  flex: 1;
+}
+
+.vecinos {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ui-fg-3);
+}
+
+/* ─── Acciones del flujo (izquierda) y etapas (derecha) ─────────────────── */
+
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.botonMas {
+  width: var(--ui-control-h);
+  height: var(--ui-control-h);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .botonMas {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.botonMas:hover {
+  background: var(--ui-surface-2);
+  color: var(--ui-fg);
+}
+
+.botonMas:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+.pista {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+}
+
+.etapas {
+  display: flex;
+  margin-left: auto;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+  padding: 0;
+}
+
+.etapas::-webkit-scrollbar {
+  display: none;
+}
+
+.etapa {
+  --punta: 10px;
+  flex: none;
+  height: 32px;
+  padding: 0 16px 0 24px;
+  margin-left: -6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-fg-3);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+  clip-path: polygon(0 0, calc(100% - var(--punta)) 0, 100% 50%, calc(100% - var(--punta)) 100%, 0 100%, var(--punta) 50%);
+}
+
+.etapa:first-child {
+  margin-left: 0;
+  padding-left: 14px;
+  clip-path: polygon(0 0, calc(100% - var(--punta)) 0, 100% 50%, calc(100% - var(--punta)) 100%, 0 100%);
+}
+
+.etapa[data-estado="hecha"] {
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+.etapa[data-estado="actual"] {
+  background: var(--ui-brand);
+  color: var(--ui-brand-fg);
+}
+
+.etapa[data-estado="mala"] {
+  background: var(--ui-danger-bg);
+  color: var(--ui-danger-text);
+}
+
+/* ─── Cuerpo: contenido + historial lateral ─────────────────────────────── */
+
+.avisos {
+  display: grid;
+  gap: var(--ui-s3);
+  margin-top: var(--ui-s3);
+}
+
+.avisos > * {
+  margin: 0;
+}
+
+.cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+.principal {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tarjeta {
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-elev-1);
+  min-width: 0;
+}
+
+/* Resumen: el total a la izquierda y los datos en dos columnas. */
+.resumen {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  padding: 16px 20px;
+}
+
+.importe {
+  padding-right: 20px;
+  box-shadow: inset -1px 0 0 var(--ui-border-subtle);
+}
+
+.importe small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-fg-2);
+}
+
+.cifra {
+  margin: 4px 0 6px;
+  font-family: var(--ui-font-display);
+  font-size: var(--ui-text-stat);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+}
+
+.nota {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ui-fg-3);
+}
+
+.fichaChip {
+  margin-top: 10px;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  padding-left: 22px;
+  align-content: center;
+  margin: 0;
+}
+
+.campo {
+  min-width: 0;
+}
+
+.campo dt {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-fg-3);
+}
+
+.campo dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ui-fg);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.campo dd a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.campo dd a:hover {
+  color: var(--ui-brand-text);
+  text-decoration: underline;
+}
+
+/* Indicadores: solo los que la API respalda. */
+.indicadores {
+  display: flex;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-elev-1);
+  overflow: hidden;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.indicador {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ui-fg-2);
+}
+
+.indicador + .indicador {
+  box-shadow: inset 1px 0 0 var(--ui-border-subtle);
+}
+
+.indicador b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.marca {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--ui-success-bg);
+  color: var(--ui-success-text);
+}
+
+.marca[data-tono="aviso"] {
+  background: var(--ui-warning-bg);
+  color: var(--ui-warning-text);
+}
+
+/* Partidas. */
+.partidasCabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px 0 20px;
+}
+
+.partidasCabeza h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--ui-fg);
+}
+
+.enlaceAccion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-brand-text);
+  cursor: pointer;
+}
+
+.enlaceAccion:hover {
+  background: var(--ui-brand-soft);
+}
+
+.tablaPartidas {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.tablaPartidas th {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ui-fg-3);
+  background: var(--ui-surface-2);
+}
+
+.tablaPartidas td {
+  height: 40px;
+  padding: 6px 10px;
+  vertical-align: middle;
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+  color: var(--ui-fg);
+}
+
+.tablaPartidas th:first-child,
+.tablaPartidas td:first-child {
+  padding-left: 20px;
+}
+
+.tablaPartidas th:last-child,
+.tablaPartidas td:last-child {
+  padding-right: 20px;
+}
+
+.tablaPartidas .num {
+  text-align: right;
+}
+
+.colNumero {
+  width: 56px;
+}
+
+.colCant {
+  width: 80px;
+}
+
+.colPrecio {
+  width: 120px;
+}
+
+.colImporte {
+  width: 132px;
+}
+
+.concepto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.concepto small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ui-fg-3);
+}
+
+.importeFila {
+  font-weight: 600;
+}
+
+.indice {
+  color: var(--ui-fg-3);
+}
+
+.totales {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 20px 14px;
+  box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+}
+
+.totales dl {
+  display: grid;
+  grid-template-columns: auto 124px;
+  gap: 3px 22px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+
+.totales dt,
+.totales dd {
+  margin: 0;
+}
+
+.totales dd {
+  text-align: right;
+}
+
+.totales .total {
+  margin-top: 3px;
+  padding-top: 5px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ui-fg);
+  box-shadow: inset 0 1px 0 var(--ui-border);
+}
+
+/* ─── Historial lateral ─────────────────────────────────────────────────── */
+
+.lateral {
+  position: sticky;
+  top: 72px;
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+  border-radius: var(--ui-radius-lg);
+  min-width: 0;
+}
+
+/* ─── Carga y error ─────────────────────────────────────────────────────── */
+
+.esqueleto {
+  display: grid;
+  gap: 12px;
+}
+
+.esqueletoBloque {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-elev-1);
+}
+
+.centro {
+  max-width: 560px;
+  margin: 48px auto 0;
+}
+
+/* ─── Pantallas medianas y teléfono ─────────────────────────────────────── */
+
+@media (max-width: 1180px) {
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lateral {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 900px) {
+  .etapas {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  .resumen {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .importe {
+    padding: 0 0 14px;
+    box-shadow: inset 0 -1px 0 var(--ui-border-subtle);
+  }
+
+  .campos {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 0 0;
+  }
+
+  .indicadores {
+    flex-direction: column;
+  }
+
+  .indicador + .indicador {
+    box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+  }
+
+  /* Las partidas pasan a tarjetas: concepto arriba, «cantidad × precio» e importe debajo. */
+  .tablaPartidas,
+  .tablaPartidas tbody,
+  .tablaPartidas tr,
+  .tablaPartidas td {
+    display: block;
+  }
+
+  .tablaPartidas thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tablaPartidas tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 10px 16px;
+    box-shadow: inset 0 1px 0 var(--ui-border-subtle);
+  }
+
+  .tablaPartidas td {
+    height: auto;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .tablaPartidas td:first-child,
+  .tablaPartidas td:last-child {
+    padding: 0;
+  }
+
+  .tablaPartidas td[data-col="numero"] {
+    display: none;
+  }
+
+  .tablaPartidas td[data-col="concepto"] {
+    grid-column: 1 / -1;
+  }
+
+  .tablaPartidas td[data-col="cantidad"],
+  .tablaPartidas td[data-col="precio"] {
+    display: none;
+  }
+
+  .tablaPartidas td[data-col="detalle"] {
+    font-size: 12px;
+    color: var(--ui-fg-3);
+  }
+
+  .tablaPartidas td[data-col="importe"] {
+    text-align: right;
+    font-size: 14px;
+  }
+
+  .totales {
+    padding: 10px 16px 14px;
+  }
+
+  .totales dl {
+    width: 100%;
+    grid-template-columns: 1fr auto;
+  }
+
+  .partidasCabeza {
+    padding: 0 8px 0 16px;
+  }
+}

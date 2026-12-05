@@ -1,14 +1,17 @@
 "use client";
 
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
-import { Alert, Button, ButtonLink, Historial, SkeletonRows } from "@/components/base";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Alert, Button, ButtonLink, EmptyState, Historial, Skeleton } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { obtenerCotizacion, type CotizacionDetalle } from "@/lib/cotizaciones-api";
 import { formatApiError } from "@/lib/erp-api";
+import { esSinPermiso } from "@/lib/inicio-api";
 import EditorCotizacion from "../_editor/EditorCotizacion";
 import styles from "../cotizaciones-core.module.css";
+import DetalleCotizacion from "./DetalleCotizacion";
+import d from "./detalle.module.css";
 import {
   EVENTO_COTIZACION_GUARDADA,
   ESPERA_REFRESCO_HISTORIAL_MS,
@@ -18,26 +21,75 @@ import {
 import zona from "./historial.module.css";
 
 /**
- * Una cotización de Core: se abre directo en el editor que refleja la propuesta técnica.
- * Debajo del editor va su historial (quién cambió qué y cuándo), para que no estorbe a lo que se edita.
- * El historial se vuelve a pedir cuando el editor avisa que guardó (ver `./eventos`).
+ * Una cotización de Core. Por omisión se abre su ficha (dirección visual v2: total, datos para decidir, partidas,
+ * etapas, botones del flujo e historial al lado). Con `?editar=1` se abre el editor que refleja la propuesta
+ * técnica, y debajo de él va su historial (quién cambió qué y cuándo), para que no estorbe a lo que se edita.
+ * El historial del editor se vuelve a pedir cuando avisa que guardó (ver `./eventos`).
  */
 export default function CotizacionDetallePage() {
+  return (
+    <Suspense fallback={<EsqueletoDeDetalle />}>
+      <Contenido />
+    </Suspense>
+  );
+}
+
+/** Lo que se ve mientras llega la cotización: la forma real de la ficha (cabecera, resumen, partidas, historial). */
+function EsqueletoDeDetalle() {
+  return (
+    <div className={d.pagina} role="status" aria-busy="true" aria-label="Cargando la cotización">
+      <div className={d.cabeza}>
+        <Skeleton width={36} height={36} radius={8} />
+        <Skeleton width={280} height={24} />
+        <Skeleton width={84} height={22} radius={999} />
+      </div>
+      <div className={d.acciones}>
+        <Skeleton width={140} height={36} radius={8} />
+        <Skeleton width={96} height={36} radius={8} />
+      </div>
+      <div className={d.cuerpo}>
+        <div className={d.principal}>
+          <div className={d.esqueletoBloque} style={{ minHeight: 132 }}>
+            <Skeleton width={160} height={14} />
+            <Skeleton width={220} height={28} />
+          </div>
+          <div className={d.esqueletoBloque} style={{ minHeight: 220 }}>
+            <Skeleton width={120} height={14} />
+            <Skeleton height={12} />
+            <Skeleton height={12} />
+            <Skeleton height={12} />
+          </div>
+        </div>
+        <div className={d.esqueletoBloque} style={{ minHeight: 320 }}>
+          <Skeleton width={110} height={14} />
+          <Skeleton height={12} />
+          <Skeleton width="80%" height={12} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Contenido() {
+  const editando = useSearchParams()?.get("editar") === "1";
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
   const { token } = useUser();
   const [detalle, setDetalle] = useState<CotizacionDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sinPermiso, setSinPermiso] = useState(false);
   const [cargando, setCargando] = useState(true);
 
   const cargar = useCallback(async () => {
     if (!token || !Number.isFinite(id)) return;
     setCargando(true);
     setError(null);
+    setSinPermiso(false);
     try {
       setDetalle(await obtenerCotizacion(token, id));
     } catch (e) {
-      setError(formatApiError(e, "No se pudo cargar la cotización"));
+      if (esSinPermiso(e)) setSinPermiso(true);
+      else setError(formatApiError(e, "No se pudo cargar la cotización"));
     } finally {
       setCargando(false);
     }
@@ -78,6 +130,10 @@ export default function CotizacionDetallePage() {
     };
   }, [idAbierto]);
 
+  if (detalle && !editando) {
+    return <DetalleCotizacion key={detalle.id} detalle={detalle} alActualizar={setDetalle} />;
+  }
+
   if (detalle) {
     return (
       <>
@@ -89,15 +145,24 @@ export default function CotizacionDetallePage() {
     );
   }
 
+  if (cargando) return <EsqueletoDeDetalle />;
+
   return (
-    <div className={styles.carga}>
+    <div className={`${styles.carga} ${d.centro}`}>
       <ButtonLink className={styles.cargaVolver} variant="ghost" size="sm" href="/erp/cotizaciones" iconStart={<ArrowBackRoundedIcon />}>
         Cotizaciones
       </ButtonLink>
-      {cargando ? (
-        <div className={styles.cargaTarjeta}>
-          <SkeletonRows rows={4} label="Cargando la cotización" />
-        </div>
+      {sinPermiso ? (
+        <EmptyState
+          tone="warning"
+          title="No tienes permiso para ver esta cotización"
+          description="Si la necesitas, pídesela a quien la elaboró o a la dirección: pueden pasártela o darte acceso."
+          action={
+            <ButtonLink variant="primary" href="/erp/cotizaciones">
+              Volver a cotizaciones
+            </ButtonLink>
+          }
+        />
       ) : (
         <Alert
           tone="danger"
