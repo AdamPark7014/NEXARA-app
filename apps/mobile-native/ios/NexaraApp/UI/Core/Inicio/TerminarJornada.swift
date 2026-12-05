@@ -128,7 +128,8 @@ private struct TerminarJornadaHoja: View {
 
     var body: some View {
         NxSheet(
-            title: "¿Terminar tu jornada?",
+            // Título corto: con «¿Terminar tu jornada?» chocaba con la acción «Terminar jornada» (ronda 3).
+            title: "Tu salida",
             actionLabel: "Terminar jornada",
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",

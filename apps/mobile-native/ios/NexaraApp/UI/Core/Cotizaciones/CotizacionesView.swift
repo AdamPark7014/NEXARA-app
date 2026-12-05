@@ -531,7 +531,8 @@ private struct FilaDeCotizacion: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             if let concepto = CotizacionesRules.conceptoTexto(cotizacion) {
-                Text(concepto)
+                // Espacios duros alrededor del «·» para que, al envolver, no quede huérfano al inicio de renglón.
+                Text(concepto.replacingOccurrences(of: " · ", with: "\u{00A0}·\u{00A0}"))
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
