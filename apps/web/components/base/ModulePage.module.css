@@ -53,7 +53,7 @@
   align-items: center;
   gap: var(--ui-s2);
   flex-wrap: wrap;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-bottom: 1px solid var(--ui-border-subtle);
   min-width: 0;
 }
@@ -82,7 +82,7 @@
 .chips {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
   min-width: 0;
 }
@@ -90,16 +90,16 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: var(--ui-radius-pill);
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
   color: var(--ui-fg-2);
   font: inherit;
   font-family: var(--ui-font);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
@@ -128,17 +128,18 @@
   cursor: not-allowed;
 }
 
-/* Chip activo: marca sólida en claro; en oscuro, marca suave con texto de marca (nada de blanco puro). */
+/* Chip activo (dirección v2, la misma de las fichas de Cotizaciones): píldora de tinta oscura con letra clara; en oscuro
+   se invierte. El teal de marca queda para el único botón primario de la pantalla, no para cada filtro. */
 .chip[aria-pressed="true"] {
-  background: var(--ui-brand);
-  border-color: var(--ui-brand);
-  color: var(--ui-brand-fg);
+  background: var(--ui-fg);
+  border-color: var(--ui-fg);
+  color: var(--ui-surface);
 }
 
 :global(body.dark) .chip[aria-pressed="true"] {
-  background: var(--ui-brand-soft-2);
-  border-color: transparent;
-  color: var(--ui-brand-text);
+  background: var(--ui-fg);
+  border-color: var(--ui-fg);
+  color: var(--ui-bg);
 }
 
 .chip svg {
@@ -177,7 +178,7 @@
   place-items: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-brand-soft);
   color: var(--ui-brand-text);
@@ -186,7 +187,7 @@
 /* Filtro aplicado («Responsable: José A. ×»): texto + botón de quitar. */
 .chipFilter {
   cursor: default;
-  padding-right: 6px;
+  padding-right: 8px;
 }
 
 .chipFilter b {
@@ -225,7 +226,7 @@
 .view {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* ─── Pie de lista ─────────────────────────────────────────────────────── */
@@ -260,7 +261,7 @@
   place-items: center;
   min-width: 30px;
   height: 30px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -312,7 +313,7 @@
 @media (pointer: coarse) {
   .chip {
     height: 40px;
-    padding: 0 14px;
+    padding: 0 16px;
   }
   .chipX {
     width: 28px;
@@ -349,7 +350,7 @@
     display: none;
   }
   .footer {
-    padding: 10px 12px;
+    padding: 12px 12px;
   }
 }
 
@@ -365,7 +366,7 @@
 
 .toolbar {
   border-bottom: 1px solid color-mix(in srgb, var(--ui-border) 60%, transparent);
-  padding: 14px 18px;
+  padding: 16px 20px;
 }
 
 .chip {

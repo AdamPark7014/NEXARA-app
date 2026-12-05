@@ -816,14 +816,16 @@ body.dark {
 }
 
 /*
- * Teléfono (canon ERP móvil, capataz 02-12-2026): la letra de lectura sube un punto; en la palma 13 px se lee chico.
- * Solo los tokens: lo que ya usa --ui-text-* crece solo.
+ * Teléfono (canon ERP móvil, capataz 02-12 y 04-12-2026): el cuerpo y las etiquetas van a 14 px (en la palma 13 px se
+ * lee chico) y el metadato a 13. Con el 12 de los chips y encabezados de tabla y los 22/28 de títulos y cifras, la
+ * pantalla usa la escala de la maqueta (12 · 13 · 14 · 22 · 28), sin un sexto tamaño (antes el cuerpo era 15).
+ * Solo los tokens: lo que ya usa --ui-text-* crece solo; las hojas de los módulos usan estos tokens, no px sueltos.
  */
 @media (max-width: 480px) {
   :root,
   body.dark {
     --ui-text-xs: 13px;
     --ui-text-sm: 14px;
-    --ui-text-base: 15px;
+    --ui-text-base: 14px;
   }
 }

@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { Button } from "@/components/base";
 import ModuloTile from "@/components/ui/ModuloTile";
-import type { EventoVivo } from "@/lib/inicio-reglas";
+import { recortar, type EventoVivo } from "@/lib/inicio-reglas";
 import type { Carga } from "./useCarga";
 import s from "./inicio.module.css";
 
 function Contenido({ e }: { e: EventoVivo }) {
+  const completo = [e.actor, e.detalle].filter(Boolean).join(" · ");
   return (
     <>
       <ModuloTile tinta={e.tinta} glifo={e.glifo} size={24} />
       <div className={s.tx}>
         <b title={e.titulo}>{e.titulo}</b>
-        {e.actor || e.detalle ? <span>{[e.actor, e.detalle].filter(Boolean).join(" · ")}</span> : null}
+        {completo ? <span title={completo}>{recortar(completo, 72)}</span> : null}
       </div>
       <span className={s.hora}>{e.hora}</span>
     </>

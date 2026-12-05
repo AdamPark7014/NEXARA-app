@@ -368,12 +368,14 @@ export default function ErpDashboardPage() {
               ? `vs ${compactMxn.format(exec.headlineKpis.revenuePrevMonth)} el mes anterior`
               : undefined,
             big: true,
+            href: "/erp/invoicing",
           },
           {
             label: "Oportunidades abiertas",
             value: exec ? <Money value={exec.headlineKpis.pipelineValue} compact /> : statSkeleton,
             sub: exec ? `${plural(exec.headlineKpis.pipelineCount, "oportunidad", "oportunidades")} en negociación` : undefined,
             tone: "accent",
+            href: "/erp/cotizaciones",
           },
           ...(mostrarDinero
             ? (["Caja", "Por cobrar", "Por pagar"] as const).map((etiqueta, i) => {
@@ -383,6 +385,7 @@ export default function ErpDashboardPage() {
                   value: x ? <Money value={x.monto} compact /> : statSkeleton,
                   sub: x?.sub,
                   tone: x?.aviso ? ("warning" as const) : ("default" as const),
+                  href: x?.href,
                 };
               })
             : []),
@@ -393,6 +396,7 @@ export default function ErpDashboardPage() {
               ? `${plural(exec.operations.otOpen, "orden abierta", "órdenes abiertas")} · ${exec.operations.otOverdue.toLocaleString("es-MX")} vencidas`
               : undefined,
             tone: exec && exec.operations.otOverdue > 0 ? "warning" : "default",
+            href: "/erp/proyectos",
           },
           {
             label: "Alertas críticas",
@@ -401,6 +405,7 @@ export default function ErpDashboardPage() {
               ? `${plural(alertCounts.warning, "aviso", "avisos")} · ${plural(exec.procurement.lowStockItems, "producto bajo mínimo", "productos bajo mínimo")}`
               : undefined,
             tone: exec ? (alertCounts.critical > 0 ? "danger" : "positive") : "default",
+            href: "/erp/notifications-center",
           },
         ]}
       />

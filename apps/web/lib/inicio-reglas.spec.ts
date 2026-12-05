@@ -9,6 +9,8 @@ import type { PendingApproval } from "@/lib/workflow-api";
 import {
   UMBRAL_RUTINARIA,
   actividadReciente,
+  sinPuntoDoble,
+  recortar,
   agendaDeHoy,
   cifraATiempo,
   cifrasDeCotizaciones,
@@ -361,6 +363,26 @@ describe("actividad en vivo", () => {
     expect(r[0]).toMatchObject({ hora: "09:38", tinta: "chat", actor: "Mariana López", href: "/erp/chat?channel=3" });
     expect(r[1]).toMatchObject({ hora: "09:12", tinta: "cotizaciones" });
     expect(r[2]!.hora).toBe("ayer 16:00");
+  });
+
+  it("muestra cuatro avisos como máximo y arregla el doble punto de «p. m..»", () => {
+    const muchos = Array.from({ length: 6 }, (_, k) =>
+      item({ id: `m${k}`, at: `2026-12-04T15:${10 + k}:00.000Z`, title: "Nuevo inicio de sesión", subtitle: "Entraste el vie 4 dic, 7:43 p. m.. Si no fuiste tú, cambia tu contraseña." }),
+    );
+    const r = actividadReciente(muchos, AHORA);
+    expect(r).toHaveLength(4);
+    expect(r[0]!.detalle).toBe("Entraste el vie 4 dic, 7:43 p. m. Si no fuiste tú, cambia tu contraseña.");
+    expect(sinPuntoDoble("Listo...")).toBe("Listo...");
+  });
+
+  it("recorta el detalle en una palabra entera, sin dejar texto escondido", () => {
+    expect(recortar("Corto", 72)).toBe("Corto");
+    const largo = "Iniciaste sesión desde PC el vie 4 dic, 8:39 p. m. Si no fuiste tú, cambia tu contraseña y avisa a administración.";
+    const r = recortar(largo, 72);
+    expect(r.length).toBeLessThanOrEqual(73);
+    expect(r.endsWith("…")).toBe(true);
+    expect(largo.startsWith(r.slice(0, -1))).toBe(true);
+    expect(r).not.toMatch(/[\s,]…$/);
   });
 
   it("nunca enlaza fuera de Core", () => {

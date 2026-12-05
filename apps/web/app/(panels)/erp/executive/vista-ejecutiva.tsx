@@ -195,6 +195,7 @@ export default function VistaEjecutiva() {
               value: x ? <Money value={x.monto} compact /> : sk,
               sub: x?.sub,
               tone: x?.aviso ? ("warning" as const) : ("default" as const),
+              href: x?.href,
             },
           };
         });

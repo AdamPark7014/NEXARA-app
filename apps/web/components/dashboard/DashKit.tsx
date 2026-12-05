@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ReactNode } from "react";
 import CrossPanelLink from "@/components/CrossPanelLink";
 import styles from "./DashKit.module.css";
@@ -92,22 +93,36 @@ export function StatStrip({
     tone?: DashTone;
     delta?: { value: string; direction: "up" | "down" | "flat" };
     big?: boolean;
+    /** A dónde lleva la cifra (su lista ya abierta): una cifra clave sin enlace no deja actuar sobre ella. */
+    href?: string;
   }>;
 }) {
   const cols = Math.min(6, Math.max(2, stats.length));
   return (
     <div className={styles.surface}>
       <div className={styles.strip} data-cols={cols}>
-        {stats.map((s, i) => (
-          <div key={i} className={`${styles.stripCell} ${TONE_CLASS[s.tone ?? "default"]}`}>
-            <span className={styles.statLabel}>{s.label}</span>
-            <div className={styles.statValueRow}>
-              <span className={`${styles.statValue} ${s.big ? styles.statValueBig : ""}`}>{s.value}</span>
-              {s.delta && <DeltaChip {...s.delta} />}
+        {stats.map((s, i) => {
+          const clases = `${styles.stripCell} ${TONE_CLASS[s.tone ?? "default"]} ${s.href ? styles.stripCellLink : ""}`;
+          const contenido = (
+            <>
+              <span className={styles.statLabel}>{s.label}</span>
+              <div className={styles.statValueRow}>
+                <span className={`${styles.statValue} ${s.big ? styles.statValueBig : ""}`}>{s.value}</span>
+                {s.delta && <DeltaChip {...s.delta} />}
+              </div>
+              {s.sub && <span className={styles.statSub}>{s.sub}</span>}
+            </>
+          );
+          return s.href ? (
+            <Link key={i} href={s.href} className={clases}>
+              {contenido}
+            </Link>
+          ) : (
+            <div key={i} className={clases}>
+              {contenido}
             </div>
-            {s.sub && <span className={styles.statSub}>{s.sub}</span>}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

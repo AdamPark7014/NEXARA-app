@@ -60,6 +60,8 @@ describe("statsDeDinero (vista ejecutiva y Hoy)", () => {
     expect(caja).toMatchObject({ monto: 120000.5, sub: "Capital de trabajo $143 mil", aviso: false });
     expect(cobrar).toMatchObject({ monto: 80000, sub: "Facturas emitidas abiertas", aviso: false });
     expect(pagar).toMatchObject({ monto: 56840, aviso: false });
+    // Cada cifra abre su lista (una cifra clave sin enlace no deja actuar sobre ella).
+    expect([caja!.href, cobrar!.href, pagar!.href]).toEqual(["/erp/banking", "/erp/invoicing", "/erp/contabilidad"]);
   });
 
   it("las facturas vencidas del tablero pasan a ámbar y la alerta de caja manda sobre el capital de trabajo", () => {

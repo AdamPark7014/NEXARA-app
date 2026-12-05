@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathnameSeguro } from "@/components/ui/usePathnameSeguro";
 import { isValidElement, type CSSProperties, type ReactNode } from "react";
+import { tintaDeRuta } from "@/lib/modulo-de-ruta";
 import { PageHead, type PageHeadCrumb } from "./PageHead";
 import { EmptyState, SkeletonRows, type EmptyStateTone } from "./estados";
 import { Segmented, TONE_COLOR, type Tone } from "./piezas";
@@ -136,6 +138,8 @@ export function ModulePage({
   className,
   style,
 }: ModulePageProps) {
+  // La tinta del módulo dueño de la ruta (`--t`): el hilo de color de las cifras y el mosaico del título la toman de aquí.
+  const tinta = tintaDeRuta(usePathnameSeguro());
   const encabezado =
     head !== undefined ? (
       head
@@ -157,7 +161,7 @@ export function ModulePage({
     );
 
   return (
-    <div className={[s.page, className].filter(Boolean).join(" ")} style={style} data-loading={loading ? "true" : undefined}>
+    <div className={[s.page, className].filter(Boolean).join(" ")} style={style} data-loading={loading ? "true" : undefined} data-m={tinta ?? undefined}>
       {encabezado}
       {lead ? <div className={s.lead}>{lead}</div> : null}
       {stats}

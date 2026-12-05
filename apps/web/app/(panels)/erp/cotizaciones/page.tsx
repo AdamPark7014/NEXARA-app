@@ -40,6 +40,7 @@ import {
 } from "@/lib/cotizaciones-lista";
 import { partesDelFolio } from "@/lib/cotizacion-folio";
 import type { AccionMasiva } from "@/lib/cotizaciones-masivo";
+import ModuloTile from "@/components/ui/ModuloTile";
 import { triggerFileDownload } from "@/lib/file-download";
 import { formatApiError } from "@/lib/erp-api";
 import { DialogoGanada, DialogoPerdida } from "./_editor/ComoTermino";
@@ -208,10 +209,13 @@ export default function CotizacionesPage() {
   return (
     <div className={s.pagina} data-con-barra={marcadas.length ? "true" : undefined}>
       <header className={s.cabeza}>
-        <h1 className={s.titulo}>
-          Cotizaciones
-          {items.length ? <span className={s.cuenta}>{items.length === 1 ? "1 en total" : `${items.length} en total`}</span> : null}
-        </h1>
+        <div className={s.tituloFila}>
+          <ModuloTile moduleId="erp-cotizaciones" size={28} />
+          <h1 className={s.titulo}>
+            Cotizaciones
+            {items.length ? <span className={s.cuenta}>{items.length === 1 ? "1 en total" : `${items.length} en total`}</span> : null}
+          </h1>
+        </div>
         <InfoPopover label="¿Cómo se lee un folio?" title="Cómo se lee un folio">
           <FolioExplicado
             folio={ejemplo?.folio ?? "NEX-LJ75100126-0007-JA.CE-R2"}
@@ -226,6 +230,13 @@ export default function CotizacionesPage() {
           </p>
         </InfoPopover>
         <span className={s.espacio} />
+        {primeraCarga && !items.length ? (
+          // Mientras llega la lista se aparta el lugar de las cifras: en el teléfono pasan a un renglón propio y empujaban todo lo de abajo.
+          <div className={s.cifras} aria-hidden="true">
+            <span className={`ui-skeleton ${s.cifraEsq}`} />
+            <span className={`ui-skeleton ${s.cifraEsq}`} />
+          </div>
+        ) : null}
         {items.length ? (
           <div className={s.cifras} aria-label="Resumen de cotizaciones">
             {cifraPorCerrar.cuantas ? (

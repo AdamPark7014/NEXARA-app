@@ -139,9 +139,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -182,7 +182,7 @@
 }
 .btnSm {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 
 /* Tooltips de los botones de solo icono (el nombre accesible lo pone aria-label). */
@@ -238,7 +238,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 14px 0 16px;
+  padding: 16px 16px 0 16px;
 }
 .listTitle {
   flex: 1;
@@ -271,16 +271,16 @@
 .menuItem {
   width: 100%;
   min-height: 36px;
-  padding: 0 10px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -296,7 +296,7 @@
 }
 .menuSep {
   height: 1px;
-  margin: 4px 6px;
+  margin: 4px 8px;
   background: var(--ui-border);
 }
 
@@ -305,8 +305,8 @@
   align-items: center;
   gap: 8px;
   height: 34px;
-  margin: 10px 14px 0;
-  padding: 0 10px;
+  margin: 12px 16px 0;
+  padding: 0 12px;
   border-radius: 8px;
   background: var(--ui-bg);
   color: var(--ui-fg-3);
@@ -323,7 +323,7 @@
   background: transparent;
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .listSearch input::placeholder {
   color: var(--ui-fg-3);
@@ -352,8 +352,8 @@
 .filtros {
   display: flex;
   flex-wrap: nowrap;
-  gap: 6px;
-  padding: 10px 14px 8px;
+  gap: 8px;
+  padding: 12px 16px 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -363,17 +363,17 @@
 .filtro {
   flex: none;
   height: 28px;
-  padding: 0 11px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   border: 0;
   border-radius: 999px;
   background: var(--ui-surface);
   box-shadow: inset 0 0 0 1px var(--ui-border-strong);
   color: var(--ui-fg-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -407,7 +407,7 @@
 .grupoBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -435,7 +435,7 @@
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 9px 14px 9px 16px;
+  padding: 8px 16px 8px 16px;
   border: 0;
   background: transparent;
   color: var(--ui-fg);
@@ -463,7 +463,7 @@
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -474,7 +474,7 @@
 .filaNombre {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   font-size: 14px;
   font-weight: 600;
@@ -491,10 +491,10 @@
 .filaPrev {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   margin-top: 1px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.35;
   color: var(--ui-fg-3);
 }
@@ -532,7 +532,7 @@
 .filaBadge {
   min-width: 20px;
   height: 20px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 10px;
   display: inline-grid;
   place-items: center;
@@ -573,7 +573,7 @@
 }
 .supTag {
   flex: none;
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: 6px;
   background: var(--ui-neutral-bg);
   color: var(--ui-neutral-text);
@@ -608,7 +608,7 @@
 }
 .hallazgoCuerpo {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.4;
   color: var(--ui-fg-2);
   overflow: hidden;
@@ -618,14 +618,14 @@
 }
 .listaNota {
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .listaVacia {
   padding: 28px 24px;
   text-align: center;
   color: var(--ui-fg-3);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .listaVacia strong {
   display: block;
@@ -637,18 +637,18 @@
   margin-top: 12px;
 }
 .listaFalla {
-  margin: 12px 14px;
+  margin: 12px 16px;
   padding: 12px;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   justify-items: start;
   border-radius: 8px;
   background: var(--ui-danger-bg);
   color: var(--ui-danger-text);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .listaFalla strong {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 
 /* Esqueletos con la forma real de cada pieza. */
@@ -656,7 +656,7 @@
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
-  padding: 9px 16px;
+  padding: 8px 16px;
   align-items: center;
 }
 .esqLineas {
@@ -665,12 +665,12 @@
 }
 .esqMensajes {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   padding: 8px 0;
 }
 .esqMensaje {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-end;
 }
 .esqBurbuja {
@@ -713,7 +713,7 @@
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -739,9 +739,9 @@
 .cvSub {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.25;
   color: var(--ui-fg-3);
 }
@@ -780,7 +780,7 @@ button.cvTema:hover {
   box-shadow: inset 0 0 0 1px var(--ui-field-border);
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   outline: 0;
 }
 .temaInput:focus-visible {
@@ -821,7 +821,7 @@ button.cvTema:hover {
   align-items: center;
   gap: 8px;
   height: 34px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
   background: var(--ui-bg);
   color: var(--ui-fg-3);
@@ -838,7 +838,7 @@ button.cvTema:hover {
   background: transparent;
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .buscaAmbito {
   display: inline-flex;
@@ -858,7 +858,7 @@ button.cvTema:hover {
 }
 .buscaNota {
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .buscaMarca {
@@ -885,7 +885,7 @@ button.cvTema:hover {
   flex-direction: column;
   justify-content: flex-end;
   gap: 8px;
-  padding: 14px 24px 8px;
+  padding: 16px 24px 8px;
 }
 .loadOlder {
   align-self: center;
@@ -926,18 +926,24 @@ button.cvTema:hover {
   background: var(--ui-brand-soft);
   color: var(--ui-brand-text);
 }
+/* Con el teléfono acostado la lista mide ~100 px: la píldora «Recientes» le tapaba un tercio y no hay forma de liberar el mensaje. */
+@media (max-height: 480px) {
+  .jumpLatest {
+    display: none;
+  }
+}
 .jumpLatest {
   position: sticky;
   bottom: 8px;
   align-self: center;
   height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 0;
   border-radius: 999px;
   background: var(--ui-fg);
   color: var(--ui-surface);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   box-shadow: var(--ui-elev-pop);
   cursor: pointer;
@@ -946,7 +952,7 @@ button.cvTema:hover {
 .msg {
   position: relative;
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-end;
   max-width: 78%;
 }
@@ -970,7 +976,7 @@ button.cvTema:hover {
 .bub {
   position: relative;
   min-width: 0;
-  padding: 8px 12px 7px;
+  padding: 8px 12px 8px;
   border-radius: 14px;
   border-bottom-left-radius: 6px;
   background: var(--bubble-in);
@@ -992,12 +998,12 @@ button.cvTema:hover {
   border-top-right-radius: 6px;
 }
 .bubFoto {
-  padding: 4px 4px 7px;
+  padding: 4px 4px 8px;
 }
 .bubAutor {
   display: block;
   margin-bottom: 1px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -1029,7 +1035,7 @@ button.cvTema:hover {
   padding-right: 8px;
 }
 .bubFoto .msgBody {
-  padding-top: 6px;
+  padding-top: 8px;
 }
 .editado {
   font-size: 12px;
@@ -1060,11 +1066,11 @@ button.cvTema:hover {
   text-decoration: underline;
 }
 .msgBody code {
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--ui-fg) 8%, transparent);
   font-family: var(--ui-font-mono);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .msgBody s {
   color: var(--ui-fg-2);
@@ -1098,11 +1104,11 @@ button.cvTema:hover {
 .mdList + .mdPara,
 .mdQuote + .mdPara,
 .mdCodeBlock + .mdPara {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .mdList {
   margin: 4px 0;
-  padding-left: 22px;
+  padding-left: 24px;
   white-space: normal;
 }
 .mdList li + li {
@@ -1116,12 +1122,12 @@ button.cvTema:hover {
   white-space: pre-wrap;
 }
 .mdCodeBlock {
-  margin: 6px 0;
-  padding: 10px 12px;
+  margin: 8px 0;
+  padding: 12px 12px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--ui-fg) 7%, transparent);
   font-family: var(--ui-font-mono);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.5;
   white-space: pre;
   overflow-x: auto;
@@ -1134,7 +1140,7 @@ button.cvTema:hover {
 }
 .msgEliminado,
 .replyCite {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-style: italic;
   color: var(--ui-fg-3);
 }
@@ -1161,8 +1167,8 @@ button.cvTema:hover {
   min-width: 220px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 12px;
+  padding: 8px 12px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--ui-fg) 6%, transparent);
   color: var(--ui-fg);
@@ -1187,7 +1193,7 @@ button.cvTema:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
 }
 .adjBajar {
@@ -1198,7 +1204,7 @@ button.cvTema:hover {
 .voz {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: min(272px, 100%);
   padding: 2px 0;
 }
@@ -1255,7 +1261,7 @@ button.cvTema:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .reaction {
   position: relative;
@@ -1265,7 +1271,7 @@ button.cvTema:hover {
   border-radius: 999px;
   background: color-mix(in srgb, var(--ui-fg) 6%, transparent);
   box-shadow: inset 0 0 0 1px var(--ui-border);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .reactionMine {
   background: var(--ui-brand-soft);
@@ -1285,7 +1291,7 @@ button.cvTema:hover {
   padding: 0 2px 0 8px;
 }
 .reactionCountBtn {
-  padding: 0 8px 0 3px;
+  padding: 0 8px 0 4px;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
@@ -1388,7 +1394,7 @@ button.cvTema:hover {
 .mtoolSep {
   width: 1px;
   height: 16px;
-  margin: 0 3px;
+  margin: 0 4px;
   background: var(--ui-border);
 }
 .receiptBtn {
@@ -1424,7 +1430,7 @@ button.cvTema:hover {
 }
 .hilo {
   display: block;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 4px 8px;
   border: 0;
   border-radius: 6px;
@@ -1451,7 +1457,7 @@ button.cvTema:hover {
 .editBox textarea {
   width: 100%;
   resize: vertical;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 0;
   border-radius: 8px;
   background: var(--ui-surface);
@@ -1489,7 +1495,7 @@ button.cvTema:hover {
 .ecardTop {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 .ecardTitulo {
@@ -1507,7 +1513,7 @@ button.cvTema:hover {
 }
 .ecardSub {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.35;
   color: var(--ui-fg-3);
   overflow: hidden;
@@ -1521,7 +1527,7 @@ button.cvTema:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   margin: 12px 0;
 }
 .ecardNum {
@@ -1541,9 +1547,9 @@ button.cvTema:hover {
 .ecardDatos {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
+  gap: 2px 12px;
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .ecardAcciones {
@@ -1557,7 +1563,7 @@ button.cvTema:hover {
 }
 .ecardCargando {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .ecardCompacta {
@@ -1567,7 +1573,7 @@ button.cvTema:hover {
   gap: 8px;
 }
 .ecardNota {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 
@@ -1601,14 +1607,14 @@ button.cvTema:hover {
   min-height: 20px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 4px 2px;
   font-size: 12px;
   color: var(--ui-fg-3);
 }
 .typingDots {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .typingDots span {
   width: 5px;
@@ -1632,7 +1638,7 @@ button.cvTema:hover {
 }
 .composer {
   position: relative;
-  padding: 10px 10px 8px 14px;
+  padding: 12px 12px 8px 16px;
   border-radius: 14px;
   background: var(--ui-surface);
   box-shadow: var(--ui-elev-1);
@@ -1641,7 +1647,7 @@ button.cvTema:hover {
   box-shadow: var(--ui-elev-1), 0 0 0 2px color-mix(in srgb, var(--ui-brand) 40%, transparent);
 }
 .composerHilo {
-  padding: 8px 8px 6px 12px;
+  padding: 8px 8px 8px 12px;
   box-shadow: inset 0 0 0 1px var(--ui-border-strong);
 }
 .composerTextarea {
@@ -1696,17 +1702,17 @@ button.cvTema:hover {
 }
 .entityBtn {
   height: 28px;
-  margin-left: 6px;
-  padding: 0 10px;
+  margin-left: 8px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--ui-fg-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1718,7 +1724,7 @@ button.cvTema:hover {
 .composerHint {
   flex: 1;
   min-width: 0;
-  margin: 0 10px 0 auto;
+  margin: 0 12px 0 auto;
   text-align: right;
   font-size: 12px;
   color: var(--ui-fg-3);
@@ -1753,8 +1759,8 @@ button.cvTema:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
-  padding-bottom: 6px;
-  margin-bottom: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
   box-shadow: inset 0 -1px 0 var(--ui-border);
 }
 .fmtGroup {
@@ -1789,7 +1795,7 @@ button.cvTema:hover {
   gap: 8px;
   max-width: 100%;
   margin-bottom: 8px;
-  padding: 6px 8px;
+  padding: 8px 8px;
   border-radius: 8px;
   background: var(--ui-bg);
   box-shadow: inset 0 0 0 1px var(--ui-border);
@@ -1836,14 +1842,14 @@ button.cvTema:hover {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
+  gap: 12px;
+  padding: 8px 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   text-align: left;
   cursor: pointer;
 }
@@ -1857,11 +1863,11 @@ button.cvTema:hover {
   background: var(--ui-hover);
 }
 .superviseBanner {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 8px;
   background: var(--ui-warning-bg);
   color: var(--ui-warning-text);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
 }
 
@@ -1881,9 +1887,9 @@ button.cvTema:hover {
 .fijadoItem {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 12px;
   border: 0;
   border-radius: 14px;
   background: var(--bubble-in);
@@ -1905,12 +1911,12 @@ button.cvTema:hover {
   color: var(--ui-fg-3);
 }
 .fijadoCab strong {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg);
 }
 .fijadoCuerpo {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.4;
   color: var(--ui-fg-2);
   overflow: hidden;
@@ -1927,7 +1933,7 @@ button.cvTema:hover {
 .vacioNota {
   padding: 24px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 
@@ -1950,7 +1956,7 @@ button.cvTema:hover {
 .emptyMain p {
   max-width: 360px;
   margin: 0 auto;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
 }
 .emptyMark {
@@ -1971,7 +1977,7 @@ button.cvTema:hover {
   color: var(--ui-danger-text);
 }
 .emptyAccion {
-  margin-top: 14px;
+  margin-top: 16px;
   display: flex;
   justify-content: center;
 }
@@ -1983,21 +1989,21 @@ button.cvTema:hover {
   color: var(--ui-fg-3);
 }
 .emptyCanal h3 {
-  margin: 10px 0 4px;
+  margin: 12px 0 4px;
   font-size: 14px;
   font-weight: 700;
   color: var(--ui-fg);
 }
 .emptyCanal p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .sinConexion {
   flex: none;
-  padding: 6px 16px;
+  padding: 8px 16px;
   background: var(--ui-warning-bg);
   color: var(--ui-warning-text);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   text-align: center;
 }
@@ -2054,8 +2060,8 @@ button.cvTema:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0 14px;
+  gap: 8px;
+  padding: 4px 0 16px;
   text-align: center;
   box-shadow: inset 0 -1px 0 var(--ui-border);
 }
@@ -2080,7 +2086,7 @@ button.cvTema:hover {
   overflow-wrap: anywhere;
 }
 .panelSub {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
   line-height: 1.35;
 }
@@ -2110,7 +2116,7 @@ button.cvTema:hover {
 }
 .panelAcerca {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg-2);
 }
@@ -2118,9 +2124,9 @@ button.cvTema:hover {
   width: 100%;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   align-items: center;
-  padding: 6px 0;
+  padding: 8px 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -2133,7 +2139,7 @@ button.cvTema:hover {
   text-decoration: underline;
 }
 .ligadaA {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -2145,15 +2151,15 @@ button.cvTema:hover {
 .fijadoCaja {
   width: 100%;
   display: block;
-  margin-bottom: 6px;
-  padding: 8px 10px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
   border: 0;
   border-radius: 8px;
   background: var(--ui-surface-2);
   box-shadow: inset 0 0 0 1px var(--ui-border);
   color: var(--ui-fg-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   text-align: left;
   cursor: pointer;
@@ -2177,10 +2183,10 @@ button.cvTema:hover {
 .persona {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 36px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .personaNombre {
   flex: 1;
@@ -2201,13 +2207,13 @@ button.cvTema:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--ui-brand-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2220,7 +2226,7 @@ button.cvTema:hover {
   gap: 8px;
   height: 34px;
   margin: 4px 0 8px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
   background: var(--ui-bg);
   color: var(--ui-fg-3);
@@ -2234,7 +2240,7 @@ button.cvTema:hover {
   background: transparent;
   color: var(--ui-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .panelBuscar:focus-within {
   box-shadow: var(--ui-ring);
@@ -2246,7 +2252,7 @@ button.cvTema:hover {
   min-height: 64px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 0 12px 0 16px;
   box-shadow: inset 0 -1px 0 var(--ui-border);
 }
@@ -2262,7 +2268,7 @@ button.cvTema:hover {
 }
 .panelSubDatos {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.25;
   color: var(--ui-fg-3);
 }
@@ -2279,7 +2285,7 @@ button.cvTema:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 10px 0;
+  margin: 12px 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--ui-fg-3);
@@ -2336,14 +2342,14 @@ button.cvTema:hover {
 }
 .modalHint {
   margin: 4px 0 12px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--ui-fg-3);
 }
 .fieldLabel {
   display: block;
   margin: 12px 0 4px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--ui-fg-2);
 }
@@ -2384,8 +2390,8 @@ button.cvTema:hover {
 .optionRow {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 12px;
+  margin-top: 16px;
   cursor: pointer;
 }
 .optionRow input {
@@ -2400,7 +2406,7 @@ button.cvTema:hover {
 }
 .optionText small {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   color: var(--ui-fg-3);
 }
@@ -2410,7 +2416,7 @@ button.cvTema:hover {
   border-radius: 8px;
   background: var(--ui-danger-bg);
   color: var(--ui-danger-text);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 .modalActions {
   display: flex;
@@ -2429,22 +2435,22 @@ button.cvTema:hover {
 .entityTabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 12px;
 }
 .entityTab {
   height: 28px;
-  padding: 0 11px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   border: 0;
   border-radius: 999px;
   background: var(--ui-surface);
   box-shadow: inset 0 0 0 1px var(--ui-border-strong);
   color: var(--ui-fg-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2467,9 +2473,9 @@ button.cvTema:hover {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 44px;
-  padding: 6px 8px;
+  padding: 8px 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -2521,7 +2527,7 @@ button.cvTema:hover {
 }
 .entityEmpty {
   padding: 16px 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .colleagueMeta {
@@ -2545,15 +2551,15 @@ button.cvTema:hover {
   text-align: center;
 }
 .switcherHint {
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 12px;
   color: var(--ui-fg-3);
 }
 .reactorRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 4px;
+  gap: 12px;
+  padding: 8px 4px;
 }
 .reactorMeta {
   flex: 1;
@@ -2572,14 +2578,14 @@ button.cvTema:hover {
   font-size: 16px;
 }
 .readSectionLabel {
-  margin: 10px 0 4px;
+  margin: 12px 0 4px;
   font-size: 12px;
   font-weight: 700;
   color: var(--ui-fg-3);
 }
 .readEmpty {
   padding: 4px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .presenceWrap {
@@ -2588,7 +2594,7 @@ button.cvTema:hover {
 }
 .notaVacia {
   padding: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 
@@ -2605,7 +2611,7 @@ button.cvTema:hover {
   align-items: center;
   gap: 8px;
   padding: 8px 8px 8px 12px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   box-shadow: inset 0 -1px 0 var(--ui-border);
 }
 .asistIcon {
@@ -2644,18 +2650,18 @@ button.cvTema:hover {
 .asistLista {
   max-height: 260px;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 12px 12px;
   display: grid;
   gap: 12px;
 }
 .asistTurno {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 .asistPregunta {
   justify-self: end;
   max-width: 85%;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 14px;
   border-bottom-right-radius: 6px;
   background: var(--bubble-out);
@@ -2689,7 +2695,7 @@ button.cvTema:hover {
 }
 .asistPropuesta {
   margin-top: 8px;
-  padding: 10px 12px;
+  padding: 12px 12px;
   border-radius: 8px;
   background: var(--ui-surface);
   box-shadow: inset 0 0 0 1px var(--ui-border);
@@ -2700,18 +2706,18 @@ button.cvTema:hover {
 .asistPropMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 10px;
-  font-size: 13px;
+  gap: 2px 12px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .asistPropFalta {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-warning-text);
 }
 .asistPropAviso {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 .asistPropAcciones {
@@ -2729,7 +2735,7 @@ button.cvTema:hover {
   background: var(--ui-brand);
   color: var(--ui-brand-fg);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2742,13 +2748,13 @@ button.cvTema:hover {
 }
 .asistDescartar {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--ui-fg-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2759,12 +2765,12 @@ button.cvTema:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 8px;
 }
 .asistChip {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: var(--ui-surface);
@@ -2786,14 +2792,14 @@ button.cvTema:hover {
 .ecardOpen {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
   background: var(--ui-surface);
   box-shadow: inset 0 0 0 1px var(--ui-border-strong);
   color: var(--ui-fg);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2934,18 +2940,34 @@ button.cvTema:hover {
   }
   .filtro {
     height: 40px;
-    padding: 0 14px;
+    padding: 0 16px;
   }
   .filaMain {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  /* Con dedo la estrella de fijar es un botón de 44 px a la derecha de la fila, no una chapita encima del texto. */
+  .fila {
+    display: flex;
+    align-items: center;
+  }
+  .filaMain {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
   }
   .filaPin {
+    position: static;
+    flex: none;
     opacity: 1;
     pointer-events: auto;
-    top: 8px;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
+    margin-right: 4px;
+    background: transparent;
+    box-shadow: none;
+    /* Con color de marca (no gris): en la tablet las estrellas siempre están a la vista y el capataz lee íconos grises como menú sin identidad. */
+    color: var(--ui-brand-text);
   }
   .menuItem,
   .entityTab {
@@ -3039,6 +3061,10 @@ button.cvTema:hover {
     min-height: 44px;
     justify-content: center;
     margin: -14px -12px -14px 0;
+  }
+  /* El botón de «Visto por» sube 14 px sobre su renglón: ese aire se le da al pie del globo para que no tape el texto. */
+  .bubPie:has(.receiptBtn) {
+    margin-top: 16px;
   }
 }
 

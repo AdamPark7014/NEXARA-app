@@ -59,7 +59,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.4;
   color: var(--ui-fg);
   /* Anula el marco global de `table` (borde, radio, fondo) dentro del componente. */
@@ -74,7 +74,7 @@
   &[data-density="compact"] {
     --dt-pad-y: 7px;
     --dt-pad-x: 12px;
-    font-size: 13px;
+    font-size: var(--ui-text-sm);
   }
 
   th,
@@ -229,9 +229,9 @@
   display: flex;
   align-items: center;
   flex: 0 1 auto;
-  gap: 6px;
+  gap: 8px;
   max-width: calc(100% - 24px);
-  padding: 6px 6px 6px 16px;
+  padding: 8px 8px 8px 16px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface-3);
@@ -346,7 +346,7 @@
 .person {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   max-width: 100%;
 }
@@ -443,7 +443,7 @@
   border-top: 0;
   border-radius: 0 0 var(--ui-radius-lg) var(--ui-radius-lg);
   background: var(--ui-surface-2, var(--ui-surface));
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
 }
 
@@ -540,7 +540,7 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 12px;
-      padding: 6px 0;
+      padding: 8px 0;
       border: 0;
       text-align: right !important;
     }
@@ -592,8 +592,8 @@
 }
 
 .table tbody td {
-  padding-top: 13px;
-  padding-bottom: 13px;
+  padding-top: 12px;
+  padding-bottom: 12px;
   border-bottom-color: color-mix(in srgb, var(--ui-border) 45%, transparent);
 }
 

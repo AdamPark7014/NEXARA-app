@@ -190,7 +190,7 @@ export function LigaCard({ liga, token }: { liga: RefLiga; token: string }) {
         <div className={styles.ecardTop}>
           <Mosaico tipo={tipo} />
           <div className={styles.ecardTitulo}>
-            <span className={styles.ecardKind}>{encabezado}</span>
+            <span className={styles.ecardKind} title={encabezado}>{encabezado}</span>
             <span className={styles.ecardSub}>Cargando…</span>
           </div>
         </div>
@@ -204,7 +204,7 @@ export function LigaCard({ liga, token }: { liga: RefLiga; token: string }) {
         <div className={styles.ecardTop}>
           <Mosaico tipo={tipo} />
           <div className={styles.ecardTitulo}>
-            <span className={styles.ecardKind}>{encabezado}</span>
+            <span className={styles.ecardKind} title={encabezado}>{encabezado}</span>
             {datos.motivo ? <span className={styles.ecardSub}>{datos.motivo}</span> : null}
           </div>
           <Abrir href={datos.href} tipo={tipo} nombre={nombre} />
@@ -220,7 +220,7 @@ export function LigaCard({ liga, token }: { liga: RefLiga; token: string }) {
       <div className={styles.ecardTop}>
         <Mosaico tipo={tipo} />
         <div className={styles.ecardTitulo}>
-          <span className={styles.ecardKind}>{encabezado}</span>
+          <span className={styles.ecardKind} title={encabezado}>{encabezado}</span>
           <span className={styles.ecardSub} title={sub}>
             {partes.map((p) => (
               <span key={p}>{p}</span>

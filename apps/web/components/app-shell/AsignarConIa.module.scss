@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-bottom: 1px solid var(--ui-border-subtle);
   padding-top: max(14px, env(safe-area-inset-top, 0px));
 }
@@ -48,7 +48,7 @@
 
 .subtitulo {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   line-height: 1.35;
   color: var(--ui-fg-3);
 }
@@ -58,7 +58,7 @@
   place-items: center;
   height: 20px;
   min-width: 20px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 6px;
   background: var(--ui-hover);
   box-shadow: inset 0 0 0 1px var(--ui-border);
@@ -126,7 +126,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--ui-brand-text);
   text-decoration: none;

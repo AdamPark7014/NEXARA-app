@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathnameSeguro } from "@/components/ui/usePathnameSeguro";
 import { isValidElement, useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import ModuloTile from "@/components/ui/ModuloTile";
+import { moduloDeRuta } from "@/lib/modulo-de-ruta";
 import s from "./base.module.css";
 
 export type PageHeadCrumb = { label: ReactNode; href?: string };
@@ -66,6 +69,8 @@ export function PageHead({
   style?: CSSProperties;
 }) {
   const crumbs = Array.isArray(breadcrumbs) && !isValidElement(breadcrumbs) ? (breadcrumbs as PageHeadCrumb[]) : null;
+  // Cada pantalla de módulo lleva el mosaico y la tinta de su módulo (dirección v2); el hero y lo que no es de ningún módulo, no.
+  const moduloId = moduloDeRuta(usePathnameSeguro());
   const hayAcciones = Boolean(tertiaryActions || secondaryActions || actions || primaryAction);
   const restoDeAcciones = Boolean(secondaryActions || actions || primaryAction);
   return (
@@ -99,6 +104,10 @@ export function PageHead({
             {icon ? (
               <span className={s.headIcon} aria-hidden="true">
                 {icon}
+              </span>
+            ) : moduloId && variant !== "hero" ? (
+              <span className={s.headTile}>
+                <ModuloTile moduleId={moduloId} size={28} />
               </span>
             ) : null}
             <h1 className={s.headTitle}>{title}</h1>

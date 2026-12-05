@@ -74,13 +74,13 @@
 
 .lg {
   height: var(--ui-control-h-lg);
-  font-size: 15px;
+  font-size: var(--ui-text-base);
 }
 
 .area {
   height: auto;
   min-height: 88px;
-  padding: 10px 12px;
+  padding: 12px 12px;
   line-height: 1.5;
   resize: vertical;
 }
@@ -326,7 +326,7 @@
 .toggleRow {
   display: inline-flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
   font-size: var(--ui-text-sm);
   color: var(--ui-fg);
@@ -384,7 +384,7 @@
 
 .field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   align-content: start;
 }
@@ -420,7 +420,7 @@
 .fieldValid {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: var(--ui-text-xs);
   font-weight: 500;
   color: var(--ui-success-text);
@@ -430,7 +430,7 @@
 .fieldError {
   display: flex;
   align-items: flex-start;
-  gap: 5px;
+  gap: 4px;
   font-size: var(--ui-text-xs);
   font-weight: 500;
   color: var(--ui-danger-text);
@@ -541,7 +541,7 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ui-text-base);
   font-weight: 650;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -550,7 +550,7 @@
 
 .sectionDesc {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 
@@ -586,7 +586,7 @@
 .footerStart {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);

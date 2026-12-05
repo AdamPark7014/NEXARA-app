@@ -11,51 +11,17 @@
   min-width: 0;
 }
 
-/* ── Hero ──────────────────────────────────────────────────── */
+/* ── Encabezado del tablero ────────────────────────────────── */
+/* Dirección v2 (04-12-2026): sin la banda oscura de colores. El saludo es texto sobre el fondo de la página, igual que
+   el Inicio del director: título de 22 px, una línea de apoyo y las acciones a la derecha (un solo primario). */
 .hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px 24px;
   flex-wrap: wrap;
-  padding: 30px 32px;
-  border-radius: 28px;
-  color: #ffffff;
-  background:
-    radial-gradient(520px 300px at 88% 0%, rgba(16, 161, 131, 0.45), transparent 65%),
-    radial-gradient(420px 260px at 62% 130%, rgba(0, 96, 240, 0.36), transparent 65%),
-    radial-gradient(360px 220px at 100% 100%, rgba(168, 82, 153, 0.3), transparent 65%),
-    radial-gradient(300px 200px at 35% -30%, rgba(240, 138, 30, 0.18), transparent 70%),
-    #0d0f12;
-  box-shadow: 0 24px 60px -32px rgba(13, 15, 18, 0.65);
-}
-
-/* Botones dentro de la banda oscura: el primario se invierte a blanco y los demás son de vidrio. */
-.hero :global(.nx-btn--primary) {
-  background: #ffffff;
-  color: #14171f;
-  border-color: #ffffff;
-}
-
-.hero :global(.nx-btn--primary:hover) {
-  background: #eef1f5;
-  color: #14171f;
-}
-
-.hero :global(.nx-btn--ghost),
-.hero :global(.nx-btn--secondary) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.hero :global(.nx-btn--ghost:hover),
-.hero :global(.nx-btn--secondary:hover) {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  padding: 8px 0 4px;
+  color: var(--ui-fg);
 }
 
 .heroCopy {
@@ -67,36 +33,37 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   letter-spacing: normal;
-  color: #c9ced8;
-  margin-bottom: 10px;
+  color: var(--ui-fg-3);
+  margin-bottom: 8px;
 }
 
 .heroEyebrow::before {
   content: "";
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: #10a183;
-  box-shadow: 0 0 0 4px rgba(16, 161, 131, 0.25);
+  background: var(--ui-success);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-success) 20%, transparent);
 }
 
 .heroTitle {
   font-family: var(--ui-font-display, var(--nx-font-display));
-  font-size: clamp(1.9rem, 1.35rem + 1.5vw, 2.75rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.06;
-  color: #ffffff;
+  font-size: var(--ui-text-title);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ui-fg);
   margin: 0;
+  text-wrap: balance;
 }
 
 .heroSub {
-  font-size: 15px;
-  color: #d6dae2;
-  margin: 10px 0 0;
+  font-size: var(--ui-text-base);
+  color: var(--ui-fg-2);
+  margin: 8px 0 0;
   max-width: 62ch;
   line-height: 1.5;
 }
@@ -132,7 +99,7 @@
 }
 
 @media (max-width: 720px) {
-  .page { gap: 14px; }
+  .page { gap: 16px; }
   .grid { gap: 12px; }
   .col3, .col4 { grid-column: span 12; }
   .hero { align-items: flex-start; }
@@ -142,8 +109,7 @@
 /* ── Superficie base ───────────────────────────────────────── */
 .surface {
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--ui-border, var(--border)) 55%, transparent);
-  border-radius: 22px;
+  border-radius: 14px;
   box-shadow: var(--ui-elev-1, var(--nx-panel-elev-1));
   overflow: hidden;
 }
@@ -161,7 +127,7 @@
 
 .stripCell {
   position: relative;
-  padding: 22px 24px 20px;
+  padding: 24px 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -198,7 +164,7 @@
   .stripCell + .stripCell::before { display: none; }
   .stripCell {
     border-top: 1px solid var(--nx-panel-hairline, var(--border));
-    padding: 16px 18px;
+    padding: 16px 20px;
   }
   .strip .stripCell:nth-child(-n + 2) { border-top: none; }
 }
@@ -213,11 +179,10 @@
   }
   .strip .stripCell:first-child { border-top: none; }
   .strip .stripCell:nth-child(2) { border-top: 1px solid var(--nx-panel-hairline, var(--border)); }
-  .statValueBig { font-size: 30px !important; }
 }
 
 .statLabel {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   letter-spacing: normal;
   color: var(--ui-fg-3, var(--text-tertiary));
@@ -229,24 +194,24 @@
 .statValueRow {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .statValue {
   font-family: var(--ui-font-display, var(--nx-font-display));
-  font-weight: 700;
-  font-size: 30px;
+  font-weight: 650;
+  font-size: var(--ui-text-stat);
   letter-spacing: -0.025em;
   line-height: 1;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
-.statValueBig { font-size: 38px; }
+.statValueBig { font-size: var(--ui-text-stat); }
 
 .statSub {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--text-tertiary);
   line-height: 1.4;
 }
@@ -255,7 +220,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -278,11 +243,10 @@
 /* ── Stat card individual ──────────────────────────────────── */
 .statCard {
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--ui-border, var(--border)) 55%, transparent);
-  border-radius: 22px;
+  border-radius: 14px;
   box-shadow: var(--ui-elev-1, var(--nx-panel-elev-1));
   overflow: hidden;
-  padding: 18px 20px;
+  padding: 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -300,8 +264,7 @@ a.statCard:hover {
 /* ── Panel ─────────────────────────────────────────────────── */
 .panel {
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--ui-border, var(--border)) 55%, transparent);
-  border-radius: 22px;
+  border-radius: 14px;
   box-shadow: var(--ui-elev-1, var(--nx-panel-elev-1));
   overflow: hidden;
   display: flex;
@@ -314,28 +277,28 @@ a.statCard:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px 14px;
+  padding: 16px 20px 16px;
   border-bottom: 1px solid var(--nx-panel-hairline-soft, var(--nx-panel-hairline, var(--border)));
 }
 
 .panelTitle {
-  font-family: var(--ui-font-display, inherit);
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-base);
+  font-weight: 650;
   letter-spacing: -0.015em;
   color: var(--text-primary);
   margin: 0;
 }
 
 .panelSub {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--text-tertiary);
   margin: 2px 0 0;
   line-height: 1.35;
 }
 
 .panelAction {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--ui-brand-text, var(--panel-accent, var(--primary)));
   text-decoration: none;
@@ -351,7 +314,7 @@ a.statCard:hover {
 .panelAction:hover { text-decoration: underline; }
 
 .panelBody {
-  padding: 14px 20px 18px;
+  padding: 16px 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -359,15 +322,15 @@ a.statCard:hover {
   min-height: 0;
 }
 
-.panelBodyFlush { padding: 6px 8px 10px; }
+.panelBodyFlush { padding: 8px 8px 12px; }
 
 /* ── Filas ─────────────────────────────────────────────────── */
 .row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 12px 12px;
+  border-radius: 8px;
   color: inherit;
   text-decoration: none;
   min-width: 0;
@@ -379,7 +342,7 @@ a.statCard:hover {
 .rowMain { flex: 1; min-width: 0; }
 
 .rowTitle {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -388,7 +351,7 @@ a.statCard:hover {
 }
 
 .rowSub {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--text-tertiary);
   margin-top: 1px;
   white-space: nowrap;
@@ -401,7 +364,7 @@ a.statCard:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -418,7 +381,7 @@ a.statCard:hover {
 @media (max-width: 520px) {
   .barRow {
     grid-template-columns: 1fr auto;
-    gap: 6px 10px;
+    gap: 8px 12px;
   }
   .barLabel { grid-column: 1 / -1; }
   .barTrack { grid-column: 1; }
@@ -426,7 +389,7 @@ a.statCard:hover {
 }
 
 .barLabel {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -450,7 +413,7 @@ a.statCard:hover {
 }
 
 .barValue {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -462,29 +425,29 @@ a.statCard:hover {
 .alertRow {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 12px 12px;
+  border-radius: 8px;
   border: 1px solid var(--nx-panel-hairline, var(--border));
   background: var(--surface);
   border-left-width: 3px;
 }
 
-.alertTitle { font-size: 13px; font-weight: 700; color: var(--text-primary); }
-.alertMsg { font-size: 13px; color: var(--text-secondary); margin-top: 2px; line-height: 1.45; }
+.alertTitle { font-size: var(--ui-text-sm); font-weight: 700; color: var(--text-primary); }
+.alertMsg { font-size: var(--ui-text-sm); color: var(--text-secondary); margin-top: 2px; line-height: 1.45; }
 
 .empty {
-  padding: 26px 16px;
+  padding: 28px 16px;
   text-align: center;
   color: var(--text-tertiary);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
 }
 
 .emptyTitle {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .emptyAction {
@@ -536,10 +499,10 @@ a.row { min-height: 44px; }
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -558,24 +521,24 @@ a.row { min-height: 44px; }
 .miniGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .miniCell {
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
   background: var(--surface-2);
   border: 1px solid var(--nx-panel-hairline-soft, transparent);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 
 .miniValue {
-  font-family: var(--nx-font-display);
-  font-size: 21px;
-  font-weight: 700;
+  font-family: var(--ui-font-display, var(--nx-font-display));
+  font-size: var(--ui-text-title);
+  font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1;
   color: var(--text-primary);
@@ -584,7 +547,7 @@ a.row { min-height: 44px; }
 
 .rankIndex {
   width: 22px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   color: var(--text-tertiary);
   text-align: center;
@@ -599,36 +562,13 @@ a.row { min-height: 44px; }
   }
 }
 
-/* Core premium (10-11): banda de noche con brillo y tarjetas sin borde. */
-.hero {
-  background:
-    radial-gradient(760px 340px at 88% -30%, rgba(45, 212, 172, 0.42), transparent 68%),
-    radial-gradient(620px 320px at 52% 135%, rgba(70, 130, 235, 0.34), transparent 70%),
-    radial-gradient(520px 260px at 8% -40%, rgba(120, 150, 255, 0.16), transparent 70%),
-    linear-gradient(115deg, #0c1a26 0%, #10262f 60%, #0e2230 100%);
-  border-radius: 20px;
-  box-shadow: 0 30px 60px -36px rgba(12, 26, 38, 0.75);
-}
-
-.heroTitle {
-  font-family: var(--ui-font-display, var(--ui-font));
-  font-size: 34px;
-  font-weight: 600;
-  letter-spacing: -0.022em;
-  line-height: 1.15;
-}
-
-.heroSub {
-  color: rgba(255, 255, 255, 0.7);
-}
-
+/* Dirección v2 (04-12-2026): tarjetas de 14 px sin borde y con la sombra corta del sistema; títulos y cifras en las
+   medidas de la escala (14 · 22 · 28). Antes: banda de noche con brillo, radio 18-22 y títulos de 17 y 34 px. */
 .surface,
 .panel {
   border: 0;
-  border-radius: 18px;
-  box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 16px 36px -26px rgba(16, 24, 40, 0.22);
+  border-radius: 14px;
+  box-shadow: var(--ui-elev-1);
 }
 
 .panelHead {
@@ -637,22 +577,52 @@ a.row { min-height: 44px; }
 }
 
 .panelTitle {
-  font-family: var(--ui-font-display, var(--ui-font));
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.012em;
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-base);
+  font-weight: 650;
+  letter-spacing: -0.008em;
 }
 
 .statValue {
   font-family: var(--ui-font-display, var(--ui-font));
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -0.02em;
 }
 
 .row {
   border-left: 0;
-  border-radius: 12px;
+  border-radius: 8px;
 }
 
 /* Capataz 02-12-2026: en pantallas táctiles, 8 px entre objetivos para no tocar el de al lado. */
 @media (pointer: coarse) { .row + .row { margin-top: 8px; } }
+
+/* Cifra que lleva a su lista: mismo aspecto, con marca de que se puede abrir. */
+.stripCellLink {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.stripCellLink:hover {
+  background: var(--ui-surface-2);
+}
+
+.stripCellLink:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: -2px;
+}
+
+/* La última cifra no se queda sola en un renglón de dos columnas: ocupa el ancho completo. */
+@media (max-width: 1180px) {
+  .strip:not([data-cols="2"]):not([data-cols="3"]) .stripCell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 521px) and (max-width: 900px) {
+  .strip .stripCell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

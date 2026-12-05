@@ -1196,7 +1196,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
                 <ShellIcon name={p.glifo} size={22} />
                 {cuenta ? <span className={styles.tabBadge}>{cuenta.text}</span> : null}
               </span>
-              <span className={styles.tabLabel}>{p.etiqueta}</span>
+              <span className={styles.tabLabel} title={p.etiqueta}>{p.etiqueta}</span>
               {cuenta ? <span className={styles.srOnly}>, {cuenta.label}</span> : null}
             </Link>
           );
@@ -1213,7 +1213,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
           <span className={styles.tabIcon} aria-hidden="true">
             <ShellIcon name="grid" size={22} />
           </span>
-          <span className={styles.tabLabel}>Módulos</span>
+          <span className={styles.tabLabel} title="Módulos">Módulos</span>
         </button>
       </nav>
 
@@ -1551,7 +1551,7 @@ function Breadcrumbs({
   if (segments.length === 0) {
     return (
       <nav className={styles.breadcrumbs} aria-label="Estás en">
-        <span className={styles.crumbCurrent} aria-current="page">
+        <span className={styles.crumbCurrent} aria-current="page" title={PANEL_META[panel].name}>
           {PANEL_META[panel].name}
         </span>
       </nav>
@@ -1562,7 +1562,7 @@ function Breadcrumbs({
   if (groupTitle && segments.length === 1 && mismoTexto(tituloPestana, groupTitle)) {
     return (
       <nav className={styles.breadcrumbs} aria-label="Estás en">
-        <span className={styles.crumbCurrent} aria-current="page">
+        <span className={styles.crumbCurrent} aria-current="page" title={tituloPestana}>
           {tituloPestana}
         </span>
       </nav>
@@ -1573,9 +1573,9 @@ function Breadcrumbs({
   return (
     <nav className={styles.breadcrumbs} aria-label="Estás en">
       {groupTitle ? (
-        <span className={styles.crumbHome}>{groupTitle}</span>
+        <span className={styles.crumbHome} title={groupTitle}>{groupTitle}</span>
       ) : (
-        <Link href={homeHref} className={styles.crumbHome}>
+        <Link href={homeHref} className={styles.crumbHome} title={PANEL_META[panel].name}>
           {PANEL_META[panel].name}
         </Link>
       )}
@@ -1594,11 +1594,11 @@ function Breadcrumbs({
               <ShellIcon name="right" size={14} className="chevron" />
             </span>
             {isLast ? (
-              <span className={styles.crumbCurrent} aria-current="page">
+              <span className={styles.crumbCurrent} aria-current="page" title={label}>
                 {label}
               </span>
             ) : (
-              <Link href={target}>{label}</Link>
+              <Link href={target} title={label}>{label}</Link>
             )}
           </span>
         );

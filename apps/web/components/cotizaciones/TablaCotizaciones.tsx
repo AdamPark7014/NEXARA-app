@@ -152,7 +152,7 @@ export default function TablaCotizaciones({
   onColapsar?: (clave: string) => void;
 }) {
   const router = useRouter();
-  const movil = useAnchoMenorQue(900);
+  const movil = useAnchoMenorQue(1280);
   const conCasillas = Boolean(seleccion && onAlternar);
   const visibles = grupos.flatMap((g) => (colapsados?.has(g.clave) ? [] : g.filas));
   const todas = grupos.flatMap((g) => g.filas);

@@ -185,9 +185,9 @@ body.dark [data-m] {
 .nx-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 22px;
-  padding: 0 9px;
+  padding: 0 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -218,4 +218,39 @@ body.dark [data-m] {
 /* Ancho máximo centrado en monitores grandes (2K y ultrawide): el contenido no se estira. */
 :root {
   --nx-content-max: 1680px;
+}
+
+/* ------------------------------------------------------------
+   Oscuro v2: grafito de la maqueta aprobada (04-12-2026)
+   ------------------------------------------------------------
+   `ui-tokens.scss` trae un oscuro azul marino (#0a0f1a, #111827…, saturación HSL ≈ 0.4) que no es el de la maqueta: ahí
+   las superficies son grafito frío (#0b0f14, #131a22…, saturación ≈ 0.28). El marino hacía que el botón secundario y los
+   chips activos se leyeran como «relleno saturado» (el capataz los contaba como cuatro primarios por pantalla) y apagaba
+   el único primario de verdad, el teal de marca. Se redefine aquí, después de `ui-tokens.scss`, porque ese archivo
+   alimenta a `shared/design-tokens.json` (NxTokens de Android e iOS) y esos se regeneran aparte, con quien lleva las apps.
+   ------------------------------------------------------------ */
+body.dark {
+  --ui-bg: #0b0f14;
+  --ui-surface: #131a22;
+  --ui-surface-2: #10161d;
+  --ui-surface-3: #18212b;
+  --ui-hover: #18212b;
+  --ui-active: #1e2935;
+  --ui-track: #1e2935;
+
+  --ui-fg: #e8edf3;
+  --ui-fg-2: #a9b4c2;
+  --ui-fg-3: #95a2b4;
+  --ui-fg-4: #566272;
+
+  --ui-border-subtle: #19222c;
+  --ui-border: #1f2934;
+  --ui-border-strong: #2a3441;
+
+  --ui-sb-bg: #0d1218;
+  --ui-sb-hover: #18212b;
+  --ui-sb-border: #19222c;
+
+  --ui-neutral-bg: #1a232d;
+  --ui-neutral-border: #2a3441;
 }

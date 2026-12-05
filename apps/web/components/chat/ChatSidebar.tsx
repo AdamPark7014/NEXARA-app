@@ -203,7 +203,7 @@ export default function ChatSidebar({
                 {vista.tipo === "voz" ? <ChatIcon name="mic" size={13} /> : null}
                 {vista.tipo === "foto" ? <ChatIcon name="image" size={13} /> : null}
                 {vista.tipo === "archivo" ? <ChatIcon name="clip" size={13} /> : null}
-                <span>{vista.texto}</span>
+                <span title={vista.texto}>{vista.texto}</span>
               </span>
             ) : null}
           </span>
@@ -338,7 +338,7 @@ export default function ChatSidebar({
         />
       </div>
 
-      <div className={styles.filtros} role="group" aria-label="Filtrar conversaciones">
+      <div className={styles.filtros} role="group" aria-label="Filtrar conversaciones" data-scroll-x>
         {FILTROS.map((f) => {
           const cuenta = f.id === "noleidos" ? grupos.conteos.noleidos : null;
           return (

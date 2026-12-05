@@ -571,6 +571,27 @@ export type EventoVivo = {
   href: string | null;
 };
 
+/**
+ * Los avisos del servidor a veces cierran con dos puntos («… 7:43 p. m..») porque la abreviatura ya trae el suyo.
+ * Aquí se muestran con uno (API: el texto debería salir bien armado).
+ */
+export function sinPuntoDoble(texto: string): string {
+  return texto.replace(/(?<!\.)\.{2}(?!\.)/g, ".");
+}
+
+/**
+ * Corta un texto largo en una palabra entera y lo cierra con «…» (nunca a media palabra). Un recorte por CSS
+ * (`line-clamp`) deja el texto sobrante debajo del siguiente renglón y las pantallas lo leen como texto encimado;
+ * recortarlo aquí deja solo lo que se ve. El texto completo va en el `title` de quien lo pinta.
+ */
+export function recortar(texto: string, max: number): string {
+  const t = texto.trim();
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max);
+  const ultimoEspacio = corte.lastIndexOf(" ");
+  return `${(ultimoEspacio > max * 0.5 ? corte.slice(0, ultimoEspacio) : corte).replace(/[\s,.;:]+$/, "")}…`;
+}
+
 /** Qué mosaico lleva un aviso: por el módulo al que apunta o, si no, por su tipo. */
 export function estiloDeEvento(item: Pick<ActivityFeedItem, "kind" | "deepLink">): { tinta: TintaModulo; glifo: ShellIconName } {
   const enlace = item.deepLink ?? "";
@@ -600,7 +621,7 @@ export function estiloDeEvento(item: Pick<ActivityFeedItem, "kind" | "deepLink">
  * Lo más reciente que pasó, de lo nuevo a lo viejo: sin el registro de auditoría (sus títulos son códigos),
  * sin lo que aún no ocurre (una cotización por vencer) y sin lo de más de 36 horas.
  */
-export function actividadReciente(items: readonly ActivityFeedItem[], ahora: Date = new Date(), max = 5): EventoVivo[] {
+export function actividadReciente(items: readonly ActivityFeedItem[], ahora: Date = new Date(), max = 4): EventoVivo[] {
   const t0 = ahora.getTime();
   return items
     .filter((i) => i.kind !== "audit" && i.title.trim().length > 0)
@@ -617,8 +638,8 @@ export function actividadReciente(items: readonly ActivityFeedItem[], ahora: Dat
         tinta: estilo.tinta,
         glifo: estilo.glifo,
         actor: i.actorName?.trim() || null,
-        titulo: i.title.trim(),
-        detalle: i.subtitle?.trim() || null,
+        titulo: sinPuntoDoble(i.title.trim()),
+        detalle: i.subtitle ? sinPuntoDoble(i.subtitle.trim()) || null : null,
         hora: dias <= 0 ? horaCorta(d) : `ayer ${horaCorta(d)}`,
         at: i.at,
         href: i.deepLink && i.deepLink.startsWith("/erp/") ? i.deepLink : null,

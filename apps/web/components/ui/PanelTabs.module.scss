@@ -1,6 +1,6 @@
 .list {
   display: flex;
-  gap: 2px 22px;
+  gap: 2px 24px;
   flex-wrap: wrap;
   margin-bottom: 20px;
   border-bottom: 1px solid var(--ui-border-subtle);
@@ -23,7 +23,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 38px;
   margin-bottom: -1px;
   padding: 0 2px;
@@ -68,7 +68,7 @@
 }
 
 .badge {
-  padding: 1px 6px;
+  padding: 1px 8px;
   border-radius: var(--ui-radius-pill);
   border: 1px solid var(--ui-border-subtle);
   background: var(--ui-surface-2);

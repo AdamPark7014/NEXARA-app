@@ -750,7 +750,7 @@ describe("Historial · estados", () => {
   it("sin movimientos explica qué verá la persona, con el género del registro, y deja escribir la primera nota", async () => {
     instalarApi({ get: () => json(historial([], true, "Cotizacion", 7)) });
     render(<Historial tipo="Cotizacion" registroId={7} />);
-    expect(await screen.findByText("Aquí verás cada cambio de esta cotización")).toBeInTheDocument();
+    expect(await screen.findByText("Sin cambios todavía en esta cotización")).toBeInTheDocument();
     expect(screen.getByText(/Quién la movió, qué dato cambió y cómo estaba antes/)).toBeInTheDocument();
     expect(screen.getByText("Sin movimientos")).toBeInTheDocument();
     // Sin nada que filtrar no hay filtros, pero sí dónde escribir.
@@ -761,7 +761,7 @@ describe("Historial · estados", () => {
   it("para un proyecto o un vehículo el texto cambia de género", async () => {
     instalarApi({ get: () => json(historial([], true, "OperationalProject", 3)) });
     render(<Historial tipo="OperationalProject" registroId={3} />);
-    expect(await screen.findByText("Aquí verás cada cambio de este proyecto")).toBeInTheDocument();
+    expect(await screen.findByText("Sin cambios todavía en este proyecto")).toBeInTheDocument();
     expect(screen.getByText(/Quién lo movió/)).toBeInTheDocument();
   });
 
@@ -840,7 +840,7 @@ describe("Historial · estados", () => {
       }),
     );
     rerender(<Historial tipo="Activity" registroId={6} />);
-    expect(await screen.findByText("Aquí verás cada cambio de esta actividad")).toBeInTheDocument();
+    expect(await screen.findByText("Sin cambios todavía en esta actividad")).toBeInTheDocument();
     expect(llamadas[0]!.url).toContain("/api/expediente/Activity/6?limite=100");
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });

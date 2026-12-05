@@ -44,6 +44,13 @@
   min-height: 52px;
 }
 
+.tituloFila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .titulo {
   display: flex;
   align-items: baseline;
@@ -60,7 +67,7 @@
 
 .cuenta {
   font-family: var(--ui-font);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 400;
   letter-spacing: 0;
   color: var(--ui-fg-3);
@@ -76,6 +83,13 @@
   display: flex;
   gap: 28px;
   margin-right: 12px;
+}
+
+.cifraEsq {
+  display: block;
+  width: 150px;
+  height: 44px;
+  border-radius: 8px;
 }
 
 .cifra {
@@ -125,7 +139,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 
 .busca {
@@ -139,9 +153,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 0 12px;
   color: var(--ui-fg-3);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   overflow: hidden;
 }
 
@@ -157,7 +171,7 @@
 .facetas {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 0 1 auto;
   min-width: 0;
 }
@@ -236,7 +250,7 @@
   place-items: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--ui-brand-soft);
   color: var(--ui-brand-text);
@@ -250,8 +264,8 @@
 .fichasFila {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 12px;
   min-width: 0;
 }
 
@@ -264,15 +278,15 @@
 
 .ficha {
   height: 28px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   line-height: 1;
   color: var(--ui-fg-2);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
   flex: none;
   background: var(--ui-surface);
@@ -310,7 +324,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -359,7 +373,7 @@
 .tb {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg);
 }
 
@@ -369,7 +383,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ui-fg-3);
-  padding: 0 10px;
+  padding: 0 12px;
   background: var(--ui-surface);
   box-shadow: inset 0 -1px 0 var(--ui-border);
   white-space: nowrap;
@@ -382,7 +396,7 @@
 
 .tb td {
   height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   box-shadow: inset 0 1px 0 var(--ui-border);
   vertical-align: middle;
 }
@@ -410,7 +424,7 @@
 
 .cSel {
   width: 44px;
-  padding-left: 14px !important;
+  padding-left: 16px !important;
 }
 
 .cFolio {
@@ -449,7 +463,7 @@
 
 .cAcc {
   width: 44px;
-  padding: 0 6px !important;
+  padding: 0 8px !important;
   text-align: right;
 }
 
@@ -471,7 +485,7 @@
 
 .concepto {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -502,7 +516,7 @@
 
 .folio {
   font-family: var(--ui-font-mono);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--ui-fg-2);
@@ -556,7 +570,7 @@
 .seguimiento {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--ui-fg-3);
 }
 
@@ -628,11 +642,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-right: 54px;
+  padding-right: 56px;
 }
 
 .grupoSuma {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: var(--ui-fg-2);
   font-variant-numeric: tabular-nums lining-nums;
@@ -642,8 +656,8 @@
 .grupoBoton {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 14px;
+  gap: 8px;
+  margin-left: 16px;
   font: inherit;
   color: inherit;
   border-radius: 6px;
@@ -668,7 +682,7 @@
   align-items: center;
   height: 44px;
   padding: 0 16px 0 56px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-2);
   box-shadow: inset 0 1px 0 var(--ui-border);
   background: var(--ui-surface);
@@ -764,7 +778,7 @@
   background: var(--ui-fg);
   color: var(--ui-bg);
   box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   pointer-events: auto;
   animation: ui-fade-in var(--ui-duration-base) ease;
 }
@@ -772,7 +786,7 @@
 .barraCuenta {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   margin-right: 8px;
   font-weight: 600;
   white-space: nowrap;
@@ -780,7 +794,7 @@
 }
 
 .barraCuenta small {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 400;
   opacity: 0.7;
 }
@@ -788,7 +802,7 @@
 .barraSep {
   width: 1px;
   height: 20px;
-  margin: 0 6px;
+  margin: 0 8px;
   background: currentColor;
   opacity: 0.2;
   flex: none;
@@ -807,8 +821,8 @@
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   color: inherit;
   white-space: nowrap;
@@ -853,24 +867,24 @@
   z-index: var(--ui-z-popover, 60);
   min-width: 200px;
   max-width: min(320px, calc(100vw - 16px));
-  padding: 6px;
+  padding: 8px;
   border-radius: 14px;
   background: var(--ui-surface-3);
   box-shadow: var(--ui-elev-pop);
   border: 1px solid var(--ui-border);
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg);
 }
 
 .opcion {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   min-height: 36px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   text-align: left;
   color: var(--ui-fg);
@@ -893,7 +907,7 @@
 }
 
 .panelTitulo {
-  padding: 8px 10px 4px;
+  padding: 8px 12px 4px;
   font-size: 12px;
   font-weight: 600;
   color: var(--ui-fg-3);
@@ -902,12 +916,12 @@
 .eleccion {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   min-height: 34px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   text-align: left;
   color: var(--ui-fg);
 }
@@ -943,7 +957,7 @@
 
 .panelPie {
   margin-top: 4px;
-  padding: 6px 4px 2px;
+  padding: 8px 4px 2px;
   border-top: 1px solid var(--ui-border-subtle);
 }
 
@@ -962,7 +976,7 @@
 
 /* ─── Medianos (tablet 820 y laptop 1366): se compacta ─────────────────── */
 
-@media (max-width: 1279px) {
+@media (max-width: 1439px) {
   .cTipo {
     display: none;
   }
@@ -973,6 +987,16 @@
 
   .cifras {
     gap: 20px;
+  }
+
+  /* El nombre del responsable se corta con «…» (el nombre completo va en el title de la celda): sin esto la tabla pedía
+     más ancho del que hay en una laptop de 1366 y se desplazaba de lado. */
+  .responsableNombre {
+    display: inline-block;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
   }
 }
 
@@ -1030,6 +1054,8 @@
 
   .fichasFila {
     flex-wrap: wrap;
+    /* Las fichas (40) y, debajo, el paginador (44 + 8 de aire): el renglón ya mide eso antes de que lleguen los datos. */
+    min-height: 100px;
   }
 
   .fichas {
@@ -1048,7 +1074,7 @@
 
   .ficha {
     height: 36px;
-    padding: 0 14px;
+    padding: 0 16px;
     scroll-snap-align: start;
   }
 
@@ -1228,7 +1254,7 @@
 
   .barra {
     flex-wrap: wrap;
-    padding: 6px 6px 6px 12px;
+    padding: 8px 8px 8px 12px;
     width: calc(100% - 16px);
     justify-content: space-between;
   }
@@ -1259,9 +1285,9 @@
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex: none;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -1303,7 +1329,8 @@
   padding: 0;
 }
 
-@media (max-width: 899px) {
+/* La tabla pide ~1000 px de ancho: por debajo de 1280 (tablet horizontal, laptops chicas) la lista de filas apiladas. */
+@media (max-width: 1279px) {
   .desplaza {
     display: none;
   }
@@ -1389,7 +1416,7 @@
     grid-area: concepto;
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: 13px;
+    font-size: var(--ui-text-sm);
     color: var(--ui-fg-3);
   }
 
@@ -1397,6 +1424,8 @@
     grid-area: estado;
     justify-self: end;
     margin-right: 8px;
+    /* El botón «⋯» de abajo sube 8 px sobre este renglón (margin-block negativo): el aire evita que se encimen. */
+    margin-bottom: 8px;
   }
 
   .movilFolio {
@@ -1405,7 +1434,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    column-gap: 10px;
+    column-gap: 12px;
     font-size: 12px;
     color: var(--ui-fg-3);
   }

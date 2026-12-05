@@ -512,8 +512,8 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
             size="compact"
             tone="neutral"
             icon={<HistoryIcon fontSize="inherit" />}
-            title={`Aquí verás cada cambio de ${nombreTipo.este}`}
-            description={`Quién ${nombreTipo.lo} movió, qué dato cambió y cómo estaba antes. Empieza a llenarse con la primera edición.`}
+            title={`Sin cambios todavía en ${nombreTipo.este}`}
+            description={`Quién ${nombreTipo.lo} movió, qué dato cambió y cómo estaba antes: se anota desde la primera edición.`}
           />
         ) : filtradas.length === 0 && filtro !== "todo" ? (
           <EmptyState

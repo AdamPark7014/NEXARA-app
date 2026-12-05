@@ -59,7 +59,7 @@ export function cifrasDeDinero(d: DineroResumen): CifraDeDinero[] {
   ];
 }
 
-export type StatDeDinero = { clave: "caja" | "porCobrar" | "porPagar"; etiqueta: string; monto: number; sub: string; aviso: boolean };
+export type StatDeDinero = { clave: "caja" | "porCobrar" | "porPagar"; etiqueta: string; monto: number; sub: string; aviso: boolean; href: string };
 
 /**
  * Los mismos tres cuadros para los tableros de DashKit (vista ejecutiva y Hoy): el importe lo pinta el tablero con su
@@ -75,6 +75,7 @@ export function statsDeDinero(d: DineroResumen, opciones: { vencidas: number | n
       monto: d.caja.total,
       sub: d.alerta ?? `Capital de trabajo ${formato(d.capitalDeTrabajo)}`,
       aviso: Boolean(d.alerta),
+      href: "/erp/banking",
     },
     {
       clave: "porCobrar",
@@ -82,7 +83,8 @@ export function statsDeDinero(d: DineroResumen, opciones: { vencidas: number | n
       monto: d.porCobrar,
       sub: vencidas && vencidas > 0 ? plural(vencidas, "factura vencida", "facturas vencidas") : d.porCobrar > 0 ? "Facturas emitidas abiertas" : "Cobranza al día",
       aviso: Boolean(vencidas && vencidas > 0),
+      href: "/erp/invoicing",
     },
-    { clave: "porPagar", etiqueta: "Por pagar", monto: d.porPagar.total, sub: pieDePorPagar(d.porPagar), aviso: false },
+    { clave: "porPagar", etiqueta: "Por pagar", monto: d.porPagar.total, sub: pieDePorPagar(d.porPagar), aviso: false, href: "/erp/contabilidad" },
   ];
 }

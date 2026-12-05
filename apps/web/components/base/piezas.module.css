@@ -5,10 +5,10 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: fit-content;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 8px;
   border-radius: var(--ui-radius-pill);
   font-size: var(--ui-text-xs);
   font-weight: 600;
@@ -20,9 +20,9 @@
 
 .badgeSm {
   height: 20px;
-  padding: 0 7px;
+  padding: 0 8px;
   font-size: 12px;
-  gap: 5px;
+  gap: 4px;
 }
 
 .badgeDot::before {
@@ -61,8 +61,8 @@
 .kind {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   color: var(--ui-fg-2);
 }
@@ -150,7 +150,7 @@
 
 .cardTitle {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ui-text-base);
   font-weight: 650;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -159,7 +159,7 @@
 
 .cardSub {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
 }
 
@@ -178,7 +178,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   min-width: 0;
   overflow: hidden;
   background: var(--ui-surface);
@@ -206,7 +206,7 @@
 
 .statCompact {
   gap: 8px;
-  padding: 14px 16px;
+  padding: 16px 16px;
 }
 
 .statLink {
@@ -244,7 +244,7 @@
 
 /** Flechita siempre visible junto al número: así se distingue de una cifra suelta sin pasar el mouse. */
 .statArrow {
-  margin-left: 6px;
+  margin-left: 8px;
   font-size: 0.6em;
   font-weight: 500;
   color: var(--ui-fg-3);
@@ -254,7 +254,7 @@
 .statTop {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -276,7 +276,7 @@
 .statLabel {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   font-size: var(--ui-text-sm);
   font-weight: 500;
@@ -300,9 +300,10 @@
   container-type: inline-size;
 }
 
-/* Una cifra de dinero no se corta: en una tarjeta angosta baja de tamaño antes que perder dígitos. */
+/* Una cifra de dinero no se corta: en una tarjeta angosta baja UN escalón de la escala (28 → 22) antes que perder
+   dígitos. Antes se achicaba continuo con cqi y salían tamaños sueltos (25,2 px, 30,5 px…). */
 .statValue {
-  font-size: min(var(--ui-fs-stat, 28px), 12cqi);
+  font-size: var(--ui-text-stat);
   font-weight: var(--ui-fw-stat, 650);
   line-height: var(--ui-lh-stat, 1.05);
   letter-spacing: var(--ui-tracking-stat, -0.025em);
@@ -316,15 +317,15 @@
 
 .statCompact .statValue {
   font-family: var(--ui-font-display);
-  font-size: min(28px, 12cqi);
+  font-size: 28px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
 }
 
 .statSuffix {
-  margin-left: 3px;
-  font-size: 15px;
+  margin-left: 4px;
+  font-size: var(--ui-text-base);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--ui-fg-3);
@@ -357,7 +358,7 @@
 }
 
 .statHint {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
   line-height: 1.4;
 }
@@ -369,7 +370,7 @@
 
 .statFooter {
   margin-top: 2px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px dashed var(--ui-border);
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
@@ -378,8 +379,8 @@
 .trend {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 6px;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 6px;
   font-size: var(--ui-text-xs);
   font-weight: 600;
@@ -407,7 +408,7 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 4px 12px;
   font-size: var(--ui-text-xs);
   color: var(--ui-fg-3);
 }
@@ -415,7 +416,7 @@
 .legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
 }
 
@@ -447,7 +448,7 @@
   top: 18px;
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: 4px;
   height: 30px;
   pointer-events: none;
 }
@@ -496,7 +497,7 @@
   align-items: center;
   gap: 2px;
   height: var(--ui-control-h);
-  padding: 3px;
+  padding: 4px;
   border-radius: 10px;
   background: var(--ui-active);
   max-width: 100%;
@@ -511,7 +512,7 @@
 .segment {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 100%;
   padding: 0 12px;
   border: none;
@@ -558,7 +559,7 @@
   box-shadow:
     0 1px 2px rgba(16, 24, 40, 0.04),
     0 16px 36px -26px rgba(16, 24, 40, 0.26);
-  padding: 18px 20px;
+  padding: 20px 20px;
 }
 
 .statIco {
@@ -566,15 +567,22 @@
 }
 
 .statLabel {
-  font-size: 13px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
 }
 
 .statValue {
   font-family: var(--ui-font-display, var(--ui-font));
-  font-size: 32px;
-  font-weight: 600;
+  font-size: var(--ui-text-stat);
+  font-weight: 650;
   letter-spacing: -0.02em;
+}
+
+@container (max-width: 190px) {
+  .statValue,
+  .statCompact .statValue {
+    font-size: var(--ui-text-title);
+  }
 }
 
 /* Firma v3 (21-11): hilo de color arriba de cada cifra. Espectro de la marca en
@@ -586,7 +594,7 @@
   width: 28px;
   height: 3px;
   border-radius: 0 0 3px 3px;
-  background: var(--ui-spectrum, var(--ui-brand));
+  background: var(--t, var(--ui-brand));
   opacity: 0.9;
   pointer-events: none;
 }
@@ -614,3 +622,65 @@
 
 /* Capataz 02-12-2026: en pantallas táctiles, 8 px entre objetivos para no tocar el de al lado. */
 @media (pointer: coarse) { .segmented { gap: 8px; height: auto; } .segment { flex-shrink: 0; } }
+
+/* Teléfono (dirección v2, capataz 04-12-2026): la franja de cifras es UNA tarjeta con un renglón por cifra (nombre y apoyo
+   a la izquierda, la cifra a la derecha), no cuatro tarjetas de 140 px apiladas que ocupaban dos pantallas. */
+@media (max-width: 480px) {
+  .stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: var(--ui-surface);
+    border-radius: 14px;
+    box-shadow: var(--ui-elev-1);
+    overflow: hidden;
+  }
+
+  .stats > .stat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "arriba cifra"
+      "pie cifra";
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+    min-height: 56px;
+    padding: 12px 16px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    container-type: normal;
+  }
+
+  .stats > .stat + .stat {
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .stats > .stat .statAccent,
+  .stats > .stat .spark {
+    display: none;
+  }
+
+  .stats > .stat .statTop {
+    grid-area: arriba;
+  }
+
+  .stats > .stat .statFoot,
+  .stats > .stat .statFooter {
+    grid-area: pie;
+  }
+
+  .stats > .stat .statValue {
+    grid-area: cifra;
+    justify-self: end;
+    font-size: var(--ui-text-title);
+    text-align: right;
+  }
+
+  .stats > .stat .meter,
+  .stats > .stat .legend {
+    grid-column: 1 / -1;
+  }
+}

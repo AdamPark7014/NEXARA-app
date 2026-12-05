@@ -64,7 +64,7 @@
 
 .pendingTitle {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--ui-text-base);
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--ui-fg);
