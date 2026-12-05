@@ -128,13 +128,16 @@ export class EmployeePaymentsService {
     // `minutosLaborados` es el tiempo neto de comida y ya lleva dentro el extra. Lo ordinario se topa
     // a lo que su horario esperaba (lo de más sin aprobar no se paga) y la extra aprobada va al doble
     // hasta 9 h por semana y al triple después.
-    const esperados = minutosEsperados(divisorDeHorario(fila.horario), rango.desde, rango.hasta);
+    const divisor = divisorDeHorario(fila.horario);
+    const esperados = minutosEsperados(divisor, rango.desde, rango.hasta);
     const suggested = calculatePrenominaAmount({
       sueldoSemanal,
       minutosLaborados: t.minutosLaborados,
       minutosExtraAprobados: approvedOvertimeMinutes,
       minutosEsperados: esperados,
       semanas: semanasDe(rango.desde, rango.hasta),
+      // Mismo divisor que el control semanal: el minuto de quien trabaja 48 h no vale lo de 40 h.
+      minutosSemanaOrdinaria: Math.round(divisor.horasSemanales * 60),
     });
 
     return {

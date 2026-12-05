@@ -113,3 +113,21 @@ describe('extra y tope de lo ordinario (LFT arts. 67–68; Adam, 29-10)', () => 
     expect(OT_MULTIPLIER).toBe(2);
   });
 });
+
+describe('minuto ordinario con el horario de la persona (FIN-06)', () => {
+  it('sin horario: semana de 5 × 480', () => {
+    const r = calculatePrenominaAmount({ sueldoSemanal: 2400, minutosLaborados: 2400, minutosExtraAprobados: 0 });
+    expect(r.minutoOrdinario).toBe(1);
+  });
+  it('con horario de 48 h el minuto vale menos y la semana completa paga lo mismo', () => {
+    const r = calculatePrenominaAmount({
+      sueldoSemanal: 2880,
+      minutosLaborados: 2880,
+      minutosExtraAprobados: 0,
+      minutosEsperados: 2880,
+      minutosSemanaOrdinaria: 2880,
+    });
+    expect(r.minutoOrdinario).toBe(1);
+    expect(r.suggestedAmount).toBe(2880);
+  });
+});

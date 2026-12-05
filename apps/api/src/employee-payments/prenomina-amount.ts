@@ -45,6 +45,11 @@ export type PrenominaAmountInput = {
   minutosEsperados?: number | null;
   /** Semanas del periodo, para el tope de 9 h dobles por semana. */
   semanas?: number;
+  /**
+   * Minutos de la semana ordinaria de la persona (su horario: jornada × días), el mismo divisor que
+   * usa el control semanal (`divisorDeHorario`). Sin él, 5 × 480 (oficina L–V, 8 h). FIN-06.
+   */
+  minutosSemanaOrdinaria?: number | null;
 };
 
 export type PrenominaAmountResult = {
@@ -84,7 +89,11 @@ export function calculatePrenominaAmount(input: PrenominaAmountInput): Prenomina
     };
   }
 
-  const minutoOrdinario = sueldoRaw / (DIAS_LABORABLES_SEMANA * JORNADA_ORDINARIA_MIN);
+  const semanaMin =
+    input.minutosSemanaOrdinaria != null && Number(input.minutosSemanaOrdinaria) > 0
+      ? Number(input.minutosSemanaOrdinaria)
+      : DIAS_LABORABLES_SEMANA * JORNADA_ORDINARIA_MIN;
+  const minutoOrdinario = sueldoRaw / semanaMin;
   const suggestedAmount = roundMoney(ordinarios * minutoOrdinario + pagoExtraLft(extras, minutoOrdinario, semanas));
 
   return {
