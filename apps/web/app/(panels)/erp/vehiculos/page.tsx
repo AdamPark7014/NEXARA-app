@@ -59,7 +59,10 @@ const RUTA_SECCION: Record<SeccionVehiculos, string> = {
   mapa: VEHICULOS_GPS_PATH,
 };
 
-type CifraFlotilla = { texto: string; cifra: string | number; tono: StatTone };
+/** `alAbrir`: la cifra lleva a su detalle (baja al reparto del costo o filtra la lista); `activa` marca el filtro puesto. */
+type CifraFlotilla = { texto: string; cifra: string | number; tono: StatTone; alAbrir?: () => void; activa?: boolean };
+
+const ID_REPARTO = "reparto-del-costo";
 
 function grupoDe(v: VehiculoFlota): Exclude<Filtro, "todos"> | null {
   if (v.disponible) return "disponibles";
@@ -154,19 +157,25 @@ export default function VehiculosPage() {
   }, [vehiculos]);
 
   // Las cifras del encabezado: el costo del mes para quien ve dinero; para el resto, cuántos vehículos hay y en qué estado.
+  const bajarAlReparto = reparto
+    ? () => document.getElementById(ID_REPARTO)?.scrollIntoView({ behavior: "smooth", block: "start" })
+    : undefined;
+  const filtrar = (f: Filtro) => () => setFiltro((actual) => (actual === f ? "todos" : f));
   const cifras: CifraFlotilla[] =
     veCostos && datosMes
       ? [
-          { cifra: pesos(datosMes.resumen.costoMes), texto: "Costo de la flotilla en el mes", tono: "default" },
-          { cifra: km(datosMes.resumen.km), texto: "Recorridos, de las fotos del tablero", tono: "default" },
-          { cifra: pesos2(datosMes.resumen.porKm), texto: "Por kilómetro, en promedio", tono: "default" },
-          { cifra: pesos(datosMes.resumen.aIndirectos), texto: "Se va a indirectos", tono: "warning" },
+          { cifra: pesos(datosMes.resumen.costoMes), texto: "Costo de la flotilla en el mes", tono: "default", alAbrir: bajarAlReparto },
+          { cifra: km(datosMes.resumen.km), texto: "Recorridos, de las fotos del tablero", tono: "default", alAbrir: bajarAlReparto },
+          { cifra: pesos2(datosMes.resumen.porKm), texto: "Por kilómetro, en promedio", tono: "default", alAbrir: bajarAlReparto },
+          { cifra: pesos(datosMes.resumen.aIndirectos), texto: "Se va a indirectos", tono: "warning", alAbrir: bajarAlReparto },
         ]
       : [
-          { cifra: kpis.total, texto: "Vehículos", tono: "default" },
-          { cifra: kpis.disponibles, texto: "Disponibles", tono: "success" },
-          { cifra: kpis.uso, texto: "En uso", tono: "default" },
-          ...(kpis.fuera > 0 ? [{ cifra: kpis.fuera, texto: "Fuera de servicio", tono: "warning" as const }] : []),
+          { cifra: kpis.total, texto: "Vehículos", tono: "default", alAbrir: filtrar("todos"), activa: filtro === "todos" },
+          { cifra: kpis.disponibles, texto: "Disponibles", tono: "success", alAbrir: filtrar("disponibles"), activa: filtro === "disponibles" },
+          { cifra: kpis.uso, texto: "En uso", tono: "default", alAbrir: filtrar("uso"), activa: filtro === "uso" },
+          ...(kpis.fuera > 0
+            ? [{ cifra: kpis.fuera, texto: "Fuera de servicio", tono: "warning" as const, alAbrir: filtrar("fuera"), activa: filtro === "fuera" }]
+            : []),
           ...(datosMes?.resumen ? [{ cifra: km(datosMes.resumen.km), texto: "Recorridos en el mes", tono: "default" as const }] : []),
         ];
 
@@ -304,11 +313,13 @@ export default function VehiculosPage() {
 
   const primeraCarga = cargando && !cargadoUnaVez;
   const hayFiltro = filtro !== "todos" || busqueda.trim() !== "";
+  // Con la flotilla vacía la acción vive en el estado vacío: un solo primario por pantalla.
+  const altaEnEncabezado = puedeAlta && (!cargadoUnaVez || vehiculos.length > 0);
 
   return (
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap} ${styles.flotilla}`}>
       {vehiculos.length ? (
-        <div style={{ marginBottom: 12 }}>
+        <div style={{ marginBottom: 24 }}>
           <ExcelExportadorDinamico
             preferenciaKey="nx-excel-cols-vehiculos"
             titulo="Flotilla"
@@ -350,7 +361,7 @@ export default function VehiculosPage() {
           </>
         }
         primaryAction={
-          puedeAlta ? (
+          altaEnEncabezado ? (
             <ButtonLink href={`${VEHICULOS_PATH}/nuevo`} variant="primary">
               Agregar vehículo
             </ButtonLink>
@@ -369,20 +380,31 @@ export default function VehiculosPage() {
 
       <StatRow ariaLabel="Resumen de la flotilla" cols={cifras.length}>
         {cifras.map((k) => (
-          <Stat as="article" key={k.texto} label={k.texto} value={k.cifra} tone={k.tono} loading={cargando && !cargadoUnaVez && !datosMes} />
+          <Stat
+            key={k.texto}
+            as={k.alAbrir ? undefined : "article"}
+            label={k.texto}
+            value={k.cifra}
+            tone={k.tono}
+            onClick={k.alAbrir}
+            pressed={k.activa}
+            loading={cargando && !cargadoUnaVez && !datosMes}
+          />
         ))}
       </StatRow>
 
       {error && cargadoUnaVez && (
-        <InlineAlert
-          message={error}
-          variant="warning"
-          action={
-            <Button size="sm" variant="ghost" onClick={() => void cargar()}>
-              Reintentar
-            </Button>
-          }
-        />
+        <div style={{ marginBottom: 24 }}>
+          <InlineAlert
+            message={error}
+            variant="warning"
+            action={
+              <Button size="sm" variant="ghost" onClick={() => void cargar()}>
+                Reintentar
+              </Button>
+            }
+          />
+        </div>
       )}
 
       <Section
@@ -502,7 +524,7 @@ export default function VehiculosPage() {
       {datosMes && (reparto || datosMes.avisos.length) ? (
         <div className={v.columnas}>
           {reparto ? (
-            <section className={c.card} style={{ flex: "999 1 560px", minWidth: 0 }}>
+            <section id={ID_REPARTO} className={c.card} style={{ flex: "999 1 560px", minWidth: 0, scrollMarginTop: 72 }}>
               <div className={v.cabecera}>
                 <h2 className={v.titulo}>A dónde se fue el costo este mes</h2>
                 <select className={v.selectorMes} value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mes">

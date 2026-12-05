@@ -101,15 +101,32 @@ describe("flotilla en Core", () => {
     expect(screen.getByText("Beto Ruiz")).toBeInTheDocument();
     expect(screen.getByText("120,345 km")).toBeInTheDocument();
 
-    // «En uso» sale dos veces: como KPI y como píldora del renglón.
+    // «En uso» sale dos veces: como cifra y como píldora del renglón.
     const kpi = (etiqueta: string) =>
       screen
         .getAllByText(etiqueta)
-        .map((el) => el.closest("article"))
+        .map((el) => el.closest("article, button"))
         .find(Boolean)!;
     expect(kpi("Vehículos")).toHaveTextContent("2");
     expect(kpi("Disponibles")).toHaveTextContent("1");
     expect(kpi("En uso")).toHaveTextContent("1");
+  });
+
+  it("cada cifra del encabezado filtra la lista y volver a tocarla quita el filtro", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    render(<VehiculosPage />);
+    expect(await screen.findByText("Ranger 2021")).toBeInTheDocument();
+    expect(screen.getByText("NP300 blanca")).toBeInTheDocument();
+
+    const cifra = screen.getAllByText("Disponibles").map((el) => el.closest("button")).find(Boolean)!;
+    await user.click(cifra);
+    expect(screen.getByText("NP300 blanca")).toBeInTheDocument();
+    expect(screen.queryByText("Ranger 2021")).not.toBeInTheDocument();
+    expect(cifra).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(cifra);
+    expect(screen.getByText("Ranger 2021")).toBeInTheDocument();
   });
 
   it("el renglón lleva a la ficha del vehículo", async () => {
@@ -212,6 +229,12 @@ describe("flotilla en Core", () => {
     expect(screen.getByText("A proyectos")).toBeInTheDocument();
     expect(screen.getByText("$11,310")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /servicio vencido/ })).toHaveAttribute("href", "/erp/vehiculos/3");
+
+    // Las cifras del costo bajan al reparto (son botones, no tarjetas mudas).
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    await userEvent.setup().click(screen.getByText("Costo de la flotilla en el mes").closest("button")!);
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it("quien no ve costos no recibe columna de dinero ni reparto", async () => {

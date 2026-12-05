@@ -9,6 +9,11 @@
   min-width: 0;
 }
 
+/* Flotilla: 24 px entre secciones (el margen de cada bloque); sin el gap de 12 que se le sumaba y dejaba 36. */
+.flotilla {
+  gap: 0;
+}
+
 .migas {
   font-size: 0.75rem;
   color: var(--text-secondary);
