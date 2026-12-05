@@ -245,6 +245,21 @@ class NuevaCotizacionViewModel(app: Application) : AndroidViewModel(app) {
         recalcular()
     }
 
+    // ── Margen ──────────────────────────────────────────────────────────────
+
+    /**
+     * «Margen antes / después del IVA»: lo elegido queda en el borrador (sobrevive a girar el teléfono y a una vista previa fallida) y se pide el cálculo otra
+     * vez por el mismo camino que las partidas, así un doble toque cancela el pedido anterior y solo sale uno. Elegir el que ya rige no hace nada. Ya
+     * guardada (reintento de la revisión) o guardando, el modo ya no se puede cambiar.
+     */
+    fun elegirModoMargen(modo: MargenModo) {
+        val s = _state.value
+        if (s.guardando || s.creadaId != null) return
+        if (NuevaCotizacionRules.conModoMargen(s.borrador, modo, s.valores) == null) return
+        _state.update { it.copy(borrador = it.borrador.copy(modoMargen = modo)) }
+        recalcular()
+    }
+
     // ── Revisión ────────────────────────────────────────────────────────────
 
     fun cargarRevisores(forzar: Boolean = false) {

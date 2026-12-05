@@ -215,6 +215,41 @@ object CotizacionesRules {
         return "Margen ${n.stripTrailingZeros().toPlainString()} %"
     }
 
+    /** Dónde se aplicó el margen general de la cotización guardada. Sin el campo (API vieja o cotización de antes) o con otra cosa: después del IVA, la forma de siempre. */
+    fun modoMargen(d: CotizacionDetalleDto): MargenModo = MargenModo.deApi(d.marginMode)
+
+    /** Un renglón del desglose de importes de la ficha, con su cifra ya escrita. El Total va aparte, destacado. */
+    data class RenglonImporte(val etiqueta: String, val valor: String)
+
+    /**
+     * Los renglones de importes que van arriba del Total, todos tal como los guardó el servidor:
+     * - Después del IVA (o sin `marginMode`): Subtotal · Impuestos · «Margen X %» (lo que sobra para llegar al total; «Ajuste» si no se sabe el porcentaje). Como siempre.
+     * - Antes del IVA: Subtotal (con margen X %) · Descuento · Impuestos · IEPS · Retenciones. El margen ya está dentro del subtotal y de los impuestos y la suma
+     *   da el total, así que NO hay renglón de margen (sería contarlo dos veces). Descuento, IEPS y Retenciones solo salen si valen algo.
+     */
+    fun renglonesDeImportes(d: CotizacionDetalleDto): List<RenglonImporte> {
+        val impuestos = if (d.conIva == false) "Sin IVA (sin factura)" else pesos(d.taxTotal)
+        if (modoMargen(d) == MargenModo.ANTES_IVA) {
+            val pct = d.marginPercent?.trim()?.toBigDecimalOrNull()?.takeIf { it.signum() != 0 }?.stripTrailingZeros()?.toPlainString()
+            val descuento = centavos(d.discountTotal)?.takeIf { it > 0L }
+            val ieps = centavos(d.iepsTotal)?.takeIf { it != 0L }
+            val retenciones = centavos(d.retentionTotal)?.takeIf { it != 0L }
+            return listOfNotNull(
+                RenglonImporte(if (pct != null) "Subtotal (con margen $pct %)" else "Subtotal", pesos(d.subtotal)),
+                descuento?.let { RenglonImporte("Descuento", Dinero.pesos(-it)) },
+                RenglonImporte("Impuestos", impuestos),
+                ieps?.let { RenglonImporte("IEPS", Dinero.pesos(it)) },
+                retenciones?.let { RenglonImporte("Retenciones", Dinero.pesos(-it)) },
+            )
+        }
+        return listOfNotNull(
+            RenglonImporte("Subtotal", pesos(d.subtotal)),
+            RenglonImporte("Impuestos", impuestos),
+            // Lo que sobra entre subtotal + IVA y el total: sin esta fila las cuentas no cuadraban a la vista.
+            ajusteCentavos(d)?.let { RenglonImporte(margenTexto(d) ?: "Ajuste", Dinero.pesos(it)) },
+        )
+    }
+
     /** «Facturada · A-8» o «Factura en borrador»; null mientras no hay factura. */
     fun facturaTexto(d: CotizacionDetalleDto): String? {
         val f = d.hilo?.factura ?: return null

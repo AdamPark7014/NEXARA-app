@@ -94,7 +94,7 @@ interface CotizacionesApi {
 
     /**
      * Subtotal, IVA, margen, total y anticipo SIN guardar nada (API v2 §3.2): el mismo cálculo que al guardar. Es `POST` pero contesta `200`.
-     * Pide `cotizaciones.access`. El cuerpo solo acepta `items`, `marginPercent`, `depositPercent` y `conIva` (otro campo es 400).
+     * Pide `cotizaciones.access`. El cuerpo solo acepta `items`, `marginPercent`, `depositPercent`, `conIva` y `marginMode` (otro campo es 400).
      */
     @POST("cotizaciones/vista-previa")
     suspend fun vistaPrevia(@Body body: VistaPreviaBody): VistaPreviaDto
@@ -105,11 +105,12 @@ interface CotizacionesApi {
 }
 
 /**
- * `GET cotizaciones/valores-por-omision`: `{ marginPercent: 20, depositPercent: 50, validityDays: 15, taxPercent: 16, conIva: true, currency: "MXN" }`.
- * La API no los aplica por su cuenta al guardar; son lo que se SUGIERE al empezar.
+ * `GET cotizaciones/valores-por-omision`: `{ marginPercent: 20, marginMode: "ANTES_IVA", depositPercent: 50, validityDays: 15, taxPercent: 16, conIva: true, currency: "MXN" }`.
+ * La API no los aplica por su cuenta al guardar; son lo que se SUGIERE al empezar. Una API vieja no manda `marginMode`.
  */
 data class ValoresPorOmisionDto(
     val marginPercent: Double? = null,
+    val marginMode: String? = null,
     val depositPercent: Int? = null,
     val validityDays: Int? = null,
     val taxPercent: Int? = null,
@@ -117,12 +118,16 @@ data class ValoresPorOmisionDto(
     val currency: String? = null,
 )
 
-/** Cuerpo de `POST cotizaciones/vista-previa`; lo nulo no viaja. `marginPercent` es el margen GENERAL, sobre el total con IVA. */
+/**
+ * Cuerpo de `POST cotizaciones/vista-previa`; lo nulo no viaja. `marginPercent` es el margen GENERAL; `marginMode` (`ANTES_IVA` · `DESPUES_IVA`) dice
+ * dónde se aplica (sin él, la API usa `ANTES_IVA`).
+ */
 data class VistaPreviaBody(
     val items: List<VistaPreviaPartidaBody>,
     val marginPercent: Double? = null,
     val depositPercent: Int? = null,
     val conIva: Boolean? = null,
+    val marginMode: String? = null,
 )
 
 /** De cada partida solo cuentan estos campos (nombre y textos se ignoran); los mismos que viajan al guardar. */
@@ -136,7 +141,11 @@ data class VistaPreviaPartidaBody(
 
 /**
  * Respuesta de `POST cotizaciones/vista-previa`. Todo importe es `String?` y se lee con `NuevaCotizacionRules.centavosDe`: la app **no suma
- * ni multiplica** nada, pinta lo que el servidor calculó. `subtotal` va antes del descuento y sin margen; `total` es el que se guardaría.
+ * ni multiplica** nada, pinta lo que el servidor calculó. `total` es el que se guardaría y es el mismo en los dos modos del margen.
+ *
+ * `marginMode` dice cómo leer el resto: `ANTES_IVA` → `subtotal`, `discountTotal`, `taxTotal`, `iepsTotal` y `retentionTotal` ya traen el margen y
+ * suman al `total` (`marginAmount` es informativo, NO se suma otra vez; `marginSubtotalAmount` es lo que el margen puso en el subtotal);
+ * `DESPUES_IVA` → subtotal e IVA van SIN margen y `marginAmount` se suma al final. Una API vieja no manda `marginMode` ni `marginSubtotalAmount`: se lee como `DESPUES_IVA`.
  */
 data class VistaPreviaDto(
     val conIva: Boolean? = null,
@@ -153,6 +162,10 @@ data class VistaPreviaDto(
     val depositAmount: String? = null,
     val balanceAmount: String? = null,
     val items: List<VistaPreviaRenglonDto>? = null,
+    /** `ANTES_IVA` · `DESPUES_IVA`; sin el campo (API vieja) se lee como `DESPUES_IVA`. */
+    val marginMode: String? = null,
+    /** Lo que el margen suma al subtotal antes de impuestos; 0 si el margen va después del IVA. */
+    val marginSubtotalAmount: String? = null,
 )
 
 data class VistaPreviaRenglonDto(
@@ -226,6 +239,8 @@ data class CrearCotizacionBody(
     val marginPercent: Double? = null,
     val conIva: Boolean? = null,
     val currency: String? = null,
+    /** `ANTES_IVA` · `DESPUES_IVA`: dónde se aplica el margen general. Sin él, la API usa `ANTES_IVA` en una cotización nueva (una API vieja ni lo conoce). */
+    val marginMode: String? = null,
     val items: List<CotizacionPartidaBody>,
 )
 
@@ -423,8 +438,14 @@ data class CotizacionDetalleDto(
     /** false = el cliente no requiere factura: la cotización va sin IVA. */
     val conIva: Boolean? = null,
     val total: String? = null,
-    /** Margen sobre el total con IVA (número del servidor, como texto); null si no se capturó. */
+    /** Margen general (número del servidor, como texto); null si no se capturó. Dónde se aplicó lo dice [marginMode]. */
     val marginPercent: String? = null,
+    /** `ANTES_IVA` · `DESPUES_IVA`. Sin el campo (API vieja o cotización de antes) se lee como `DESPUES_IVA`: la forma de siempre. */
+    val marginMode: String? = null,
+    /** Con `ANTES_IVA` el subtotal y los impuestos ya traen el margen; estos tres completan la suma `subtotal − descuento + IVA + IEPS − retención = total`. */
+    val discountTotal: String? = null,
+    val iepsTotal: String? = null,
+    val retentionTotal: String? = null,
     val depositPercent: String? = null,
     val rejectedReason: String? = null,
     val rejectedByName: String? = null,

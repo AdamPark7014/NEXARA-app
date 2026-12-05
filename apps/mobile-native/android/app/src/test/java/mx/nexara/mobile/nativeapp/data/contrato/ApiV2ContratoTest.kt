@@ -283,6 +283,83 @@ class ApiV2ContratoTest {
         assertEquals(listOf(false, false, false, true, false), filas.map { it.destacada })
     }
 
+    @Test fun `vista-previa manda el marginMode elegido y lee marginMode y marginSubtotalAmount`() = runBlocking {
+        // 2 × $1,000 con margen de 20 % ANTES del IVA: subtotal 2,400 (con margen), IVA 384, total 2,784 (el mismo que después del IVA).
+        val f = ContratoFalso().responde(
+            """{"conIva":true,"marginMode":"ANTES_IVA","subtotal":2400,"discountTotal":0,"taxTotal":384,"iepsTotal":0,"retentionTotal":0,"baseConImpuestos":2320,
+                "marginPercent":20,"marginAmount":464,"marginSubtotalAmount":400,"total":2784,"depositPercent":50,"depositAmount":1392,"balanceAmount":1392,
+                "items":[{"unitPrice":1000,"lineTotal":1160}]}""",
+        )
+        val cuerpo = VistaPreviaBody(
+            items = listOf(VistaPreviaPartidaBody(qty = 2, unitPrice = 1000.0, discount = 0, tax = 16)),
+            marginPercent = 20.0,
+            depositPercent = 50,
+            conIva = true,
+            marginMode = "ANTES_IVA",
+        )
+        val r = cotizaciones(f).vistaPrevia(cuerpo)
+        assertEquals(
+            """{"items":[{"qty":2,"unitPrice":1000.0,"discount":0,"tax":16}],"marginPercent":20.0,"depositPercent":50,"conIva":true,"marginMode":"ANTES_IVA"}""",
+            f.peticiones.single().cuerpo,
+        )
+        assertEquals("ANTES_IVA", r.marginMode)
+        assertEquals("400", r.marginSubtotalAmount)
+        assertEquals("2400", r.subtotal)
+        assertEquals("384", r.taxTotal)
+        assertEquals("464", r.marginAmount)
+        assertEquals("2784", r.total)
+        // El desglose es el del servidor y la suma da el total: sin renglón «Margen», con la nota «Incluye margen».
+        val filas = NuevaCotizacionRules.filasDeTotales(r)!!
+        assertEquals(
+            listOf(
+                "Subtotal (con margen 20 %)" to 240000L,
+                "IVA 16 %" to 38400L,
+                "Total" to 278400L,
+                "Anticipo 50 %" to 139200L,
+                "Incluye margen 20 %" to 40000L,
+            ),
+            filas.map { it.etiqueta to it.centavos },
+        )
+        assertEquals(listOf(false, false, true, false, false), filas.map { it.destacada })
+        assertEquals(listOf(false, false, false, false, true), filas.map { it.tenue })
+    }
+
+    @Test fun `una API vieja sin marginMode en la vista previa se lee como despues del IVA y no truena`() = runBlocking {
+        val f = ContratoFalso().responde(
+            """{"conIva":true,"subtotal":2000,"discountTotal":0,"taxTotal":320,"iepsTotal":0,"retentionTotal":0,"baseConImpuestos":2320,"marginPercent":20,"marginAmount":464,
+                "total":2784,"depositPercent":50,"depositAmount":1392,"balanceAmount":1392}""",
+        )
+        val r = cotizaciones(f).vistaPrevia(VistaPreviaBody(items = listOf(VistaPreviaPartidaBody(qty = 2, unitPrice = 1000.0, tax = 16)), marginPercent = 20.0))
+        // Sin el campo no viaja nada nuevo y lo que vuelve se pinta como siempre.
+        assertFalse(f.peticiones.single().cuerpo.contains("marginMode"))
+        assertNull(r.marginMode)
+        assertNull(r.marginSubtotalAmount)
+        assertEquals(
+            listOf("Subtotal" to 200000L, "IVA 16 %" to 32000L, "Margen 20 %" to 46400L, "Total" to 278400L, "Anticipo 50 %" to 139200L),
+            NuevaCotizacionRules.filasDeTotales(r)!!.map { it.etiqueta to it.centavos },
+        )
+    }
+
+    @Test fun `valores-por-omision trae marginMode y la app lo usa, y sin el campo no sugiere nada`() = runBlocking {
+        val nueva = cotizaciones(
+            ContratoFalso().responde("""{ "marginPercent": 20, "marginMode": "ANTES_IVA", "depositPercent": 50, "validityDays": 15, "taxPercent": 16, "conIva": true, "currency": "MXN" }"""),
+        ).valoresPorOmision()
+        assertEquals("ANTES_IVA", nueva.marginMode)
+        assertEquals(
+            "ANTES_IVA",
+            NuevaCotizacionRules.cuerpoVistaPrevia(
+                NuevaCotizacionRules.Borrador(partidas = listOf(NuevaCotizacionRules.Partida(1, "Cámara", precioCentavos = 100_000))),
+                NuevaCotizacionRules.valoresDe(nueva),
+            )!!.marginMode,
+        )
+        // API vieja: el mismo contrato de antes (la prueba de arriba) y el campo queda sin definir.
+        val vieja = cotizaciones(
+            ContratoFalso().responde("""{ "marginPercent": 20, "depositPercent": 50, "validityDays": 15, "taxPercent": 16, "conIva": true, "currency": "MXN" }"""),
+        ).valoresPorOmision()
+        assertNull(vieja.marginMode)
+        assertNull(NuevaCotizacionRules.valoresDe(vieja).modoMargen)
+    }
+
     @Test fun `la vista previa y el guardado mandan las MISMAS partidas`() {
         val borrador = NuevaCotizacionRules.Borrador(
             cliente = NuevaCotizacionRules.Cliente(id = 7, nombre = "Clínica Santa Elena"),

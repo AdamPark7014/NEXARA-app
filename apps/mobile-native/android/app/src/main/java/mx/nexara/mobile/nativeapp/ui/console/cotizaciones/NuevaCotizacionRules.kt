@@ -24,6 +24,10 @@ import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
  * **Totales en vivo.** Subtotal, IVA, margen, total y anticipo los calcula el servidor sin guardar (`POST cotizaciones/vista-previa`, el mismo cálculo que al
  * guardar): la app no suma ni multiplica, solo manda las partidas y pinta lo que vuelve ([filasDeTotales]).
  *
+ * **Dónde va el margen** (decisión de Adam, 05-12-2026). Una cotización nueva lleva el margen general ANTES del IVA (el total no cambia) y quien la maneja puede
+ * pasarlo a DESPUÉS del IVA ([MargenModo]). Lo que elige ([Borrador.modoMargen]) viaja en la vista previa y al guardar; sin elegir rige lo que sugiere la API y,
+ * si no dice nada, la API usa antes del IVA.
+ *
  * Sin Android: `NuevaCotizacionRulesTest`.
  */
 object NuevaCotizacionRules {
@@ -47,6 +51,8 @@ object NuevaCotizacionRules {
         val ivaPct: Int,
         val conIva: Boolean,
         val moneda: String,
+        /** Donde la API sugiere aplicar el margen; null si no lo dijo (API vieja o sin respuesta todavía): entonces no se manda y la API usa antes del IVA. */
+        val modoMargen: MargenModo? = null,
     ) {
         companion object {
             val RESPALDO = Valores(
@@ -74,6 +80,7 @@ object NuevaCotizacionRules {
             ivaPct = dto.taxPercent?.takeIf { it in 0..100 } ?: base.ivaPct,
             conIva = dto.conIva ?: base.conIva,
             moneda = dto.currency?.trim()?.uppercase()?.takeIf { it == MONEDA } ?: base.moneda,
+            modoMargen = MargenModo.conocido(dto.marginMode),
         )
     }
 
@@ -117,7 +124,16 @@ object NuevaCotizacionRules {
         val partidas: List<Partida> = emptyList(),
         /** Persona a la que se le pide revisión al guardar (`POST cotizaciones/:id/pedir-revision`); null = solo guardar. */
         val revisorId: Long? = null,
+        /** Dónde se aplica el margen general, si quien cotiza lo eligió; null = el de [Valores.modoMargen] (y, sin él, antes del IVA). */
+        val modoMargen: MargenModo? = null,
     )
+
+    /** El modo del margen que rige para este borrador: lo que eligió quien cotiza, si no lo que sugiere la API y, si tampoco, antes del IVA (como nace una cotización nueva). */
+    fun modoDe(b: Borrador, valores: Valores = Valores.RESPALDO): MargenModo = b.modoMargen ?: valores.modoMargen ?: MargenModo.NUEVA
+
+    /** El borrador con el modo elegido en el selector; null si ya era ese (un segundo toque no cambia nada ni pide otro cálculo). */
+    fun conModoMargen(b: Borrador, modo: MargenModo, valores: Valores = Valores.RESPALDO): Borrador? =
+        if (modoDe(b, valores) == modo) null else b.copy(modoMargen = modo)
 
     // ── Texto ───────────────────────────────────────────────────────────────
 
@@ -267,9 +283,13 @@ object NuevaCotizacionRules {
             marginPercent = valores.margenPct,
             conIva = valores.conIva,
             currency = valores.moneda,
+            marginMode = modoParaApi(b, valores),
             items = partidasDeApi(b.partidas, valores),
         )
     }
+
+    /** El `marginMode` que viaja: lo elegido o lo que sugirió la API; null (no viaja) si ninguno dijo nada, y entonces la API usa antes del IVA y una API vieja ni se entera. */
+    private fun modoParaApi(b: Borrador, valores: Valores): String? = (b.modoMargen ?: valores.modoMargen)?.clave
 
     // ── Totales en vivo ─────────────────────────────────────────────────────
 
@@ -281,11 +301,12 @@ object NuevaCotizacionRules {
             marginPercent = valores.margenPct,
             depositPercent = valores.anticipoPct,
             conIva = valores.conIva,
+            marginMode = modoParaApi(b, valores),
         )
     }
 
-    /** Un renglón del bloque de totales: lo que el servidor calculó, ya en centavos. */
-    data class FilaTotal(val etiqueta: String, val centavos: Long, val destacada: Boolean = false)
+    /** Un renglón del bloque de totales: lo que el servidor calculó, ya en centavos. [tenue] = nota informativa («Incluye margen…»), no parte de la suma. */
+    data class FilaTotal(val etiqueta: String, val centavos: Long, val destacada: Boolean = false, val tenue: Boolean = false)
 
     /** `20` → «20», `20.5` → «20.5»: el porcentaje sin ceros de sobra. */
     fun porcentaje(valor: Double): String =
@@ -295,6 +316,11 @@ object NuevaCotizacionRules {
      * Los renglones de totales de lo que contestó el servidor, en el orden de la ficha: Subtotal · Descuento · IVA · Margen · Total · Anticipo. Solo salen
      * los que existen y valen algo (un descuento de cero no se enseña); el margen y el anticipo llevan su porcentaje («Margen 20 %»). null si el servidor no
      * mandó total: no se pinta una cuenta a medias.
+     *
+     * **Según dónde se aplicó el margen** (`marginMode` de la respuesta; sin él, como siempre):
+     * - Antes del IVA: Subtotal (con margen X %) · Descuento · IVA · IEPS · Retenciones · Total · Anticipo, y al final la nota tenue «Incluye margen X %: $…».
+     *   Subtotal e impuestos ya traen el margen y suman al total: NO hay renglón «Margen» (`marginAmount` es informativo) para no contarlo dos veces.
+     * - Después del IVA: Subtotal · Descuento · IVA · Margen X % · Total · Anticipo; subtotal e IVA van sin margen y el renglón «Margen» se suma al final.
      */
     fun filasDeTotales(v: VistaPreviaDto?, valores: Valores = Valores.RESPALDO): List<FilaTotal>? {
         v ?: return null
@@ -305,6 +331,21 @@ object NuevaCotizacionRules {
         val margen = centavosDe(v.marginAmount)?.takeIf { it != 0L }
         val anticipo = centavosDe(v.depositAmount)?.takeIf { (v.depositPercent ?: 0) > 0 }
         val margenPct = v.marginPercent?.trim()?.toDoubleOrNull()?.let { porcentaje(it) } ?: porcentaje(valores.margenPct)
+        if (MargenModo.deApi(v.marginMode) == MargenModo.ANTES_IVA) {
+            val conMargen = centavosDe(v.marginSubtotalAmount)?.takeIf { it != 0L }
+            val ieps = centavosDe(v.iepsTotal)?.takeIf { it != 0L }
+            val retenciones = centavosDe(v.retentionTotal)?.takeIf { it != 0L }
+            return listOfNotNull(
+                subtotal?.let { FilaTotal(if (conMargen != null) "Subtotal (con margen $margenPct %)" else "Subtotal", it) },
+                descuento?.let { FilaTotal("Descuento", -it) },
+                iva?.let { FilaTotal("IVA ${valores.ivaPct} %", it) },
+                ieps?.let { FilaTotal("IEPS", it) },
+                retenciones?.let { FilaTotal("Retenciones", -it) },
+                FilaTotal("Total", total, destacada = true),
+                anticipo?.let { FilaTotal("Anticipo ${v.depositPercent} %", it) },
+                conMargen?.let { FilaTotal("Incluye margen $margenPct %", it, tenue = true) },
+            )
+        }
         return listOfNotNull(
             subtotal?.let { FilaTotal("Subtotal", it) },
             descuento?.let { FilaTotal("Descuento", -it) },
