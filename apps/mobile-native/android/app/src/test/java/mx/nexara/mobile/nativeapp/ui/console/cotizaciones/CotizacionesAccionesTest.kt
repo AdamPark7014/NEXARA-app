@@ -91,13 +91,17 @@ class CotizacionesAccionesTest {
     }
 
     @Test
-    fun `el vacio ya no manda solo a la computadora`() {
-        assertFalse(CotizacionesRules.vacioSinRegistros(esDireccion = true).contains("computadora"))
-        assertTrue(CotizacionesRules.vacioSinRegistros(esDireccion = true).contains("apruebas"))
-        // Quien no puede armarla lee la verdad, y además qué sí puede hacer aquí.
+    fun `el vacio ensena el camino con Nueva y no manda a la computadora`() {
+        val direccion = CotizacionesRules.vacioSinRegistros(esDireccion = true)
+        assertFalse(direccion.contains("computadora"))
+        assertTrue(direccion.contains("«Nueva»"))
+        assertTrue(direccion.contains("apruebas"))
+        // Quien no aprueba lee el mismo camino, sin prometer lo que no hace.
         val personal = CotizacionesRules.vacioSinRegistros(esDireccion = false)
-        assertTrue(personal.contains("computadora"))
-        assertTrue(personal.contains("marcas como enviada"))
+        assertFalse(personal.contains("computadora"))
+        assertTrue(personal.contains("«Nueva»"))
+        assertTrue(personal.contains("borrador"))
+        assertFalse(personal.contains("apruebas"))
     }
 
     @Test
@@ -105,5 +109,9 @@ class CotizacionesAccionesTest {
         assertTrue(CotizacionesRules.limite(esDireccion = true).contains("apruebas"))
         assertFalse(CotizacionesRules.limite(esDireccion = false).contains("apruebas"))
         assertTrue(CotizacionesRules.limite(esDireccion = false).contains("marcas como enviada"))
+        // Ahora también se crean borradores desde aquí, y lo que se afina sigue en la computadora.
+        assertTrue(CotizacionesRules.limite(esDireccion = true).contains("creas borradores"))
+        assertTrue(CotizacionesRules.limite(esDireccion = false).contains("creas borradores"))
+        assertTrue(CotizacionesRules.limite(esDireccion = false).contains("computadora"))
     }
 }

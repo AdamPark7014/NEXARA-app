@@ -81,7 +81,7 @@ internal fun CotizacionesRules.Estado.tono(): NxTone = when (this) {
  * Cotizaciones (`/erp/cotizaciones`) en el teléfono (dirección v2, punto 7). Sin bloque de KPI gigante: una
  * tira de dos cifras. Lista agrupada sin borde: el cliente es el título, el monto va a la derecha en columna
  * tabular con el estado debajo en chip, y «Vence en 2 días» en ámbar cuando aplica. Secciones «Esta semana» y
- * «Antes». Aquí no se cotiza: se consulta (la creación y el editor siguen en la computadora).
+ * «Antes». «Nueva» en la barra abre el flujo corto de borrador (cliente y partidas); el editor completo sigue en la computadora.
  */
 @Composable
 fun CotizacionesScreen(

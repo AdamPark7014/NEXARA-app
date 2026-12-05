@@ -83,22 +83,7 @@ internal fun AprobacionHoja(
         onDestructiva = { rechazando = true },
         etiquetaCancelar = null,
     ) {
-        Text(
-            espera.importeCentavos?.let { Dinero.pesos(it) } ?: "Importe sin dato",
-            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-            color = NxColors.Slate,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (p != null) {
-            NxGrupo(color = NxColors.Surface) {
-                NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)
-                NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu firma es la última" else "", flecha = false)
-                NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida}", flecha = false, separador = false)
-            }
-        }
-        error?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        }
+        AprobacionHojaContenido(espera, error)
     }
 
     if (rechazando) {
@@ -126,5 +111,28 @@ internal fun AprobacionHoja(
             },
             dismissButton = { TextButton(onClick = { rechazando = false }) { Text("Cancelar") } },
         )
+    }
+}
+
+
+/** Lo que dice la hoja: el importe en 28, quién lo pide, en qué paso va y cuánto espera; con su error si el servidor lo rechazó. */
+@Composable
+internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaContenido(espera: InicioV2Rules.Espera, error: String?) {
+    val p = espera.pendiente
+    Text(
+        espera.importeCentavos?.let { Dinero.pesos(it) } ?: "Importe sin dato",
+        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+        color = NxColors.Slate,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (p != null) {
+        NxGrupo(color = NxColors.Surface) {
+            NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)
+            NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu firma es la última" else "", flecha = false)
+            NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida}", flecha = false, separador = false)
+        }
+    }
+    error?.let {
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = NxColors.DangerText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }

@@ -376,7 +376,7 @@ internal fun VehiculoFlotaDto.etiqueta(): String =
         .ifBlank { "Vehículo" }
 
 @Composable
-private fun AsignacionActivaCard(
+internal fun AsignacionActivaCard(
     activa: AsignacionActivaDto,
     onAccion: (FlujoChecklist) -> Unit,
     onGasolina: (vehicleId: Long, vehiculo: String) -> Unit,
@@ -453,7 +453,7 @@ private fun AsignacionActivaCard(
 }
 
 @Composable
-private fun SolicitudRow(solicitud: SolicitudResumenDto) {
+internal fun SolicitudRow(solicitud: SolicitudResumenDto) {
     val estatus = solicitud.estatusAprobacion.orEmpty()
     val tono = when (estatus.uppercase()) {
         "APROBADA", "APROBADO" -> NxTone.Success
@@ -476,14 +476,16 @@ private fun SolicitudRow(solicitud: SolicitudResumenDto) {
 }
 
 @Composable
-private fun DisponibleRow(
+internal fun DisponibleRow(
     vehiculo: VehiculoFlotaDto,
     onSolicitar: () -> Unit,
     onSalida: () -> Unit,
 ) {
     NxListRow(
-        title = vehiculo.etiqueta(),
+        // El nombre solo en el título (la unidad con placas partía en dos renglones junto a los botones); las placas pasan al detalle.
+        title = vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
         subtitle = listOfNotNull(
+            vehiculo.placas?.takeIf { it.isNotBlank() },
             vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
             vehiculo.combustibleUltimoPct?.let { NxFormatoCampo.porcentaje(it) },
         ).joinToString(" · ").ifBlank { null },

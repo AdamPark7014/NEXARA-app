@@ -172,6 +172,8 @@ internal object ConsoleRoutes {
     const val Proyectos = "console/proyectos"
     const val ProyectoDetalle = "console/proyectos/{id}"
 
+    fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
+
     /** Almacén (`/erp/almacen`): existencias, bajo mínimo y movimientos; quien opera, además, el escáner. */
     const val Almacen = "console/almacen"
 
@@ -1028,7 +1030,12 @@ fun ConsoleNavHost(
             }
             nxComposable(ConsoleRoutes.CotizacionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull() ?: return@nxComposable
-                if (CoreExtraModule.COTIZACIONES in extras) CotizacionDetalleScreen(cotizacionId = id)
+                if (CoreExtraModule.COTIZACIONES in extras) {
+                    CotizacionDetalleScreen(
+                        cotizacionId = id,
+                        onAbrirProyecto = if (CoreExtraModule.PROYECTOS in extras) ({ pid -> navController.navigate(ConsoleRoutes.proyectoDetalle(pid)) { launchSingleTop = true } }) else null,
+                    )
+                }
             }
             // Pagos a empleados: comprueba el módulo igual que el resto de «Más»
             // (solo dirección lo tiene); el permiso de verdad y hasta dónde llega

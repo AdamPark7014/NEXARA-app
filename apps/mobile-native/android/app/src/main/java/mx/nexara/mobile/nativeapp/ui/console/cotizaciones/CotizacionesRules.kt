@@ -130,6 +130,90 @@ object CotizacionesRules {
         }
     }
 
+    // ── Etapas de la ficha (mismas que `etapasDe` de la web, lib/cotizaciones-detalle.ts) ──
+
+    enum class EstadoEtapa(val texto: String) {
+        HECHA("hecha"),
+        ACTUAL("en curso"),
+        PENDIENTE("pendiente"),
+        MALA("sin cerrar"),
+    }
+
+    data class Etapa(val id: String, val etiqueta: String, val estado: EstadoEtapa)
+
+    /**
+     * Borrador › Enviada › Ganada › Proyecto › Facturada, con la que toca marcada. Una perdida, descartada o vencida se queda en tres y la última
+     * es la mala. Sale de `estado`, `sentAt` e `hilo` del detalle; un estado que la app no conoce no pinta etapas (no se adivina).
+     */
+    fun etapas(d: CotizacionDetalleDto): List<Etapa> {
+        val e = estado(d.estado)
+        if (e == Estado.DESCONOCIDO) return emptyList()
+        val salio = !d.sentAt.isNullOrBlank()
+        val borrador = Etapa("borrador", "Borrador", if (e == Estado.BORRADOR) EstadoEtapa.ACTUAL else EstadoEtapa.HECHA)
+        val enviada = Etapa(
+            "enviada",
+            "Enviada",
+            when {
+                e == Estado.ENVIADA -> EstadoEtapa.ACTUAL
+                e == Estado.BORRADOR -> EstadoEtapa.PENDIENTE
+                salio -> EstadoEtapa.HECHA
+                else -> EstadoEtapa.PENDIENTE
+            },
+        )
+        if (e == Estado.RECHAZADA) return listOf(borrador, enviada, Etapa("final", if (salio) "Perdida" else "Descartada", EstadoEtapa.MALA))
+        if (e == Estado.VENCIDA) return listOf(borrador, enviada, Etapa("final", "Vencida", EstadoEtapa.MALA))
+        val proyecto = d.hilo?.proyecto
+        val facturada = d.hilo?.factura?.estado.equals("FACTURADA", ignoreCase = true)
+        val etapas = mutableListOf(
+            borrador,
+            enviada,
+            Etapa("ganada", "Ganada", if (e == Estado.APROBADA) EstadoEtapa.HECHA else EstadoEtapa.PENDIENTE),
+            Etapa(
+                "proyecto",
+                "Proyecto",
+                when {
+                    proyecto == null -> EstadoEtapa.PENDIENTE
+                    proyecto.status.equals("COMPLETED", ignoreCase = true) -> EstadoEtapa.HECHA
+                    else -> EstadoEtapa.ACTUAL
+                },
+            ),
+            Etapa("factura", "Facturada", if (facturada) EstadoEtapa.HECHA else EstadoEtapa.PENDIENTE),
+        )
+        // Una sola en curso: la primera que falta, si nadie la marcó ya.
+        if (etapas.none { it.estado == EstadoEtapa.ACTUAL }) {
+            val i = etapas.indexOfFirst { it.estado == EstadoEtapa.PENDIENTE }
+            if (i >= 0) etapas[i] = etapas[i].copy(estado = EstadoEtapa.ACTUAL)
+        }
+        return etapas
+    }
+
+    /** «Margen 20 %» si el servidor lo mandó; null si no (no se inventa una meta). */
+    fun margenTexto(d: CotizacionDetalleDto): String? {
+        val n = d.marginPercent?.trim()?.toBigDecimalOrNull() ?: return null
+        return "Margen ${n.stripTrailingZeros().toPlainString()} %"
+    }
+
+    /** «Facturada · A-8» o «Factura en borrador»; null mientras no hay factura. */
+    fun facturaTexto(d: CotizacionDetalleDto): String? {
+        val f = d.hilo?.factura ?: return null
+        return when (f.estado?.trim()?.uppercase()) {
+            "FACTURADA" -> "Facturada" + (f.folio?.trim()?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")
+            "BORRADOR" -> "Factura en borrador"
+            else -> null
+        }
+    }
+
+    /** Solo con factura emitida: «Cobrada», «Cobro parcial» o «Pendiente de cobro». */
+    fun cobroTexto(d: CotizacionDetalleDto): String? {
+        if (!d.hilo?.factura?.estado.equals("FACTURADA", ignoreCase = true)) return null
+        return when (d.hilo?.cobro?.estado?.trim()?.uppercase()) {
+            "PAGADA" -> "Cobrada"
+            "PARCIAL" -> "Cobro parcial"
+            "PENDIENTE" -> "Pendiente de cobro"
+            else -> null
+        }
+    }
+
     fun coincide(row: CotizacionResumenDto, consulta: String): Boolean {
         val q = consulta.trim().lowercase(ESPANOL)
         if (q.isEmpty()) return true
@@ -495,21 +579,20 @@ object CotizacionesRules {
         return if (interno) "$base · interno" else base
     }
 
-    /** Qué no hace esta pantalla. */
+    /** Qué hace y qué no hace esta pantalla: desde el teléfono se crea el borrador y se consulta; afinar la propuesta es de la computadora. */
     fun limite(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Aquí consultas, apruebas y mandas el PDF. Crearla y editarla se hace desde la computadora."
+            "Aquí creas borradores, consultas, apruebas y mandas el PDF. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
         } else {
-            "Aquí consultas, mandas el PDF y la marcas como enviada. Decidirla se hace desde la computadora."
+            "Aquí creas borradores, consultas, mandas el PDF y la marcas como enviada. El objetivo, el alcance, los términos y los planos se afinan desde la computadora."
         }
 
-    /** La empresa todavía no tiene cotizaciones: se dice qué sigue, según quién mira. */
+    /** La empresa todavía no tiene cotizaciones: se dice qué sigue, con el camino a la vista. */
     fun vacioSinRegistros(esDireccion: Boolean): String =
         if (esDireccion) {
-            "Todavía no hay ninguna cotización en esta empresa. Cuando alguien arme una, aquí la revisas y la apruebas."
+            "Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»; cuando alguien más arme una, aquí la revisas y la apruebas."
         } else {
-            "Todavía no hay ninguna cotización en esta empresa. Se arman en la computadora; aquí la ves, " +
-                "mandas el PDF y la marcas como enviada."
+            "Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»: eliges el cliente, agregas las partidas y queda en borrador."
         }
 
     // ── Acciones ─────────────────────────────────────────────────────────────

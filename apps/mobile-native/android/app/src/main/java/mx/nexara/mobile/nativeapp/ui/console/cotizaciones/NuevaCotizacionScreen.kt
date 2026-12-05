@@ -172,7 +172,7 @@ internal fun NuevaCotizacionContenido(
             ) {
                 item(key = "cliente") { SeccionCliente(b, onElegir = onElegirCliente) }
                 item(key = "proyecto") {
-                    NxFormTextField(value = b.proyecto, onValueChange = onProyecto, label = "Proyecto (opcional)", imeAction = ImeAction.Done)
+                    NxFormTextField(value = b.proyecto, onValueChange = onProyecto, label = "Proyecto (opcional)", singleLine = false, minLines = 1, imeAction = ImeAction.Done)
                 }
                 item(key = "partidas") { SeccionPartidas(b = b, onAgregar = onAgregar, onCantidad = onCantidad, onQuitar = onQuitar) }
                 item(key = "revision") { SeccionRevision(s.revisores, b.revisorId, onElegir = onElegirRevisor) }
@@ -296,7 +296,8 @@ private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> U
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = c.muted,
                 modifier = Modifier.padding(start = 8.dp).weight(1f),
-                maxLines = 1,
+                // Dos renglones: con letra grande la unidad no se corta («/ pie…»).
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             IconButton(onClick = onQuitar, modifier = Modifier.size(NxMedidas.Tactil)) {

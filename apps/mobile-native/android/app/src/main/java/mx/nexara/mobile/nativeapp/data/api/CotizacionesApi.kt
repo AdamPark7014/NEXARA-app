@@ -356,6 +356,8 @@ data class CotizacionDetalleDto(
     /** false = el cliente no requiere factura: la cotización va sin IVA. */
     val conIva: Boolean? = null,
     val total: String? = null,
+    /** Margen sobre el total con IVA (número del servidor, como texto); null si no se capturó. */
+    val marginPercent: String? = null,
     val depositPercent: String? = null,
     val rejectedReason: String? = null,
     val rejectedByName: String? = null,
@@ -370,4 +372,21 @@ data class CotizacionDetalleDto(
     val terminos: CotizacionTerminosDto? = null,
     val participantes: List<CotizacionParticipanteDto>? = null,
     val actividades: List<CotizacionActividadDto>? = null,
+    /** Lo que salió de la cotización una vez ganada: su proyecto, su factura y su cobro (`hiloDe`). Alimenta las etapas de la ficha. */
+    val hilo: CotizacionHiloDto? = null,
 )
+
+data class CotizacionHiloDto(
+    val proyecto: CotizacionHiloProyectoDto? = null,
+    val factura: CotizacionHiloFacturaDto? = null,
+    val cobro: CotizacionHiloCobroDto? = null,
+)
+
+/** `status`: `COMPLETED` cuando el proyecto ya cerró; cualquier otro, en curso. */
+data class CotizacionHiloProyectoDto(val id: Long? = null, val title: String? = null, val status: String? = null)
+
+/** `estado`: `SIN_FACTURA` · `BORRADOR` · `FACTURADA`. */
+data class CotizacionHiloFacturaDto(val estado: String? = null, val id: Long? = null, val folio: String? = null)
+
+/** `estado`: `PENDIENTE` · `PARCIAL` · `PAGADA`. */
+data class CotizacionHiloCobroDto(val estado: String? = null)

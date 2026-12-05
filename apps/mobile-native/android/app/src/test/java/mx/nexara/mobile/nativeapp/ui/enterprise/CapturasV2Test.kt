@@ -85,6 +85,7 @@ import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.BotonNueva
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CifrasDeCotizaciones
 import mx.nexara.mobile.nativeapp.ui.console.cotizaciones.FilaDeCotizacion
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AccesosRapidos
+import mx.nexara.mobile.nativeapp.ui.console.inicio.AprobacionHojaContenido
 import mx.nexara.mobile.nativeapp.ui.console.inicio.AhoraTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.inicio.CeoInicio
 import mx.nexara.mobile.nativeapp.ui.console.inicio.InicioCeoContenido
@@ -613,6 +614,40 @@ class CapturasV2Test {
     @Test fun cotizacionesClaro() = capturar("5-cotizaciones", false, completa = true) { Cotizaciones() }
     @Test fun cotizacionesOscuro() = capturar("5-cotizaciones", true) { Cotizaciones() }
 
+    // ── 5a · La ficha de una cotización (etapas, datos y total) ──────────────
+
+    private val fichaEnviada: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto = moshi.adapter(mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto::class.java).fromJson(
+        """{"id":13,"folio":"NEX-0013","estado":"ENVIADA","estadoEtiqueta":"Enviada","segmentoEtiqueta":"Comercial","clientCompany":"Corporativo Atlixco",
+        "clientName":"Ing. Laura Pérez","projectName":"Control de acceso, 12 puertas","issueDate":"2026-12-01","validUntil":"2026-12-06","sentAt":"2026-12-02T16:20:00Z",
+        "sentToEmail":"laura@atlixco.test","subtotal":"119600.00","taxTotal":"19136.00","total":"154593.00","conIva":true,"marginPercent":20,"currency":"MXN",
+        "elaboro":{"id":4,"nombre":"Mariana López"},"hilo":{"proyecto":null,"factura":{"estado":"SIN_FACTURA","id":null,"folio":null},"cobro":{"estado":"PENDIENTE"}}}""",
+    )!!
+    private val fichaGanada = fichaEnviada.copy(
+        folio = "NEX-0008", estado = "APROBADA", estadoEtiqueta = "Aprobada", clientCompany = "Residencial Los Cedros", projectName = "Cercas eléctricas y alarma", total = "184300.00",
+        hilo = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloDto(
+            proyecto = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloProyectoDto(3, "Cercas eléctricas · Los Cedros", "IN_PROGRESS"),
+            factura = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloFacturaDto("FACTURADA", 8, "A-8"),
+            cobro = mx.nexara.mobile.nativeapp.data.api.CotizacionHiloCobroDto("PARCIAL"),
+        ),
+    )
+    private val fichaPerdida = fichaEnviada.copy(folio = "NEX-0005", estado = "RECHAZADA", estadoEtiqueta = "Rechazada", clientCompany = "Hotel Casa Azul", hilo = null)
+
+    @Composable
+    private fun androidx.compose.foundation.layout.ColumnScope.Ficha(d: mx.nexara.mobile.nativeapp.data.api.CotizacionDetalleDto) {
+        NxTopBar(title = "Cotización", onBack = {})
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.CabezaDeCotizacion(d, onAbrirProyecto = {})
+            mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ImportesDeCotizacion(d)
+        }
+        BarraInferior("mas")
+    }
+
+    @Test fun fichaEnviadaClaro() = capturar("5-cotizacion-ficha", false, completa = true) { Ficha(fichaEnviada) }
+    @Test fun fichaEnviadaOscuro() = capturar("5-cotizacion-ficha", true) { Ficha(fichaEnviada) }
+    @Test fun fichaGanadaClaro() = capturar("5-cotizacion-ficha-ganada", false) { Ficha(fichaGanada) }
+    @Test fun fichaPerdidaClaro() = capturar("5-cotizacion-ficha-perdida", false) { Ficha(fichaPerdida) }
+    @Test fun fichaLetraGrande() = capturar("12-letra-grande-cotizacion-ficha", false, letra = 1.3f) { Ficha(fichaGanada) }
+
     // ── 5b · Nueva cotización ────────────────────────────────────────────────
 
     private val padronDeEjemplo = listOf(
@@ -665,7 +700,7 @@ class CapturasV2Test {
         HojaDeCaptura(titulo = "Elegir cliente", subtitulo = null) {
             mx.nexara.mobile.nativeapp.ui.console.cotizaciones.ClienteHojaContenido(
                 s = mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState(clientes = padronDeEjemplo),
-                consulta = "cl", onConsulta = {}, onReintentar = {}, onElegir = {},
+                consulta = "", onConsulta = {}, onReintentar = {}, onElegir = {},
             )
         }
     }
@@ -744,11 +779,67 @@ class CapturasV2Test {
     @Test fun directorClaro() = capturar("6-inicio-director", false, completa = true) { InicioDirector() }
     @Test fun directorOscuro() = capturar("6-inicio-director", true) { InicioDirector() }
 
+    // ── 6a · Hoja de aprobación (lo de dinero grande va siempre por aquí) ─────
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    private fun hojaAprobacion(oscuro: Boolean) = capturar("16-hoja-aprobacion", oscuro) {
+        val espera = mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.esperas(ceo.aprobaciones, ceo.revisiones, ceo.pagos)
+            .first { it.origen == mx.nexara.mobile.nativeapp.ui.console.inicio.InicioV2Rules.Origen.WORKFLOW && !it.sePuedeDeslizar }
+        HojaDeCaptura(titulo = espera.titulo, subtitulo = espera.pendiente?.flujo, etiquetaAccion = "Aprobar") {
+            AprobacionHojaContenido(espera, error = null)
+        }
+    }
+    @Test fun hojaAprobacionClaro() = hojaAprobacion(false)
+    @Test fun hojaAprobacionOscuro() = hojaAprobacion(true)
+
+    // ── 6a2 · Actividades del técnico y Vehículos ────────────────────────────
+
+    @Composable
+    private fun androidx.compose.foundation.layout.ColumnScope.ActividadesTecnico() {
+        CabeceraGrande("Actividades", persona = "Diego Ramírez")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val todas = listOf(enCurso) + siguientes
+            todas.forEachIndexed { i, a ->
+                mx.nexara.mobile.nativeapp.ui.console.activities.OpenActivityCard(
+                    a = a, index = i, total = todas.size, highlighted = false, canReorder = true,
+                    onOpen = {}, onRepartir = {}, onMove = { _, _ -> },
+                )
+            }
+        }
+        BarraInferior("act")
+    }
+    @Test fun actividadesTecnicoClaro() = capturar("14-actividades-tecnico", false, completa = true) { ActividadesTecnico() }
+    @Test fun actividadesTecnicoOscuro() = capturar("14-actividades-tecnico", true) { ActividadesTecnico() }
+
+    @Composable
+    private fun androidx.compose.foundation.layout.ColumnScope.VehiculosTecnico() {
+        NxTopBar(title = "Vehículos", onBack = {})
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            mx.nexara.mobile.nativeapp.ui.console.vehiculos.AsignacionActivaCard(
+                activa = mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto(
+                    id = 9, origen = "inventario",
+                    vehiculo = mx.nexara.mobile.nativeapp.data.api.VehiculoRefDto(3, "Nissan Frontier", "TXA-12-34"),
+                    actividad = mx.nexara.mobile.nativeapp.data.api.ActividadDeViajeDto(156, "AN-0156", "Cableado de nodos, planta baja", "Clínica Santa Elena"),
+                    odometroInicio = 48_215, combustibleInicioPct = 75, requiereDevolucion = true,
+                ),
+                onAccion = {}, onGasolina = { _, _ -> },
+            )
+            NxSectionHeader(title = "Disponibles")
+            listOf(
+                mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 4, nombre = "RAM 700", placas = "TYB-55-10", estatus = "Disponible", odometroUltimo = 31_870, combustibleUltimoPct = 60),
+                mx.nexara.mobile.nativeapp.data.api.VehiculoFlotaDto(id = 5, nombre = "Nissan NP300", placas = "TXC-90-22", estatus = "Disponible", odometroUltimo = 77_420, combustibleUltimoPct = 40),
+            ).forEach { mx.nexara.mobile.nativeapp.ui.console.vehiculos.DisponibleRow(it, onSolicitar = {}, onSalida = {}) }
+        }
+        BarraInferior("mas")
+    }
+    @Test fun vehiculosTecnicoClaro() = capturar("15-vehiculos", false, completa = true) { VehiculosTecnico() }
+    @Test fun vehiculosTecnicoOscuro() = capturar("15-vehiculos", true) { VehiculosTecnico() }
+
     // ── 6b · Inicio del técnico ─────────────────────────────────────────────
 
     private val enCurso = MyActivityItemDto(
         id = 156, anNumber = "AN-0156", titulo = "Cableado de nodos, planta baja", estatus = "En Proceso", coreKind = "tarea",
-        cliente = "Clínica Santa Elena", fechaInicio = Instant.now().minus(1, ChronoUnit.HOURS).toString(),
+        cliente = "Clínica Santa Elena", fechaInicio = hoyMexicoA(8, 52),
         evidenceStatus = "EVIDENCE_PHOTOS", aceptacion = "ACEPTADA", inicioRealAt = Instant.now().minus(40, ChronoUnit.MINUTES).toString(),
         minutosPlan = 120.0, minutosReales = 36.0, semaforo = "verde", enCurso = true,
         sesionAbiertaDesde = Instant.now().minus(36, ChronoUnit.MINUTES).toString(),

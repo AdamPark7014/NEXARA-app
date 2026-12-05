@@ -19,6 +19,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -83,6 +86,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
 @Composable
 fun CotizacionDetalleScreen(
     cotizacionId: Long,
+    /** El proyecto que nació de ella (fila «Proyecto» de la ficha); null = el rol no abre Proyectos. */
+    onAbrirProyecto: ((Long) -> Unit)? = null,
     vm: CotizacionDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
@@ -125,7 +130,7 @@ fun CotizacionDetalleScreen(
             if (cotizacion != null) {
                 val accion = CotizacionesRules.accion(cotizacion, esDireccion)
 
-                item(key = "cabeza") { CabezaDeCotizacion(cotizacion) }
+                item(key = "cabeza") { CabezaDeCotizacion(cotizacion, onAbrirProyecto) }
 
                 item(key = "pdf") {
                     BotonDePdf(
@@ -311,55 +316,92 @@ private fun DialogoAprobar(
     )
 }
 
-/** Folio, estado, cliente y proyecto: de quién es esta cotización. */
+/**
+ * La ficha (dirección v2): arriba, sin tarjeta, el folio con su estado, el cliente en grande y el proyecto; debajo, las etapas del flujo
+ * (Borrador › Enviada › Ganada › Proyecto › Facturada) y los datos para decidir. Mismas etapas que la ficha de la web (`etapasDe`).
+ */
 @Composable
-private fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto) {
+internal fun CabezaDeCotizacion(cotizacion: CotizacionDetalleDto, onAbrirProyecto: ((Long) -> Unit)? = null) {
+    val c = NxTheme.colors
     val estado = CotizacionesRules.estado(cotizacion.estado)
+    val etapas = remember(cotizacion) { CotizacionesRules.etapas(cotizacion) }
+    val cliente = cotizacion.clientCompany?.trim()?.ifEmpty { null } ?: cotizacion.clientName?.trim()?.ifEmpty { null }
 
-    MoreTarjeta {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    color = c.muted,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                NxStatusChip(CotizacionesRules.etiquetaEstado(cotizacion), estado.tono())
+            }
             Text(
-                cotizacion.folio?.trim()?.ifEmpty { null } ?: "Sin folio",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-                modifier = Modifier.weight(1f),
+                cliente ?: "Sin cliente",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = c.fg,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
-            NxStatusChip(CotizacionesRules.etiquetaEstado(cotizacion), estado.tono())
+            cotizacion.projectName?.trim()?.ifEmpty { null }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = c.fg2) }
         }
 
-        cotizacion.clientCompany?.trim()?.ifEmpty { null }?.let { empresa ->
-            Text(
-                empresa,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.Slate,
-            )
-        }
-        Linea("Contacto", cotizacion.clientName)
-        Linea("Proyecto", cotizacion.projectName)
-        Linea("Segmento", cotizacion.segmentoEtiqueta)
-        Linea("Emisión", CotizacionesRules.fechaLarga(cotizacion.issueDate))
-        Linea("Vigente hasta", CotizacionesRules.fechaLarga(cotizacion.validUntil))
-        Linea("Enviada", CotizacionesRules.fechaLarga(cotizacion.sentAt))
-        Linea("Al correo", cotizacion.sentToEmail)
-        Linea("Elaboró", cotizacion.elaboro?.nombre)
+        EtapasDeCotizacion(etapas)
 
-        CotizacionesRules.asignacionTexto(cotizacion)?.let { asignacion ->
-            Text(asignacion, style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
+        MoreTarjeta {
+            Linea("Contacto", cotizacion.clientName)
+            Linea("Segmento", cotizacion.segmentoEtiqueta)
+            Linea("Emisión", CotizacionesRules.fechaLarga(cotizacion.issueDate))
+            Linea("Vigente hasta", CotizacionesRules.fechaLarga(cotizacion.validUntil))
+            Linea("Enviada", CotizacionesRules.fechaLarga(cotizacion.sentAt))
+            Linea("Al correo", cotizacion.sentToEmail)
+            Linea("Elaboró", cotizacion.elaboro?.nombre)
+            // Lo que salió de ella una vez ganada: el proyecto (a un toque si el rol lo abre), su factura y su cobro.
+            cotizacion.hilo?.proyecto?.let { p ->
+                val id = p.id
+                val titulo = p.title?.trim()?.ifEmpty { null } ?: "Ver proyecto"
+                if (id != null && onAbrirProyecto != null) LineaToque("Proyecto", titulo) { onAbrirProyecto(id) } else Linea("Proyecto", titulo)
+            }
+            Linea("Factura", CotizacionesRules.facturaTexto(cotizacion))
+            Linea("Cobro", CotizacionesRules.cobroTexto(cotizacion))
+
+            CotizacionesRules.asignacionTexto(cotizacion)?.let { asignacion ->
+                Text(asignacion, style = MaterialTheme.typography.labelMedium, color = NxColors.BrandDark)
+            }
+            cotizacion.asignadoNota?.trim()?.ifEmpty { null }?.let { nota ->
+                Text("«$nota»", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
+            }
+            CotizacionesRules.rechazoTexto(cotizacion)?.let { rechazo ->
+                Text(
+                    rechazo,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = NxColors.DangerText,
+                )
+            }
         }
-        cotizacion.asignadoNota?.trim()?.ifEmpty { null }?.let { nota ->
-            Text("«$nota»", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
-        }
-        CotizacionesRules.rechazoTexto(cotizacion)?.let { rechazo ->
-            Text(
-                rechazo,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = NxColors.DangerText,
-            )
+    }
+}
+
+/** «Proyecto — Clínica Santa Elena ›»: una línea del resumen que abre su pantalla (48 de alto). */
+@Composable
+private fun LineaToque(etiqueta: String, valor: String, onClick: () -> Unit) {
+    val c = NxTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Abrir $etiqueta", onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium, color = c.muted, modifier = Modifier.weight(0.42f))
+        Row(Modifier.weight(0.58f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(valor, style = MaterialTheme.typography.bodySmall, color = c.brandText, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -450,7 +492,7 @@ private fun ContenidoBotonPdf(descargando: Boolean, colorProgreso: androidx.comp
 
 /** Subtotal, impuestos y total, con el total destacado. */
 @Composable
-private fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto) {
+internal fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto) {
     val moneda = cotizacion.currency?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "MXN" }
 
     MoreTarjeta {
@@ -465,6 +507,10 @@ private fun ImportesDeCotizacion(cotizacion: CotizacionDetalleDto) {
             valor = CotizacionesRules.pesos(cotizacion.total) + (moneda?.let { " $it" } ?: ""),
             destacado = true,
         )
+        // El margen, si se capturó (la meta de la empresa no existe en la API y no se pinta).
+        CotizacionesRules.margenTexto(cotizacion)?.let { margen ->
+            Text("$margen sobre el total con IVA", style = MaterialTheme.typography.labelSmall, color = NxColors.Muted)
+        }
         cotizacion.totalesPorGrupo?.let { porGrupo ->
             Text(
                 "Por grupo: " + listOfNotNull(
@@ -506,9 +552,9 @@ private fun FilaImporte(etiqueta: String, valor: String, destacado: Boolean = fa
         Text(
             valor,
             style = if (destacado) {
-                MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
             } else {
-                MaterialTheme.typography.bodySmall
+                MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
             },
             color = NxColors.Slate,
             textAlign = TextAlign.End,
