@@ -523,7 +523,7 @@ a.row { min-height: 44px; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -656,7 +656,3 @@ a.row { min-height: 44px; }
   grid-column: 1 / -1;
 }
 
-/* Capataz 06-12: en el teléfono las píldoras de resumen van a 13 px (12 px queda bajo el cuerpo de los ERP). */
-@media (max-width: 600px) {
-  .pill { font-size: 13px; }
-}

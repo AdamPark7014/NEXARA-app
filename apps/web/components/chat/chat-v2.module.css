@@ -240,7 +240,8 @@
   gap: 8px;
   padding: 16px 16px 0 16px;
 }
-.listTitle {
+/* `.listHead .listTitle`: el `.nx-app-shell h2` del panel (fuente de cuerpo) le ganaba a una sola clase y el título del chat salía en Inter, sin la fuente de títulos (capataz 06-12: fuente-generica). */
+.listHead .listTitle {
   flex: 1;
   margin: 0;
   font-family: var(--ui-font-display);

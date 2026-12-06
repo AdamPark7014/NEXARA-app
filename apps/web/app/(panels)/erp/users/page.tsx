@@ -306,7 +306,7 @@ function MiniBars({
             borderRadius: "6px 6px 0 0",
             opacity: p.count ? 1 : 0.25,
           }} />
-          <span aria-hidden="true" style={{ fontSize: 12, color: "var(--text-tertiary)", transform: "rotate(-40deg)", whiteSpace: "nowrap" }}>
+          <span aria-hidden="true" style={{ fontSize: 13, color: "var(--text-tertiary)", transform: "rotate(-40deg)", whiteSpace: "nowrap" }}>
             {p.label.slice(5)}
           </span>
         </div>
@@ -1176,9 +1176,9 @@ export default function UsersPage() {
             <div style={{ flex: "1 1 260px", minWidth: 0 }}>
               <div style={{ fontSize: "var(--ui-text-base)", color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
                 Verificación en dos pasos:
-                <Tag variant={myMfa?.mfaEnabled ? "positive" : "warning"} size="sm" dot>
+                <DashPill tone={myMfa?.mfaEnabled ? "positive" : "warning"}>
                   {myMfa?.mfaEnabled ? "Activa" : "Desactivada"}
-                </Tag>
+                </DashPill>
               </div>
               {mfaSetup && (
                 <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
