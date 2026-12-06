@@ -196,7 +196,8 @@ describe('un día de calendario vence cuando termina', () => {
         const ruta = join(dir, nombre);
         if (statSync(ruta).isDirectory()) recorre(ruta);
         else if (nombre.endsWith('.ts') && !nombre.endsWith('.spec.ts')) {
-          const rel = relative(raiz, ruta);
+          // En Windows `relative` usa «\»: se normaliza para que la lista de excepciones valga igual.
+          const rel = relative(raiz, ruta).replace(/\\/g, '/');
           if (CON_HORA.some((c) => rel.startsWith(c))) continue;
           readFileSync(ruta, 'utf8')
             .split('\n')
