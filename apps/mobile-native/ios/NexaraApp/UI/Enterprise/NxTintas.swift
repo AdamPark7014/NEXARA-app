@@ -156,6 +156,16 @@ enum NxTintas {
         return dinamico(claro: claro, oscuro: oscuro)
     }
 
+    /// El nombre de quien escribe en el chat, en el tono de su avatar (Android `textoDePersona`): AA sobre la burbuja.
+    static func textoDePersona(_ semilla: String) -> Color {
+        let i = indiceEstable(semilla, modulo: numPersonas)
+        let tono = (Double(i) * 45 + 18).truncatingRemainder(dividingBy: 360)
+        return dinamico(
+            claro: NxOklch.uiColor(l: 0.46, c: 0.11, tono: tono),
+            oscuro: NxOklch.uiColor(l: 0.80, c: 0.11, tono: tono)
+        )
+    }
+
     /// Mismo nombre → mismo color, siempre (no usa `hashValue`, que cambia en cada arranque).
     static func indiceEstable(_ semilla: String, modulo: Int) -> Int {
         guard modulo > 0 else { return 0 }

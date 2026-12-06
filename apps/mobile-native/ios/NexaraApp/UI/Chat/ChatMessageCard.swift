@@ -158,7 +158,7 @@ struct ChatMessageCard: View {
             || (msg.attachmentName.isEmpty && ChatV2Rules.esNotaDeVoz(nombre: msg.attachmentUrl))
     }
 
-    /// La mía en `brandSoft2` y la ajena en la superficie de tarjeta, sin borde; todo el texto pasa AA sobre
+    /// La mía en `brandSoft2` y la ajena en la superficie de tarjeta con filo; todo el texto pasa AA sobre
     /// los dos rellenos.
     private var bubbleColor: Color { isOwn ? NxColors.brandSoft2 : NxColors.card }
     private var primaryText: Color { NxColors.fg }
@@ -214,6 +214,8 @@ struct ChatMessageCard: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(bubbleColor, in: bubbleShape)
+        // La ajena lleva un filo de 1 pt (como Android): blanca sobre el fondo gris claro se despegaba poco.
+        .overlay { if !isOwn { bubbleShape.strokeBorder(NxColors.border, lineWidth: 1) } }
         .contentShape(.contextMenuPreview, bubbleShape)
         // Las acciones (reaccionar, responder, editar, fijar…) van al mantener pulsado, no en un ⋮ por burbuja.
         .contextMenu { actionItems }
@@ -228,9 +230,10 @@ struct ChatMessageCard: View {
         if mostrarNombre || pinned || msg.isPinned {
             HStack(alignment: .center, spacing: 4) {
                 if mostrarNombre {
+                    // Cada persona, su color (el de su avatar), como Android: en un grupo se ve quién habla sin leer.
                     Text(msg.authorName.nilIfEmpty ?? "Usuario")
                         .font(NxV2Type.notaFuerte)
-                        .foregroundStyle(NxColors.brandText)
+                        .foregroundStyle(NxTintas.textoDePersona(msg.authorName.nilIfEmpty ?? "Usuario"))
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
