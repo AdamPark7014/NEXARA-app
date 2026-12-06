@@ -262,13 +262,17 @@ fun InicioScreen(
                 festivos?.festivoHoy?.let { f -> item(key = "festivo") { FestivoLaboraTarjeta(f, onEntrada = null) } }
             }
 
-            aviso?.let { a ->
+            // En un día de descanso no se checa (el servidor rechaza la entrada): no se ofrece «Iniciar»
+            // ni el aviso de la actividad que sigue; la banda del festivo es todo lo de hoy (igual que iOS).
+            aviso?.takeIf { festivo != FestivoRules.Estado.DESCANSA }?.let { a ->
                 item(key = "aviso") {
                     AvisoCard(aviso = a, onClick = { a.activityId?.let { onOpenActivity(it, null) } })
                 }
             }
 
-            if (state.esDireccion) {
+            if (festivo == FestivoRules.Estado.DESCANSA && festivos != null) {
+                // Descanso: nada más bajo la banda del festivo.
+            } else if (state.esDireccion) {
                 val ceo = state.ceo
                 when {
                     ceo == null && state.isLoading -> item(key = "ceo-cargando") {
