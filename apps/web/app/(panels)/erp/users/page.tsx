@@ -303,10 +303,10 @@ function MiniBars({
             width: "100%",
             height: `${Math.max(4, (p.count / max) * 56)}px`,
             background: color,
-            borderRadius: 3,
+            borderRadius: "6px 6px 0 0",
             opacity: p.count ? 1 : 0.25,
           }} />
-          <span aria-hidden="true" style={{ fontSize: 11, color: "var(--text-tertiary)", transform: "rotate(-40deg)", whiteSpace: "nowrap" }}>
+          <span aria-hidden="true" style={{ fontSize: 12, color: "var(--text-tertiary)", transform: "rotate(-40deg)", whiteSpace: "nowrap" }}>
             {p.label.slice(5)}
           </span>
         </div>
@@ -1273,11 +1273,11 @@ export default function UsersPage() {
                 {insights.distributions.byDepartment.slice(0, 6).map((d) => (
                   <div key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 32px", gap: 10, alignItems: "center" }}>
                     <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
-                    <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
+                    <div style={{ height: 6, borderRadius: 999, background: "var(--surface)", overflow: "hidden" }}>
                       <div style={{
                         height: "100%",
                         width: `${(d.count / Math.max(1, insights.kpis.total)) * 100}%`,
-                        background: "var(--primary)", borderRadius: 3,
+                        background: "var(--primary)", borderRadius: 999,
                       }} />
                     </div>
                     <span style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</span>

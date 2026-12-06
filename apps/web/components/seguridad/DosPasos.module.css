@@ -143,3 +143,13 @@
   border-color: var(--ui-brand, #168570);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-brand, #168570) 18%, transparent);
 }
+
+/* Capataz 06-12: en el teléfono la nota y las etiquetas se leen como cuerpo (14 px). */
+@media (max-width: 600px) {
+  .nota,
+  .claveEtiqueta,
+  .enlaceApp,
+  .codigoEtiqueta {
+    font-size: 14px;
+  }
+}

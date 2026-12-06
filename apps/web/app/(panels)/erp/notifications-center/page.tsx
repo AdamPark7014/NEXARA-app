@@ -17,14 +17,10 @@ import { stripLeadingEmoji } from "@/lib/notification-kind";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
-import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import TaskAltIcon from "@mui/icons-material/TaskAlt";
-import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
-import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl, getSocketBaseUrl } from "@/lib/api-base";
 import { formatApiError } from "@/lib/erp-api";
@@ -352,10 +348,10 @@ export default function NotificationsCenterPage() {
         value={view}
         onChange={changeView}
         tabs={[
-          { key: "action", label: <IconLabel icon={TaskAltIcon} size={16}>Para atender</IconLabel>, badge: actionable.length || undefined },
-          { key: "notifications", label: <IconLabel icon={InboxOutlinedIcon} size={16}>Todas</IconLabel>, badge: stats.unread || undefined },
-          { key: "agrupados", label: <IconLabel icon={LayersOutlinedIcon} size={16}>Agrupados</IconLabel> },
-          { key: "feed", label: <IconLabel icon={InsightsOutlinedIcon} size={16}>Actividad reciente</IconLabel> },
+          { key: "action", label: "Para atender", badge: actionable.length || undefined },
+          { key: "notifications", label: "Todas", badge: stats.unread || undefined },
+          { key: "agrupados", label: "Agrupados" },
+          { key: "feed", label: "Actividad reciente" },
         ]}
       />
 

@@ -134,3 +134,14 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+/* Capataz 06-12: en el teléfono el cuerpo va a 14 px y las etiquetas de los datos a 13 px. */
+@media (max-width: 600px) {
+  .progressTitle,
+  .saveNote {
+    font-size: 14px;
+  }
+  .fact dt {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,11 @@
+/* Subtítulo de sección: 13 px en escritorio y 14 px en el teléfono, donde se lee como cuerpo (capataz 06-12: los ERP
+   líderes usan 14–16 px de cuerpo en el teléfono). */
+.sub {
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .sub {
+    font-size: 14px;
+  }
+}

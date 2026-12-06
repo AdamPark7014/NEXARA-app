@@ -154,7 +154,7 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
   return (
     <section style={{ display: "grid", gap: 16 }}>
       <header>
-        <h3 style={{ margin: 0 }}>Qué alcanza cada rol</h3>
+        <h3 style={{ margin: 0, fontSize: "var(--ui-section-title, 16px)", fontWeight: 650 }}>Qué alcanza cada rol</h3>
         <p style={{ margin: "4px 0 0", color: "var(--ui-fg-2)", fontSize: 14 }}>
           Resuelto contra la matriz de permisos. Es lo que el sistema aplica de verdad,
           no lo que dicen las casillas del formulario.

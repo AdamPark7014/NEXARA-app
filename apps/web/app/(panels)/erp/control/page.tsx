@@ -377,22 +377,24 @@ export default function CentroDeControlPage() {
                   ) : filas.length === 0 ? (
                     <div className={`${s.vacio} ${s.vacioCompact}`}><p>Ninguna de las reglas rotas es importante.</p></div>
                   ) : (
-                    <table className={s.tabla}>
-                      <thead><tr><th scope="col">Qué pasa</th><th scope="col" className={s.r}>Registros</th><th scope="col">Desde cuándo</th><th scope="col"><span className={s.sr}>Abrir</span></th></tr></thead>
-                      <tbody>
+                    <div className={s.tabla} role="table" aria-label="Reglas rotas">
+                      <div role="rowgroup">
+                        <div role="row" className={`${s.fila} ${s.cabeza}`}><div role="columnheader">Qué pasa</div><div role="columnheader" className={s.r}>Registros</div><div role="columnheader">Desde cuándo</div><div role="columnheader"><span className={s.sr}>Abrir</span></div></div>
+                      </div>
+                      <div role="rowgroup">
                         {filas.map((f) => (
-                          <tr key={f.id}>
-                            <td className={s.cQue}>
+                          <div role="row" key={f.id} className={s.fila}>
+                            <div role="cell" className={s.cQue}>
                               <div className={s.cMeta}>{f.importante ? <Punto tono="danger">Importante</Punto> : <Punto tono="neutral">Por revisar</Punto>}<span>{f.area} · {f.regla}</span></div>
                               <p className={s.t}>{f.titulo}</p>
-                            </td>
-                            <td className={s.r}><span className={s.v}>{f.registros}</span> <span className={s.uTel}>{f.uno ? "registro" : "registros"}</span></td>
-                            <td className={s.desde}><b>{f.desde}</b><small>{f.hace}</small></td>
-                            <td className={s.acc}>{f.ruta ? <Link className={s.lnk} href={f.ruta} aria-label={`Abrir el primer registro de ${f.regla}`}>Abrir <Icono n="chev" /></Link> : null}</td>
-                          </tr>
+                            </div>
+                            <div role="cell" className={s.r}><span className={s.v}>{f.registros}</span> <span className={s.uTel}>{f.uno ? "registro" : "registros"}</span></div>
+                            <div role="cell" className={s.desde}><b>{f.desde}</b><small>{f.hace}</small></div>
+                            <div role="cell" className={s.acc}>{f.ruta ? <Link className={s.lnk} href={f.ruta} aria-label={`Abrir el primer registro de ${f.regla}`}>Abrir <Icono n="chev" /></Link> : null}</div>
+                          </div>
                         ))}
-                      </tbody>
-                    </table>
+                      </div>
+                    </div>
                   )}
                 </>
               );

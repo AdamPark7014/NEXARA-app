@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import s from "./Section.module.css";
 
 /**
  * NEXARA · Section
@@ -118,8 +119,8 @@ export default function Section({
             )}
             {subtitle && (
               <div
+                className={s.sub}
                 style={{
-                  fontSize: 13,
                   color: "var(--text-secondary)",
                   marginTop: 3,
                   lineHeight: 1.45,

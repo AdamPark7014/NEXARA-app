@@ -22,6 +22,7 @@
   min-height: 56px;
   padding: 8px 16px;
   border: 0;
+  border-radius: 0;
   background: var(--ui-surface);
   color: var(--ui-fg);
   font: inherit;
