@@ -93,8 +93,8 @@ struct NxAgrupada<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let titulo, !titulo.isEmpty {
+                // Al ras del borde de la tarjeta, como los títulos de las demás secciones y Android (con 4 pt quedaba corrido).
                 NxSectionHeader(title: titulo, subtitle: subtitulo)
-                    .padding(.horizontal, 4)
             }
             VStack(spacing: 0) { content }
                 .environment(\.nxEnLista, true)
@@ -333,13 +333,19 @@ struct NxPantallaGrande<Accesorio: View, Content: View>: View {
                 if nuevo != colapsado { colapsado = nuevo }
             }
             .modifier(NxRefrescarOpcional(accion: refrescar))
+            // Bajo la hora y la batería no se ve lo que se desplaza (antes «Clientes · Proyectos» asomaba
+            // detrás de la barra de estado): una franja del fondo cubre siempre el área segura de arriba.
+            Color.clear
+                .frame(height: 0)
+                .background(NxColors.surface.ignoresSafeArea(edges: .top))
+                .accessibilityHidden(true)
             if colapsado {
                 Text(titulo)
                     .font(NxV2Type.seccion)
                     .foregroundStyle(NxColors.fg)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(NxColors.surface.opacity(0.96))
+                    .background(NxColors.surface.opacity(0.96).ignoresSafeArea(edges: .top))
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(NxColors.border).frame(height: 1).accessibilityHidden(true)
                     }

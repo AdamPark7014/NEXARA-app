@@ -122,7 +122,7 @@ struct InicioDirectorV2Contenido: View {
         }
     }
 
-    // MARK: 2 · Piden tu decisión
+    // MARK: 2 · Esperan tu aprobación
 
     @ViewBuilder
     private var seccionEsperas: some View {
@@ -132,7 +132,7 @@ struct InicioDirectorV2Contenido: View {
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
-                    title: "Piden tu decisión",
+                    title: "Esperan tu aprobación",
                     subtitle: hayDeslizables ? "Desliza para aprobar lo rutinario" : nil
                 ) {
                     if let onOpenAprobaciones {

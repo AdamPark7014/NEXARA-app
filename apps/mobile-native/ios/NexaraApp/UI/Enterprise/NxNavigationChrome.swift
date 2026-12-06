@@ -261,16 +261,23 @@ struct NxBellButton: View {
 /// Insignia roja de conteo (Material 3 `Badge`): 18 de alto, «99+» desde 100, letra de 12.
 struct NxCountBadge: View {
     let count: Int
+    /// Rojo solo para lo no leído (convención de plataforma); un conteo de pendientes va en gris pizarra (Android `badgeNeutro`).
+    var neutra: Bool = false
+    /// Aro del color de la barra para que la insignia no se funda con el ícono relleno de la pestaña activa.
+    var aro: Color? = nil
 
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
             .font(.system(size: 12, weight: .semibold))
             .monospacedDigit()
-            .foregroundStyle(Color.white)
+            .foregroundStyle(neutra ? NxColors.card : Color.white)
             .lineLimit(1)
             .padding(.horizontal, 5)
             .frame(minWidth: 18, minHeight: 18)
-            .background(NxColors.insignia, in: Capsule())
+            .background(neutra ? NxColors.fg2 : NxColors.insignia, in: Capsule())
+            .overlay {
+                if let aro { Capsule().strokeBorder(aro, lineWidth: 1.5).padding(-1.5) }
+            }
             .accessibilityHidden(true)
     }
 }
@@ -290,6 +297,8 @@ struct NxBottomBarItem: Identifiable {
     var badge: Int = 0
     /// Cómo se lee la insignia en VoiceOver: «3 pendientes», «3 sin leer».
     var badgeNoun: String = "pendientes"
+    /// Insignia gris pizarra en vez de roja: pendientes que no son mensajes sin leer.
+    var badgeNeutra: Bool = false
 }
 
 /// Barra inferior de Core (Android `NxBottomTabBar`, canvas «App · Mi día» del 28-10):
@@ -347,7 +356,7 @@ private struct NxBottomBarButton: View {
                     .frame(width: 24, height: 24)
                     .overlay(alignment: .topLeading) {
                         if item.badge > 0 {
-                            NxCountBadge(count: item.badge)
+                            NxCountBadge(count: item.badge, neutra: item.badgeNeutra, aro: NxColors.card)
                                 .fixedSize()
                                 .offset(x: 12, y: -4)
                         }

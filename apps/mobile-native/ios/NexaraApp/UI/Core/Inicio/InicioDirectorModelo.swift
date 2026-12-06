@@ -129,7 +129,7 @@ final class InicioDirectorModelo: ObservableObject {
             // flujo). Las evidencias y los pagos tienen su fila abajo, pero no suman a esta cifra.
             let esperas = esperasVisibles.filter { $0.origen == .workflow }
             let importes = esperas.compactMap { $0.importeCentavos }
-            var pie = "esperan tu decisión"
+            var pie = "esperan tu aprobación"
             if esperas.isEmpty {
                 pie = "nada por aprobar"
             } else if importes.count == esperas.count {
