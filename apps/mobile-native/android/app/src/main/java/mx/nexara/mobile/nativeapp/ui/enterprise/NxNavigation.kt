@@ -8,7 +8,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
@@ -178,11 +180,7 @@ fun NxBottomTabBar(
                         if (badge != null && badge > 0) {
                             BadgedBox(
                                 badge = {
-                                    // Rojo solo para lo no leído (convención de plataforma); un conteo de pendientes va neutro.
-                                    Badge(
-                                        containerColor = if (tab.badgeNeutro) c.fg else c.danger,
-                                        contentColor = if (tab.badgeNeutro) c.card else Color.White,
-                                    ) { Text(if (badge > 99) "99+" else badge.toString()) }
+                                    NxInsigniaPestana(badge, tab.badgeNeutro)
                                 },
                             ) {
                                 Icon(glyph, contentDescription = "${tab.label}, $badge pendientes")
@@ -272,9 +270,7 @@ fun NxRailTabs(
                     val badge = tab.badge
                     if (badge != null && badge > 0) {
                         BadgedBox(badge = {
-                            Badge(containerColor = if (tab.badgeNeutro) c.fg else c.danger, contentColor = if (tab.badgeNeutro) c.card else Color.White) {
-                                Text(if (badge > 99) "99+" else badge.toString())
-                            }
+                            NxInsigniaPestana(badge, tab.badgeNeutro)
                         }) { Icon(glyph, contentDescription = "${tab.label}, $badge pendientes") }
                     } else {
                         Icon(glyph, contentDescription = tab.label)
@@ -288,4 +284,20 @@ fun NxRailTabs(
             )
         }
     }
+}
+
+
+/**
+ * Insignia de una pestaña. Rojo solo para lo no leído (convención de plataforma); un conteo de pendientes va en
+ * gris pizarra, no en negro. Las dos llevan un aro del color de la barra para que no se funda con el ícono
+ * relleno de la pestaña activa (antes el «3» negro se perdía sobre el ícono verde).
+ */
+@Composable
+private fun NxInsigniaPestana(cuenta: Int, neutra: Boolean) {
+    val c = NxTheme.colors
+    Badge(
+        modifier = Modifier.border(1.5.dp, c.card, CircleShape),
+        containerColor = if (neutra) c.fg2 else c.danger,
+        contentColor = if (neutra) c.card else Color.White,
+    ) { Text(if (cuenta > 99) "99+" else cuenta.toString()) }
 }

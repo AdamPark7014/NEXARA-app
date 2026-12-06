@@ -146,12 +146,17 @@ internal fun InicioCeoContenido(
     val bloqueFrase: @Composable () -> Unit = {
         // 1 · La frase del día.
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                InicioV2Rules.resumenDelDia(esperas),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = c.fg,
-                modifier = Modifier.weight(1f).padding(top = 6.dp),
-            )
+            // El importe va en su propio renglón: partido por el ancho, «· $105,773.70» empezaba la segunda línea con un punto huérfano.
+            val frase = InicioV2Rules.resumenDelDia(esperas)
+            val titular = frase.substringBefore(" · ")
+            val importe = frase.substringAfter(" · ", "").takeIf { it.isNotBlank() }
+            Column(
+                modifier = Modifier.weight(1f).padding(top = 6.dp).semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(titular, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = c.fg)
+                importe?.let { Text("por $it", style = MaterialTheme.typography.titleMedium, color = c.fg2) }
+            }
             if (onAsignarConIa != null) {
                 TextButton(
                     onClick = onAsignarConIa,
