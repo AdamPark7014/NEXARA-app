@@ -245,8 +245,10 @@ struct ClientesHomeView: View {
             title: nombre.isEmpty ? "Sin nombre" : nombre,
             subtitle: fiscal.isEmpty ? "Sin datos fiscales" : fiscal.joined(separator: "\n"),
             meta: meta.isEmpty ? nil : meta,
-            chipText: c.isInactive ? "Inactivo" : "Activo",
-            chipTone: c.isInactive ? .warning : .success,
+            // Solo se marca la excepción: «Activo» en cada renglón era ruido.
+            chipText: c.isInactive ? "Inactivo" : nil,
+            chipTone: .warning,
+            monograma: nombre.isEmpty ? nil : nombre,
             onClick: { openClientId = c.id }
         ) {
             Image(systemName: "chevron.right")

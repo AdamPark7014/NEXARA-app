@@ -228,6 +228,9 @@ struct NxListRow<Trailing: View>: View {
     var chipText: String?
     var chipTone: NxTone
     var onClick: (() -> Void)?
+    /// Si llega, el renglón abre con el monograma de ese nombre en su tinta (clientes, proveedores): identidad a la
+    /// vista, como el mosaico de Android, en vez de una lista de solo texto.
+    var monograma: String?
     let trailing: Trailing
 
     init(
@@ -236,9 +239,11 @@ struct NxListRow<Trailing: View>: View {
         meta: String? = nil,
         chipText: String? = nil,
         chipTone: NxTone = .neutral,
+        monograma: String? = nil,
         onClick: (() -> Void)? = nil,
         @ViewBuilder trailing: () -> Trailing
     ) {
+        self.monograma = monograma
         self.title = title
         self.subtitle = subtitle
         self.meta = meta
@@ -251,6 +256,11 @@ struct NxListRow<Trailing: View>: View {
     var body: some View {
         NxPanelShell(onClick: onClick) {
             HStack(alignment: .center, spacing: 10) {
+                if let monograma, !monograma.isEmpty {
+                    NxAvatar(nombre: monograma, size: 40, estilo: .persona)
+                        .padding(.trailing, 2)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(NxType.titleSmall)
