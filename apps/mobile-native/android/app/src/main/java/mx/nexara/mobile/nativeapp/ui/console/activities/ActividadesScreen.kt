@@ -1321,16 +1321,15 @@ internal fun ControlDeOrden(
     Row(
         modifier
             .height(NxMedidas.Tactil)
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, NxColors.BorderStrong, RoundedCornerShape(12.dp))
+            // Pastilla hundida sin borde: con el marco y las tres casillas pesaba tanto como el botón principal de la tarjeta.
+            .clip(RoundedCornerShape(50))
+            .background(mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.sunken)
             .semantics { contentDescription = "Cambiar orden, lugar $lugar de $total" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Siempre los tres, del mismo ancho en todas las tarjetas; el que no aplica queda apagado (la primera no sube ni se «hace primera»).
         BotonDeOrden(Icons.Outlined.ArrowUpward, "Subir al lugar ${lugar - 1}", onSubir)
-        Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
         BotonDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primero", onPrimero)
-        Box(Modifier.width(1.dp).fillMaxHeight().background(NxColors.Border))
         BotonDeOrden(Icons.Outlined.ArrowDownward, "Bajar al lugar ${lugar + 1}", onBajar)
     }
 }
@@ -1346,7 +1345,7 @@ private fun BotonDeOrden(icono: androidx.compose.ui.graphics.vector.ImageVector,
             icono,
             contentDescription = descripcion,
             tint = if (onClick != null) NxColors.BrandDark else NxColors.Muted.copy(alpha = 0.75f),
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
