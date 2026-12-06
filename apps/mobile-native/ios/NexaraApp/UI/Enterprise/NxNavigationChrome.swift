@@ -197,6 +197,20 @@ extension View {
         modifier(NxBrandNavBarModifier(title: title, showsBell: showsBell, estilo: estilo))
     }
 
+    /// Pestaña raíz con el título GRANDE del sistema (34, el mismo de Chat y Módulos con `NxPantallaGrande`):
+    /// «una sola cabecera por pestaña raíz» de la dirección v2. Capataz de apps 06-12: Actividades y Asistencia
+    /// llevaban la barra compacta de 17 de las pantallas de detalle y en Android van con título grande.
+    /// Las pantallas que se empujan desde aquí siguen con `nxBrandNavBar` (compacta).
+    func nxRaizGrande(_ title: String) -> some View {
+        self
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbarBackground(NxColors.surface, for: .navigationBar)
+            // Volver = solo la flecha, sin el nombre de la pestaña (igual que `nxBrandNavBar`).
+            .toolbarRole(.editor)
+            .preference(key: NxBrandNavBarInteriorKey.self, value: true)
+    }
+
     /// Oculta la barra inferior del shell mientras esta pantalla está a la vista
     /// (Android `conBarraInferior = false`). Fuera del shell no hace nada.
     func nxOcultaBarraInferior() -> some View {

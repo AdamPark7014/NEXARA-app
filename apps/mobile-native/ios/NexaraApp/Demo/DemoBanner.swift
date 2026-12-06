@@ -1,43 +1,42 @@
 import SwiftUI
 
-/// Franja fija de la shell mientras `DemoMode.isActive`: dice que los datos son de muestra y
-/// da una salida a un toque (`DemoMode.exit()`). Desde la paridad con Android va justo encima
-/// de la barra inferior: arriba, la barra teal tiene que llegar hasta la hora sin nada en medio.
+/// Aviso fijo de la shell mientras `DemoMode.isActive`: dice que los datos son de muestra y da una salida a un
+/// toque (`DemoMode.exit()`). Va justo encima de la barra inferior.
+/// Capataz de apps 06-12: era una franja de lado a lado (~36 pt) que, junto con el mini-reproductor y la barra
+/// inferior, tapaba casi un cuarto de cada pantalla (también en las capturas de la tienda). Ahora es una cápsula
+/// centrada de 28 pt, como el aviso «En vivo» de las apps de Apple: se lee igual y no se come el contenido.
 struct DemoBanner: View {
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Image(systemName: "sparkles")
                 .imageScale(.small)
                 .accessibilityHidden(true)
-            Text("Modo demostración · datos ficticios")
+            Text("Demostración · datos ficticios")
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-            Spacer(minLength: 8)
             Button {
                 DemoMode.exit()
             } label: {
                 Text("Salir")
                     .font(.caption.weight(.bold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
                     .background(Color.white.opacity(0.22), in: Capsule())
+                    // Toque de 44 pt aunque la cápsula se vea chica.
+                    .contentShape(Rectangle().inset(by: -10))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Salir del modo demostración")
             .accessibilityIdentifier("demo-exit-button")
         }
         .foregroundColor(.white)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .frame(height: 28)
+        // Solo debajo de la barra de estado: nunca detrás de la hora (Apple rechazó la 1.0 (6) por la regla 2.3.10).
+        .background(NxBrand.dark, in: Capsule())
         .frame(maxWidth: .infinity)
-        // Solo debajo de la barra de estado. Antes el color se extendía detrás de ella
-        // (`ignoresSafeArea(edges: .top)`): hora negra sobre una franja azul sólida, el
-        // aspecto de una barra de estado de Android. Apple rechazó por eso la 1.0 (6) con
-        // la regla 2.3.10 («remove non-iOS status bar images»).
-        .background(NxBrand.dark)
-        .clipShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        .padding(.horizontal, 12)
         .padding(.top, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("demo-banner")

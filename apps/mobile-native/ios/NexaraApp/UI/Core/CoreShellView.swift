@@ -276,7 +276,8 @@ struct CoreShellView: View {
             NavigationStack {
                 ActividadesHomeView()
                     // La campana vive solo en Inicio (una sola cabecera por pestaña raíz): aquí ya van «Asignar» y «+».
-                    .nxBrandNavBar(title: CoreShellTab.actividades.barTitle, showsBell: false)
+                    // Título grande como Chat y Módulos (y como Android).
+                    .nxRaizGrande(CoreShellTab.actividades.barTitle)
             }
         case .asistencias:
             NavigationStack {
@@ -284,7 +285,7 @@ struct CoreShellView: View {
                     EvidenciaApertura.pedirCamara(id)
                     present(.activity(id: id, tab: InicioRules.tabEvidencias))
                 })
-                .nxBrandNavBar(title: CoreShellTab.asistencias.barTitle, showsBell: false)
+                .nxRaizGrande(CoreShellTab.asistencias.barTitle)
             }
         case .mas:
             // La lanzadera «Módulos» trae su propio título grande y su perfil: sin barra superior.
