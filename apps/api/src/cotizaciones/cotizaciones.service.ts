@@ -53,7 +53,7 @@ import path from 'path';
 import {
   calculateLine,
   calculateTotals,
-  MARGEN_MODO_NUEVA,
+  MARGEN_MODO_HEREDADA,
   margenModoGuardado,
   maxDiscountPercent,
   normalizeItems,
@@ -292,8 +292,10 @@ export class CotizacionesService {
     // cotización sin partidas es un borrador válido (lo que no puede es enviarse así).
     const margenGeneral = this.margenGeneralDe(dto.marginPercent);
     const conIva = dto.conIva !== false;
-    // Una cotización nueva nace con el margen antes del IVA, salvo que quien cotiza elija otra cosa.
-    const marginMode = margenModoGuardado(dto.marginMode ?? MARGEN_MODO_NUEVA);
+    // La web y las apps nuevas siempre mandan el modo (por omisión, antes del IVA: `valores-por-omision`). Sin
+    // el campo, el cliente es una versión vieja que no sabe de modos: se guarda como siempre, después del IVA,
+    // para que su desglose cuadre y la API se pueda desplegar sin esperar a las tiendas (06-12-2026).
+    const marginMode = margenModoGuardado(dto.marginMode ?? MARGEN_MODO_HEREDADA);
     const items = dto.items?.length ? this.normalizeItems(dto.items) : [];
     const totals = this.calculateTotals(items, margenGeneral, conIva, marginMode);
     const status = normalizeStatus(dto.status) || CotizacionStatus.DRAFT;

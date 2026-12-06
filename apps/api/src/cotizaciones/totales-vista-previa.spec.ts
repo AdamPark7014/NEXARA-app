@@ -84,8 +84,8 @@ describe('la vista previa de totales es el mismo cálculo que al guardar', () =>
     );
   });
 
-  it('una cotización nueva sin marginMode nace antes del IVA; con otro valor se respeta', async () => {
-    expect((await loGuardado({ items: [partida()], marginPercent: 20 })).marginMode).toBe('ANTES_IVA');
+  it('sin marginMode (app vieja) se guarda como siempre, después del IVA; con valor se respeta (06-12-2026)', async () => {
+    expect((await loGuardado({ items: [partida()], marginPercent: 20 })).marginMode).toBe('DESPUES_IVA');
     expect((await loGuardado({ items: [partida()], marginPercent: 20, marginMode: 'DESPUES_IVA' })).marginMode).toBe('DESPUES_IVA');
     expect((await loGuardado({ items: [partida()], marginPercent: 20, marginMode: 'ANTES_IVA' })).marginMode).toBe('ANTES_IVA');
   });
@@ -124,8 +124,8 @@ describe('vistaPreviaDeTotales', () => {
     });
   });
 
-  it('el mismo caso con el margen antes del IVA (lo que pasa si no se manda nada): el total no se mueve y el desglose suma', () => {
-    const r = vistaPreviaDeTotales({ items: [partida()], marginPercent: 20, depositPercent: 50 });
+  it('el mismo caso con el margen antes del IVA (lo que manda la web y la app nueva): el total no se mueve y el desglose suma', () => {
+    const r = vistaPreviaDeTotales({ items: [partida()], marginPercent: 20, depositPercent: 50, marginMode: 'ANTES_IVA' });
     expect(r).toEqual({
       conIva: true,
       marginMode: 'ANTES_IVA',
@@ -169,7 +169,7 @@ describe('vistaPreviaDeTotales', () => {
 
   it('sin margen ni anticipo se calcula como guardaría: total = base y anticipo en cero', () => {
     const r = vistaPreviaDeTotales({ items: [partida()] });
-    expect(r).toMatchObject({ marginPercent: null, marginAmount: 0, total: 2320, baseConImpuestos: 2320, depositPercent: 0, depositAmount: 0, balanceAmount: 2320, marginMode: 'ANTES_IVA' });
+    expect(r).toMatchObject({ marginPercent: null, marginAmount: 0, total: 2320, baseConImpuestos: 2320, depositPercent: 0, depositAmount: 0, balanceAmount: 2320, marginMode: 'DESPUES_IVA' });
   });
 
   it('el anticipo es el que imprime el PDF: total × % redondeado a centavos', () => {
@@ -271,5 +271,14 @@ describe('valores por omisión de una cotización nueva', () => {
       expect(condicionesPorOmision(segmento)).toMatchObject({ anticipoPct: 50, vigenciaDias: 15 });
     }
     expect(condicionesPorOmision('LICITACION')).toMatchObject({ anticipoPct: 0, vigenciaDias: 30 });
+  });
+});
+
+describe('compatibilidad con apps viejas (06-12-2026)', () => {
+  it('sin marginMode la vista previa responde como antes: subtotal sin margen y marginAmount aparte', () => {
+    const r = vistaPreviaDeTotales({ items: [partida()], marginPercent: 20 });
+    expect(r).toMatchObject({ marginMode: 'DESPUES_IVA', subtotal: 2000, taxTotal: 320, marginAmount: 464, marginSubtotalAmount: 0, total: 2784 });
+    // Lo que suma una app vieja en pantalla (subtotal + IVA + margen) cuadra con el total.
+    expect(r.subtotal + r.taxTotal + r.marginAmount).toBe(r.total);
   });
 });

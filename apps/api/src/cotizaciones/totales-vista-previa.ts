@@ -10,7 +10,7 @@
 import {
   calculateLine,
   calculateTotals,
-  MARGEN_MODO_NUEVA,
+  MARGEN_MODO_HEREDADA,
   margenModoGuardado,
   normalizeItems,
   porcentajeMargen,
@@ -95,7 +95,8 @@ function partidaCruda(item: unknown): RawCotizacionItem {
 export function vistaPreviaDeTotales(entrada: VistaPreviaEntrada): VistaPreviaTotales {
   const margen = porcentajeMargen(entrada.marginPercent);
   const conIva = entrada.conIva !== false;
-  const marginMode = entrada.marginMode == null ? MARGEN_MODO_NUEVA : margenModoGuardado(entrada.marginMode);
+  // Sin el campo, el cliente es una app vieja que suma `marginAmount` al final: se responde como siempre.
+  const marginMode = entrada.marginMode == null ? MARGEN_MODO_HEREDADA : margenModoGuardado(entrada.marginMode);
   const depositPercent = Math.min(100, Math.max(0, Math.round(Number(entrada.depositPercent) || 0)));
   const items = entrada.items?.length ? normalizeItems(entrada.items.map(partidaCruda)) : [];
 
