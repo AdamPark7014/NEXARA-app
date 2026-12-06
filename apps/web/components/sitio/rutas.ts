@@ -16,3 +16,16 @@ export function ruta(href: string): string {
   if (!PROPIAS.has(camino)) return href;
   return camino === "/" ? `${BASE_SITIO}${resto}` : `${BASE_SITIO}${camino}${resto}`;
 }
+
+/**
+ * A dónde lleva «Cotizar» desde una página: en las de cobertura y de soluciones, a Contacto con la ciudad, la
+ * industria y el servicio de esa página, para que el mensaje nazca prellenado (contacto-prellenado.ts). Lo usa el
+ * botón de la barra, que así hace lo que antes hacía un segundo «Cotizar» en la sub-barra de esas páginas.
+ */
+export function contactoDesde(camino: string | null | undefined): string {
+  const [seccion, primero, segundo] = (camino ?? "").split("/").filter(Boolean);
+  const clave = seccion === "cobertura" ? "city" : seccion === "soluciones" ? "industry" : null;
+  const slug = (valor: string | undefined) => (valor && /^[a-z0-9-]+$/.test(valor) ? valor : null);
+  if (!clave || !slug(primero)) return "/contacto";
+  return `/contacto?${clave}=${primero}${slug(segundo) ? `&service=${segundo}` : ""}`;
+}

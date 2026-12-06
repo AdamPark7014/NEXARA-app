@@ -211,7 +211,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               data-track-conversion="geo_service_hero_contact"
               data-landing-path={path}
             >
-              Cotizar en {city.name}
+              Cotiza en {city.name}
               <Flecha />
             </Link>
             <a
@@ -221,7 +221,7 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
               className={`${s.boton} ${s.botonSecundario}`}
               data-track-conversion="geo_service_hero_wa"
             >
-              Hablar por WhatsApp
+              Escríbenos por WhatsApp
               <Flecha />
             </a>
           </>
@@ -257,10 +257,12 @@ export default async function CoberturaCityServicePage(props: { params: Promise<
         <div className={s.contenedor}>
           <article className={p.servicio} data-aparecer style={{ "--c": senal(visual.ancla).color } as CSSProperties}>
             <div>
-              <span className={p.servicioIcono}>
-                <PublicIcon name={visual.icono} size={22} />
-              </span>
-              <p className={s.antetitulo}>Entrega en {city.name}</p>
+              <div className={p.servicioCabeza}>
+                <span className={p.servicioIcono}>
+                  <PublicIcon name={visual.icono} size={22} />
+                </span>
+                <p className={s.antetitulo}>Entrega en {city.name}</p>
+              </div>
               <h2 id="incluye-titulo" className={p.servicioTitulo}>
                 Qué incluye
               </h2>

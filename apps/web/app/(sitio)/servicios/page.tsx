@@ -220,7 +220,8 @@ const PASOS: PasoMetodo[] = [
     num: "02",
     titulo: "Implementación",
     texto: "Alcance cerrado, calendario visible e instalación con evidencia fotográfica.",
-    foto: { ...foto("campo-instalacion-rack", "(max-width: 1068px) 100vw, 680px"), alt: "Técnicos de NEXARA instalando un rack" },
+    // El recorte 16:10 centrado le cortaba el casco al técnico de la izquierda: el encuadre sube.
+    foto: { ...foto("campo-instalacion-rack", "(max-width: 1068px) 100vw, 680px"), alt: "Técnicos de NEXARA instalando un rack", encuadre: "center 8%" },
   },
   {
     num: "03",
@@ -229,7 +230,7 @@ const PASOS: PasoMetodo[] = [
     foto: {
       src: "/fotos/sala-monitoreo-videowall-nexara-1200.webp",
       srcSet: "/fotos/sala-monitoreo-videowall-nexara-1200.webp 1200w, /fotos/sala-monitoreo-videowall-nexara-1920.webp 1920w",
-      alt: "Sala de monitoreo con video wall instalada por NEXARA",
+      alt: "Sala de monitoreo con muro de video instalada por NEXARA",
     },
   },
 ];
@@ -279,7 +280,7 @@ export default function PropuestaServicios() {
             <Flecha />
           </Link>
           <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`${s.boton} ${s.botonSecundario}`}>
-            Hablar con un especialista
+            Habla con un especialista
             <Flecha />
           </a>
         </div>
@@ -310,10 +311,12 @@ export default function PropuestaServicios() {
           {SERVICIOS.map((sv, i) => (
             <article key={sv.id} id={sv.id} className={`${p.servicio} ${p.ancla} ${i % 2 ? p.servicioInverso : ""}`} data-aparecer style={{ "--c": senal(sv.id).color } as CSSProperties}>
               <div>
-                <span className={p.servicioIcono}>
-                  <PublicIcon name={sv.icono} size={22} />
-                </span>
-                <p className={s.antetitulo}>{sv.nav}</p>
+                <div className={p.servicioCabeza}>
+                  <span className={p.servicioIcono}>
+                    <PublicIcon name={sv.icono} size={22} />
+                  </span>
+                  <p className={s.antetitulo}>{sv.nav}</p>
+                </div>
                 <h2 className={p.servicioTitulo}>{sv.titulo}</h2>
                 <p className={p.servicioTexto}>{sv.texto}</p>
                 <ul className={p.lista}>
@@ -327,7 +330,7 @@ export default function PropuestaServicios() {
                 <p className={p.servicioEnlace}>
                   <Link href={ruta(`/contacto?servicio=${sv.id}`)} className={s.enlace} data-track-conversion={`servicios_${sv.id}_cta`}>
                     {/* Solo la inicial en minúscula: «Wi‑Fi» y «TI» conservan sus mayúsculas. */}
-                    Cotizar {sv.nav.charAt(0).toLowerCase() + sv.nav.slice(1)}
+                    Cotiza {sv.nav.charAt(0).toLowerCase() + sv.nav.slice(1)}
                     <Flecha />
                   </Link>
                 </p>

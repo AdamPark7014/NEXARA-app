@@ -176,7 +176,11 @@ function GuiaPagina({ guia }: { guia: Guia }) {
           migas={[{ href: "/", label: "Inicio" }, { href: "/blog", label: "Blog" }, { label: guia.titulo }]}
           antetitulo={
             <>
-              {guia.tema} · {guia.lectura} min · <time dateTime={guia.publicada}>{fechaLarga(guia.publicada)}</time>
+              <span className={s.anteDato}>{guia.tema}</span>
+              <span className={s.anteDato}>{guia.lectura} min</span>
+              <time className={s.anteDato} dateTime={guia.publicada}>
+                {fechaLarga(guia.publicada)}
+              </time>
             </>
           }
           titulo={guia.titulo}

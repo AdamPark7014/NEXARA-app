@@ -185,7 +185,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               data-track-conversion="geo_hero_contact"
               data-landing-path={path}
             >
-              Cotizar en {city.name}
+              Cotiza en {city.name}
               <Flecha />
             </Link>
             <a
@@ -195,7 +195,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
               className={`${s.boton} ${s.botonSecundario}`}
               data-track-conversion="geo_hero_whatsapp"
             >
-              Hablar por WhatsApp
+              Escríbenos por WhatsApp
               <Flecha />
             </a>
           </>
@@ -318,7 +318,7 @@ export default async function CoberturaCityPage(props: { params: Promise<Params>
           </>
         }
         texto="Cuéntanos el sitio, el riesgo y la urgencia. Te devolvemos alcance, fases y un presupuesto con sentido."
-        primario={{ href: contactoHref, label: "Agendar diagnóstico" }}
+        primario={{ href: contactoHref, label: "Agenda tu diagnóstico" }}
         origen={path}
         whatsapp={waHref}
         medicion={{ primario: "geo_footer_contact", whatsapp: "geo_footer_whatsapp", ruta: path }}

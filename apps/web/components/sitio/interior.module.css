@@ -59,18 +59,37 @@
   color: var(--fg);
 }
 
+/*
+ * La última miga es la página actual. En una nota del blog es el título entero y en el teléfono no cabe: se queda en un
+ * renglón y se corta con puntos suspensivos (el título completo va justo debajo) en vez de partirse en dos con su
+ * flecha suelta al margen.
+ */
+.migas li:last-child {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .migas [aria-current="page"] {
+  min-width: 0;
+  overflow: hidden;
   color: var(--fg);
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ── Hero de detalle ────────────────────────────────────────────────────── */
 
-.hero {
+/*
+ * Estas dos ajustan a `hero` y `heroTitulo` de paginas.module.css, que van en el mismo elemento con el mismo peso. Sin la
+ * clase doble ganaba la que cargara después, y Next reagrupa las hojas según su tamaño: en producción llegaron a perder
+ * (hero más alto y títulos largos a 84 px).
+ */
+.hero.hero {
   padding-top: calc(var(--bajo-barra, 0px) + clamp(40px, 6vw, 88px));
 }
 
-.tituloLargo {
+.tituloLargo.tituloLargo {
   max-width: 19ch;
   font-size: var(--t-display);
 }
@@ -813,6 +832,10 @@ a.portada:hover img,
   .rutasCuatro,
   .entradas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Con tres tarjetas en dos columnas, la última no se queda sola a media fila: ocupa el renglón completo. */
+  .rutas > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .directorioRejilla {
     grid-template-columns: repeat(2, minmax(0, 1fr));

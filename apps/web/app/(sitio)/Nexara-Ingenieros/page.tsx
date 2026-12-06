@@ -55,7 +55,7 @@ export default function NexaraIngenierosPage() {
         lead="La división técnica: diseñamos, instalamos y mantenemos la infraestructura que sostiene tu operación."
         acciones={
           <Link href="/contacto" className={`${s.boton} ${s.botonPrimario}`} data-track-conversion="ingenieros_hero_cta">
-            Solicitar visita
+            Solicita una visita
             <Flecha />
           </Link>
         }
@@ -131,7 +131,7 @@ export default function NexaraIngenierosPage() {
           </>
         }
         texto="Levantamiento sin costo: plano, alcance y propuesta económica en días hábiles."
-        primario={{ href: "/contacto", label: "Agendar levantamiento" }}
+        primario={{ href: "/contacto", label: "Agenda tu levantamiento" }}
         origen="/Nexara-Ingenieros"
       />
     </main>

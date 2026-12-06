@@ -1058,22 +1058,35 @@
   background: rgb(5 8 14 / 0.94);
 }
 
-.dialogo figure {
+/*
+ * El visor se dibuja dentro de la tarjeta que lo abre, y las reglas de esa tarjeta para `figure`, `img` y `figcaption` le
+ * llegaban también: en Nosotros recortaba la foto a 4:5 y en Proyectos el pie salía oscuro sobre el fondo oscuro. Con
+ * la clase doble lo de aquí pesa más que cualquiera de esas, cargue la hoja que cargue antes.
+ */
+.dialogo.dialogo figure {
   display: grid;
   gap: 16px;
   justify-items: center;
+  margin: 0;
 }
 
-.dialogo img {
+.dialogo.dialogo img {
   width: auto;
+  height: auto;
   max-width: 100%;
   max-height: calc(100dvh - 150px);
+  aspect-ratio: auto;
+  object-fit: contain;
   border-radius: 18px;
+  background: none;
   box-shadow: 0 0 0 1.5px rgb(127 208 226 / 0.55), 0 0 90px rgb(58 169 204 / 0.28);
 }
 
-.dialogo figcaption {
+.dialogo.dialogo figcaption {
+  padding: 0;
+  color: inherit;
   font-size: 16px;
+  text-align: center;
 }
 
 .dialogo > button {

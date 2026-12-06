@@ -14,6 +14,13 @@ html[data-public-theme="dark"]:has([data-sitio]) body {
   background: #000000;
 }
 
+/* Las páginas abren con un escenario de noche y cierran con el pie de noche, en los dos temas: lo que asoma con el
+   rebote es ese mismo marino y no una franja blanca pegada al escenario. */
+html:has([data-sitio]):has([data-hero-noche]),
+html:has([data-sitio]):has([data-hero-noche]) body {
+  background: #070b12;
+}
+
 /*
  * Lo que llega por un ancla o recibe el foco del teclado no queda debajo de la barra pegajosa (64 px): el navegador
  * deja este hueco arriba al llevarlo a la vista. Se suma al `scroll-margin-top` de cada destino.

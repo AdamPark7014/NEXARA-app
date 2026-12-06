@@ -207,7 +207,8 @@
   margin-inline: 0;
 }
 
-.textoEscena > * {
+/* Clase doble: le gana a .heroTitulo y .heroLead de paginas.module.css sin depender del orden de las hojas. */
+.textoEscena.textoEscena > * {
   max-width: 640px;
 }
 

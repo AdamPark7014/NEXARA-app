@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { foto, type Foto } from "./fotos";
 import s from "./sitio.module.css";
 import Reloj from "./Reloj";
+import { PAUSA_EVENTO, leerPausa } from "./pausa";
 import { TicketSoporte, TopologiaRed } from "./MiniInterfaces";
 
 const CAMARAS: (Foto & { id: string; lugar: string; deteccion?: React.CSSProperties })[] = [
@@ -47,13 +48,16 @@ const ESTADOS: Record<Vista, { etiqueta: string; valor: string }[]> = {
 
 /**
  * Demo del centro de monitoreo en tres vistas (cámaras, red y soporte). Avanza sola mientras está a la vista,
- * se pausa con el cursor encima y se queda quieta en cuanto la persona elige una pestaña. Es ilustrativa: el
- * texto del hero dice lo mismo en palabras.
+ * se pausa con el cursor encima o con el foco del teclado dentro (quien la está leyendo no pierde la vista), y se
+ * queda quieta en cuanto la persona elige una pestaña o pausa las animaciones del sitio. Es ilustrativa: el texto
+ * del hero dice lo mismo en palabras.
  */
 export default function Tablero() {
   const [vista, setVista] = useState<Vista>("camaras");
   const [auto, setAuto] = useState(true);
   const [pausa, setPausa] = useState(false);
+  const [conFoco, setConFoco] = useState(false);
+  const [pausaSitio, setPausaSitio] = useState(false);
   const [visible, setVisible] = useState(true);
   // Cámara en grande; tocarla otra vez regresa a la cuadrícula.
   const [foco, setFoco] = useState<string | null>(null);
@@ -68,7 +72,15 @@ export default function Tablero() {
     return () => obs.disconnect();
   }, []);
 
-  const corriendo = auto && !pausa && visible;
+  // «Pausar animaciones» (pausa.ts) también detiene el relevo de vistas, no solo los bucles de CSS.
+  useEffect(() => {
+    setPausaSitio(leerPausa());
+    const alCambiar = (e: Event) => setPausaSitio((e as CustomEvent<boolean>).detail);
+    window.addEventListener(PAUSA_EVENTO, alCambiar);
+    return () => window.removeEventListener(PAUSA_EVENTO, alCambiar);
+  }, []);
+
+  const corriendo = auto && !pausa && !conFoco && !pausaSitio && visible;
 
   useEffect(() => {
     if (!corriendo) return;
@@ -89,6 +101,10 @@ export default function Tablero() {
       className={`${s.visual} ${s.visualGrande}`}
       onPointerEnter={() => setPausa(true)}
       onPointerLeave={() => setPausa(false)}
+      onFocus={() => setConFoco(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setConFoco(false);
+      }}
       aria-label="Demo del centro de monitoreo de NEXARA"
       role="group"
     >

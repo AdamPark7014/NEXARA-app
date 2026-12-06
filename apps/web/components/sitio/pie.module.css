@@ -13,6 +13,12 @@
   letter-spacing: -0.005em;
 }
 
+/* El texto del pie va un paso más tenue que sus títulos. El color se pone en los hijos y no en el `footer`: ahí
+   manda `.sitio .noche` (pesa más que `.pie`) y todo el pie salía en blanco pleno, sin respuesta al cursor. */
+.pie > * {
+  color: var(--fg-2);
+}
+
 /* El hilo de color del logotipo abre el pie. */
 .pie::before {
   content: "";
@@ -88,7 +94,9 @@
 
 .columnas {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* La última columna (Contacto) nunca mide menos que el correo, que no se puede partir: entre 900 y 1068 px las
+     otras cuatro le ceden el ancho que le falta. */
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(min-content, 1fr);
   gap: 28px;
   padding-block: 32px;
 }
@@ -215,7 +223,7 @@
   }
 }
 
-@media (max-width: 1068px) {
+@media (max-width: 899px) {
   .columnas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -245,5 +253,12 @@
   }
   .legal > * + *::before {
     content: none;
+  }
+}
+
+/* «Pausar animaciones»: con «reducir movimiento» activo en el sistema no hay bucles que pausar. */
+@media (prefers-reduced-motion: reduce) {
+  .legal > .soloConMovimiento {
+    display: none;
   }
 }

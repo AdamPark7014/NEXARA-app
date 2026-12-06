@@ -267,7 +267,7 @@ export const DEFAULT_CTA: CtaContent = {
   title: "Cuéntanos tu",
   titleAccent: "sitio o tu problema",
   text: "En una llamada breve: qué instalar, qué posponer y un presupuesto realista.",
-  primaryLabel: "Agendar diagnóstico",
+  primaryLabel: "Agenda tu diagnóstico",
   primaryHref: "/contacto",
   secondaryLabel: "Ver servicios",
   secondaryHref: "/servicios",

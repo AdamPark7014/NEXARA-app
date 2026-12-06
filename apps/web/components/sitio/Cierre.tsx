@@ -29,7 +29,7 @@ type Props = {
 export default function Cierre({
   titulo,
   texto,
-  primario = { href: "/contacto", label: "Agendar diagnóstico" },
+  primario = { href: "/contacto", label: "Agenda tu diagnóstico" },
   origen,
   whatsapp,
   medicion,

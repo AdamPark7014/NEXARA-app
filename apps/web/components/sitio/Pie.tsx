@@ -80,6 +80,8 @@ const REDES = [
   {
     href: "https://www.tiktok.com/@nexara_mx",
     label: "TikTok",
+    // Su trazo no llena la caja de 24: con su propia caja mide de alto lo mismo que los otros tres.
+    caja: "2.78 1.73 18.13 18.13",
     d: "M19.32 5.56a5.1 5.1 0 0 1-3.06-3.83h-3.14v12.16a2.82 2.82 0 1 1-1.95-2.69V8.01a5.95 5.95 0 1 0 5.07 5.89V7.73c.98.39 2.02.6 3.08.61V5.56z",
   },
 ];
@@ -101,7 +103,7 @@ export default function Pie() {
           <div className={s.redes}>
             {REDES.map((r) => (
               <a key={r.label} href={r.href} target="_blank" rel="noopener noreferrer" className={s.red} aria-label={r.label}>
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg viewBox={"caja" in r ? r.caja : "0 0 24 24"} fill="currentColor" aria-hidden="true">
                   <path d={r.d} />
                 </svg>
               </a>

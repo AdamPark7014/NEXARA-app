@@ -1,7 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crearCircuitos, T_ARMADO, T_NODO, T_NODO_PASO, type Caja, type Circuitos, type Medidas, type Opciones } from "./circuitos-motor";
+import {
+  crearCircuitos,
+  T_ARMADO,
+  T_NODO,
+  T_NODO_PASO,
+  T_RESPIRO_AMBIENTE,
+  type Caja,
+  type Circuitos,
+  type Medidas,
+  type Opciones,
+} from "./circuitos-motor";
 
 /** Lo que el motor le pide a cada lienzo: método, argumentos y el color de trazo vigente. */
 type Llamada = { lienzo: number; metodo: string; args: number[]; trazo: string };
@@ -312,6 +322,29 @@ describe("Motor de circuitos del hero", () => {
       c.destruir();
     });
 
+    it("los pulsos de ambiente esperan a que enciendan los cinco nodos y un respiro", () => {
+      const { visible } = lienzos();
+      // Con el azar fijo en 0.5 el reloj de ambiente dispara cada 1.85 s y elige una señal de servicio (la del medio).
+      vi.spyOn(Math, "random").mockReturnValue(0.5);
+      const llegadas: { nodo: number; t: number }[] = [];
+      crear(visible, {
+        medir: () => medidas(),
+        entrada: 0,
+        quieto: false,
+        alLlegar: (nodo) => llegadas.push({ nodo, t: performance.now() / 1000 }),
+      });
+      const finSecuencia = T_NODO + 4 * T_NODO_PASO;
+      // El reloj ya disparó una vez (1.85 s), con la secuencia a medias: no soltó nada.
+      vi.advanceTimersByTime(3600);
+      expect(llegadas.map((l) => l.nodo)).toEqual([0, 1, 2, 3, 4]);
+      // El siguiente disparo (3.7 s) cae pasado el respiro: sale el primer pulso de ambiente.
+      expect(3.7).toBeGreaterThan(finSecuencia + T_RESPIRO_AMBIENTE);
+      vi.advanceTimersByTime(900);
+      expect(llegadas).toHaveLength(6);
+      expect(llegadas[5].nodo).toBe(2);
+      expect(llegadas[5].t).toBeGreaterThan(finSecuencia + T_RESPIRO_AMBIENTE);
+    });
+
     it("si JavaScript llega tarde (la entrada en CSS ya va avanzada) no la repite desde cero", () => {
       const { visible } = lienzos();
       const llegadas: number[] = [];
@@ -325,6 +358,84 @@ describe("Motor de circuitos del hero", () => {
       vi.advanceTimersByTime(1200);
       // Llega ya armado: sin pulsos de entrada y, pasado el velo, en reposo.
       expect(llegadas).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+      c.destruir();
+    });
+  });
+
+  describe("si el escenario cambia de alto a media entrada (llega la letra, se mueve la barra del teléfono)", () => {
+    it("espera a que la entrada termine, rehace el trazo con el alto nuevo y los pulsos llegan a su hora", () => {
+      const { visible } = lienzos();
+      const llegadas: { nodo: number; t: number }[] = [];
+      let alto = 900;
+      const c = crear(visible, {
+        medir: () => medidas(1440, alto),
+        entrada: 0,
+        quieto: false,
+        alLlegar: (nodo) => llegadas.push({ nodo, t: performance.now() / 1000 }),
+      });
+      c.pausar(true);
+      vi.advanceTimersByTime(400);
+      alto = 960;
+      c.ajustar();
+      // A media entrada no se toca el lienzo: los trozos siguen su camino.
+      expect(visible.height).toBe(900);
+      vi.advanceTimersByTime((T_ARMADO + 0.1) * 1000 - 400 + 40);
+      expect(visible.height).toBe(960);
+      // Los pulsos de servicio iban en camino: no se pierden ni se adelantan.
+      expect(llegadas).toEqual([]);
+      vi.advanceTimersByTime(1400);
+      expect(llegadas.map((l) => l.nodo)).toEqual([0, 1, 2, 3, 4]);
+      llegadas.forEach((l, k) => {
+        const esperado = T_NODO + k * T_NODO_PASO;
+        expect(l.t).toBeGreaterThanOrEqual(esperado - 0.001);
+        expect(l.t).toBeLessThan(esperado + 0.04);
+      });
+      vi.advanceTimersByTime(1500);
+      expect(vi.getTimerCount()).toBe(0);
+      c.destruir();
+    });
+
+    it("un aviso de tamaño sin cambio no deja nada pendiente", () => {
+      const { visible } = lienzos();
+      const medir = vi.fn(() => medidas());
+      const c = crear(visible, { medir, entrada: 0, quieto: false });
+      c.pausar(true);
+      vi.advanceTimersByTime(400);
+      c.ajustar();
+      vi.advanceTimersByTime(4000);
+      // Midió al trazar y al recibir el aviso; no hubo un segundo trazo.
+      expect(medir).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+      c.destruir();
+    });
+
+    it("si el escenario se desmonta antes, el trazo pendiente ya no se hace", () => {
+      const { visible } = lienzos();
+      let alto = 900;
+      const c = crear(visible, { medir: () => medidas(1440, alto), entrada: 0, quieto: false });
+      c.pausar(true);
+      vi.advanceTimersByTime(400);
+      alto = 960;
+      c.ajustar();
+      c.destruir();
+      vi.advanceTimersByTime(4000);
+      expect(visible.height).toBe(900);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("un cambio de ancho sí corta la entrada y deja todo armado con las medidas nuevas", () => {
+      const { visible } = lienzos();
+      const alLlegar = vi.fn();
+      let ancho = 1440;
+      const c = crear(visible, { medir: () => medidas(ancho), entrada: 0, quieto: false, alLlegar });
+      c.pausar(true);
+      vi.advanceTimersByTime(400);
+      ancho = 1280;
+      c.ajustar();
+      expect(visible.width).toBe(1280);
+      vi.advanceTimersByTime(3000);
+      expect(alLlegar).not.toHaveBeenCalled();
       expect(vi.getTimerCount()).toBe(0);
       c.destruir();
     });

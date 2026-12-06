@@ -290,7 +290,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
         acciones={
           <>
             <Link href={contactoHref} className={`${s.boton} ${s.botonPrimario}`} data-track-conversion="industry_hub_hero_cta">
-              Cotizar proyecto
+              Cotiza tu proyecto
               <Flecha />
             </Link>
             <a
@@ -300,7 +300,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
               className={`${s.boton} ${s.botonSecundario}`}
               data-track-conversion="industry_hub_whatsapp"
             >
-              Hablar por WhatsApp
+              Escríbenos por WhatsApp
               <Flecha />
             </a>
           </>
@@ -447,7 +447,7 @@ export default async function IndustryHubPage(props: { params: Promise<Params> }
           </>
         }
         texto="Cuéntanos sedes, urgencia y el riesgo principal. Te devolvemos una ruta concreta."
-        primario={{ href: contactoHref, label: "Agendar diagnóstico" }}
+        primario={{ href: contactoHref, label: "Agenda tu diagnóstico" }}
         origen={hubPath}
         whatsapp={waHref}
         medicion={{ primario: "industry_hub_cta", whatsapp: "industry_hub_footer_wa" }}

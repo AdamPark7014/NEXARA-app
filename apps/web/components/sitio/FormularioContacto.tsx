@@ -1,35 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRef, useState, type CSSProperties } from "react";
 import PhoneField from "@/components/PhoneField";
 import PublicIcon from "@/app/components/PublicIcon";
 import { buildApiUrl } from "@/lib/api-base";
-import { findGeoCity } from "@/lib/seo/geo-cities";
-import { findIndustryLanding, findServiceLanding } from "@/lib/seo/programmatic-landings";
 import s from "./sitio.module.css";
 import p from "./paginas.module.css";
 import x from "./profundo.module.css";
 import Flecha from "./Flecha";
 import { SENALES, type Senal } from "./senales";
-import { MENU_INDUSTRIAS } from "./Encabezado";
 
-/** `?servicio=` llega desde los bloques de Servicios. */
-const SERVICIO_NOMBRE: Record<string, string> = {
-  cctv: "videovigilancia",
-  redes: "redes y Wi‑Fi",
-  computo: "infraestructura y cómputo",
-  soporte: "soporte TI",
-  software: "una plataforma a la medida",
+type Props = {
+  /** Mensaje con que nace el formulario (lo arma la página en el servidor: contacto-prellenado.ts). */
+  prellenado?: string;
+  /** Lo que ve quien navega sin JavaScript, en lugar de los campos: el formulario no puede enviarse sin él. */
+  sinGuion?: React.ReactNode;
 };
 
 /**
  * El mismo envío que el formulario actual de Contacto (`POST contact-messages`, origen `contacto-page`);
- * solo cambia la presentación. Lee `?servicio=`, `?service=`, `?city=` e `?industry=` para prellenar el mensaje.
+ * solo cambia la presentación. No lee la dirección en el cliente: así llega completo en el HTML de la página, sin
+ * quedarse como una tarjeta vacía hasta que carga JavaScript.
  */
-export default function FormularioContacto() {
-  const params = useSearchParams();
+export default function FormularioContacto({ prellenado = "", sinGuion }: Props) {
   const [estado, setEstado] = useState<"listo" | "enviando" | "enviado">("listo");
   const [error, setError] = useState<string | null>(null);
   const [telefono, setTelefono] = useState("");
@@ -56,20 +50,6 @@ export default function FormularioContacto() {
     }
     medirAvance();
   };
-
-  const prellenado = useMemo(() => {
-    const servicio = params.get("servicio");
-    const ciudad = params.get("city") ? findGeoCity(params.get("city") || "") : undefined;
-    const landing = params.get("service") ? findServiceLanding(params.get("service") || "") : undefined;
-    const slugIndustria = params.get("industry");
-    const industria = slugIndustria
-      ? (findIndustryLanding(slugIndustria)?.name ?? MENU_INDUSTRIAS.find((m) => m.href === `/soluciones/${slugIndustria}`)?.titulo)
-      : undefined;
-    const que = (servicio && SERVICIO_NOMBRE[servicio]) || landing?.name;
-    if (!que && !ciudad && !industria) return "";
-    const para = industria ? ` para ${que ? "" : "mi operación de "}${industria.toLowerCase()}` : "";
-    return `Hola, NEXARA:\nMe interesa cotizar${que ? ` ${que}` : " un proyecto"}${para}${ciudad ? ` en ${ciudad.name}` : ""}.\n\nSitio y contexto:\n`;
-  }, [params]);
 
   const enviar: React.FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
@@ -137,6 +117,11 @@ export default function FormularioContacto() {
       <span className={x.avance} style={{ "--avance": avance } as CSSProperties} aria-hidden="true" />
       <h2 className={p.formularioTitulo}>Cuéntanos tu proyecto.</h2>
       <p className={p.formularioNota}>Qué necesitas, cuántas sedes y qué tan urgente es.</p>
+      {sinGuion ? (
+        <noscript>
+          <p className={p.sinGuion}>{sinGuion}</p>
+        </noscript>
+      ) : null}
       <form ref={forma} className={p.campos} onSubmit={enviar} onInput={medirAvance} data-cede-aviso="">
         <fieldset className={x.senales} disabled={enviando}>
           <legend>¿Qué quieres resolver? Elige uno o varios.</legend>
@@ -160,10 +145,12 @@ export default function FormularioContacto() {
           </label>
         </div>
         <div className={p.camposFila}>
-          <label className={p.campo}>
-            Teléfono (opcional)
-            <PhoneField value={telefono} onChange={setTelefono} disabled={enviando} placeholder="+52 222 000 0000" />
-          </label>
+          {/* La etiqueta va aparte y apunta al número: envolviendo el componente se asociaba al selector de país y el
+              campo quedaba sin nombre para lectores de pantalla y control por voz. */}
+          <div className={p.campo}>
+            <label htmlFor="contacto-telefono">Teléfono (opcional)</label>
+            <PhoneField id="contacto-telefono" value={telefono} onChange={setTelefono} disabled={enviando} placeholder="+52 222 000 0000" />
+          </div>
           <label className={p.campo}>
             ¿En qué te ayudamos?
             <select name="category" required disabled={enviando} defaultValue="VENTAS">

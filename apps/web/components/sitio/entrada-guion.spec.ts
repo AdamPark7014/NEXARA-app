@@ -56,6 +56,20 @@ describe("Script que decide si la entrada de la portada se repite", () => {
     expect(marca()).toBeNull();
   });
 
+  it("deja la marca de que corrió, también con el almacenamiento bloqueado: así el escenario no decide dos veces", () => {
+    const ventana = window as unknown as { __nxGuion?: number };
+    navegacion("navigate");
+    ventana.__nxGuion = 0;
+    correr();
+    expect(ventana.__nxGuion).toBe(1);
+    ventana.__nxGuion = 0;
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("bloqueado", "SecurityError");
+    });
+    correr();
+    expect(ventana.__nxGuion).toBe(1);
+  });
+
   it("es una sola línea sin etiquetas: se puede incrustar en un <script> sin escapar nada", () => {
     expect(GUION_ENTRADA).not.toMatch(/[<>\n]/);
   });

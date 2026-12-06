@@ -516,7 +516,8 @@ section.seccionCifras {
   letter-spacing: -0.045em;
 }
 
-.cobertura {
+/* Clase doble: va junto con `seccion` (sitio.module.css), que trae su relleno con el mismo peso. */
+.cobertura.cobertura {
   isolation: isolate;
   overflow: clip;
   background: var(--bg);

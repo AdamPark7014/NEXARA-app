@@ -500,7 +500,9 @@
 
 /* ── Centro legal ───────────────────────────────────────────────────────── */
 
-.legalHero {
+/* Va en el mismo elemento que `hero` (paginas.module.css), del mismo peso: con la clase doble este relleno gana cargue la
+   hoja que cargue antes (Next reagrupa las hojas según su tamaño y el orden cambia con cualquier edición). */
+.legalHero.legalHero {
   padding-bottom: clamp(44px, 5vw, 68px);
   text-align: center;
 }
@@ -670,7 +672,8 @@
 
 /* ── Sede: el mapa de calles como pantalla de operación ─────────────────── */
 
-.sede {
+/* Clase doble: va junto con `mapaCalle` (paginas.module.css), que trae su radio y su sombra con el mismo peso. */
+.sede.sede {
   position: relative;
   border-radius: 26px;
   box-shadow: 0 0 0 1px rgb(127 208 226 / 0.34), 0 50px 110px -46px rgb(58 169 204 / 0.65);

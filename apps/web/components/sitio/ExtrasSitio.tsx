@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { COOKIE_CONSENT_OPEN_EVENT } from "@/lib/cookie-consent";
+import { COOKIE_CONSENT_OPEN_EVENT, getCookieConsent } from "@/lib/cookie-consent";
 
 /* Lo que el sitio público hereda del layout anterior: medición de visitas (con consentimiento) y el aviso de cookies. */
 const PublicTrafficTracker = dynamic(() => import("@/components/PublicTrafficTracker"), { ssr: false });
@@ -21,7 +21,9 @@ export default function ExtrasSitio() {
       document.querySelector("[data-nx-escenario]") !== null &&
       document.documentElement.getAttribute("data-intro") !== "visto" &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!entrando) {
+    // Con una elección ya guardada el aviso nace escondido: se monta de una vez para que «Gestionar cookies» del pie
+    // lo encuentre escuchando. La espera es solo para el aviso de la primera visita.
+    if (!entrando || getCookieConsent() !== null) {
       setAviso(true);
       return;
     }

@@ -129,7 +129,7 @@ export function GenteEscena() {
             <Flecha />
           </Link>
           <Link href={ruta("/contacto")} className={`${s.boton} ${s.botonSecundario}`}>
-            Agendar diagnóstico
+            Agenda tu diagnóstico
             <Flecha />
           </Link>
         </div>

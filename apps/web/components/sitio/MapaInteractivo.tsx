@@ -236,7 +236,7 @@ export default function MapaInteractivo({ inicial = "Puebla" }: { inicial?: stri
         </div>
         <p className={m.accion}>
           <Link href={cotizar} className={`${s.boton} ${s.botonPrimario}`} data-track-conversion="mapa_cobertura_cta">
-            Cotizar en {estado.nombre}
+            Cotiza en {estado.nombre}
             <Flecha />
           </Link>
         </p>

@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import localFont from "next/font/local";
 import "@/components/sitio/sitio-documento.css";
 import s from "@/components/sitio/sitio.module.css";
@@ -15,6 +16,14 @@ const display = localFont({ src: "../fonts/inter-tight-var-latin.woff2", weight:
   variable: "--sitio-display",
   preload: false,
 });
+
+/**
+ * La barra del navegador en el teléfono toma el marino del escenario con el que abre cada página (la plataforma usa
+ * su azul). Lo demás del `viewport` llega del layout raíz: Next mezcla los dos y aquí solo cambia esta llave.
+ */
+export const viewport: Viewport = {
+  themeColor: "#070b12",
+};
 
 /**
  * Sitio público 2026 (aprobado por el dueño el 26-10-2026): todas las páginas públicas, de la portada a Soluciones,

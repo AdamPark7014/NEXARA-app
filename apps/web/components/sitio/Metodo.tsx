@@ -3,11 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import s from "./sitio.module.css";
 
-export type PasoMetodo = { num: string; titulo: string; texto: string; foto: { src: string; srcSet?: string; alt: string } };
+export type PasoMetodo = {
+  num: string;
+  titulo: string;
+  texto: string;
+  /** `encuadre` es el `object-position` del recorte 16:10, para la foto que pierde algo importante al centrarla. */
+  foto: { src: string; srcSet?: string; alt: string; encuadre?: string };
+};
 
 /**
  * El método se cuenta al bajar: el índice de la izquierda queda fijo y marca el paso
- * que está a media pantalla. En tablet y celular es una lista normal.
+ * que se está leyendo. En tablet y celular es una lista normal.
  */
 export default function Metodo({
   antetitulo,
@@ -30,7 +36,9 @@ export default function Metodo({
           if (e.isIntersecting) setActivo(Number((e.target as HTMLElement).dataset.indice));
         }
       },
-      { rootMargin: "-45% 0px -45% 0px" },
+      // El relevo ocurre cuando el paso siguiente llega al tercio alto de la pantalla, no a la mitad: el que se está
+      // leyendo sigue marcado mientras su texto está en la zona de lectura.
+      { rootMargin: "-33% 0px -66% 0px" },
     );
     tarjetas.current.forEach((t) => t && obs.observe(t));
     return () => obs.disconnect();
@@ -68,7 +76,15 @@ export default function Metodo({
           >
             <div className={s.metodoFoto}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.foto.src} srcSet={p.foto.srcSet} sizes="(max-width: 1068px) 100vw, 680px" alt={p.foto.alt} loading="lazy" decoding="async" />
+              <img
+                src={p.foto.src}
+                srcSet={p.foto.srcSet}
+                sizes="(max-width: 1068px) 100vw, 680px"
+                alt={p.foto.alt}
+                loading="lazy"
+                decoding="async"
+                style={p.foto.encuadre ? { objectPosition: p.foto.encuadre } : undefined}
+              />
             </div>
             <div className={s.metodoTexto}>
               <p className={s.metodoNumero}>Paso {p.num}</p>

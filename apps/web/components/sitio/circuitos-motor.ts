@@ -52,6 +52,11 @@ export type Circuitos = {
 export const T_ARMADO = 1.08;
 export const T_NODO = 1.62;
 export const T_NODO_PASO = 0.07;
+/**
+ * Lo que esperan los pulsos de ambiente después de la última señal de la entrada: el medio segundo que tarda su nodo
+ * en encender y un respiro, para que la secuencia de los cinco termine sola en el escenario.
+ */
+export const T_RESPIRO_AMBIENTE = 1.4;
 
 const PISTA = "#22324d";
 const PISTA_VIVA = "140, 186, 255";
@@ -138,6 +143,9 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
   let vivo = true;
   let aLaVista = true;
   let enPausa = false;
+  /** Un cambio de alto que llegó a media entrada: el trazo se rehace cuando la entrada termina. */
+  let ajustePendiente = false;
+  let relojAjuste = 0;
   let puntero: [number, number] | null = null;
   let punteroSucio = false;
   let centro: [number, number] = [0, 0];
@@ -150,6 +158,8 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
   /** Momento en que todos los trozos ya están en su lugar. */
   let finArmado = conEntrada ? Math.max(T_ARMADO, desfase + 0.9) : 0;
   let entradaLista = !conEntrada;
+  /** Antes de este momento no sale ningún pulso de ambiente (lo fija la entrada al programar sus señales). */
+  let ambienteDesde = 0;
   /** Aparición suave cuando no hay entrada. */
   const iniVelo = ahora();
 
@@ -533,6 +543,10 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
         entradaLista = true;
         pintarCapa(Infinity);
         pintarFija();
+        if (ajustePendiente) {
+          ajustePendiente = false;
+          relojAjuste = window.setTimeout(rehacer, 0);
+        }
       }
       ctx!.drawImage(capa, 0, 0);
     } else {
@@ -648,7 +662,7 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
     if (!vivo || op.quieto || enPausa || !aLaVista || document.hidden) return;
     reloj = window.setTimeout(
       () => {
-        if (entradaLista && pistas.length) {
+        if (entradaLista && pistas.length && ahora() >= ambienteDesde) {
           if (Math.random() < 0.68 && rutas.length) {
             pulsoServicio(Math.floor(Math.random() * rutas.length), ahora());
           } else {
@@ -673,13 +687,16 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
     // El pulso de cada servicio llega justo cuando el CSS enciende su nodo (o al terminar de armar, si vamos tarde).
     const medidas = m as Medidas | null; // `trazarTodo` ya lo llenó; el compilador no sigue esa asignación
     const ordenX = (medidas?.destinos ?? []).map((d, i) => ({ i, x: d.caja.x })).sort((a, b) => a.x - b.x);
+    let ultima = finArmado;
     ordenX.forEach((o, k) => {
       const idx = rutas[o.i];
       if (idx < 0) return;
       const dur = limitar(pistas[idx].largo / 760, 0.26, 0.42);
       const llegada = Math.max(T_NODO, finArmado + 0.1 + dur) + k * T_NODO_PASO;
+      ultima = Math.max(ultima, llegada);
       pulsoServicio(o.i, llegada - dur, dur);
     });
+    ambienteDesde = ultima + T_RESPIRO_AMBIENTE;
   }
   pedir();
   ambiente();
@@ -707,11 +724,52 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
   escenario.addEventListener("pointerleave", alSalir, { passive: true });
   document.addEventListener("visibilitychange", alOcultar);
 
+  function ajustar() {
+    if (!vivo) return;
+    const antes = m;
+    const nuevo = op.medir();
+    if (!nuevo) return;
+    if (antes && !entradaLista && antes.ancho === nuevo.ancho) {
+      // A media entrada no se rehace el trazo. Si el escenario cambió de alto (llegó la letra, por ejemplo), el
+      // lienzo quedaría estirado y las pistas fuera de sus nodos: se rehace en cuanto la entrada termina.
+      if (Math.abs(antes.alto - nuevo.alto) > 0.5) ajustePendiente = true;
+      return;
+    }
+    if (!entradaLista) {
+      entradaLista = true;
+      finArmado = 0;
+    }
+    // La entrada se cortó (o ya había terminado): todo queda encendido y el ambiente no tiene nada que esperar.
+    ambienteDesde = 0;
+    ajustePendiente = false;
+    encendidas = encendidas.map(() => true);
+    pulsos = [];
+    trazarTodo();
+    pedir();
+  }
+
+  /**
+   * Rehace el trazo con las medidas de ahora sin tocar la coreografía de la entrada: lo ya encendido sigue encendido
+   * y los pulsos de servicio que van en camino se mandan de nuevo por su ruta nueva, para llegar a la misma hora.
+   */
+  function rehacer() {
+    if (!vivo) return;
+    const enCamino = pulsos.flatMap((q) => {
+      const j = q.llega ? rutas.indexOf(q.pista) : -1;
+      return j < 0 ? [] : [{ j, llegada: q.t0 + q.dur, dur: q.dur }];
+    });
+    pulsos = [];
+    trazarTodo();
+    for (const q of enCamino) pulsoServicio(q.j, q.llegada - q.dur, q.dur);
+    pedir();
+  }
+
   return {
     destruir() {
       vivo = false;
       cancelAnimationFrame(cuadro);
       window.clearTimeout(reloj);
+      window.clearTimeout(relojAjuste);
       escenario.removeEventListener("pointermove", alMover);
       escenario.removeEventListener("pointerleave", alSalir);
       document.removeEventListener("visibilitychange", alOcultar);
@@ -725,20 +783,7 @@ export function crearCircuitos(lienzo: HTMLCanvasElement, op: Opciones): Circuit
       if (op.quieto || !entradaLista) return;
       pulsoServicio(j, ahora());
     },
-    ajustar() {
-      const antes = m;
-      const nuevo = op.medir();
-      if (!nuevo) return;
-      if (antes && !entradaLista && antes.ancho === nuevo.ancho) return; // a media entrada no se rehace el trazo
-      if (!entradaLista) {
-        entradaLista = true;
-        finArmado = 0;
-      }
-      encendidas = encendidas.map(() => true);
-      pulsos = [];
-      trazarTodo();
-      pedir();
-    },
+    ajustar,
     visible(si) {
       aLaVista = si;
       if (si) {

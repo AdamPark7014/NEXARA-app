@@ -118,6 +118,11 @@
   border-block: 1px solid var(--glass-line);
 }
 
+/* Antes de hidratar (o sin JavaScript) la barra no está pegada: la sub-barra se pega arriba del todo, no a 64 px. */
+:global([data-sitio]):has(> header[data-noche="auto"]) .subnav {
+  top: 0;
+}
+
 .subnavFila {
   display: flex;
   align-items: center;
@@ -147,6 +152,22 @@
 
 .subnavEnlaces::-webkit-scrollbar {
   display: none;
+}
+
+/* Cuando la fila no cabe (teléfono), la orilla hacia donde hay más secciones se desvanece: se nota que se desliza. */
+.subnavEnlaces[data-orilla="fin"] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+}
+
+.subnavEnlaces[data-orilla="inicio"] {
+  -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(270deg, #000 calc(100% - 44px), transparent);
+}
+
+.subnavEnlaces[data-orilla="ambas"] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent);
 }
 
 .subnav .subnavEnlace {
@@ -193,6 +214,8 @@
  */
 :global(html:has([data-sitio])):has(.subnav) {
   scroll-padding-top: 132px;
+  /* Lo que se queda fijo al bajar (el índice del método) respira bajo las dos barras: 64 + 54 + 32. */
+  --pegado-top: 150px;
 }
 
 .ancla {
@@ -237,6 +260,7 @@
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .problemaTexto {
@@ -289,12 +313,25 @@
   order: -1;
 }
 
+/* El icono y el nombre corto del servicio, en una fila: antes caían juntos por casualidad, pegados y desalineados. */
+.servicioCabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+/* Clase doble: pesa más que `antetitulo` (sitio.module.css), que trae su margen, cargue la hoja que cargue antes. */
+.servicioCabeza.servicioCabeza > * {
+  margin: 0;
+}
+
 .servicioIcono {
-  display: inline-grid;
+  display: grid;
+  flex: 0 0 auto;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-bottom: 20px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
@@ -356,9 +393,35 @@
   object-fit: cover;
 }
 
-/* Las mini interfaces llenan el marco del bloque. */
-.servicioArte > :is(svg, [class*="ticket"], [class*="grafica"]) {
+/*
+ * Las mini interfaces. El diagrama de red llena el marco con el mismo margen por los cuatro lados. El reporte y la
+ * gráfica son una ventana con su alto natural, centrada sobre el marco: estiradas para llenarlo dejaban media
+ * pantalla vacía entre el contenido y el pie, y si el marco es bajo (teléfono) lo hacen crecer en vez de cortarse.
+ */
+.servicioArte > svg {
   inset: 28px;
+  width: calc(100% - 56px);
+  height: calc(100% - 56px);
+}
+
+.servicioArte:has(> :is([class*="ticket"], [class*="grafica"])) {
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  padding: clamp(16px, 4vw, 32px);
+}
+
+.servicioArte > :is([class*="ticket"], [class*="grafica"]) {
+  position: relative;
+  inset: auto;
+  width: min(100%, 440px);
+  background: var(--card);
+  box-shadow: var(--sombra-md), inset 0 0 0 1px var(--line-soft);
+}
+
+.servicioArte [class*="graficaLienzo"] {
+  flex: none;
+  height: clamp(120px, 15vw, 190px);
 }
 
 /* ── Logos de certificaciones ───────────────────────────────────────────── */
@@ -721,6 +784,28 @@
   letter-spacing: -0.03em;
 }
 
+/* Sin JavaScript el formulario no puede enviarse: en su lugar va una nota con los canales directos. */
+.sinGuion {
+  margin-top: 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+.sinGuion a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (scripting: none) {
+  .formulario .campos {
+    display: none;
+  }
+}
+
 .formularioNota {
   margin-top: 8px;
   font-size: 16px;
@@ -781,9 +866,12 @@
   cursor: pointer;
 }
 
+/* El contorno transparente no se ve aquí, pero en los temas de contraste de Windows el sistema lo pinta: ahí la sombra
+   se quita y sin él el foco no se distinguía. */
 .campo :is(input, select, textarea):focus {
   border-color: var(--accent);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
@@ -807,7 +895,8 @@
 
 .campo :global(.PhoneInput):focus-within {
   border-color: var(--accent);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
@@ -836,7 +925,7 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--rec) 10%, transparent);
-  color: var(--rec);
+  color: var(--rec-texto);
   font-size: 16px;
   font-weight: 500;
 }
@@ -874,9 +963,15 @@
   color: #fff;
 }
 
+/* Una columna que sí se puede encoger: sin el `minmax(0, …)` el correo, que no se parte, ensanchaba la tarjeta. */
 .canales {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+
+.canales .canal > span:last-child {
+  min-width: 0;
 }
 
 .canales .canal {
@@ -937,7 +1032,43 @@
 
 .copiar[data-hecho] {
   background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
+  color: var(--ok-texto);
+}
+
+.copiarIcono {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* En el teléfono «Copiar» se queda en su icono: el correo completo cabe en un renglón dentro de la tarjeta. */
+@media (max-width: 480px) {
+  .canales .canal {
+    gap: 14px;
+    padding: 16px;
+  }
+  .canalFila .canal {
+    padding-right: 62px;
+  }
+  .copiar {
+    display: grid;
+    place-items: center;
+    right: 12px;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+  .copiarIcono {
+    display: block;
+  }
+  .copiarTexto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .canalIcono {
@@ -1048,12 +1179,16 @@
   .equipo {
     --columnas: 3;
   }
-  .servicio,
   .dos,
   .contacto {
     grid-template-columns: 1fr;
   }
-  .servicioInverso .servicioArte {
+  /* En /servicios la mini interfaz flota sobre el render y necesita el ancho completo: ahí la fila se apila desde
+     aquí. Las páginas de detalle (arte sin render) siguen en dos columnas hasta 860 px. */
+  .servicio:has(> [class*="arteEscena"]) {
+    grid-template-columns: 1fr;
+  }
+  .servicio:has(> [class*="arteEscena"]) .servicioArte {
     order: 0;
   }
   .logos {
@@ -1070,6 +1205,29 @@
   }
   .subnavEnlaces {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 860px) {
+  .servicio,
+  .servicioInverso {
+    grid-template-columns: 1fr;
+  }
+  .servicioInverso .servicioArte {
+    order: 0;
+  }
+  .servicioArte:has(> :is(svg, [class*="ticket"], [class*="grafica"])) {
+    max-width: 640px;
+  }
+  /* El reporte y la gráfica caben en un marco más bajo. El diagrama de red se queda con el 4:3 y menos margen: en
+     16:10 se encogía a dos tercios y en el teléfono sus letras ya no se leían. */
+  .servicioArte:has(> :is([class*="ticket"], [class*="grafica"])) {
+    aspect-ratio: 16 / 10;
+  }
+  .servicioArte > svg {
+    inset: 16px;
+    width: calc(100% - 32px);
+    height: calc(100% - 32px);
   }
 }
 

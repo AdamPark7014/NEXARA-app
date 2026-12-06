@@ -239,7 +239,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               data-track-conversion="landing_hero_contact"
               data-landing-path={landingPath}
             >
-              Cotizar ahora
+              Cotiza ahora
               <Flecha />
             </Link>
             <a
@@ -250,7 +250,7 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
               data-track-conversion="landing_hero_whatsapp"
               data-landing-path={landingPath}
             >
-              Hablar por WhatsApp
+              Escríbenos por WhatsApp
               <Flecha />
             </a>
           </>
@@ -314,10 +314,12 @@ export default async function ProgrammaticLandingPage(props: { params: Promise<P
         <div className={s.contenedor}>
           <article className={p.servicio} data-aparecer style={{ "--c": senal(visual.ancla).color } as CSSProperties}>
             <div>
-              <span className={p.servicioIcono}>
-                <PublicIcon name={visual.icono} size={22} />
-              </span>
-              <p className={s.antetitulo}>Implementación</p>
+              <div className={p.servicioCabeza}>
+                <span className={p.servicioIcono}>
+                  <PublicIcon name={visual.icono} size={22} />
+                </span>
+                <p className={s.antetitulo}>Implementación</p>
+              </div>
               <h2 id="entregamos-titulo" className={p.servicioTitulo}>
                 Qué entregamos
               </h2>

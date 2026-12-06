@@ -100,8 +100,9 @@ function armarItems(): Item[] {
 }
 
 /**
- * Paleta de comandos del sitio (⌘K / Ctrl+K o «/»): busca páginas, servicios, industrias y ciudades, y lanza
- * acciones de contacto. Flechas para moverse, Enter para abrir y Esc para cerrar.
+ * Paleta de comandos del sitio (⌘K / Ctrl+K, o el botón «Buscar» de la barra): busca páginas, servicios, industrias
+ * y ciudades, y lanza acciones de contacto. Flechas para moverse, Enter para abrir y Esc para cerrar. No lleva atajo
+ * de una sola tecla («/»): no se podía desactivar y estorba a quien dicta o usa control por voz.
  */
 export default function Paleta() {
   const router = useRouter();
@@ -137,14 +138,14 @@ export default function Paleta() {
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
-      const escribiendo = (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]");
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         if (abierta) cerrar();
         else abrir();
-      } else if (e.key === "/" && !escribiendo && !abierta) {
+      } else if (e.key === "Escape" && abierta) {
+        // Aquí y no en la ventana de la paleta: así cierra aunque el foco haya quedado fuera de ella.
         e.preventDefault();
-        abrir();
+        cerrar();
       }
     };
     window.addEventListener("keydown", alTeclear);
@@ -205,9 +206,10 @@ export default function Paleta() {
       e.preventDefault();
       const item = resultados[activo];
       if (item) void ejecutar(item);
-    } else if (e.key === "Escape") {
+    } else if (e.key === "Tab") {
+      // El único control con parada es el campo: Tab no saca el foco hacia la página tapada por la paleta.
       e.preventDefault();
-      cerrar();
+      entrada.current?.focus();
     }
   };
 
@@ -234,8 +236,9 @@ export default function Paleta() {
           />
           <kbd className={p.tecla}>Esc</kbd>
         </div>
-        <ul ref={lista} id="paleta-resultados" className={p.resultados} role="listbox" aria-label="Resultados">
-          {resultados.length === 0 ? <li className={p.vacio}>Sin resultados para «{consulta}».</li> : null}
+        {/* Fuera de la lista y en una región viva: el lector de pantalla anuncia que no hubo coincidencias. */}
+        <div role="status">{resultados.length === 0 ? <p className={p.vacio}>Sin resultados para «{consulta}».</p> : null}</div>
+        <ul ref={lista} id="paleta-resultados" className={p.resultados} role="listbox" aria-label="Resultados" hidden={resultados.length === 0}>
           {resultados.map((item, i) => {
             const encabezado = item.grupo !== grupoAnterior ? item.grupo : null;
             grupoAnterior = item.grupo;

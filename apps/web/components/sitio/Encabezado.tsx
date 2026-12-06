@@ -3,33 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import PublicIcon, { type PublicIconName } from "@/app/components/PublicIcon";
+import { flushSync } from "react-dom";
+import PublicIcon from "@/app/components/PublicIcon";
 import { useScrollLock } from "@/components/ui/useScrollLock";
 import s from "./encabezado.module.css";
 import base from "./sitio.module.css";
-import { ruta } from "./rutas";
+import { contactoDesde, ruta } from "./rutas";
 import TemaBoton from "./TemaBoton";
 import Flecha from "./Flecha";
+import { MENU_INDUSTRIAS, MENU_SERVICIOS, type Opcion } from "./menu";
 
-type Opcion = { href: string; titulo: string; texto: string; icono: PublicIconName };
-
-export const MENU_SERVICIOS: Opcion[] = [
-  { href: "/servicios#cctv", titulo: "Videovigilancia", texto: "Cámaras IP, grabación y monitoreo", icono: "camera" },
-  { href: "/servicios#redes", titulo: "Redes y Wi‑Fi", texto: "Cableado certificado y Wi‑Fi estable", icono: "wifi" },
-  { href: "/servicios#computo", titulo: "Infraestructura y cómputo", texto: "Racks, servidores y respaldos", icono: "server" },
-  { href: "/servicios#soporte", titulo: "Soporte y gestión TI", texto: "Mesa de ayuda con SLA, remota y en sitio", icono: "headset" },
-  { href: "/servicios#software", titulo: "Plataformas a la medida", texto: "Portales, automatización e indicadores", icono: "code" },
-  { href: "/proyectos", titulo: "Proyectos", texto: "Instalaciones reales en operación", icono: "layers" },
-];
-
-export const MENU_INDUSTRIAS: Opcion[] = [
-  { href: "/soluciones/retail", titulo: "Retail", texto: "Un estándar para cada sucursal", icono: "store" },
-  { href: "/soluciones/manufactura", titulo: "Manufactura", texto: "Redes y perímetro de planta", icono: "factory" },
-  { href: "/soluciones/hospitalidad", titulo: "Hospitalidad", texto: "Wi‑Fi y vigilancia por propiedad", icono: "hotel" },
-  { href: "/soluciones/salud", titulo: "Salud", texto: "Continuidad para la atención", icono: "hospital" },
-  { href: "/soluciones/educacion", titulo: "Educación", texto: "Campus seguros y conectados", icono: "school" },
-  { href: "/soluciones/gobierno", titulo: "Gobierno", texto: "Entregables que se pueden auditar", icono: "landmark" },
-];
+export { MENU_INDUSTRIAS, MENU_SERVICIOS };
 
 const ENLACES = [
   { href: "/proyectos", label: "Proyectos" },
@@ -61,6 +45,12 @@ export default function Encabezado() {
   const portada = camino === ruta("/");
   const [atajo, setAtajo] = useState("Ctrl K");
   const cierre = useRef<number | undefined>(undefined);
+  const barra = useRef<HTMLElement>(null);
+  const yaMontada = useRef(false);
+  /** El panel abierto, ¿se fijó con un clic, un toque o el teclado? (si solo se pasó el ratón, el clic no lo cierra). */
+  const fijo = useRef(false);
+  const botones = useRef<Record<MenuId, HTMLButtonElement | null>>({ servicios: null, industrias: null });
+  const botonHoja = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)) setAtajo("⌘K");
@@ -82,39 +72,103 @@ export default function Encabezado() {
       setNoche(detras);
     };
     alBajar();
+    // Al cambiar de página, Next devuelve el scroll arriba después de este efecto (su manejador vive más abajo en el
+    // árbol): la primera medida sale con el scroll de la página anterior. Se mide otra vez al terminar el commit,
+    // antes de pintar, y la barra adopta ese estado de golpe (`data-salto` apaga sus transiciones un cuadro). Sin
+    // esto, el vidrio claro de la página anterior se desvanecía 0.3 s sobre el escenario de noche de la nueva.
+    let vivo = true;
+    let cuadro = 0;
+    const b = barra.current;
+    if (yaMontada.current && b) {
+      b.setAttribute("data-salto", "");
+      queueMicrotask(() => {
+        if (vivo) flushSync(alBajar);
+      });
+      cuadro = requestAnimationFrame(() => {
+        cuadro = requestAnimationFrame(() => b.removeAttribute("data-salto"));
+      });
+    }
+    yaMontada.current = true;
     window.addEventListener("scroll", alBajar, { passive: true });
     window.addEventListener("resize", alBajar, { passive: true });
     return () => {
+      vivo = false;
+      cancelAnimationFrame(cuadro);
+      b?.removeAttribute("data-salto");
       window.removeEventListener("scroll", alBajar);
       window.removeEventListener("resize", alBajar);
     };
   }, [camino]);
 
+  // Escape cierra lo que esté abierto y, si el foco estaba dentro, lo devuelve al botón que lo abrió (sin esto se
+  // quedaba en un enlace que ya no existe y la persona perdía su lugar).
   useEffect(() => {
+    if (!menu && !hoja) return;
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setMenu(null);
-      setHoja(false);
+      const foco = document.activeElement;
+      if (menu) {
+        const boton = botones.current[menu];
+        if (boton?.parentElement?.contains(foco)) boton.focus();
+        setMenu(null);
+      }
+      if (hoja) {
+        if (document.getElementById("sitio-hoja")?.contains(foco)) botonHoja.current?.focus();
+        setHoja(false);
+      }
     };
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
-  }, []);
+  }, [menu, hoja]);
 
-  // Con la hoja abierta la página de atrás no se mueve.
+  // Un toque o un clic fuera del panel lo cierra (en pantallas táctiles no hay «quitar el ratón de encima»).
+  useEffect(() => {
+    if (!menu) return;
+    const alPulsarFuera = (e: PointerEvent) => {
+      const grupoAbierto = botones.current[menu]?.parentElement;
+      if (grupoAbierto && e.target instanceof Node && !grupoAbierto.contains(e.target)) setMenu(null);
+    };
+    document.addEventListener("pointerdown", alPulsarFuera);
+    return () => document.removeEventListener("pointerdown", alPulsarFuera);
+  }, [menu]);
+
+  // Con la hoja abierta la página de atrás no se mueve…
   useScrollLock(hoja);
+
+  // …ni recibe el foco: sin esto, al seguir con Tab el foco se iba a enlaces tapados por la hoja.
+  useEffect(() => {
+    if (!hoja) return;
+    const atras = Array.from(document.querySelectorAll<HTMLElement>("[data-sitio] main, [data-sitio] > footer"));
+    atras.forEach((el) => el.setAttribute("inert", ""));
+    return () => atras.forEach((el) => el.removeAttribute("inert"));
+  }, [hoja]);
 
   useEffect(() => {
     setHoja(false);
     setMenu(null);
   }, [camino]);
 
-  const abrir = (id: MenuId) => {
+  // Los paneles abren al pasar el ratón y también con clic, toque o teclado. Con el dedo no hay «pasar encima»: el
+  // navegador manda entrar → soltar → salir → clic, y antes ese clic encontraba el panel abierto y lo cerraba (en
+  // tabletas y laptops táctiles el menú parpadeaba y no se podía usar). Por eso el ratón es el único que abre al pasar.
+  const abrirAlPasar = (id: MenuId) => {
     window.clearTimeout(cierre.current);
+    if (menu !== id) fijo.current = false;
     setMenu(id);
   };
   const cerrarLuego = () => {
     window.clearTimeout(cierre.current);
     cierre.current = window.setTimeout(() => setMenu(null), 140);
+  };
+  const alternar = (id: MenuId) => {
+    window.clearTimeout(cierre.current);
+    // Si el panel ya estaba abierto solo por pasar el ratón, el clic lo deja fijo en vez de cerrarlo.
+    if (menu === id && fijo.current) {
+      setMenu(null);
+      return;
+    }
+    fijo.current = true;
+    setMenu(id);
   };
 
   // «Saltar al contenido»: el foco pasa al `<main>` de la página y el lector de pantalla lo anuncia. Sin JavaScript
@@ -134,13 +188,26 @@ export default function Encabezado() {
   };
 
   const grupo = (id: MenuId, etiqueta: string, opciones: Opcion[], pie: React.ReactNode) => (
-    <div className={s.grupo} onPointerEnter={() => abrir(id)} onPointerLeave={cerrarLuego}>
+    <div
+      className={s.grupo}
+      onPointerEnter={(e) => e.pointerType === "mouse" && abrirAlPasar(id)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && cerrarLuego()}
+      // El foco salió del grupo hacia otro control: el panel se cierra para no tapar lo que sigue. Si no hay destino
+      // (Safari no enfoca enlaces al hacer clic, o la ventana perdió el foco) se queda como está.
+      onBlur={(e) => {
+        const hacia = e.relatedTarget;
+        if (hacia instanceof Node && !e.currentTarget.contains(hacia)) setMenu((m) => (m === id ? null : m));
+      }}
+    >
       <button
+        ref={(el) => {
+          botones.current[id] = el;
+        }}
         type="button"
         className={s.navEnlace}
         aria-expanded={menu === id}
-        aria-controls={`menu-${id}`}
-        onClick={() => (menu === id ? setMenu(null) : abrir(id))}
+        aria-controls={menu === id ? `menu-${id}` : undefined}
+        onClick={() => alternar(id)}
       >
         {etiqueta}
         <Chevron />
@@ -170,6 +237,7 @@ export default function Encabezado() {
 
   return (
     <header
+      ref={barra}
       className={`${s.barra} ${noche ? base.noche : ""}`}
       data-noche={noche === null ? "auto" : noche ? "si" : "no"}
       data-bajado={bajado || hoja ? "true" : "false"}
@@ -221,8 +289,11 @@ export default function Encabezado() {
           <button
             type="button"
             className={s.buscar}
-            onClick={() => window.dispatchEvent(new Event(ABRIR_PALETA))}
-            aria-keyshortcuts="Control+K Meta+K /"
+            onClick={() => {
+              setHoja(false);
+              window.dispatchEvent(new Event(ABRIR_PALETA));
+            }}
+            aria-keyshortcuts="Control+K Meta+K"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="6.5" />
@@ -237,15 +308,16 @@ export default function Encabezado() {
             Contacto
           </Link>
           <TemaBoton className={s.icono} />
-          <Link href={ruta("/contacto")} className={s.cta} data-track-conversion="header_cta">
+          <Link href={ruta(contactoDesde(camino))} className={s.cta} data-track-conversion="header_cta">
             Cotizar
             <Flecha />
           </Link>
           <button
+            ref={botonHoja}
             type="button"
             className={`${s.icono} ${s.menuBoton}`}
             aria-expanded={hoja}
-            aria-controls="sitio-hoja"
+            aria-controls={hoja ? "sitio-hoja" : undefined}
             aria-label={hoja ? "Cerrar menú" : "Abrir menú"}
             onClick={() => setHoja((v) => !v)}
           >
@@ -255,7 +327,7 @@ export default function Encabezado() {
       </div>
 
       {hoja ? (
-        <div id="sitio-hoja" className={s.hoja} role="dialog" aria-modal="true" aria-label="Menú">
+        <nav id="sitio-hoja" className={s.hoja} aria-label="Menú">
           {(
             [
               ["servicios", "Servicios", MENU_SERVICIOS],
@@ -275,7 +347,7 @@ export default function Encabezado() {
               {hojaGrupo === id ? (
                 <div className={s.hojaSub}>
                   {opciones.map((o) => (
-                    <Link key={o.href} href={ruta(o.href)}>
+                    <Link key={o.href} href={ruta(o.href)} onClick={() => setHoja(false)}>
                       <span className={s.opcionIcono}>
                         <PublicIcon name={o.icono} size={18} />
                       </span>
@@ -288,13 +360,13 @@ export default function Encabezado() {
           ))}
           {[...ENLACES, { href: "/contacto", label: "Contacto" }].map((l) => (
             <div key={l.href} className={s.hojaGrupo}>
-              <Link href={ruta(l.href)} className={s.hojaEnlace} aria-current={actual(l.href)}>
+              <Link href={ruta(l.href)} className={s.hojaEnlace} aria-current={actual(l.href)} onClick={() => setHoja(false)}>
                 {l.label}
               </Link>
             </div>
           ))}
           <div className={s.hojaAcciones}>
-            <Link href={ruta("/contacto")} className={`${base.boton} ${base.botonPrimario}`}>
+            <Link href={ruta(contactoDesde(camino))} className={`${base.boton} ${base.botonPrimario}`} onClick={() => setHoja(false)}>
               Cotiza tu proyecto
             </Link>
           </div>
@@ -302,7 +374,7 @@ export default function Encabezado() {
             <a href="tel:+522226960350">+52 222 696 0350</a>
             <a href="mailto:gerencia@nexara.com.mx">gerencia@nexara.com.mx</a>
           </div>
-        </div>
+        </nav>
       ) : null}
     </header>
   );

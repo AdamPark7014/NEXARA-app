@@ -209,7 +209,7 @@ export default async function Inicio() {
             <h2 id="cobertura-titulo" className={s.titulo}>
               Base en Puebla y CDMX. <span className={s.degradado}>Alcance nacional.</span>
             </h2>
-            <p className={s.lead}>Toca tu estado y te decimos cómo lo atendemos.</p>
+            <p className={s.lead}>Elige tu estado y te decimos cómo lo atendemos.</p>
           </header>
           <div data-aparecer>
             <MapaInteractivo />

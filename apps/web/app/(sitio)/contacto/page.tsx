@@ -1,4 +1,4 @@
-import { Suspense, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { buildStudioPageMetadata } from "@/lib/page-seo";
@@ -11,6 +11,7 @@ import Flecha from "@/components/sitio/Flecha";
 import FondoNoche from "@/components/sitio/FondoNoche";
 import x from "@/components/sitio/profundo.module.css";
 import FormularioContacto from "@/components/sitio/FormularioContacto";
+import { mensajePrellenado, type Consulta } from "@/components/sitio/contacto-prellenado";
 import Copiar from "@/components/sitio/Copiar";
 import Preguntas, { type Pregunta } from "@/components/sitio/Preguntas";
 import BrandMap from "@/app/components/BrandMap";
@@ -45,8 +46,10 @@ const PREGUNTAS: Pregunta[] = [
   },
 ];
 
-export default function PropuestaContacto() {
+export default async function PropuestaContacto({ searchParams }: { searchParams: Promise<Consulta> }) {
   const whatsapp = buildWhatsAppLeadUrl({ industryName: "mi empresa", serviceName: "CCTV, redes o soporte TI", path: "/contacto" });
+  // El mensaje prellenado se arma aquí, en el servidor: el formulario llega completo en el HTML de la página.
+  const prellenado = mensajePrellenado(await searchParams);
 
   return (
     <main aria-label="Contacto">
@@ -82,9 +85,15 @@ export default function PropuestaContacto() {
       >
         <i className={n.puenteZona} data-noche-zona="" aria-hidden="true" />
         <div className={`${s.contenedor} ${p.contacto}`}>
-          <Suspense fallback={<div className={p.formulario} />}>
-            <FormularioContacto />
-          </Suspense>
+          <FormularioContacto
+            prellenado={prellenado}
+            sinGuion={
+              <>
+                Para enviar este formulario tu navegador necesita JavaScript. Mientras tanto, escríbenos por{" "}
+                <a href={whatsapp}>WhatsApp</a> o a <a href="mailto:gerencia@nexara.com.mx">gerencia@nexara.com.mx</a>.
+              </>
+            }
+          />
           <aside>
             <ul className={p.canales}>
               <li>
@@ -118,7 +127,12 @@ export default function PropuestaContacto() {
                     <PublicIcon name="fileCheck" size={20} />
                   </span>
                   <span>
-                    <span className={p.canalNombre}>gerencia@nexara.com.mx</span>
+                    {/* En teléfonos angostos el correo parte después de la arroba, no a media palabra. */}
+                    <span className={p.canalNombre}>
+                      gerencia@
+                      <wbr />
+                      nexara.com.mx
+                    </span>
                     <span className={p.canalValor}>Para propuestas y documentos</span>
                   </span>
                 </a>

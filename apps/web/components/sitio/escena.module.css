@@ -470,10 +470,14 @@
 }
 
 .arteEscena {
-  background: #0a111c;
   /* La orilla se marca encima del render (el contorno se pinta sobre el contenido). */
   outline: 1px solid rgba(255, 255, 255, 0.16);
   outline-offset: -1px;
+}
+
+/* Clase doble solo para el fondo: le gana al de .servicioArte (paginas.module.css) sin depender del orden de las hojas. */
+.arteEscena.arteEscena {
+  background: #0a111c;
 }
 
 .arteEscena > img {

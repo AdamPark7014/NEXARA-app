@@ -4,29 +4,46 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.3s var(--ease), color 0.3s var(--ease);
+  transition: color 0.3s var(--ease);
 }
 
 /*
  * El vidrio va en un pseudoelemento y no en el header: un `backdrop-filter` en el header lo vuelve el marco de sus
  * hijos `position: fixed`, y la hoja del menú móvil quedaba recortada a los 64 px de la barra.
+ * La línea inferior también va aquí, por dentro: la barra mide 64 px exactos, que es lo que suben los escenarios de
+ * noche y donde se pegan la sub-barra y la hoja del menú. Con un borde propio medía 65 y asomaba 1 px de página.
  */
 .barra::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
+  box-sizing: border-box;
+  border-bottom: 1px solid transparent;
   background: transparent;
   pointer-events: none;
-  transition: background-color 0.3s var(--ease), -webkit-backdrop-filter 0.3s var(--ease), backdrop-filter 0.3s var(--ease);
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease), -webkit-backdrop-filter 0.3s var(--ease),
+    backdrop-filter 0.3s var(--ease);
 }
 
-.barra[data-bajado="true"] {
-  border-bottom-color: var(--glass-line);
+/*
+ * Antes de que llegue JavaScript (o sin él) la barra no sabe qué tiene detrás: nace con los colores de noche del
+ * escenario (`data-noche="auto"`) y, pegada, pasaría en blanco sobre el cuerpo claro de la página. Hasta que se mide
+ * se va con el escenario; al hidratar vuelve a pegarse.
+ */
+.barra[data-noche="auto"] {
+  position: relative;
+}
+
+/* Al cambiar de página la barra salta a su estado nuevo, sin fundido (lo pone Encabezado.tsx durante un cuadro). */
+.barra[data-salto],
+.barra[data-salto]::before,
+.barra[data-salto] * {
+  transition: none !important;
 }
 
 .barra[data-bajado="true"]::before {
+  border-bottom-color: var(--glass-line);
   background: var(--glass);
   -webkit-backdrop-filter: saturate(150%) blur(24px);
   backdrop-filter: saturate(150%) blur(24px);
@@ -80,36 +97,53 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  height: 63px; /* más el borde de 1 px: la barra mide 64 */
+  height: 64px;
 }
 
 .barra .marca {
+  --hueco: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--hueco);
   flex: 0 0 auto;
   min-height: 44px;
   color: var(--fg);
 }
 
+/* Al volver (se baja de la cima) la palabra abre el hueco primero y el isotipo entra después. */
 .marcaIso {
   width: 30px;
   height: 30px;
   object-fit: contain;
-  transition: opacity 0.35s var(--ease), scale 0.35s var(--ease), margin 0.35s var(--ease);
+  transition: opacity 0.3s var(--ease) 0.12s, scale 0.3s var(--ease) 0.12s;
 }
 
-/* Arriba de la portada el emblema grande está a la vista: el de la barra se guarda y vuelve al bajar. */
+/*
+ * Arriba de la portada el emblema grande está a la vista: el de la barra se guarda y vuelve al bajar. La marca
+ * conserva su ancho (la palabra se corre con `translate`, no con margen): si se encogiera, la navegación, que se
+ * centra en el espacio que la marca deja, se movería 20 px cada vez. El isotipo se apaga rápido y la palabra pasa
+ * después, para que no quede un fantasma detrás de la N.
+ */
 .barra[data-cima="true"] .marcaIso {
-  margin-right: -40px;
   opacity: 0;
   scale: 0.6;
+  transition: opacity 0.16s var(--ease), scale 0.16s var(--ease);
 }
 
-/* La barra espera a que el emblema empiece a armarse (solo opacidad: un `transform` la volvería el marco de la hoja). */
+.barra[data-cima="true"] .marcaNombre {
+  translate: calc(-30px - var(--hueco)) 0;
+  transition-delay: 0.06s;
+}
+
+/*
+ * La barra espera a que las pistas terminen de cruzar su franja y entra con el emblema ya armándose (solo opacidad:
+ * un `transform` la volvería el marco de la hoja). Solo acompaña a la entrada que empieza con la carga del
+ * documento: si la barra ya estaba en pantalla (se llegó con el menú, o se repite la entrada tocando el emblema),
+ * Escenario.tsx marca `data-barra="puesta"` y se queda donde está.
+ */
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:not([data-intro="visto"]):has([data-nx-escenario])) .barra {
-    animation: barraEntra 0.8s var(--ease-out) 0.45s both;
+  :global(html:not([data-intro="visto"]):not([data-barra="puesta"]):has([data-nx-escenario])) .barra {
+    animation: barraEntra 0.7s var(--ease-out) 0.7s both;
   }
 }
 
@@ -124,6 +158,7 @@
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.14em;
+  transition: translate 0.35s var(--ease);
 }
 
 .nav {
@@ -408,8 +443,6 @@
 .hoja {
   position: fixed;
   inset: 64px 0 0;
-  /* La regla global de ventanas (`[role="dialog"]`, 100vw - 16px) le dejaba una franja de la página a la derecha. */
-  max-width: none;
   z-index: 49;
   padding: 12px var(--gutter) 48px;
   background: var(--bg);
@@ -556,6 +589,19 @@
   .menuBoton {
     display: grid !important;
   }
+  /*
+   * Con solo la letra ampliada (el control aA de Safari, Firefox al 200 %) la marca y «Cotizar» crecen: que ceda
+   * «Cotizar» (se recorta) y no el botón del menú, que se salía de la pantalla sin forma de alcanzarlo.
+   */
+  .lado {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .barra .cta {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
 }
 
 /* En el teléfono la fila no cabía y el botón del menú quedaba cortado en la orilla; el tema sigue a la mano en el pie. */
@@ -564,7 +610,7 @@
     gap: 8px;
   }
   .barra .marca {
-    gap: 8px;
+    --hueco: 8px;
   }
   .marcaNombre {
     font-size: 16px;

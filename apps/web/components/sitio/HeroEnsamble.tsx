@@ -35,7 +35,7 @@ export default function HeroEnsamble({ titulo, texto, whatsapp }: Props) {
             </span>
           </button>
 
-          <nav className={e.nodos} aria-label="Servicios">
+          <nav className={e.nodos} aria-label="Accesos a servicios">
             <ul className={e.nodosLista}>
               {/* Los cinco servicios como nodos del circuito: cada uno con su señal (un color del logotipo). */}
               {SENALES.map((n, i) => (
@@ -78,7 +78,7 @@ export default function HeroEnsamble({ titulo, texto, whatsapp }: Props) {
             <p className={e.sub}>{texto}</p>
             <div className={e.acciones} data-cede-aviso="">
               <Link href={ruta("/contacto")} className={`${s.boton} ${s.botonPrimario}`} data-track-conversion="home_hero_cta">
-                Agendar diagnóstico
+                Agenda tu diagnóstico
                 <Flecha />
               </Link>
               <a
@@ -88,7 +88,7 @@ export default function HeroEnsamble({ titulo, texto, whatsapp }: Props) {
                 className={`${s.boton} ${s.botonSecundario}`}
                 data-track-conversion="home_hero_whatsapp"
               >
-                Hablar con un especialista
+                Habla con un especialista
                 <Flecha />
               </a>
             </div>

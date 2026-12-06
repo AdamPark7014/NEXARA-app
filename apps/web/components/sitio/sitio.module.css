@@ -75,6 +75,8 @@
 
   min-height: 100vh;
   overflow-x: clip;
+  /* Con la letra ampliada (200 %), una palabra más ancha que la pantalla se parte en vez de cortarse en la orilla. */
+  overflow-wrap: break-word;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
@@ -264,6 +266,7 @@
 
 .centro {
   text-align: center;
+  --titulo-eje: center;
 }
 
 /* ── Tipografía ─────────────────────────────────────────────────────────── */
@@ -290,6 +293,29 @@
 
 .tenue {
   color: var(--fg-3);
+}
+
+/*
+ * En el teléfono, un titular de dos tonos se arma con dos piezas: si no caben juntas en un renglón, la frase tenue baja
+ * completa al siguiente y cada tono se reparte en sus propios renglones. Corriendo como texto, el cambio de tono caía
+ * a media línea y dejaba una o dos palabras grises colgando al final del renglón oscuro. `:only-child` deja fuera los
+ * titulares con más piezas (otro resalte, un salto de línea), que siguen corriendo como texto.
+ * Aquí las piezas ya no obedecen a `text-align`: quien centre el titular declara también `--titulo-eje: center`.
+ */
+@media (max-width: 734px) {
+  .titulo:has(> .tenue:only-child) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: var(--titulo-eje, flex-start);
+    /* Lo que mide el espacio entre las dos frases cuando sí caben en un renglón. */
+    column-gap: 0.19em;
+    /* Con la letra muy ampliada, una palabra más ancha que la pantalla se parte: sin esto la pieza no encoge. */
+    overflow-wrap: anywhere;
+  }
+  .titulo:has(> .tenue:only-child) > .tenue {
+    min-width: 0;
+  }
 }
 
 .degradado {
@@ -609,6 +635,13 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* Sin JavaScript no hay reloj que avance: se guarda en vez de dejar «--:--:--» a la vista. */
+@media (scripting: none) {
+  .camaraHora {
+    display: none;
+  }
+}
+
 .rec {
   position: absolute;
   top: 6px;
@@ -781,9 +814,10 @@
 /*
  * Revelado del tablero al bajar (como las presentaciones de producto de Apple): entra inclinado y se asienta plano
  * conforme llega al centro de la pantalla. Solo donde el navegador tiene línea de tiempo de scroll y nadie pidió
- * menos movimiento; en los demás se ve plano desde el principio.
+ * menos movimiento; en los demás se ve plano desde el principio. La segunda condición deja fuera a los navegadores
+ * con soporte a medias (línea de tiempo sin `animation-range`), donde el tablero se quedaría inclinado a media pantalla.
  */
-@supports (animation-timeline: view()) {
+@supports ((animation-timeline: view()) and (animation-range: entry)) {
   @media (prefers-reduced-motion: no-preference) {
     .visualGrande {
       transform-origin: 50% 100%;
@@ -1263,10 +1297,12 @@
   justify-content: space-between;
   gap: 8px;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--fg);
 }
 
 .ticketPrioridad {
+  flex: 0 0 auto;
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--rec) 12%, transparent);
@@ -1366,6 +1402,10 @@
   gap: 12px;
 }
 
+.graficaCabeza > span:first-child {
+  min-width: 0;
+}
+
 .graficaValor {
   display: block;
   margin-top: 2px;
@@ -1455,9 +1495,10 @@
   align-items: start;
 }
 
+/* `--pegado-top` lo fija la página cuando además hay sub-barra (paginas.module.css): el antetítulo no se le pega. */
 .metodoPegado {
   position: sticky;
-  top: 120px;
+  top: var(--pegado-top, 96px);
 }
 
 .metodoIndice {
@@ -1474,6 +1515,10 @@
   padding: 14px 0;
   border: 0;
   border-top: 1px solid var(--line);
+  /* Los botones de la app llevan esquinas redondas, sombra y salto al pasar el cursor: aquí es un filete recto. */
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
   background: none;
   color: var(--fg-3);
   font: inherit;
@@ -1553,6 +1598,7 @@
 .metodoCopia {
   margin-top: 10px;
   color: var(--fg-2);
+  text-wrap: pretty;
 }
 
 /* ── Industrias (control segmentado) ────────────────────────────────────── */
@@ -2262,6 +2308,7 @@
 .finalTarjeta {
   position: relative;
   text-align: center;
+  --titulo-eje: center;
 }
 
 .finalTarjeta .titulo {
@@ -2420,6 +2467,30 @@
 
 .antetitulo:has(svg)::before {
   display: none;
+}
+
+/*
+ * Antetítulo con varios datos (tema · lectura · fecha en las guías del blog): cada dato es una pieza y el punto que los
+ * separa va por delante. En el teléfono no caben en un renglón: la fecha baja sola al segundo, sin su punto. Corriendo
+ * como texto, cada trozo se encogía en su propia columna y el renglón quedaba partido en dos bloques.
+ */
+.anteDato + .anteDato::before {
+  content: "·";
+  margin-right: 8px;
+}
+
+@media (max-width: 480px) {
+  .antetitulo:has(> .anteDato) {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+  }
+  .antetitulo > .anteDato:last-child {
+    flex-basis: 100%;
+  }
+  .antetitulo > .anteDato:last-child::before {
+    display: none;
+  }
 }
 
 /* Las tarjetas de la galería giran hacia el centro de la pista. */
