@@ -3,7 +3,7 @@
  *
  * Lista blanca: ni costo, ni margen, ni proveedor. Los importes son los del PDF del cliente, donde el
  * precio de cada partida ya trae el margen general; con el precio guardado, la diferencia contra el
- * total lo delataría. IEPS y retención tampoco salen, porque ese PDF no los imprime.
+ * total lo delataría. IEPS y retención salen igual que en el PDF (desde el 06-12-2026), y el total es el guardado.
  *
  * Puro, con pruebas.
  */
@@ -42,6 +42,8 @@ export function vistaPublica(
     currency: pdf.moneda,
     subtotal: pdf.subtotal,
     taxTotal: pdf.iva,
+    iepsTotal: pdf.ieps,
+    retentionTotal: pdf.retencion,
     total: pdf.total,
     items: pdf.partidas.map((p, i) => ({
       id: i + 1,

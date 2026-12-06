@@ -185,6 +185,10 @@ export type FormatoNexara = {
   conIva: boolean;
   ivaPorciento: number;
   iva: number;
+  /** IEPS y retención de las partidas (0 = no se imprime el renglón). */
+  ieps: number;
+  retencion: number;
+  /** El total guardado de la cotización, al centavo. */
   total: number;
   letras: string;
   terminos: string[];
@@ -217,7 +221,7 @@ type QuoteLike = {
   marginPercent?: unknown;
   /**
    * Dónde se aplicó el margen general. El PDF del cliente siempre imprime el precio de cada partida con el margen
-   * y el IVA sobre eso (en los dos modos), así que no cambia lo que se ve; con `ANTES_IVA` el total impreso es el
+   * y el IVA sobre eso (en los dos modos), así que no cambia lo que se ve; en los dos modos el total impreso es el
    * mismo número que guarda la cotización, al centavo.
    */
   marginMode?: unknown;
@@ -385,9 +389,9 @@ export function formatoDesdeCotizacion(quote: QuoteLike): FormatoNexara {
       laborRate: Number(item['laborRate'] ?? 0) || 0,
       discount: descuento,
       tax,
-      // Este formato no imprime IEPS ni retención: el total que enseña tampoco los lleva.
-      ieps: 0,
-      retention: 0,
+      // Mismos números que guarda la cotización (enteros de 0 a 100, como `normalizeItems`).
+      ieps: Math.round(Math.min(100, Math.max(0, Number(item['ieps'] ?? 0) || 0))),
+      retention: !conIva ? 0 : Math.round(Math.min(100, Math.max(0, Number(item['retention'] ?? 0) || 0))),
     };
     const fila: PartidaFormato = {
       partida: partidaPropia || String(i + 1),
@@ -405,20 +409,28 @@ export function formatoDesdeCotizacion(quote: QuoteLike): FormatoNexara {
     return { fila, tax, bruto, linea };
   });
   const partidas = crudas.map((p) => p.fila);
-  const subtotalBase = round2(crudas.reduce((a, p) => a + p.bruto, 0));
-  const ivaBase = round2(crudas.reduce((a, p) => a + p.bruto * (p.tax / 100), 0));
-  const subtotal = round2(partidas.reduce((a, p) => a + p.importe, 0));
-  let iva = round2(crudas.reduce((a, p) => a + p.fila.importe * (p.tax / 100), 0));
+  let subtotal = round2(partidas.reduce((a, p) => a + p.importe, 0));
   const tasas = new Set(crudas.map((p) => p.tax));
   const ivaPorciento = tasas.size === 1 ? [...tasas][0]! : 16;
-  // Total = (subtotal + IVA) × (1 + margen/100). El centavo de redondeo cae en el IVA.
-  // Con el margen antes del IVA el total sale del mismo cálculo que guarda la cotización, para que el PDF y la
-  // aplicación enseñen el mismo importe (sumar por renglón redondeado se desviaba un centavo en 1 de cada 3).
-  const total =
-    factor !== 1 && margenModoGuardado(quote.marginMode) === 'ANTES_IVA'
-      ? calculateTotals(crudas.map((p) => p.linea), quote.marginPercent as number | null, { conIva: true, margenModo: 'ANTES_IVA' }).total
-      : round2((subtotalBase + ivaBase) * factor);
-  if (round2(subtotal + iva) !== total) iva = round2(total - subtotal);
+  // El total impreso es siempre el que guarda la cotización: sale de la misma función (`calculateTotals`) con
+  // el mismo margen, modo y factura, en los dos modos (Adam, 06-12-2026: «homologalo a estándares»). Antes, en
+  // DESPUES_IVA, sumar renglones redondeados podía imprimir un centavo menos que lo guardado.
+  const modo = margenModoGuardado(quote.marginMode);
+  const calculo = calculateTotals(
+    crudas.map((p) => p.linea),
+    quote.marginPercent as number | null,
+    { conIva, margenModo: modo },
+  );
+  // Sin margen el cálculo no redondea: la columna Decimal(12,2) guarda el total a centavos.
+  const total = round2(calculo.total);
+  // IEPS y retención se imprimen al nivel de las partidas (que ya traen el margen); en ANTES_IVA el cálculo
+  // ya los escaló. El centavo de redondeo cae en el IVA (o en el subtotal si no hay factura).
+  const escalaImpuestos = modo === 'ANTES_IVA' ? 1 : factor;
+  const ieps = round2(calculo.iepsTotal * escalaImpuestos);
+  const retencion = round2(calculo.retentionTotal * escalaImpuestos);
+  const hayIva = conIva && calculo.taxTotal > 0;
+  if (!hayIva) subtotal = round2(total - ieps + retencion);
+  const iva = hayIva ? round2(total - subtotal - ieps + retencion) : 0;
   const empresa = String(quote.clientCompany ?? '').trim();
   const nombre = String(quote.clientName ?? '').trim();
   const atencionExplicita = String(quote.atencion ?? '').trim();
@@ -509,6 +521,8 @@ export function formatoDesdeCotizacion(quote: QuoteLike): FormatoNexara {
     conIva,
     ivaPorciento,
     iva,
+    ieps,
+    retencion,
     total,
     letras: importeConLetra(total, moneda),
     // La forma de pago ya va en su renglón; con los términos apagados en «Personalizar» no salen.
@@ -1547,7 +1561,8 @@ function filaPartida(p: Lapiz, partida: PartidaFormato, columnas: Columna[], zeb
 
 const ALTO_FILA_TOTAL = 21;
 const ALTO_TOTAL = 27;
-const altoDeTotales = (q: FormatoNexara) => (q.conIva ? 2 : 1) * ALTO_FILA_TOTAL + ALTO_TOTAL;
+const altoDeTotales = (q: FormatoNexara) =>
+  (1 + (q.conIva ? 1 : 0) + (q.ieps ? 1 : 0) + (q.retencion ? 1 : 0)) * ALTO_FILA_TOTAL + ALTO_TOTAL;
 
 function totales(p: Lapiz, q: FormatoNexara) {
   const cajaW = 232;
@@ -1555,6 +1570,8 @@ function totales(p: Lapiz, q: FormatoNexara) {
   const letrasW = TABLA_W - cajaW - 20;
   const filas: Array<[string, string]> = [['Subtotal', dinero(q.subtotal)]];
   if (q.conIva) filas.push([`I.V.A. (${q.ivaPorciento}%)`, dinero(q.iva)]);
+  if (q.ieps) filas.push(['I.E.P.S.', dinero(q.ieps)]);
+  if (q.retencion) filas.push(['Retención', `-${dinero(q.retencion)}`]);
   const altoFila = ALTO_FILA_TOTAL;
   asegurar(p, altoDeTotales(q) + 8);
   texto(p, q.letras, TABLA_X, p.y + 5, letrasW, { size: 8.8, color: GRIS });

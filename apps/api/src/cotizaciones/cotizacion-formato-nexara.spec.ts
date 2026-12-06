@@ -4,6 +4,10 @@ import path from 'path';
 import { PDFDocument as PDFLibDocument } from 'pdf-lib';
 import { formatoDesdeCotizacion, generarCotizacionNexaraPdf, paginaImpresa, trabajoDePartidas } from './cotizacion-formato-nexara.js';
 import { importeConLetra } from './importe-letra.js';
+import { calculateTotals } from './cotizacion-totals.js';
+import { vistaPublica } from './cotizacion-publica.js';
+
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 import { textoPorHoja } from '../common/pdf/texto-de-pdf.js';
 import { loadNexaraLogo } from '../common/pdf/nexara-pdf-theme.js';
 
@@ -751,5 +755,58 @@ describe('formato Nexara', () => {
     expect(texto).toContain('139.20');
     expect(texto).not.toContain('Costo');
     expect(texto).not.toContain('Margen');
+  });
+});
+
+/** Adam, 06-12-2026 («homologalo a estándares»): el PDF del cliente imprime siempre el total guardado. */
+describe('formato Nexara: el total impreso es el guardado', () => {
+  const base = { quoteNumber: 'NEX-T', issueDate: '2026-12-06', validUntil: '2026-12-13', clientCompany: 'Prueba' };
+  const lineas = (items: Array<Record<string, number>>) =>
+    items.map((i) => ({ qty: i.qty ?? 1, unitPrice: i.unitPrice ?? 0, laborHours: 0, laborRate: 0, discount: i.discount ?? 0, tax: i.tax ?? 16, ieps: i.ieps ?? 0, retention: i.retention ?? 0 }));
+
+  it('margen después del IVA: 2 × 10.01 con IVA y 20 % imprime 27.87, no 27.86', () => {
+    const items = [{ name: 'Cable', qty: 2, unitPrice: 10.01, tax: 16 }];
+    const f = formatoDesdeCotizacion({ ...base, marginPercent: 20, marginMode: 'DESPUES_IVA', items });
+    const guardado = round2(calculateTotals(lineas(items), 20, { conIva: true, margenModo: 'DESPUES_IVA' }).total);
+    expect(guardado).toBe(27.87);
+    expect(f.total).toBe(guardado);
+    expect(round2(f.subtotal + f.iva)).toBe(f.total);
+  });
+
+  it('al azar, en los dos modos, con y sin factura, el total es el de calculateTotals y el desglose cuadra', () => {
+    let semilla = 7;
+    const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    for (let n = 0; n < 400; n++) {
+      const items = Array.from({ length: 1 + Math.floor(azar() * 4) }, () => ({
+        name: 'P',
+        qty: 1 + Math.floor(azar() * 9),
+        unitPrice: Math.round(azar() * 500000) / 100,
+        discount: azar() < 0.3 ? Math.floor(azar() * 20) : 0,
+        tax: azar() < 0.1 ? 0 : 16,
+        ieps: azar() < 0.2 ? 8 : 0,
+        retention: azar() < 0.2 ? 4 : 0,
+      }));
+      const marginPercent = azar() < 0.2 ? null : Math.round(azar() * 3000) / 100;
+      const marginMode = azar() < 0.5 ? 'ANTES_IVA' : 'DESPUES_IVA';
+      const conIva = azar() < 0.85;
+      const f = formatoDesdeCotizacion({ ...base, marginPercent, marginMode, conIva, items });
+      const guardado = round2(
+        calculateTotals(lineas(items).map((l) => (conIva ? l : { ...l, tax: 0, retention: 0 })), marginPercent, { conIva, margenModo: marginMode as 'ANTES_IVA' }).total,
+      );
+      expect(f.total).toBe(guardado);
+      expect(round2(f.subtotal + f.iva + f.ieps - f.retencion)).toBe(f.total);
+    }
+  });
+
+  it('IEPS y retención salen en el PDF y en el enlace de firma', async () => {
+    const items = [{ name: 'Servicio', qty: 1, unitPrice: 1000, tax: 16, ieps: 8, retention: 10 }];
+    const f = formatoDesdeCotizacion({ ...base, items });
+    expect(f).toMatchObject({ subtotal: 1000, iva: 160, ieps: 80, retencion: 100, total: 1140 });
+    const texto = textoPorHoja(await generarCotizacionNexaraPdf(f)).join('\n');
+    expect(texto).toContain('I.E.P.S.');
+    expect(texto).toContain('Retención');
+    expect(texto).toContain('1,140.00');
+    const vista = vistaPublica({ ...base, status: 'SENT', items });
+    expect(vista).toMatchObject({ taxTotal: 160, iepsTotal: 80, retentionTotal: 100, total: 1140 });
   });
 });
