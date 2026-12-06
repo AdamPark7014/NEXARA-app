@@ -2943,6 +2943,13 @@
     background: var(--ui-brand-soft);
   }
 
+  /* En la tablet hay sitio: la etiqueta usa el texto de apoyo del panel (13 px) y no suma un tamaño más. */
+  @media (min-width: 600px) {
+    .tab {
+      font-size: 13px;
+    }
+  }
+
   .tabLabel {
     max-width: 100%;
     overflow: hidden;

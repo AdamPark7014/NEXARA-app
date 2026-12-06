@@ -247,7 +247,8 @@ export default function FilterToolbar({
             <span
               role="status"
               style={{
-                fontSize: 12,
+                // 13 px: el texto de apoyo del panel (12 sumaba un sexto tamaño de letra; capataz 06-12).
+                fontSize: 13,
                 color: "var(--text-tertiary)",
                 whiteSpace: "nowrap",
                 fontVariantNumeric: "tabular-nums",

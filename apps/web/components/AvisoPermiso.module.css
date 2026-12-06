@@ -3,7 +3,8 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  /* Encima de la barra de pestañas del ERP si la hay (tablet y teléfono, hasta 900 px), nunca sobre sus botones. */
+  bottom: calc(var(--nx-tabbar-alto, max(8px, env(safe-area-inset-bottom))) + 8px);
   z-index: 99998;
   display: grid;
   gap: 8px;
@@ -176,6 +177,17 @@
   }
   .aviso:has(.descripcion:not([data-solo-ancho])) .titulo {
     white-space: normal;
+  }
+}
+
+/* Teléfono horizontal (y cualquier pantalla de poca altura): la barra de pestañas ya ocupa su franja y una pila fija
+   más dejaba la cuarta parte de la pantalla tapada. Ahí el aviso va al final de la página, en el flujo, por encima de
+   la barra de pestañas; la página no reserva alto (ver AvisoPermiso.tsx). */
+@media (max-height: 480px) {
+  .pila {
+    position: static;
+    max-width: none;
+    margin: 16px 16px calc(var(--nx-tabbar-alto, 0px) + 16px);
   }
 }
 

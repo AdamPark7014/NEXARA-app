@@ -196,6 +196,15 @@
   }
 }
 
+/* Teléfono: los botones de la cabecera llenan su renglón; si se apilan, quedan del mismo ancho y no de 105 y 227 px
+   (capataz 06-12, botones-apilados-desparejos). */
+@media (max-width: 600px) {
+  .headActions > *,
+  .headActionsGroup > * {
+    flex: 1 1 auto;
+  }
+}
+
 .headTabs {
   border-bottom: 1px solid var(--ui-border);
   margin-top: var(--ui-s1);

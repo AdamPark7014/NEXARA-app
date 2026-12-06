@@ -570,7 +570,7 @@ export default function ReunionesPage() {
         subtitle="La diaria de las 10:00, la planeación del lunes, la revisión del miércoles y la junta de cierre del viernes."
         actions={
           puedeConvocar ? (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <div className={s.accionesCabeza}>
               <Button variant="secondary" onClick={() => setConvocando(true)}>Programar</Button>
               <Button variant="primary" iconLeft="●" onClick={elegirPresentes} loading={empezando} disabled={Boolean(sesion)}>
                 Comenzar a grabar reunión

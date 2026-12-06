@@ -73,10 +73,16 @@
   border: 1px solid var(--ui-border-subtle);
   background: var(--ui-surface-2);
   color: var(--ui-fg-3);
-  font-size: 11px;
+  /* Mismo tamaño que las etiquetas de la barra de pestañas (12 en teléfono, 13 en tablet): no suma otro tamaño
+     de letra a la pantalla (capataz 06-12). */
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
+
+  @media (min-width: 600px) {
+    font-size: 13px;
+  }
 
   .tab[data-active="true"] & {
     background: color-mix(in srgb, var(--panel-accent, var(--ui-brand)) 14%, transparent);

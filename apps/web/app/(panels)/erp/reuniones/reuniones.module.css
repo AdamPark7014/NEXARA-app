@@ -613,3 +613,24 @@
   .recStatus { flex-wrap: wrap; }
   .onda { margin-left: 30px; }
 }
+
+
+/* Acciones de la cabecera. En el teléfono: «Comenzar a grabar» arriba y a lo ancho, «Programar» debajo del mismo
+   ancho (capataz 06-12: quedaban apiladas de 105 y 234 px, o pegadas a 7 px de lo que sigue). */
+.accionesCabeza {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .accionesCabeza {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .accionesCabeza > :last-child {
+    order: -1;
+  }
+}

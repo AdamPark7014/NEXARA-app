@@ -1,24 +1,19 @@
-/* Las mismas pestañas con raya del resto de Core. En teléfono se desplazan en una fila. */
+/* Las mismas pestañas con raya del resto de Core, siempre en una fila que se desliza si no cabe (capataz 06-12: al
+   envolver, la última pestaña quedaba sola en un segundo renglón y parecía una tarjeta huérfana). */
 .rail {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 2px 22px;
   margin-bottom: 20px;
   border-bottom: 1px solid var(--ui-border-subtle);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-@media (max-width: 640px) {
-  .rail {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .rail::-webkit-scrollbar {
-    display: none;
-  }
+.rail::-webkit-scrollbar {
+  display: none;
 }
 
 .item {

@@ -52,16 +52,20 @@ export default function AvisoPermiso({
     if (cuenta === 1) nodo.dataset.paddingPrevio = cuerpo.style.paddingBottom;
     const destino = nodo;
     const reservar = () => {
-      cuerpo.style.paddingBottom = destino.offsetHeight ? `${destino.offsetHeight + 24}px` : destino.dataset.paddingPrevio || "";
+      // En pantallas bajas la pila va en el flujo de la página (CSS): ahí no tapa nada y no hay que reservar alto.
+      const alto = getComputedStyle(destino).position === "fixed" ? destino.offsetHeight : 0;
+      cuerpo.style.paddingBottom = alto ? `${alto + 24}px` : destino.dataset.paddingPrevio || "";
       // Las barras pegadas abajo (p. ej. «Guardar cambios» del perfil) suben por encima de la pila con esta variable.
-      document.documentElement.style.setProperty("--nx-avisos-alto", destino.offsetHeight ? `${destino.offsetHeight + 16}px` : "0px");
+      document.documentElement.style.setProperty("--nx-avisos-alto", alto ? `${alto + 16}px` : "0px");
     };
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reservar) : null;
     ro?.observe(destino);
+    window.addEventListener("resize", reservar);
     reservar();
 
     return () => {
       ro?.disconnect();
+      window.removeEventListener("resize", reservar);
       const resto = Number(destino.dataset.usuarios || "1") - 1;
       destino.dataset.usuarios = String(resto);
       if (resto <= 0) {
