@@ -213,3 +213,9 @@
 .hintBanner a:hover {
   text-decoration: underline;
 }
+
+/* Capataz 06-12: en el teléfono la descripción de cada tarjeta se lee (14 px) y su «Abrir →» va a 13 px. */
+@media (max-width: 600px) {
+  .moduleCardDesc { font-size: 14px; }
+  .moduleCardCta { font-size: 13px; }
+}

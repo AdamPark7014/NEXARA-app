@@ -323,7 +323,7 @@ export default function SettingsPage() {
                   </span>
                 </div>
                 {cfg.canCreate && (
-                  <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
+                  <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
                     <Button size="sm" variant="secondary" onClick={() => openEdit(s)} aria-label={`Editar ${s.label || s.key}`}>Editar</Button>
                     <Button size="sm" variant="ghost" onClick={() => remove(s)} aria-label={`Eliminar ${s.label || s.key}`} style={{ color: "var(--ui-danger-text, var(--danger))" }}>
                       Eliminar

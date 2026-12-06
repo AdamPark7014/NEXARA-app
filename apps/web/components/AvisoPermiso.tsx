@@ -19,6 +19,7 @@ export default function AvisoPermiso({
   idTitulo,
   idDescripcion,
   titulo,
+  tituloCorto,
   descripcion,
   acciones,
   descripcionSoloAncho = false,
@@ -26,6 +27,8 @@ export default function AvisoPermiso({
   idTitulo: string;
   idDescripcion: string;
   titulo: ReactNode;
+  /** Título para el teléfono, donde el aviso es una franja de una línea. Sin él se usa `titulo` recortado. */
+  tituloCorto?: ReactNode;
   descripcion?: ReactNode;
   acciones: ReactNode;
   /** La descripción es complemento: en el teléfono se omite para que la barra quede en una línea más botones. */
@@ -83,7 +86,14 @@ export default function AvisoPermiso({
     >
       <div className={styles.texto}>
         <strong id={idTitulo} className={styles.titulo}>
-          {titulo}
+          {tituloCorto ? (
+            <>
+              <span className={styles.largo}>{titulo}</span>
+              <span className={styles.corto}>{tituloCorto}</span>
+            </>
+          ) : (
+            titulo
+          )}
         </strong>
         {descripcion ? (
           <div id={idDescripcion} className={styles.descripcion} data-solo-ancho={descripcionSoloAncho ? "" : undefined}>

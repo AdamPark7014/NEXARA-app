@@ -1128,6 +1128,22 @@ export default function UsersPage() {
         ) : undefined}
       />
 
+      {/* Mientras carga, las mismas seis cifras con «—»: la tira ocupa su lugar desde el principio y lo de abajo no
+          brinca cuando llegan los datos (capataz 06-12: CLS 0.26 en escritorio). */}
+      {!k && initialLoading && (
+        <div style={{ marginBottom: 16 }} aria-busy="true">
+          <StatStrip
+            stats={[
+              { label: "Cuentas", value: "—", sub: "Cargando…", big: true },
+              { label: "Activas", value: "—", sub: "Cargando…" },
+              { label: "Uso sostenido (30 días)", value: "—" },
+              { label: "Sesiones abiertas", value: "—" },
+              { label: "Riesgo alto", value: "—" },
+              { label: "Verificación en dos pasos", value: "—", sub: "Cargando…" },
+            ]}
+          />
+        </div>
+      )}
       {k && (
         <div style={{ marginBottom: 16 }}>
           <StatStrip

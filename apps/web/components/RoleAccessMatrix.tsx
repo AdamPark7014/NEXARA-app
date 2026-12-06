@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { buildApiUrl } from "@/lib/api-base";
 import { contar } from "@/lib/plural";
+import s from "./RoleAccessMatrix.module.css";
 
 /**
  * Qué alcanza realmente cada rol.
@@ -111,6 +112,13 @@ const SCOPE_STYLE: Record<string, { bg: string; fg: string }> = {
   admin: { bg: "var(--ui-success-bg)", fg: "var(--ui-success-text, var(--ui-success))" },
 };
 
+const ORDEN_ALCANCE = ["admin", "approve", "write", "read"] as const;
+
+const estiloAlcance = (alcance: string): React.CSSProperties => {
+  const e = SCOPE_STYLE[alcance] ?? SCOPE_STYLE.read;
+  return { background: e.bg, color: e.fg };
+};
+
 export default function RoleAccessMatrix({ token }: { token?: string | null }) {
   const [roles, setRoles] = useState<RoleAccess[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,13 +145,6 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
   useEffect(() => {
     void load();
   }, [load]);
-
-  /** Módulos presentes en algún rol, para la cabecera de la tabla. */
-  const allModules = useMemo(() => {
-    const set = new Set<string>();
-    for (const role of roles) for (const m of role.acceso.modules) set.add(m.module);
-    return [...set].sort();
-  }, [roles]);
 
   const orphanRoles = roles.filter((r) => !r.acceso.recognizedByMatrix);
 
@@ -180,114 +181,78 @@ export default function RoleAccessMatrix({ token }: { token?: string | null }) {
         </div>
       )}
 
-      {/* `contain: inline-size`: el ancho de la tabla ya no empuja a la tarjeta ni a la página (antes la matriz
-          salía de la pantalla en teléfono y en laptop); se desplaza dentro de su caja. */}
-      <div style={{ overflowX: "auto", maxWidth: "100%", contain: "inline-size" }}>
-        <table style={{ borderCollapse: "collapse", fontSize: 13, minWidth: 720, overflow: "visible", display: "table" }}>
-          <thead>
-            <tr>
-              <th style={{ textAlign: "left", padding: "8px 12px", position: "sticky", left: 0, background: "var(--ui-surface)" }}>
-                Rol
-              </th>
-              {allModules.map((m) => (
-                <th key={m} title={m} style={{ padding: "8px 6px", textAlign: "center", fontWeight: 500, minWidth: 72 }}>
-                  {etiquetaModulo(m)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {roles.map((role) => (
-              <tr key={role.id} style={{ borderTop: "1px solid var(--ui-border)" }}>
-                <th
-                  scope="row"
-                  style={{
-                    textAlign: "left",
-                    padding: "8px 12px",
-                    fontWeight: 600,
-                    position: "sticky",
-                    left: 0,
-                    background: "var(--ui-surface)",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setExpanded(expanded === role.id ? null : role.id)}
-                    style={{ background: "none", border: "none", padding: 0, font: "inherit", cursor: "pointer", textAlign: "left" }}
-                    aria-expanded={expanded === role.id}
-                  >
-                    {role.nombre}
-                  </button>
-                  <div style={{ fontWeight: 400, fontSize: 11, color: "var(--ui-fg-2)" }}>
-                    {role.acceso.isSuperAdmin
-                      ? "acceso total"
-                      : role.acceso.resolvedRoleKey ?? "sin plantilla"}
-                  </div>
-                </th>
-
-                {allModules.map((m) => {
-                  if (role.acceso.isSuperAdmin) {
-                    const s = SCOPE_STYLE.admin;
-                    return (
-                      <td key={m} style={{ textAlign: "center", padding: "6px 4px" }}>
-                        <span title="Acceso total" style={{ ...chip, background: s.bg, color: s.fg }}>
-                          ★
-                        </span>
-                      </td>
-                    );
-                  }
-                  const found = role.acceso.modules.find((x) => x.module === m);
-                  if (!found) {
-                    return (
-                      <td key={m} style={{ textAlign: "center", padding: "6px 4px", color: "var(--ui-fg-3)" }}>
-                        ·
-                      </td>
-                    );
-                  }
-                  const s = SCOPE_STYLE[found.scope] ?? SCOPE_STYLE.read;
-                  return (
-                    <td key={m} style={{ textAlign: "center", padding: "6px 4px" }}>
-                      <span
-                        title={`${SCOPE_LABEL[found.scope] ?? found.scope} · métodos: ${found.methods}`}
-                        style={{ ...chip, background: s.bg, color: s.fg }}
-                      >
-                        {(SCOPE_LABEL[found.scope] ?? found.scope).charAt(0)}
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <footer style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 12, color: "var(--ui-fg-2)" }}>
-        {Object.entries(SCOPE_LABEL).map(([key, label]) => {
-          const s = SCOPE_STYLE[key];
+      <ul className={s.lista}>
+        {roles.map((role) => {
+          const abierto = expanded === role.id;
+          const porAlcance = ORDEN_ALCANCE.map((alcance) => ({
+            alcance,
+            modulos: role.acceso.modules
+              .filter((x) => x.scope === alcance)
+              .sort((a, b) => etiquetaModulo(a.module).localeCompare(etiquetaModulo(b.module), "es")),
+          })).filter((g) => g.modulos.length > 0);
+          const total = role.acceso.modules.length;
+          const idDetalle = `rol-acceso-${role.id}`;
           return (
-            <span key={key} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <span style={{ ...chip, background: s.bg, color: s.fg }}>{label.charAt(0)}</span>
-              {label}
-            </span>
+            <li key={role.id} className={s.rol}>
+              <button
+                type="button"
+                className={s.cabeza}
+                aria-expanded={abierto}
+                aria-controls={idDetalle}
+                onClick={() => setExpanded(abierto ? null : role.id)}
+              >
+                <span className={s.nombre}>
+                  <strong>{role.nombre}</strong>
+                  <span>
+                    {role.acceso.isSuperAdmin
+                      ? "Acceso total a todos los módulos"
+                      : `${role.acceso.resolvedRoleKey ?? "Sin plantilla"} · ${contar(total, "módulo", "módulos")}`}
+                  </span>
+                </span>
+                {!role.acceso.isSuperAdmin ? (
+                  <span className={s.cuentas} aria-hidden="true">
+                    {porAlcance.map((g) => (
+                      <span key={g.alcance} className={s.chip} style={estiloAlcance(g.alcance)}>
+                        {g.modulos.length} {SCOPE_LABEL[g.alcance]}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+                <span className={s.flecha} aria-hidden="true">›</span>
+              </button>
+              {abierto ? (
+                <div id={idDetalle} className={s.detalle}>
+                  {role.acceso.isSuperAdmin ? (
+                    <p style={{ margin: 0, color: "var(--ui-fg-2)" }}>Este rol entra a todo y puede administrar cada módulo.</p>
+                  ) : porAlcance.length === 0 ? (
+                    <p style={{ margin: 0, color: "var(--ui-fg-2)" }}>Este rol no alcanza ningún módulo.</p>
+                  ) : (
+                    porAlcance.map((g) => (
+                      <div key={g.alcance} className={s.grupo}>
+                        <h4>
+                          {SCOPE_LABEL[g.alcance]} · {g.modulos.length}
+                        </h4>
+                        <ul className={s.modulos}>
+                          {g.modulos.map((x) => (
+                            <li key={x.module} className={s.chip} style={estiloAlcance(g.alcance)} title={`Métodos: ${x.methods}`}>
+                              {etiquetaModulo(x.module)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </li>
           );
         })}
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span style={{ color: "var(--ui-fg-3)" }}>·</span> Sin acceso
-        </span>
-      </footer>
+      </ul>
+
+      <p className={s.leyenda}>
+        Consulta: solo ve. Edición: crea y cambia. Aprobación: además autoriza. Administración: control completo del módulo.
+      </p>
     </section>
   );
 }
 
-const chip: React.CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 22,
-  height: 22,
-  borderRadius: 6,
-  fontSize: 11,
-  fontWeight: 700,
-};

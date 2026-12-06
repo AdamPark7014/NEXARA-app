@@ -630,7 +630,8 @@
 .chips {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  /* 8 px: con el dedo no se toca el filtro de al lado (capataz 06-12). */
+  gap: 8px;
 }
 
 .chip {

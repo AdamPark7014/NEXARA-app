@@ -120,25 +120,62 @@
   }
 }
 
-/* Teléfono: el texto arriba y las dos acciones repartidas abajo, al alcance del pulgar. */
+/* Texto largo (escritorio) y corto (teléfono) del mismo título o botón. */
+.corto {
+  display: none;
+}
+
+/* Teléfono: una sola franja de 52 px pegada encima de la barra de pestañas, como el aviso de Slack o Gmail en el
+   celular: título corto, «Permitir» y «Ahora no» al alcance del pulgar. Capataz 06-12: la tarjeta de dos pisos (94–113
+   px) flotaba a media pantalla y tapaba «Buscar» y «Actualizar» de Reuniones y «Hechas hoy» de Inicio. */
 @media (max-width: 600px) {
   .pila {
     left: 8px;
     right: 8px;
-    bottom: max(8px, env(safe-area-inset-bottom));
+    /* Encima de la barra de pestañas del ERP si la hay (--nx-tabbar-alto la pone AppShell), nunca sobre sus botones. */
+    bottom: calc(var(--nx-tabbar-alto, max(0px, env(safe-area-inset-bottom))) + 4px);
+    gap: 4px;
   }
   .aviso {
+    gap: 4px;
+    min-height: 52px;
+    padding: 4px 4px 4px 12px;
+  }
+  .titulo {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .largo {
+    display: none;
+  }
+  .corto {
+    display: inline;
+  }
+  .acciones {
+    gap: 0;
+  }
+  .boton {
+    padding: 0 12px;
+  }
+  .botonSecundario {
+    padding: 0 10px;
+    border-color: transparent;
+    color: var(--ui-fg-2, #4a5060);
+  }
+  /* En el teléfono basta el título (una línea): la explicación larga la da el aviso del navegador que sigue. */
+  .descripcion[data-solo-ancho] {
+    display: none;
+  }
+  /* Con instrucciones que sí hay que leer (permiso negado): texto arriba y acciones abajo. */
+  .aviso:has(.descripcion:not([data-solo-ancho])) {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
     padding: 10px 12px;
   }
-  .acciones > * {
-    flex: 1 1 0;
-  }
-  /* En el teléfono basta el título (una línea): la explicación larga la da el aviso del navegador que sigue. */
-  .descripcion[data-solo-ancho] {
-    display: none;
+  .aviso:has(.descripcion:not([data-solo-ancho])) .titulo {
+    white-space: normal;
   }
 }
 

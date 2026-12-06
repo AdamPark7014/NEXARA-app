@@ -371,7 +371,7 @@ export default function MyProfilePage() {
 
           {saveErr && <InlineAlert variant="danger" message={saveErr} onDismiss={() => setSaveErr(null)} />}
 
-          <div className={s.saveBar}>
+          <div className={dirty || saving ? `${s.saveBar} ${s.saveBarFija}` : s.saveBar}>
             <Button variant="primary" onClick={() => void save()} loading={saving} disabled={!dirty || saving}>
               Guardar cambios
             </Button>

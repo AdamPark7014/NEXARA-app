@@ -38,6 +38,7 @@ export default function PermisoMicrofono({
       idTitulo="nexara-mic-titulo"
       idDescripcion="nexara-mic-desc"
       titulo={negado ? "El micrófono está bloqueado para NEXARA" : "NEXARA necesita tu micrófono para grabar la reunión"}
+      tituloCorto={negado ? undefined : "¿Usar el micrófono?"}
       descripcionSoloAncho={!negado}
       descripcion={
         negado ? (
@@ -62,9 +63,10 @@ export default function PermisoMicrofono({
             type="button"
             className={avisoPermisoEstilos.boton}
             disabled={busy}
+            aria-label={busy || negado ? undefined : "Permitir micrófono"}
             onClick={correr(negado ? onReconsultar : onPermitir)}
           >
-            {busy ? (negado ? "Revisando…" : "Abriendo permiso…") : negado ? "Ya lo permití" : "Permitir micrófono"}
+            {busy ? (negado ? "Revisando…" : "Abriendo permiso…") : negado ? "Ya lo permití" : (<><span className={avisoPermisoEstilos.largo}>Permitir micrófono</span><span className={avisoPermisoEstilos.corto}>Permitir</span></>)}
           </button>
           <button type="button" className={avisoPermisoEstilos.botonSecundario} onClick={onCerrar}>
             Ahora no

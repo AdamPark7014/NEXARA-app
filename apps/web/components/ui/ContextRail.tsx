@@ -25,7 +25,8 @@ export default function ContextRail({
   ariaLabel?: string;
 }) {
   return (
-    <nav aria-label={ariaLabel} className={styles.rail}>
+    // `data-scroll-x`: en el teléfono la fila se desliza a propósito, como las pestañas de PanelTabs.
+    <nav aria-label={ariaLabel} className={styles.rail} data-scroll-x>
       {items.map((item) => {
         const clase = [styles.item, item.onClick || item.href ? "" : styles.fijo].filter(Boolean).join(" ");
         if (item.href) {

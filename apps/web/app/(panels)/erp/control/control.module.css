@@ -140,7 +140,9 @@ a.cell:hover { background: var(--ui-surface-2); }
   .tabla, .tabla tbody { display: block; }
   .tabla tr { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 14px 16px; border-bottom: 1px solid var(--ui-border-subtle); }
   .tabla tr:last-child { border-bottom: 0; }
-  .tabla td { display: block; padding: 0 !important; border: 0; }
+  /* white-space: las celdas de tabla del panel vienen sin salto de línea; aquí cada hallazgo es una fila que envuelve
+     (capataz 06-12: el título largo empujaba la tabla a 811 px en un teléfono de 390). */
+  .tabla td { display: block; padding: 0 !important; border: 0; white-space: normal; min-width: 0; }
   .cQue { flex: 0 0 100%; }
   .r { text-align: left; }
   .uTel { display: inline; color: var(--ui-fg-2); font-size: 13px; }
@@ -241,3 +243,12 @@ a.cell:hover { background: var(--ui-surface-2); }
 
 /* Capataz 02-12-2026: en el teléfono la tabla que se desliza de lado no pasa de media pantalla. */
 @media (max-width: 600px) { .tabla { max-height: 50dvh; overflow: auto; } }
+
+/* Capataz 06-12: en el teléfono el cuerpo iba a 12–13 px (los ERP líderes usan 14–16). Ahí lo que se lee va a 14 px
+   y lo de apoyo (fechas, notas, encabezados de sección) a 13 px: dos tamaños, sin tocar el escritorio. */
+@media (max-width: 600px) {
+  .bloqueCaido, .alert, .q, .sIt .lbl, .lnk, .sd, .chip, .btn, .seg button, .cuenta, .d, .uTel, .desde b,
+  .vacio p, .dlgB p, .antesOk { font-size: 14px; }
+  .upd, .sub, .secH, .cardFoot, .hint, .cMeta, .cMeta .sd, .m, .desde small, .estado small, .relojEscala, .piePagina,
+  .tabla th { font-size: 13px; }
+}

@@ -94,9 +94,6 @@
 .fill { height: 100%; border-radius: 3px; }
 
 .saveBar {
-  position: sticky;
-  /* Sube por encima de los avisos de permiso cuando están abiertos (AvisoPermiso). */
-  bottom: var(--nx-avisos-alto, 0px);
   z-index: 5;
   display: flex;
   gap: 12px;
@@ -105,6 +102,14 @@
   padding: 12px 0;
   margin-top: 8px;
   background: linear-gradient(to top, var(--bg, var(--surface)) 70%, transparent);
+}
+
+/* Solo con cambios por guardar la barra se pega abajo: sin cambios va en su lugar y no tapa los campos de abajo
+   (capataz 06-12: tapaba «Activar verificación en dos pasos» y quedaba bajo la barra de pestañas del teléfono). Sube
+   por encima de esa barra (--nx-tabbar-alto) y de los avisos de permiso (--nx-avisos-alto). */
+.saveBarFija {
+  position: sticky;
+  bottom: calc(var(--nx-tabbar-alto, 0px) + var(--nx-avisos-alto, 0px));
 }
 
 .saveNote {

@@ -40,6 +40,7 @@ export default function WebPushConsentBanner() {
       idTitulo="nexara-web-push-banner-title"
       idDescripcion="nexara-web-push-banner-desc"
       titulo="NEXARA quiere enviarte notificaciones"
+      tituloCorto="¿Activar avisos?"
       descripcion="Recibe avisos de operación aunque no tengas la pestaña abierta (como Gmail o Slack en el navegador): el siguiente paso es el permiso oficial de tu navegador, que solo se pide una vez."
       descripcionSoloAncho
       acciones={
@@ -48,6 +49,7 @@ export default function WebPushConsentBanner() {
           type="button"
           className={avisoPermisoEstilos.boton}
           disabled={busy}
+          aria-label={busy ? undefined : "Permitir notificaciones"}
           onClick={async () => {
             if (!("Notification" in window)) return;
             setBusy(true);
@@ -66,7 +68,7 @@ export default function WebPushConsentBanner() {
             }
           }}
         >
-          {busy ? "Abriendo permiso…" : "Permitir notificaciones"}
+          {busy ? "Abriendo permiso…" : (<><span className={avisoPermisoEstilos.largo}>Permitir notificaciones</span><span className={avisoPermisoEstilos.corto}>Permitir</span></>)}
         </button>
         <button
           type="button"

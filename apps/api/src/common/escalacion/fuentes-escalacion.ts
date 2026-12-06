@@ -454,7 +454,7 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
           take: tope,
         }),
         'fechaSolicitud',
-        '/erp/finance',
+        appUrls.erpExpenses(),
       ),
     )),
     ...(await leer('horas_extra', async () =>
@@ -482,7 +482,7 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
           take: tope,
         }),
         'fechaCreacion',
-        '/erp/finance',
+        appUrls.erpFines(),
       ),
     )),
     ...(await leer('pago', async () =>
