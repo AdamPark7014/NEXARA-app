@@ -17,6 +17,9 @@ extension DemoStore {
         let hoy = AttendanceClock.today()
         let labora = modo == "labora"
         var festivoHoy = festivoDemo(hoy, nombre: Self.nombreFestivoDeHoy, trabaja: labora)
+        // Hoy cae en un día hábil cualquiera (el 4 de diciembre en las capturas): no hay festivo de ley ese día,
+        // así que es un día que da la empresa. Navidad y Año Nuevo, en «Próximos», sí son de ley.
+        festivoHoy["origen"] = "EMPRESA"
         if labora {
             festivoHoy["como"] = dj([
                 "trabaja": true,

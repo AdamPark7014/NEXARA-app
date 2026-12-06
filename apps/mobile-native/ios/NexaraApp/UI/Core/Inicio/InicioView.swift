@@ -109,12 +109,16 @@ struct InicioView: View {
                 } else if festivo == .labora, let hoy = store.festivos?.festivoHoy {
                     FestivoLaboraTarjeta(festivo: hoy, onEntrada: nil)
                 }
-                if let aviso = InicioRules.aviso(store.open, miId: myId) {
-                    InicioAvisoCard(aviso: aviso) {
-                        if let id = aviso.activityId { onOpenActivity(id, nil) }
+                // En un día de descanso no se checa (el servidor rechaza la entrada): no se ofrece «Iniciar»
+                // ni el aviso de la actividad que sigue; la banda del festivo es todo lo de hoy.
+                if festivo != .descansa {
+                    if let aviso = InicioRules.aviso(store.open, miId: myId) {
+                        InicioAvisoCard(aviso: aviso) {
+                            if let id = aviso.activityId { onOpenActivity(id, nil) }
+                        }
                     }
+                    actividades
                 }
-                actividades
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.xl)

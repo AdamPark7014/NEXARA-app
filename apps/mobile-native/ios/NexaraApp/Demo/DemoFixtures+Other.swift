@@ -948,13 +948,13 @@ extension DemoStore {
     }
 
     /// La ficha que usa «Cargar gasolina». Con la lectura de abajo salen las cifras del mockup:
-    /// 450 km desde el tanque anterior, 8.6 km por litro, y 156 km en el regreso.
+    /// 450 km desde el tanque anterior, 8.6 km por litro, y 21 km en el regreso (salió 08:56 con 48,210; tablero 48,231).
     func fxFichaVehiculo() -> DemoJSON {
         dj([
             "odometro": dj(["km": 48210, "fecha": iso(-45)]),
             "rendimiento": dj(["usado": 8.6]),
             "cargas": [
-                dj(["id": 1, "fecha": iso(-5 * 1440), "odometro": 47916, "litros": 50, "importe": 1225.5, "tanqueLleno": true]),
+                dj(["id": 1, "fecha": iso(-5 * 1440), "odometro": 47781, "litros": 50, "importe": 1225.5, "tanqueLleno": true]),
             ],
             "viajes": [
                 dj(["id": 1, "fecha": iso(-2 * 1440), "destino": dj(["tipo": "PROYECTO", "nombre": "Cámaras de Bodega Norte"]), "km": 156, "importe": 1035.84, "sinFoto": false]),
@@ -1020,7 +1020,7 @@ extension DemoStore {
     }
 
     func fxTableroLeido() -> DemoJSON {
-        dj(["odometroKm": 48366, "combustible": "3/4", "legible": true])
+        dj(["odometroKm": 48231, "combustible": "3/4", "legible": true])
     }
 
     // MARK: Clientes

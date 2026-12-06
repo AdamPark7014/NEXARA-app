@@ -39,14 +39,13 @@ final class ParityScreenshotsUITests: XCTestCase {
     ]
 
     /// Módulos de «Módulos» en el orden del hub de Android. Los que la app aún no
-    /// muestre se anotan como omitidos.
+    /// muestre se anotan como omitidos. Almacén y Herramientas no van aquí: los capturan sus pruebas por rol
+    /// (33 a 42) y aquí salían idénticas (28 = 41, 29 = 33) y con números repetidos.
     private static let modulosDelHub: [(clave: String, etiqueta: String, archivo: String)] = [
         ("erp-cotizaciones", "Cotizaciones", "cotizaciones"),
         ("erp-proyectos", "Proyectos", "proyectos"),
         ("kpis-equipo", "Desempeño", "desempeno"),
         ("erp-aprobaciones", "Aprobaciones", "aprobaciones"),
-        ("erp-almacen", "Almacén", "almacen"),
-        ("erp-herramientas", "Herramientas", "herramientas"),
         ("erp-vehiculos", "Vehículos", "vehiculos"),
         ("erp-gastos", "Gastos", "gastos"),
         ("erp-pagos-empleados", "Nómina", "nomina"),
@@ -455,18 +454,8 @@ final class ParityScreenshotsUITests: XCTestCase {
         }
 
         if irA("tab-chat", "Chat") {
+            // La conversación la captura `testChatConversacion` (82): aquí salía idéntica (14 = 82).
             capturar("chat")
-            let raiz = tituloActual()
-            // La fila por su identificador: la primera cosa tocable de la pantalla es «Nueva conversación».
-            let filaDeChat = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "chat-fila-")).firstMatch
-            if abrirPrimeraFila([filaDeChat]) {
-                Thread.sleep(forTimeInterval: 0.8)
-                capturar("chat-conversacion")
-                volver(a: raiz)
-            } else {
-                omitir("chat-conversacion: no se abrió ningún canal")
-            }
         } else {
             omitir("chat: no hay pestaña")
         }

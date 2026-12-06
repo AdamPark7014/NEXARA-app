@@ -105,7 +105,10 @@ struct ChecklistVehiculoView: View {
             capturas: fotos.mapValues { $0.capturedAt },
             odometroKm: odometroKm,
             combustible: combustible,
-            odometroInicio: odometroInicio
+            odometroInicio: odometroInicio,
+            // Fuera del demo es el reloj real (el de la cámara). En el demo, las fotos llevan la hora del reloj
+            // del demo (`DemoImages`): medirlas contra el real las daba por vencidas y «Confirmar» no se habilitaba.
+            ahora: NxClock.now
         )
     }
 

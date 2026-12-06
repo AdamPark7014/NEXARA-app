@@ -274,7 +274,7 @@ enum DemoImages {
     }
 
     /// Tablero de la camioneta: dos relojes (velocidad en cero y combustible a tres cuartos) y el odómetro con los
-    /// 48,366 km que lee el demo del regreso y de la carga de gasolina.
+    /// 48,231 km que lee el demo del regreso y de la carga de gasolina.
     private static func drawTablero(_ cg: CGContext, bounds: CGRect) {
         gradient(cg, in: bounds, top: rgb(0.14, 0.15, 0.17), bottom: rgb(0.05, 0.05, 0.06))
         // Los relojes y el odómetro quedan en la franja de arriba: la leyenda de la app (`Foto del tablero · Tomada a las…`)
@@ -318,7 +318,7 @@ enum DemoImages {
         cg.setFillColor(rgb(0.09, 0.22, 0.19).cgColor)
         cg.addPath(CGPath(roundedRect: pantalla, cornerWidth: 8, cornerHeight: 8, transform: nil))
         cg.fillPath()
-        text("48,366 km", in: pantalla.insetBy(dx: 4, dy: 8), size: 15, color: rgb(0.55, 0.95, 0.78), weight: .bold)
+        text("48,231 km", in: pantalla.insetBy(dx: 4, dy: 8), size: 15, color: rgb(0.55, 0.95, 0.78), weight: .bold)
     }
 
     /// Retrato genérico para las fotos de asistencia y de comida.

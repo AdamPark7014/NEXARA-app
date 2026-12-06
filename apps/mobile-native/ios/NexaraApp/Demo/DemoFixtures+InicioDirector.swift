@@ -180,7 +180,7 @@ extension DemoStore {
 
     // MARK: Las aprobaciones del director
 
-    /// Hoy es 09:41. Cinco aprobaciones del flujo: un gasto de $1,284.50 (hace 5 h) y un viático de $3,950.00 (hace 27 h),
+    /// Hoy es 09:41. Cinco aprobaciones del flujo: dos viáticos de la mesa de Viáticos, $520.00 (hace 5 h) y $1,800.00 (hace 27 h),
     /// que se aprueban deslizando; la orden de compra de $48,720.50 (3 días, atrasada) y la cotización de $247,312.00
     /// (hace 40 min), de dinero grande, que van por la hoja; y unas vacaciones, sin importe. Más las evidencias por
     /// aprobar de la pizarra, son seis esperas.
@@ -204,21 +204,23 @@ extension DemoStore {
             ),
             DirectorAprobacionSemilla(
                 // La empresa escribió «Autorización…»: la app lo lee con el glosario («Aprobación de viáticos»).
-                id: 8812, entidad: "VIATIC", entidadId: 904, flujo: "Autorización de viáticos",
+                // Es el viático 9004 de la mesa de Viáticos (mismo monto y motivo en las dos pantallas).
+                id: 8812, entidad: "VIATIC", entidadId: 9004, flujo: "Autorización de viáticos",
                 pasos: ["Autorización Dirección"], miPaso: 1,
-                solicitanteId: 102, haceMinutos: 27 * 60,
-                titulo: "Viáticos · Hotel Casa Azul", detalle: "Dos noches de hospedaje y alimentos",
-                monto: 3_950.0, moneda: "MXN",
+                solicitanteId: 104, haceMinutos: 27 * 60,
+                titulo: "Viáticos · Bodega Norte", detalle: "Hospedaje 2 noches del cableado",
+                monto: 1_800.0, moneda: "MXN",
                 // Esta la cubres por delegación: «Cubres a Paola Jiménez · hasta el 14 dic». Se desliza igual (bajo
                 // $5,000 con importe conocido) y su `decide` contesta con `enNombreDe`.
                 delegadoDeId: 107, delegacionHasta: "2026-12-14"
             ),
             DirectorAprobacionSemilla(
-                id: 8811, entidad: "EXPENSE", entidadId: 3321, flujo: "Aprobación de gasto operativo",
+                // Es el viático 9005 de la mesa de Viáticos: la gasolina de Javier para el mantenimiento del hotel.
+                id: 8811, entidad: "VIATIC", entidadId: 9005, flujo: "Autorización de viáticos",
                 pasos: ["Coordinación", "Dirección"], miPaso: 2,
-                solicitanteId: 104, haceMinutos: 5 * 60,
-                titulo: "Gasolina de la camioneta · Bodega Norte", detalle: "Reembolso de la semana",
-                monto: 1_284.50, moneda: "MXN"
+                solicitanteId: 102, haceMinutos: 5 * 60,
+                titulo: "Viáticos · Hotel Casa Azul", detalle: "Gasolina del mantenimiento del hotel",
+                monto: 520.0, moneda: "MXN"
             ),
             DirectorAprobacionSemilla(
                 id: 8803, entidad: "COTIZACION_MONTO", entidadId: 7309,
