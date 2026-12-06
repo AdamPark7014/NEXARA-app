@@ -31,10 +31,15 @@ describe('edición simultánea · cableado de los cuatro servicios', () => {
     }
   });
 
-  it('la regla se pide al final de cada constructor: nada de lo que ya existía cambia de lugar', () => {
+  it('la regla se pidió al final de cada constructor: después de ella solo van dependencias opcionales nuevas', () => {
+    // Nada de lo que ya existía cambia de lugar. Vehículos pide después, también opcional, quién firma
+    // (`ReglasAprobacionService`, 06-12-2026).
     for (const [, Servicio] of SERVICIOS) {
       const tipos: unknown[] = Reflect.getMetadata(PARAMTYPES_METADATA, Servicio) ?? [];
-      expect(tipos[tipos.length - 1]).toBe(ReglasNuevasService);
+      const opcionales: number[] = Reflect.getMetadata(OPTIONAL_DEPS_METADATA, Servicio) ?? [];
+      const indice = tipos.indexOf(ReglasNuevasService);
+      expect(indice).toBeGreaterThanOrEqual(0);
+      for (let i = indice + 1; i < tipos.length; i++) expect([Servicio.name, i, opcionales.includes(i)]).toEqual([Servicio.name, i, true]);
     }
   });
 

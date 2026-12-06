@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
+import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaginationQueryDto, buildPaginatedResponse } from '../common/dto/pagination.dto.js';
 import { NotificationHierarchyService } from '../notifications/notification-hierarchy.service.js';
@@ -37,6 +38,8 @@ export class FinesService {
   constructor(
     private prisma: PrismaService,
     private notificationHierarchy: NotificationHierarchyService,
+    /** Quién firma (tabla `reglas_aprobacion`). Sin él, o sin filas, rige la cadena de fábrica. */
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
   ) {}
 
   private resolveActorRole(actor: any): RoleKey | null {
@@ -239,7 +242,9 @@ export class FinesService {
     }
 
     const amount = this.amountOf(fine);
-    const chain = buildApprovalChain('multas', amount);
+    const chain = this.reglasAprobacion
+      ? (await this.reglasAprobacion.cadena('multas', amount, (fine as any).companyId ?? companyId, (fine as any).fechaCreacion ?? null)).chain
+      : buildApprovalChain('multas', amount);
     const step = fine.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
     if (!actor?.isSuperAdmin && !canActOnStep(actorRole, step, chain)) {

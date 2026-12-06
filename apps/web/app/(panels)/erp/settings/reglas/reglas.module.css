@@ -59,3 +59,41 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
+
+.pasos {
+  margin: 4px 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  flex: 1 1 100%;
+}
+
+.paso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2, 8px) var(--space-3, 12px);
+  margin: 0;
+  padding: var(--space-3, 12px);
+  border: 1px solid var(--border-subtle, var(--border));
+  border-radius: var(--radius-sm, 8px);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.inputAncho {
+  composes: input;
+  width: min(100%, 260px);
+}

@@ -90,6 +90,7 @@ export const MODELOS_CON_EMPRESA_FUERA_DE_ALCANCE: Record<string, ModeloFuera> =
   PlantillaTurno: A_MANO('attendance/horario/horario.service.ts: todas con companyId.'),
   HorarioDia: POR_PADRE('User', 'horario.service.ts valida a la persona contra cargarPersonas(empresa) antes de leer o escribir. La llave única es (userId, fecha), sin empresa: una persona en dos empresas comparte el día.'),
   ProductividadParametro: A_MANO('attendance/horario/horario.service.ts: lecturas y upsert con companyId.'),
+  ReglaAprobacion: A_MANO('parametros/reglas-aprobacion.service.ts (lecturas y escrituras con companyId) y common/escalacion/fuentes-escalacion.ts (job de todas las empresas: filtra por la companyId de cada viático).'),
   AttendanceJustification: A_MANO('attendance-justifications.service.ts: alta valida a la persona como miembro y borrar busca antes con companyWhere. Las lecturas de kpis-equipo llevan el filtro de empresa.'),
   NominaPagoAjuste: A_MANO('employee-payments/nomina-pago.service.ts: todas las consultas llevan companyId y el comprobante se busca con companyId.'),
   NominaPagoRegistro: A_MANO('employee-payments/nomina-pago.service.ts y employee-payments.service.ts: todas con companyId.'),

@@ -1,6 +1,7 @@
 import { VehiclesService } from './vehicles.service';
 import { buildApprovalChain, stepRoleAt } from '../common/rbac/hierarchical-approval';
 import { ROLES } from '../common/rbac/roles.v2';
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service';
 
 /**
  * Autos: Liz (coord_admin) aprueba y la solicitud pasa al CEO. Antes ese paso intermedio solo
@@ -47,5 +48,34 @@ describe('solicitud de vehículo · aviso al siguiente aprobador', () => {
 
     expect(hierarchy.notifyVehicleNextStep).not.toHaveBeenCalled();
     expect(hierarchy.notifyVehicleApproved).toHaveBeenCalledWith(5, 9, 'Nissan Frontier');
+  });
+
+  it('si dirección guardó otra cadena (tabla reglas_aprobacion), firma ese rol y no la gestora', async () => {
+    const { prisma, hierarchy } = build({ fechaSolicitud: new Date('2026-12-07T10:00:00Z') });
+    prisma.reglaAprobacion = {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 1, companyId: 1, flujo: 'vehicles', paso: 1, etiqueta: 'Operaciones revisa', tipoAprobador: 'ROL', rolKey: ROLES.COORD_OPERACIONES, montoDesde: null, vigenteDesde: new Date('2026-12-06T00:00:00Z'), vigenteHasta: null },
+      ]),
+    };
+    const service = new VehiclesService(prisma, hierarchy as any, undefined, undefined, undefined, new ReglasAprobacionService(prisma));
+    const liz = { id: 3, nombre: 'Liz', roleKey: ROLES.COORD_ADMIN };
+    await expect(service.approveOrReject(9, liz, 'approve', {}, 1)).rejects.toThrow('No tienes permisos');
+    const ops = { id: 4, nombre: 'Luis', roleKey: ROLES.COORD_OPERACIONES };
+    const res: any = await service.approveOrReject(9, ops, 'approve', {}, 1);
+    expect(res.estatusAprobacion).toBe('Aprobado');
+    expect(hierarchy.notifyVehicleApproved).toHaveBeenCalled();
+  });
+
+  it('una solicitud levantada antes de la regla sigue con la cadena de fábrica', async () => {
+    const { prisma, hierarchy } = build({ fechaSolicitud: new Date('2026-12-05T10:00:00Z') });
+    prisma.reglaAprobacion = {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 1, companyId: 1, flujo: 'vehicles', paso: 1, etiqueta: 'Operaciones revisa', tipoAprobador: 'ROL', rolKey: ROLES.COORD_OPERACIONES, montoDesde: null, vigenteDesde: new Date('2026-12-06T00:00:00Z'), vigenteHasta: null },
+      ]),
+    };
+    const service = new VehiclesService(prisma, hierarchy as any, undefined, undefined, undefined, new ReglasAprobacionService(prisma));
+    const res: any = await service.approveOrReject(9, { id: 3, nombre: 'Liz', roleKey: ROLES.COORD_ADMIN }, 'approve', {}, 1);
+    expect(res.approvalStep).toBe(1);
+    expect(hierarchy.notifyVehicleNextStep).toHaveBeenCalledWith(9, ROLES.CEO, 'Liz', 'Nissan Frontier', undefined);
   });
 });

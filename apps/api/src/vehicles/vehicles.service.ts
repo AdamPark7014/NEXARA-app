@@ -1,3 +1,4 @@
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -133,6 +134,8 @@ export class VehiclesService {
     @Optional() private readonly expediente?: ExpedienteService,
     /** Regla `edicion_simultanea`. Sin ella, `versionEsperada` no se comprueba. */
     @Optional() private readonly reglasNuevas?: ReglasNuevasService,
+    /** Quién firma (tabla `reglas_aprobacion`). Sin él, o sin filas, rige la cadena de fábrica. */
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
   ) {}
 
   private aActor(quien: number | ActorVehiculo): ActorVehiculo {
@@ -237,6 +240,11 @@ export class VehiclesService {
         vehicleControl.id,
         vehicleControl.solicitante.nombre || 'Usuario',
         createVehicleDto.nombreVehiculo || 'Vehículo',
+        this.reglasAprobacion
+          ? ((await this.reglasAprobacion
+              .cadena('vehicles', 0, (vehicleControl as any).companyId ?? null, (vehicleControl as any).fechaSolicitud ?? null)
+              .catch(() => null))?.chain[0]?.role ?? 'coord_admin')
+          : 'coord_admin',
       );
     }
 
@@ -425,7 +433,9 @@ export class VehiclesService {
       throw new BadRequestException('Esta solicitud ya fue cerrada');
     }
 
-    const chain = buildApprovalChain('vehicles', 0);
+    const chain = this.reglasAprobacion
+      ? (await this.reglasAprobacion.cadena('vehicles', 0, (record as any).companyId ?? companyId, (record as any).fechaSolicitud ?? null)).chain
+      : buildApprovalChain('vehicles', 0);
     const step = record.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
     if (!actor?.isSuperAdmin && !canActOnStep(actorRole, step, chain)) {

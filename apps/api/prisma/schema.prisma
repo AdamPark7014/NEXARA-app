@@ -9742,3 +9742,36 @@ model DelegacionAprobacion {
   @@index([companyId, delegadorId, canceladaAt])
   @@map("delegaciones_aprobacion")
 }
+
+/// Quién firma un paso de una cadena de aprobación (PAR-02). Hoy el motor solo usa ROL.
+enum TipoAprobador {
+  ROL
+  PERSONA
+  CAPACIDAD
+  JEFE_DIRECTO
+}
+
+/// Quién firma cada flujo (viaticos | vehicles | multas). Sin filas vigentes rige la cadena de
+/// fábrica. Guardar cierra las filas anteriores (`vigenteHasta`) y abre otras: cada documento se
+/// firma con las reglas vigentes en su fecha de solicitud.
+model ReglaAprobacion {
+  id               Int           @id @default(autoincrement())
+  companyId        Int
+  flujo            String        @db.VarChar(30)
+  paso             Int
+  etiqueta         String        @db.VarChar(120)
+  tipoAprobador    TipoAprobador @default(ROL)
+  rolKey           String?       @db.VarChar(40)
+  aprobadorId      Int?
+  capacidad        String?       @db.VarChar(60)
+  montoDesde       Decimal?      @db.Decimal(14, 2)
+  horasParaEscalar Int?
+  horasHabiles     Boolean       @default(true)
+  vigenteDesde     DateTime      @default(now())
+  vigenteHasta     DateTime?
+  actualizadoPorId Int?
+  createdAt        DateTime      @default(now())
+
+  @@index([companyId, flujo, paso])
+  @@map("reglas_aprobacion")
+}

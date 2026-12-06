@@ -11,6 +11,7 @@ import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
 import { erpFetch, formatApiError } from "@/lib/erp-api";
 import s from "./reglas.module.css";
+import QuienFirma from "./QuienFirma";
 
 type Parametro = {
   clave: string;
@@ -168,6 +169,7 @@ export default function ReglasEmpresaPage() {
           </Section>
         ))
       )}
+      <QuienFirma token={token} puedeEditar={puedeEditar} />
     </>
   );
 }

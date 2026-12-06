@@ -22,6 +22,7 @@ import { appUrls } from '../app-urls.js';
 import { esDestinatarioFinanzas } from '../finance-notification-recipient.js';
 import { direccionReal, personasPorRol } from '../piloto/destinatarios.js';
 import { buildApprovalChain, stepRoleAt } from '../rbac/hierarchical-approval.js';
+import { cadenaDesdeReglas, type FilaRegla } from '../../parametros/reglas-aprobacion.js';
 import { ROLES } from '../rbac/roles.v2.js';
 import { workDateKey } from '../time/workday.js';
 import { leerFestivos } from '../../festivos/festivos-datos.js';
@@ -255,7 +256,7 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
     })),
   );
 
-  // ── Viáticos: la cadena sale por rol y por monto (`buildApprovalChain`).
+  // ── Viáticos: la cadena sale por rol y por monto (`reglas_aprobacion` o `buildApprovalChain`).
   salida.push(
     ...(await leer('viatico', async () => {
       const filas = (await prisma.viatico.findMany({
@@ -264,11 +265,23 @@ export async function leerEscalacion(prisma: LectorEscalacion, ahora: Date = new
         orderBy: { fechaSolicitud: 'asc' },
         take: tope,
       })) as any[];
+      // Quién firma sale de `reglas_aprobacion` cuando dirección la cambió (con las reglas vigentes en
+      // la fecha de cada viático); si la tabla no está o no tiene filas, la cadena de fábrica.
+      const reglas: FilaRegla[] = await ((prisma as any).reglaAprobacion?.findMany?.({
+        where: { flujo: 'viaticos', companyId: { in: [...new Set(filas.map((x) => Number(x.companyId)).filter((x) => x > 0))] } },
+        select: { id: true, companyId: true, flujo: true, paso: true, etiqueta: true, tipoAprobador: true, rolKey: true, montoDesde: true, vigenteDesde: true, vigenteHasta: true },
+      }) ?? Promise.resolve([])).catch(() => []);
       const lista: Pendiente[] = [];
       for (const f of filas) {
         const desde = desdeDelViatico(f);
         if (!desde) continue;
-        const rol = stepRoleAt(buildApprovalChain('viaticos', Number(f.montoSolicitado) || 0), Number(f.approvalStep) || 0);
+        const monto = Number(f.montoSolicitado) || 0;
+        const propias = reglas.filter((r: any) => r.companyId === f.companyId);
+        const fecha = f.fechaSolicitud instanceof Date ? f.fechaSolicitud : new Date(String(f.fechaSolicitud));
+        const chain = propias.length && !Number.isNaN(fecha.getTime())
+          ? cadenaDesdeReglas(propias, 'viaticos', monto, fecha).chain
+          : buildApprovalChain('viaticos', monto);
+        const rol = stepRoleAt(chain, Number(f.approvalStep) || 0);
         lista.push({
           fuente: 'viatico',
           id: f.id,

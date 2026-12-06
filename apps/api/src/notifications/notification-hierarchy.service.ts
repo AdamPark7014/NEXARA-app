@@ -1848,10 +1848,12 @@ export class NotificationHierarchyService {
     viaticId: number,
     requesterName: string,
     amount: number,
+    /** Rol del primer paso de la cadena (`reglas_aprobacion`); de fábrica, la gestora. */
+    roleKey: string = 'coord_admin',
   ) {
     try {
       const viatico = await this.prisma.viatico.findFirst({ where: { id: viaticId }, select: { companyId: true } });
-      const supervisors = await this.destinatariosFinanzas(viatico?.companyId, { roleKey: 'coord_admin' });
+      const supervisors = await this.destinatariosFinanzas(viatico?.companyId, { roleKey });
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({
@@ -2320,10 +2322,12 @@ export class NotificationHierarchyService {
     vehicleRequestId: number,
     requesterName: string,
     vehicleName: string,
+    /** Rol del primer paso de la cadena (`reglas_aprobacion`); de fábrica, la gestora. */
+    roleKey: string = 'coord_admin',
   ) {
     try {
       const solicitud = await this.prisma.vehicleControl.findFirst({ where: { id: vehicleRequestId }, select: { companyId: true } });
-      const supervisors = await this.destinatariosFinanzas(solicitud?.companyId, { roleKey: 'coord_admin' });
+      const supervisors = await this.destinatariosFinanzas(solicitud?.companyId, { roleKey });
 
       for (const supervisor of supervisors) {
         await this.notificationsService.createNotification({

@@ -1,8 +1,10 @@
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
   NotFoundException,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
@@ -49,6 +51,8 @@ export class GestionViaticosService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly lectura: LecturaVehiculoService,
+    /** Quién firma (tabla `reglas_aprobacion`). Sin él, o sin filas, la cadena de fábrica (gestora y luego CEO). */
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
   ) {}
 
   private async actor(sesion: Sesion, companyId: number) {
@@ -317,13 +321,21 @@ export class GestionViaticosService {
       orderBy: { fechaSolicitud: 'asc' },
     });
     for (const v of viaticosPend) {
+      // Con la cadena de fábrica los textos son los de siempre; si dirección cambió quién firma,
+      // el paso dice su propio nombre y lo puede revisar quien tenga ese rol.
+      const cadena = this.reglasAprobacion
+        ? await this.reglasAprobacion.cadena('viaticos', this.num(v.montoSolicitado), companyId, v.fechaSolicitud)
+        : null;
+      const paso = cadena?.origen === 'reglas' ? cadena.chain[v.approvalStep ?? 0] : null;
       filas.push({
         clave: `via:${v.id}`,
-        puedeRevisar: actor.isSuperAdmin || (v.approvalStep === 0 ? actor.roleKey === 'coord_admin' : actor.roleKey === 'ceo'),
+        puedeRevisar: actor.isSuperAdmin || (paso
+          ? actor.roleKey === paso.role
+          : v.approvalStep === 0 ? actor.roleKey === 'coord_admin' : actor.roleKey === 'ceo'),
         urgencia: 'viatico',
-        titulo: v.approvalStep === 0 ? 'Viático por revisar' : 'Viático por autorizar (CEO)',
+        titulo: paso ? `Viático por autorizar (${paso.label})` : v.approvalStep === 0 ? 'Viático por revisar' : 'Viático por autorizar (CEO)',
         resumen: `${v.User?.nombre ?? 'Persona'} · $${this.num(v.montoSolicitado).toFixed(2)} · ${v.motivo || 'sin motivo'}`,
-        accion: v.approvalStep === 0 ? 'Revisar y mandar a Christian' : 'Autorizar o rechazar',
+        accion: paso ? (paso.isFinal ? 'Autorizar o rechazar' : 'Revisar y mandar al siguiente paso') : v.approvalStep === 0 ? 'Revisar y mandar a Christian' : 'Autorizar o rechazar',
         href: `/erp/finance/viatics?id=${v.id}`,
         entidadId: v.id,
         monto: this.num(v.montoSolicitado),

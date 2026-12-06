@@ -1,3 +1,4 @@
+import { ReglasAprobacionService } from '../parametros/reglas-aprobacion.service.js';
 import { BadRequestException, ForbiddenException, Injectable, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExpedienteService } from '../common/expediente/expediente.service.js';
@@ -57,7 +58,18 @@ export class ViaticosService {
     private readonly audit: AuditService,
     /** Historial de cambios del viático (global). Sin él, el viático se edita igual y no se anota nada. */
     @Optional() private readonly expediente?: ExpedienteService,
+    /** Quién firma (tabla `reglas_aprobacion`). Sin él, o sin filas, rige la cadena de fábrica. */
+    @Optional() private readonly reglasAprobacion?: ReglasAprobacionService,
   ) {}
+
+  /** A quién se avisa de un viático nuevo: el rol del primer paso de su cadena (de fábrica, la gestora). */
+  private async rolPrimerPaso(viatico: { companyId?: number | null; fechaSolicitud?: Date | null }, amount: number): Promise<string> {
+    if (!this.reglasAprobacion) return 'coord_admin';
+    const { chain } = await this.reglasAprobacion
+      .cadena('viaticos', amount, viatico.companyId ?? null, viatico.fechaSolicitud ?? null)
+      .catch(() => ({ chain: [] as Array<{ role: string }> }));
+    return chain[0]?.role ?? 'coord_admin';
+  }
 
   /**
    * Historial: estado, paso de aprobación y montos con su antes y su después. No espera ni falla. Se llama con el
@@ -343,6 +355,7 @@ export class ViaticosService {
             viatico.id,
             viatico.User.nombre || 'Usuario',
             amount,
+            await this.rolPrimerPaso(viatico, amount),
           );
           this.domainEvents.requestAutoApproval({
             entityType: 'VIATIC',
@@ -447,6 +460,7 @@ export class ViaticosService {
           viatico.id,
           `${beneficiary.nombre} (asignado por ${assignerName})`,
           amount,
+          await this.rolPrimerPaso(viatico, amount),
         );
         this.domainEvents.requestAutoApproval({
           entityType: 'VIATIC',
@@ -921,7 +935,9 @@ export class ViaticosService {
         );
       }
     }
-    const chain = buildApprovalChain('viaticos', amount);
+    const chain = this.reglasAprobacion
+      ? (await this.reglasAprobacion.cadena('viaticos', amount, (viatico as any).companyId ?? companyId, (viatico as any).fechaSolicitud ?? null)).chain
+      : buildApprovalChain('viaticos', amount);
     const step = viatico.approvalStep ?? 0;
     const actorRole = this.resolveActorRole(actor);
     const canAct = actor?.isSuperAdmin || canActOnStep(actorRole, step, chain);
