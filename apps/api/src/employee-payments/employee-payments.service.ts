@@ -1,4 +1,6 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Optional } from '@nestjs/common';
+import { ParametrosService } from '../parametros/parametros.service.js';
+import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { Prisma } from '@prisma/client';
 import { candadoPagoSemana } from './pago-candado.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -10,7 +12,7 @@ import { generateEmployeePaymentsReportPdf } from './employee-payments-report-pd
 import { AccountingService } from '../accounting/accounting.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { KPI_MAX_DIAS, KpisEquipoService } from '../me/kpis-equipo.service.js';
-import { diasDelRango } from '../me/kpis-equipo.js';
+import { diasDelRango, horarioDePersona } from '../me/kpis-equipo.js';
 import { workDateKey, workDateKeyOf, WORKDAY_TIMEZONE } from '../common/time/workday.js';
 import { NOMINA_SETTING_KEY, parsearConfigNomina } from './nomina-calendario.js';
 import { leerFestivos } from '../festivos/festivos-datos.js';
@@ -59,6 +61,8 @@ export class EmployeePaymentsService {
     private readonly accounting: AccountingService,
     private readonly audit: AuditService,
     private readonly kpis: KpisEquipoService,
+    /** Jornada de la empresa para quien no tiene horario propio. Sin él, la de fábrica (10:00–18:00). */
+    @Optional() private readonly parametros?: ParametrosService,
   ) {}
 
   private toDecimal(value?: string | number | null) {
@@ -365,6 +369,39 @@ export class EmployeePaymentsService {
   }
 
   /**
+   * Horario de una persona para la nómina: su plantilla, lo que alguien le escribió encima y la
+   * jornada de su empresa (lo mismo que leen KPIs, comida y supervisión). Si algo falla, la
+   * jornada de oficina de siempre (L–V, 8 h).
+   */
+  private async horarioParaNomina(userId: number): Promise<{ etiqueta?: string | null; jornadaOrdinariaMin: number | null; dias: readonly number[]; personalizado: boolean }> {
+    const oficina = { jornadaOrdinariaMin: 480, dias: [1, 2, 3, 4, 5], personalizado: false };
+    try {
+      const u = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          isActive: true,
+          roleKey: true,
+          tipoContrato: true,
+          role: { select: { orgRoleKey: true } },
+          horario: { select: { horaEntrada: true, horaSalida: true, dias: true, graciaMin: true, jornadaOrdinariaMin: true } },
+        },
+      });
+      if (!u) return oficina;
+      const plantilla = resolveAccessScheduleKey({
+        isActive: u.isActive ?? true,
+        roleKey: u.roleKey,
+        orgRoleKey: u.role?.orgRoleKey ?? null,
+        tipoContrato: u.tipoContrato,
+      });
+      const jornadaEmpresa = (await this.parametros?.jornadaDeUsuario(userId).catch(() => null)) ?? null;
+      const h = horarioDePersona(plantilla, u.horario ?? null, jornadaEmpresa);
+      return { etiqueta: plantilla, jornadaOrdinariaMin: h.jornadaOrdinariaMin, dias: h.diasLaborables, personalizado: h.personalizado };
+    } catch {
+      return oficina;
+    }
+  }
+
+  /**
    * El cálculo crudo de siempre: `AttendanceDay` entrada → salida, con la comida dentro.
    *
    * Sigue aquí porque `previewPeriod` recorre a toda la plantilla de la empresa, y el
@@ -405,19 +442,18 @@ export class EmployeePaymentsService {
     const approvedOvertimeMinutes = overtime.reduce((s, r) => s + (r.minutos || 0), 0);
 
     const sueldoSemanal = profile?.sueldoSemanal != null ? Number(profile.sueldoSemanal) : null;
-    // Sin el horario de la persona: lo esperado es la jornada de oficina (L–V, 8 h).
+    // Lo esperado sale del horario de la persona (PAR-04), con el mismo divisor que la sugerencia
+    // buena y el control semanal: antes se suponía la jornada de oficina (L–V, 8 h) para todos.
+    const divisor = divisorDeHorario(await this.horarioParaNomina(userId));
     const desde = fromDate.toISOString().slice(0, 10);
     const hasta = toDate.toISOString().slice(0, 10);
     const suggested = calculatePrenominaAmount({
       sueldoSemanal,
       minutosLaborados: totalMinutes,
       minutosExtraAprobados: approvedOvertimeMinutes,
-      minutosEsperados: minutosEsperados(
-        divisorDeHorario({ jornadaOrdinariaMin: 480, dias: [1, 2, 3, 4, 5], personalizado: false }),
-        desde,
-        hasta,
-      ),
+      minutosEsperados: minutosEsperados(divisor, desde, hasta),
       semanas: semanasDe(desde, hasta),
+      minutosSemanaOrdinaria: Math.round(divisor.horasSemanales * 60),
     });
 
     return {

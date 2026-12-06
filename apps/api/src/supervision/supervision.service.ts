@@ -1,3 +1,5 @@
+import { leerFestivos } from '../festivos/festivos-datos.js';
+import { sumaDias } from '../me/kpis-equipo.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -232,7 +234,7 @@ export class SupervisionService {
     if (texto.length < 3) {
       throw new BadRequestException('Agrega al menos un renglón con qué hará tu gente (mínimo 3 caracteres).');
     }
-    const fecha = body?.fecha?.trim() || mananaIso();
+    const fecha = body?.fecha?.trim() || (await this.mananaHabil(tenantId));
     const fechaCol = parseFechaIso(fecha);
     const users = await this.usuariosEmpresa(tenantId);
     if (actor.roleKey === ROLES.CEO || !this.puedeMandarPlan(actor, users)) {
@@ -284,7 +286,7 @@ export class SupervisionService {
   async listarPlanes(sesion: Sesion, companyId: number | null, fecha?: string) {
     const tenantId = requireCompanyId(companyId);
     const actor = await this.resolveActor(sesion, tenantId);
-    const fechaIso = fecha?.trim() || mananaIso();
+    const fechaIso = fecha?.trim() || (await this.mananaHabil(tenantId));
     const fechaCol = parseFechaIso(fechaIso);
     const users = await this.usuariosEmpresa(tenantId);
     const puedeEnviar = actor.roleKey !== ROLES.CEO && this.puedeMandarPlan(actor, users);
@@ -654,12 +656,18 @@ export class SupervisionService {
     await runScheduledJob('supervision:cierre-dia', this.logger, () => this.recordarCierreDia());
   }
 
+  /** Siguiente día hábil de la empresa: sin fines de semana ni festivos en que no se trabaja. */
+  private async mananaHabil(companyId: number | null, desdeIso?: string): Promise<string> {
+    const desde = desdeIso?.trim() || workDateKey(new Date());
+    // Tres semanas alcanzan para cualquier puente (fin de año incluido).
+    const proximos = await leerFestivos(this.prisma, companyId, sumaDias(desde, 1), sumaDias(desde, 21)).catch(() => []);
+    const libres = proximos.filter((f) => f.modo === 'NO_SE_LABORA').map((f) => f.fecha);
+    return mananaIso(desde, libres);
+  }
+
   /** Expuesto para pruebas. */
   async recordarPlanesManana(ahora = new Date()): Promise<number> {
     if ([0, 6].includes(workClock(ahora).weekday)) return 0;
-    if ([0, 6].includes(workClock(ahora).weekday)) return 0;
-    const manana = mananaIso(workDateKey(ahora));
-    const fechaCol = parseFechaIso(manana);
     const supervisores = await this.prisma.user.findMany({
       where: { isActive: true, roleKey: ROLES.DIR_OPERACIONES },
       select: { id: true, companyMemberships: { select: { companyId: true, isDefault: true } } },
@@ -669,6 +677,10 @@ export class SupervisionService {
       const companyId =
         s.companyMemberships.find((m) => m.isDefault)?.companyId ?? s.companyMemberships[0]?.companyId;
       if (!companyId) continue;
+      // «Mañana» es el siguiente día hábil de su empresa: el viernes pide el plan del lunes y la
+      // víspera de un festivo en que no se trabaja, el del día siguiente.
+      const manana = await this.mananaHabil(companyId, workDateKey(ahora));
+      const fechaCol = parseFechaIso(manana);
       const users = await this.usuariosEmpresa(companyId);
       const esperados = this.esperadosDelSupervisor(s.id, users);
       if (!esperados.length) continue;

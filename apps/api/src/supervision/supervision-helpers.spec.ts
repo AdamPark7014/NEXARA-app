@@ -56,3 +56,17 @@ describe('supervision-helpers', () => {
 });
 
 describe('fechas límite',()=>{ it('rechaza fechas inexistentes y salta fines de semana',()=>{expect(()=>parseFechaIso('2026-02-30')).toThrow();expect(mananaIso('2026-11-20')).toBe('2026-11-23');});it('distingue una fecha civil de un instante de madrugada',()=>{expect(actividadCubreFecha({fechaInicio:new Date('2026-11-18T02:00:00Z')},'2026-11-17')).toBe(true);});});
+
+describe('mananaIso · festivos (PAR arreglo 5)', () => {
+  const { mananaIso: siguiente } = jest.requireActual('./supervision-helpers');
+  it('sin festivos es el siguiente día de lunes a viernes, como siempre', () => {
+    expect(siguiente('2026-12-04')).toBe('2026-12-07');
+    expect(siguiente('2026-12-07')).toBe('2026-12-08');
+  });
+  it('salta los días sin laborar, también encadenados con el fin de semana', () => {
+    // 25-dic-2026 es viernes: la víspera pide el plan del lunes 28.
+    expect(siguiente('2026-12-24', ['2026-12-25'])).toBe('2026-12-28');
+    expect(siguiente('2026-12-31', ['2027-01-01'])).toBe('2027-01-04');
+    expect(siguiente('2026-12-23', ['2026-12-24', '2026-12-25'])).toBe('2026-12-28');
+  });
+});

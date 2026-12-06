@@ -15,10 +15,18 @@ export function parseFechaIso(fecha: string): Date {
   return fechaDate;
 }
 
-export function mananaIso(desdeIso?: string): string {
+/**
+ * El siguiente día hábil después de `desdeIso` (hoy si no viene): salta sábado, domingo y los días
+ * de `sinLaborar` (`AAAA-MM-DD`, p. ej. los festivos en que no se trabaja). Sin `sinLaborar` es el
+ * de siempre: el siguiente día de lunes a viernes.
+ */
+export function mananaIso(desdeIso?: string, sinLaborar: readonly string[] = []): string {
   const base = desdeIso?.trim() ? parseFechaIso(desdeIso) : parseFechaIso(workDateKey(new Date()));
+  const saltar = new Set(sinLaborar);
   let next = new Date(base.getTime() + 24 * 60 * 60 * 1000);
-  while ([0, 6].includes(next.getUTCDay())) next = new Date(next.getTime() + 86400000);
+  for (let i = 0; i < 60 && ([0, 6].includes(next.getUTCDay()) || saltar.has(next.toISOString().slice(0, 10))); i++) {
+    next = new Date(next.getTime() + 86400000);
+  }
   const y = next.getUTCFullYear();
   const mo = String(next.getUTCMonth() + 1).padStart(2, '0');
   const d = String(next.getUTCDate()).padStart(2, '0');
