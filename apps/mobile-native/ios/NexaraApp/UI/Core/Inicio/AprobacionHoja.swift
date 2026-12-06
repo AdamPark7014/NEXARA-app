@@ -50,7 +50,7 @@ struct AprobacionHoja: View {
     private var motivoValido: Bool { AprobacionesRules.motivoValido(motivo) }
 
     var body: some View {
-        NxSheet(title: "Aprobación", cancelLabel: "Cerrar", size: .completa, dismissDisabled: enviando, onCancel: onCerrar) {
+        NxSheet(title: "Aprobación", cancelLabel: "Cerrar", size: .ficha, dismissDisabled: enviando, onCancel: onCerrar) {
             VStack(alignment: .leading, spacing: NxSpacing.l) {
                 encabezado
                 detalle

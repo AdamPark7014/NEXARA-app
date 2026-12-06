@@ -21,11 +21,15 @@ enum NxSheetSize {
     case alta
     /// Solo para lo que necesita toda la pantalla (un hilo de chat, la captura guiada, un editor de propuestas).
     case completa
+    /// Una ficha con dos botones abajo (la hoja de aprobación): a dos tercios, para que el detalle se vea completo
+    /// sin abrir a toda altura con media pantalla vacía. Se sube con el dedo.
+    case ficha
 
     var detents: Set<PresentationDetent> {
         switch self {
         case .corta, .alta: return [.medium, .large]
         case .completa: return [.large]
+        case .ficha: return [.fraction(0.66), .large]
         }
     }
 }
