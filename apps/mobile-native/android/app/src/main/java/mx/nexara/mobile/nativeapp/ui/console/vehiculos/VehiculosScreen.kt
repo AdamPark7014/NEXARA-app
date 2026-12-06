@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.vehiculos
 
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBoton
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonContorno
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreBotonSuave
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -513,9 +514,10 @@ internal fun DisponibleRow(
         ).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Contorno los dos: el relleno es solo del primario de la pantalla («Registrar regreso» de lo que traes).
-            MoreBotonContorno(onClick = onSolicitar, modifier = Modifier.weight(1f)) { Text("Solicitar") }
-            MoreBotonContorno(onClick = onSalida, modifier = Modifier.weight(1f)) { Text("Registrar salida") }
+            // Suaves y del ancho de su texto, como en iOS: el relleno sólido es solo del primario de la pantalla
+            // («Registrar regreso» de lo que traes). Primero lo que se hace ahora (salida), luego pedirla para otro día.
+            MoreBotonSuave(onClick = onSalida) { Text("Registrar salida") }
+            MoreBotonSuave(onClick = onSolicitar) { Text("Solicitar") }
         }
     }
 }

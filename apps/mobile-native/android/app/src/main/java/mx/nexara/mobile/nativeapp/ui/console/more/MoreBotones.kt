@@ -73,3 +73,30 @@ fun MoreBotonContorno(
         content = content,
     )
 }
+
+/**
+ * Botón suave (tonal) para las acciones de una fila de lista: fondo verde claro de marca y texto de marca, 40 dp de
+ * alto (48 de toque). Capataz de apps 06-12: las filas con dos botones de contorno a todo lo ancho se veían como
+ * tarjetas de formulario; iOS ya usaba este estilo. El relleno sólido sigue siendo solo del primario de la pantalla.
+ */
+@Composable
+fun MoreBotonSuave(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 40.dp),
+        shape = NxShapes.Button,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = NxColors.BrandSoft,
+            contentColor = NxColors.BrandDark,
+        ),
+        elevation = null,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        content = content,
+    )
+}
