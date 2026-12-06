@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **06-12 12:56 México / 18:56 UTC (claude-code en la laptop, hilo del capataz) — DESPLEGADO a producción `a9bc62f0`.**
+  - Adam, por escrito en el hilo: «autorizo» (el despliegue de cotizaciones + ReglaAprobacion + prenómina/festivos).
+  - Respaldo previo: `/root/respaldos-predeploy/nexara-20261206-1848-antes-cotizaciones-reglas.dump` (163 MB, 3,555 entradas en `pg_restore -l`).
+  - `/root/deploy-migrar-sin-corte.sh`: aplicó `20261205200500_cotizacion_margen_antes_iva` y `20261206175432_reglas_aprobacion`; MIGRADO, API_LISTO, WEB_LISTO. `/api/health/live` → `a9bc62f0`; `/login` 200; sin errores en los registros de API y web.
+  - **Ojo:** el siguiente despliegue no debe llevar la etapa 1 del sitio público hasta que Adam la vea (aviso del hilo «Rediseñar la web pública»).
+  - iOS y Android: sin cambios de tienda; la app Android publicada sigue funcionando porque sin `marginMode` la API usa DESPUES_IVA (`ecc54bb46`).
+
 
 - **06-12 ~12:30 México / 18:30 UTC (claude-code en la nube, hilo «Continuar el proyecto Nexara desde Chrome») — Dos arreglos rápidos de PAR (sin decisiones pendientes). En main; sin desplegar, sin migraciones. MI TANDA QUEDA LISTA PARA PRODUCCIÓN: `ReglaAprobacion` (`8b7ac76`) + estos dos; se puede desplegar junto con cotizaciones en un solo despliegue (con el sí de Adam).**
   - **PAR-04, prenómina cruda con el horario de la persona** (`employee-payments.service.ts`, `calculoCrudoDePeriodo` de `previewPeriod`): ya no supone L–V 8 h para todos. Usa `horarioDePersona(plantilla, horario propio, jornada de la empresa)` y el mismo `divisorDeHorario` que la sugerencia buena y el control semanal, también para el valor del minuto (`minutosSemanaOrdinaria`). Quien tiene la plantilla de oficina queda igual al centavo; quien trabaja de lunes a sábado (48 h) deja de cobrar el minuto como si fueran 40 h; quien no tiene horario fijo se mide con la jornada legal de 48 h, igual que en la sugerencia. Si leer el horario falla, se queda la jornada de oficina. Prueba `prenomina-horario-persona.spec.ts`.
