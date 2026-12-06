@@ -85,13 +85,16 @@ export function ServiciosEscena() {
 
 const PIEZAS = [
   { clase: e.p1, nombre: "equipo-tecnico-nexara-uniforme", alt: "Tres técnicos de NEXARA con el uniforme de la empresa", titulo: "Cuadrilla propia", pie: "Uniforme, credencial y nombre.", pos: "center 30%" },
-  { clase: e.p2, nombre: "campo-camara-domo-nexara", alt: "Técnico de NEXARA instalando una cámara domo en una fachada", titulo: "Instalación en sitio", pie: "Videovigilancia exterior.", pos: "72% center" },
+  { clase: e.p2, nombre: "campo-instalacion-rack", alt: "Dos técnicos con casco y chaleco arman un rack de telecomunicaciones", titulo: "Instalación en sitio", pie: "Montaje de rack, con casco y chaleco.", pos: "center 28%" },
   { clase: e.p3, nombre: "tecnico-nexara-entrega-equipo-sitio", alt: "Técnico de NEXARA entregando equipo en sitio", titulo: "Logística", pie: "El equipo llega listo para instalar.", pos: "40% center" },
   { clase: e.p4, nombre: "equipo-taller-ensamble-pc-nexara", alt: "Ensamble de equipo en el taller de NEXARA", titulo: "Taller propio", pie: "Se arma y se prueba antes de salir.", pos: "center 30%" },
-  { clase: e.p5, nombre: "campo-tecnico-site-nexara", alt: "Técnico con la playera de NEXARA frente a racks de servidores", titulo: "Infraestructura", pie: "Racks peinados y etiquetados.", pos: "center 30%" },
+  { clase: e.p5, nombre: "campo-enlace-antena-ciudad", alt: "Antena de radioenlace instalada en lo alto, con la ciudad al fondo", titulo: "Enlaces entre sedes", pie: "Radioenlace con vista a la ciudad.", pos: "20% center" },
 ];
 
-/** El trabajo en sitio: fotos del equipo y escenas de campo, sobre la noche. */
+/**
+ * El trabajo en sitio, sobre la noche. Aquí y en «Cuatro pasos» solo van fotos reales del equipo y de la obra
+ * (Adam, 06-12-2026): ninguna escena generada, aunque lleve el logotipo. Lo cuida imagen-real.spec.tsx.
+ */
 export function GenteEscena() {
   return (
     <section className={`${s.noche} ${e.seccion}`} aria-labelledby="gente-titulo" data-noche-zona="">
@@ -102,7 +105,7 @@ export function GenteEscena() {
           antetitulo="En campo"
           titulo={
             <>
-              Trabajo en sitio. <span className={s.tenue}>Del rack a la fachada.</span>
+              Trabajo en sitio. <span className={s.tenue}>Del rack a la antena.</span>
             </>
           }
           lead="Cuadrillas propias que instalan, prueban y documentan cada punto antes de entregar."
@@ -139,10 +142,10 @@ export function GenteEscena() {
 }
 
 const PASOS = [
-  { id: "cctv" as const, nombre: "campo-levantamiento-nexara", etiqueta: "Diagnóstico", titulo: "Vemos tu sitio", texto: "Levantamiento en campo y propuesta por escrito, con alcance y precio cerrados.", pos: "60% 30%" },
-  { id: "redes" as const, nombre: "campo-wifi-oficina-nexara", etiqueta: "Instalación", titulo: "Lo dejamos operando", texto: "Cuadrilla propia, cableado certificado y pruebas antes de irnos.", pos: "55% center" },
+  { id: "cctv" as const, nombre: "campo-levantamiento-patio", etiqueta: "Diagnóstico", titulo: "Vemos tu sitio", texto: "Levantamiento en campo y propuesta por escrito, con alcance y precio cerrados.", pos: "25% center" },
+  { id: "redes" as const, nombre: "campo-instalacion-ap-altura", etiqueta: "Instalación", titulo: "Lo dejamos operando", texto: "Cuadrilla propia, cableado certificado y pruebas antes de irnos.", pos: "center 36%" },
   { id: "computo" as const, nombre: "descarga-equipo-camioneta-nexara", etiqueta: "Entrega", titulo: "Todo documentado", texto: "Planos, accesos y evidencia de cada etapa en un solo expediente.", pos: "45% center" },
-  { id: "soporte" as const, nombre: "campo-monitoreo-nexara", etiqueta: "Soporte", titulo: "Respondemos", texto: "Mesa de ayuda con tiempos medidos, remota y en sitio.", pos: "55% 30%" },
+  { id: "soporte" as const, nombre: "cableado-interno-pc-guantes-taller", etiqueta: "Soporte", titulo: "Respondemos", texto: "Mesa de ayuda con tiempos medidos, remota y en sitio.", pos: "center center" },
 ];
 
 /** Cómo trabajamos: cuatro pasos con foto, del diagnóstico al soporte. */

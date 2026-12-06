@@ -123,7 +123,7 @@ const SERVICIOS: Servicio[] = [
     render: "render-cctv",
     arte: (
       <span className={s.chip} style={{ top: 20, left: 20 }}>
-        <i /> CAM 12 · En vivo
+        <i /> CAM 12 · Acceso
       </span>
     ),
     solucion: "camaras-cctv",

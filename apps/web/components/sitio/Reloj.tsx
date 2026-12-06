@@ -10,14 +10,14 @@ const formato = new Intl.DateTimeFormat("es-MX", {
   timeZone: "America/Mexico_City",
 });
 
-/** Hora de la Ciudad de México que avanza cada segundo (detalle «en vivo» del tablero). */
-export default function Reloj({ desfase = 0 }: { desfase?: number }) {
+/** Hora de la Ciudad de México que avanza cada segundo (la marca de tiempo de las cámaras del tablero de ejemplo). */
+export default function Reloj() {
   const [hora, setHora] = useState("--:--:--");
   useEffect(() => {
-    const tic = () => setHora(formato.format(new Date(Date.now() - desfase * 1000)));
+    const tic = () => setHora(formato.format(new Date()));
     tic();
     const id = window.setInterval(tic, 1000);
     return () => window.clearInterval(id);
-  }, [desfase]);
+  }, []);
   return <span suppressHydrationWarning>{hora}</span>;
 }

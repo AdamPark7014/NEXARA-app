@@ -7,9 +7,9 @@ import Reloj from "./Reloj";
 import { PAUSA_EVENTO, leerPausa } from "./pausa";
 import { TicketSoporte, TopologiaRed } from "./MiniInterfaces";
 
-const CAMARAS: (Foto & { id: string; lugar: string; deteccion?: React.CSSProperties })[] = [
-  { ...foto("control-acceso-torniquetes", "180px"), id: "CAM 01", lugar: "Acceso", deteccion: { top: "40%", left: "50%", width: "22%", height: "42%" } },
-  { ...foto("campo-mastil-antenas", "180px"), id: "CAM 02", lugar: "Perímetro" },
+const CAMARAS: (Foto & { id: string; lugar: string })[] = [
+  { ...foto("control-acceso-torniquetes", "180px"), id: "CAM 01", lugar: "Acceso" },
+  { ...foto("campo-mastil-antenas", "180px"), id: "CAM 02", lugar: "Torre" },
   { ...foto("control-acceso-terminal-facial", "180px"), id: "CAM 03", lugar: "Recepción" },
   { ...foto("monitoreo-sala-videowall", "180px"), id: "CAM 04", lugar: "Monitoreo" },
 ];
@@ -47,10 +47,12 @@ const ESTADOS: Record<Vista, { etiqueta: string; valor: string }[]> = {
 };
 
 /**
- * Demo del centro de monitoreo en tres vistas (cámaras, red y soporte). Avanza sola mientras está a la vista,
- * se pausa con el cursor encima o con el foco del teclado dentro (quien la está leyendo no pierde la vista), y se
- * queda quieta en cuanto la persona elige una pestaña o pausa las animaciones del sitio. Es ilustrativa: el texto
- * del hero dice lo mismo en palabras.
+ * Ejemplo del centro de monitoreo en tres vistas (cámaras, red y soporte). Avanza solo mientras está a la vista,
+ * se pausa con el cursor encima o con el foco del teclado dentro (quien lo está leyendo no pierde la vista), y se
+ * queda quieto en cuanto la persona elige una pestaña o pausa las animaciones del sitio.
+ *
+ * Es una ilustración con fotos fijas y lo dice: su barra lleva el rótulo «Ejemplo» y su nombre accesible empieza
+ * igual. No anuncia «En vivo» ni dibuja detecciones sobre las fotos (Tablero.spec.tsx).
  */
 export default function Tablero() {
   const [vista, setVista] = useState<Vista>("camaras");
@@ -105,7 +107,7 @@ export default function Tablero() {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setConFoco(false);
       }}
-      aria-label="Demo del centro de monitoreo de NEXARA"
+      aria-label="Ejemplo del centro de monitoreo de NEXARA"
       role="group"
     >
       <div className={s.ventana}>
@@ -116,9 +118,7 @@ export default function Tablero() {
             <i />
           </span>
           <span className={s.ventanaTitulo}>Centro de monitoreo</span>
-          <span className={s.vivo} aria-hidden="true">
-            <i /> En vivo
-          </span>
+          <span className={s.ejemplo}>Ejemplo</span>
         </div>
         <div className={s.demoTabs} role="tablist" aria-label="Vistas del tablero">
           {VISTAS.map((v) => (
@@ -145,7 +145,7 @@ export default function Tablero() {
         <div key={vista} className={`${s.ventanaCuerpo} ${s.vistaEntra}`} role="tabpanel" aria-label={VISTAS.find((v) => v.id === vista)?.label}>
           {vista === "camaras" ? (
             <div className={s.camaras} data-foco={foco ? "" : undefined}>
-              {CAMARAS.map((c, i) => (
+              {CAMARAS.map((c) => (
                 <figure key={c.id} className={s.camara} data-foco={foco === c.id ? "" : undefined}>
                   <button
                     type="button"
@@ -172,11 +172,6 @@ export default function Tablero() {
                     <span className={s.rec} aria-hidden="true">
                       <i /> REC
                     </span>
-                    {c.deteccion ? (
-                      <span className={s.deteccion} style={c.deteccion} aria-hidden="true">
-                        <span>Persona</span>
-                      </span>
-                    ) : null}
                     {/* Nombre del botón para lectores de pantalla (sin aria-label: el texto visible lleva REC y la hora). */}
                     <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
                       {c.id} · {c.lugar}
@@ -185,7 +180,7 @@ export default function Tablero() {
                       {c.id} · {c.lugar}
                     </span>
                     <span className={s.camaraHora} aria-hidden="true">
-                      <Reloj desfase={i} />
+                      <Reloj />
                     </span>
                   </button>
                 </figure>
