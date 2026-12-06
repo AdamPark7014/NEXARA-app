@@ -3843,4 +3843,4 @@
 
 @media (pointer: coarse) { .shell .row, .shell .rows, .shell .secHead { gap: 8px !important; } }
 @media (pointer: coarse) { .row, .rows, .secHead { gap: 8px !important; } .rowAdd { margin-top: 8px !important; } .secHead { margin-bottom: 8px !important; } }
-@media (pointer: coarse) { .secHead { margin-bottom: 12px !important; } .sidebarSearch { margin-top: 12px; } }
+@media (pointer: coarse) { .secHead { margin-bottom: 12px !important; } .sidebarSearch { margin-top: 12px; margin-bottom: 16px; } }

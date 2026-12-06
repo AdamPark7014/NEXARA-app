@@ -182,7 +182,7 @@ function accesosCambiaron(a: string[], b: string[]): boolean {
 }
 
 const checkRow: React.CSSProperties = {
-  display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: 14, cursor: "pointer",
+  display: "flex", alignItems: "center", gap: 10, minHeight: 40, fontSize: "var(--ui-text-base)", cursor: "pointer",
 };
 
 const emptyForm = {
@@ -291,6 +291,10 @@ function MiniBars({
 }) {
   const max = Math.max(1, ...points.map((p) => p.count));
   const total = points.reduce((s, p) => s + p.count, 0);
+  // Sin datos, 14 rayitas grises no dicen nada y abren una franja vacía: una línea clara en su lugar.
+  if (total === 0) {
+    return <p style={{ margin: 0, fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)" }}>Ninguno en los últimos 14 días.</p>;
+  }
   return (
     <div role="img" aria-label={`${label}: ${total} en total`} style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 72 }}>
       {points.map((p) => (
@@ -379,7 +383,7 @@ function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
               onClick={() => { setOpen(false); a.onSelect(); }}
               style={{
                 display: "block", width: "100%", textAlign: "left", minHeight: 40, padding: "8px 12px",
-                background: "transparent", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 14,
+                background: "transparent", border: "none", borderRadius: 8, cursor: "pointer", fontSize: "var(--ui-text-base)",
                 color: a.tone === "danger" ? "var(--danger)" : a.tone === "success" ? "var(--success)" : "var(--text-primary)",
               }}
             >
@@ -1042,12 +1046,12 @@ export default function UsersPage() {
               onClick={() => void openDrawer(u)}
               style={{
                 background: "none", border: "none", padding: "3px 0", minHeight: 24, cursor: "pointer", fontWeight: 650,
-                fontSize: 14, color: "var(--text-primary)", textAlign: "left",
+                fontSize: "var(--ui-text-base)", color: "var(--text-primary)", textAlign: "left",
               }}
             >
               {u.nombre}
             </button>
-            <div style={{ fontSize: 12, color: "var(--text-tertiary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}>
+            <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}>
               {u.email}
             </div>
           </div>
@@ -1059,9 +1063,9 @@ export default function UsersPage() {
       key: "department", label: "Área", width: 140,
       render: (u) => (
         <div>
-          <div style={{ fontSize: 13 }}>{u.department?.nombre ?? "—"}</div>
+          <div style={{ fontSize: "var(--ui-text-sm)" }}>{u.department?.nombre ?? "—"}</div>
           {u.employeeNumber && (
-            <div style={{ fontSize: 12, color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>Nº {u.employeeNumber}</div>
+            <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>Nº {u.employeeNumber}</div>
           )}
         </div>
       ),
@@ -1081,10 +1085,10 @@ export default function UsersPage() {
       key: "lastLoginAt", label: "Último acceso", width: 150,
       render: (u) => (
         <div>
-          <div style={{ fontSize: 13, fontVariantNumeric: "tabular-nums", color: u.lastLoginAt ? "var(--text-primary)" : "var(--text-tertiary)" }}>
+          <div style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums", color: u.lastLoginAt ? "var(--text-primary)" : "var(--text-tertiary)" }}>
             {formatWhen(u.lastLoginAt)}
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
+          <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>
             {u.activeSessions ? `${u.activeSessions} ${u.activeSessions === 1 ? "sesión abierta" : "sesiones abiertas"}` : u.lastLoginDevice ?? ""}
           </div>
         </div>
@@ -1154,14 +1158,14 @@ export default function UsersPage() {
         >
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end", marginBottom: 8 }}>
             <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-              <div style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontSize: "var(--ui-text-base)", color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
                 Verificación en dos pasos:
                 <Tag variant={myMfa?.mfaEnabled ? "positive" : "warning"} size="sm" dot>
                   {myMfa?.mfaEnabled ? "Activa" : "Desactivada"}
                 </Tag>
               </div>
               {mfaSetup && (
-                <div style={{ fontSize: 13, color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
+                <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
                   Agrega esta clave en tu app de autenticación: <code style={{ userSelect: "all" }}>{mfaSetup.secret}</code>
                   <div style={{ marginTop: 4, color: "var(--text-tertiary)" }}>Enlace de configuración: {mfaSetup.otpauthUrl}</div>
                 </div>
@@ -1237,12 +1241,12 @@ export default function UsersPage() {
                       background: "none", border: "none", padding: "4px 6px", borderRadius: 8, cursor: "pointer", textAlign: "left",
                     }}
                   >
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--foreground)" }}>{r.nombre}</span>
+                    <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--foreground)" }}>{r.nombre}</span>
                     <RiskTag level={r.riskLevel} score={r.riskScore} />
                   </button>
                 ))}
                 {!insights.riskTop.length && (
-                  <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
+                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
                 )}
               </div>
             </DashPanel>
@@ -1252,7 +1256,7 @@ export default function UsersPage() {
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                 {insights.distributions.byDepartment.slice(0, 6).map((d) => (
                   <div key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 32px", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 13, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
+                    <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
                     <div style={{ height: 6, borderRadius: 3, background: "var(--surface)", overflow: "hidden" }}>
                       <div style={{
                         height: "100%",
@@ -1260,7 +1264,7 @@ export default function UsersPage() {
                         background: "var(--primary)", borderRadius: 3,
                       }} />
                     </div>
-                    <span style={{ fontSize: 12, color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</span>
+                    <span style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</span>
                   </div>
                 ))}
               </div>
@@ -1270,7 +1274,7 @@ export default function UsersPage() {
             <DashPanel title="Dispositivos de acceso" subtitle="Último dispositivo con el que entró cada cuenta">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {insights.distributions.byDevice.length === 0 && (
-                  <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Aún no hay datos de dispositivos.</span>
+                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Aún no hay datos de dispositivos.</span>
                 )}
                 {insights.distributions.byDevice.map((d) => (
                   <DashPill key={d.name} tone="accent">{d.name}: {d.count}</DashPill>
@@ -1320,7 +1324,7 @@ export default function UsersPage() {
             position: "sticky", top: 8, zIndex: 5,
           }}
         >
-          <strong style={{ fontSize: 14 }}>
+          <strong style={{ fontSize: "var(--ui-text-base)" }}>
             {selected.size === 1 ? "1 seleccionada" : `${selected.size} seleccionadas`}
           </strong>
           <Button variant="secondary" size="sm" onClick={() => bulkSetActive(true)}>Activar</Button>
@@ -1389,7 +1393,7 @@ export default function UsersPage() {
 
       <Section title={initialLoading ? "Cargando cuentas" : !loaded ? "Cuentas" : `${visibleUsers.length.toLocaleString("es-MX")} ${visibleUsers.length === 1 ? "cuenta" : "cuentas"}`}>
         {highlightId && loaded && (
-          <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "0 0 12px" }}>
+          <p style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", margin: "0 0 12px" }}>
             La cuenta solicitada aparece al inicio de la lista.
           </p>
         )}
@@ -1449,7 +1453,7 @@ export default function UsersPage() {
                 <Avatar name={drawerUser.nombre} size={44} />
                 <div style={{ minWidth: 0 }}>
                   <h2 id="users-drawer-title" style={{ margin: 0, fontSize: 18, fontFamily: "var(--nx-font-display)" }}>{drawerUser.nombre}</h2>
-                  <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-secondary)", wordBreak: "break-all" }}>{drawerUser.email}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all" }}>{drawerUser.email}</p>
                   <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                     <Tag variant="accent" size="sm">{userRoleLabel(drawerUser)}</Tag>
                     <RiskTag level={drawerUser.riskLevel} score={drawerUser.riskScore} />
@@ -1467,20 +1471,20 @@ export default function UsersPage() {
               <button type="button" onClick={() => setDrawerUser(null)} aria-label="Cerrar panel" style={iconBtn}>✕</button>
             </div>
 
-            <Link href={`/erp/hr/${drawerUser.id}`} style={{ fontSize: 13, color: "var(--primary)", fontWeight: 600 }}>
+            <Link href={`/erp/hr/${drawerUser.id}`} style={{ fontSize: "var(--ui-text-sm)", color: "var(--primary)", fontWeight: 600 }}>
               Ver expediente de RR. HH. →
             </Link>
 
             {integraSchedule?.schedule && (
               <div style={{ padding: 12, borderRadius: 10, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <SectionLabel>Horario de acceso físico</SectionLabel>
-                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--foreground)" }}>
+                <div style={{ fontSize: "var(--ui-text-base)", fontWeight: 600, color: "var(--foreground)" }}>
                   {integraSchedule.schedule.label}
                 </div>
-                <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                <p style={{ margin: "6px 0 0", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
                   {integraSchedule.schedule.hint}
                 </p>
-                <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--text-tertiary)" }}>
+                <p style={{ margin: "8px 0 0", fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>
                   Nº de empleado en lectores: <strong style={{ fontVariantNumeric: "tabular-nums" }}>{integraSchedule.employeeNumber || "—"}</strong>
                   {integraSchedule.targetIps && integraSchedule.targetIps.length > 0
                     ? ` · ${integraSchedule.targetIps.length} ${integraSchedule.targetIps.length === 1 ? "lector" : "lectores"}`
@@ -1488,7 +1492,7 @@ export default function UsersPage() {
                 </p>
                 <Link
                   href={integraSchedule.schedule.integraEditorPath || "/integra/people"}
-                  style={{ display: "inline-block", marginTop: 8, fontSize: 13, color: "var(--primary)" }}
+                  style={{ display: "inline-block", marginTop: 8, fontSize: "var(--ui-text-sm)", color: "var(--primary)" }}
                 >
                   Editar horario semanal →
                 </Link>
@@ -1498,7 +1502,7 @@ export default function UsersPage() {
             {drawerUser.riskFactors && drawerUser.riskFactors.length > 0 && (
               <div style={{ padding: 12, borderRadius: 10, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
                 <SectionLabel>Por qué tiene riesgo</SectionLabel>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
                   {drawerUser.riskFactors.map((f) => <li key={f}>{f}</li>)}
                 </ul>
               </div>
@@ -1525,7 +1529,7 @@ export default function UsersPage() {
                   aria-selected={drawerTab === key}
                   onClick={() => setDrawerTab(key)}
                   style={{
-                    minHeight: 40, padding: "8px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 14,
+                    minHeight: 40, padding: "8px 14px", background: "none", border: "none", cursor: "pointer", fontSize: "var(--ui-text-base)",
                     fontWeight: drawerTab === key ? 650 : 500,
                     color: drawerTab === key ? "var(--text-primary)" : "var(--text-secondary)",
                     borderBottom: `2px solid ${drawerTab === key ? "var(--primary)" : "transparent"}`, marginBottom: -1,
@@ -1540,16 +1544,16 @@ export default function UsersPage() {
               <SkeletonList rows={3} />
             ) : drawerTab === "sessions" ? (
               <div role="tabpanel" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {sessions.length === 0 && <span style={{ fontSize: 13, color: "var(--text-tertiary)" }}>No hay sesiones registradas.</span>}
+                {sessions.length === 0 && <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>No hay sesiones registradas.</span>}
                 {sessions.map((s) => {
                   const active = !s.revokedAt && new Date(s.expiresAt) > new Date();
                   return (
                     <div key={s.id} style={{ padding: 12, borderRadius: 10, border: "1px solid var(--border)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                        <strong style={{ fontSize: 14 }}>{s.device || "Dispositivo sin nombre"}</strong>
+                        <strong style={{ fontSize: "var(--ui-text-base)" }}>{s.device || "Dispositivo sin nombre"}</strong>
                         <Tag variant={active ? "positive" : "neutral"} size="sm" dot>{active ? "Abierta" : s.revokedAt ? "Cerrada" : "Vencida"}</Tag>
                       </div>
-                      <div style={{ fontSize: 12, color: "var(--text-tertiary)", marginTop: 6 }}>
+                      <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", marginTop: 6 }}>
                         Última actividad {formatWhen(s.lastSeenAt)}{s.ipAddress ? ` · IP ${s.ipAddress}` : ""}
                       </div>
                       {active && cfg.canAssign && (
@@ -1563,11 +1567,11 @@ export default function UsersPage() {
               </div>
             ) : (
               <ul role="tabpanel" style={{ display: "flex", flexDirection: "column", listStyle: "none", margin: 0, padding: 0 }}>
-                {activity.length === 0 && <li style={{ fontSize: 13, color: "var(--text-tertiary)" }}>Sin actividad de acceso reciente.</li>}
+                {activity.length === 0 && <li style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Sin actividad de acceso reciente.</li>}
                 {activity.map((a) => (
                   <li key={a.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{authActionLabel(a.action)}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>
+                    <div style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600 }}>{authActionLabel(a.action)}</div>
+                    <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>
                       {formatWhen(a.createdAt)}{a.ipAddress ? ` · IP ${a.ipAddress}` : ""}
                     </div>
                   </li>
@@ -1597,7 +1601,7 @@ export default function UsersPage() {
           </>
         }
       >
-        <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+        <p style={{ margin: "0 0 16px", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
           {modal === "create"
             ? "Con nombre, correo y rol basta. El número de empleado se genera solo y es el mismo que usan los lectores de acceso."
             : "Actualiza los datos, el rol y el número de empleado vinculado a los lectores de acceso."}
@@ -1653,7 +1657,7 @@ export default function UsersPage() {
                   />
                 </FormField>
               ) : (
-                <p style={{ margin: 0, fontSize: 12, color: "var(--text-tertiary)" }}>
+                <p style={{ margin: 0, fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>
                   Se mostrará una sola vez al crear la cuenta.
                 </p>
               )}
@@ -1756,11 +1760,11 @@ export default function UsersPage() {
                 />
               </FormField>
             ) : (
-              <p style={{ margin: 0, fontSize: 12, color: "var(--text-tertiary)" }}>
+              <p style={{ margin: 0, fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>
                 Se asigna el siguiente número libre de la empresa.
               </p>
             )}
-            <p style={{ margin: "10px 0 0", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+            <p style={{ margin: "10px 0 0", fontSize: "var(--ui-text-xs)", color: "var(--text-secondary)", lineHeight: 1.5 }}>
               <strong style={{ fontWeight: 600 }}>Horario de acceso físico:</strong> al crear la cuenta o cambiar su rol o estado,
               se aplica automáticamente la plantilla correspondiente en los lectores. El horario semanal detallado se edita en Personas de acceso físico.
             </p>
@@ -1802,25 +1806,25 @@ export default function UsersPage() {
               dense
               style={{ marginBottom: 14 }}
             />
-            <dl style={{ margin: 0, display: "grid", gap: 12, fontSize: 14 }}>
+            <dl style={{ margin: 0, display: "grid", gap: 12, fontSize: "var(--ui-text-base)" }}>
               <div>
-                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Nombre</dt>
+                <dt style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>Nombre</dt>
                 <dd style={{ margin: 0, fontWeight: 600 }}>{createdCreds.nombre}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Correo</dt>
+                <dt style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>Correo</dt>
                 <dd style={{ margin: 0 }}>{createdCreds.email}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Número de empleado</dt>
+                <dt style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>Número de empleado</dt>
                 <dd style={{ margin: 0, fontVariantNumeric: "tabular-nums" }}>
                   {createdCreds.employeeNumber || "Asignado automáticamente (consúltalo en la lista)"}
                 </dd>
               </div>
               <div>
-                <dt style={{ fontSize: 12, color: "var(--text-tertiary)" }}>Contraseña temporal</dt>
+                <dt style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>Contraseña temporal</dt>
                 <dd style={{ margin: 0 }}>
-                  <code style={{ userSelect: "all", fontSize: 14 }}>{createdCreds.password}</code>
+                  <code style={{ userSelect: "all", fontSize: "var(--ui-text-base)" }}>{createdCreds.password}</code>
                 </dd>
               </div>
             </dl>
@@ -1873,7 +1877,7 @@ export default function UsersPage() {
         }
       >
         {target && (
-          <p style={{ margin: "0 0 16px", fontSize: 13, color: "var(--text-secondary)" }}>{target.nombre} · {target.email}</p>
+          <p style={{ margin: "0 0 16px", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)" }}>{target.nombre} · {target.email}</p>
         )}
         <FormGrid>
           <FormField label="Nueva contraseña" fullWidth hint="Mínimo 6 caracteres.">

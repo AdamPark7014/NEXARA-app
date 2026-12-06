@@ -66,7 +66,8 @@ export default function EmptyState({
       secondaryAction={secondaryAction}
       tone={TONO[tone] ?? "brand"}
       size={variant === "compact" || variant === "page" ? variant : "default"}
-      titleAs="h3"
+      // Un vacío no abre una sección: con h3 saltaba de h1 a h3 en las páginas sin h2 (capataz 03-12-2026).
+      titleAs="p"
       className={className}
       style={style}
     />

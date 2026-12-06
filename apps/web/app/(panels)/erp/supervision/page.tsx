@@ -194,9 +194,9 @@ export default function SupervisionPage() {
     );
   }, [planes]);
 
-  if (!token) return <main><h1>Supervisión</h1><p>Inicia sesión para consultar los planes y cierres.</p></main>;
+  if (!token) return <div><h1>Supervisión</h1><p>Inicia sesión para consultar los planes y cierres.</p></div>;
   return (
-    <main style={{ minWidth: 0, overflowWrap: "anywhere", color: "var(--ui-fg)" }}>
+    <div style={{ minWidth: 0, overflowWrap: "anywhere", color: "var(--ui-fg)" }}>
       <PageChrome
         title="Supervisión"
         subtitle="Organiza las actividades del equipo y compara lo planeado con lo realizado."
@@ -607,7 +607,7 @@ export default function SupervisionPage() {
         </section>
       ) : null}
       <PedirTexto estado={pedir} onCerrar={() => setPedir(null)} />
-    </main>
+    </div>
   );
 }
 

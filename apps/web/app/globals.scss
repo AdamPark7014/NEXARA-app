@@ -1545,3 +1545,15 @@ body.dark [data-nx-panel="web"] [data-nx-eyebrow] {
     filter: brightness(0.97);
   }
 }
+
+/*
+ * Campos con borde que se ve (WCAG 1.4.11, 3:1; capataz «campo-borde-invisible»). Muchos módulos dibujan el campo con
+ * `border: 1px solid var(--border)`, el gris de las tarjetas (1.5:1). En vez de pisar cada regla, el campo mismo
+ * redefine esos grises: los estados de error, foco o éxito que usan otro color siguen mandando, y un campo sin borde
+ * (ancho 0) sigue sin borde.
+ */
+.nx-app-shell :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) {
+  --border: var(--ui-field-border);
+  --ui-border: var(--ui-field-border);
+  --ui-border-strong: var(--ui-field-border);
+}

@@ -49,7 +49,8 @@ describe("ExpedienteEmpleado", () => {
 
   it("sin sesión no queda cargando ni consulta la API", () => {
     render(<ExpedienteEmpleado token="" userId={50} />);
-    expect(screen.getByRole("heading", { name: "Inicia sesión" })).toBeInTheDocument();
+    // El título de un vacío es un <p> (no abre sección): EmptyState, capataz 03-12-2026.
+    expect(screen.getByText("Inicia sesión")).toBeInTheDocument();
     expect(obtenerExpediente).not.toHaveBeenCalled();
   });
 

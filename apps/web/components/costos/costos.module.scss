@@ -61,9 +61,9 @@
   margin: 3px 0 0;
   color: #fff;
   font-family: var(--ui-font-display);
-  font-size: clamp(22px, 2.4vw, 28px);
+  font-size: 30px; /* el mismo h1 que el resto del ERP (base .headTitle) */
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 

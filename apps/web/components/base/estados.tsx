@@ -95,7 +95,7 @@ export function Skeleton({ width = "100%", height = 12, radius, style }: { width
 /** Renglones de tabla de mentira mientras llega la lista. */
 export function SkeletonRows({ rows = 5, label = "Cargando" }: { rows?: number; label?: string }) {
   return (
-    <div className={s.skeletonRows} aria-busy="true" aria-label={label}>
+    <div className={s.skeletonRows} role="status" aria-busy="true" aria-label={label}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className={s.skeletonRow}>
           <Skeleton width={120} />

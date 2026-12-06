@@ -109,15 +109,15 @@ export default function GestionViaticosPage() {
 
   if (!token) {
     return (
-      <main className={styles.page}>
+      <div className={styles.page}>
         <PageChrome title="Mesa de viáticos y vehículos" />
         <EmptyState title="Inicia sesión para ver tu bandeja." />
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <PageChrome
         title="Mesa de viáticos y vehículos"
         subtitle="Todo lo que espera a la gestora, ordenado por urgencia."
@@ -387,6 +387,6 @@ export default function GestionViaticosPage() {
           ))}
         </div>
       ) : null}
-    </main>
+    </div>
   );
 }

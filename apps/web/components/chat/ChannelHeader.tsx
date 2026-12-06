@@ -254,7 +254,6 @@ export default function ChannelHeader({
             <button
               type="button"
               className={`${styles.memberStack} ${showMembers ? styles.memberStackOn : ""}`}
-              aria-label={`${detail.memberCount} Miembros`}
               title="Ver quiénes están en el canal"
               aria-pressed={showMembers}
               data-tip="Miembros"
@@ -265,7 +264,9 @@ export default function ChannelHeader({
                   <Avatar key={m.id} user={m} size="xs" className={styles.memberStackAv} />
                 ))}
               </span>
+              {/* El nombre accesible sale del texto visible («5 miembros»): con aria-label distinto axe lo tachaba. */}
               <span>{detail.memberCount}</span>
+              <span className="ui-sr-only"> miembros</span>
             </button>
           )}
 

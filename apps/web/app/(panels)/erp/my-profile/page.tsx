@@ -214,7 +214,7 @@ export default function MyProfilePage() {
       />
 
       {!profile && loading && (
-        <div aria-busy="true" aria-label="Cargando tu perfil" style={{ display: "grid", gap: 16 }}>
+        <div role="status" aria-busy="true" aria-label="Cargando tu perfil" style={{ display: "grid", gap: 16 }}>
           <div className={s.skeleton} style={{ height: 96 }} />
           <div className={s.skeleton} style={{ height: 320 }} />
         </div>
