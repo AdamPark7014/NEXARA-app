@@ -1,0 +1,161 @@
+name: Android · Google Play
+
+# Compila el AAB de NEXARA (mx.nexara.mobile.nativeapp) firmado con la llave de SUBIDA,
+# verifica la huella y lo sube a Google Play con la cuenta de servicio, sin abrir Play Console.
+# En producción entra a revisión de Google y se publica sola al aprobarse.
+#
+# Secretos del repo (los carga scripts/subir-secretos-android.ps1 desde la PC de Adam, sin imprimirlos):
+#   ANDROID_UPLOAD_KEYSTORE_BASE64   nexara-upload.jks en base64
+#   ANDROID_KEYSTORE_PASSWORD        storePassword de key.properties
+#   ANDROID_KEY_ALIAS                keyAlias
+#   ANDROID_KEY_PASSWORD             keyPassword
+#   GOOGLE_SERVICES_JSON_BASE64      app/google-services.json en base64 (Firebase)
+#   GOOGLE_MAPS_API_KEY              llave de Maps del manifiesto
+#   PLAY_SERVICE_ACCOUNT_JSON        llave JSON de la cuenta de servicio de Play
+# Las novedades salen de apps/mobile-native/android/play/novedades-es-419.txt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión visible (versionName), p. ej. 1.5.2"
+        required: true
+      build:
+        description: "versionCode, mayor que el último subido a Play"
+        required: true
+      canal:
+        description: "Canal de Play"
+        type: choice
+        options: [production, internal, alpha, beta]
+        default: production
+      borrador:
+        description: "Dejarla como borrador en Play Console en vez de mandarla a revisión"
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: Compilar, firmar y subir
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile-native/android
+    env:
+      PAQUETE: mx.nexara.mobile.nativeapp
+      APP_VERSION: ${{ inputs.version }}
+      APP_BUILD: ${{ inputs.build }}
+      KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar secretos y versión
+        env:
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          MK: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+          PJ: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          miss=()
+          [ -n "$KS" ] || miss+=(ANDROID_UPLOAD_KEYSTORE_BASE64)
+          [ -n "$KSP" ] || miss+=(ANDROID_KEYSTORE_PASSWORD)
+          [ -n "$KA" ] || miss+=(ANDROID_KEY_ALIAS)
+          [ -n "$KP" ] || miss+=(ANDROID_KEY_PASSWORD)
+          [ -n "$GS" ] || miss+=(GOOGLE_SERVICES_JSON_BASE64)
+          [ -n "$MK" ] || miss+=(GOOGLE_MAPS_API_KEY)
+          [ -n "$PJ" ] || miss+=(PLAY_SERVICE_ACCOUNT_JSON)
+          if [ ${#miss[@]} -gt 0 ]; then
+            echo "::error::Faltan secretos del repo: ${miss[*]}. Cárgalos con scripts/subir-secretos-android.ps1"; exit 1
+          fi
+          [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version inválida: $APP_VERSION"; exit 1; }
+          [[ "$APP_BUILD" =~ ^[1-9][0-9]*$ ]] || { echo "::error::build inválido: $APP_BUILD"; exit 1; }
+          echo "versionName=$APP_VERSION versionCode=$APP_BUILD"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Llave de subida, key.properties, google-services.json y cuenta de Play
+        env:
+          KS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          PJ: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          umask 177
+          printf '%s' "$KS" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/nexara-upload.jks"
+          test -s "$RUNNER_TEMP/nexara-upload.jks" || { echo '::error::El keystore quedó vacío.'; exit 1; }
+          keytool -list -keystore "$RUNNER_TEMP/nexara-upload.jks" -storepass:env KSP -alias "$KA" > /dev/null
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/nexara-upload.jks" "$KSP" "$KA" "$KP" > key.properties
+          printf '%s' "$GS" | tr -d '\r\n' | base64 -d > app/google-services.json
+          grep -q '"mx.nexara.mobile.nativeapp"' app/google-services.json || { echo '::error::google-services.json no trae mx.nexara.mobile.nativeapp'; exit 1; }
+          printf '%s' "$PJ" > "$RUNNER_TEMP/play.json"
+          echo "PLAY_JSON=$RUNNER_TEMP/play.json" >> "$GITHUB_ENV"
+
+      - name: Compilar AAB de release (bundleRelease, R8)
+        env:
+          MK: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:bundleRelease "-PVERSION_CODE=$APP_BUILD" "-PVERSION_NAME=$APP_VERSION" "-PGOOGLE_MAPS_API_KEY=$MK" --no-daemon --console=plain
+
+      - name: Verificar que el AAB va firmado con la llave de subida
+        run: |
+          set -euo pipefail
+          huella() { grep -m1 -oE 'SHA256: *([0-9A-F]{2}:){31}[0-9A-F]{2}' | sed 's/SHA256: *//'; }
+          aab=app/build/outputs/bundle/release/app-release.aab
+          test -f "$aab" || { echo "::error::No se generó $aab"; exit 1; }
+          h_aab=$(keytool -printcert -jarfile "$aab" | huella || true)
+          h_subida=$(keytool -list -v -keystore "$RUNNER_TEMP/nexara-upload.jks" -storepass:env KSP -alias "$KA" | huella)
+          echo "AAB:    ${h_aab:-sin firma}"
+          echo "Subida: $h_subida"
+          [ -n "$h_aab" ] || { echo '::error::El AAB no está firmado.'; exit 1; }
+          [ "$h_aab" = "$h_subida" ] || { echo '::error::La firma del AAB no coincide con la llave de subida.'; exit 1; }
+          echo "AAB=$PWD/$aab" >> "$GITHUB_ENV"
+          {
+            echo '## NEXARA · AAB firmado'
+            echo "- versionName \`$APP_VERSION\` · versionCode \`$APP_BUILD\`"
+            echo "- Llave de subida (SHA-256): \`$h_aab\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir a Google Play
+        env:
+          CANAL: ${{ inputs.canal }}
+          BORRADOR: ${{ inputs.borrador }}
+        run: |
+          set -euo pipefail
+          pip install --quiet google-auth requests
+          extra=()
+          [ "$BORRADOR" = "true" ] && extra+=(--borrador)
+          mapping=app/build/outputs/mapping/release/mapping.txt
+          [ -f "$mapping" ] && extra+=(--mapping "$mapping")
+          python scripts/subir-play.py --paquete "$PAQUETE" --aab "$AAB" --canal "$CANAL" \
+            --notas-archivo play/novedades-es-419.txt --idioma es-419 "${extra[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el AAB y mapping
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexara-${{ inputs.version }}-${{ inputs.build }}
+          path: |
+            apps/mobile-native/android/app/build/outputs/bundle/release/app-release.aab
+            apps/mobile-native/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 30
+
+      - name: Borrar llaves temporales
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nexara-upload.jks" "$RUNNER_TEMP/play.json" key.properties app/google-services.json
