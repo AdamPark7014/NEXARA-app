@@ -124,7 +124,7 @@ export default function HeroTienda({ titulo, texto, whatsapp }: Props) {
                 {/* A dónde llegan las ligas de las cinco piezas. Va aparte de la sección: así la hoja de estilos dice, en
                     cada disposición, en qué punto de la pantalla debe quedar el paso al llegar (`.ancla`). */}
                 <span id={`paso-${sv.id}`} className={t.ancla} />
-                <div className={t.pasoCaja} data-tienda-caja="">
+                <div className={t.pasoCaja} data-tienda-caja="" data-luz="">
                   <PlanoSvg capa={sv.id} />
                   <span className={t.etiqueta} aria-hidden="true" />
                   <h3 id={`paso-${sv.id}-titulo`} className={t.pasoTitulo}>
@@ -132,7 +132,7 @@ export default function HeroTienda({ titulo, texto, whatsapp }: Props) {
                   </h3>
                   <p className={t.pasoTexto}>{sv.texto}</p>
                   <Link href={ruta(`/servicios#${sv.id}`)} className={t.enlace} data-track-conversion={`home_hero_nodo_${sv.id}`}>
-                    <span>{sv.enlace}</span>
+                    <span data-nodo="">{sv.enlace}</span>
                   </Link>
                 </div>
               </section>

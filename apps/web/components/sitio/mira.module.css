@@ -1,0 +1,134 @@
+/*
+ * La mira de «Señal»: cuatro esquinas de visor de cámara que se fijan sobre el control (Mira.tsx).
+ * Con el teclado enmarcan dónde estás, por fuera del anillo de foco del sitio, que sigue completo; al presionar o
+ * tocar aprietan y toman el color de «fijado». Solo se mueven con `transform`, `scale` y `opacity`: no repintan la página.
+ */
+.mira {
+  --mira-tono: var(--accent);
+  --mira-largo: 13px;
+  --mira-grosor: 2px;
+  position: fixed;
+  inset: 0 auto auto 0;
+  /* Sobre la barra y su panel (50 y 60); debajo del buscador (80). */
+  z-index: 70;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s linear;
+}
+
+.mira[data-fija] {
+  opacity: 1;
+}
+
+/* Cada esquina es un punto sin tamaño que Mira.tsx lleva a su lugar; el ángulo se dibuja hacia adentro. */
+.mira i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.mira i::before {
+  content: "";
+  position: absolute;
+  width: var(--mira-largo);
+  height: var(--mira-largo);
+  border: 0 solid var(--mira-tono);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--mira-tono) 55%, transparent));
+}
+
+.mira i:nth-child(1) {
+  --dx: -1;
+  --dy: -1;
+}
+
+.mira i:nth-child(1)::before {
+  top: 0;
+  left: 0;
+  border-top-width: var(--mira-grosor);
+  border-left-width: var(--mira-grosor);
+  transform-origin: left top;
+}
+
+.mira i:nth-child(2) {
+  --dx: 1;
+  --dy: -1;
+}
+
+.mira i:nth-child(2)::before {
+  top: 0;
+  right: 0;
+  border-top-width: var(--mira-grosor);
+  border-right-width: var(--mira-grosor);
+  transform-origin: right top;
+}
+
+.mira i:nth-child(3) {
+  --dx: 1;
+  --dy: 1;
+}
+
+.mira i:nth-child(3)::before {
+  right: 0;
+  bottom: 0;
+  border-right-width: var(--mira-grosor);
+  border-bottom-width: var(--mira-grosor);
+  transform-origin: right bottom;
+}
+
+.mira i:nth-child(4) {
+  --dx: -1;
+  --dy: 1;
+}
+
+.mira i:nth-child(4)::before {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: var(--mira-grosor);
+  border-left-width: var(--mira-grosor);
+  transform-origin: left bottom;
+}
+
+/* Fijado: las esquinas crecen un punto y engruesan sobre el control. */
+.mira[data-fija="toque"] i::before {
+  scale: 1.25;
+}
+
+/* El viaje y el cierre son movimiento: solo para quien no pidió reducirlo. Sin ellos la mira aparece ya en su lugar. */
+@media (prefers-reduced-motion: no-preference) {
+  .mira i {
+    transition: transform 0.2s var(--ease);
+  }
+
+  .mira i::before {
+    transition: scale 0.12s var(--ease), border-color 0.12s linear;
+  }
+
+  .mira[data-fija] i::before {
+    animation: cerrar 0.3s var(--ease) both;
+  }
+
+  .mira[data-fija="toque"] i {
+    transition-duration: 0.12s;
+  }
+
+  /* Al aparecer y al desplazarse la página se coloca sin viaje (va al final: gana a las dos reglas de arriba). */
+  .mira[data-quieta] i {
+    transition: none;
+  }
+}
+
+/* Al fijarse, las esquinas cierran desde afuera: «enfocado». */
+@keyframes cerrar {
+  from {
+    opacity: 0;
+    translate: calc(var(--dx) * 7px) calc(var(--dy) * 7px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

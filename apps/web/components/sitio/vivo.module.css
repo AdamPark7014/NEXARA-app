@@ -548,9 +548,9 @@
   color: #fff;
 }
 
-.puerta .puertaEnlace:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* Su subrayado es el trazo con nodo de «Señal», con el color de la industria. */
+.puerta .puertaEnlace {
+  --nodo-color: var(--c);
 }
 
 .puertaReloj {

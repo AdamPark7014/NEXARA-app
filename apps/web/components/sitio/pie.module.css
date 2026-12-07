@@ -118,12 +118,12 @@
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+  --nodo-bajo: -1px;
 }
 
+/* Al pasar el cursor el texto sube de tono; el subrayado es el trazo con nodo de «Señal» (`data-nodo`). */
 .lista a:hover {
   color: var(--fg);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .abajo {

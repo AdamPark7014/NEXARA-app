@@ -87,6 +87,13 @@ const REDES = [
 ];
 
 /** Pie del sitio, en «Noche NEXARA»: cierra cada página en el mismo escenario con el que abre. */
+const LEGALES = [
+  { href: "/legal/privacidad", label: "Privacidad" },
+  { href: "/legal/terminos", label: "Términos" },
+  { href: "/legal/cookies", label: "Cookies" },
+  { href: "/legal/eliminar-cuenta", label: "Eliminar cuenta" },
+];
+
 export default function Pie() {
   return (
     <footer className={`${base.noche} ${s.pie}`} data-noche-zona="">
@@ -119,13 +126,17 @@ export default function Pie() {
                 {c.enlaces.map((e) => (
                   <li key={e.href}>
                     {e.externo ? (
-                      <a href={e.href} target="_blank" rel="noopener noreferrer">
+                      <a href={e.href} target="_blank" rel="noopener noreferrer" data-nodo="">
                         {e.label}
                       </a>
                     ) : e.href.startsWith("/") ? (
-                      <Link href={ruta(e.href)}>{e.label}</Link>
+                      <Link href={ruta(e.href)} data-nodo="">
+                        {e.label}
+                      </Link>
                     ) : (
-                      <a href={e.href}>{e.label}</a>
+                      <a href={e.href} data-nodo="">
+                        {e.label}
+                      </a>
                     )}
                   </li>
                 ))}
@@ -137,10 +148,12 @@ export default function Pie() {
         <div className={s.abajo}>
           <p>© {new Date().getUTCFullYear()} NEXARA · New Engineering Expertise and Resource Advancement S.A. de C.V.</p>
           <div className={s.legal}>
-            <Link href="/legal/privacidad">Privacidad</Link>
-            <Link href="/legal/terminos">Términos</Link>
-            <Link href="/legal/cookies">Cookies</Link>
-            <Link href="/legal/eliminar-cuenta">Eliminar cuenta</Link>
+            {/* El nodo de «Señal» va en el texto: estas ligas ya usan su `::before` para la rayita que las separa. */}
+            {LEGALES.map((l) => (
+              <Link key={l.href} href={l.href}>
+                <span data-nodo="">{l.label}</span>
+              </Link>
+            ))}
             <PieAcciones className={s.textoBoton} />
           </div>
         </div>

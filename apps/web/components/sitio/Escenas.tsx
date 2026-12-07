@@ -167,7 +167,7 @@ export function PasosEscena() {
           {PASOS.map((p) => {
             const img = foto(p.nombre, "(max-width: 734px) 240px, (max-width: 1100px) 50vw, 400px");
             return (
-              <li key={p.etiqueta} className={e.paso} style={{ "--c": senal(p.id).color } as CSSProperties} data-aparecer>
+              <li key={p.etiqueta} className={e.paso} style={{ "--c": senal(p.id).color } as CSSProperties} data-aparecer data-luz="">
                 <div className={e.foto}>
                   <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.pos }} />
                 </div>

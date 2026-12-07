@@ -86,7 +86,7 @@ export default function SubNav({ titulo, secciones, cta }: Props) {
           ))}
         </div>
         {cta ? (
-          <Link href={ruta(cta.href)} className={p.subnavCta}>
+          <Link href={ruta(cta.href)} className={p.subnavCta} data-trazo="">
             {cta.label}
           </Link>
         ) : null}

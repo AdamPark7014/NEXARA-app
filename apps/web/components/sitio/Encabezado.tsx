@@ -205,6 +205,7 @@ export default function Encabezado() {
         }}
         type="button"
         className={s.navEnlace}
+        data-nodo=""
         aria-expanded={menu === id}
         aria-controls={menu === id ? `menu-${id}` : undefined}
         onClick={() => alternar(id)}
@@ -279,7 +280,7 @@ export default function Encabezado() {
             </>,
           )}
           {ENLACES.map((l) => (
-            <Link key={l.href} href={ruta(l.href)} className={s.navEnlace} aria-current={actual(l.href)}>
+            <Link key={l.href} href={ruta(l.href)} className={s.navEnlace} data-nodo="" aria-current={actual(l.href)}>
               {l.label}
             </Link>
           ))}
@@ -304,11 +305,11 @@ export default function Encabezado() {
               {atajo}
             </kbd>
           </button>
-          <Link href={ruta("/contacto")} className={`${s.navEnlace} ${s.contacto}`} aria-current={actual("/contacto")}>
+          <Link href={ruta("/contacto")} className={`${s.navEnlace} ${s.contacto}`} data-nodo="" aria-current={actual("/contacto")}>
             Contacto
           </Link>
           <TemaBoton className={s.icono} />
-          <Link href={ruta(contactoDesde(camino))} className={s.cta} data-track-conversion="header_cta">
+          <Link href={ruta(contactoDesde(camino))} className={s.cta} data-trazo="" data-track-conversion="header_cta">
             Cotizar
             <Flecha />
           </Link>

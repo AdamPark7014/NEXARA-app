@@ -106,7 +106,8 @@ export default function Industrias({ industrias }: { industrias: Industria[] }) 
                   ))}
                 </ul>
                 <Link href={`/soluciones/${ind.slug}`} className={v.puertaEnlace}>
-                  Ver la solución para {ind.nombre.toLowerCase()}
+                  {/* El nodo de «Señal» va en el texto: la liga mide 44 px de alto y su subrayado quedaría lejos de la letra. */}
+                  <span data-nodo="">Ver la solución para {ind.nombre.toLowerCase()}</span>
                   <Flecha />
                 </Link>
               </div>

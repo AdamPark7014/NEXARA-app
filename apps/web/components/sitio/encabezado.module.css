@@ -189,6 +189,10 @@
   opacity: 0.86;
   cursor: pointer;
   transition: opacity 0.2s var(--ease), background-color 0.2s var(--ease);
+  /* El subrayado con nodo de «Señal» (sitio.module.css): bajo el texto, dentro de la pastilla y del color de acento. */
+  --nodo-margen: 14px;
+  --nodo-bajo: -8px;
+  --nodo-color: var(--accent);
 }
 
 .barra .navEnlace:hover,
@@ -392,7 +396,7 @@
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: background-color 0.2s var(--ease);
+  transition: background-color 0.2s var(--ease), transform 0.12s var(--ease);
 }
 
 .barra .cta:hover {
@@ -597,6 +601,8 @@
     flex: 0 1 auto;
     min-width: 0;
   }
+  /* Recortar también esconde su trazo de «Señal», que va por fuera: en esta barra angosta el botón se asienta y la
+     mira lo fija, sin anillo. */
   .barra .cta {
     flex: 0 1 auto;
     min-width: 0;

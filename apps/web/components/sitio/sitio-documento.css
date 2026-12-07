@@ -93,11 +93,25 @@ html body:has([data-sitio]) [data-sitio] :where(main, section, article) {
 }
 
 /*
- * Borde de luz: cualquier pieza con `data-luz` enciende su contorno alrededor del cursor (Interaccion.tsx). Con el dedo
- * se enciende la que va a media pantalla. El color sale de `--c` (su señal) o del espectro del logotipo.
+ * «Señal», el estilo de interacción del sitio: todo lo que tocas se enlaza y se fija. Aquí se registra el ángulo que
+ * recorre el trazo, para que el navegador pueda animarlo; lo usan los botones (sitio.module.css) y las tarjetas (abajo).
+ * Un navegador que no conoce `@property` pinta el trazo ya cerrado, sin el recorrido.
+ */
+@property --trazo-giro {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/*
+ * Tarjeta: cualquier pieza con `data-luz` enciende su puerto (la pestaña de arriba, junto a la esquina) y un trazo
+ * recorre su borde desde donde entró el cursor (`--trazo-desde`, que escribe Interaccion.tsx) hasta cerrar el circuito.
+ * Sin cursor que entre, sale del puerto. El color es `--c` (la señal de la pieza) o el acento de su zona.
+ * Todo va en un solo `::after`: muchas de estas piezas ya usan su `::before`.
  */
 [data-sitio] [data-luz] {
   position: relative;
+  --trazo-desde: 315deg;
 }
 
 [data-sitio] [data-luz]::after {
@@ -107,24 +121,37 @@ html body:has([data-sitio]) [data-sitio] :where(main, section, article) {
   z-index: 3;
   padding: 2px;
   border-radius: inherit;
+  /* Primero el puerto, encendido; debajo, el trazo. La máscara deja ver solo el puerto y el borde de 2 px. */
   background:
-    radial-gradient(
-      300px circle at var(--mx, 50%) var(--my, 0px),
-      color-mix(in srgb, var(--c, #3aa9cc) 60%, #fff) 0%,
-      var(--c, #3aa9cc) 26%,
-      color-mix(in srgb, var(--c, #a64ca6) 40%, transparent) 60%,
-      transparent 80%
-    );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    linear-gradient(90deg, var(--c, var(--accent)), color-mix(in srgb, var(--c, var(--accent)) 55%, #fff), var(--c, var(--accent))) 24px 0 / 30px 4px no-repeat,
+    conic-gradient(from calc(var(--trazo-desde) - var(--trazo-giro)), var(--c, var(--accent)) 0 calc(var(--trazo-giro) * 2), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) 24px 0 / 30px 4px no-repeat, linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: source-over, xor;
+  mask: linear-gradient(#000 0 0) 24px 0 / 30px 4px no-repeat, linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.2s linear;
 }
 
-[data-sitio] [data-luz]:is(:hover, :focus-within, [data-encendida])::after {
+/* Con el teclado, al tocarla y, en el teléfono, cuando va a media pantalla. */
+[data-sitio] [data-luz]:is(:focus-within, [data-encendida], [data-toque])::after {
+  --trazo-giro: 180deg;
   opacity: 1;
+}
+
+/* «Pasar por encima» solo existe donde hay cursor: en pantalla táctil se quedaría pegado después de tocar. */
+@media (hover: hover) {
+  [data-sitio] [data-luz]:hover::after {
+    --trazo-giro: 180deg;
+    opacity: 1;
+  }
+}
+
+/* El recorrido del trazo es movimiento: quien pidió reducirlo ve el circuito ya cerrado. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-sitio] [data-luz]::after {
+    transition: opacity 0.2s linear, --trazo-giro 0.6s var(--ease);
+  }
 }
 
 /* Pausa de todo lo que se mueve solo (WCAG 2.2.2). */
