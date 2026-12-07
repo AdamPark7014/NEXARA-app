@@ -2,6 +2,7 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **07-12 13:30 México / 19:30 UTC · iOS 1.5.2 (20) enviada a revisión + ronda 4 y paridad Android 7/8 (hilo nube «Llevar la app iOS a 10»).** Con el OK de Adam («si sacala ya a la tienda»): `ios-testflight.yml` subió 1.5.2 (20) y el flujo nuevo `.github/workflows/ios-revision.yml` (0521d31; corre `scripts/asc_publicar.py` con los secretos ASC del repo) la mandó a revisión: WAITING_FOR_REVIEW, sale sola al aprobarse. Siguiente build: 21. En main también: ronda 4 (Módulos en tarjetas por familia, pestañas subrayadas en cotización, botones secundarios tintados), Vehículos con mosaico y medidor de combustible, y ronda 8 de paridad (aviso «Sin conexión» suave con ícono, cara del responsable en incidencias). Agente: claude-code.
 - **07-12 13:27 México / 19:27 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara»; desplegó la laptop de Adam por Remote Control) — DESPLEGADO a producción `a9b16694d`: Proyectos con las tres obras reales (etapa 3). Solo código, sin migraciones.**
   - Adam: «Sí, publícalo» (19:00 UTC). CI de `a9b16694d` con sus 7 trabajos en verde. Antes: `a6fe65675`.
   - Respaldo: `/root/respaldos-predeploy/nexara-20261207-1915-antes-proyectos-obras.dump` (163 MB, 3,565 entradas, modo 600).
