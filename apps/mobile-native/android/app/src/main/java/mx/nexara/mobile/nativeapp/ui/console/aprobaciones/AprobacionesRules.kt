@@ -320,6 +320,8 @@ object AprobacionesRules {
         /** DE QUIÉN. */
         val solicita: String,
         val solicitaRol: String,
+        /** Foto de quien lo pide; `null` sin foto (sale el círculo con iniciales). */
+        val solicitaFoto: String? = null,
         /** CUÁNTO, ya formateado. [SIN_DATO] cuando el API no manda importe. */
         val importe: String,
         val importeCentavos: Long?,
@@ -383,6 +385,7 @@ object AprobacionesRules {
             cierraElFlujo = total > 0 && miPaso != null && miPaso >= total,
             solicita = instancia?.startedBy?.nombre?.trim()?.ifEmpty { null } ?: "Sin solicitante",
             solicitaRol = instancia?.startedBy?.role?.nombre?.trim()?.ifEmpty { null } ?: SIN_DATO,
+            solicitaFoto = instancia?.startedBy?.avatarUrl?.trim()?.ifEmpty { null },
             importe = centavos?.let { Dinero.pesos(it) + (moneda?.let { m -> " $m" } ?: "") } ?: SIN_DATO,
             // Lo que no está en pesos no entra a las sumas de la bandeja (se mezclarían monedas).
             importeCentavos = if (moneda == null) centavos else null,

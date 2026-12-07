@@ -801,18 +801,15 @@ private fun SelectorFecha(
             onSiguiente = { onFecha(dia.plusDays(1).format(ISO_FECHA)) },
             siguienteHabilitado = !esHoy,
             motivoSiguiente = "No hay asistencia del futuro",
+            // El día mismo abre el calendario: sin un «Elegir fecha» suelto debajo.
+            onEtiqueta = { abierto = true },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { abierto = true }, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text("Elegir fecha", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
-            }
-            if (!esHoy) {
-                TextButton(
-                    onClick = { onFecha(hoy.format(ISO_FECHA)) },
-                    modifier = Modifier.heightIn(min = NxMedidas.Tactil),
-                ) {
-                    Text("Hoy", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
-                }
+        if (!esHoy) {
+            TextButton(
+                onClick = { onFecha(hoy.format(ISO_FECHA)) },
+                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = NxMedidas.Tactil),
+            ) {
+                Text("Volver a hoy", style = MaterialTheme.typography.labelLarge, color = NxColors.BrandDark)
             }
         }
     }
@@ -1387,7 +1384,7 @@ private fun GpsJornadaAviso(onDetener: () -> Unit) {
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 NxIconText(
-                    text = "Compartiendo ubicación de jornada",
+                    text = "Compartiendo tu ubicación",
                     icon = Icons.Outlined.GpsFixed,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1401,7 +1398,7 @@ private fun GpsJornadaAviso(onDetener: () -> Unit) {
                 )
             }
             TextButton(onClick = onDetener, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                Text("Dejar de compartir", style = MaterialTheme.typography.labelMedium, color = NxColors.InfoText)
+                Text("Detener", style = MaterialTheme.typography.labelMedium, color = NxColors.InfoText)
             }
         }
     }

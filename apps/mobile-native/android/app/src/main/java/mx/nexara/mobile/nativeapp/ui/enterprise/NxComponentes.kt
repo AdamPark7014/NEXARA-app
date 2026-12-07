@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -143,6 +144,7 @@ fun NxPeriodNavigator(
     motivoAnterior: String? = null,
     motivoSiguiente: String? = null,
     detalle: String? = null,
+    onEtiqueta: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -157,18 +159,41 @@ fun NxPeriodNavigator(
             onClick = onAnterior,
         )
         Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 4.dp)
+                .clip(NxShapes.Pill)
+                .then(
+                    if (onEtiqueta != null) {
+                        Modifier.clickable(onClickLabel = "Elegir fecha", role = Role.Button, onClick = onEtiqueta)
+                    } else {
+                        Modifier
+                    },
+                )
+                .heightIn(min = NxMedidas.Tactil),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                etiqueta,
-                style = MaterialTheme.typography.titleSmall,
-                color = NxColors.Slate,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    etiqueta,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NxColors.Slate,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                )
+                // Si el periodo se puede elegir, lo dice un triangulito junto al rótulo (como un menú).
+                if (onEtiqueta != null) {
+                    Icon(
+                        Icons.Outlined.ArrowDropDown,
+                        contentDescription = null,
+                        tint = NxColors.BrandDark,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
             detalle?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, textAlign = TextAlign.Center)
             }

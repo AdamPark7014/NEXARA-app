@@ -118,6 +118,8 @@ fun NxFila(
     sangriaSeparador: Dp? = null,
     flecha: Boolean = onClick != null && fin == null,
     maxLineasSecundario: Int = 2,
+    /** 1 en listas que se comparan de un vistazo (aprobaciones): todas las filas del mismo alto. */
+    maxLineasPrincipal: Int = 2,
     negrita: Boolean = true,
     /** Una tercera línea dentro de la fila (p. ej. «Vence en 2 días»): queda ANTES del separador, con su fila. */
     extra: (@Composable () -> Unit)? = null,
@@ -148,7 +150,7 @@ fun NxFila(
                     principal,
                     style = if (negrita) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
                     color = NxColors.Slate,
-                    maxLines = 2,
+                    maxLines = maxLineasPrincipal,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!secundario.isNullOrBlank()) {

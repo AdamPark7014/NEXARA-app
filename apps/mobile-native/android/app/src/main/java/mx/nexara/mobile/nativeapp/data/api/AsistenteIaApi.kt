@@ -105,6 +105,8 @@ data class PersonaAsignableDto(
     val nombre: String = "",
     val email: String? = null,
     val horaEntrada: String? = null,
+    /** El API ya la manda en `users/assignable`: la propuesta enseña la cara de a quién se asigna. */
+    val avatarUrl: String? = null,
 )
 
 interface AsistenteIaApi {

@@ -3007,7 +3007,8 @@ internal fun FilaCanal(
                             preview?.first ?: ChatFormato.detalleCanal(ch.kind, ch.topic).orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (hasUnread) c.fg else c.muted,
-                            maxLines = 2,
+                            // Un renglón: todas las conversaciones del mismo alto, como en cualquier mensajero.
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )

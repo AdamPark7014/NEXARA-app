@@ -94,6 +94,7 @@ import mx.nexara.mobile.nativeapp.ui.console.activities.CoreActivityKinds
 import mx.nexara.mobile.nativeapp.ui.console.activities.Complejidad
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCard
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxChipCarousel
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
@@ -638,10 +639,15 @@ internal fun TarjetaPropuesta(
                         onClick = if (bloqueada) null else ({ selector = Selector.Tarea }),
                     )
                 }
+                // Con su cara cuando ya se sabe quién es: asignar es a una persona, y así se ve de un vistazo que la IA eligió bien.
+                val responsable = personas.firstOrNull { it.id == p.responsableId }
                 NxFila(
                     principal = "Para",
                     secundario = p.responsableNombre ?: p.textoResponsable?.let { "Dijiste «$it»: elegir…" } ?: "Elegir…",
                     onClick = if (bloqueada) null else ({ selector = Selector.Persona }),
+                    inicio = p.responsableNombre?.let { nombre ->
+                        { NxAvatar(nombre, fotoUrl = responsable?.avatarUrl, lado = 40.dp, semilla = p.responsableId?.toString()) }
+                    },
                 )
                 NxFila(
                     principal = "Cliente",

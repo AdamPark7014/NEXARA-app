@@ -69,7 +69,7 @@ object MotivosAvisoRules {
         }
 
     fun boton(aviso: String): String =
-        if (aviso == SIN_ENTRADA) "Hoy no entro: dejar motivo" else "No puedo iniciar una actividad: dejar motivo"
+        if (aviso == SIN_ENTRADA) "Hoy no entro: dejar motivo" else "Dejar motivo"
 
     fun titulo(aviso: String): String =
         if (aviso == SIN_ENTRADA) "¿Por qué no registras entrada hoy?" else "¿Por qué no tienes una actividad en curso?"

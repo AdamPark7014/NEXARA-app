@@ -370,7 +370,7 @@ class CapturasV2Test {
         return AsistenteUiState(
             fase = FaseAsistente.PROPUESTAS,
             propuestas = r.propuestas!!.mapIndexed { i, d -> AsistenteIaRules.aPropuesta(d, i) },
-            personas = listOf(PersonaAsignableDto(7, DatosDeCaptura.DIEGO)),
+            personas = listOf(PersonaAsignableDto(7, DatosDeCaptura.DIEGO, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO))),
             clientes = r.opciones!!.clientes!!,
         )
     }
@@ -801,9 +801,11 @@ class CapturasV2Test {
     @Test fun nuevaCotizacionVaciaClaro() = capturar("5-nueva-cotizacion-vacia", false) {
         NuevaCotizacion(mx.nexara.mobile.nativeapp.ui.console.cotizaciones.NuevaCotizacionUiState())
     }
-    @Test fun nuevaCotizacionLlenaClaro() = capturar("5-nueva-cotizacion", false, completa = true) { NuevaCotizacion(nuevaLlena) }
-    @Test fun nuevaCotizacionLlenaOscuro() = capturar("5-nueva-cotizacion", true) { NuevaCotizacion(nuevaLlena) }
-    @Test fun nuevaCotizacionLetraGrande() = capturar("12-letra-grande-nueva-cotizacion", false, letra = 1.3f) { NuevaCotizacion(nuevaLlena) }
+    // Con el total ya calculado, como se ve un segundo después de abrirla (antes quedaba «Calculando el total…» en la captura).
+    private val nuevaLlenaConTotal get() = nuevaConTotales(nuevaLlena.borrador.modoMargen ?: mx.nexara.mobile.nativeapp.ui.console.cotizaciones.MargenModo.NUEVA)
+    @Test fun nuevaCotizacionLlenaClaro() = capturar("5-nueva-cotizacion", false, completa = true) { NuevaCotizacion(nuevaLlenaConTotal) }
+    @Test fun nuevaCotizacionLlenaOscuro() = capturar("5-nueva-cotizacion", true) { NuevaCotizacion(nuevaLlenaConTotal) }
+    @Test fun nuevaCotizacionLetraGrande() = capturar("12-letra-grande-nueva-cotizacion", false, letra = 1.3f) { NuevaCotizacion(nuevaLlenaConTotal) }
 
     /**
      * Las mismas partidas con lo que contestaría la API en cada modo del margen (20 %): el total es el mismo ($36,169.73) y cambia el desglose.
@@ -907,7 +909,7 @@ class CapturasV2Test {
         step = WfPasoDto(id = 1, stepNumber = 1, name = "Autorización Dirección"),
         instance = WfInstanciaDto(
             id = id * 10, entityId = entidad, entityType = tipo, currentStep = 1, amount = monto,
-            startedBy = WfPersonaDto(id = 5, nombre = quien, role = WfRolDto(rol)),
+            startedBy = WfPersonaDto(id = 5, nombre = quien, role = WfRolDto(rol), avatarUrl = DatosDeCaptura.foto(quien)),
             workflow = WfDefinicionDto(name = "Autorización", steps = listOf(WfPasoDto(id = 1, stepNumber = 1, name = "Autorización Dirección"))),
         ),
     )

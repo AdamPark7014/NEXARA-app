@@ -27,6 +27,7 @@ import mx.nexara.mobile.nativeapp.data.console.AprobacionesRepository
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.AprobacionesRules
 import mx.nexara.mobile.nativeapp.ui.console.aprobaciones.MarcaCubres
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFila
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxGrupo
@@ -133,7 +134,13 @@ internal fun androidx.compose.foundation.layout.ColumnScope.AprobacionHojaConten
         NxGrupo(color = NxColors.Surface) {
             // El concepto que la lista ya enseña (cliente · proyecto, proveedor, categoría): la hoja no puede decir menos que la fila.
             p.detalle?.takeIf { it.isNotBlank() }?.let { NxFila(principal = "De qué", secundario = it, flecha = false, maxLineasSecundario = 3) }
-            NxFila(principal = "Lo pide", secundario = "${p.solicita} · ${p.solicitaRol}", flecha = false)
+            // Con su cara: quien autoriza decide sobre una persona, no sobre un nombre suelto.
+            NxFila(
+                principal = "Lo pide",
+                secundario = "${p.solicita} · ${p.solicitaRol}",
+                flecha = false,
+                fin = { NxAvatar(p.solicita, fotoUrl = p.solicitaFoto, lado = 40.dp) },
+            )
             NxFila(principal = "Va en", secundario = p.paso + if (p.cierraElFlujo) " · tu aprobación es la última" else "", flecha = false)
             NxFila(principal = "Espera", secundario = "${p.esperaTexto} · llegó ${p.recibida.replaceFirstChar { it.lowercase() }}", flecha = false, separador = false)
         }

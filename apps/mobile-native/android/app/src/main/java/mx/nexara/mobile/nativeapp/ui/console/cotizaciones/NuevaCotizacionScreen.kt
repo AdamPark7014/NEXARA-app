@@ -500,6 +500,8 @@ private fun DockGuardar(
 ) {
     val c = NxTheme.colors
     val faltante = NuevaCotizacionRules.faltante(b)
+    // Una línea fina separa el pie de lo que pasa por debajo al desplazar (antes se asomaban pedazos de texto sin borde).
+    HorizontalDivider(color = c.border, thickness = 0.5.dp)
     Column(
         Modifier.fillMaxWidth().background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

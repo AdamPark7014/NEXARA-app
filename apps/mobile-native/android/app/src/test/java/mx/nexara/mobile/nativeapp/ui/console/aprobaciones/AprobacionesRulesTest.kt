@@ -112,6 +112,16 @@ class AprobacionesRulesTest {
     }
 
     @Test
+    fun `la foto de quien lo pide llega a la fila y sin foto queda null`() {
+        assertNull(filas(jsonBandeja).single().solicitaFoto)
+        val json = jsonBandeja.replace(
+            "\"startedBy\": { \"id\": 7, \"nombre\": \"Ana López\",",
+            "\"startedBy\": { \"id\": 7, \"nombre\": \"Ana López\", \"avatarUrl\": \"/uploads/avatars/7.jpg\",",
+        )
+        assertEquals("/uploads/avatars/7.jpg", filas(json).single().solicitaFoto)
+    }
+
+    @Test
     fun `el importe se lee aunque el JSON lo mande como numero`() {
         // Moshi sabe leer un NUMBER dentro de un campo String, y nunca al revés:
         // por eso todos los importes del DTO se declaran `String?`.

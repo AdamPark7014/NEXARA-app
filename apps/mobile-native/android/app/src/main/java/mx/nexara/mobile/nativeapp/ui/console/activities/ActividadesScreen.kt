@@ -1196,31 +1196,6 @@ internal fun OpenActivityCard(
                 Chevron()
             }
 
-            // Una acción principal que dice el siguiente paso. Sin inicio real es «Iniciar actividad»:
-            // no hay aceptar ni rechazar (regla del 18-09). Solo la #1 lleva el botón lleno.
-            val accion = ActividadesUx.primaryAction(a)
-            val alPulsar: () -> Unit = {
-                when {
-                    accion.kind == ActividadesUx.PrimaryKind.REPARTIR -> onRepartir()
-                    accion.kind == ActividadesUx.PrimaryKind.ABRIR -> onOpen(null)
-                    accion.marcaInicio -> onIniciar(accion.tab)
-                    else -> onOpen(accion.tab)
-                }
-            }
-            if (first) {
-                NxPrimaryButton(text = accion.label, onClick = alPulsar, loading = iniciando)
-            } else {
-                NxSecondaryButton(
-                    text = accion.label,
-                    onClick = alPulsar,
-                    loading = iniciando,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            iniciarError?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
-            }
-
             // Estado: UNA señal (lo que pide acción manda sobre el estatus) y, aparte, si es urgente.
             val luz = ActivitySemaforo.luz(a.semaforo)
             val urgente = CoreActivityRules.isUrgent(a.prioridad)
@@ -1302,6 +1277,32 @@ internal fun OpenActivityCard(
                     color = NxColors.Muted,
                     iconSize = 16.dp,
                 )
+            }
+
+            // Al final, como en Inicio: primero qué es, cómo va, cuándo y dónde; luego el botón con el siguiente paso.
+            // Una acción principal que dice el siguiente paso. Sin inicio real es «Iniciar actividad»:
+            // no hay aceptar ni rechazar (regla del 18-09). Solo la #1 lleva el botón lleno.
+            val accion = ActividadesUx.primaryAction(a)
+            val alPulsar: () -> Unit = {
+                when {
+                    accion.kind == ActividadesUx.PrimaryKind.REPARTIR -> onRepartir()
+                    accion.kind == ActividadesUx.PrimaryKind.ABRIR -> onOpen(null)
+                    accion.marcaInicio -> onIniciar(accion.tab)
+                    else -> onOpen(accion.tab)
+                }
+            }
+            if (first) {
+                NxPrimaryButton(text = accion.label, onClick = alPulsar, loading = iniciando)
+            } else {
+                NxSecondaryButton(
+                    text = accion.label,
+                    onClick = alPulsar,
+                    loading = iniciando,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            iniciarError?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.DangerText)
             }
         }
     }

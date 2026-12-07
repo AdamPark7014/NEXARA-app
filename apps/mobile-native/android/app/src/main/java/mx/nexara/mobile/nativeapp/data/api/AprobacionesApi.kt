@@ -86,6 +86,8 @@ data class WfPersonaDto(
     val id: Long? = null,
     val nombre: String? = null,
     val role: WfRolDto? = null,
+    /** Foto de quien lo pide (el API la manda en `startedBy` desde e7b6117); la hoja la enseña junto a su nombre. */
+    val avatarUrl: String? = null,
 )
 
 data class WfRolDto(

@@ -353,6 +353,8 @@ private fun FilaEspera(
     ) {
         NxFila(
             principal = e.titulo,
+            // Un renglón: «Orden de compra 1187» partido en dos hacía una fila más alta que las demás.
+            maxLineasPrincipal = 1,
             // La persona va sola en su línea (y, si cubres a alguien, «Cubres a Sofía» en la siguiente); lo que lleva esperando, a la derecha bajo el importe.
             secundario = listOfNotNull(e.solicita, e.cubresANombre?.let { "Cubres a $it" }).joinToString("\n").ifBlank { e.detalle },
             inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
