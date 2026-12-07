@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -348,17 +349,21 @@ fun NxFilterChip(
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
+        // El ancho mínimo de afuera llega a la pastilla: con `weight(1f)` o `fillMaxWidth()` (gasolina E ¼ ½ ¾ F, montos de viáticos) la pastilla
+        // llena su lugar en vez de quedar como un círculo chico al centro. En un carrusel el mínimo es 0 y la pastilla mide lo que su texto.
+        propagateMinConstraints = true,
     ) {
         Row(
             modifier = Modifier
                 // Alto FIJO de 36 (el área táctil de 48 la da la caja de afuera): con alto mínimo cada chip medía distinto (37 a 42) según su texto.
-                .height(NxMedidas.AltoChip)
+                // `required`: el mínimo de 48 que baja de la caja no la estira; la caja la centra.
+                .requiredHeight(NxMedidas.AltoChip)
                 .clip(NxShapes.Pill)
                 .background(fondo)
                 .border(1.dp, borde, NxShapes.Pill)
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides if (enabled) texto else c.fg4,

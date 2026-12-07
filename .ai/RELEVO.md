@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **06-12 ~22:45 México / 07-12 04:45 UTC (claude-code en la nube, hilo «Llevar la app Android a 10») — Android ronda 5: revisión a ojo del oscuro, hojas y módulos secundarios. Solo `apps/mobile-native/android`.**
+  - **`NxFilterChip` llena su lugar:** con `weight(1f)` o `fillMaxWidth()` la pastilla quedaba como un círculo chico al centro (gasolina E ¼ ½ ¾ F de la captura guiada y del checklist, montos de viáticos y pagos). La caja propaga su ancho mínimo y la pastilla usa `requiredHeight(36)`; en carruseles nada cambia. Lo trajo la ronda 1 (chip de alto fijo).
+  - «Agregar partida»: «9 veces» con espacio duro, ya no deja «veces» solo en otro renglón.
+  - El oscuro de Módulos, Cotizaciones, ficha, Nueva cotización, Vehículos, hojas de aprobación, Asignar con IA, revisión de daños, chat vacío y Asistencia se revisó sin defectos nuevos.
+  - **Plataformas:** Web y API: no aplica. Android: hecho, sin publicar. iOS: revisar si sus segmentos de ancho completo tienen el mismo síntoma.
+
 - **06-12 ~22:30 México / 07-12 04:30 UTC (claude-code en la nube, hilo «Llevar la app Android a 10»; compila el brazo en la laptop) — Android ronda 4, revisión a ojo estricta. Solo `apps/mobile-native/android`; sin API, web ni iOS; sin migraciones; nada en tienda.**
   - Adam (03:57 UTC): «aun le falta a todo mucho continua».
   - **Caras:** «Lo pide» en la hoja de aprobación lleva la foto de quien lo pide (`WfPersonaDto.avatarUrl`, `Pendiente.solicitaFoto`; el API ya la manda en `startedBy`); «Para» en Asignar con IA lleva la cara del responsable (`PersonaAsignableDto.avatarUrl`; `users/assignable` ya la manda).

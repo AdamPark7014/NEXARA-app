@@ -679,7 +679,8 @@ internal fun PartidaBuscarContenido(
                             principal = nombreF,
                             secundario = listOfNotNull(
                                 listOfNotNull(f.brand?.trim()?.takeIf { it.isNotEmpty() }, f.model?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" "),
-                                f.veces?.let { if (it == 1) "1 vez" else "$it veces" },
+                                // Espacio duro: «9 veces» no se parte y «veces» no queda solo en otro renglón.
+                                f.veces?.let { if (it == 1) "1\u00A0vez" else "$it\u00A0veces" },
                             ).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null },
                             fin = {
                                 Column(horizontalAlignment = Alignment.End) {
