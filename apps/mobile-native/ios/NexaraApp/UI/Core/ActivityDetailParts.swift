@@ -931,7 +931,7 @@ struct ActivityDockBar: View {
         .accessibilityHint(error ?? hint ?? "")
     }
 
-    /// Acciones secundarias de contorno, compactas. `soloIcono` las reduce a un cuadro de 50 con
+    /// Acciones secundarias tintadas, compactas. `soloIcono` las reduce a un cuadro de 50 con
     /// el nombre para VoiceOver (solo las que traen icono; las demás siguen con texto).
     @ViewBuilder
     private func secundarias(soloIcono: Bool) -> some View {
@@ -953,15 +953,16 @@ struct ActivityDockBar: View {
                             .truncationMode(.tail)
                     }
                 }
-                .foregroundStyle(activo ? NxColors.fg : NxColors.muted)
+                .foregroundStyle(activo ? NxColors.brandText : NxColors.muted)
                 .padding(.horizontal, compacto ? 0 : 14)
                 .frame(
                     minWidth: compacto ? NxMetrics.primaryButtonHeight : nil,
                     minHeight: NxMetrics.primaryButtonHeight
                 )
-                .overlay(
+                // Tintadas como `NxSecondaryButton` (ronda 4): relleno suave de marca en lugar del contorno gris.
+                .background(
                     RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                        .strokeBorder(activo ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
+                        .fill(activo ? NxColors.brand.opacity(0.11) : NxColors.border.opacity(0.5))
                 )
                 .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
             }

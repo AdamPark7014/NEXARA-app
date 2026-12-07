@@ -363,27 +363,31 @@ private struct AsignacionActivaCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 NxStatusChip(text: estado.texto, tone: nxTone(estado.tono))
             }
-            // A qué actividad va la unidad: «Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul».
-            if let destino {
-                Text(destino)
-                    .font(NxV2Type.cuerpo)
-                    .foregroundStyle(NxColors.fg)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Los datos van alineados con el nombre, no debajo del mosaico (paridad Android ronda 8).
+            VStack(alignment: .leading, spacing: NxSpacing.xs) {
+                // A qué actividad va la unidad: «Va a NEX-AN-5154 · Revisión de cámaras · Hotel Casa Azul».
+                if let destino {
+                    Text(destino)
+                        .font(NxV2Type.cuerpo)
+                        .foregroundStyle(NxColors.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let fechas {
+                    Text(fechas)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if let salida {
+                    Text(salida)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                }
+                if let pct = activa.combustibleInicioPct {
+                    MedidorDeCombustible(pct: pct)
+                        .padding(.top, 2)
+                }
             }
-            if let fechas {
-                Text(fechas)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.muted)
-            }
-            if let salida {
-                Text(salida)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.muted)
-            }
-            if let pct = activa.combustibleInicioPct {
-                MedidorDeCombustible(pct: pct)
-                    .padding(.top, 2)
-            }
+            .padding(.leading, 40 + NxSpacing.s)
             if activa.requiereSalida || activa.requiereDevolucion {
                 // UNA primaria (el único verde, `brand`) y las demás de contorno, a 8 pt una de otra
                 // y de 44 pt o más de alto.
