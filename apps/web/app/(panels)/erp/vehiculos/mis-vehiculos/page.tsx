@@ -1,5 +1,6 @@
 "use client";
 
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useCallback, useEffect, useState } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
@@ -51,6 +52,8 @@ const ENTREGA_LEGIBLE: Record<string, string> = {
 /** Mis vehículos: pedir uno, registrar la salida y registrar el regreso. */
 export default function MisVehiculosPage() {
   const { user } = useUser();
+  const { hidden: ocultos } = useHiddenModuleIds();
+  const sinFlotilla = ocultos.has("erp-vehiculos:flotilla");
   const token = user?.token ?? "";
   const verGps = puedeVerGpsDireccion(user);
 
@@ -142,7 +145,8 @@ export default function MisVehiculosPage() {
       <ContextRail
         ariaLabel="Vehículos"
         items={[
-          { id: "flotilla", label: "Flotilla", href: VEHICULOS_PATH },
+          // Sin lectura de la flotilla (ventas, diseño, RH) la pestaña no sale: abría un 403 (07-12).
+          ...(sinFlotilla ? [] : [{ id: "flotilla", label: "Flotilla", href: VEHICULOS_PATH }]),
           { id: "mios", label: "Mis vehículos", href: MIS_VEHICULOS_PATH, active: true },
           ...(verGps ? [{ id: "gps", label: "GPS", href: VEHICULOS_GPS_PATH }] : []),
         ]}

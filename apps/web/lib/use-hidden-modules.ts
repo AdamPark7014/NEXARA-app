@@ -24,6 +24,15 @@ function cargar(token: string): Promise<string[]> {
   return p;
 }
 
+/**
+ * Los mismos ids fuera de React (cargadores como la bandeja): misma consulta compartida. Un fallo da
+ * lista vacía, como antes de existir esto (07-12: la bandeja pedía la nómina a quien no la puede leer).
+ */
+export function modulosOcultos(token: string): Promise<string[]> {
+  if (!token) return Promise.resolve([]);
+  return cargar(token).catch(() => []);
+}
+
 /** Conjunto de ids ocultos y si ya se conoce (`listo`): mientras carga no oculta nada. */
 export function useHiddenModuleIds(): { hidden: ReadonlySet<string>; listo: boolean } {
   const { user } = useUser();

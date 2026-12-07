@@ -32,8 +32,8 @@ import BuildOutlined from "@mui/icons-material/BuildOutlined";
 import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import EventOutlined from "@mui/icons-material/EventOutlined";
 import PersonOutlineOutlined from "@mui/icons-material/PersonOutlineOutlined";
-import { formatApiError } from "@/lib/erp-api";
-import { listUsers, type ApiUserRow } from "@/lib/users-api";
+import { erpFetch, formatApiError } from "@/lib/erp-api";
+import type { ApiUserRow } from "@/lib/users-api";
 import { resolveV2RoleKey } from "@/lib/rbac";
 import {
   AGREEMENT_KIND_LABEL,
@@ -211,15 +211,22 @@ export default function ReunionesPage() {
 
   /**
    * La lista de personas sólo hace falta para convocar y para asignar
-   * responsables. Quien no conduce reuniones no puede listar usuarios, así que
-   * ni se pide: un 403 en la consola no aporta nada.
+   * responsables. Sale de los compañeros del chat (todo el personal activo de la
+   * empresa, con foto): la lista de usuarios es de administración y a quien
+   * convoca sin administrar le respondía 403 (07-12). Se suma quien convoca, que
+   * también puede ser responsable de un acuerdo.
    */
   useEffect(() => {
     if (!token || !puedeConvocar) return;
     let vivo = true;
-    listUsers(token, { limit: 200 })
+    erpFetch<Array<{ id: number; nombre: string; email: string; avatarUrl?: string | null }>>("chat/colleagues?todos=1", token)
       .then((lista) => {
-        if (vivo) setPersonas(lista.filter((u) => u.isActive !== false));
+        if (!vivo) return;
+        const otros: ApiUserRow[] = (Array.isArray(lista) ? lista : []).map((u) => ({ ...u, isActive: true }));
+        const yo: ApiUserRow[] = user?.id
+          ? [{ id: Number(user.id), nombre: user.nombre || user.email || "Yo", email: user.email ?? "", avatarUrl: user.avatarUrl ?? null, isActive: true }]
+          : [];
+        setPersonas([...yo, ...otros.filter((u) => u.id !== Number(user?.id))].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
       })
       .catch(() => {
         /* Sin lista no se puede convocar con asistentes; el resto sigue usable. */
@@ -227,7 +234,7 @@ export default function ReunionesPage() {
     return () => {
       vivo = false;
     };
-  }, [token, puedeConvocar]);
+  }, [token, puedeConvocar, user?.id, user?.nombre, user?.email, user?.avatarUrl]);
 
   useEffect(() => {
     if (!token) return;

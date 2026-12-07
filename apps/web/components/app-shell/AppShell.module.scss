@@ -244,12 +244,10 @@
     box-shadow: none;
   }
 
-  .sidebar .menuItem {
-    font-size: 17px;
-  }
-
+  /* 14 px como el resto: 17 y 16 sumaban tamaños fuera de la escala (capataz 06-12); el alto táctil lo da la fila. */
+  .sidebar .menuItem,
   .sidebar .searchBtn {
-    font-size: 16px;
+    font-size: var(--ui-text-base);
   }
 }
 
@@ -288,7 +286,7 @@
 }
 
 .brandPanel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--sb-fg-2);
   line-height: 1.2;
@@ -527,8 +525,9 @@
   border-radius: 6px;
   background: transparent;
   font-family: inherit;
-  /* En minúsculas, como en el sitio público y en la propuesta aprobada (28-10). */
-  font-size: 12px;
+  /* En minúsculas, como en el sitio público y en la propuesta aprobada (28-10). 13 como el resto del texto de
+     apoyo: con 12 el menú le sumaba un sexto tamaño a cada pantalla de escritorio (capataz, ronda 12). */
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
   text-transform: none;
@@ -3080,4 +3079,17 @@
   .breadcrumbs .crumbSep {
     display: none;
   }
+}
+
+/* Iniciales en el tono propio de cada persona (lib/tono-persona): sin foto también se reconoce. */
+.avatar[data-tono] {
+  background: hsl(var(--av-h, 168) 62% 90%);
+  color: hsl(var(--av-h, 168) 52% 26%);
+  box-shadow: inset 0 0 0 1px hsl(var(--av-h, 168) 45% 80%);
+}
+
+:global(body.dark) .avatar[data-tono] {
+  background: hsl(var(--av-h, 168) 34% 22%);
+  color: hsl(var(--av-h, 168) 72% 84%);
+  box-shadow: inset 0 0 0 1px hsl(var(--av-h, 168) 34% 32%);
 }

@@ -1183,7 +1183,7 @@ export class ChatService {
     return payload;
   }
 
-  async listColleagues(userId: number, q?: string, companyId?: number | null) {
+  async listColleagues(userId: number, q?: string, companyId?: number | null, todos = false) {
     const tenantId = requireCompanyId(companyId);
     const query = (q ?? '').trim();
     return this.prisma.user.findMany({
@@ -1200,9 +1200,10 @@ export class ChatService {
             }
           : {}),
       },
-      select: { id: true, nombre: true, email: true },
+      // La foto: quien elige ve a quién elige (Adam, 06-12: «fotos de los individuos»).
+      select: { id: true, nombre: true, email: true, avatarUrl: true },
       orderBy: { nombre: 'asc' },
-      take: 40,
+      take: todos ? 500 : 40,
     });
   }
 

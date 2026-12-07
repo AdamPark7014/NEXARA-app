@@ -103,6 +103,8 @@ import { contarBandeja } from "@/lib/bandeja";
 import { useScrollLock } from "@/components/ui/useScrollLock";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
+import { tonoPersona } from "@/lib/tono-persona";
+import { moduloSinAcceso } from "@/lib/modulo-sin-acceso";
 
 /** La paleta solo se descarga la primera vez que alguien la abre (⌘K o «Buscar…»). */
 const CommandPalette = dynamic(() => import("./CommandPalette"), { ssr: false });
@@ -789,6 +791,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const avatarSrc = avatarFailed ? "" : resolveUserAvatarUrl(user.avatarUrl);
   const presence = !online || user.offlineDegraded ? "away" : "on";
   const presenceLabel = presence === "on" ? "En línea" : "Sin conexión";
+  // Entró por la dirección a un módulo que su rol no puede leer: «Sin acceso» en vez de la pantalla con error (07-12).
+  const sinAcceso = !isSuperAdmin ? moduloSinAcceso(pathname, serverNav?.hiddenModuleIds) : null;
   const canCreateActivity = panel === "erp" && canUserAccessPath(user, NEW_ACTIVITY_PATH);
   // Quien tiene «Asignar» llega al formulario desde el cajón («Formulario completo»); sin él, el primario de siempre.
   const showNewActivity = canCreateActivity && !OWN_PRIMARY_ROUTE_RE.test(pathname || "") && !asignarDisponible;
@@ -1080,7 +1084,12 @@ export default function AppShell({ panel, children }: AppShellProps) {
             aria-expanded={userMenuOpen}
             title={`${user.nombre || user.email} · ${roleLabel} · ${presenceLabel}`}
           >
-            <span className={styles.avatar} aria-hidden="true">
+            <span
+              className={styles.avatar}
+              aria-hidden="true"
+              data-tono={avatarSrc ? undefined : ""}
+              style={avatarSrc ? undefined : ({ "--av-h": tonoPersona(user.nombre || user.email) } as React.CSSProperties)}
+            >
               {avatarSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className={styles.avatarImg} src={avatarSrc} alt="" onError={() => setAvatarFailed(true)} />
@@ -1402,8 +1411,12 @@ export default function AppShell({ panel, children }: AppShellProps) {
         <div className={`${styles.contentInner}${isFullBleed ? ` ${styles.contentInnerFullBleed}` : ""}`}>
           {/* Core (/erp): cumpleaños y aniversarios de hoy; el chat a pantalla completa no lo lleva. */}
           {!isFullBleed && panel === "erp" ? <CelebracionesBanner token={user.token} userId={user.id} /> : null}
-          {!isFullBleed && <ModuleGuideBanner />}
-          {children}
+          {!isFullBleed && !sinAcceso && <ModuleGuideBanner />}
+          {sinAcceso ? (
+            <ModuloSinAcceso nombre={sinAcceso.label} rol={roleLabel} inicio={homeUrl} />
+          ) : (
+            children
+          )}
         </div>
       </main>
 
@@ -1429,6 +1442,27 @@ export default function AppShell({ panel, children }: AppShellProps) {
         />
       ) : null}
       <BarreraJornada />
+    </div>
+  );
+}
+
+/** Un módulo que el rol no tiene: se dice claro, sin error rojo, y se ofrece volver. */
+function ModuloSinAcceso({ nombre, rol, inicio }: { nombre: string; rol: string; inicio: string }) {
+  return (
+    <div className={styles.stateScreen} data-sin-acceso="">
+      <div className={styles.stateCard} role="status">
+        <IconBadge icon={LockOutlinedIcon} size={60} color="var(--ui-text-muted)" />
+        <h1 className={styles.stateHeading}>{nombre} no está en tu rol</h1>
+        <p className={styles.stateText}>
+          {rol ? <>Como <strong>{rol}</strong> no</> : "No"} tienes acceso a este módulo, por eso tampoco aparece en tu menú.
+          Si lo necesitas para tu trabajo, pídelo a quien administra los roles de la empresa.
+        </p>
+        <div className={styles.stateActions}>
+          <Link href={inicio} className={styles.stateBtnPrimary}>
+            Ir al inicio
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

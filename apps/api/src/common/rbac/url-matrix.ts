@@ -517,6 +517,9 @@ export const SHARED_SESSION_URL_RULES: UrlRule[] = [
   // «Tu firma»: lo que la propia persona decidió en el flujo (el servicio solo mira sus decisiones). A quien no aprueba nada le contesta en ceros.
   { path: '/api/workflow/mi-firma', methods: ['GET'], scope: 'read' },
   { path: '/api/ai/voz/estado', methods: ['GET'], scope: 'read' },
+  // Su gafete y su huella en el control de acceso (`getMyIdentity` solo lee al usuario de la sesión). 07-12: «Mi perfil»
+  // de 7 roles recibía 403 aquí y la tarjeta de acceso se quedaba vacía.
+  { path: '/api/integra/identity/me', methods: ['GET'], scope: 'read' },
 ];
 
 /**

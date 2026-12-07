@@ -11,6 +11,7 @@ describe('lo propio de cada quien lo puede abrir cualquier rol', () => {
     ['/api/workflow/my-pending', 'GET'],
     ['/api/ai/voz/estado', 'GET'],
     ['/api/users/me', 'GET'],
+    ['/api/integra/identity/me', 'GET'],
   ];
 
   it.each(Object.values(ROLES))('%s', (role) => {

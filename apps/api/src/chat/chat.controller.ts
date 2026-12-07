@@ -267,8 +267,10 @@ export class ChatController {
     @CurrentUser() user: { id: number },
     @CurrentCompanyId() companyId: number | null,
     @Query('q') q?: string,
+    @Query('todos') todos?: string,
   ) {
-    return this.chat.listColleagues(user.id, q, companyId);
+    // `todos=1`: la lista completa para convocar a una reunión (quien convoca no siempre puede leer /users).
+    return this.chat.listColleagues(user.id, q, companyId, todos === '1');
   }
 
   /**

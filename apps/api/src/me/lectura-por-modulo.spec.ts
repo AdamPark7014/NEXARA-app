@@ -1,0 +1,119 @@
+import 'reflect-metadata';
+import { AuthService } from '../auth/auth.service.js';
+import { ExpensesController } from '../expenses/expenses.controller.js';
+import { ControlNominaController } from '../employee-payments/control-nomina.controller.js';
+import { UsersController } from '../users/users.controller.js';
+import { FinesController } from '../fines/fines.controller.js';
+import { InvoicesController } from '../accounting/invoices.controller.js';
+import { ProyectosProfesionalController } from '../projects/proyectos-profesional.controller.js';
+import { GestionViaticosController } from '../gestion-viaticos/gestion-viaticos.controller.js';
+import { VehiclesController } from '../vehicles/vehicles.controller.js';
+import { ALL_ROLES, ROLES, type RoleKey } from '../common/rbac/roles.v2.js';
+import { listAllowedUrls } from '../common/rbac/url-matrix.js';
+import { deriveModuleKeysFromPaths } from './navigation-module-map.js';
+import { LECTURA_POR_MODULO, clavesDePagina, puedeLeer, sinLectura } from './lectura-por-modulo.js';
+
+/**
+ * Menú = lo que se puede leer (Adam, 07-12-2026: Luis veía «Gastos» y al entrar «No tienes permisos»).
+ * 1) La tabla copia los @RBAC de verdad: si alguien cambia el decorador, esto falla.
+ * 2) Por rol: ningún módulo del menú responde 403 a su lista.
+ */
+const CONTROLADORES: Record<string, any> = {
+  ExpensesController,
+  ControlNominaController,
+  UsersController,
+  FinesController,
+  InvoicesController,
+  ProyectosProfesionalController,
+  GestionViaticosController,
+  VehiclesController,
+};
+
+/** Permisos reales de un rol, con la misma función que usa el inicio de sesión. */
+const permisosDe = (roleKey: RoleKey): string[] =>
+  (AuthService.prototype as any).resolveUserPermissions.call(
+    Object.create(AuthService.prototype),
+    { roleKey, email: 'rol@prueba.local', role: null },
+    roleKey === ROLES.SUPER_ADMIN,
+  );
+
+const menuDe = (roleKey: RoleKey) => {
+  const base = deriveModuleKeysFromPaths(listAllowedUrls(roleKey).map((r) => r.path));
+  const sin = sinLectura({ roleKey, permisos: permisosDe(roleKey), isSuperAdmin: roleKey === ROLES.SUPER_ADMIN });
+  return { web: base.webModuleIds.filter((m) => !sin.web.includes(m)), app: base.moduleKeys.filter((m) => !sin.app.includes(m)) };
+};
+
+describe('lectura por módulo: el menú solo enseña lo que se puede leer', () => {
+  it.each(LECTURA_POR_MODULO.map((l) => [l.fuente, l] as const))('%s: permisos iguales al @RBAC', (_f, l) => {
+    const [clase, metodo] = l.fuente.split('.');
+    const Ctrl = CONTROLADORES[clase];
+    expect(Ctrl).toBeDefined();
+    const rbac = Reflect.getMetadata('rbac', Ctrl.prototype[metodo]) ?? {};
+    expect([...(l.permisos ?? [])].sort()).toEqual([...(rbac.permissions ?? [])].sort());
+    expect([...(l.algunPermiso ?? [])].sort()).toEqual([...(rbac.anyPermissions ?? [])].sort());
+  });
+
+  it.each(LECTURA_POR_MODULO.map((l) => [l.pagina, l] as const))('%s abre claves de menú', (_p, l) => {
+    expect(clavesDePagina(l.pagina).web.length > 0 || Boolean(l.seccion)).toBe(true);
+    // Cada clave existe en lo que la ruta de esa página abre: no se esconde un módulo que no es suyo.
+    const abre = deriveModuleKeysFromPaths([l.pagina]);
+    for (const k of l.web) expect(abre.webModuleIds).toContain(k);
+    for (const k of l.app) expect(abre.moduleKeys).toContain(k);
+  });
+
+  const internos = ALL_ROLES.filter((r) => r !== ROLES.CLIENTE);
+  it.each(internos)('%s: ningún módulo de su menú responde 403 al abrirlo', (rol) => {
+    const quien = { roleKey: rol, permisos: permisosDe(rol), isSuperAdmin: rol === ROLES.SUPER_ADMIN };
+    const { web, app } = menuDe(rol);
+    for (const l of LECTURA_POR_MODULO) {
+      const c = clavesDePagina(l.pagina);
+      const enMenu = c.web.some((k) => web.includes(k)) || c.app.some((k) => app.includes(k));
+      if (enMenu) expect({ rol, pagina: l.pagina, lee: puedeLeer(l, quien) }).toEqual({ rol, pagina: l.pagina, lee: true });
+    }
+  });
+
+  it('Director de Operaciones (Luis) ya no ve Gastos ni Nómina', () => {
+    const { web, app } = menuDe(ROLES.DIR_OPERACIONES);
+    for (const k of ['expenses-admin', 'erp-gastos', 'employee-payments', 'erp-pagos-empleados']) expect(web).not.toContain(k);
+    expect(app).not.toContain('expenses');
+    expect(app).not.toContain('employee-payments');
+  });
+
+  it('RH conserva Nómina (control semanal) y Plantilla; Coordinación administrativa no ve Plantilla, Multas ni Nómina', () => {
+    expect(menuDe(ROLES.RH).web).toEqual(expect.arrayContaining(['employee-payments', 'hr']));
+    const ca = menuDe(ROLES.COORD_ADMIN).web;
+    for (const m of ['hr', 'fines', 'employee-payments']) expect(ca).not.toContain(m);
+    expect(ca).toContain('gestion-viaticos');
+  });
+
+  it('Mesa de viáticos: la gestora y la contadora sí; Dirección administrativa no', () => {
+    const l = LECTURA_POR_MODULO.find((x) => x.pagina === '/erp/gestion-viaticos')!;
+    const de = (roleKey: RoleKey, extra: { email?: string; puesto?: string } = {}) =>
+      puedeLeer(l, { roleKey, permisos: permisosDe(roleKey), isSuperAdmin: false, ...extra });
+    expect(de(ROLES.COORD_ADMIN)).toBe(true);
+    expect(de(ROLES.CONTABILIDAD)).toBe(true);
+    expect(de(ROLES.ADMINISTRATIVO, { puesto: 'Contadora general' })).toBe(true);
+    expect(de(ROLES.ADMINISTRATIVO)).toBe(false);
+    expect(de(ROLES.DIR_ADMIN)).toBe(false);
+  });
+
+  it('Vehículos: diseño y ventas conservan el módulo (Mis vehículos) sin la pestaña Flotilla', () => {
+    for (const rol of [ROLES.DISENADOR, ROLES.VENDEDOR]) {
+      const sin = sinLectura({ roleKey: rol, permisos: permisosDe(rol), isSuperAdmin: false });
+      expect(sin.secciones).toContain('erp-vehiculos:flotilla');
+      expect(sin.web).not.toContain('erp-vehiculos');
+    }
+    const ops = sinLectura({ roleKey: ROLES.DIR_OPERACIONES, permisos: permisosDe(ROLES.DIR_OPERACIONES), isSuperAdmin: false });
+    expect(ops.secciones).not.toContain('erp-vehiculos:flotilla');
+  });
+
+  it('Contabilidad y Dirección sí los ven', () => {
+    for (const rol of [ROLES.CONTABILIDAD, ROLES.CEO]) {
+      const web = menuDe(rol).web;
+      // El CEO los recibe con las claves de Core (`erp-gastos`), Contabilidad con las de Finanzas: cualquiera vale.
+      const gastos = web.includes('expenses-admin') || web.includes('erp-gastos');
+      const nomina = web.includes('employee-payments') || web.includes('erp-pagos-empleados');
+      expect({ rol, gastos, nomina }).toEqual({ rol, gastos: true, nomina: true });
+    }
+  });
+});

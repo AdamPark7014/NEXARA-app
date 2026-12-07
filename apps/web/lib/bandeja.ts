@@ -9,6 +9,7 @@
 import { erpFetch } from "@/lib/erp-api";
 import { financeFetch } from "@/lib/finance-api";
 import { rutaControlSemanal } from "@/lib/control-nomina-api";
+import { modulosOcultos } from "@/lib/use-hidden-modules";
 import { lunesDe, sumarDias } from "@/lib/control-nomina";
 
 export type ElementoBandeja = { titulo: string; detalle?: string };
@@ -186,7 +187,9 @@ export function armarBandeja(d: {
  * pide: finanzas@ recibía un 403 cada vez que se recontaba el menú (1,225 el 18-11-2026).
  * Sin rol conocido se pide como antes.
  */
-export const ROLES_CON_BAJAS = new Set(["super_admin", "ceo", "dir_operaciones", "dir_admin", "rh"]);
+// Igual que `BajasService.esRhODireccion` de la API: dirección es el CEO (y el dueño de la plataforma), no los
+// directores de área. Con «dir_operaciones» y «dir_admin» aquí, cada pantalla de Luis pedía bajas y recibía 403 (07-12).
+export const ROLES_CON_BAJAS = new Set(["super_admin", "ceo", "rh"]);
 export function veBajas(roleKey?: string | null, isSuperAdmin?: boolean): boolean {
   if (isSuperAdmin) return true;
   if (!roleKey) return true;
@@ -226,11 +229,15 @@ export async function cargarBandeja(
 ): Promise<GrupoBandeja[]> {
   const lunes = sumarDias(lunesDe(new Date()), -7);
   const bajas = veBajas(quien.roleKey, quien.isSuperAdmin);
+  // La nómina de la semana solo a quien la API le deja Nómina en el menú: a los demás les respondía 403.
+  const nomina = !(await modulosOcultos(token)).includes("employee-payments");
   const [revisiones, solicitudes, viaticos, semana, firmas, bajasPendientes, bajasAprobadas, rhSolicitudes] = await Promise.all([
     callado(erpFetch<{ pendientes?: Revision[] }>("me/revisiones", token)),
     callado(erpFetch<{ received?: Solicitud[] }>("me/activity-requests", token)),
     callado(financeFetch("viatics", token).then((r) => sinEnvoltura(r) as Viatico[])),
-    callado(financeFetch(rutaControlSemanal(lunes), token).then((r) => sinEnvoltura(r) as { totales?: Record<string, unknown> })),
+    nomina
+      ? callado(financeFetch(rutaControlSemanal(lunes), token).then((r) => sinEnvoltura(r) as { totales?: Record<string, unknown> }))
+      : Promise.resolve(null),
     callado(erpFetch<unknown[]>("workflow/my-pending", token)),
     bajas ? callado(erpFetch<unknown[]>("users/bajas?estado=PENDIENTE", token)) : Promise.resolve(null),
     bajas ? callado(erpFetch<unknown[]>("users/bajas?estado=APROBADA", token)) : Promise.resolve(null),

@@ -1,5 +1,6 @@
 "use client";
 
+import { useHiddenModuleIds } from "@/lib/use-hidden-modules";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -99,6 +100,12 @@ export default function VehiculosPage() {
   const verGps = puedeVerGpsDireccion(user);
   const puedeAlta = puedeGestionarInventarioVehiculos(user);
   const pantallaChica = usePantallaChica();
+  // Sin lectura de la flotilla (ventas, diseño, RH) se abre «Mis vehículos»: aquí solo había un 403 (07-12).
+  const { hidden: ocultos, listo: navLista } = useHiddenModuleIds();
+  const sinFlotilla = ocultos.has("erp-vehiculos:flotilla");
+  useEffect(() => {
+    if (sinFlotilla) router.replace(MIS_VEHICULOS_PATH);
+  }, [sinFlotilla, router]);
 
   const [vehiculos, setVehiculos] = useState<VehiculoFlota[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -113,7 +120,7 @@ export default function VehiculosPage() {
   const meses = useMemo(() => mesesRecientes(6), []);
 
   const cargar = useCallback(async () => {
-    if (!token) return;
+    if (!token || !navLista || sinFlotilla) return;
     setCargando(true);
     setError(null);
     try {
@@ -125,7 +132,7 @@ export default function VehiculosPage() {
     } finally {
       setCargando(false);
     }
-  }, [token]);
+  }, [token, navLista, sinFlotilla]);
 
   useEffect(() => {
     void cargar();
@@ -133,7 +140,7 @@ export default function VehiculosPage() {
 
   // Va aparte: si falla, la flotilla de siempre se sigue viendo.
   useEffect(() => {
-    if (!token) return;
+    if (!token || !navLista || sinFlotilla) return;
     let vivo = true;
     getFlotillaMes(token, mes)
       .then((d) => vivo && setDatosMes(d?.resumen ? d : null))
@@ -141,7 +148,7 @@ export default function VehiculosPage() {
     return () => {
       vivo = false;
     };
-  }, [token, mes]);
+  }, [token, mes, navLista, sinFlotilla]);
 
   const veCostos = Boolean(datosMes?.acceso?.veCostos);
   const delMes = useMemo(() => new Map((datosMes?.vehiculos ?? []).map((x) => [x.id, x])), [datosMes]);
@@ -316,32 +323,6 @@ export default function VehiculosPage() {
 
   return (
     <div className={`${styles.wrap} ${styles.flotilla}`}>
-      {vehiculos.length ? (
-        <div style={{ marginBottom: 24 }}>
-          <ExcelExportadorDinamico
-            preferenciaKey="nx-excel-cols-vehiculos"
-            titulo="Flotilla"
-            filename="vehiculos"
-            rows={vehiculos.map((v) => ({
-              fecha: String(v.desde ?? "").slice(0, 10),
-              placas: v.placas ?? "",
-              nombre: v.nombre ?? "",
-              estado: v.estatus ?? "",
-              responsable: v.conductor?.nombre ?? "",
-            }))}
-            getFecha={(r) => r.fecha || null}
-            getPersonaArea={(r) => `${r.responsable} ${r.nombre}`}
-            estadoKey="estado"
-            columns={[
-              { key: "placas", label: "Placas" },
-              { key: "nombre", label: "Vehículo" },
-              { key: "estado", label: "Estado" },
-              { key: "responsable", label: "Conductor" },
-              { key: "fecha", label: "Desde" },
-            ]}
-          />
-        </div>
-      ) : null}
       <PageHead
         eyebrow={datosMes ? nombreMes(datosMes.mes) : "Core · Vehículos"}
         title="Vehículos"
@@ -409,6 +390,31 @@ export default function VehiculosPage() {
         title={primeraCarga ? "Cargando flotilla…" : `${visibles.length} de ${vehiculos.length} vehículos`}
         flush
         style={SECCION_COMPACTA}
+        // Excel junto a la lista que exporta: arriba del título empujaba la página al cargar (salto de 0.24).
+        actions={vehiculos.length ? (
+          <ExcelExportadorDinamico
+              preferenciaKey="nx-excel-cols-vehiculos"
+              titulo="Flotilla"
+              filename="vehiculos"
+              rows={vehiculos.map((v) => ({
+                fecha: String(v.desde ?? "").slice(0, 10),
+                placas: v.placas ?? "",
+                nombre: v.nombre ?? "",
+                estado: v.estatus ?? "",
+                responsable: v.conductor?.nombre ?? "",
+              }))}
+              getFecha={(r) => r.fecha || null}
+              getPersonaArea={(r) => `${r.responsable} ${r.nombre}`}
+              estadoKey="estado"
+              columns={[
+                { key: "placas", label: "Placas" },
+                { key: "nombre", label: "Vehículo" },
+                { key: "estado", label: "Estado" },
+                { key: "responsable", label: "Conductor" },
+                { key: "fecha", label: "Desde" },
+              ]}
+            />
+        ) : undefined}
       >
         {vehiculos.length > 0 && (
           <div className={styles.filtros}>

@@ -41,7 +41,9 @@ describe("bajas solo a quien puede verlas (C3, 18-11-2026)", () => {
     expect(veBajas("contabilidad")).toBe(false);
     expect(veBajas("rh")).toBe(true);
     expect(veBajas("ceo")).toBe(true);
-    expect(veBajas("dir_operaciones")).toBe(true);
+    // La API solo deja ver bajas a RH y al CEO: los directores de área recibían 403 en cada pantalla.
+    expect(veBajas("dir_operaciones")).toBe(false);
+    expect(veBajas("dir_admin")).toBe(false);
     expect(veBajas("vendedor", true)).toBe(true);
     expect(veBajas(undefined)).toBe(true);
   });

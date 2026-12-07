@@ -18,6 +18,7 @@ import { aplicarPoliticaANavegacion } from '../common/tenant/module-policy.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamBoardService } from './team-board.service.js';
 import { puedeDisenarCctvSegunGente } from '../cctv-disenos/acceso-cctv.js';
+import { sinLectura } from './lectura-por-modulo.js';
 
 /** Diseñador de videovigilancia: la matriz se lo abre a soporte, RH, contabilidad y diseño, pero solo entra quien lleva gente. */
 const MODULO_CCTV = 'erp-videovigilancia';
@@ -122,6 +123,27 @@ export class MeService {
       recortada.webModuleIds = recortada.webModuleIds.filter((m) => !quitar.has(m));
       recortada.moduleKeys = recortada.moduleKeys.filter((m) => !quitar.has(m));
       recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, ...quitar])].sort();
+    }
+    // Solo lo que puede leer: un módulo cuya lista respondería 403 no sale en el menú (07-12, Luis y Gastos).
+    {
+      const puesto = await this.prisma.user
+        .findUnique({ where: { id: userId }, select: { puesto: true } })
+        .then((u) => u?.puesto ?? null)
+        .catch(() => null);
+      const sin = sinLectura({
+        roleKey,
+        permisos: Array.isArray((profile as any)?.permissions) ? (profile as any).permissions : [],
+        isSuperAdmin: roleKey === 'super_admin' || Boolean((profile as any)?.isSuperAdmin),
+        email: profile?.email ?? null,
+        puesto,
+      });
+      if (sin.web.length || sin.app.length || sin.secciones.length) {
+        const fueraWeb = new Set(sin.web);
+        const fueraApp = new Set(sin.app);
+        recortada.webModuleIds = recortada.webModuleIds.filter((m) => !fueraWeb.has(m));
+        recortada.moduleKeys = recortada.moduleKeys.filter((m) => !fueraApp.has(m));
+        recortada.hiddenModuleIds = [...new Set([...recortada.hiddenModuleIds, ...sin.web, ...sin.secciones])].sort();
+      }
     }
     const webModuleIds = recortada.webModuleIds;
     const moduleKeys = recortada.moduleKeys;
