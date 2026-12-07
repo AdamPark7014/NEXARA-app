@@ -37,6 +37,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
+import mx.nexara.mobile.nativeapp.ui.console.CoreExtraModule
+import mx.nexara.mobile.nativeapp.ui.console.modulos.ModulosRules
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxMosaico
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.AsignacionActivaDto
 import mx.nexara.mobile.nativeapp.data.api.SolicitudResumenDto
@@ -390,9 +407,10 @@ internal fun AsignacionActivaCard(
     NxPanelShell {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            MosaicoVehiculo()
             Text(
                 nombre,
                 style = MaterialTheme.typography.titleSmall,
@@ -418,13 +436,9 @@ internal fun AsignacionActivaCard(
         if (fechas.isNotBlank()) {
             Text(fechas, fontSize = 13.sp, color = NxColors.Muted)
         }
-        val salida = listOfNotNull(
-            activa.odometroInicio?.let { "Salió con ${NxFormatoCampo.km(it.toDouble())}" },
-            activa.combustibleInicioPct?.let { "Combustible ${NxFormatoCampo.porcentaje(it)}" },
-        ).joinToString(" · ")
-        if (salida.isNotBlank()) {
-            Text(salida, fontSize = 13.sp, color = NxColors.Muted)
-        }
+        activa.odometroInicio?.let { Text("Salió con ${NxFormatoCampo.km(it.toDouble())}", fontSize = 13.sp, color = NxColors.Muted) }
+        // El combustible con el que salió, como medidor (rojo con ¼ o menos): se lee de un vistazo, no hay que leer «75 %».
+        activa.combustibleInicioPct?.let { MedidorCombustible(it) }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (activa.pideSalida) {
@@ -462,6 +476,62 @@ internal fun AsignacionActivaCard(
     }
 }
 
+/** El mosaico de Vehículos (la misma tinta que en Módulos e Inicio): la tarjeta se reconoce como un vehículo sin leerla. */
+@Composable
+private fun MosaicoVehiculo() {
+    NxMosaico(ModulosRules.tintaDe(CoreExtraModule.VEHICULOS.key, NxTheme.colors.isDark), Icons.Outlined.DirectionsCar, lado = 40.dp)
+}
+
+/**
+ * Medidor de combustible: bomba, barra y el porcentaje. Rojo con ¼ o menos, ámbar hasta ½, verde arriba
+ * ([FlotillaRules.nivelCombustible]); TalkBack lee una sola frase y, si está bajo, qué hacer.
+ */
+@Composable
+internal fun MedidorCombustible(pct: Int, modifier: Modifier = Modifier) {
+    val p = pct.coerceIn(0, 100)
+    val (relleno, texto) = when (FlotillaRules.nivelCombustible(p)) {
+        FlotillaRules.NivelCombustible.BAJO -> NxColors.Danger to NxColors.DangerText
+        FlotillaRules.NivelCombustible.MEDIO -> NxColors.Warning to NxColors.WarningText
+        FlotillaRules.NivelCombustible.BIEN -> NxColors.Success to NxColors.SuccessText
+    }
+    val descripcion = FlotillaRules.descripcionCombustible(p)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .clearAndSetSemantics { contentDescription = descripcion },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Outlined.LocalGasStation, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(18.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(NxColors.Border),
+        ) {
+            if (p > 0) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(p / 100f)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(relleno),
+                )
+            }
+        }
+        Text(
+            NxFormatoCampo.porcentaje(p),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = texto,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(min = 44.dp),
+        )
+    }
+}
+
 @Composable
 internal fun SolicitudRow(solicitud: SolicitudResumenDto) {
     val estatus = solicitud.estatusAprobacion.orEmpty()
@@ -496,9 +566,10 @@ internal fun DisponibleRow(
     NxPanelShell {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            MosaicoVehiculo()
             Text(
                 vehiculo.nombre?.takeIf { it.isNotBlank() } ?: vehiculo.etiqueta(),
                 style = MaterialTheme.typography.titleSmall,
@@ -510,8 +581,8 @@ internal fun DisponibleRow(
         listOfNotNull(
             vehiculo.placas?.takeIf { it.isNotBlank() },
             vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
-            vehiculo.combustibleUltimoPct?.let { NxFormatoCampo.porcentaje(it) },
         ).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
+        vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it) }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Suaves y del ancho de su texto, como en iOS: el relleno sólido es solo del primario de la pantalla

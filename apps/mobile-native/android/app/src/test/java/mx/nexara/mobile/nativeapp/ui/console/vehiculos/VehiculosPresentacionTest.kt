@@ -28,4 +28,16 @@ class VehiculosPresentacionTest {
         assertFalse(FlotillaRules.vacioVehiculos(daDeAlta = false).contains("Iván"))
         assertFalse(FlotillaRules.vacioVehiculos(daDeAlta = true).contains("Iván"))
     }
+
+    @Test
+    fun `el medidor de combustible marca bajo con un cuarto o menos y medio hasta la mitad`() {
+        assertEquals(FlotillaRules.NivelCombustible.BAJO, FlotillaRules.nivelCombustible(0))
+        assertEquals(FlotillaRules.NivelCombustible.BAJO, FlotillaRules.nivelCombustible(25))
+        assertEquals(FlotillaRules.NivelCombustible.MEDIO, FlotillaRules.nivelCombustible(26))
+        assertEquals(FlotillaRules.NivelCombustible.MEDIO, FlotillaRules.nivelCombustible(50))
+        assertEquals(FlotillaRules.NivelCombustible.BIEN, FlotillaRules.nivelCombustible(75))
+        assertEquals("Combustible 75 %", FlotillaRules.descripcionCombustible(75))
+        assertEquals("Combustible 20 %, bajo: carga antes de salir", FlotillaRules.descripcionCombustible(20))
+        assertEquals("Combustible 100 %", FlotillaRules.descripcionCombustible(130))
+    }
 }

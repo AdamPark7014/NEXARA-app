@@ -63,6 +63,21 @@ object FlotillaRules {
         else -> "Asignado"
     }
 
+    /** Nivel de combustible para el medidor: rojo con ¼ o menos (hay que cargar), ámbar hasta ½, verde arriba. */
+    enum class NivelCombustible { BAJO, MEDIO, BIEN }
+
+    fun nivelCombustible(pct: Int): NivelCombustible = when {
+        pct <= 25 -> NivelCombustible.BAJO
+        pct <= 50 -> NivelCombustible.MEDIO
+        else -> NivelCombustible.BIEN
+    }
+
+    /** Lo que lee TalkBack del medidor: el número y, si toca, qué hacer. */
+    fun descripcionCombustible(pct: Int): String {
+        val p = pct.coerceIn(0, 100)
+        return if (nivelCombustible(p) == NivelCombustible.BAJO) "Combustible $p %, bajo: carga antes de salir" else "Combustible $p %"
+    }
+
     // ── Alta de unidad ──────────────────────────────────────────────────────
 
     fun avisoUnidadCreada(nombre: String): String = "${nombre.trim()} dada de alta: ya la puede sacar cualquiera."

@@ -274,7 +274,8 @@ internal fun AhoraTarjeta(
                         .heightIn(min = 56.dp)
                         .semantics { if (motivo != null) stateDescription = "No disponible. $motivo" },
                 )
-                motivo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.warningText) }
+                // En gris de apoyo, no en ámbar: es una guía de lo que falta, no un error (el botón apagado ya dice que no se puede).
+                motivo?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.fg2) }
             }
             // La unidad sigue fuera: «Registrar regreso» en la misma tarjeta, en una fila (con la tinta de Vehículos) y a un toque del
             // checklist de regreso. Antes el texto mandaba a navegar a Módulos › Vehículos.
