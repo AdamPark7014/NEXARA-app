@@ -278,7 +278,8 @@ http:
         healthCheck:
           path: /api/health/live
           interval: 10s
-          timeout: 3s
+          # 10 s (Adam, 07-12): con el servidor saturado la API pasaba de 3 s y Traefik la sacaba 10-20 s (ráfagas de 503).
+          timeout: 10s
         servers:
           - url: 'http://nexara-api:3001'
 
