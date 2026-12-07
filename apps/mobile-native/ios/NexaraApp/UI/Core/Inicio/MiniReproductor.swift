@@ -58,10 +58,7 @@ struct MiniReproductor: View {
                 onAbrir()
             } label: {
                 HStack(alignment: .center, spacing: 12) {
-                    Circle()
-                        .fill(NxColors.brand)
-                        .frame(width: 10, height: 10)
-                        .accessibilityHidden(true)
+                    NxPuntoEnVivo()
                     VStack(alignment: .leading, spacing: 0) {
                         Text(InicioRules.titulo(actividad))
                             .font(NxV2Type.secundarioFuerte)
@@ -82,9 +79,9 @@ struct MiniReproductor: View {
                         .lineLimit(1)
                         .accessibilityHidden(true)
                 }
-                .padding(.leading, 16)
+                .padding(.leading, 8)
                 .padding(.trailing, 8)
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(NxPressableStyle())
@@ -97,12 +94,16 @@ struct MiniReproductor: View {
                     NxHaptics.tick()
                     onPausar()
                 } label: {
-                    Text("Pausar")
-                        .font(NxV2Type.secundarioFuerte)
+                    // Pastilla con ícono (antes texto suelto): se reconoce como botón sin leerla.
+                    Label("Pausar", systemImage: "pause.fill")
+                        .labelStyle(.titleAndIcon)
+                        .font(NxV2Type.notaFuerte)
                         .foregroundStyle(NxColors.brandText)
                         .lineLimit(1)
-                        .padding(.leading, 12)
-                        .padding(.trailing, NxSpacing.screenH)
+                        .padding(.horizontal, 12)
+                        .frame(height: 32)
+                        .background(NxColors.brandSoft, in: Capsule())
+                        .padding(.trailing, 8)
                         .frame(minWidth: NxMetrics.minTap, minHeight: 48)
                         .contentShape(Rectangle())
                 }
@@ -111,14 +112,50 @@ struct MiniReproductor: View {
                 .accessibilityIdentifier("mini-reproductor-pausar")
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .background(NxColors.card)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(NxColors.border)
-                .frame(height: 1)
-                .accessibilityHidden(true)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        // Revisión estricta 07-12: antes era una franja plana pegada a la barra que parecía otra fila de la lista.
+        // Ahora flota como una cápsula de material (el «en curso» de Música o Mapas) con un filo de marca.
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(NxColors.brand.opacity(0.35), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: 4)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 6)
+    }
+}
+
+/// El punto verde de «en curso», con un pulso que se expande y se desvanece cada 1.6 s (quieto si «Reducir
+/// movimiento» está activo). Es la seña de «en vivo» de la app.
+struct NxPuntoEnVivo: View {
+    var tamano: CGFloat = 10
+
+    @State private var pulso = false
+    @Environment(\.accessibilityReduceMotion) private var reducir
+    /// Quieto también en las pruebas de interfaz (reloj congelado): una animación sin fin no deja que la app quede
+    /// «en reposo» y las capturas esperarían de más.
+    private var sinMovimiento: Bool { reducir || DemoClock.relojFijoPedido }
+
+    var body: some View {
+        ZStack {
+            if !sinMovimiento {
+                Circle()
+                    .fill(NxColors.brand.opacity(0.45))
+                    .frame(width: tamano, height: tamano)
+                    .scaleEffect(pulso ? 2.4 : 1)
+                    .opacity(pulso ? 0 : 0.9)
+            }
+            Circle()
+                .fill(NxColors.brand)
+                .frame(width: tamano, height: tamano)
         }
+        .frame(width: tamano * 2.4, height: tamano * 2.4)
+        .onAppear {
+            guard !sinMovimiento else { return }
+            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulso = true }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -126,14 +126,30 @@ struct InicioView: View {
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.bottom, NxSpacing.xl)
+            // Firma de Inicio (revisión estricta 07-12): un velo de marca muy suave detrás del saludo y la primera
+            // tarjeta, que se va con el desplazamiento. Inicio se siente de NEXARA y no de Ajustes.
+            .background(alignment: .top) {
+                LinearGradient(
+                    colors: [NxColors.brand.opacity(0.13), NxColors.brand.opacity(0.04), NxColors.surface.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 300)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
         }
         .background(NxColors.surface.ignoresSafeArea())
         // Franja del color del fondo detrás de la barra de estado: al desplazar, la banda oscura
         // pasaba por debajo de la hora (en negro) y no se leía.
         .overlay(alignment: .top) {
-            NxColors.surface
-                .ignoresSafeArea(edges: .top)
-                .frame(height: 0)
+            // Con el mismo velo de marca que arranca el contenido, para que no haya corte bajo la hora.
+            ZStack {
+                NxColors.surface
+                NxColors.brand.opacity(0.13)
+            }
+            .ignoresSafeArea(edges: .top)
+            .frame(height: 0)
         }
         .toolbar(.hidden, for: .navigationBar)
         .refreshable { await reload() }
