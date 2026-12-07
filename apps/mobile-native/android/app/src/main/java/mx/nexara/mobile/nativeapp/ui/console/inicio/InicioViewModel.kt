@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -183,7 +182,7 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
     /** Última carga del tablero de dirección: los avisos en vivo no lo vuelven a pedir antes de 30 s. */
     private var ceoCargadoMs = 0L
 
-    /** El tablero de dirección: seis consultas a la vez, cada una por su lado. */
+    /** El tablero de dirección: siete consultas a la vez, cada una se pinta al llegar. */
     private fun cargarCeo(initial: Boolean, enVivo: Boolean) {
         val ahora = System.currentTimeMillis()
         if (enVivo && _state.value.ceo != null && ahora - ceoCargadoMs < 30_000) return
@@ -191,26 +190,31 @@ class InicioViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(isLoading = initial && it.ceo == null, isRefreshing = !initial) }
         viewModelScope.launch {
             val (desde, hasta) = InicioCeoRules.rangoSieteDias()
-            val ceo = withContext(Dispatchers.IO) {
-                coroutineScope {
-                    val equipo = async { runCatching { repo.board().users.orEmpty() }.getOrNull() }
-                    val revisiones = async { runCatching { repo.revisionesPendientes() }.getOrNull() }
-                    val aprobaciones = async { runCatching { aprobacionesRepo.pendientes() }.getOrNull() }
-                    val pagos = async { runCatching { pagosRepo.lista() }.getOrNull() }
-                    val kpis = async { runCatching { extrasRepo.kpisEquipo(desde, hasta) }.getOrNull() }
-                    val (desdeAnt, hastaAnt) = InicioCeoRules.rangoSemanaAnterior()
-                    val kpisAnt = async { runCatching { extrasRepo.kpisEquipo(desdeAnt, hastaAnt) }.getOrNull() }
-                    // Solo con permiso de contabilidad: sin él ni se pide (el servidor lo negaría) y la fila no sale.
-                    val dinero = async { if (dineroRepo.puedeVer()) runCatching { DineroInicioRules.resumen(dineroRepo.resumen()) }.getOrNull() else null }
-                    CeoInicio(equipo.await(), revisiones.await(), aprobaciones.await(), pagos.await(), kpis.await(), kpisAnt.await(), dinero.await())
-                }
+            val (desdeAnt, hastaAnt) = InicioCeoRules.rangoSemanaAnterior()
+            // Cada sección se pinta en cuanto llega su respuesta. Antes se esperaba a las siete y la más lenta (o una
+            // que se colgaba al volver de la pantalla apagada) dejaba todo Inicio en esqueleto hasta 20 s.
+            fun <T> parte(pedir: suspend () -> T?, poner: CeoInicio.(T?) -> CeoInicio) = async(Dispatchers.IO) {
+                val r = runCatching { pedir() }.getOrNull()
+                _state.update { st -> st.copy(ceo = (st.ceo ?: CeoInicio()).poner(r), isLoading = false) }
+                r
             }
+            val partes = listOf(
+                parte({ repo.board().users.orEmpty() }) { copy(equipo = it) },
+                parte({ repo.revisionesPendientes() }) { copy(revisiones = it) },
+                parte({ aprobacionesRepo.pendientes() }) { copy(aprobaciones = it) },
+                parte({ pagosRepo.lista() }) { copy(pagos = it) },
+                parte({ extrasRepo.kpisEquipo(desde, hasta) }) { copy(kpis = it) },
+                parte({ extrasRepo.kpisEquipo(desdeAnt, hastaAnt) }) { copy(kpisAnterior = it) },
+                // Solo con permiso de contabilidad: sin él ni se pide (el servidor lo negaría) y la fila no sale.
+                parte({ if (dineroRepo.puedeVer()) DineroInicioRules.resumen(dineroRepo.resumen()) else null }) { copy(dinero = it) },
+            )
+            partes.forEach { it.await() }
+            val ceo = _state.value.ceo ?: CeoInicio()
             val nada = ceo.equipo == null && ceo.revisiones == null && ceo.aprobaciones == null && ceo.kpis == null
             _state.update {
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    ceo = ceo,
                     error = if (nada) "No se pudo cargar el tablero de hoy" else null,
                 )
             }

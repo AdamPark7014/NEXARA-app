@@ -59,6 +59,22 @@ object ApiClient {
         return builder
     }
 
+    /**
+     * UN solo cliente base para toda la app. Cada repositorio pide su Retrofit con [authed], y antes cada uno creaba
+     * un `OkHttpClient` nuevo: su propio pool de conexiones, su propio despachador y sus hilos. Con ~40 repositorios
+     * eso era un apretón de manos TLS por repositorio (Inicio de dirección abre 7 a la vez), sin reusar la conexión
+     * HTTP/2, y al volver de la pantalla apagada cada pool tenía que descubrir por su lado que sus sockets ya estaban
+     * muertos. `newBuilder()` comparte el pool y el despachador: todos los clientes viajan por las mismas conexiones.
+     */
+    private val clienteBase: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(18, TimeUnit.SECONDS)
+            .readTimeout(22, TimeUnit.SECONDS)
+            .writeTimeout(22, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
     private fun httpClient(
         tokenProvider: (() -> String?)? = null,
         companyIdProvider: (() -> Long?)? = null,
@@ -67,10 +83,7 @@ object ApiClient {
         val logging = HttpLoggingInterceptor()
         logging.level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
 
-        return OkHttpClient.Builder()
-            .connectTimeout(18, TimeUnit.SECONDS)
-            .readTimeout(22, TimeUnit.SECONDS)
-            .writeTimeout(22, TimeUnit.SECONDS)
+        return clienteBase.newBuilder()
             .apply { ApiDebugHooks.interceptors.forEach { addInterceptor(it) } }
             .addInterceptor { chain ->
                 val original = chain.request()

@@ -7,8 +7,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -30,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -82,6 +87,10 @@ class MainActivity : FragmentActivity() {
 
                     LaunchedEffect(locked, unlockAttempt) {
                         if (!locked) return@LaunchedEffect
+                        // El candado se decide en onStart, pero el aviso de huella/PIN solo se puede mostrar con la
+                        // Activity al frente (RESUMED). Pedirlo antes, justo al desbloquear el teléfono, a veces lo
+                        // cancelaba el sistema y la app se quedaba en el candado sin aviso: «trabada».
+                        activity.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
                         isUnlocking = true
                         val ok = AppLock.authenticate(activity)
                         isUnlocking = false
@@ -119,15 +128,28 @@ class MainActivity : FragmentActivity() {
                         onDispose { application.unregisterActivityLifecycleCallbacks(callbacks) }
                     }
 
-                    if (!locked) {
-                        NexaraScaffold {
-                            NexaraApp()
+                    // La app se queda montada DEBAJO del candado. Antes el candado la reemplazaba: al desbloquear se
+                    // armaba todo desde cero (navegación, pantallas y sus datos), Inicio volvía a cargar y la app se
+                    // veía en blanco o trabada un buen rato. El candado es opaco y se come los toques: no se ve ni se
+                    // toca nada de abajo mientras está puesto.
+                    Box(Modifier.fillMaxSize()) {
+                        // Con candado, TalkBack tampoco lee lo de abajo (cambiar el modificador no vuelve a montar la app).
+                        Box(Modifier.fillMaxSize().then(if (locked) Modifier.clearAndSetSemantics { } else Modifier)) {
+                            NexaraScaffold {
+                                NexaraApp()
+                            }
                         }
-                    } else {
-                        AppLockScreen(
-                            isUnlocking = isUnlocking,
-                            onUnlock = { if (!isUnlocking) unlockAttempt++ },
-                        )
+                        if (locked) {
+                            // «Atrás» con candado no navega la app de abajo: la manda a segundo plano.
+                            BackHandler { activity.moveTaskToBack(true) }
+                            AppLockScreen(
+                                isUnlocking = isUnlocking,
+                                onUnlock = { if (!isUnlocking) unlockAttempt++ },
+                                modifier = Modifier.pointerInput(Unit) {
+                                    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+                                },
+                            )
+                        }
                     }
                 }
             }
