@@ -1,4 +1,4 @@
-Inicio más claro: tu avance del día en vivo y lo que falta para terminar cada actividad.
-Fotos de las personas en aprobaciones, asignaciones y chat.
-Vehículos con medidor de combustible y botones más parejos.
-Filtros, fechas y asistencia más fáciles de usar.
+La app ya no se queda en blanco al volver de la pantalla apagada o del bloqueo con huella.
+Inicio abre más rápido y cada sección aparece en cuanto llega.
+Aviso de «Sin conexión» más claro y vehículos mejor ordenados.
+Revisión de vehículos con la foto del responsable de cada incidencia.
