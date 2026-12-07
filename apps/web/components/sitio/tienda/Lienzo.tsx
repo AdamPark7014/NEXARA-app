@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { ENTRADA_LISTA } from "../entrada";
+import { ENTRADA_LISTA, ESPERA_ESCENA } from "../entrada";
 import { PAUSA_EVENTO, aplicarPausa, leerPausa } from "../pausa";
+import { cargarEscena } from "./cargar";
 import type { Escena } from "./escena";
 import type { Rotulo } from "./guion";
 import { abreDeNoche, puedeCon3d } from "./servicios";
@@ -135,7 +136,9 @@ export default function Lienzo() {
       if (escena.current && asidero.__nxEscena === escena.current) delete asidero.__nxEscena;
       escena.current = null;
     };
+    let espera = 0;
     const sin3d = () => {
+      window.clearTimeout(espera);
       fallida.current = true;
       soltar();
       html.removeAttribute(TIENDA);
@@ -145,9 +148,17 @@ export default function Lienzo() {
     };
     const enPausa = leerPausa();
     setPausa(enPausa);
-    import("./escena")
+    // Si el archivo de la escena no termina de llegar (la red se quedó colgada, sin dar error), la portada no se queda
+    // esperándolo con el lugar del emblema vacío: pasado el tope vuelve a su disposición normal. Y si llega después ya
+    // no se monta: cambiar la página de forma a media lectura sería peor que quedarse sin escena.
+    espera = window.setTimeout(() => {
+      cancelada = true;
+      sin3d();
+    }, ESPERA_ESCENA);
+    cargarEscena()
       .then(({ crearEscena }) => {
         if (cancelada) return;
+        window.clearTimeout(espera);
         const uno = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel);
         const tira = uno("[data-tienda-tira]");
         const velo = uno("[data-tienda-velo]");
@@ -183,6 +194,7 @@ export default function Lienzo() {
       .catch(sin3d);
     return () => {
       cancelada = true;
+      window.clearTimeout(espera);
       escena.current?.destruir();
       soltar();
       raiz.setAttribute(PASO, "0");

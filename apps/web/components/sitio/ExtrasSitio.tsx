@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { COOKIE_CONSENT_OPEN_EVENT, getCookieConsent } from "@/lib/cookie-consent";
-import { ENTRADA_LISTA } from "./entrada";
+import { ENTRADA_LISTA, TOPE_ESCENA } from "./entrada";
 
 /* Lo que el sitio público hereda del layout anterior: medición de visitas (con consentimiento) y el aviso de cookies. */
 const PublicTrafficTracker = dynamic(() => import("@/components/PublicTrafficTracker"), { ssr: false });
@@ -20,8 +20,6 @@ const ESPERA_ENTRADA = 3000;
  * (`ENTRADA_LISTA`, tienda/Lienzo.tsx), y el aviso de cookies sale con este respiro.
  */
 const RESPIRO = 550;
-/** Si la escena nunca avisa (la pestaña quedó escondida, la red se cayó a medias), el aviso no espera más que esto. */
-const TOPE_ESCENA = 8000;
 
 export default function ExtrasSitio() {
   // En la primera visita a la portada, el aviso de cookies espera a que termine la entrada para no taparla. Nada se

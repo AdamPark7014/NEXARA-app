@@ -19,6 +19,7 @@ import {
   suave,
   tarjetaEnTira,
   textoDePortada,
+  vigilante,
   type Rotulo,
 } from "./guion";
 
@@ -271,12 +272,70 @@ describe("guion de la tienda por capas", () => {
     expect(resolucion(0, 0)).toBe(1);
   });
 
-  it("la escena usa estas dos reglas y no lleva umbrales propios", () => {
+  /** Le pasa al vigilante cuadros de `ms` hasta que da su juicio: cuál fue, en cuántos cuadros y en cuántos segundos. */
+  function hastaJuzgar(juzgar: ReturnType<typeof vigilante>, ms: number, razon: number) {
+    for (let cuadros = 1; cuadros <= 2000; cuadros++) {
+      const juicio = juzgar(ms / 1000, razon);
+      if (juicio) return { juicio, cuadros, segundos: (cuadros * ms) / 1000 };
+    }
+    return { juicio: null, cuadros: 2000, segundos: 2 * ms };
+  }
+
+  it("el vigilante juzga cada 90 cuadros a un equipo que va a buen paso: segundo y medio a 60 por segundo, tres a 30", () => {
+    expect(hastaJuzgar(vigilante(), 1000 / 60, 2)).toMatchObject({ juicio: "bien", cuadros: 90 });
+    expect(hastaJuzgar(vigilante(), 1000 / 30, 2)).toMatchObject({ juicio: "bien", cuadros: 90 });
+  });
+
+  it("al equipo que va a tirones lo juzga por tiempo: a 6 cuadros por segundo decide a los 3 s y no a los 15", () => {
+    // Dibujo por software en una pantalla de densidad 2 (escritorio remoto, aceleración apagada): 90 cuadros serían
+    // un cuarto de minuto viendo la escena a tirones antes de bajarle la resolución.
+    const lento = hastaJuzgar(vigilante(), 166, 2);
+    expect(lento.juicio).toBe("bajar");
+    expect(lento.segundos).toBeLessThanOrEqual(3.2);
+    // Ya en el mínimo, dos juicios malos seguidos pasan al plano en vectores: son 6 s, no 18.
+    const minimo = hastaJuzgar(vigilante(), 100, 1);
+    expect(minimo.juicio).toBe("mala");
+    expect(minimo.segundos).toBeLessThanOrEqual(3.2);
+  });
+
+  it("cuadros larguísimos seguidos son el ritmo del equipo y también cuentan: no se queda sin juzgar", () => {
+    // Antes, un cuadro de un cuarto de segundo o más se tomaba siempre por un tirón suelto y no entraba en la cuenta:
+    // el equipo al que TODOS los cuadros le tardan así nunca recibía juicio.
+    const pesado = hastaJuzgar(vigilante(), 300, 2);
+    expect(pesado.juicio).toBe("bajar");
+    expect(pesado.segundos).toBeLessThanOrEqual(5);
+    expect(hastaJuzgar(vigilante(), 300, 1).juicio).toBe("mala");
+  });
+
+  it("un tirón suelto, de cuando otra tarea ocupó al navegador un momento, no entra en la cuenta", () => {
+    const juzgar = vigilante();
+    let juicio: ReturnType<typeof juzgar> = null;
+    let cuadros = 0;
+    // Cinco tirones de casi un segundo, sueltos entre cuadros de 33 ms: si contaran, el promedio pasaría de 40 ms y
+    // a una pantalla de 30 cuadros por segundo se le bajaría la resolución sin motivo. Sueltos no se suman entre sí
+    // por muchos que sean: solo cuentan los que vienen uno tras otro.
+    while (!juicio && cuadros < 200) juicio = juzgar(cuadros++ % 18 === 5 ? 0.9 : 1 / 30, 2);
+    expect(juicio).toBe("bien");
+    expect(cuadros).toBe(95);
+  });
+
+  it("cada juicio abre un tramo nuevo: los cuadros lentos de antes no pesan en el siguiente", () => {
+    const juzgar = vigilante();
+    expect(hastaJuzgar(juzgar, 166, 2).juicio).toBe("bajar");
+    // Con menos resolución el equipo ya alcanza.
+    expect(hastaJuzgar(juzgar, 1000 / 60, 1.5)).toMatchObject({ juicio: "bien", cuadros: 90 });
+  });
+
+  it("la escena decide con estas reglas y no lleva umbrales ni cuentas propias", () => {
     // La escena necesita WebGL y no corre aquí: lo que se puede cuidar es que siga decidiendo con lo ya probado.
     const fuente = readFileSync(join(__dirname, "escena.ts"), "utf8");
-    expect(fuente).toMatch(/juzgarRitmo\(medio, razon\)/);
+    expect(fuente).toMatch(/= vigilante\(\)/);
+    expect(fuente).toMatch(/juzgar\(real, razon\)/);
     // La densidad se vuelve a leer al encuadrar: acercar con el zoom la cambia a media visita.
     expect(fuente.match(/resolucion\(window\.devicePixelRatio, rebaja\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(fuente).not.toMatch(/medio > 0\.\d/);
+    // Cuántos cuadros junta y qué cuenta como tirón lo sabe el vigilante, no la escena.
+    expect(fuente).not.toMatch(/real < 0\.\d/);
+    expect(fuente).not.toMatch(/\.n < \d/);
   });
 });

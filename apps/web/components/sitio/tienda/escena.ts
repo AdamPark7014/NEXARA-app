@@ -23,7 +23,6 @@ import {
   cicloSoporte,
   empujeDeTarjetas,
   entraSale,
-  juzgarRitmo,
   limitar,
   mezclar,
   notas as opacidadDeNotas,
@@ -35,6 +34,7 @@ import {
   suave,
   tarjetaEnTira,
   textoDePortada,
+  vigilante,
   type Rotulo,
 } from "./guion";
 import * as plano from "./plano";
@@ -1065,23 +1065,21 @@ export function crearEscena(m: Montaje): Escena {
   }
 
   // Si el equipo no puede con la escena, primero baja la resolución; si ni así, avisa para pasar al plano en vectores.
-  const ritmo = { suma: 0, n: 0, malas: 0 };
-  function vigilar(dt: number) {
-    if (reloj.fijo || dt <= 0) return;
-    ritmo.suma += dt;
-    if (++ritmo.n < 90) return;
-    const medio = ritmo.suma / ritmo.n;
-    ritmo.suma = ritmo.n = 0;
-    const juicio = juzgarRitmo(medio, razon);
+  const juzgar = vigilante();
+  let malas = 0;
+  function vigilar(real: number) {
+    if (reloj.fijo) return;
+    const juicio = juzgar(real, razon);
+    if (!juicio) return;
     if (juicio === "bajar") {
       rebaja += 0.5;
       razon = resolucion(window.devicePixelRatio, rebaja);
       renderer.setPixelRatio(razon);
       renderer.setSize(W, H, false);
-      ritmo.malas = 0;
+      malas = 0;
     } else if (juicio === "mala") {
-      if (++ritmo.malas >= 2) fallar("lenta");
-    } else ritmo.malas = 0;
+      if (++malas >= 2) fallar("lenta");
+    } else malas = 0;
   }
 
   function cuadro(ahora: number) {
@@ -1101,7 +1099,7 @@ export function crearEscena(m: Montaje): Escena {
     if (!reloj.pausa && piezaFija < 0) piezaAuto = Math.floor(reloj.t / 1.7) % 5;
     alDocumento();
     pintar(dt);
-    if (real < 0.25) vigilar(real);
+    vigilar(real);
   }
   function arrancar() {
     if (muerta || cuadroId || !visible || document.hidden) return;

@@ -35,6 +35,40 @@ export function juzgarRitmo(medio: number, razon: number): "bajar" | "mala" | "b
   return medio > 0.085 ? "mala" : "bien";
 }
 
+/** Cuadros que junta el vigilante antes de juzgar: segundo y medio a 60 cuadros por segundo, tres segundos a 30. */
+const TRAMO_CUADROS = 90;
+/**
+ * …o estos segundos, lo que llegue primero. Al equipo que va a tirones no se le esperan 90 cuadros: a 6 por segundo
+ * (dibujo por software en una pantalla de densidad 2) serían 15 s antes de bajarle la resolución. A 30 cuadros o más
+ * el tramo sigue cerrando por cuadros, así que esto no cambia nada para quien va a buen paso.
+ */
+const TRAMO_SEGUNDOS = 3;
+/** Un cuadro así de largo (segundos) es un tirón, de cuando otra tarea ocupó al navegador: no es el ritmo del equipo… */
+const TIRON = 0.25;
+/** …salvo que vengan así de seguidos: entonces ese ES su ritmo, y cuentan. */
+const TIRONES_SEGUIDOS = 4;
+
+/**
+ * El vigilante del ritmo de la escena. Se le pasa lo que tardó cada cuadro (segundos reales desde el anterior) y la
+ * densidad a la que se está pintando; mientras junta cuadros devuelve `null` y, al cerrar cada tramo, lo que opina
+ * `juzgarRitmo` de su promedio.
+ */
+export function vigilante() {
+  let suma = 0;
+  let n = 0;
+  let tirones = 0;
+  return (real: number, razon: number): ReturnType<typeof juzgarRitmo> | null => {
+    if (real <= 0) return null;
+    if (real < TIRON) tirones = 0;
+    else if (++tirones < TIRONES_SEGUIDOS) return null;
+    suma += real;
+    if (++n < TRAMO_CUADROS && suma < TRAMO_SEGUNDOS) return null;
+    const medio = suma / n;
+    suma = n = 0;
+    return juzgarRitmo(medio, razon);
+  };
+}
+
 export const saleExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 export const saleCubo = (x: number) => 1 - Math.pow(1 - x, 3);
 export const entraSale = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
