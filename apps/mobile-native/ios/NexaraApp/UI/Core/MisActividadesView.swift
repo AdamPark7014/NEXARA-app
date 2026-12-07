@@ -14,6 +14,8 @@ private struct PendingMove: Identifiable {
 /// Ronda 2 (T3): cada tarjeta es tocable entera (abre el detalle) y lleva su chip de estado y un
 /// chevron; el botón lleno ya no se repite en todas.
 struct MisActividadesView: View {
+    @AppStorage("nx.consejo.ordenar.visto") private var consejoOrdenVisto = false
+
     /// Abre el detalle en la pestaña indicada (nil = Detalle).
     let onOpenActivity: (Int, String?) -> Void
     /// «Repartir» lleva al día de uno mismo, donde está el panel de despacho.
@@ -180,10 +182,28 @@ struct MisActividadesView: View {
     @ViewBuilder
     private var notaDeOrden: some View {
         if canReorder {
-            Text("Puedes cambiar el orden con «Ordenar»; te pediremos un motivo corto.")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
-                .fixedSize(horizontal: false, vertical: true)
+            // Consejo de una sola vez (revisión estricta 07-12): el menú «Ordenar» ya se explica solo; quien lo leyó
+            // lo cierra y no vuelve a salir.
+            if !consejoOrdenVisto {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Puedes cambiar el orden con «Ordenar»; te pediremos un motivo corto.")
+                        .font(NxType.bodySmall)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        withAnimation(.snappy) { consejoOrdenVisto = true }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .frame(width: NxMetrics.minTap, height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Entendido, no mostrar otra vez")
+                }
+            }
         } else if open.count > 1 {
             Text("El orden sale de la prioridad y la fecha. Si algo no cuadra, avísale a tu encargado.")
                 .font(NxType.bodySmall)
