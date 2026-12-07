@@ -206,29 +206,25 @@ internal fun AhoraTarjeta(
                     }
                 }
             }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.clearAndSetSemantics {
-                    // Sin anunciar cada segundo: la lectura cambia por minuto.
-                    contentDescription = segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada"
-                },
-            ) {
-                Text(
-                    segundos?.let { InicioRules.tiempoCorrido(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
-                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                    color = c.fg,
-                )
-                pie?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            }
-            if (avance != null) {
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.borderStrong.copy(alpha = 0.55f))) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(avance)
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(if (a.excedida == true) c.warning else c.brand),
+            // La cifra a la izquierda y, a la derecha, el anillo «en vivo» con el porcentaje del plan (el mismo de iOS):
+            // la barra de 6 dp de antes casi no se veía.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.weight(1f).clearAndSetSemantics {
+                        // Sin anunciar cada segundo: la lectura cambia por minuto.
+                        contentDescription = segundos?.let { "Llevas ${it / 60} minutos" } ?: "Programada"
+                    },
+                ) {
+                    Text(
+                        segundos?.let { InicioRules.tiempoCorrido(it) } ?: (InicioRules.horaDe(a.fechaInicio) ?: "—"),
+                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                        color = c.fg,
                     )
+                    pie?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                }
+                if (avance != null) {
+                    mx.nexara.mobile.nativeapp.ui.enterprise.NxAnilloEnVivo(avance = avance, excedida = a.excedida == true)
                 }
             }
     }
