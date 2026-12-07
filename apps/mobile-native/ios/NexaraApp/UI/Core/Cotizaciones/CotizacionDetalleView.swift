@@ -352,11 +352,19 @@ struct CotizacionDetalleView: View {
             bloqueDePdf(pdfEsPrincipal: true)
         }
 
-        NxSegmented(options: CotizacionEtapasRules.Vista.titulos, selectedIndex: vista.rawValue) { indice in
-            guard let nueva = CotizacionEtapasRules.Vista(rawValue: indice), nueva != vista else { return }
-            NxHaptics.tick()
-            vista = nueva
-        }
+        // Secciones de la ficha con pestañas subrayadas, igual que el detalle de una actividad (revisión estricta
+        // 07-12: el segmentado queda solo para cambiar de periodo o de vista de una lista).
+        NxUnderlineTabs(
+            tabs: CotizacionEtapasRules.Vista.allCases.map { NxUnderlineTab(id: $0, title: $0.titulo) },
+            selection: Binding(
+                get: { vista },
+                set: { nueva in
+                    guard nueva != vista else { return }
+                    NxHaptics.tick()
+                    vista = nueva
+                }
+            )
+        )
 
         contenido(cotizacion, botones: botones)
 
