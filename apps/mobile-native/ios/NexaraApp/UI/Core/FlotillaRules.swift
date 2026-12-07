@@ -190,6 +190,22 @@ enum FlotillaRules {
         return texto.isEmpty ? nil : texto
     }
 
+    /// Nivel del medidor de combustible (paridad Android ronda 7): rojo con 25 % o menos, ámbar hasta 50 %,
+    /// verde arriba de eso.
+    enum NivelDeCombustible: Equatable { case bajo, medio, bien }
+
+    static func nivelDeCombustible(_ pct: Int) -> NivelDeCombustible {
+        if pct <= 25 { return .bajo }
+        if pct <= 50 { return .medio }
+        return .bien
+    }
+
+    /// Lo que lee VoiceOver: «Combustible 75 %» o, si está bajo, «Combustible 20 %, bajo: carga antes de salir».
+    static func etiquetaDeCombustible(_ pct: Int) -> String {
+        let base = "Combustible \(NxFormat.percent(pct))"
+        return nivelDeCombustible(pct) == .bajo ? base + ", bajo: carga antes de salir" : base
+    }
+
     /// Color de un estado, en vocabulario propio (la pantalla lo traduce a `NxTone`).
     enum Tono: Equatable {
         case exito, aviso, info, marca, neutro

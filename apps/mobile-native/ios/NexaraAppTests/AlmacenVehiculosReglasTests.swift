@@ -279,4 +279,22 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
         let ahora = ISO8601DateFormatter().date(from: "2026-12-03T15:00:00Z")!
         XCTAssertEqual(FlotillaRules.fechaHora(iso: "2025-10-28T18:30:00.000Z", ahora: ahora), "28 oct 2025, 12:30")
     }
+
+    // MARK: Medidor de combustible (paridad Android ronda 7)
+
+    func testNivelDeCombustiblePorTramos() {
+        XCTAssertEqual(FlotillaRules.nivelDeCombustible(0), .bajo)
+        XCTAssertEqual(FlotillaRules.nivelDeCombustible(25), .bajo)
+        XCTAssertEqual(FlotillaRules.nivelDeCombustible(26), .medio)
+        XCTAssertEqual(FlotillaRules.nivelDeCombustible(50), .medio)
+        XCTAssertEqual(FlotillaRules.nivelDeCombustible(51), .bien)
+        XCTAssertEqual(FlotillaRules.nivelDeCombustible(100), .bien)
+    }
+
+    func testEtiquetaDeCombustibleAvisaSiEstaBajo() {
+        XCTAssertTrue(FlotillaRules.etiquetaDeCombustible(20).hasSuffix(", bajo: carga antes de salir"))
+        XCTAssertTrue(FlotillaRules.etiquetaDeCombustible(20).hasPrefix("Combustible "))
+        XCTAssertFalse(FlotillaRules.etiquetaDeCombustible(75).contains("bajo"))
+    }
+
 }

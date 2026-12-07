@@ -309,8 +309,9 @@ private struct AsignacionActivaCard: View {
         FlotillaRules.rango(inicio: activa.inicio, fin: activa.fin)
     }
 
+    /// El combustible ya no va en el texto: lo enseña el medidor (paridad Android ronda 7).
     private var salida: String? {
-        FlotillaRules.resumenDeSalida(km: activa.odometroInicio, combustiblePct: activa.combustibleInicioPct)
+        FlotillaRules.resumenDeSalida(km: activa.odometroInicio, combustiblePct: nil)
     }
 
     /// La actividad a la que va la unidad (folio · título · proyecto), si el servidor la manda.
@@ -353,7 +354,8 @@ private struct AsignacionActivaCard: View {
         let puedeCargarGasolina = activa.requiereDevolucion && vehicleId > 0
 
         NxProtagonista(spacing: NxSpacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: NxSpacing.s) {
+            HStack(alignment: .center, spacing: NxSpacing.s) {
+                MosaicoDeVehiculo()
                 Text(nombre)
                     .font(Font.system(.title3, weight: .bold))
                     .foregroundStyle(NxColors.fg)
@@ -377,6 +379,10 @@ private struct AsignacionActivaCard: View {
                 Text(salida)
                     .font(NxV2Type.secundario)
                     .foregroundStyle(NxColors.muted)
+            }
+            if let pct = activa.combustibleInicioPct {
+                MedidorDeCombustible(pct: pct)
+                    .padding(.top, 2)
             }
             if activa.requiereSalida || activa.requiereDevolucion {
                 // UNA primaria (el único verde, `brand`) y las demás de contorno, a 8 pt una de otra
@@ -424,6 +430,10 @@ struct FilaDeVehiculo<Pie: View>: View {
     var detalles: [String]
     var chipTexto: String?
     var chipTono: NxTone
+    /// El mosaico de Vehículos a la izquierda del nombre (paridad Android ronda 7).
+    var conMosaico: Bool
+    /// Medidor de combustible bajo los detalles; nil = no se sabe.
+    var combustiblePct: Int?
     let pie: Pie
 
     init(
@@ -431,18 +441,25 @@ struct FilaDeVehiculo<Pie: View>: View {
         detalles: [String] = [],
         chipTexto: String? = nil,
         chipTono: NxTone = .neutral,
+        conMosaico: Bool = false,
+        combustiblePct: Int? = nil,
         @ViewBuilder pie: () -> Pie
     ) {
         self.titulo = titulo
         self.detalles = detalles
         self.chipTexto = chipTexto
         self.chipTono = chipTono
+        self.conMosaico = conMosaico
+        self.combustiblePct = combustiblePct
         self.pie = pie()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: NxSpacing.m) {
+                if conMosaico {
+                    MosaicoDeVehiculo()
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo)
                         .font(NxV2Type.cuerpoFuerte)
@@ -455,6 +472,10 @@ struct FilaDeVehiculo<Pie: View>: View {
                             .foregroundStyle(NxColors.muted)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let combustiblePct {
+                        MedidorDeCombustible(pct: combustiblePct)
+                            .padding(.top, 4)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -469,6 +490,53 @@ struct FilaDeVehiculo<Pie: View>: View {
         .padding(.top, NxSpacing.s + 2)
         .padding(.bottom, NxSpacing.s + 2)
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+    }
+}
+
+/// El mosaico de 40 pt del módulo Vehículos (su misma tinta y glifo).
+struct MosaicoDeVehiculo: View {
+    var body: some View {
+        ModulosMosaico(tinta: ModulosRules.tintaDe(CoreExtraModule.vehiculos.rawValue), simbolo: "car", lado: 40)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Medidor de combustible de una línea (paridad Android ronda 7): bomba, barra de 8 pt redondeada sobre el borde y
+/// el porcentaje en seminegrita. Rojo con 25 % o menos, ámbar hasta 50 %, verde arriba.
+struct MedidorDeCombustible: View {
+    let pct: Int
+
+    private var color: Color {
+        switch FlotillaRules.nivelDeCombustible(pct) {
+        case .bajo: return NxColors.danger
+        case .medio: return NxColors.warning
+        case .bien: return NxColors.brand
+        }
+    }
+
+    var body: some View {
+        let fraccion = CGFloat(min(max(pct, 0), 100)) / 100
+        HStack(spacing: 8) {
+            Image(systemName: "fuelpump.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(color)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(NxColors.border)
+                    Capsule().fill(color).frame(width: max(8, geo.size.width * fraccion))
+                }
+            }
+            .frame(height: 8)
+            Text(NxFormat.percent(pct))
+                .font(NxV2Type.secundarioFuerte)
+                .monospacedDigit()
+                .foregroundStyle(NxColors.fg)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .frame(maxWidth: 260)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FlotillaRules.etiquetaDeCombustible(pct))
     }
 }
 
@@ -529,7 +597,7 @@ private struct DisponibleVehiculoRow: View {
     let onSalida: () -> Void
 
     private var detalle: String? {
-        FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: vehiculo.combustibleUltimoPct)
+        FlotillaRules.resumenDeUnidad(km: vehiculo.odometroUltimo, combustiblePct: nil)
     }
 
     /// Con una solicitud MÍA ya pendiente de esta unidad, pedirla otra vez no tiene sentido.
@@ -560,7 +628,9 @@ private struct DisponibleVehiculoRow: View {
             titulo: vehiculo.titulo,
             detalles: [detalle].compactMap { $0 },
             chipTexto: yaSolicitada ? estado.texto : nil,
-            chipTono: nxTone(estado.tono)
+            chipTono: nxTone(estado.tono),
+            conMosaico: true,
+            combustiblePct: vehiculo.combustibleUltimoPct
         ) {
             NxAccionesEnFila(acciones: acciones)
         }
