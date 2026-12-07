@@ -265,39 +265,38 @@ private struct InicioAhoraContenido: View {
 
     // MARK: Tiempo, plan y evidencia
 
+    /// Revisión estricta 07-12: la cifra con el anillo «en vivo» de la app a la derecha (el mismo lenguaje que el
+    /// detalle), en vez de una barra de 6 pt que casi no se veía.
     private var tiempo: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(InicioTecnicoV2Rules.tiempoPrincipal(item, segundos: segundos))
-                .font(NxV2Type.cifraGrande)
-                .monospacedDigit()
-                .foregroundStyle(NxColors.fg)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if let pie {
-                Text(pie)
-                    .font(NxV2Type.secundario)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(InicioTecnicoV2Rules.tiempoPrincipal(item, segundos: segundos))
+                    .font(NxV2Type.cifraGrande)
+                    .monospacedDigit()
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let pie {
+                    Text(pie)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let avance {
-                barra(avance: avance)
+                ZStack {
+                    NxAnilloEnVivo(avance: avance, excedida: item.excedida == true, tamano: 64, grosor: 7)
+                    Text("\(Int((min(max(avance, 0), 9.99) * 100).rounded()))%")
+                        .font(NxV2Type.notaFuerte)
+                        .monospacedDigit()
+                        .foregroundStyle(item.excedida == true ? NxColors.warningText : NxColors.brandText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
         }
         // Ya va dentro de la etiqueta de la cabecera: sin anunciar el cronómetro cada vez que cambia.
-        .accessibilityHidden(true)
-    }
-
-    /// Barra lineal de 6 contra el plan: de un color; ámbar si ya se pasó.
-    private func barra(avance: Double) -> some View {
-        let relleno = item.excedida == true ? NxColors.warning : NxColors.brand
-        let proporcion = CGFloat(min(max(avance, 0), 1))
-        return GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(NxColors.border)
-                Capsule().fill(relleno).frame(width: geo.size.width * proporcion)
-            }
-        }
-        .frame(height: 6)
         .accessibilityHidden(true)
     }
 
