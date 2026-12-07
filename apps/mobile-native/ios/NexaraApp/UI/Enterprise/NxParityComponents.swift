@@ -1057,6 +1057,10 @@ private struct NxPillButtonBody: View {
     let fullWidth: Bool
     @Environment(\.isEnabled) private var isEnabled
 
+    /// Sin relleno y con contorno = el botón secundario: desde la revisión estricta 07-12 se pinta «tintado»
+    /// (relleno suave del color de la letra, sin marco), igual que `NxSecondaryButton`.
+    private var tintado: Bool { fill == .clear && border != nil }
+
     var body: some View {
         configuration.label
             .font(NxType.labelLarge)
@@ -1066,11 +1070,13 @@ private struct NxPillButtonBody: View {
             .padding(.vertical, 8)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: NxMetrics.minTap)
             .background(
-                isEnabled ? fill : (border == nil ? NxColors.border : Color.clear),
+                tintado
+                    ? (isEnabled ? foreground.opacity(configuration.isPressed ? 0.2 : 0.11) : NxColors.sunken)
+                    : (isEnabled ? fill : (border == nil ? NxColors.border : Color.clear)),
                 in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
             .overlay {
-                if let border {
+                if let border, !tintado {
                     RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
                         .strokeBorder(isEnabled ? border : NxColors.border, lineWidth: 1)
                 }

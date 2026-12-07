@@ -238,14 +238,11 @@ private struct HerrBotonContornoCuerpo: View {
             .foregroundStyle(isEnabled ? NxColors.brandText : NxColors.muted)
             .padding(.horizontal, 20)
             .frame(maxWidth: anchoCompleto ? .infinity : nil, minHeight: max(alto, NxMetrics.minTap))
+            // Tintado como `NxSecondaryButton` (revisión estricta 07-12), sin contorno gris.
             .background(
-                configuration.isPressed ? NxColors.brandSoft : Color.clear,
+                isEnabled ? NxColors.brandText.opacity(configuration.isPressed ? 0.2 : 0.11) : NxColors.sunken,
                 in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                    .strokeBorder(isEnabled ? NxColors.borderStrong : NxColors.border, lineWidth: 1)
-            }
             .contentShape(RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
     }
 }
