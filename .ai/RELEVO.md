@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **07-12 13:27 México / 19:27 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara»; desplegó la laptop de Adam por Remote Control) — DESPLEGADO a producción `a9b16694d`: Proyectos con las tres obras reales (etapa 3). Solo código, sin migraciones.**
+  - Adam: «Sí, publícalo» (19:00 UTC). CI de `a9b16694d` con sus 7 trabajos en verde. Antes: `a6fe65675`.
+  - Respaldo: `/root/respaldos-predeploy/nexara-20261207-1915-antes-proyectos-obras.dump` (163 MB, 3,565 entradas, modo 600).
+  - De 19:15:42 a FIN antes de 19:27:20 UTC; API 36 s, web 9 s, sin corte. Después: `a9b16694` en version.json y health; contenedores sanos, 0 reinicios, sin errores en 10 min; 200 en portada, `/proyectos`, `/servicios`, login y `/fotos/v/obra-tlaxcala-1-960.webp`; «Tres obras» en `/proyectos`. Disco: 9.2 GB libres (88 %).
+  - Volver atrás: `docker tag nexara-api:prev nexara-api:latest` (y web), `bash deploy/reiniciar-sin-corte.sh api|web`. Evidencia: `C:\dev\temporal\web-publica\despliegue-1207c\bitacora.txt`.
+
 - **07-12 13:20 México / 19:20 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara») — etapa 3: Proyectos cuenta tres obras reales con fotos de la evidencia. Solo `components/sitio` y `app/(sitio)/proyectos/page.tsx`. En main, SIN desplegar.**
   - Adam eligió «De las evidencias de la plataforma» (17:33 UTC) y aprobó las 15 fotos con «Sí, úsalas» (18:20 UTC). Fotos en `4b0775dd4` (`public/fotos/obra-*`, sin rostros, marcas ajenas, datos ni GPS).
   - `obras.ts` (datos: lugar, qué se hizo, actividades y fotos del registro de producción al 07-12, periodo; sin clientes) y `ObrasReales.tsx` (sección `#obras` tras el hero: texto a un lado y una foto grande más cuatro chicas que se amplían). El hero ahora ofrece «Ver tres obras». Las referencias por industria y la galería anterior se quedan.
