@@ -343,7 +343,7 @@ struct NuevaCotizacionView: View {
                 }
             } else {
                 NxFila(titulo: "Elegir cliente", subtitulo: "Búscalo por nombre en tu padrón", chevron: true, onClick: abrirClientes) {
-                    NuevaCotizacionMosaico(clave: ModulosRules.claveClientes, simbolo: "person.crop.circle.badge.magnifyingglass")
+                    NuevaCotizacionMosaico(clave: ModulosRules.claveClientes, simbolo: "magnifyingglass")
                 } trailing: { EmptyView() }
                 .accessibilityIdentifier("nueva-cotizacion-cliente")
             }
