@@ -489,6 +489,8 @@ struct ChatV2Onda: View {
     let alturas: [CGFloat]
     var avance: Double? = nil
     var color: Color = NxColors.brand
+    /// Las barras que faltan por sonar.
+    var pendiente: Color = NxColors.muted.opacity(0.75)
 
     var body: some View {
         GeometryReader { geo in
@@ -506,7 +508,7 @@ struct ChatV2Onda: View {
     private func colorDeBarra(_ indice: Int) -> Color {
         guard let avance else { return color }
         let hecha = (Double(indice) + 1) / Double(max(alturas.count, 1)) <= avance
-        return hecha ? color : NxColors.muted.opacity(0.75)
+        return hecha ? color : pendiente
     }
 }
 
@@ -596,13 +598,14 @@ struct ChatNotaDeVozReproductor: View {
                 repro.alternar(url: url, nombre: nombre)
             } label: {
                 ZStack {
-                    Circle().fill(NxColors.brand).frame(width: 40, height: 40)
+                    // En mi burbuja (verde lleno) el botón se invierte: disco blanco con el ícono verde.
+                    Circle().fill(propia ? Color.white : NxColors.brand).frame(width: 40, height: 40)
                     if repro.estado == .cargando {
-                        ProgressView().controlSize(.small).tint(Color.white)
+                        ProgressView().controlSize(.small).tint(propia ? ChatColores.burbujaPropia : Color.white)
                     } else {
                         Image(systemName: repro.estado == .reproduciendo ? "pause.fill" : "play.fill")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(propia ? ChatColores.burbujaPropia : Color.white)
                     }
                 }
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
@@ -614,13 +617,18 @@ struct ChatNotaDeVozReproductor: View {
             .accessibilityIdentifier("chat-nota-reproducir")
 
             VStack(alignment: .leading, spacing: 2) {
-                ChatV2Onda(alturas: onda, avance: repro.avance, color: NxColors.brand)
+                ChatV2Onda(
+                    alturas: onda,
+                    avance: repro.avance,
+                    color: propia ? Color.white : NxColors.brand,
+                    pendiente: propia ? Color.white.opacity(0.4) : NxColors.muted.opacity(0.75)
+                )
                     .frame(height: 24)
                     .accessibilityHidden(true)
                 Text(textoDeTiempo)
                     .font(NxV2Type.nota)
                     .monospacedDigit()
-                    .foregroundStyle(hayError ? NxColors.dangerText : NxColors.fg2)
+                    .foregroundStyle(hayError && !propia ? NxColors.dangerText : (propia ? ChatColores.metaPropia : NxColors.fg2))
                     .lineLimit(2)
                     .accessibilityHidden(true)
             }
@@ -632,10 +640,10 @@ struct ChatNotaDeVozReproductor: View {
                 Text(ChatV2Rules.textoDeVelocidad(repro.velocidad))
                     .font(NxV2Type.notaFuerte)
                     .monospacedDigit()
-                    .foregroundStyle(NxColors.brandText)
+                    .foregroundStyle(propia ? Color.white : NxColors.brandText)
                     .padding(.horizontal, 8)
                     .frame(minWidth: 40, minHeight: 28)
-                    .background(NxColors.surface.opacity(0.7), in: Capsule())
+                    .background(propia ? Color.white.opacity(0.18) : NxColors.surface.opacity(0.7), in: Capsule())
                     .frame(minWidth: NxMetrics.minTap, minHeight: NxMetrics.minTap)
                     .contentShape(Rectangle())
             }

@@ -156,6 +156,8 @@ struct ChatMessageRow: Identifiable, Equatable {
     var authorAvatarUrl: String = ""
     var replyCount: Int
     var reactions: [ChatReactionRow]
+    /// Las palomitas de un mensaje PROPIO (`receipt` de la API); `nil` en los ajenos y con una API anterior.
+    var receipt: ChatReceiptRow? = nil
 
     var isPinned: Bool { !pinnedAt.isEmpty }
     var isEdited: Bool { !editedAt.isEmpty }
@@ -182,6 +184,27 @@ struct ChatMessageRow: Identifiable, Equatable {
         reactions = ((raw["reactions"] as? [[String: Any]]) ?? [])
             .map(ChatReactionRow.init)
             .filter { !$0.emoji.isEmpty }
+        receipt = (raw["receipt"] as? [String: Any]).map { ChatReceiptRow(raw: $0) }
+    }
+}
+
+/// Recibo de un mensaje propio — Android `ChatReceiptDto`: `sent` (nadie lo tiene), `delivered` (alguien ya lo
+/// tiene) o `read` (lo vieron todos), con cuántos lo vieron de cuántos destinatarios.
+struct ChatReceiptRow: Equatable {
+    var state: String
+    var readCount: Int
+    var recipientCount: Int
+
+    init(state: String, readCount: Int = 0, recipientCount: Int = 0) {
+        self.state = state
+        self.readCount = readCount
+        self.recipientCount = recipientCount
+    }
+
+    init(raw: [String: Any]) {
+        state = StockParse.str(raw["state"])
+        readCount = max(0, StockParse.int(raw["readCount"]) ?? 0)
+        recipientCount = max(0, StockParse.int(raw["recipientCount"]) ?? 0)
     }
 }
 

@@ -19,7 +19,7 @@ extension DemoStore {
     /// Mensaje del guion. Se llama desde `seed()`, con el candado ya tomado.
     func chatMessage(seed: DemoMessageSeed, channelId: Int) -> DemoJSON {
         messageDates[seed.id] = at(-seed.ago)
-        return dj([
+        var message = dj([
             "id": seed.id,
             "channelId": channelId,
             "authorId": seed.author,
@@ -36,6 +36,17 @@ extension DemoStore {
             "replyCount": 0,
             "reactions": [DemoJSON](),
         ])
+        // Mis mensajes traen su recibo, como la API: leídos, salvo el último a Fernanda, que solo está entregado
+        // (así las capturas enseñan las dos palomitas en gris y en celeste).
+        if seed.author == DemoMode.meId {
+            message["receipt"] = dj([
+                "messageId": seed.id,
+                "state": seed.id == 7303 ? "delivered" : "read",
+                "readCount": seed.id == 7303 ? 0 : 1,
+                "recipientCount": 1,
+            ])
+        }
+        return message
     }
 
     /// Reacciones del guion (quién reaccionó y hace cuánto).
@@ -236,6 +247,7 @@ extension DemoStore {
             "author": authorJSON(DemoMode.meId),
             "replyCount": 0,
             "reactions": [DemoJSON](),
+            "receipt": dj(["messageId": id, "state": "sent", "readCount": 0, "recipientCount": 1]),
         ])
         if let parentId, parentId > 0 { message["parentId"] = parentId } else { message["parentId"] = NSNull() }
         if let attachmentUrl, !attachmentUrl.isEmpty { message["attachmentUrl"] = attachmentUrl } else { message["attachmentUrl"] = NSNull() }

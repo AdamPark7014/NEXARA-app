@@ -158,12 +158,12 @@ struct ChatMessageCard: View {
             || (msg.attachmentName.isEmpty && ChatV2Rules.esNotaDeVoz(nombre: msg.attachmentUrl))
     }
 
-    /// La mía en `brandSoft2` y la ajena en la superficie de tarjeta con filo; todo el texto pasa AA sobre
-    /// los dos rellenos.
-    private var bubbleColor: Color { isOwn ? NxColors.brandSoft2 : NxColors.card }
-    private var primaryText: Color { NxColors.fg }
-    private var metaText: Color { NxColors.muted }
-    private var accent: Color { NxColors.brandText }
+    /// La mía en verde lleno con texto blanco (5.6:1, paridad Android 07-12) y la ajena en la superficie de
+    /// tarjeta con filo: de un vistazo se sabe qué dije yo.
+    private var bubbleColor: Color { isOwn ? ChatColores.burbujaPropia : NxColors.card }
+    private var primaryText: Color { isOwn ? .white : NxColors.fg }
+    private var metaText: Color { isOwn ? ChatColores.metaPropia : NxColors.muted }
+    private var accent: Color { isOwn ? .white : NxColors.brandText }
 
     /// Radio 18 con la esquina de la «cola» más cerrada.
     private var bubbleShape: UnevenRoundedRectangle {
@@ -250,7 +250,7 @@ struct ChatMessageCard: View {
                 if pinned || msg.isPinned {
                     Image(systemName: "pin")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(NxColors.muted)
+                        .foregroundStyle(metaText)
                         .accessibilityLabel("Fijado")
                 }
             }
@@ -261,22 +261,25 @@ struct ChatMessageCard: View {
     private func citaView(_ cita: ChatV2Rules.Cita) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Capsule()
-                .fill(NxColors.brand)
+                .fill(isOwn ? Color.white : NxColors.brand)
                 .frame(width: 3)
             VStack(alignment: .leading, spacing: 1) {
                 Text(cita.autor)
                     .font(NxV2Type.notaFuerte)
-                    .foregroundStyle(NxColors.brandText)
+                    .foregroundStyle(accent)
                     .lineLimit(1)
                 Text(cita.texto)
                     .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.fg2)
+                    .foregroundStyle(isOwn ? ChatColores.metaPropia : NxColors.fg2)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(8)
-        .background(NxColors.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
+        .background(
+            isOwn ? Color.white.opacity(0.16) : NxColors.surface.opacity(0.7),
+            in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
+        )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Respuesta a \(cita.autor): \(cita.texto)")
         .accessibilityIdentifier("chat-cita")
@@ -418,8 +421,13 @@ struct ChatMessageCard: View {
 
     private func reactionChip(_ reaction: ChatReactionRow) -> some View {
         let mine = reaction.userIds.contains(currentUserId)
-        let fill: Color = mine ? NxColors.brandSoft2 : NxColors.sunken
-        let edge: Color = mine ? NxColors.brand : NxColors.border
+        // Dentro de mi burbuja (verde lleno) las cápsulas son blancas translúcidas para no perderse en el verde.
+        let fill: Color = isOwn
+            ? Color.white.opacity(mine ? 0.32 : 0.18)
+            : (mine ? NxColors.brandSoft2 : NxColors.sunken)
+        let edge: Color = isOwn
+            ? Color.white.opacity(mine ? 0.7 : 0)
+            : (mine ? NxColors.brand : NxColors.border)
         return Button {
             actions.onReact(msg, reaction.emoji)
         } label: {
@@ -429,7 +437,7 @@ struct ChatMessageCard: View {
                 Text("\(reaction.count)")
                     .font(NxV2Type.notaFuerte)
                     .monospacedDigit()
-                    .foregroundStyle(mine ? NxColors.brandText : NxColors.fg2)
+                    .foregroundStyle(isOwn ? Color.white : (mine ? NxColors.brandText : NxColors.fg2))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -458,6 +466,9 @@ struct ChatMessageCard: View {
                         .font(NxV2Type.nota)
                         .italic()
                         .foregroundStyle(metaText)
+                }
+                if isOwn {
+                    ChatPalomitas(recibo: msg.receipt)
                 }
             }
             if showThreadHint && canThread && msg.replyCount > 0 {
