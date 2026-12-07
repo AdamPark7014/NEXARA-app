@@ -230,7 +230,7 @@ export class VehiclesService {
         approvalTrail: [],
         estatusAprobacion: rest.estatusAprobacion ?? 'Pendiente',
       },
-      include: { solicitante: { select: { id: true, nombre: true } } },
+      include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
     // Notify supervisors about vehicle request
@@ -398,7 +398,7 @@ export class VehiclesService {
     const updated = await this.prisma['vehicleControl'].update({
       where: { id },
       data: rest,
-      include: { solicitante: { select: { id: true, nombre: true } } },
+      include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
     // Notify about vehicle approval/rejection
@@ -456,7 +456,7 @@ export class VehiclesService {
       const updated = await this.prisma['vehicleControl'].update({
         where: { id },
         data: { estatusAprobacion: 'Rechazado', approvalTrail: trail },
-        include: { solicitante: { select: { id: true, nombre: true } } },
+        include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
       if (updated.solicitanteId) {
         await this.notificationHierarchy.notifyVehicleRejected(updated.solicitanteId, id, record.nombreVehiculo || 'Vehículo');
@@ -479,7 +479,7 @@ export class VehiclesService {
           fechaInicio: fechaInicioAprobada,
           fechaFin: fechaFinAprobada,
         },
-        include: { solicitante: { select: { id: true, nombre: true } } },
+        include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
       if (updated.solicitanteId) {
         await this.notificationHierarchy.notifyVehicleApproved(updated.solicitanteId, id, record.nombreVehiculo || 'Vehículo');
@@ -490,7 +490,7 @@ export class VehiclesService {
     const pendiente = await this.prisma['vehicleControl'].update({
       where: { id },
       data: { approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Pendiente' },
-      include: { solicitante: { select: { id: true, nombre: true } } },
+      include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     // Paso intermedio (Liz → CEO): el siguiente aprobador se entera, con la nota de quien aprobó.
     const siguienteRol = stepRoleAt(chain, nextStep);
@@ -1076,8 +1076,8 @@ export class VehiclesService {
       orderBy: { fechaSolicitud: 'desc' },
       include: {
         vehiculo: { select: { id: true, nombre: true, placas: true } },
-        solicitante: { select: { id: true, nombre: true } },
-        encargado: { select: { id: true, nombre: true } },
+        solicitante: { select: { id: true, nombre: true, avatarUrl: true } },
+        encargado: { select: { id: true, nombre: true, avatarUrl: true } },
         hallazgos: { select: { estatus: true } },
         incidencias: {
           select: { id: true, tipo: true, estatus: true, descripcion: true, quienPaga: true, costoEstimado: true, costoReal: true },
@@ -1168,7 +1168,7 @@ export class VehiclesService {
         odometroFin: { not: null },
       },
       include: {
-        solicitante: { select: { id: true, nombre: true } },
+        solicitante: { select: { id: true, nombre: true, avatarUrl: true } },
         actividad: { select: { id: true, anNumber: true } },
       },
     });
@@ -1234,7 +1234,7 @@ export class VehiclesService {
         entregaEstatus: 'En uso',
         fechaFinAprobada: { lte: deadline, gte: new Date() },
       },
-      include: { solicitante: { select: { id: true, nombre: true } } },
+      include: { solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
     for (const row of expiring) {
@@ -1319,12 +1319,12 @@ export class VehiclesService {
 
   private incluirParaFlotilla() {
     return {
-      assignedTo: { select: { id: true, nombre: true } },
+      assignedTo: { select: { id: true, nombre: true, avatarUrl: true } },
       controles: {
         orderBy: { fechaSolicitud: 'desc' as const },
         take: 25,
         include: {
-          solicitante: { select: { id: true, nombre: true } },
+          solicitante: { select: { id: true, nombre: true, avatarUrl: true } },
           actividad: { select: { id: true, anNumber: true } },
         },
       },

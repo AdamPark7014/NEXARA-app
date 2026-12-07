@@ -219,7 +219,7 @@ export class LunchBreaksService {
       if ((await this.repetidoAplica(tenantId, mismo)) && mismo) {
         const guardado = await this.prisma.lunchBreak.findUnique({
           where: { id: existingLunch.id },
-          include: { user: { select: { nombre: true, email: true, id: true } } },
+          include: { user: { select: { nombre: true, email: true, id: true, avatarUrl: true } } },
         });
         if (guardado) return guardado;
       }
@@ -241,7 +241,7 @@ export class LunchBreaksService {
           status: 'IN_PROGRESS',
           updatedAt: new Date(),
         },
-        include: { user: { select: { nombre: true, email: true, id: true } } },
+        include: { user: { select: { nombre: true, email: true, id: true, avatarUrl: true } } },
       });
     } else {
       // Crear nuevo registro
@@ -260,7 +260,7 @@ export class LunchBreaksService {
           status: 'IN_PROGRESS',
           companyId: tenantId,
         },
-        include: { user: { select: { nombre: true, email: true, id: true } } },
+        include: { user: { select: { nombre: true, email: true, id: true, avatarUrl: true } } },
       });
     }
 
@@ -314,7 +314,7 @@ export class LunchBreaksService {
       if ((await this.repetidoAplica(tenantId, repetido)) && repetido) {
         const guardado = await this.prisma.lunchBreak.findUnique({
           where: { id: lunch.id },
-          include: { user: { select: { nombre: true, email: true } } },
+          include: { user: { select: { nombre: true, email: true, avatarUrl: true } } },
         });
         if (guardado) return guardado;
       }
@@ -359,7 +359,7 @@ export class LunchBreaksService {
         status: 'COMPLETED',
         updatedAt: new Date(),
       },
-      include: { user: { select: { nombre: true, email: true } } },
+      include: { user: { select: { nombre: true, email: true, avatarUrl: true } } },
     });
 
     // Notify about lunch break checkout
@@ -607,7 +607,7 @@ export class LunchBreaksService {
 
     return await this.prisma.lunchBreak.findMany({
       where,
-      include: { user: { select: { id: true, nombre: true, email: true } } },
+      include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       orderBy: { date: 'desc' },
     });
   }
@@ -628,7 +628,7 @@ export class LunchBreaksService {
 
     return await this.prisma.lunchBreak.findMany({
       where,
-      include: { user: { select: { id: true, nombre: true, email: true, department: true, role: true } } },
+      include: { user: { select: { id: true, nombre: true, email: true, department: true, role: true, avatarUrl: true } } },
       orderBy: [{ date: 'desc' }, { checkinTime: 'desc' }],
     });
   }
@@ -642,7 +642,7 @@ export class LunchBreaksService {
 
     return await this.prisma.lunchBreak.findMany({
       where: { date: today, ...companyWhere(tenantId) },
-      include: { user: { select: { id: true, nombre: true, email: true, role: true } } },
+      include: { user: { select: { id: true, nombre: true, email: true, role: true, avatarUrl: true } } },
       orderBy: { checkinTime: 'desc' },
     });
   }

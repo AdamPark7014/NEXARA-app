@@ -312,7 +312,7 @@ export class ExpedienteService {
       userId: cambio.autorId ?? null,
       changes: fila as any,
     };
-    const conAutor = { user: { select: { id: true, nombre: true } } };
+    const conAutor = { user: { select: { id: true, nombre: true, avatarUrl: true } } };
 
     const modoTabla = opciones.modoTabla ?? (await this.modoTabla());
     if (modoTabla === 'apagado') {
@@ -377,7 +377,7 @@ export class ExpedienteService {
     }
     const filas = await this.prisma.auditLog.findMany({
       where: { entityType: tipo, entityId: registroId, action: ACCION_EXPEDIENTE, companyId },
-      include: { user: { select: { id: true, nombre: true } } },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take,
     });
@@ -596,7 +596,7 @@ export class ExpedienteService {
           userId: autorId,
           createdAt: { gte: desde },
         },
-        include: { user: { select: { id: true, nombre: true } } },
+        include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 5,
       });
@@ -643,7 +643,7 @@ export class ExpedienteService {
         userId: autorId,
         changes: { path: ['claveEnvio'], equals: huellaEnvio },
       },
-      include: { user: { select: { id: true, nombre: true } } },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: [{ id: 'asc' }],
     });
     if (!fila) return null;

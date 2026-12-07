@@ -127,7 +127,7 @@ export class SolicitudAprobacionService {
     }
   }
 
-  async crear(input: CrearSolicitudRhInput, tx?: Prisma.TransactionClient): Promise<Prisma.SolicitudAprobacionRhGetPayload<{ include: { user: { select: { id: true; nombre: true; email: true } }; solicitadoPor: { select: { id: true; nombre: true } } } }>> {
+  async crear(input: CrearSolicitudRhInput, tx?: Prisma.TransactionClient): Promise<Prisma.SolicitudAprobacionRhGetPayload<{ include: { user: { select: { id: true; nombre: true; email: true, avatarUrl: true } }; solicitadoPor: { select: { id: true; nombre: true, avatarUrl: true } } } }>> {
     const db = tx ?? this.prisma;
     const companyId = Number(input.companyId);
     if (!Number.isSafeInteger(companyId) || companyId <= 0) {
@@ -174,8 +174,8 @@ export class SolicitudAprobacionService {
         escaladoNivel: input.escaladoNivel ?? 0,
       },
       include: {
-        user: { select: { id: true, nombre: true, email: true } },
-        solicitadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -235,8 +235,8 @@ export class SolicitudAprobacionService {
     actual = await tx.solicitudAprobacionRh.findFirst({
       where: { id, companyId },
       include: {
-        user: { select: { id: true, nombre: true } },
-        solicitadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, avatarUrl: true } },
+        solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     if (!actual) throw new NotFoundException('No encontramos esa solicitud.');
@@ -292,9 +292,9 @@ export class SolicitudAprobacionService {
     return tx.solicitudAprobacionRh.findFirstOrThrow({
       where: { id, companyId },
       include: {
-        user: { select: { id: true, nombre: true, email: true, employeeNumber: true } },
-        solicitadoPor: { select: { id: true, nombre: true } },
-        decididoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, employeeNumber: true, avatarUrl: true } },
+        solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        decididoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -352,8 +352,8 @@ export class SolicitudAprobacionService {
       },
       orderBy: [{ createdAt: 'asc' }],
       include: {
-        user: { select: { id: true, nombre: true, email: true, employeeNumber: true } },
-        solicitadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, employeeNumber: true, avatarUrl: true } },
+        solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }
@@ -366,10 +366,10 @@ export class SolicitudAprobacionService {
       },
       orderBy: [{ createdAt: 'desc' }],
       include: {
-        user: { select: { id: true, nombre: true, email: true, employeeNumber: true } },
-        solicitadoPor: { select: { id: true, nombre: true } },
-        decididoPor: { select: { id: true, nombre: true } },
-        aprobadorActual: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, employeeNumber: true, avatarUrl: true } },
+        solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        decididoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        aprobadorActual: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }
@@ -393,7 +393,7 @@ export class SolicitudAprobacionService {
         ],
       },
       take: 200,
-      include: { user: { select: { nombre: true } } },
+      include: { user: { select: { nombre: true, avatarUrl: true } } },
     });
 
     for (const s of pendientes) {

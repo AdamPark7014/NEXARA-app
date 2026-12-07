@@ -76,9 +76,9 @@ export class IncidenciasPersonalService {
       where,
       orderBy: [{ fecha: 'desc' }, { id: 'desc' }],
       include: {
-        user: { select: { id: true, nombre: true, employeeNumber: true } },
-        autorizadoPor: { select: { id: true, nombre: true } },
-        creadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, employeeNumber: true, avatarUrl: true } },
+        autorizadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        creadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }

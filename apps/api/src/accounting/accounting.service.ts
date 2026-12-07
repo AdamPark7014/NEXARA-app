@@ -675,7 +675,7 @@ export class AccountingService {
       if (filters.from) where.date.gte = new Date(filters.from);
       if (filters.to) where.date.lte = new Date(filters.to);
     }
-    const include = { lines: { include: { debitAccount: true, creditAccount: true } }, createdBy: { select: { id: true, nombre: true } } };
+    const include = { lines: { include: { debitAccount: true, creditAccount: true } }, createdBy: { select: { id: true, nombre: true, avatarUrl: true } } };
     const pageQuery = query ?? Object.assign(new PaginationQueryDto(), { page: 1, limit: 50 });
     const [data, total] = await Promise.all([
       this.prisma.journalEntry.findMany({
@@ -694,7 +694,7 @@ export class AccountingService {
     const tenantId = requireCompanyId(companyId);
     const entry = await this.prisma.journalEntry.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      include: { lines: { include: { debitAccount: true, creditAccount: true, costCenter: true } }, createdBy: { select: { id: true, nombre: true } } },
+      include: { lines: { include: { debitAccount: true, creditAccount: true, costCenter: true } }, createdBy: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     assertCompanyAccess(entry, tenantId, 'Asiento');
     return entry;

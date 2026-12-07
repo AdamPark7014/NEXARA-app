@@ -34,7 +34,7 @@ export class CalendarService {
           ...(ownerId ? { ownerId } : {}),
         },
         include: {
-          owner: { select: { id: true, nombre: true } },
+          owner: { select: { id: true, nombre: true, avatarUrl: true } },
           lead: { select: { id: true, name: true } },
           opportunity: { select: { id: true, title: true } },
           tender: { select: { id: true, tenderNumber: true } },
@@ -49,7 +49,7 @@ export class CalendarService {
         },
         include: {
           contract: { select: { id: true, contractNumber: true, title: true, client: { select: { name: true } } } },
-          assignedTo: { select: { id: true, nombre: true } },
+          assignedTo: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       }).catch(() => []),
 
@@ -66,7 +66,7 @@ export class CalendarService {
           estatus: true,
           fechaEntregaEsperada: true,
           fechaAsignacion: true,
-          responsable: { select: { id: true, nombre: true } },
+          responsable: { select: { id: true, nombre: true, avatarUrl: true } },
           branchName: true,
         },
       }).catch(() => []),
@@ -83,7 +83,7 @@ export class CalendarService {
           title: true,
           submissionDeadline: true,
           status: true,
-          owner: { select: { id: true, nombre: true } },
+          owner: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       }).catch(() => []),
 
@@ -99,7 +99,7 @@ export class CalendarService {
           status: true,
           endDate: true,
           startDate: true,
-          vendor: { select: { id: true, nombre: true } },
+          vendor: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       }).catch(() => []),
     ]);

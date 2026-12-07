@@ -585,7 +585,7 @@ export class MyActivitiesService {
             retiradoAt: true,
             indicaciones: true,
             user: { select: { id: true, nombre: true, puesto: true, avatarUrl: true } },
-            asignadoPor: { select: { nombre: true } },
+            asignadoPor: { select: { nombre: true, avatarUrl: true } },
           },
           orderBy: { asignadoAt: 'asc' },
         },
@@ -612,7 +612,7 @@ export class MyActivitiesService {
             reviewStatus: true,
             reviewNotes: true,
             reviewedAt: true,
-            reviewedBy: { select: { nombre: true } },
+            reviewedBy: { select: { nombre: true, avatarUrl: true } },
             rejectedStep: true,
             rejectedSteps: true,
             eficienciaScore: true,
@@ -625,8 +625,8 @@ export class MyActivitiesService {
             aUsuarioId: true,
             motivo: true,
             createdAt: true,
-            aUsuario: { select: { nombre: true } },
-            movidaPor: { select: { nombre: true } },
+            aUsuario: { select: { nombre: true, avatarUrl: true } },
+            movidaPor: { select: { nombre: true, avatarUrl: true } },
           },
           orderBy: { createdAt: 'asc' },
         },
@@ -640,7 +640,7 @@ export class MyActivitiesService {
             score: true,
             snapshot: true,
             createdAt: true,
-            reviewer: { select: { nombre: true } },
+            reviewer: { select: { nombre: true, avatarUrl: true } },
           },
           orderBy: { createdAt: 'desc' },
         },
@@ -658,7 +658,7 @@ export class MyActivitiesService {
       retiradoAt: null,
       indicaciones: null,
       user: activity.responsable,
-      asignadoPor: activity.creador ? { nombre: activity.creador.nombre } : null,
+      asignadoPor: activity.creador ? { nombre: activity.creador.nombre, avatarUrl: activity.creador.avatarUrl } : null,
     }));
 
     const todo = revisaTodo(viewer);
@@ -1204,7 +1204,7 @@ export class MyActivitiesService {
         finRealAt: true,
         horasPlan: true,
         saltoPrioridad: true,
-        asignadoPor: { select: { id: true, nombre: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
         activity: {
           select: {
             id: true,
@@ -1229,7 +1229,7 @@ export class MyActivitiesService {
             estandarCambiadoMotivo: true,
             tiempoMaximoMin: true,
             creadoPorId: true,
-            creador: { select: { id: true, nombre: true } },
+            creador: { select: { id: true, nombre: true, avatarUrl: true } },
             project: { select: { title: true } },
             client: { select: { name: true } },
             activityEvidences: { select: { userId: true, status: true } },
@@ -1241,7 +1241,7 @@ export class MyActivitiesService {
                 fechaAnterior: true,
                 fechaNueva: true,
                 motivo: true,
-                cambiadoPor: { select: { nombre: true } },
+                cambiadoPor: { select: { nombre: true, avatarUrl: true } },
               },
             },
             assignees: {
@@ -1250,8 +1250,8 @@ export class MyActivitiesService {
                 userId: true,
                 rol: true,
                 asignadoAt: true,
-                user: { select: { nombre: true } },
-                asignadoPor: { select: { nombre: true } },
+                user: { select: { nombre: true, avatarUrl: true } },
+                asignadoPor: { select: { nombre: true, avatarUrl: true } },
               },
               orderBy: { asignadoAt: 'asc' },
             },
@@ -1298,7 +1298,7 @@ export class MyActivitiesService {
         estandarDesglose: true,
         tiempoMaximoMin: true,
         creadoPorId: true,
-        creador: { select: { id: true, nombre: true } },
+        creador: { select: { id: true, nombre: true, avatarUrl: true } },
         project: { select: { title: true } },
         client: { select: { name: true } },
         activityEvidences: { select: { userId: true, status: true } },
@@ -1310,7 +1310,7 @@ export class MyActivitiesService {
             fechaAnterior: true,
             fechaNueva: true,
             motivo: true,
-            cambiadoPor: { select: { nombre: true } },
+            cambiadoPor: { select: { nombre: true, avatarUrl: true } },
           },
         },
         assignees: {
@@ -1319,8 +1319,8 @@ export class MyActivitiesService {
             userId: true,
             rol: true,
             asignadoAt: true,
-            user: { select: { nombre: true } },
-            asignadoPor: { select: { nombre: true } },
+            user: { select: { nombre: true, avatarUrl: true } },
+            asignadoPor: { select: { nombre: true, avatarUrl: true } },
           },
           orderBy: { asignadoAt: 'asc' as const },
         },
@@ -1390,7 +1390,7 @@ export class MyActivitiesService {
         tiempoMaximoMin: a.tiempoMaximoMin,
         rol: String(row.rol),
         indicaciones: row.indicaciones,
-        asignadaPor: a.creador ? { id: a.creador.id, nombre: a.creador.nombre } : null,
+        asignadaPor: a.creador ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl } : null,
         autoAsignada: a.creadoPorId === viewer.id,
         proyecto: a.project?.title ?? null,
         cliente: a.client?.name ?? null,
@@ -1423,9 +1423,9 @@ export class MyActivitiesService {
         finRealAt: tiempos.finRealAt,
         // Quien la pasó a esta persona; si nadie consta, quien creó la actividad.
         asignadoPor: row.asignadoPor
-          ? { id: row.asignadoPor.id, nombre: row.asignadoPor.nombre }
+          ? { id: row.asignadoPor.id, nombre: row.asignadoPor.nombre, avatarUrl: row.asignadoPor.avatarUrl }
           : a.creador
-            ? { id: a.creador.id, nombre: a.creador.nombre }
+            ? { id: a.creador.id, nombre: a.creador.nombre, avatarUrl: a.creador.avatarUrl }
             : null,
         saltoPrioridad: tiempos.saltoPrioridad,
         periodo: periodoDto(a, ahora, isClosed(a.estatus)),

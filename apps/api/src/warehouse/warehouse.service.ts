@@ -73,14 +73,14 @@ export class WarehouseService {
         managerId: dto.managerId ?? null,
         companyId,
       },
-      include: { manager: { select: { id: true, nombre: true } } },
+      include: { manager: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 
   async listWarehouses(companyId?: number | null) {
     return this.prisma.warehouse.findMany({
       where: { isActive: true, ...companyWhere(companyId ?? null) },
-      include: { manager: { select: { id: true, nombre: true } }, _count: { select: { locations: true, stockLevels: true } } },
+      include: { manager: { select: { id: true, nombre: true, avatarUrl: true } }, _count: { select: { locations: true, stockLevels: true } } },
       orderBy: { code: 'asc' },
     });
   }
@@ -88,7 +88,7 @@ export class WarehouseService {
   async getWarehouse(id: number, companyId?: number | null) {
     const wh = await this.prisma.warehouse.findUnique({
       where: { id },
-      include: { manager: { select: { id: true, nombre: true } }, locations: true },
+      include: { manager: { select: { id: true, nombre: true, avatarUrl: true } }, locations: true },
     });
     assertCompanyAccess(wh, companyId, 'Almacén');
     return wh!;
@@ -612,8 +612,8 @@ export class WarehouseService {
           purchaseOrder: { select: { id: true, poNumber: true } },
           productionOrder: { select: { id: true, orderNumber: true } },
           activity: { select: { id: true, anNumber: true, titulo: true } },
-          createdBy: { select: { id: true, nombre: true } },
-          recibidoPor: { select: { id: true, nombre: true } },
+          createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
+          recibidoPor: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       });
     });
@@ -854,11 +854,11 @@ export class WarehouseService {
         fromWarehouse: { select: { id: true, code: true, name: true } },
         toWarehouse: { select: { id: true, code: true, name: true } },
         lot: { select: { id: true, lotNumber: true } },
-        createdBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
         purchaseOrder: { select: { id: true, poNumber: true } },
         productionOrder: { select: { id: true, orderNumber: true } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
-        recibidoPor: { select: { id: true, nombre: true } },
+        recibidoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 500,
@@ -1113,7 +1113,7 @@ export class WarehouseService {
         product: { select: { id: true, name: true, sku: true } },
         fromWarehouse: { select: { id: true, code: true, name: true } },
         toWarehouse: { select: { id: true, code: true, name: true } },
-        createdBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
         purchaseOrder: { select: { id: true, poNumber: true } },
         productionOrder: { select: { id: true, orderNumber: true } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
@@ -1548,8 +1548,8 @@ export class WarehouseService {
       include: {
         warehouse: { select: { id: true, name: true, code: true, companyId: true } },
         items: { include: { product: { select: { id: true, name: true, sku: true } } } },
-        createdBy: { select: { id: true, nombre: true } },
-        closedBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        closedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     if (!cc) throw new NotFoundException('Conteo no encontrado');
@@ -1813,7 +1813,7 @@ export class WarehouseService {
       include: {
         product: { select: { id: true, name: true, sku: true } },
         warehouse: { select: { id: true, name: true, code: true } },
-        createdBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
     });

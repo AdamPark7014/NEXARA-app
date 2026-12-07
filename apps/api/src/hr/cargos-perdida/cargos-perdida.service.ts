@@ -21,9 +21,9 @@ export class CargosPerdidaService {
     return this.prisma.cargoPorPerdida.findMany({
       where: { companyId: tenantId, ...(userId ? { userId } : {}) },
       include: {
-        user: { select: { id: true, nombre: true, email: true } },
-        registradaPor: { select: { id: true, nombre: true } },
-        aprobadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        registradaPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        aprobadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
@@ -86,7 +86,7 @@ export class CargosPerdidaService {
         planCuotasJson: plan,
         estado: 'BORRADOR',
       },
-      include: { user: { select: { id: true, nombre: true } } },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 

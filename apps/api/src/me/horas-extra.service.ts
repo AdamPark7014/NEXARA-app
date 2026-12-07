@@ -134,7 +134,7 @@ export class HorasExtraService {
         nota,
         aprobadoPorId: estado === 'PENDIENTE' ? null : viewer.id,
       },
-      include: { aprobadoPor: { select: { id: true, nombre: true } } },
+      include: { aprobadoPor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
     return this.aSalida(fila);
@@ -163,7 +163,7 @@ export class HorasExtraService {
         ...companyWhere(companyId),
       },
       orderBy: [{ fecha: 'desc' }, { userId: 'asc' }],
-      include: { aprobadoPor: { select: { id: true, nombre: true } } },
+      include: { aprobadoPor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     return filas.map((f) => this.aSalida(f));
   }
@@ -271,7 +271,7 @@ export class HorasExtraService {
         jornadaOrdinariaMin,
         actualizadoPorId: viewer.id,
       },
-      include: { actualizadoPor: { select: { id: true, nombre: true } } },
+      include: { actualizadoPor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
     return {
@@ -300,7 +300,7 @@ export class HorasExtraService {
         userId: { in: alcance.length ? alcance : [-1] },
         ...companyWhere(companyId),
       },
-      include: { actualizadoPor: { select: { id: true, nombre: true } } },
+      include: { actualizadoPor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     return filas.map((f) => ({
       userId: f.userId,

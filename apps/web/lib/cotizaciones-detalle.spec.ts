@@ -88,11 +88,16 @@ describe("faltasParaEnviar y responsableDe", () => {
   });
 
   it("el responsable es a quien se la pasaron o, si no, quien la elaboró", () => {
-    expect(responsableDe({ asignadoA: null, elaboro: { id: 1, nombre: "Mariana López" } })).toEqual({ nombre: "Mariana López", puesto: null });
+    expect(responsableDe({ asignadoA: null, elaboro: { id: 1, nombre: "Mariana López" } })).toEqual({ nombre: "Mariana López", puesto: null, avatarUrl: null });
     expect(responsableDe({ asignadoA: { id: 2, nombre: "Josué Cervantes", puesto: "Encargado de Obra" }, elaboro: { id: 1, nombre: "Mariana López" } })).toEqual({
       nombre: "Josué Cervantes",
       puesto: "Encargado de Obra",
+      avatarUrl: null,
     });
+    // La foto viaja con la persona que sale como responsable.
+    expect(
+      responsableDe({ asignadoA: { id: 2, nombre: "Josué Cervantes", avatarUrl: "/uploads/avatars/2.jpg" }, elaboro: { id: 1, nombre: "Mariana López", avatarUrl: "/uploads/avatars/1.jpg" } })?.avatarUrl,
+    ).toBe("/uploads/avatars/2.jpg");
     expect(responsableDe({ asignadoA: null, elaboro: null })).toBeNull();
   });
 });

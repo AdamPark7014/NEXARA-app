@@ -3,6 +3,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/ui/PageHeader";
+import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
 import Section from "@/components/ui/Section";
 import KpiCard from "@/components/ui/KpiCard";
 import { Tag } from "@/components/ui/DataTable";
@@ -29,7 +30,7 @@ interface AuditRow {
   previousData?: unknown;
   ipAddress?: string | null;
   createdAt: string;
-  user?: { id: number; nombre: string; email: string } | null;
+  user?: { id: number; nombre: string; email: string; avatarUrl?: string | null } | null;
 }
 
 async function apiFetch(path: string, token: string) {
@@ -396,7 +397,11 @@ export default function AuditPage() {
                         <Tag variant={meta.tag} size="sm" dot>{meta.label}</Tag>
                         {panel && <Tag variant="neutral" size="sm">{PANEL_LABEL[panel]}</Tag>}
                         <span style={{ fontSize: 14, lineHeight: 1.4 }}>
-                          <strong style={{ fontWeight: 600 }}>{e.user?.nombre ?? "Sistema"}</strong>{" "}
+                          {e.user?.nombre ? (
+                            <PersonaEnLinea nombre={e.user.nombre} avatarUrl={e.user.avatarUrl} size={22} fuerte />
+                          ) : (
+                            <strong style={{ fontWeight: 600 }}>Sistema</strong>
+                          )}{" "}
                           <span style={{ color: "var(--text-secondary)" }}>{describe(e)}</span>
                         </span>
                       </span>

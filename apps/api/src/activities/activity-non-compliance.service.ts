@@ -381,7 +381,7 @@ export class ActivityNonComplianceService implements OnModuleInit {
     if (!ok) throw new BadRequestException('La actividad cambió mientras la registrabas; vuelve a intentarlo');
     return this.prisma.activity.findFirst({
       where: { id: activityId, ...companyWhere(tenantId) },
-      include: { responsable: { select: { id: true, nombre: true } } },
+      include: { responsable: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 
@@ -455,7 +455,7 @@ export class ActivityNonComplianceService implements OnModuleInit {
     this.publicar(activityId, tenantId, actor.id, { estatus, prevEstatus: chain.estatus, reprogramadaPara: nueva.toISOString() });
     return this.prisma.activity.findFirst({
       where: { id: activityId, ...companyWhere(tenantId) },
-      include: { responsable: { select: { id: true, nombre: true } } },
+      include: { responsable: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 

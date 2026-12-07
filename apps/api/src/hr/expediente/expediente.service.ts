@@ -110,7 +110,7 @@ export class ExpedienteService {
         managerId: true,
         department: { select: { id: true, nombre: true } },
         role: { select: { id: true, nombre: true } },
-        manager: { select: { id: true, nombre: true, email: true, employeeNumber: true } },
+        manager: { select: { id: true, nombre: true, email: true, employeeNumber: true, avatarUrl: true } },
         perfil: sensibles
           ? {
               select: {
@@ -182,7 +182,7 @@ export class ExpedienteService {
         where: { companyId, userId },
         orderBy: [{ createdAt: 'desc' }],
         take: 100,
-        include: { actor: { select: { id: true, nombre: true } } },
+        include: { actor: { select: { id: true, nombre: true, avatarUrl: true } } },
       }),
       sensibles
         ? this.prisma.solicitudAprobacionRh.findMany({

@@ -44,7 +44,7 @@ export class ProyectoNasService {
         endDate: true,
         cotizacionId: true,
         client: { select: { id: true, name: true } },
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     if (!proyecto) throw new NotFoundException('Proyecto no encontrado');
@@ -60,7 +60,7 @@ export class ProyectoNasService {
         fechaInicio: true,
         fechaAsignacion: true,
         cotizacionId: true,
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         evidencias: {
           where: { aprobada: true },
           orderBy: { subidoEn: 'asc' },

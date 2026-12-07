@@ -212,7 +212,7 @@ export class LigasService {
           creadoPorId: true,
           fechaMaxima: true,
           fechaEntregaEsperada: true,
-          responsable: { select: { nombre: true } },
+          responsable: { select: { nombre: true, avatarUrl: true } },
         },
       }),
       evidenciaIds.length
@@ -325,7 +325,7 @@ export class LigasService {
         ownerId: true,
         industry: true,
         sectors: { select: { sector: true } },
-        owner: { select: { nombre: true } },
+        owner: { select: { nombre: true, avatarUrl: true } },
       },
     });
     return items.map(({ ref, liga }) => {
@@ -364,7 +364,7 @@ export class LigasService {
         startDate: true,
         endDate: true,
         client: { select: { name: true } },
-        responsable: { select: { nombre: true } },
+        responsable: { select: { nombre: true, avatarUrl: true } },
       },
     });
     return items.map(({ ref, liga }) => {
@@ -473,7 +473,7 @@ export class LigasService {
         montoSolicitado: true,
         montoAprobado: true,
         fechaSolicitud: true,
-        User: { select: { nombre: true, departmentId: true } },
+        User: { select: { nombre: true, departmentId: true, avatarUrl: true } },
       },
     });
     // El mismo alcance que la lista de viáticos (`ViaticosService.buildListWhere`): quien gestiona ve
@@ -681,7 +681,7 @@ export class LigasService {
           : {};
         const filas = await this.prisma.viatico.findMany({
           where: { companyId: tenantId, AND: [alcance, texto] },
-          select: { id: true, motivo: true, categoria: true, estatus: true, montoSolicitado: true, User: { select: { nombre: true } } },
+          select: { id: true, motivo: true, categoria: true, estatus: true, montoSolicitado: true, User: { select: { nombre: true, avatarUrl: true } } },
           orderBy: { fechaSolicitud: 'desc' },
           take: 20,
         });

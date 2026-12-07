@@ -176,7 +176,7 @@ export class ActivityAttachmentsService {
     const filas = await this.prisma.activityAttachment.findMany({
       where: { activityId, deletedAt: null, companyId: act.companyId },
       orderBy: { createdAt: 'desc' },
-      include: { user: { select: { id: true, nombre: true } } },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     return filas.map((f) => this.dto(f, actor, act));
   }
@@ -205,7 +205,7 @@ export class ActivityAttachmentsService {
           mimeType: mimeDeExtension(a.nombre),
           sizeBytes: typeof a.size === 'number' ? a.size : null,
         },
-        include: { user: { select: { id: true, nombre: true } } },
+        include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
       creados.push(fila);
     }

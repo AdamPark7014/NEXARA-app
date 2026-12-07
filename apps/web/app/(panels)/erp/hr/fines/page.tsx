@@ -6,7 +6,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
 import MetricStrip from "@/components/ui/MetricStrip";
-import DataTable, { Tag, Money, type Column } from "@/components/ui/DataTable";
+import DataTable, { Tag, Money, PersonCell, type Column } from "@/components/ui/DataTable";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
@@ -40,7 +40,7 @@ interface Fine {
   estatusPago?: string;
   estatusAprobacion?: string;
   fechaCreacion?: string;
-  usuario?: { id?: number; nombre?: string; email?: string };
+  usuario?: { id?: number; nombre?: string; email?: string; avatarUrl?: string | null };
 }
 
 /** Motivos de sanción → categoría API + código de razón */
@@ -326,11 +326,12 @@ export default function FinesPage() {
       render: (f) => (
         <div>
           {f.usuario?.id ? (
-            <Link href={`/erp/hr/${f.usuario.id}`} style={{ fontWeight: 600, fontSize: 14, color: "var(--primary)", textDecoration: "none" }}>{f.usuario.nombre ?? "Sin nombre"}</Link>
+            <Link href={`/erp/hr/${f.usuario.id}`} style={{ color: "inherit", textDecoration: "none" }}>
+              <PersonCell name={f.usuario.nombre ?? "Sin nombre"} avatarUrl={f.usuario.avatarUrl} subtitle={f.usuario.email} />
+            </Link>
           ) : (
-            <div style={{ fontWeight: 600, fontSize: 14 }}>{f.usuario?.nombre ?? "Sin asignar"}</div>
+            <PersonCell name={f.usuario?.nombre ?? "Sin asignar"} avatarUrl={f.usuario?.avatarUrl} subtitle={f.usuario?.email} />
           )}
-          {f.usuario?.email && <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>{f.usuario.email}</div>}
           {highlightId && String(f.id) === highlightId && <Tag size="sm" variant="accent">Enlace directo</Tag>}
         </div>
       ),

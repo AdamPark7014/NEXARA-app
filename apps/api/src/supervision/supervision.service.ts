@@ -296,7 +296,7 @@ export class SupervisionService {
     if (esSupervisor) {
       const planes = await this.prisma.planDiario.findMany({
         where: { companyId: tenantId, supervisorId: actor.id, fecha: fechaCol },
-        include: { autor: { select: { id: true, nombre: true, email: true } } },
+        include: { autor: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
         orderBy: { updatedAt: 'desc' },
       });
       const enviados = new Set(planes.map((p) => p.autorId));
@@ -334,7 +334,7 @@ export class SupervisionService {
 
     const planes = await this.prisma.planDiario.findMany({
       where: { companyId: tenantId, autorId: actor.id, fecha: fechaCol },
-      include: { supervisor: { select: { id: true, nombre: true, email: true } } },
+      include: { supervisor: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       orderBy: { updatedAt: 'desc' },
     });
     return {
@@ -568,7 +568,7 @@ export class SupervisionService {
     if (actor.roleKey === ROLES.CEO) {
       const cierres = await this.prisma.cierreDiario.findMany({
         where: { companyId: tenantId, fecha: fechaCol },
-        include: { supervisor: { select: { id: true, nombre: true, email: true } } },
+        include: { supervisor: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
         orderBy: { createdAt: 'desc' },
       });
       return { rol: 'direccion' as const, fecha: fechaIso, cierres };

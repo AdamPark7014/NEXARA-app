@@ -270,8 +270,8 @@ export class DanosVehiculoService {
             combustibleInicioPct: true,
             combustibleFinPct: true,
             vehiculo: { select: { id: true, nombre: true, placas: true } },
-            solicitante: { select: { id: true, nombre: true } },
-            encargado: { select: { id: true, nombre: true } },
+            solicitante: { select: { id: true, nombre: true, avatarUrl: true } },
+            encargado: { select: { id: true, nombre: true, avatarUrl: true } },
             actividad: { select: { id: true, anNumber: true, titulo: true } },
           },
         },
@@ -351,7 +351,7 @@ export class DanosVehiculoService {
     try {
       const i = await this.prisma.vehicleIncident.findUnique({
         where: { id: incidenciaId },
-        include: { vehiculo: { select: { nombre: true } }, responsable: { select: { id: true, nombre: true } } },
+        include: { vehiculo: { select: { nombre: true } }, responsable: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
       if (!i) return;
       const unidad = i.vehiculo?.nombre ?? 'la unidad';
@@ -461,7 +461,7 @@ export class DanosVehiculoService {
       take: 300,
       include: {
         vehiculo: { select: { id: true, nombre: true, placas: true } },
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         control: { select: { id: true, actividad: { select: { id: true, anNumber: true, titulo: true } } } },
       },
     });

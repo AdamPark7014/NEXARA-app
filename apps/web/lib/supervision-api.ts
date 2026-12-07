@@ -27,8 +27,8 @@ export type PlanDiario = {
   estado: EstadoPlan;
   notaSupervisor?: string | null;
   renglones?: PlanRenglon[];
-  autor?: { id: number; nombre: string; email?: string };
-  supervisor?: { id: number; nombre: string; email?: string };
+  autor?: { id: number; nombre: string; email?: string; avatarUrl?: string | null };
+  supervisor?: { id: number; nombre: string; email?: string; avatarUrl?: string | null };
 };
 
 export type IndicadoresPlan = {
@@ -97,7 +97,7 @@ export type CierreResponse =
       cierres: Array<{
         id: number;
         comentario?: string | null;
-        supervisor?: { id: number; nombre: string };
+        supervisor?: { id: number; nombre: string; avatarUrl?: string | null };
         resumenJson?: { personas: PersonaCierre[]; totales: Record<string, number> } | null;
       }>;
     };

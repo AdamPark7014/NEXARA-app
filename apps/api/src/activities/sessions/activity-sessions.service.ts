@@ -141,7 +141,7 @@ export async function leerSesiones(
         endReason: true,
         endedById: true,
         nota: true,
-        endedBy: { select: { id: true, nombre: true } },
+        endedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { startedAt: 'asc' },
     });
@@ -285,7 +285,7 @@ export class ActivitySessionsService {
         endReason: true,
         endedById: true,
         nota: true,
-        endedBy: { select: { id: true, nombre: true } },
+        endedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { startedAt: 'asc' },
     });

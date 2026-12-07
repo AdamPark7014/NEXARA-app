@@ -51,7 +51,7 @@ export class HrService {
       if (!persona) throw new BadRequestException('La persona no está activa en esta empresa.');
       const leave = await tx.leaveRequest.create({
         data: { userId, type: dto.type as any, startDate: start, endDate: end, days, reason: dto.reason?.trim() || null, companyId: tenantId },
-        include: { user: { select: { id: true, nombre: true, managerId: true } } },
+        include: { user: { select: { id: true, nombre: true, managerId: true, avatarUrl: true } } },
       });
       const solicitud = await aprobaciones.crear({
         companyId: tenantId, tipo: tipoSolicitud, userId, solicitadoPorId: userId,
@@ -88,8 +88,8 @@ export class HrService {
     }
 
     const include = {
-      user: { select: { id: true, nombre: true, email: true } },
-      approvedBy: { select: { id: true, nombre: true } },
+      user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+      approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
     };
 
     if (query?.limit) {
@@ -118,8 +118,8 @@ export class HrService {
     const leave = await this.prisma.leaveRequest.findFirst({
       where: { id, ...companyWhere(tenantId) },
       include: {
-        user: { select: { id: true, nombre: true, email: true } },
-        approvedBy: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     assertCompanyAccess(leave, tenantId, 'Solicitud de permiso');
@@ -242,8 +242,8 @@ export class HrService {
         companyId: tenantId,
       },
       include: {
-        user: { select: { id: true, nombre: true } },
-        reviewer: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, avatarUrl: true } },
+        reviewer: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }
@@ -268,8 +268,8 @@ export class HrService {
     }
 
     const include = {
-      user: { select: { id: true, nombre: true } },
-      reviewer: { select: { id: true, nombre: true } },
+      user: { select: { id: true, nombre: true, avatarUrl: true } },
+      reviewer: { select: { id: true, nombre: true, avatarUrl: true } },
     };
 
     if (query?.limit) {
@@ -298,8 +298,8 @@ export class HrService {
     const review = await this.prisma.performanceReview.findFirst({
       where: { id, ...companyWhere(tenantId) },
       include: {
-        user: { select: { id: true, nombre: true, email: true } },
-        reviewer: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        reviewer: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     assertCompanyAccess(review, tenantId, 'Evaluación de desempeño');
@@ -417,7 +417,7 @@ export class HrService {
         where: { status: 'PENDING', ...scope },
         take: 8,
         orderBy: { createdAt: 'asc' },
-        include: { user: { select: { id: true, nombre: true } } },
+        include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
       }),
       this.prisma.performanceReview.findMany({
         take: 8,
@@ -426,8 +426,8 @@ export class HrService {
           user: { companyMemberships: { some: { companyId: tenantId } } },
         },
         include: {
-          user: { select: { id: true, nombre: true } },
-          reviewer: { select: { id: true, nombre: true } },
+          user: { select: { id: true, nombre: true, avatarUrl: true } },
+          reviewer: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       }),
       this.prisma.workSchedule.findMany({

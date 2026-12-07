@@ -248,8 +248,8 @@ export class BajasService {
           decididoAt: aplicarYa ? new Date() : null,
         },
         include: {
-          user: { select: { id: true, nombre: true, email: true } },
-          solicitadoPor: { select: { id: true, nombre: true } },
+          user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+          solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       });
 
@@ -300,9 +300,9 @@ export class BajasService {
       where,
       orderBy: [{ createdAt: 'desc' }],
       include: {
-        user: { select: { id: true, nombre: true, email: true, employeeNumber: true } },
-        solicitadoPor: { select: { id: true, nombre: true } },
-        decididoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, employeeNumber: true, avatarUrl: true } },
+        solicitadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        decididoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }
@@ -314,7 +314,7 @@ export class BajasService {
     }
     const req = await this.prisma.userDeactivationRequest.findFirst({
       where: { id, companyId },
-      include: { user: { select: { id: true, nombre: true, isActive: true } }, solicitadoPor: { select: { id: true } } },
+      include: { user: { select: { id: true, nombre: true, isActive: true, avatarUrl: true } }, solicitadoPor: { select: { id: true } } },
     });
     if (!req) throw new NotFoundException('No encontramos esa solicitud de baja.');
     if (req.estado !== 'PENDIENTE') throw new BadRequestException('Esa baja ya no está pendiente.');
@@ -344,7 +344,7 @@ export class BajasService {
 
     const req = await this.prisma.userDeactivationRequest.findFirst({
       where: { id, companyId },
-      include: { user: { select: { nombre: true } } },
+      include: { user: { select: { nombre: true, avatarUrl: true } } },
     });
     if (!req) throw new NotFoundException('No encontramos esa solicitud de baja.');
     if (req.estado !== 'PENDIENTE') throw new BadRequestException('Esa baja ya no está pendiente.');
@@ -368,7 +368,7 @@ export class BajasService {
     }
     const req = await this.prisma.userDeactivationRequest.findFirst({
       where: { id, companyId },
-      include: { user: { select: { id: true, nombre: true } } },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     if (!req) throw new NotFoundException('No encontramos esa solicitud de baja.');
     if (req.estado !== 'APROBADA') throw new BadRequestException('Solo se revierten bajas ya aplicadas.');

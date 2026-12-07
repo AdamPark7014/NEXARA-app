@@ -774,9 +774,9 @@ export class ControlNominaService {
     return this.prisma.nominaSemana.findFirst({
       where: { companyId: tenantId, inicio: fechaColumna(lunes) },
       include: {
-        cerradaPor: { select: { id: true, nombre: true } },
-        reabiertaPor: { select: { id: true, nombre: true } },
-        dias: { include: { ajustadoPor: { select: { id: true, nombre: true } } } },
+        cerradaPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        reabiertaPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        dias: { include: { ajustadoPor: { select: { id: true, nombre: true, avatarUrl: true } } } },
         filas: true,
         descuentos: { orderBy: { id: 'asc' } },
       },

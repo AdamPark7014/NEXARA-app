@@ -362,7 +362,7 @@ export class ActivitiesService {
             return c === 'ejecucion' || c === 'despacho' ? c : null;
           })(),
         },
-        include: { responsable: { select: { nombre: true, id: true } }, creador: { select: { nombre: true } } },
+        include: { responsable: { select: { nombre: true, id: true, avatarUrl: true } }, creador: { select: { nombre: true, avatarUrl: true } } },
       });
     // Folio: «máximo + 1» como siempre; con la regla `folios_contador_actividad` en aprendizaje solo se compara contra
     // el contador, y activa se usa el contador (atómico; dentro de la transacción del llamador si la hay).
@@ -469,6 +469,7 @@ export class ActivitiesService {
             select: {
               id: true,
               nombre: true,
+              avatarUrl: true,
             },
           },
         },
@@ -515,6 +516,7 @@ export class ActivitiesService {
         responsable: {
           select: {
             nombre: true,
+            avatarUrl: true,
           },
         },
         evidencias: {
@@ -562,6 +564,7 @@ export class ActivitiesService {
               select: {
                 id: true,
                 nombre: true,
+                avatarUrl: true,
               },
             },
           },
@@ -585,6 +588,7 @@ export class ActivitiesService {
               select: {
                 id: true,
                 nombre: true,
+                avatarUrl: true,
               },
             },
           },
@@ -613,6 +617,7 @@ export class ActivitiesService {
               select: {
                 id: true,
                 nombre: true,
+                avatarUrl: true,
               },
             },
           },
@@ -697,13 +702,13 @@ export class ActivitiesService {
         serviceSheet: true,
         // Actividad comercial: su cotización, para abrirla desde el detalle.
         cotizacion: { select: { id: true, quoteNumber: true, status: true, total: true, segmento: true } },
-        cancelledBy: { select: { id: true, nombre: true } },
+        cancelledBy: { select: { id: true, nombre: true, avatarUrl: true } },
         evidencias: { orderBy: { subidoEn: 'desc' } },
         assignees: {
           where: { retiradoAt: null },
-          include: { user: { select: { id: true, nombre: true, email: true } } },
+          include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
         },
-        acsEnteredByUser: { select: { id: true, nombre: true } },
+        acsEnteredByUser: { select: { id: true, nombre: true, avatarUrl: true } },
         inventorySnapshot: {
           include: {
             items: { orderBy: [{ groupName: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }] },
@@ -716,6 +721,7 @@ export class ActivitiesService {
               select: {
                 id: true,
                 nombre: true,
+                avatarUrl: true,
               },
             },
           },
@@ -898,7 +904,7 @@ export class ActivitiesService {
         fechaFinalizacion: true,
         branchName: true,
         branchCity: true,
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         client: { select: { id: true, name: true } },
       },
       orderBy: [{ prioridad: 'desc' }, { fechaAsignacion: 'asc' }],
@@ -1021,6 +1027,7 @@ export class ActivitiesService {
               select: {
                 id: true,
                 nombre: true,
+                avatarUrl: true,
               },
             },
           },
@@ -1221,7 +1228,7 @@ export class ActivitiesService {
         prioridad: true,
         fechaAsignacion: true,
         client: { select: { name: true } },
-        responsable: { select: { nombre: true } },
+        responsable: { select: { nombre: true, avatarUrl: true } },
       },
       orderBy: { fechaAsignacion: 'desc' },
       take: 500,
@@ -1328,8 +1335,8 @@ export class ActivitiesService {
         cancelledById: actor.id,
       },
       include: {
-        responsable: { select: { nombre: true, id: true } },
-        cancelledBy: { select: { id: true, nombre: true } },
+        responsable: { select: { nombre: true, id: true, avatarUrl: true } },
+        cancelledBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     void this.expediente?.registrar({
@@ -1618,7 +1625,7 @@ export class ActivitiesService {
         this.prisma['activity'].update({
           where: { id, ...donde },
           data: { ...conJsonNulo(updateActivityDto), ...periodoData },
-          include: { responsable: { select: { nombre: true, id: true } } },
+          include: { responsable: { select: { nombre: true, id: true, avatarUrl: true } } },
         }),
       async () => {
         throw await errorTrasEscrituraPerdida(contextoChoque, async () => {

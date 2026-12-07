@@ -150,10 +150,10 @@ export class CvsService {
     }
 
     const include = {
-      createdBy: { select: { id: true, nombre: true, email: true } },
-      recruiterReviewedBy: { select: { id: true, nombre: true, email: true } },
-      adminReviewedBy: { select: { id: true, nombre: true, email: true } },
-      superadminReviewedBy: { select: { id: true, nombre: true, email: true } },
+      createdBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+      recruiterReviewedBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+      adminReviewedBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+      superadminReviewedBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
     };
     const orderBy = [{ stage: 'asc' as const }, { sortOrder: 'asc' as const }, { updatedAt: 'desc' as const }];
 
@@ -359,10 +359,10 @@ export class CvsService {
     const row = await this.cv.findFirst({
       where: { id, ...companyWhere(tenantId) },
       include: {
-        createdBy: { select: { id: true, nombre: true, email: true } },
-        recruiterReviewedBy: { select: { id: true, nombre: true, email: true } },
-        adminReviewedBy: { select: { id: true, nombre: true, email: true } },
-        superadminReviewedBy: { select: { id: true, nombre: true, email: true } },
+        createdBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        recruiterReviewedBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        adminReviewedBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        superadminReviewedBy: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
       },
     });
     assertCompanyAccess(row, tenantId, 'CV');

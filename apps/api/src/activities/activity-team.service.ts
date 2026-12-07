@@ -143,7 +143,7 @@ export class ActivityTeamService {
         ...companyWhere(tenantId),
         ...(includeRemoved ? {} : { retiradoAt: null }),
       },
-      include: { user: { select: { id: true, nombre: true, email: true } } },
+      include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       orderBy: [{ rol: 'asc' }, { asignadoAt: 'asc' }],
     });
   }
@@ -240,7 +240,7 @@ export class ActivityTeamService {
               ? { asignadoPorId: byId }
               : {}),
         },
-        include: { user: { select: { id: true, nombre: true, email: true } } },
+        include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       });
     } else {
       member = await this.prisma.activityAssignee.create({
@@ -253,7 +253,7 @@ export class ActivityTeamService {
           companyId: tenantId,
           asignadoPorId: byId,
         },
-        include: { user: { select: { id: true, nombre: true, email: true } } },
+        include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       });
     }
 
@@ -526,9 +526,9 @@ export class ActivityTeamService {
     return this.prisma.activityReassignment.findMany({
       where: { activityId, ...companyWhere(tenantId) },
       include: {
-        deUsuario: { select: { id: true, nombre: true } },
-        aUsuario: { select: { id: true, nombre: true } },
-        movidaPor: { select: { id: true, nombre: true } },
+        deUsuario: { select: { id: true, nombre: true, avatarUrl: true } },
+        aUsuario: { select: { id: true, nombre: true, avatarUrl: true } },
+        movidaPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -572,10 +572,10 @@ export class ActivityTeamService {
         acsExitedAt: true,
         acsLeftSite: true,
         acsEntryDoor: true,
-        acsEnteredByUser: { select: { nombre: true } },
+        acsEnteredByUser: { select: { nombre: true, avatarUrl: true } },
         cancelReason: true,
         cancelledAt: true,
-        cancelledBy: { select: { nombre: true } },
+        cancelledBy: { select: { nombre: true, avatarUrl: true } },
       },
     });
     if (!activity) throw new NotFoundException('Actividad no encontrada');
@@ -584,9 +584,9 @@ export class ActivityTeamService {
       this.prisma.activityReassignment.findMany({
         where: { activityId, ...companyWhere(tenantId) },
         include: {
-          deUsuario: { select: { id: true, nombre: true } },
-          aUsuario: { select: { id: true, nombre: true } },
-          movidaPor: { select: { id: true, nombre: true } },
+          deUsuario: { select: { id: true, nombre: true, avatarUrl: true } },
+          aUsuario: { select: { id: true, nombre: true, avatarUrl: true } },
+          movidaPor: { select: { id: true, nombre: true, avatarUrl: true } },
         },
         orderBy: { createdAt: 'desc' },
         take: 30,
@@ -629,7 +629,7 @@ export class ActivityTeamService {
           serviceSheetUploadedAt: true,
           entryPhotoUploadedAt: true,
           exitPhotoUploadedAt: true,
-          reviewedBy: { select: { nombre: true } },
+          reviewedBy: { select: { nombre: true, avatarUrl: true } },
         },
       }),
       // Registro de despacho: quién sumó a quién y cuándo.
@@ -641,8 +641,8 @@ export class ActivityTeamService {
           indicaciones: true,
           asignadoAt: true,
           retiradoAt: true,
-          user: { select: { nombre: true } },
-          asignadoPor: { select: { nombre: true } },
+          user: { select: { nombre: true, avatarUrl: true } },
+          asignadoPor: { select: { nombre: true, avatarUrl: true } },
         },
         orderBy: { asignadoAt: 'asc' },
       }),
@@ -655,7 +655,7 @@ export class ActivityTeamService {
           fechaAnterior: true,
           fechaNueva: true,
           motivo: true,
-          cambiadoPor: { select: { nombre: true } },
+          cambiadoPor: { select: { nombre: true, avatarUrl: true } },
         },
         orderBy: { createdAt: 'asc' },
       }),
@@ -671,8 +671,8 @@ export class ActivityTeamService {
           score: true,
           notes: true,
           createdAt: true,
-          reviewer: { select: { nombre: true } },
-          evidenceUser: { select: { nombre: true } },
+          reviewer: { select: { nombre: true, avatarUrl: true } },
+          evidenceUser: { select: { nombre: true, avatarUrl: true } },
         },
         orderBy: { createdAt: 'asc' },
       }),

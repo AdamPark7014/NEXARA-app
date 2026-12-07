@@ -115,7 +115,7 @@ export class ActivityEvidenceZipService {
         fechaInicio: true,
         fechaFinalizacion: true,
         branchName: true,
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         project: { select: { title: true } },
         client: { select: { name: true } },
       },
@@ -136,7 +136,7 @@ export class ActivityEvidenceZipService {
         // Quién ve qué: solo la evidencia de quien pide el ZIP y de su gente (null = superadmin, toda).
         where: { activityId, ...companyWhere(activity.companyId), ...(autores ? { userId: { in: autores } } : {}) },
         orderBy: { id: 'asc' },
-        include: { user: { select: { id: true, nombre: true } } },
+        include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
       }),
       this.campos.listarCamposDeActividad(activityId, activity.companyId),
     ]);

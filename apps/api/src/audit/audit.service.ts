@@ -81,7 +81,7 @@ export class AuditService {
     const [data, total] = await Promise.all([
       this.prisma.auditLog.findMany({
         where,
-        include: { user: { select: { id: true, nombre: true, email: true } } },
+        include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
@@ -116,7 +116,7 @@ export class AuditService {
     }
     const rows = await this.prisma.auditLog.findMany({
       where,
-      include: { user: { select: { email: true, nombre: true } } },
+      include: { user: { select: { email: true, nombre: true, avatarUrl: true } } },
       orderBy: { createdAt: 'desc' },
       take: 10_000,
     });
@@ -318,7 +318,7 @@ export class AuditService {
     return this.prisma.auditLog.findMany({
       // Las filas del historial de un registro (`EXP`) tienen su propia puerta, con permiso por registro.
       where: { entityType, entityId, action: { not: 'EXP' } },
-      include: { user: { select: { id: true, nombre: true } } },
+      include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: { createdAt: 'desc' },
     });
   }

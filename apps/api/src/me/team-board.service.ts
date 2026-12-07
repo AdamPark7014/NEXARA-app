@@ -1080,7 +1080,7 @@ export class TeamBoardService {
             : {}),
         },
         include: {
-          asignadoPor: { select: { id: true, nombre: true } },
+          asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
           activity: {
             select: {
               id: true,
@@ -1151,7 +1151,7 @@ export class TeamBoardService {
           coreKind: true,
           assignmentCharge: true,
           deletedAt: true,
-          creador: { select: { id: true, nombre: true } },
+          creador: { select: { id: true, nombre: true, avatarUrl: true } },
           assignees: {
             select: { userId: true, retiradoAt: true, user: { select: { email: true } } },
           },

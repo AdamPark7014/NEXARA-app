@@ -373,7 +373,7 @@ describe('viáticos · dos toques a la vez', () => {
       where: { id: 50, estatus: 'Aprobado' },
       data: { estatus: 'Pagado', journalEntryId: 9, contabilidadRef: 'POL-0009' },
     });
-    expect(viatico.findUnique).toHaveBeenCalledWith({ where: { id: 50 }, include: { User: { select: { id: true, nombre: true } }, journalEntry: true } });
+    expect(viatico.findUnique).toHaveBeenCalledWith({ where: { id: 50 }, include: { User: { select: { id: true, nombre: true, avatarUrl: true } }, journalEntry: true } });
     expect(contabilidad.postOperationalDisbursement).toHaveBeenCalledTimes(1);
     expect(pagado).toMatchObject({ estatus: 'Pagado', contabilidadRef: 'POL-0009' });
     expect(auditLog.create).toHaveBeenCalledTimes(1);

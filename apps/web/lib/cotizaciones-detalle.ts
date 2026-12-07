@@ -116,11 +116,13 @@ export function faltasParaEnviar(d: Pick<CotizacionDetalle, "items" | "clientNam
 }
 
 /** A quién le toca: si se la pasaron a alguien, esa persona; si no, quien la elaboró. */
-export function responsableDe(d: Pick<CotizacionDetalle, "asignadoA" | "elaboro">): { nombre: string; puesto: string | null } | null {
+export function responsableDe(
+  d: Pick<CotizacionDetalle, "asignadoA" | "elaboro">,
+): { nombre: string; puesto: string | null; avatarUrl: string | null } | null {
   const p = d.asignadoA ?? d.elaboro ?? null;
   const nombre = p?.nombre?.trim();
   if (!nombre) return null;
-  return { nombre, puesto: d.asignadoA?.puesto?.trim() || null };
+  return { nombre, puesto: d.asignadoA?.puesto?.trim() || null, avatarUrl: p?.avatarUrl ?? null };
 }
 
 /* ─── Partidas ─────────────────────────────────────────────────────────── */

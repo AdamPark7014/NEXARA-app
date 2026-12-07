@@ -392,8 +392,8 @@ export class GrabacionService implements OnModuleInit {
         fecha: true,
         horaInicio: true,
         agenda: true,
-        facilitador: { select: { nombre: true } },
-        asistentes: { select: { user: { select: { nombre: true } } } },
+        facilitador: { select: { nombre: true, avatarUrl: true } },
+        asistentes: { select: { user: { select: { nombre: true, avatarUrl: true } } } },
       },
     });
     if (!r) throw new NotFoundException('Reunión no encontrada');
@@ -443,7 +443,7 @@ export class GrabacionService implements OnModuleInit {
         fecha: true,
         acuerdos: {
           where: { tipo: 'ACUERDO' },
-          select: { id: true, descripcion: true, fechaCompromiso: true, estado: true, responsable: { select: { nombre: true } } },
+          select: { id: true, descripcion: true, fechaCompromiso: true, estado: true, responsable: { select: { nombre: true, avatarUrl: true } } },
           orderBy: { createdAt: 'asc' },
           take: 30,
         },
@@ -752,8 +752,8 @@ export class GrabacionService implements OnModuleInit {
         titulo: true,
         fecha: true,
         horaInicio: true,
-        facilitador: { select: { nombre: true } },
-        asistentes: { select: { asistio: true, user: { select: { nombre: true } } }, orderBy: { id: 'asc' } },
+        facilitador: { select: { nombre: true, avatarUrl: true } },
+        asistentes: { select: { asistio: true, user: { select: { nombre: true, avatarUrl: true } } }, orderBy: { id: 'asc' } },
       },
     });
     if (!r) return null;

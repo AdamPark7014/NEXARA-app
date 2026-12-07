@@ -30,6 +30,7 @@ import styles from "./supervision.module.css";
 import PageChrome from "@/components/ui/PageChrome";
 import PanelTabs from "@/components/ui/PanelTabs";
 import EmptyState from "@/components/ui/EmptyState";
+import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
 import PedirTexto, { type PedirTextoEstado } from "@/components/ui/PedirTexto";
 
 type Tab = "plan" | "cierre";
@@ -442,7 +443,7 @@ export default function SupervisionPage() {
                 {planes.planes.map((p) => (
                   <article key={p.id} style={{ border: "1px solid var(--ui-border)", borderRadius: 12, padding: 14, background: "var(--ui-elev-1)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                      <strong>{p.autor?.nombre ?? "Coordinador"}</strong>
+                      {p.autor?.nombre ? <PersonaEnLinea nombre={p.autor.nombre} avatarUrl={p.autor.avatarUrl} size={28} fuerte /> : <strong>Coordinador</strong>}
                       <span style={{ fontSize: 13, opacity: 0.75 }}>{p.estado}</span>
                     </div>
                     {(p.renglones?.length ? p.renglones : []).length === 0 ? (
@@ -566,7 +567,7 @@ export default function SupervisionPage() {
               <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 10 }}>
                 {cierre.cierres.map((c) => (
                   <li key={c.id} style={{ border: "1px solid var(--ui-border)", borderRadius: 12, padding: 12 }}>
-                    <strong>{c.supervisor?.nombre ?? "Supervisor"}</strong>
+                    {c.supervisor?.nombre ? <PersonaEnLinea nombre={c.supervisor.nombre} avatarUrl={c.supervisor.avatarUrl} size={28} fuerte /> : <strong>Supervisor</strong>}
                     <p>{c.comentario || "Sin comentario"}</p>
                     {c.resumenJson ? <Resumen personas={c.resumenJson.personas} totales={c.resumenJson.totales} expandido={expandido} setExpandido={setExpandido} /> : <p>Este cierre no tiene resumen guardado.</p>}
                   </li>

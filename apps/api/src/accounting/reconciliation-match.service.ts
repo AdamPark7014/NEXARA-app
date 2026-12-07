@@ -553,7 +553,7 @@ export class ReconciliationMatchService {
             matchedAmount: true,
             notes: true,
             reconciledAt: true,
-            reconciledBy: { select: { id: true, nombre: true } },
+            reconciledBy: { select: { id: true, nombre: true, avatarUrl: true } },
           },
         },
       },

@@ -251,6 +251,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -342,13 +343,13 @@ export class ToolRequestsService {
     const tenantId = requireCompanyId(companyId);
     const include = {
       usuario: {
-        select: { id: true, nombre: true, email: true, departmentId: true, department: { select: { id: true, nombre: true } }, role: { select: { id: true, nombre: true, accesoConsoleAdmin: true } } },
+        select: { id: true, nombre: true, avatarUrl: true, email: true, departmentId: true, department: { select: { id: true, nombre: true } }, role: { select: { id: true, nombre: true, accesoConsoleAdmin: true } } },
       },
-      approver: { select: { id: true, nombre: true, email: true } },
+      approver: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
       activity: { select: { id: true, anNumber: true, titulo: true } },
-      deliveredBy: { select: { id: true, nombre: true } },
-      receivedBy: { select: { id: true, nombre: true } },
-      pickedUpBy: { select: { id: true, nombre: true } },
+      deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
+      receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+      pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
     };
 
     let where: any = { ...companyWhere(tenantId) };
@@ -388,13 +389,14 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
         activity: { select: { id: true, anNumber: true, titulo: true } },
-        deliveredBy: { select: { id: true, nombre: true } },
-        receivedBy: { select: { id: true, nombre: true } },
-        pickedUpBy: { select: { id: true, nombre: true } },
+        deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: {
         requestDate: 'desc',
@@ -414,6 +416,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -421,12 +424,13 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
-        deliveredBy: { select: { id: true, nombre: true } },
-        receivedBy: { select: { id: true, nombre: true } },
-        pickedUpBy: { select: { id: true, nombre: true } },
+        deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: {
         requestDate: 'desc',
@@ -451,12 +455,13 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
-        deliveredBy: { select: { id: true, nombre: true } },
-        receivedBy: { select: { id: true, nombre: true } },
-        pickedUpBy: { select: { id: true, nombre: true } },
+        deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: {
         requestDate: 'desc',
@@ -476,6 +481,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
             department: {
               select: {
@@ -489,12 +495,13 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
-        deliveredBy: { select: { id: true, nombre: true } },
-        receivedBy: { select: { id: true, nombre: true } },
-        pickedUpBy: { select: { id: true, nombre: true } },
+        deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     if (companyId != null && Number(companyId) > 0) {
@@ -516,6 +523,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
           },
         },
       },
@@ -532,6 +540,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -539,12 +548,13 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
-        deliveredBy: { select: { id: true, nombre: true } },
-        receivedBy: { select: { id: true, nombre: true } },
-        pickedUpBy: { select: { id: true, nombre: true } },
+        deliveredBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        pickedUpBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -604,6 +614,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -643,7 +654,7 @@ export class ToolRequestsService {
     const solicitud = await this.prisma.toolRequest.findFirst({
       where: { pickupCode: normalizado, status: 'APPROVED', ...companyWhere(tenantId) },
       include: {
-        usuario: { select: { id: true, nombre: true, email: true } },
+        usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
         inventoryItem: { select: { id: true, toolName: true, model: true, serialNumber: true } },
       },
@@ -677,7 +688,7 @@ export class ToolRequestsService {
         ...companyWhere(tenantId),
       },
       include: {
-        usuario: { select: { id: true, nombre: true, email: true } },
+        usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         activity: { select: { id: true, anNumber: true, titulo: true } },
       },
       orderBy: { approvalDate: 'desc' },
@@ -752,6 +763,7 @@ export class ToolRequestsService {
             select: {
               id: true,
               nombre: true,
+              avatarUrl: true,
               email: true,
             },
           },
@@ -827,6 +839,7 @@ export class ToolRequestsService {
             select: {
               id: true,
               nombre: true,
+              avatarUrl: true,
               email: true,
             },
           },
@@ -868,6 +881,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -1119,14 +1133,14 @@ export class ToolRequestsService {
           ...companyWhere(tenantId),
         },
         include: {
-          usuario: { select: { id: true, nombre: true, email: true } },
+          usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
           activity: { select: { id: true, anNumber: true, titulo: true } },
         },
         orderBy: { requestDate: 'desc' },
       }),
       (this.prisma as any).toolKitAssignment.findFirst({
         where: { inventoryItemId: item.id, isActive: true, ...companyWhere(tenantId) },
-        include: { user: { select: { id: true, nombre: true, email: true } } },
+        include: { user: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
         orderBy: { assignedAt: 'desc' },
       }),
     ]);
@@ -1447,6 +1461,7 @@ export class ToolRequestsService {
             select: {
               id: true,
               nombre: true,
+              avatarUrl: true,
               email: true,
               role: { select: { nombre: true, accesoConsoleAdmin: true } },
             },
@@ -1477,6 +1492,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
             role: {
               select: {
@@ -1591,7 +1607,7 @@ export class ToolRequestsService {
           companyId: tenantId,
         },
         include: {
-          user: { select: { id: true, nombre: true, email: true } },
+          user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
           inventoryItem: true,
         },
       });
@@ -1620,7 +1636,7 @@ export class ToolRequestsService {
       where: { id: assignmentId, ...companyWhere(tenantId) },
       include: {
         inventoryItem: { select: { id: true, toolName: true, model: true, serialNumber: true } },
-        user: { select: { id: true, nombre: true, email: true, managerId: true } },
+        user: { select: { id: true, nombre: true, email: true, managerId: true, avatarUrl: true } },
       },
     });
     assertCompanyAccess(asignacion, tenantId, 'Asignación de kit');
@@ -1660,7 +1676,7 @@ export class ToolRequestsService {
         inspeccionCadaDias: cadencia,
         proximaInspeccion: proximaInspeccion(new Date(), cadencia),
       },
-      include: { inventoryItem: true, user: { select: { id: true, nombre: true } } },
+      include: { inventoryItem: true, user: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 
@@ -1703,7 +1719,7 @@ export class ToolRequestsService {
           fotos: fotos.length ? fotos : undefined,
           companyId: tenantId,
         },
-        include: { inspector: { select: { id: true, nombre: true } } },
+        include: { inspector: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
 
       await tx.toolKitAssignment.update({
@@ -1743,7 +1759,7 @@ export class ToolRequestsService {
     await this.asignacionParaRevision(assignmentId, currentUser, tenantId);
     return (this.prisma as any).toolKitInspection.findMany({
       where: { assignmentId, ...companyWhere(tenantId) },
-      include: { inspector: { select: { id: true, nombre: true } } },
+      include: { inspector: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: { fecha: 'desc' },
       take: 100,
     });
@@ -1771,7 +1787,7 @@ export class ToolRequestsService {
       },
       include: {
         inventoryItem: { select: { id: true, toolName: true, model: true, serialNumber: true } },
-        user: { select: { id: true, nombre: true, email: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         inspections: { orderBy: { fecha: 'desc' }, take: 1 },
       },
       orderBy: { proximaInspeccion: 'asc' },
@@ -2056,6 +2072,7 @@ export class ToolRequestsService {
             usuario: {
               select: {
                 nombre: true,
+                avatarUrl: true,
                 email: true,
               },
             },
@@ -2110,6 +2127,7 @@ export class ToolRequestsService {
               select: {
                 id: true,
                 nombre: true,
+                avatarUrl: true,
                 email: true,
                 department: {
                   select: {
@@ -2125,6 +2143,7 @@ export class ToolRequestsService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },

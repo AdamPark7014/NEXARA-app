@@ -622,7 +622,7 @@ export class AccountingWorkspaceLedgerService {
               notes: true,
               bankAccountId: true,
               bankAccount: { select: { id: true, name: true, bankName: true } },
-              createdBy: { select: { nombre: true } },
+              createdBy: { select: { nombre: true, avatarUrl: true } },
               invoice: {
                 select: {
                   id: true,
@@ -773,8 +773,8 @@ export class AccountingWorkspaceLedgerService {
             estatusPago: true,
             contabilidadRef: true,
             ticketEvidenciaUrl: true,
-            usuario: { select: { id: true, nombre: true } },
-            createdBy: { select: { nombre: true } },
+            usuario: { select: { id: true, nombre: true, avatarUrl: true } },
+            createdBy: { select: { nombre: true, avatarUrl: true } },
             actividad: {
               select: {
                 id: true,
@@ -1116,8 +1116,8 @@ export class AccountingWorkspaceLedgerService {
             periodTo: true,
             contabilidadRef: true,
             evidenceUrls: true,
-            user: { select: { id: true, nombre: true } },
-            createdBy: { select: { nombre: true } },
+            user: { select: { id: true, nombre: true, avatarUrl: true } },
+            createdBy: { select: { nombre: true, avatarUrl: true } },
           },
         });
 
@@ -1247,7 +1247,7 @@ export class AccountingWorkspaceLedgerService {
               emisorName: true,
               client: { select: { id: true, name: true } },
               supplier: { select: { id: true, name: true } },
-              createdBy: { select: { nombre: true } },
+              createdBy: { select: { nombre: true, avatarUrl: true } },
               activity: { select: { id: true, project: { select: { id: true, title: true } } } },
             },
           });

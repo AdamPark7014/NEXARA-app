@@ -67,7 +67,7 @@ export class SalesTargetsService {
     if (filters?.month) where.month = filters.month;
     return this.prisma.salesTarget.findMany({
       where,
-      include: { owner: { select: { id: true, nombre: true, email: true } } },
+      include: { owner: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       orderBy: [{ year: 'desc' }, { month: 'desc' }],
     });
   }
@@ -95,7 +95,7 @@ export class SalesTargetsService {
     const [targets, salesUsers] = await Promise.all([
       this.prisma.salesTarget.findMany({
         where: { ...companyWhere(tenantId), period: 'MONTHLY', year: y, month: m },
-        include: { owner: { select: { id: true, nombre: true } } },
+        include: { owner: { select: { id: true, nombre: true, avatarUrl: true } } },
       }),
       this.prisma.user.findMany({
         where: {

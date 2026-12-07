@@ -141,7 +141,7 @@ export class VentasService {
       documents: true,
       opportunities: true,
       sectors: true,
-      owner: { select: { id: true, nombre: true, email: true } },
+      owner: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
       serviceClient: { select: { id: true, name: true, isActive: true, accountCode: true } },
     } as const;
   }
@@ -491,6 +491,7 @@ export class VentasService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -1797,7 +1798,7 @@ export class VentasService {
       },
       include: {
         client: { select: { id: true, name: true } },
-        vendor: { select: { id: true, nombre: true, email: true } },
+        vendor: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
       },
     });
 
@@ -2479,7 +2480,7 @@ export class VentasService {
       opportunity: {
         include: {
           client: { select: { id: true, name: true, taxId: true, legalName: true } },
-          owner: { select: { id: true, nombre: true, email: true } },
+          owner: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         },
       },
       closureOrder: {
@@ -2502,7 +2503,7 @@ export class VentasService {
       },
       operationalProject: {
         include: {
-          engineers: { include: { engineer: { select: { id: true, nombre: true, email: true } } } },
+          engineers: { include: { engineer: { select: { id: true, nombre: true, email: true, avatarUrl: true } } } },
         },
       },
     });

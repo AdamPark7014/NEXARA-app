@@ -93,8 +93,8 @@ export class OvertimeApprovalsService {
     return this.ot().findMany({
       where,
       include: {
-        user: { select: { id: true, nombre: true, email: true, puesto: true } },
-        aprobadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, puesto: true, avatarUrl: true } },
+        aprobadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: [{ fecha: 'desc' }, { userId: 'asc' }],
     });
@@ -301,8 +301,8 @@ export class OvertimeApprovalsService {
         nota: nota?.trim() || null,
       },
       include: {
-        user: { select: { id: true, nombre: true, email: true } },
-        aprobadoPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
+        aprobadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }
@@ -329,7 +329,7 @@ export class OvertimeApprovalsService {
     return this.rejections().findMany({
       where,
       include: {
-        user: { select: { id: true, nombre: true, email: true } },
+        user: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
       },
       orderBy: { at: 'desc' },
       take: 500,

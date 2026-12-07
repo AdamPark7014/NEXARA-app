@@ -43,7 +43,7 @@ export class ActivityFeedService {
       orderBy: { createdAt: 'desc' },
       take,
       include: {
-        triggerUser: { select: { nombre: true } },
+        triggerUser: { select: { nombre: true, avatarUrl: true } },
       },
     });
 
@@ -92,7 +92,7 @@ export class ActivityFeedService {
             where: auditWhere,
             orderBy: { createdAt: 'desc' },
             take: Math.min(15, take),
-            include: { user: { select: { nombre: true } } },
+            include: { user: { select: { nombre: true, avatarUrl: true } } },
           });
           for (const row of audits) {
             items.push({

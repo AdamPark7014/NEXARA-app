@@ -234,7 +234,7 @@ export class PorFacturarService {
         anNumber: true,
         titulo: true,
         fechaFinalizacion: true,
-        responsable: { select: { nombre: true } },
+        responsable: { select: { nombre: true, avatarUrl: true } },
         client: { select: { name: true, salesClients: { select: CLIENTE_FACTURACION, take: 1, orderBy: { id: 'asc' } } } },
         cotizacion: {
           select: {

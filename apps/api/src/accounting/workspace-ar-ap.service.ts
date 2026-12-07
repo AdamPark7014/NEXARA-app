@@ -734,12 +734,12 @@ export class WorkspaceArApService {
         payments: {
           orderBy: { paymentDate: 'asc' },
           include: {
-            createdBy: { select: { id: true, nombre: true } },
+            createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
             bankAccount: { select: { id: true, name: true, bankName: true } },
           },
         },
-        createdBy: { select: { id: true, nombre: true } },
-        matchedBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        matchedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     assertCompanyAccess(invoice, tenantId, 'Factura');

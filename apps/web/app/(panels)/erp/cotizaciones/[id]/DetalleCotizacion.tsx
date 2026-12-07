@@ -443,7 +443,7 @@ export default function DetalleCotizacion({
                 <div className={s.campo}>
                   <dt>Responsable</dt>
                   <dd>
-                    <Persona nombre={responsable.nombre} />
+                    <Persona nombre={responsable.nombre} avatarUrl={responsable.avatarUrl} />
                     {responsable.nombre}
                   </dd>
                 </div>

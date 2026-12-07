@@ -306,12 +306,12 @@ export class BusquedaRapidaService {
     const [kits, prestamos] = await Promise.all([
       (this.prisma as any).toolKitAssignment.findMany({
         where: { inventoryItemId: { in: piezaIds }, isActive: true, ...companyWhere(tenantId) },
-        select: { inventoryItemId: true, assignedAt: true, user: { select: { nombre: true, email: true } } },
+        select: { inventoryItemId: true, assignedAt: true, user: { select: { nombre: true, email: true, avatarUrl: true } } },
         orderBy: { assignedAt: 'asc' },
       }) as Promise<Array<{ inventoryItemId: number; user?: { nombre?: string | null; email?: string | null } | null }>>,
       this.prisma.toolRequest.findMany({
         where: { inventoryItemId: { in: piezaIds }, status: 'IN_USE', ...companyWhere(tenantId) },
-        select: { inventoryItemId: true, usuario: { select: { nombre: true, email: true } } },
+        select: { inventoryItemId: true, usuario: { select: { nombre: true, email: true, avatarUrl: true } } },
         orderBy: { requestDate: 'asc' },
       }),
     ]);

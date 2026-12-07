@@ -108,7 +108,7 @@ export class SlaTrackerService {
         fechaEntregaEsperada: true,
         periodoInicio: true,
         periodoFin: true,
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         branchName: true,
       },
       orderBy: { fechaAsignacion: 'desc' },
@@ -259,7 +259,7 @@ export class SlaTrackerService {
         titulo: true,
         prioridad: true,
         fechaAsignacion: true,
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -290,7 +290,7 @@ export class SlaTrackerService {
         fechaAsignacion: true,
         fechaFinalizacion: true,
         responsableId: true,
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         prioridad: true,
       },
     });

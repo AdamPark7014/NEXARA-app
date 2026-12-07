@@ -99,7 +99,7 @@ export class DocumentsService {
     }
     return this.prisma.managedDocument.findMany({
       where,
-      include: { category: true, createdBy: { select: { id: true, nombre: true } } },
+      include: { category: true, createdBy: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: { updatedAt: 'desc' },
     });
   }
@@ -111,8 +111,8 @@ export class DocumentsService {
       include: {
         category: true,
         versions: { orderBy: { versionNumber: 'desc' } },
-        createdBy: { select: { id: true, nombre: true } },
-        approvedBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     assertCompanyAccess(doc, tenantId, 'Documento');
@@ -201,7 +201,7 @@ export class DocumentsService {
         categoryId: dto.categoryId !== undefined ? dto.categoryId : undefined,
         fileUrl: dto.fileUrl !== undefined ? (dto.fileUrl?.trim() || null) : undefined,
       },
-      include: { category: true, createdBy: { select: { id: true, nombre: true } } },
+      include: { category: true, createdBy: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 }

@@ -146,7 +146,7 @@ export class OperationalProjectsService {
       data: { salesProjectId: salesProject.id },
       include: {
         client: { select: { id: true, name: true } },
-        vendor: { select: { id: true, nombre: true, email: true } },
+        vendor: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         salesProject: { select: salesProjectInclude },
       },
     });
@@ -239,7 +239,7 @@ export class OperationalProjectsService {
       },
       include: {
         vendor: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         client: {
           select: { id: true, name: true },
@@ -248,7 +248,7 @@ export class OperationalProjectsService {
         engineers: {
           select: {
             engineer: {
-              select: { id: true, nombre: true, email: true },
+              select: { id: true, nombre: true, avatarUrl: true, email: true },
             },
           },
         },
@@ -400,7 +400,7 @@ export class OperationalProjectsService {
       where,
       include: {
         vendor: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         client: {
           select: { id: true, name: true },
@@ -410,7 +410,7 @@ export class OperationalProjectsService {
           select: {
             id: true,
             engineer: {
-              select: { id: true, nombre: true, email: true },
+              select: { id: true, nombre: true, avatarUrl: true, email: true },
             },
           },
         },
@@ -433,7 +433,7 @@ export class OperationalProjectsService {
       where: { id, ...companyWhere(tenantId) },
       include: {
         vendor: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         client: {
           select: {
@@ -447,7 +447,7 @@ export class OperationalProjectsService {
           select: {
             id: true,
             engineer: {
-              select: { id: true, nombre: true, email: true },
+              select: { id: true, nombre: true, avatarUrl: true, email: true },
             },
           },
         },
@@ -483,7 +483,7 @@ export class OperationalProjectsService {
       },
       include: {
         vendor: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         client: {
           select: { id: true, name: true },
@@ -493,7 +493,7 @@ export class OperationalProjectsService {
           select: {
             id: true,
             engineer: {
-              select: { id: true, nombre: true, email: true },
+              select: { id: true, nombre: true, avatarUrl: true, email: true },
             },
           },
         },
@@ -608,7 +608,7 @@ export class OperationalProjectsService {
       },
       include: {
         vendor: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         client: {
           select: { id: true, name: true },
@@ -618,7 +618,7 @@ export class OperationalProjectsService {
           select: {
             id: true,
             engineer: {
-              select: { id: true, nombre: true, email: true },
+              select: { id: true, nombre: true, avatarUrl: true, email: true },
             },
           },
         },
@@ -676,7 +676,7 @@ export class OperationalProjectsService {
       },
       include: {
         engineer: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         project: {
           select: { id: true, title: true },
@@ -725,7 +725,7 @@ export class OperationalProjectsService {
         ticketType: true,
         workType: true,
         responsable: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
         branchName: true,
         branchNumber: true,
@@ -743,7 +743,7 @@ export class OperationalProjectsService {
       where: { projectId },
       include: {
         engineer: {
-          select: { id: true, nombre: true, email: true },
+          select: { id: true, nombre: true, avatarUrl: true, email: true },
         },
       },
     });

@@ -26,7 +26,7 @@ export type MyActivityItem = {
   rol: string;
   /** Indicaciones personales de esta persona en la actividad. */
   indicaciones: string | null;
-  asignadaPor: { id: number; nombre: string } | null;
+  asignadaPor: { id: number; nombre: string; avatarUrl?: string | null } | null;
   autoAsignada: boolean;
   proyecto: string | null;
   cliente: string | null;

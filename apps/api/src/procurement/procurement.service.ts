@@ -112,7 +112,7 @@ export class ProcurementService {
           })),
         },
       },
-      include: { items: true, requestedBy: { select: { id: true, nombre: true } } },
+      include: { items: true, requestedBy: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     void this.notificationHierarchy
       .notifyPurchaseRequisitionCreated(userId, created.id, created.reqNumber, created.title)
@@ -131,8 +131,8 @@ export class ProcurementService {
     if (filters?.departmentId) where.departmentId = filters.departmentId;
     const include = {
       items: true,
-      requestedBy: { select: { id: true, nombre: true } },
-      approvedBy: { select: { id: true, nombre: true } },
+      requestedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+      approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
     };
     if (query?.limit) {
       const [data, total] = await Promise.all([
@@ -160,8 +160,8 @@ export class ProcurementService {
       where: { id, ...companyWhere(tenantId) },
       include: {
         items: { include: { product: true } },
-        requestedBy: { select: { id: true, nombre: true } },
-        approvedBy: { select: { id: true, nombre: true } },
+        requestedBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         department: true,
       },
     });
@@ -402,7 +402,7 @@ export class ProcurementService {
     const where: any = { ...companyWhere(filters?.companyId ?? null) };
     if (filters?.status) where.status = filters.status;
     if (filters?.supplierId) where.supplierId = filters.supplierId;
-    const include = { items: true, supplier: true, createdBy: { select: { id: true, nombre: true } } };
+    const include = { items: true, supplier: true, createdBy: { select: { id: true, nombre: true, avatarUrl: true } } };
     if (query?.limit) {
       const [data, total] = await Promise.all([
         this.prisma.purchaseOrder.findMany({ where, include, orderBy: { createdAt: 'desc' }, skip: query.skip, take: query.take }),
@@ -420,8 +420,8 @@ export class ProcurementService {
         items: { include: { product: true } },
         supplier: true,
         receipts: { include: { items: true } },
-        createdBy: { select: { id: true, nombre: true } },
-        approvedBy: { select: { id: true, nombre: true } },
+        createdBy: { select: { id: true, nombre: true, avatarUrl: true } },
+        approvedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         requisition: { select: { id: true, reqNumber: true } },
         company: true,
       },
@@ -775,7 +775,7 @@ export class ProcurementService {
             supplier: { select: { id: true, name: true } },
           },
         },
-        receivedBy: { select: { id: true, nombre: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -806,7 +806,7 @@ export class ProcurementService {
             supplier: { select: { id: true, name: true } },
           },
         },
-        receivedBy: { select: { id: true, nombre: true } },
+        receivedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         company: {
           select: {
             id: true,
@@ -894,7 +894,7 @@ export class ProcurementService {
     if (supplierId) where.supplierId = supplierId;
     return this.prisma.supplierEvaluation.findMany({
       where,
-      include: { supplier: true, evaluatedBy: { select: { id: true, nombre: true } } },
+      include: { supplier: true, evaluatedBy: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: { evaluationDate: 'desc' },
     });
   }

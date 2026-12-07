@@ -9,7 +9,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import ContextRail from "@/components/ui/ContextRail";
-import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
+import DataTable, { Tag, PersonCell, type Column } from "@/components/ui/DataTable";
+import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
 import { SkeletonRows } from "@/components/base";
 import { toast } from "@/components/Toast";
 import { useUser } from "@/components/UserContext";
@@ -188,7 +189,7 @@ export default function RevisionVehiculosPage() {
         </span>
       ),
     },
-    { key: "responsable", label: "Responsable", render: (i) => i.responsable?.nombre ?? "—" },
+    { key: "responsable", label: "Responsable", render: (i) => (i.responsable ? <PersonCell name={i.responsable.nombre} avatarUrl={i.responsable.avatarUrl} /> : "—") },
     {
       key: "actividad",
       label: "Actividad",
@@ -307,7 +308,11 @@ export default function RevisionVehiculosPage() {
                   <p className={s.meta}>
                     {[h.control.vehiculo?.placas ?? h.control.placasVehiculo, fechaCorta(h.control.fechaFin ?? h.createdAt)].filter(Boolean).join(" · ")}
                     <br />
-                    Responde: {h.control.encargado?.nombre ?? h.control.solicitante?.nombre ?? "—"}
+                    Responde:{" "}
+                    {(() => {
+                      const quien = h.control.encargado ?? h.control.solicitante;
+                      return quien ? <PersonaEnLinea nombre={quien.nombre} avatarUrl={quien.avatarUrl} /> : "—";
+                    })()}
                   </p>
                   <div className={s.fotos}>
                     <figure className={s.foto}>

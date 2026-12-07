@@ -79,7 +79,7 @@ export class TendersService {
         ownerId: dto.ownerId ?? null,
         companyId: tenantId,
       },
-      include: { owner: { select: { id: true, nombre: true } },
+      include: { owner: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -95,7 +95,7 @@ export class TendersService {
     return this.prisma.tender.findMany({
       where,
       include: {
-        owner: { select: { id: true, nombre: true } },
+        owner: { select: { id: true, nombre: true, avatarUrl: true } },
         opportunity: { select: { id: true, title: true, stage: true } },
         _count: { select: { documents: true, events: true } },
       },
@@ -108,7 +108,7 @@ export class TendersService {
     const tender = await this.prisma.tender.findFirst({
       where: { id, ...companyWhere(tenantId) },
       include: {
-        owner: { select: { id: true, nombre: true, email: true } },
+        owner: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         opportunity: { select: { id: true, title: true, stage: true, value: true } },
         documents: { orderBy: { createdAt: 'desc' } },
         events: { orderBy: { occursAt: 'asc' } },
@@ -142,7 +142,7 @@ export class TendersService {
     return this.prisma.tender.update({
       where: { id },
       data,
-      include: { owner: { select: { id: true, nombre: true } } },
+      include: { owner: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 

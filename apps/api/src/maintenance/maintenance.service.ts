@@ -188,7 +188,7 @@ export class MaintenanceService {
         createdById: userId,
         companyId: tenantId,
       },
-      include: { asset: true, assignedTo: { select: { id: true, nombre: true } } },
+      include: { asset: true, assignedTo: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     void this.notificationHierarchy
       .notifyMaintenanceWorkOrderCreated(userId, wo.id, wo.orderNumber, wo.title, wo.assignedToId)
@@ -224,7 +224,7 @@ export class MaintenanceService {
     if (filters?.assignedToId) where.assignedToId = filters.assignedToId;
     return this.prisma.maintenanceOrder.findMany({
       where,
-      include: { asset: true, assignedTo: { select: { id: true, nombre: true } } },
+      include: { asset: true, assignedTo: { select: { id: true, nombre: true, avatarUrl: true } } },
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -233,7 +233,7 @@ export class MaintenanceService {
     const tenantId = requireCompanyId(companyId);
     const wo = await this.prisma.maintenanceOrder.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      include: { asset: true, assignedTo: { select: { id: true, nombre: true } }, createdBy: { select: { id: true, nombre: true } }, parts: { include: { product: true } }, schedule: true },
+      include: { asset: true, assignedTo: { select: { id: true, nombre: true, avatarUrl: true } }, createdBy: { select: { id: true, nombre: true, avatarUrl: true } }, parts: { include: { product: true } }, schedule: true },
     });
     assertCompanyAccess(wo, tenantId, 'Orden de mantenimiento');
     return wo;

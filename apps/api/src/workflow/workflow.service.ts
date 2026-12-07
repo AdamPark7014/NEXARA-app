@@ -187,11 +187,11 @@ export class WorkflowService {
       where: { id, ...companyWhere(tenantId) },
       include: {
         workflow: { include: { steps: { orderBy: { stepNumber: 'asc' } } } },
-        startedBy: { select: { id: true, nombre: true } },
+        startedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         approvals: {
           include: {
             step: true,
-            decidedBy: { select: { id: true, nombre: true } },
+            decidedBy: { select: { id: true, nombre: true, avatarUrl: true } },
           },
           orderBy: { createdAt: 'asc' },
         },
@@ -221,11 +221,11 @@ export class WorkflowService {
             steps: { orderBy: { stepNumber: 'asc' } },
           },
         },
-        startedBy: { select: { id: true, nombre: true } },
+        startedBy: { select: { id: true, nombre: true, avatarUrl: true } },
         approvals: {
           include: {
             step: true,
-            decidedBy: { select: { id: true, nombre: true } },
+            decidedBy: { select: { id: true, nombre: true, avatarUrl: true } },
           },
           orderBy: { createdAt: 'asc' },
         },
@@ -260,7 +260,7 @@ export class WorkflowService {
         OR: [...condiciones.values()],
       },
       include: {
-        step: { include: { approverRole: { select: { nombre: true } }, approverUser: { select: { nombre: true } } } },
+        step: { include: { approverRole: { select: { nombre: true } }, approverUser: { select: { nombre: true, avatarUrl: true } } } },
         instance: {
           include: {
             workflow: {
@@ -271,17 +271,17 @@ export class WorkflowService {
                   orderBy: { stepNumber: 'asc' },
                   include: {
                     approverRole: { select: { nombre: true } },
-                    approverUser: { select: { nombre: true } },
+                    approverUser: { select: { nombre: true, avatarUrl: true } },
                   },
                 },
               },
             },
-            startedBy: { select: { id: true, nombre: true, role: { select: { nombre: true } } } },
+            startedBy: { select: { id: true, nombre: true, avatarUrl: true, role: { select: { nombre: true } } } },
             approvals: {
               orderBy: { createdAt: 'asc' },
               include: {
                 step: true,
-                decidedBy: { select: { id: true, nombre: true } },
+                decidedBy: { select: { id: true, nombre: true, avatarUrl: true } },
               },
             },
           },

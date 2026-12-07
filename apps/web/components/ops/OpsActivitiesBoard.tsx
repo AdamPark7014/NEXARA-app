@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
+import DataTable, { Tag, PersonCell, type Column } from "@/components/ui/DataTable";
 import FilterToolbar from "@/components/FilterToolbar";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -33,7 +33,7 @@ type ActivityRow = {
   branchName?: string | null;
   client?: { id?: number; name?: string } | null;
   project?: { id?: number; title?: string } | null;
-  responsable?: { id?: number; nombre?: string } | null;
+  responsable?: { id?: number; nombre?: string; avatarUrl?: string | null } | null;
   activityEvidence?: {
     status?: string;
     reviewStatus?: string;
@@ -303,7 +303,7 @@ export default function OpsActivitiesBoard({
       render: (r) => <Tag variant={statusVariant(r.estatus)}>{r.estatus}</Tag>,
       width: 110,
     },
-    { key: "responsable", label: "Responsable", render: (r) => r.responsable?.nombre ?? "—", width: 130 },
+    { key: "responsable", label: "Responsable", render: (r) => (r.responsable?.nombre ? <PersonCell name={r.responsable.nombre} avatarUrl={r.responsable.avatarUrl} size={24} /> : "—"), width: 170 },
     { key: "prioridad", label: "Prioridad", width: 90 },
     {
       key: "plazo",

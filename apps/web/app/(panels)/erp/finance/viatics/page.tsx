@@ -52,6 +52,7 @@ import {
   type Tone,
 } from "@/components/base";
 import { Money } from "@/components/ui/DataTable";
+import PersonaEnLinea from "@/components/ui/PersonaEnLinea";
 import { useUser } from "@/components/UserContext";
 import { filterRowsByScope, getErpViaticsAdminSectionConfig } from "@/lib/section-views";
 import { exportToExcel } from "@/lib/export-excel";
@@ -96,7 +97,7 @@ interface Viatico {
   categoria?: string;
   /** SOLICITUD (la pide el usuario) | ASIGNACION (la asigna un manager). */
   origen?: string;
-  usuario?: { id: number; nombre: string; email?: string };
+  usuario?: { id: number; nombre: string; email?: string; avatarUrl?: string | null };
   /** La API devuelve `anNumber` como folio real; `titulo` es el nombre de la actividad. */
   actividad?: { id: number; titulo?: string; anNumber?: string } | null;
   project?: { id: number; name?: string } | null;
@@ -1169,7 +1170,6 @@ export default function ViaticosPage() {
         const trail = readTrail(v.approvalTrail);
         const last = trail[trail.length - 1];
         const meta: string[] = [folioViatico(v.id)];
-        if (canViewAll && v.usuario?.nombre) meta.push(v.usuario.nombre);
         if (v.categoria) meta.push(categoriaLabel(v.categoria));
         // Folio real de la actividad (`anNumber`) y nombre del proyecto: los
         // devuelve la API y hasta ahora no se veían.
@@ -1200,6 +1200,9 @@ export default function ViaticosPage() {
                 <Badge dot size="sm" tone={estatusTone(v.estatus)}>
                   {estatusLabel(v.estatus)}
                 </Badge>
+              ) : null}
+              {canViewAll && v.usuario?.nombre ? (
+                <PersonaEnLinea nombre={v.usuario.nombre} avatarUrl={v.usuario.avatarUrl} style={{ marginRight: 8 }} />
               ) : null}
               <span>{meta.join(" · ")}</span>
               {href ? (
@@ -2176,10 +2179,12 @@ export default function ViaticosPage() {
               <div className={s.revisionTexto}>
                 <div className={s.concepto}>{selected.concepto}</div>
                 <div className={s.meta}>
+                  {selected.usuario?.nombre ? (
+                    <PersonaEnLinea nombre={selected.usuario.nombre} avatarUrl={selected.usuario.avatarUrl} size={20} fuerte style={{ marginRight: 8 }} />
+                  ) : null}
                   <span>
                     {[
                       folioViatico(selected.id),
-                      selected.usuario?.nombre,
                       categoriaLabel(selected.categoria),
                       actividadFolio(selected.actividad),
                       selected.project?.name,

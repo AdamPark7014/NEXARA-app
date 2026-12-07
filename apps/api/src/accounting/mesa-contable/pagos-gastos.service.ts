@@ -292,7 +292,7 @@ export class PagosGastosService {
           fechaComprobacion: true,
           journalEntryId: true,
           journalEntry: { select: { entryNumber: true, date: true } },
-          User: { select: { id: true, nombre: true } },
+          User: { select: { id: true, nombre: true, avatarUrl: true } },
           Activity: { select: { id: true, anNumber: true } },
         },
         take: 500,
@@ -314,7 +314,7 @@ export class PagosGastosService {
           fechaSolicitud: true,
           journalEntryId: true,
           journalEntry: { select: { entryNumber: true } },
-          usuario: { select: { id: true, nombre: true } },
+          usuario: { select: { id: true, nombre: true, avatarUrl: true } },
           actividad: { select: { id: true, anNumber: true } },
         },
         take: 500,
@@ -335,7 +335,7 @@ export class PagosGastosService {
           paidAt: true,
           journalEntryId: true,
           journalEntry: { select: { entryNumber: true } },
-          user: { select: { id: true, nombre: true } },
+          user: { select: { id: true, nombre: true, avatarUrl: true } },
         },
         take: 500,
       }),
@@ -901,7 +901,7 @@ export class PagosGastosService {
     if (origen === 'NOMINA') {
       const n = await this.prisma.employeePayment.findFirstOrThrow({
         where: { id: origenId, companyId: tenantId },
-        select: { amount: true, paidAt: true, periodTo: true, concepto: true, user: { select: { nombre: true } } },
+        select: { amount: true, paidAt: true, periodTo: true, concepto: true, user: { select: { nombre: true, avatarUrl: true } } },
       });
       const poliza = await this.accounting.postOperationalDisbursement({
         kind: 'payroll',
@@ -931,7 +931,7 @@ export class PagosGastosService {
           montoComprobado: true,
           fechaComprobacion: true,
           journalEntry: { select: { lines: { select: { debitAccount: { select: { code: true } }, debit: true } } } },
-          User: { select: { nombre: true } },
+          User: { select: { nombre: true, avatarUrl: true } },
         },
       });
       if (!v.fechaComprobacion) throw new BadRequestException('El viático todavía no se comprueba.');

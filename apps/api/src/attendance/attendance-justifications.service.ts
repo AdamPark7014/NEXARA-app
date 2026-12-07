@@ -91,7 +91,7 @@ const SELECT = {
   date: true,
   reason: true,
   createdAt: true,
-  justifiedBy: { select: { id: true, nombre: true } },
+  justifiedBy: { select: { id: true, nombre: true, avatarUrl: true } },
 } as const;
 
 /**

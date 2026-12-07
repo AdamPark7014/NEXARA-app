@@ -1066,7 +1066,7 @@ export class VendorProjectFinanceService {
         currency: true,
         salesProjectId: true,
         client: { select: { id: true, name: true } },
-        responsable: { select: { id: true, nombre: true } },
+        responsable: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     if (!proyecto) throw new NotFoundException('Proyecto no encontrado');

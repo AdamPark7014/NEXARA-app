@@ -250,8 +250,8 @@ export type UsoDeActividad = {
   aprobacion: string;
   capturaVersion: number;
   unidad: { id: number | null; nombre: string; placas: string | null };
-  solicitante: { id: number; nombre: string } | null;
-  encargado: { id: number; nombre: string } | null;
+  solicitante: { id: number; nombre: string; avatarUrl?: string | null } | null;
+  encargado: { id: number; nombre: string; avatarUrl?: string | null } | null;
   regresoPrevisto: string | null;
   salida: MomentoRegistrado | null;
   devolucion: MomentoRegistrado | null;
@@ -333,8 +333,8 @@ export type HallazgoDano = {
     odometroFin: number | null;
     kmEsperados: number | null;
     vehiculo: { id: number; nombre: string; placas: string | null } | null;
-    solicitante: { id: number; nombre: string } | null;
-    encargado: { id: number; nombre: string } | null;
+    solicitante: { id: number; nombre: string; avatarUrl?: string | null } | null;
+    encargado: { id: number; nombre: string; avatarUrl?: string | null } | null;
     actividad: { id: number; anNumber: string; titulo: string } | null;
   };
   incidencia: { id: number; estatus: string } | null;
@@ -389,7 +389,7 @@ export type IncidenciaVehiculo = {
   fotos: string[] | null;
   createdAt: string;
   vehiculo: { id: number; nombre: string; placas: string | null } | null;
-  responsable: { id: number; nombre: string } | null;
+  responsable: { id: number; nombre: string; avatarUrl?: string | null } | null;
   control: { id: number; actividad: { id: number; anNumber: string; titulo: string } | null } | null;
 };
 

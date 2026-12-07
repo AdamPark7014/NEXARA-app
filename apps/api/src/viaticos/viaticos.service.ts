@@ -316,7 +316,7 @@ export class ViaticosService {
         estatus: 'Pendiente',
       },
       include: {
-        User: { select: { nombre: true, id: true } },
+        User: { select: { nombre: true, id: true, avatarUrl: true } },
         Activity: { select: { anNumber: true, id: true } },
         project: { select: { id: true, name: true } },
       },
@@ -429,10 +429,10 @@ export class ViaticosService {
         estatus: 'Pendiente',
       },
       include: {
-        User: { select: { nombre: true, id: true } },
+        User: { select: { nombre: true, id: true, avatarUrl: true } },
         Activity: { select: { anNumber: true, id: true } },
         project: { select: { id: true, name: true } },
-        asignadoPor: { select: { id: true, nombre: true } },
+        asignadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
 
@@ -735,7 +735,7 @@ export class ViaticosService {
         ...(evidencia ? { ticketEvidenciaUrl: evidencia } : {}),
       },
       include: {
-        User: { select: { id: true, nombre: true } },
+        User: { select: { id: true, nombre: true, avatarUrl: true } },
         repartos: { select: { id: true, actividadId: true, monto: true, nota: true } },
       },
     });
@@ -974,7 +974,7 @@ export class ViaticosService {
       if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
       const updated = await this.prisma['viatico'].findUnique({
         where: { id },
-        include: { User: { select: { id: true, nombre: true } } },
+        include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
       this.anotarCambio(id, viatico, updated, actor?.id, companyId);
       if (updated?.usuarioId) {
@@ -1005,7 +1005,7 @@ export class ViaticosService {
       const updated = await this.prisma['viatico'].findUnique({
         where: { id },
         include: {
-          User: { select: { id: true, nombre: true } },
+          User: { select: { id: true, nombre: true, avatarUrl: true } },
           Activity: { select: { anNumber: true } },
         },
       });
@@ -1032,7 +1032,7 @@ export class ViaticosService {
       .catch(() => undefined);
     const avanzado = await this.prisma['viatico'].findUnique({
       where: { id },
-      include: { User: { select: { id: true, nombre: true } } },
+      include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     this.anotarCambio(id, viatico, avanzado, actor?.id, companyId);
     // Avisa a quien le toca ahora (p. ej. el CEO, paso final): sin esto no se enteraba de que ya le tocaba.
@@ -1092,7 +1092,7 @@ export class ViaticosService {
     if (claim.count === 0) throw new BadRequestException('Este viático ya fue actualizado por otra solicitud');
     const updated = await this.prisma['viatico'].findUnique({
       where: { id },
-      include: { User: { select: { id: true, nombre: true } }, journalEntry: true },
+      include: { User: { select: { id: true, nombre: true, avatarUrl: true } }, journalEntry: true },
     });
     this.anotarCambio(id, viatico, updated, actorId, companyId);
     await this.audit
@@ -1199,7 +1199,7 @@ export class ViaticosService {
       where: { id },
       data,
       include: {
-        User: { select: { nombre: true, id: true } },
+        User: { select: { nombre: true, id: true, avatarUrl: true } },
         Activity: { select: { anNumber: true } },
       },
     });
@@ -1239,7 +1239,7 @@ export class ViaticosService {
     const rows = await this.prisma['viatico'].findMany({
       where,
       include: {
-        User: { select: { id: true, nombre: true } },
+        User: { select: { id: true, nombre: true, avatarUrl: true } },
         project: { select: { id: true, name: true } },
         repartos: { select: { actividadId: true, monto: true } },
       },
@@ -1371,7 +1371,7 @@ export class ViaticosService {
     const rows = await this.prisma['viatico'].findMany({
       where,
       include: {
-        User: { select: { nombre: true } },
+        User: { select: { nombre: true, avatarUrl: true } },
         project: { select: { name: true } },
       },
       orderBy: { fechaSolicitud: 'desc' },
@@ -1429,7 +1429,7 @@ export class ViaticosService {
 
     const updated = await this.prisma['viatico'].findUnique({
       where: { id },
-      include: { User: { select: { id: true, nombre: true } } },
+      include: { User: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     // Si el flujo aprobó solo (paso con condición automática), `actorId` es quien pidió el viático, no quien lo aprobó.
     const porElFlujo = await aprobadoPorElFlujoSolo(this.prisma, { entityType: 'VIATIC', entityId: id, companyId });

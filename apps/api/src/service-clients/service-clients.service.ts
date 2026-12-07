@@ -453,7 +453,7 @@ export class ServiceClientsService {
           branchNumber: true,
           fechaAsignacion: true,
           fechaFinalizacion: true,
-          responsable: { select: { id: true, nombre: true } },
+          responsable: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       }),
       this.db.operationalProject.findMany({
@@ -469,7 +469,7 @@ export class ServiceClientsService {
           endDate: true,
           siteCount: true,
           salesProjectId: true,
-          vendor: { select: { id: true, nombre: true } },
+          vendor: { select: { id: true, nombre: true, avatarUrl: true } },
           _count: { select: { activities: true } },
         },
       }),
@@ -520,7 +520,7 @@ export class ServiceClientsService {
               value: true,
               probability: true,
               expectedCloseDate: true,
-              owner: { select: { id: true, nombre: true } },
+              owner: { select: { id: true, nombre: true, avatarUrl: true } },
               quotes: {
                 select: {
                   id: true,

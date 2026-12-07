@@ -31,14 +31,14 @@ export class SocialPostsService {
         autorId,
         companyId: tenantId,
       },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 
   async findAll(query?: PaginationQueryDto, estado?: string, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const where: any = { ...companyWhere(tenantId), ...(estado ? { estado } : {}) };
-    const include = { autor: { select: { id: true, nombre: true } } };
+    const include = { autor: { select: { id: true, nombre: true, avatarUrl: true } } };
     const orderBy = { cuando: 'asc' as const };
 
     if (query?.limit) {
@@ -55,7 +55,7 @@ export class SocialPostsService {
     const tenantId = requireCompanyId(companyId);
     const sp = await this.prisma.socialPost.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     assertCompanyAccess(sp, tenantId, 'SocialPost');
     return sp;
@@ -70,7 +70,7 @@ export class SocialPostsService {
         cuando: data.cuando ? new Date(data.cuando) : undefined,
         updatedAt: new Date(),
       },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 

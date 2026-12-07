@@ -1,6 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { resolveAssetUrl } from "@/lib/evidence-display";
 import s from "./cotizaciones.module.css";
 
 /** Tintas apagadas de la maqueta (fondo, letra): una por persona, estable. */
@@ -29,16 +30,40 @@ export function inicialesDe(nombre: string): string {
 }
 
 /** Avatar de iniciales de la dirección v2 (`.nx-av`), con la tinta fija de cada nombre. */
-export function Persona({ nombre, tam = 24, className }: { nombre: string; tam?: 24 | 28 | 32 | 36 | 40; className?: string }) {
+export function Persona({
+  nombre,
+  avatarUrl,
+  tam = 24,
+  className,
+}: {
+  nombre: string;
+  /** Foto de perfil; sin ella (o si no carga) quedan las iniciales con su tinta. */
+  avatarUrl?: string | null;
+  tam?: 24 | 28 | 32 | 36 | 40;
+  className?: string;
+}) {
   const [fondo, letra] = TINTAS[hash(nombre) % TINTAS.length]!;
+  const src = avatarUrl ? resolveAssetUrl(avatarUrl) : null;
+  const [fallo, setFallo] = useState<string | null>(null);
+  const conFoto = Boolean(src) && fallo !== src;
   return (
     <span
       className={["nx-av", s.persona, className].filter(Boolean).join(" ")}
       data-s={tam === 32 ? undefined : tam}
-      style={{ "--ab": fondo, "--ac": letra } as CSSProperties}
+      style={{ "--ab": fondo, "--ac": letra, ...(conFoto ? { overflow: "hidden", padding: 0 } : null) } as CSSProperties}
       aria-hidden="true"
     >
-      {inicialesDe(nombre)}
+      {conFoto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src as string}
+          alt=""
+          onError={() => setFallo(src)}
+          style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" }}
+        />
+      ) : (
+        inicialesDe(nombre)
+      )}
     </span>
   );
 }

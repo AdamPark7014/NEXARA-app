@@ -33,14 +33,14 @@ export class InternalComunicadosService {
         autorId,
         companyId: tenantId,
       },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 
   async findAll(query?: PaginationQueryDto, estado?: string, companyId?: number | null) {
     const tenantId = requireCompanyId(companyId);
     const where: any = { ...companyWhere(tenantId), ...(estado ? { estado } : {}) };
-    const include = { autor: { select: { id: true, nombre: true } } };
+    const include = { autor: { select: { id: true, nombre: true, avatarUrl: true } } };
     const orderBy = { createdAt: 'desc' as const };
 
     if (query?.limit) {
@@ -57,7 +57,7 @@ export class InternalComunicadosService {
     const tenantId = requireCompanyId(companyId);
     const c = await this.prisma.internalComunicado.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     assertCompanyAccess(c, tenantId, 'Comunicado');
     return c;
@@ -72,7 +72,7 @@ export class InternalComunicadosService {
         scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : undefined,
         updatedAt: new Date(),
       },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 

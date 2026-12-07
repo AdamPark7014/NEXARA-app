@@ -41,8 +41,8 @@ export async function leerIncumplimientos(
       orderBy: { registradoAt: 'desc' },
       take,
       include: {
-        registradoPor: { select: { id: true, nombre: true } },
-        reprogramadaPor: { select: { id: true, nombre: true } },
+        registradoPor: { select: { id: true, nombre: true, avatarUrl: true } },
+        reprogramadaPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
     const ids = [...new Set<number>(filas.flatMap((f: any) => f.pendientesIds ?? []))];

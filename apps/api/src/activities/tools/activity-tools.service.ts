@@ -183,7 +183,7 @@ export class ActivityToolsService {
         checks: {
           orderBy: { at: 'desc' },
           take: 1,
-          include: { user: { select: { id: true, nombre: true } } },
+          include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
         },
         },
       }),

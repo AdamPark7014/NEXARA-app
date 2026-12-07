@@ -72,7 +72,7 @@ export class CaseStudiesService {
         autorId,
         companyId: tenantId,
       },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 
@@ -88,7 +88,7 @@ export class CaseStudiesService {
       ...companyWhere(tenantId),
       ...(publicadoOnly ? { publicado: true } : {}),
     };
-    const include = { autor: { select: { id: true, nombre: true } } };
+    const include = { autor: { select: { id: true, nombre: true, avatarUrl: true } } };
     const orderBy = { createdAt: 'desc' as const };
     const run = <T>(fn: () => Promise<T>) =>
       options?.publicSite ? withTenantBypassAsync(fn) : fn();
@@ -109,7 +109,7 @@ export class CaseStudiesService {
     const tenantId = requireCompanyId(companyId);
     const cs = await this.prisma.caseStudy.findFirst({
       where: { id, ...companyWhere(tenantId) },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     assertCompanyAccess(cs, tenantId, 'CaseStudy');
     return cs;
@@ -120,7 +120,7 @@ export class CaseStudiesService {
     const cs = await withTenantBypassAsync(() =>
       this.prisma.caseStudy.findFirst({
         where: { slug, publicado: true, companyId },
-        include: { autor: { select: { id: true, nombre: true } } },
+        include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
       }),
     );
     if (!cs) throw new NotFoundException(`Caso publicado slug="${slug}" no encontrado`);
@@ -143,7 +143,7 @@ export class CaseStudiesService {
         ...(imageUrl !== undefined ? { imageUrl } : {}),
         updatedAt: new Date(),
       },
-      include: { autor: { select: { id: true, nombre: true } } },
+      include: { autor: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
   }
 

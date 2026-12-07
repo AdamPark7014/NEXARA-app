@@ -107,7 +107,7 @@ export class MaintenanceContractsService {
         notifyHoursBefore: dto.notifyHoursBefore ?? 24,
         notes: dto.notes?.trim() || null,
       },
-      include: { client: true, branch: true, owner: { select: { id: true, nombre: true } } },
+      include: { client: true, branch: true, owner: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
 
     await this.scheduleNextVisit(contract.id, start);
@@ -129,7 +129,7 @@ export class MaintenanceContractsService {
       include: {
         client: { select: { id: true, name: true } },
         branch: { select: { id: true, name: true, branchNumber: true } },
-        owner: { select: { id: true, nombre: true } },
+        owner: { select: { id: true, nombre: true, avatarUrl: true } },
         _count: { select: { visits: true } },
       },
       orderBy: { nextVisitDate: 'asc' },
@@ -142,11 +142,11 @@ export class MaintenanceContractsService {
       include: {
         client: true,
         branch: true,
-        owner: { select: { id: true, nombre: true, email: true } },
+        owner: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
         visits: {
           orderBy: { scheduledDate: 'desc' },
           take: 20,
-          include: { assignedTo: { select: { id: true, nombre: true } } },
+          include: { assignedTo: { select: { id: true, nombre: true, avatarUrl: true } } },
         },
       },
     });
@@ -240,7 +240,7 @@ export class MaintenanceContractsService {
             branch: { select: { id: true, name: true } },
           },
         },
-        assignedTo: { select: { id: true, nombre: true } },
+        assignedTo: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { scheduledDate: 'asc' },
     });

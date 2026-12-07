@@ -644,6 +644,7 @@ export class CotizacionesService {
         ? {
             id: quote.createdById,
             nombre: autor?.nombre ?? quote.createdBy?.nombre ?? '',
+            avatarUrl: quote.createdBy?.avatarUrl ?? null,
             clave: claveAutor,
             siglas: claveAutor ? siglasDeNomenclatura(claveAutor) : null,
           }
@@ -652,7 +653,12 @@ export class CotizacionesService {
       hilo,
       // Envío interno: a quién le toca ahora, quién se la pasó y con qué nota. No va en el PDF.
       asignadoA: quote.asignadoA
-        ? { id: quote.asignadoA.id, nombre: quote.asignadoA.nombre, puesto: quote.asignadoA.puesto ?? null }
+        ? {
+            id: quote.asignadoA.id,
+            nombre: quote.asignadoA.nombre,
+            puesto: quote.asignadoA.puesto ?? null,
+            avatarUrl: quote.asignadoA.avatarUrl ?? null,
+          }
         : null,
       asignadoPor: quote.asignadoPor
         ? { id: quote.asignadoPor.id, nombre: quote.asignadoPor.nombre, puesto: quote.asignadoPor.puesto ?? null }
@@ -750,6 +756,7 @@ export class CotizacionesService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             employeeNumber: true,
             fechaIngreso: true,
             perfil: { select: { curp: true, fechaNacimiento: true } },
@@ -757,7 +764,7 @@ export class CotizacionesService {
         },
         participantes: {
           orderBy: { at: 'asc' },
-          include: { user: { select: { id: true, nombre: true } } },
+          include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
         },
         actividades: { select: { id: true, anNumber: true }, take: 3 },
         proyectos: { where: { deletedAt: null, status: { not: 'CANCELLED' } }, select: { id: true }, take: 1 },
@@ -810,6 +817,7 @@ export class CotizacionesService {
           ? {
               id: autor.id,
               nombre: autor.nombre,
+              avatarUrl: autor.avatarUrl ?? null,
               clave: claveAutor,
               siglas: claveAutor ? siglasDeNomenclatura(claveAutor) : null,
             }
@@ -2097,7 +2105,7 @@ export class CotizacionesService {
     const filas = await this.db.cotizacionVersion.findMany({
       where: { cotizacionId: id },
       orderBy: { version: 'desc' },
-      include: { createdBy: { select: { id: true, nombre: true } } },
+      include: { createdBy: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     return filas.map((v) => ({
       version: v.version,
@@ -2309,7 +2317,7 @@ export class CotizacionesService {
         evidencePhotos: true,
         serviceSheetPdfUrl: true,
         evidencePhotosUploadedAt: true,
-        user: { select: { nombre: true } },
+        user: { select: { nombre: true, avatarUrl: true } },
       },
     });
 

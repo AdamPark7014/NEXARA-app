@@ -144,7 +144,7 @@ export class UsersService {
           ...(excludeUserId ? { userId: { not: excludeUserId } } : {}),
         },
         select: {
-          user: { select: { id: true, email: true, nombre: true } },
+          user: { select: { id: true, email: true, nombre: true, avatarUrl: true } },
         },
       });
 
@@ -289,7 +289,7 @@ export class UsersService {
       managerId: true,
       department: { select: { id: true, nombre: true } },
       role: { select: { id: true, nombre: true, nivelAutoridad: true } },
-      manager: { select: { id: true, nombre: true } },
+      manager: { select: { id: true, nombre: true, avatarUrl: true } },
     };
 
     if (query?.limit) {
@@ -1369,7 +1369,7 @@ export class UsersService {
     const include = {
       role: true,
       department: true,
-      manager: { select: { id: true, nombre: true } },
+      manager: { select: { id: true, nombre: true, avatarUrl: true } },
       _count: { select: { sessions: { where: { revokedAt: null, expiresAt: { gt: new Date() } } } } },
     };
 

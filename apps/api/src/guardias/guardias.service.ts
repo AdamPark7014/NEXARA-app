@@ -55,7 +55,7 @@ const SELECT = {
   nota: true,
   createdAt: true,
   user: { select: { id: true, nombre: true, puesto: true, avatarUrl: true } },
-  creadoPor: { select: { id: true, nombre: true } },
+  creadoPor: { select: { id: true, nombre: true, avatarUrl: true } },
 } as const;
 
 /** «sáb 3 oct» (la columna es DATE: se lee en UTC). */

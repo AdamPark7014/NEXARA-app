@@ -195,6 +195,79 @@ function pngRelleno(tipo: TipoFoto, indice: number): Buffer {
   ]);
 }
 
+/**
+ * Retrato ilustrado 256×256 para la foto de perfil del equipo demo: fondo suave, hombros con la playera, cuello,
+ * cabeza y peinado. Es un dibujo plano generado aquí (no hay ninguna persona real), con suavizado 3×3 para que el
+ * borde no salga dentado en los avatares redondos de la web y las apps.
+ */
+type Retrato = {
+  fondo: [number, number, number];
+  piel: [number, number, number];
+  pelo: [number, number, number];
+  ropa: [number, number, number];
+  peinado: 'corto' | 'largo' | 'chongo';
+};
+
+function pngRetrato(r: Retrato): Buffer {
+  const n = 256;
+  const ss = 3;
+  const dentro = (x: number, y: number): [number, number, number] => {
+    const elipse = (cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+    let c = r.fondo;
+    // Pelo largo: va detrás de la cabeza y cae hasta los hombros.
+    if (r.peinado === 'largo' && elipse(128, 128, 66, 78) && y > 96) c = r.pelo;
+    if (r.peinado === 'chongo' && elipse(128, 44, 26, 22)) c = r.pelo;
+    if (elipse(128, 262, 104, 76)) c = r.ropa;
+    // Cuello de la playera: una V más clara.
+    if (y > 186 && y < 214 && Math.abs(x - 128) < (214 - y) * 0.7 && elipse(128, 262, 104, 76)) {
+      c = [Math.min(255, r.ropa[0] + 40), Math.min(255, r.ropa[1] + 40), Math.min(255, r.ropa[2] + 40)];
+    }
+    if (x > 110 && x < 146 && y > 140 && y < 196 && !(y > 186 && Math.abs(x - 128) >= (214 - y) * 0.7 && elipse(128, 262, 104, 76))) {
+      c = [r.piel[0] * 0.9, r.piel[1] * 0.9, r.piel[2] * 0.9];
+    }
+    // Coronilla: el pelo envuelve la cabeza hasta la altura de las orejas.
+    if (elipse(128, 106, 56, 60) && y < 122) c = r.pelo;
+    if (elipse(128, 112, 50, 58)) c = r.piel;
+    // Fleco de lado sobre la frente.
+    const frente = 84 + Math.max(0, (x - 100) * 0.22);
+    if (elipse(128, 106, 56, 60) && y < frente) c = r.pelo;
+    return c;
+  };
+  const raw = Buffer.alloc((n * 3 + 1) * n);
+  for (let y = 0; y < n; y += 1) {
+    const fila = y * (n * 3 + 1);
+    raw[fila] = 0;
+    for (let x = 0; x < n; x += 1) {
+      let tr = 0;
+      let tg = 0;
+      let tb = 0;
+      for (let sy = 0; sy < ss; sy += 1) {
+        for (let sx = 0; sx < ss; sx += 1) {
+          const [cr, cg, cb] = dentro(x + (sx + 0.5) / ss, y + (sy + 0.5) / ss);
+          tr += cr;
+          tg += cg;
+          tb += cb;
+        }
+      }
+      const o = fila + 1 + x * 3;
+      raw[o] = Math.round(tr / (ss * ss));
+      raw[o + 1] = Math.round(tg / (ss * ss));
+      raw[o + 2] = Math.round(tb / (ss * ss));
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(n, 0);
+  ihdr.writeUInt32BE(n, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunkPng('IHDR', ihdr),
+    chunkPng('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    chunkPng('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 const soloAscii = (s: string): string =>
   String(s)
     .normalize('NFD')
@@ -283,6 +356,8 @@ type PersonaDemo = {
   puesto: string;
   departamento: string;
   numeroEmpleado: string;
+  /** Retrato ilustrado para su foto de perfil (dibujo generado, no una persona real). */
+  retrato: Retrato;
 };
 
 const EQUIPO: PersonaDemo[] = [
@@ -294,6 +369,7 @@ const EQUIPO: PersonaDemo[] = [
     puesto: 'Encargada de Operaciones',
     departamento: DEPTO_OPERACIONES,
     numeroEmpleado: 'DEMO-10',
+    retrato: { fondo: [214, 226, 240], piel: [224, 182, 150], pelo: [58, 38, 30], ropa: [24, 44, 86], peinado: 'largo' },
   },
   {
     clave: 'tecnico1',
@@ -303,6 +379,7 @@ const EQUIPO: PersonaDemo[] = [
     puesto: 'Técnico de Campo',
     departamento: DEPTO_OPERACIONES,
     numeroEmpleado: 'DEMO-11',
+    retrato: { fondo: [222, 232, 222], piel: [198, 150, 112], pelo: [34, 28, 26], ropa: [24, 44, 86], peinado: 'corto' },
   },
   {
     clave: 'tecnico2',
@@ -312,6 +389,7 @@ const EQUIPO: PersonaDemo[] = [
     puesto: 'Técnica de Campo',
     departamento: DEPTO_OPERACIONES,
     numeroEmpleado: 'DEMO-12',
+    retrato: { fondo: [240, 226, 214], piel: [176, 128, 96], pelo: [28, 22, 20], ropa: [24, 44, 86], peinado: 'chongo' },
   },
   {
     clave: 'tecnico3',
@@ -321,6 +399,7 @@ const EQUIPO: PersonaDemo[] = [
     puesto: 'Técnico de Soporte',
     departamento: DEPTO_OPERACIONES,
     numeroEmpleado: 'DEMO-13',
+    retrato: { fondo: [226, 222, 240], piel: [214, 170, 136], pelo: [96, 70, 52], ropa: [24, 44, 86], peinado: 'corto' },
   },
   {
     clave: 'admin',
@@ -330,6 +409,7 @@ const EQUIPO: PersonaDemo[] = [
     puesto: 'Auxiliar Administrativa',
     departamento: DEPTO_ADMINISTRACION,
     numeroEmpleado: 'DEMO-14',
+    retrato: { fondo: [236, 230, 210], piel: [232, 196, 166], pelo: [120, 74, 44], ropa: [70, 96, 132], peinado: 'largo' },
   },
 ];
 
@@ -514,8 +594,8 @@ async function sembrarEquipo(prisma: PrismaClient, companyId: number): Promise<E
       mfaSecret: null,
       failedLoginCount: 0,
       lockedUntil: null,
-      // Sin foto: ninguna imagen de persona real entra en la demo.
-      avatarUrl: null,
+      // Retrato ilustrado generado aquí: la demo enseña cómo se ve el equipo con foto sin usar la de nadie real.
+      avatarUrl: guardarMedia(`retrato-${persona.clave}.png`, pngRetrato(persona.retrato)),
     };
 
     const usuario = await prisma.user.upsert({

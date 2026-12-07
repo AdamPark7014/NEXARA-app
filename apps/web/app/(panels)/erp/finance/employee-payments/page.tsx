@@ -40,6 +40,7 @@ import {
   type Tone,
 } from "@/components/base";
 import { Money } from "@/components/ui/DataTable";
+import { Avatar } from "@/components/base/estados";
 import Modal from "@/components/ui/Modal";
 import FileDropzone from "@/components/ui/FileDropzone";
 import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog";
@@ -100,7 +101,7 @@ interface Payment {
   paidAt?: string | null;
   /** Folio contable: la API lo escribe al generar la póliza. Puede no existir aún. */
   contabilidadRef?: string | null;
-  user?: { id?: number; nombre?: string };
+  user?: { id?: number; nombre?: string; avatarUrl?: string | null };
   /** Quién capturó el registro (la API lo incluye como `createdBy`). */
   createdBy?: { id?: number; nombre?: string } | null;
 }
@@ -718,7 +719,9 @@ function EmployeePaymentsContent() {
         if (p.createdBy?.nombre) meta.push(`Capturó ${p.createdBy.nombre}`);
         if (p.note) meta.push(p.note);
         return (
-          <div className={s.celdaEmpleado}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0 }}>
+          <Avatar name={nombre} avatarUrl={p.user?.avatarUrl} size={32} />
+          <div className={s.celdaEmpleado} style={{ minWidth: 0, flex: 1 }}>
             <Link href={`/erp/hr/${p.userId}`} className={s.nombre}>
               {nombre}
             </Link>
@@ -758,6 +761,7 @@ function EmployeePaymentsContent() {
             </div>
             {/* En el teléfono las acciones bajan bajo el nombre: una columna más obligaba a deslizar la tabla. */}
             {narrow ? <div className={s.accionesMovil}>{filaAcciones(p)}</div> : null}
+          </div>
           </div>
         );
       },

@@ -273,7 +273,7 @@ export default function TablaCotizaciones({
                           <td className={s.cResp} title={quienIntervino(row) || undefined}>
                             {row.elaboro?.nombre ? (
                               <span className={s.responsable}>
-                                <Persona nombre={row.elaboro.nombre} />
+                                <Persona nombre={row.elaboro.nombre} avatarUrl={row.elaboro.avatarUrl} />
                                 <span className={s.responsableNombre} title={compacta ? row.elaboro.nombre : undefined}>{compacta ? recortar(row.elaboro.nombre, 18) : row.elaboro.nombre}</span>
                               </span>
                             ) : (

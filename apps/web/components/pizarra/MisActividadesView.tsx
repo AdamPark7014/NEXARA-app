@@ -43,6 +43,7 @@ import {
   Textarea,
   type Tone,
 } from "@/components/base";
+import { Avatar } from "@/components/base/estados";
 import { useUser } from "@/components/UserContext";
 import { MotivoDelDia } from "@/components/asistencias/MotivosAviso";
 import { isCeoEmail } from "@/lib/activity-kinds";
@@ -436,7 +437,17 @@ export default function MisActividadesPage() {
                         En pausa
                       </Badge>
                     ) : null}
-                    <Badge size="sm" tone="outline" icon={a.autoAsignada ? <PanToolOutlinedIcon /> : undefined}>
+                    <Badge
+                      size="sm"
+                      tone="outline"
+                      icon={
+                        a.autoAsignada ? (
+                          <PanToolOutlinedIcon />
+                        ) : a.asignadaPor ? (
+                          <Avatar name={a.asignadaPor.nombre} avatarUrl={a.asignadaPor.avatarUrl} size={16} />
+                        ) : undefined
+                      }
+                    >
                       {a.autoAsignada
                         ? "Auto-asignada"
                         : a.asignadaPor

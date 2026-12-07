@@ -245,7 +245,7 @@ export class ActivityEvidenceService {
     try {
       const activity = await this.prisma.activity.findUnique({
         where: { id: activityId },
-        include: { responsable: { select: { id: true, nombre: true } } },
+        include: { responsable: { select: { id: true, nombre: true, avatarUrl: true } } },
       });
       if (!activity?.responsable) return;
       // Autor real = quien subió la evidencia (antes se reportaba al responsable).
@@ -1355,8 +1355,8 @@ export class ActivityEvidenceService {
           deUsuarioId: true,
           motivo: true,
           createdAt: true,
-          deUsuario: { select: { nombre: true } },
-          movidaPor: { select: { nombre: true } },
+          deUsuario: { select: { nombre: true, avatarUrl: true } },
+          movidaPor: { select: { nombre: true, avatarUrl: true } },
         },
       });
       const siguiente: number[] = [];
@@ -1417,15 +1417,15 @@ export class ActivityEvidenceService {
         activity: {
           include: {
             creador: {
-              select: { nombre: true },
+              select: { nombre: true, avatarUrl: true },
             },
             responsable: {
-              select: { nombre: true },
+              select: { nombre: true, avatarUrl: true },
             },
           },
         },
         reviewedBy: {
-          select: { nombre: true },
+          select: { nombre: true, avatarUrl: true },
         },
       },
       orderBy: {
@@ -1463,15 +1463,15 @@ export class ActivityEvidenceService {
         activity: {
           include: {
             creador: {
-              select: { nombre: true },
+              select: { nombre: true, avatarUrl: true },
             },
             responsable: {
-              select: { nombre: true },
+              select: { nombre: true, avatarUrl: true },
             },
           },
         },
         reviewedBy: {
-          select: { nombre: true },
+          select: { nombre: true, avatarUrl: true },
         },
       },
       orderBy: {
@@ -1559,6 +1559,7 @@ export class ActivityEvidenceService {
             responsable: {
               select: {
                 nombre: true,
+                avatarUrl: true,
               },
             },
           },

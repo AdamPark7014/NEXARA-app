@@ -74,6 +74,7 @@ export class FinesService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -92,6 +93,7 @@ export class FinesService {
         select: {
           id: true,
           nombre: true,
+          avatarUrl: true,
           email: true,
           departmentId: true,
           role: {
@@ -147,6 +149,7 @@ export class FinesService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -166,6 +169,7 @@ export class FinesService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -185,6 +189,7 @@ export class FinesService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -228,6 +233,7 @@ export class FinesService {
           select: {
             id: true,
             nombre: true,
+            avatarUrl: true,
             email: true,
           },
         },
@@ -265,7 +271,7 @@ export class FinesService {
       return this.prisma.fine.update({
         where: { id },
         data: { estatusAprobacion: 'Rechazado', approvalTrail: trail },
-        include: { usuario: { select: { id: true, nombre: true, email: true } } },
+        include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       });
     }
 
@@ -274,7 +280,7 @@ export class FinesService {
       const updated = await this.prisma.fine.update({
         where: { id },
         data: { approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Aprobado' },
-        include: { usuario: { select: { id: true, nombre: true, email: true } } },
+        include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
       });
       await this.notificationHierarchy.notifyFineCreated(
         fine.usuarioId,
@@ -289,7 +295,7 @@ export class FinesService {
     return this.prisma.fine.update({
       where: { id },
       data: { approvalStep: nextStep, approvalTrail: trail, estatusAprobacion: 'Pendiente' },
-      include: { usuario: { select: { id: true, nombre: true, email: true } } },
+      include: { usuario: { select: { id: true, nombre: true, email: true, avatarUrl: true } } },
     });
   }
 

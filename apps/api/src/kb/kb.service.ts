@@ -99,7 +99,7 @@ export class KbService {
         where,
         include: {
           category: { select: { id: true, name: true, slug: true, icon: true } },
-          author: { select: { id: true, nombre: true } },
+          author: { select: { id: true, nombre: true, avatarUrl: true } },
         },
         orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       }),
@@ -120,7 +120,7 @@ export class KbService {
         where,
         include: {
           category: { select: { id: true, name: true, slug: true, icon: true } },
-          author: { select: { id: true, nombre: true } },
+          author: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       }),
     );

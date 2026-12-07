@@ -146,11 +146,11 @@ export class NominaPagoService {
     const { datos, fila } = await this.filaVisible(viewer, tenantId, q.semana, q.userId, acceso);
     const where = { companyId: tenantId, semanaId: datos.semana.id ?? 0, userId: fila.userId };
     const [ajustes, pagos, enLista] = await Promise.all([
-      this.prisma.nominaPagoAjuste.findMany({ where, orderBy: { createdAt: 'asc' }, include: { autor: { select: { nombre: true } } } }),
+      this.prisma.nominaPagoAjuste.findMany({ where, orderBy: { createdAt: 'asc' }, include: { autor: { select: { nombre: true, avatarUrl: true } } } }),
       this.prisma.nominaPagoRegistro.findMany({
         where: { ...where, ...REGISTRO_VIGENTE },
         orderBy: { createdAt: 'asc' },
-        include: { creadoPor: { select: { nombre: true } } },
+        include: { creadoPor: { select: { nombre: true, avatarUrl: true } } },
       }),
       this.pagosDeLista(this.prisma, tenantId, datos.semana.inicio, [fila.userId]),
     ]);

@@ -183,7 +183,7 @@ export class VehicleGpsService {
         estatusAprobacion: 'Aprobado',
         entregaEstatus: 'En uso',
       },
-      select: { vehicleId: true, solicitante: { select: { id: true, nombre: true } } },
+      select: { vehicleId: true, solicitante: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     const mapa = new Map<number, { id: number; nombre: string }>();
     for (const c of controles) {
@@ -193,7 +193,7 @@ export class VehicleGpsService {
     // Una salida directa de inventario no deja VehicleControl.
     const assets = await this.prisma['vehicleAsset'].findMany({
       where: { id: { in: vehicleIds }, assignedToId: { not: null } },
-      select: { id: true, assignedTo: { select: { id: true, nombre: true } } },
+      select: { id: true, assignedTo: { select: { id: true, nombre: true, avatarUrl: true } } },
     });
     for (const a of assets) {
       if (a.assignedTo && !mapa.has(a.id)) mapa.set(a.id, a.assignedTo);

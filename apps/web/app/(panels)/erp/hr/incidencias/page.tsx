@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import PageHeader from "@/components/ui/PageHeader";
-import DataTable, { type Column } from "@/components/ui/DataTable";
+import DataTable, { PersonCell, type Column } from "@/components/ui/DataTable";
 import { Alert, Button, Card, CardHead, DateInput, Field, Input, Select, StatusBadge } from "@/components/base";
 import { useUser } from "@/components/UserContext";
 import { buildApiUrl } from "@/lib/api-base";
@@ -21,7 +21,7 @@ type Incidencia = {
   monto?: string | number | null;
   estado: string;
   semanaNomina?: string | null;
-  user?: { id: number; nombre: string; employeeNumber?: string | null };
+  user?: { id: number; nombre: string; employeeNumber?: string | null; avatarUrl?: string | null };
 };
 
 const TIPOS = [
@@ -223,7 +223,7 @@ export default function HrIncidenciasPage() {
 
   const columnas: Column<Incidencia>[] = [
     { key: "fecha", label: "Fecha", width: 120, render: (r) => <span className={s.fecha}>{textoDia(r.fecha)}</span> },
-    { key: "persona", label: "Persona", render: (r) => <span className={s.fuerte}>{r.user?.nombre || `Persona ${r.userId}`}</span> },
+    { key: "persona", label: "Persona", render: (r) => <PersonCell name={r.user?.nombre || `Persona ${r.userId}`} avatarUrl={r.user?.avatarUrl} subtitle={r.user?.employeeNumber || undefined} /> },
     { key: "tipo", label: "Tipo", width: 170, render: (r) => textoTipo(r.tipo) },
     { key: "concepto", label: "Concepto", render: (r) => r.concepto },
     { key: "cantidad", label: "Cantidad", width: 96, align: "right", numeric: true, render: (r) => r.cantidad ?? "—" },

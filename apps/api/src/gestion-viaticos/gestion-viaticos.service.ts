@@ -225,7 +225,7 @@ export class GestionViaticosService {
           select: {
             id: true,
             motivo: true,
-            User: { select: { nombre: true } },
+            User: { select: { nombre: true, avatarUrl: true } },
           },
         },
       },
@@ -250,7 +250,7 @@ export class GestionViaticosService {
     // Tickets pendientes de Liz
     const ticketsPend = await this.prisma.viaticoTicket.findMany({
       where: { ...companyWhere(companyId), estado: 'PENDIENTE' },
-      include: { viatico: { select: { User: { select: { nombre: true } }, motivo: true } } },
+      include: { viatico: { select: { User: { select: { nombre: true, avatarUrl: true } }, motivo: true } } },
       take: 100,
       orderBy: { createdAt: 'asc' },
     });
@@ -286,7 +286,7 @@ export class GestionViaticosService {
         montoAprobado: true,
         montoSolicitado: true,
         fechaSolicitud: true,
-        User: { select: { nombre: true } },
+        User: { select: { nombre: true, avatarUrl: true } },
         tickets: { select: { id: true }, take: 1 },
       },
       take: 80,
@@ -315,7 +315,7 @@ export class GestionViaticosService {
         montoSolicitado: true,
         approvalStep: true,
         fechaSolicitud: true,
-        User: { select: { nombre: true } },
+        User: { select: { nombre: true, avatarUrl: true } },
       },
       take: 80,
       orderBy: { fechaSolicitud: 'asc' },
@@ -351,7 +351,7 @@ export class GestionViaticosService {
         motivoUso: true,
         fechaSolicitud: true,
         nombreVehiculo: true,
-        solicitante: { select: { nombre: true } },
+        solicitante: { select: { nombre: true, avatarUrl: true } },
       },
       take: 60,
       orderBy: { fechaSolicitud: 'asc' },
@@ -377,7 +377,7 @@ export class GestionViaticosService {
         razon: true,
         monto: true,
         fechaCreacion: true,
-        usuario: { select: { nombre: true } },
+        usuario: { select: { nombre: true, avatarUrl: true } },
       },
       take: 40,
       orderBy: { fechaCreacion: 'asc' },
@@ -616,7 +616,7 @@ export class GestionViaticosService {
           select: {
             id: true,
             motivo: true,
-            User: { select: { id: true, nombre: true, email: true } },
+            User: { select: { id: true, nombre: true, email: true, avatarUrl: true } },
           },
         },
       },

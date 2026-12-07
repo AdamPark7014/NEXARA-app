@@ -45,7 +45,7 @@ export class CrmActivitiesService {
         companyId: tenantId,
       },
       include: {
-        owner: { select: { id: true, nombre: true } },
+        owner: { select: { id: true, nombre: true, avatarUrl: true } },
         lead: { select: { id: true, name: true, company: true } },
         opportunity: { select: { id: true, title: true, stage: true } },
         tender: { select: { id: true, tenderNumber: true, title: true } },
@@ -87,7 +87,7 @@ export class CrmActivitiesService {
     return this.prisma.crmActivity.findMany({
       where,
       include: {
-        owner: { select: { id: true, nombre: true } },
+        owner: { select: { id: true, nombre: true, avatarUrl: true } },
         lead: { select: { id: true, name: true, company: true } },
         opportunity: { select: { id: true, title: true, stage: true, value: true } },
         tender: { select: { id: true, tenderNumber: true, title: true } },

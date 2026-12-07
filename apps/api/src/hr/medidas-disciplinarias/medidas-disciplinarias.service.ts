@@ -33,8 +33,8 @@ export class MedidasDisciplinariasService {
     return this.prisma.medidaDisciplinaria.findMany({
       where: { companyId: tenantId, ...(userId ? { userId } : {}) },
       include: {
-        user: { select: { id: true, nombre: true, email: true, puesto: true } },
-        registradaPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, email: true, puesto: true, avatarUrl: true } },
+        registradaPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
@@ -87,8 +87,8 @@ export class MedidasDisciplinariasService {
         estado: 'BORRADOR',
       },
       include: {
-        user: { select: { id: true, nombre: true } },
-        registradaPor: { select: { id: true, nombre: true } },
+        user: { select: { id: true, nombre: true, avatarUrl: true } },
+        registradaPor: { select: { id: true, nombre: true, avatarUrl: true } },
       },
     });
   }

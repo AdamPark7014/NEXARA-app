@@ -169,6 +169,7 @@ export type TerminosCotizacion = {
 export type AutorCotizacion = {
   id: number;
   nombre: string;
+  avatarUrl?: string | null;
   clave?: string | null;
   siglas?: string | null;
 };
@@ -196,6 +197,7 @@ export type AsignacionCotizacion = {
   id: number;
   nombre: string;
   puesto?: string | null;
+  avatarUrl?: string | null;
 };
 
 export type CotizacionRow = {

@@ -178,7 +178,7 @@ export class ActivityEvidenceFieldsService {
       orderBy: [{ orden: 'asc' }, { id: 'asc' }],
       include: {
         fotos: {
-          include: { user: { select: { id: true, nombre: true } } },
+          include: { user: { select: { id: true, nombre: true, avatarUrl: true } } },
         },
       },
     });

@@ -2163,7 +2163,7 @@ export class AttendanceService {
           despues: true,
           motivo: true,
           createdAt: true,
-          por: { select: { id: true, nombre: true } },
+          por: { select: { id: true, nombre: true, avatarUrl: true } },
         },
       });
       const out = new Map<number, Array<Record<string, unknown>>>();

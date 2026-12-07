@@ -176,7 +176,7 @@ export class CeoBriefService {
             reviewStatus: { notIn: ['APPROVED', 'REJECTED'] },
             activity: { deletedAt: null, estatus: { in: statusVariants(ACTIVITY_STATUS.POR_VALIDAR) } },
           } as any,
-          select: { user: { select: { id: true, manager: { select: { id: true, nombre: true } } } } },
+          select: { user: { select: { id: true, manager: { select: { id: true, nombre: true, avatarUrl: true } } } } },
           take: 1000,
         });
         // Quien revisa por encargo va en lugar de su jefe: a dirección ya no le toca.

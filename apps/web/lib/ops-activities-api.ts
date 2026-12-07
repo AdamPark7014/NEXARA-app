@@ -52,7 +52,7 @@ export type ActivityDetail = {
   acsLeftSite?: boolean | null;
   acsEntryDoor?: string | null;
   acsEnteredByUser?: { id: number; nombre: string } | null;
-  responsable?: { id: number; nombre: string } | null;
+  responsable?: { id: number; nombre: string; avatarUrl?: string | null } | null;
   creador?: { id: number; nombre: string } | null;
   client?: {
     id: number;
@@ -359,7 +359,7 @@ export type DispatchActivityCard = {
   branchCity?: string | null;
   fechaEntregaEsperada?: string | null;
   overdue: boolean;
-  responsable?: { id: number; nombre: string } | null;
+  responsable?: { id: number; nombre: string; avatarUrl?: string | null } | null;
   client?: { id: number; name: string } | null;
 };
 
