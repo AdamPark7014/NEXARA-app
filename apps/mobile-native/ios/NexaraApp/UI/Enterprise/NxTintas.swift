@@ -12,7 +12,7 @@ enum NxOklch {
     /// Luminosidad común de todas las tintas de módulo.
     static let lModulo: Double = 0.56
     /// Croma común (en oscuro baja 15 %: `cromaOscuro`).
-    static let cModulo: Double = 0.12
+    static let cModulo: Double = 0.14
     static let cromaOscuro: Double = 0.85
 
     struct Rgb: Equatable {
@@ -111,17 +111,20 @@ enum NxFamiliaModulo: String, CaseIterable, Identifiable {
     var tonoBase: Double {
         switch self {
         case .clientesObra: return 252
-        case .equipo: return 172
-        case .recursos: return 46
-        case .dinero: return 302
-        case .plataforma: return 250
+        case .equipo: return 168
+        case .recursos: return 32
+        case .dinero: return 318
+        case .plataforma: return 256
         }
     }
 
-    /// Plataforma es casi neutra (gris azulado): no compite con las demás.
+    /// Plataforma va en marino oscuro (como el «Centro de control»): no compite con las demás. Mismos valores que
+    /// Android `NxFamiliaModulo` (07-12): croma 0.14 y tonos más vivos; antes iOS iba apagado (0.12).
     var croma: Double {
-        self == .plataforma ? 0.035 : NxOklch.cModulo
+        self == .plataforma ? 0.06 : NxOklch.cModulo
     }
+    var luminosidad: Double { self == .plataforma ? 0.40 : NxOklch.lModulo }
+    var luminosidadOscuro: Double { self == .plataforma ? 0.50 : NxOklch.lModulo }
 }
 
 /// Una tinta lista para pintar: relleno del mosaico (glifo blanco encima) y su versión suave para fondos.
@@ -135,8 +138,8 @@ enum NxTintas {
     /// oscuro el croma baja 15 % y la luminosidad se mantiene. El color se resuelve con el tema vigente.
     static func deModulo(_ familia: NxFamiliaModulo, variacion: Double) -> NxTinta {
         let tono = familia.tonoBase + variacion
-        let claroRelleno = NxOklch.uiColor(l: NxOklch.lModulo, c: familia.croma, tono: tono)
-        let oscuroRelleno = NxOklch.uiColor(l: NxOklch.lModulo, c: familia.croma * NxOklch.cromaOscuro, tono: tono)
+        let claroRelleno = NxOklch.uiColor(l: familia.luminosidad, c: familia.croma, tono: tono)
+        let oscuroRelleno = NxOklch.uiColor(l: familia.luminosidadOscuro, c: familia.croma * NxOklch.cromaOscuro, tono: tono)
         let claroSuave = NxOklch.uiColor(l: 0.95, c: familia.croma * 0.25, tono: tono)
         let oscuroSuave = NxOklch.uiColor(l: 0.30, c: familia.croma * NxOklch.cromaOscuro * 0.6, tono: tono)
         return NxTinta(

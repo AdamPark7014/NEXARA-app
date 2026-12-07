@@ -187,7 +187,9 @@ struct ComidasView: View {
             .padding(NxSpacing.screenH)
         }
         .background(NxColors.surface)
-        .navigationTitle("Comidas")
+        // Dentro de Asistencia (con `encabezado`) el título es el de la pestaña raíz: antes el título grande pasaba a
+        // decir «Comidas» al cambiar de pestaña interna (revisión estricta 07-12).
+        .modifier(ComidasTituloSiSuelta(suelta: encabezado == nil))
         .task { await load() }
         .task { await tickEvery30s() }
         .refreshable { await load() }
@@ -978,6 +980,19 @@ private struct LunchReviewSheet: View {
             dismiss()
         } catch {
             self.error = error.toUserMessage(fallback: "No se pudo guardar la revisión")
+        }
+    }
+}
+
+/// Pone «Comidas» como título solo cuando la pantalla va sola (desde un aviso), no dentro de Asistencia.
+private struct ComidasTituloSiSuelta: ViewModifier {
+    let suelta: Bool
+
+    func body(content: Content) -> some View {
+        if suelta {
+            content.navigationTitle("Comidas")
+        } else {
+            content
         }
     }
 }

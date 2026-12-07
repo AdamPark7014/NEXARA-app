@@ -764,14 +764,16 @@ struct NxFilterPill: View {
 
     // Revisión a ojo 06-12: sin borde gris (piel de web). Sin elegir, el relleno gris del sistema; elegida, el tono
     // suave de marca con letra de marca. El oscuro sale solo (`tertiarySystemFill` se adapta).
-    private var fondo: Color { selected ? NxColors.brandSoft : Color(uiColor: .tertiarySystemFill) }
-    private var tinta: Color { selected ? NxColors.brandText : NxColors.fg }
+    // Revisión estricta 07-12: el tono suave elegido casi no se distinguía del gris; elegida va en verde lleno con
+    // letra blanca (4.9:1), como el chip activo de cualquier app del sistema.
+    private var fondo: Color { selected ? NxColors.brand : Color(uiColor: .tertiarySystemFill) }
+    private var tinta: Color { selected ? .white : NxColors.fg }
 
     var body: some View {
         Button(action: onClick) {
             HStack(alignment: .center, spacing: 6) {
                 if let color {
-                    Circle().fill(color).frame(width: 8, height: 8)
+                    Circle().fill(selected ? Color.white : color).frame(width: 8, height: 8)
                 }
                 Text(label)
                     .font(.system(size: 13, weight: selected ? .semibold : .medium))
@@ -788,6 +790,7 @@ struct NxFilterPill: View {
             .padding(.horizontal, 14)
             .frame(height: NxMetrics.chipHeight)
             .background(fondo, in: Capsule())
+            .animation(.snappy(duration: 0.2), value: selected)
             // Área táctil de 44 pt aunque la píldora se vea de 36.
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
@@ -843,7 +846,8 @@ struct NxSegmented: View {
                         .background {
                             if on {
                                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(Color(uiColor: .systemBackground))
+                                    // En oscuro, el gris del segmento nativo (#636366): negro sobre el riel parecía roto.
+                                    .fill(Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray2 : .systemBackground }))
                                     .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -1411,28 +1415,27 @@ struct MoreCabecera: View {
     }
 }
 
-/// Lo que la pantalla NO hace, al pie y SIN botón (Android `MoreNotaDeAlcance`). SISTEMA-APPS: va como
-/// TARJETA de información (fondo `info-bg`, icono y texto en `info-text`), no como letra gris flotando.
+/// Lo que la pantalla NO hace, al pie y SIN botón (Android `MoreNotaDeAlcance`). Revisión estricta 07-12: el
+/// recuadro azul (color que no es de la marca) competía con el contenido; ahora es un pie de grupo como los de
+/// Ajustes: ícono y letra secundarios, sin caja.
 struct MoreNotaDeAlcance: View {
     let texto: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: NxSpacing.s) {
-            Image(systemName: "info.circle.fill")
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(NxColors.infoText)
-                .frame(width: 16, height: 16)
-                .padding(.top, 2)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(NxColors.muted)
                 .accessibilityHidden(true)
             Text(texto)
                 .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.fg)
+                .foregroundStyle(NxColors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(NxSpacing.screenH)
+        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.vertical, NxSpacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(NxColors.infoSoft, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

@@ -303,15 +303,8 @@ struct NxEmptyState: View {
 
     var body: some View {
         VStack(spacing: NxSpacing.s) {
-            ZStack {
-                Circle().fill(NxColors.brandTint)
-                Image(systemName: systemImage ?? "tray")
-                    .font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(NxColors.brandText)
-            }
-            .frame(width: 56, height: 56)
-            .accessibilityHidden(true)
-            .padding(.bottom, NxSpacing.xs)
+            NxEmptyEmblema(systemImage: systemImage ?? "tray")
+                .padding(.bottom, NxSpacing.xs)
             Text(title)
                 .font(NxType.titleMedium)
                 .foregroundStyle(NxColors.fg)
@@ -336,6 +329,48 @@ struct NxEmptyState: View {
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// El emblema de un estado vacío (revisión estricta 07-12: el círculo pálido de 56 pt se veía triste y siempre igual).
+/// Halo suave de marca, aro con degradado verde y el ícono grande; al aparecer crece un poco y el aro da media vuelta
+/// (nada si «Reducir movimiento» está activo).
+struct NxEmptyEmblema: View {
+    let systemImage: String
+
+    @State private var visto = false
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(NxColors.brandTint)
+                .frame(width: 112, height: 112)
+            Circle()
+                .fill(NxColors.card)
+                .frame(width: 80, height: 80)
+                .shadow(color: NxColors.brand.opacity(0.18), radius: 10, x: 0, y: 4)
+            Circle()
+                .strokeBorder(
+                    AngularGradient(
+                        colors: [NxSpectrum.teal, NxColors.brand, NxColors.brandDeep, NxSpectrum.teal],
+                        center: .center
+                    ),
+                    lineWidth: 2.5
+                )
+                .frame(width: 80, height: 80)
+                .rotationEffect(.degrees(visto || sinMovimiento ? 0 : -180))
+            Image(systemName: systemImage)
+                .font(.system(size: 32, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(NxColors.brandText)
+        }
+        .scaleEffect(visto || sinMovimiento ? 1 : 0.9)
+        .onAppear {
+            guard !sinMovimiento else { return }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { visto = true }
+        }
+        .accessibilityHidden(true)
     }
 }
 

@@ -58,8 +58,8 @@ enum NxColors {
     // del azul marino de la web) y el contorno de campos y chips es el `--ui-field-border` de la web (3:1), que el
     // exportador de tokens todavía no trae. Cuando el exportador los incluya, esta capa se reduce a `dyn(Light, Dark)`.
     private static let oscuroFondo = rgb(0x0B0F14)
-    private static let oscuroTarjeta = rgb(0x131A22)
-    private static let oscuroElevada = rgb(0x1A222C)
+    private static let oscuroTarjeta = rgb(0x18212C)  // 07-12: un peldaño más claro; con #131A22 la tarjeta casi no se despegaba del fondo
+    private static let oscuroElevada = rgb(0x222C38)
     /// Fondo de TODAS las pantallas (`--ui-bg` de Core).
     static let surface = dyn(NxTokens.Light.bg, oscuroFondo)
     /// El mismo fondo, como `UIColor` dinámico (para lo que SwiftUI no pinta: el fondo de la ventana).
