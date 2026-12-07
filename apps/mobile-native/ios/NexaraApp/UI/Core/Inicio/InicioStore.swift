@@ -82,6 +82,15 @@ final class InicioStore: ObservableObject {
 
     /// El tablero de dirección: cinco consultas a la vez, cada una por su lado (si una falla,
     /// su sección no se pinta). `enVivo` = lo pidió un aviso en vivo, no la persona: se espacia.
+    /// El Inicio de dirección v2 (`InicioDirectorModelo`) pide su tablero por su cuenta y deja aquí lo último que trajo,
+    /// para pintarse sin esqueleto si la vista se vuelve a crear. Así no se piden las mismas cinco consultas dos veces.
+    func sembrarCeo(_ nuevo: CeoInicio) {
+        ceo = nuevo
+        ceoCargadoEn = NxClock.now
+        ceoError = nil
+        ceoCargando = false
+    }
+
     func cargarCeo(enVivo: Bool = false) async {
         let ahora = NxClock.now
         if enVivo, ceo != nil, let previa = ceoCargadoEn, ahora.timeIntervalSince(previa) < 30 { return }

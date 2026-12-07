@@ -160,6 +160,14 @@ final class InicioDirectorModelo: ObservableObject {
         return InicioV2Rules.equipoPorExcepcion(demas)
     }
 
+    /// Donde se deja lo último que se trajo (`InicioStore.ceo`), para pintarse sin esqueleto si la vista se recrea.
+    private weak var semilla: InicioStore?
+
+    /// Con la primera consulta que llegue, fuera el esqueleto: lo que falta aparece cuando llega.
+    private func mostrarSiYaHayAlgo() {
+        if estado == .cargando, hayDatos { estado = .listo }
+    }
+
     private var hayDatos: Bool {
         aprobaciones != nil || revisiones != nil || pagos != nil || equipo != nil || kpis != nil
     }
@@ -169,6 +177,7 @@ final class InicioDirectorModelo: ObservableObject {
     /// Primera carga (o la de `refreshToken`). Con lo que `InicioStore` ya trajo (`store.ceo`) se pinta de inmediato y
     /// no se enseña el esqueleto; de todos modos se pide lo propio para tener lo más reciente.
     func cargar(semillaDe store: InicioStore?) async {
+        semilla = store
         if !hayDatos, let semilla = store?.ceo {
             equipo = semilla.equipo
             revisiones = semilla.revisiones
@@ -231,19 +240,12 @@ final class InicioDirectorModelo: ObservableObject {
         }
         async let rDinero = Self.resultado { try await Self.traerDinero(verDinero) }
 
-        let resAprobaciones = await rAprobaciones
-        let resRevisiones = await rRevisiones
-        let resPagos = await rPagos
-        let resEquipo = await rEquipo
-        let resKpis = await rKpis
-        let resAnterior = await rAnterior
-        let resDinero = await rDinero
-        // Otra carga la reemplazó (cambió el `refreshToken`): lo de esta ya no vale.
-        if Task.isCancelled { return }
-
+        // Las siete van a la vez, pero cada una se pinta en cuanto llega (antes la pantalla esperaba a la más lenta,
+        // casi siempre los KPI de dos semanas o el dinero, y se quedaba en esqueleto: Adam, 07-12).
         var exitos = 0
         var errores: [Error] = []
 
+        let resAprobaciones = await rAprobaciones
         switch resAprobaciones {
         case .success(let lista):
             aprobaciones = lista
@@ -260,6 +262,8 @@ final class InicioDirectorModelo: ObservableObject {
                 errores.append(error)
             }
         }
+        mostrarSiYaHayAlgo()
+        let resRevisiones = await rRevisiones
         switch resRevisiones {
         case .success(let lista):
             revisiones = lista
@@ -267,6 +271,8 @@ final class InicioDirectorModelo: ObservableObject {
         case .failure(let error):
             if Self.esSinPermiso(error) { revisiones = nil } else { errores.append(error) }
         }
+        mostrarSiYaHayAlgo()
+        let resPagos = await rPagos
         switch resPagos {
         case .success(let lista):
             pagos = lista
@@ -274,6 +280,8 @@ final class InicioDirectorModelo: ObservableObject {
         case .failure(let error):
             if Self.esSinPermiso(error) { pagos = nil } else { errores.append(error) }
         }
+        mostrarSiYaHayAlgo()
+        let resEquipo = await rEquipo
         switch resEquipo {
         case .success(let tablero):
             equipo = tablero.users
@@ -281,6 +289,8 @@ final class InicioDirectorModelo: ObservableObject {
         case .failure(let error):
             if Self.esSinPermiso(error) { equipo = nil } else { errores.append(error) }
         }
+        mostrarSiYaHayAlgo()
+        let resKpis = await rKpis
         switch resKpis {
         case .success(let resumen):
             kpis = resumen
@@ -288,19 +298,27 @@ final class InicioDirectorModelo: ObservableObject {
         case .failure(let error):
             if Self.esSinPermiso(error) { kpis = nil } else { errores.append(error) }
         }
+        mostrarSiYaHayAlgo()
         // Sin la semana anterior no hay flecha, y ya.
+        let resAnterior = await rAnterior
         if case .success(let resumen) = resAnterior {
             kpisAnterior = resumen
         } else {
             kpisAnterior = nil
         }
         // El dinero no se queda a medias: sin permiso, sin señal o sin dato, el bloque no sale (y sin error visible).
+        let resDinero = await rDinero
         if case .success(let resumen) = resDinero {
             dinero = DineroInicioRules.resumen(resumen)
         } else {
             dinero = nil
         }
 
+        // Otra carga la reemplazó (cambió el `refreshToken`): su estado final ya no vale.
+        if Task.isCancelled { return }
+        if exitos > 0 {
+            semilla?.sembrarCeo(CeoInicio(equipo: equipo, revisiones: revisiones, aprobaciones: aprobaciones, pagos: pagos, kpis: kpis))
+        }
         if exitos == 0 && !hayDatos {
             let mensaje = errores.first?.toUserMessage(fallback: "No se pudo cargar el tablero de hoy")
                 ?? "No se pudo cargar el tablero de hoy"

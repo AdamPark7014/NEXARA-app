@@ -24,6 +24,16 @@ enum AppLock {
     /// con una pantalla de biometría.
     static var shouldLock: Bool { !DemoMode.isActive && isEnabled && isAvailable }
 
+    /// Como Android (`AppLock.Timeout.FIVE_MIN`, su valor por omisión): solo se pide la identidad si la app pasó al
+    /// menos 5 min en segundo plano. Apagar la pantalla y desbloquear el teléfono enseguida ya prueba quién es; volver
+    /// a pedir Face ID ahí dejaba la app en la pantalla de bloqueo o trabada (Adam, 07-12).
+    static let gracia: TimeInterval = 5 * 60
+
+    static func debeBloquear(enFondoDesde: Date?, ahora: Date = Date()) -> Bool {
+        guard let enFondoDesde else { return false }
+        return ahora.timeIntervalSince(enFondoDesde) >= gracia
+    }
+
     @MainActor
     static func authenticate(
         reason: String = "Desbloquea NEXARA para continuar"
@@ -47,6 +57,8 @@ struct AppLockGate<Content: View>: View {
     @EnvironmentObject var session: SessionStore
     @State private var locked = false
     @State private var unlocking = false
+    /// Cuándo pasó la app a segundo plano (solo con sesión y bloqueo activo); nil = está al frente.
+    @State private var enFondoDesde: Date?
     let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -72,17 +84,30 @@ struct AppLockGate<Content: View>: View {
                 }
             }
         }
-        .onChange(of: scenePhase) { phase in
-            if phase == .background, session.currentUser != nil, AppLock.shouldLock {
-                locked = true
-            }
-            if phase == .active, locked {
-                Task { await unlock() }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                if session.currentUser != nil, AppLock.shouldLock, enFondoDesde == nil { enFondoDesde = Date() }
+            case .inactive, .active:
+                // Al volver (pasa por `inactive` antes de `active`) se decide una sola vez con el tiempo en fondo.
+                if let desde = enFondoDesde {
+                    enFondoDesde = nil
+                    if session.currentUser != nil, AppLock.shouldLock, AppLock.debeBloquear(enFondoDesde: desde) {
+                        locked = true
+                    }
+                }
+                // Face ID pone la app en `inactive` y la regresa a `active`: no se vuelve a pedir mientras ya se pide.
+                if phase == .active, locked, !unlocking {
+                    Task { await unlock() }
+                }
+            @unknown default:
+                break
             }
         }
     }
 
     private func unlock() async {
+        guard !unlocking else { return }
         unlocking = true
         let ok = await AppLock.authenticate()
         unlocking = false

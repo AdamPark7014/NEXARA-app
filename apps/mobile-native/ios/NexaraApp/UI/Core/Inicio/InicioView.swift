@@ -54,6 +54,11 @@ struct InicioView: View {
     @State private var enCola = 0
     /// Sube con cada recarga para que el Inicio de dirección vuelva a pedir lo suyo.
     @State private var refreshToken = 0
+    /// La app pasó por segundo plano: al volver al frente se relee. Pasar por `inactive` solamente (Centro de control,
+    /// Face ID, una alerta del sistema) no recarga: antes cada una disparaba todas las consultas de Inicio otra vez.
+    @State private var volvioDelFondo = false
+    /// Avisos en vivo de dirección: el tablero son siete consultas, se releen a lo más cada 30 s.
+    @State private var ultimoEnVivoDireccion: Date?
 
     private var myId: Int? { session.currentUser.flatMap { Int($0.id) } }
     private var muestraJornada: Bool { tieneAsistencia && attendance.canRegisterSelf }
@@ -155,15 +160,22 @@ struct InicioView: View {
         .refreshable { await reload() }
         .task { await reload() }
         .onChange(of: scenePhase) { _, phase in
-            // Al volver a la app se relee todo, sin esperar al siguiente tic.
-            if phase == .active { Task { await reload() } }
+            // Al volver a la app desde segundo plano se relee todo, sin esperar al siguiente tic.
+            if phase == .background { volvioDelFondo = true }
+            if phase == .active, volvioDelFondo {
+                volvioDelFondo = false
+                Task { await reload() }
+            }
         }
         .refreshOnModels(["Activity", "ActivityEvidence", "ServiceSheet"]) {
             // Los festivos cambian poco: un aviso en vivo los vuelve a pedir a lo más cada 10 min.
             await store.cargarFestivos(enVivo: true)
             if esDireccion {
-                // El tablero de dirección son cinco consultas: los avisos en vivo lo espacian 30 s.
-                await store.cargarCeo(enVivo: true)
+                // El tablero de dirección lo pide su propio modelo al cambiar `refreshToken`: los avisos en vivo lo
+                // espacian 30 s (antes cada aviso lo releía entero y además `cargarCeo` pedía lo mismo otra vez).
+                let ahora = Date()
+                if let previo = ultimoEnVivoDireccion, ahora.timeIntervalSince(previo) < 30 { return }
+                ultimoEnVivoDireccion = ahora
                 refreshToken += 1
             } else {
                 await store.load(enabled: tieneActividades)
@@ -366,10 +378,8 @@ struct InicioView: View {
         // Los festivos van aparte, a la par de lo demás: si la API aún no los tiene, no retrasan nada.
         let tienda = store
         let festivos = Task { await tienda.cargarFestivos() }
+        // Dirección: su tablero lo pide `InicioDirectorModelo` (con el `refreshToken` de arriba); aquí no se repite.
         await store.load(enabled: tieneActividades && !esDireccion)
-        if esDireccion {
-            await store.cargarCeo()
-        }
         if tieneAsistencia {
             await attendance.loadMine()
             await ShiftGpsTracker.shared.resumeIfNeeded()
