@@ -224,94 +224,94 @@ final class InicioDirectorModelo: ObservableObject {
         return (error as NSError).domain == NSURLErrorDomain
     }
 
+    /// Lo que llega de cada consulta del tablero, en el orden en que termina.
+    /// `@unchecked`: cada valor lo arma una sola tarea y se lee una vez en el actor principal.
+    private enum Pieza: @unchecked Sendable {
+        case aprobaciones(Result<[AprobacionPendiente], Error>)
+        case revisiones(Result<[RevisionPendiente], Error>)
+        case pagos(Result<[PagoEmpleado], Error>)
+        case equipo(Result<TeamBoardResponse, Error>)
+        case kpis(Result<KpisEquipoResumen, Error>)
+        case anterior(Result<KpisEquipoResumen, Error>)
+        case dinero(Result<DineroResumen?, Error>)
+    }
+
     private func traer() async {
         let rango = InicioCeoRules.rangoSieteDias()
         let anterior = InicioCeoRules.rangoSemanaAnterior()
         let verDinero = DineroRepository.shared.puedeVer()
-        async let rAprobaciones = Self.resultado { try await AprobacionesRepository.shared.pendientes() }
-        async let rRevisiones = Self.resultado { try await CoreRepository.shared.revisionesPendientes() }
-        async let rPagos = Self.resultado { try await PagosEmpleadosRepository.shared.lista() }
-        async let rEquipo = Self.resultado { try await CoreRepository.shared.teamBoard() }
-        async let rKpis = Self.resultado {
-            try await CoreExtrasRepository.shared.kpisEquipo(desde: rango.desde, hasta: rango.hasta)
-        }
-        async let rAnterior = Self.resultado {
-            try await CoreExtrasRepository.shared.kpisEquipo(desde: anterior.desde, hasta: anterior.hasta)
-        }
-        async let rDinero = Self.resultado { try await Self.traerDinero(verDinero) }
 
-        // Las siete van a la vez, pero cada una se pinta en cuanto llega (antes la pantalla esperaba a la más lenta,
-        // casi siempre los KPI de dos semanas o el dinero, y se quedaba en esqueleto: Adam, 07-12).
+        // Las siete van a la vez y cada una se pinta en cuanto llega, en el orden en que terminan: una consulta lenta o
+        // que se agota (30 s) ya no deja la pantalla en esqueleto (Adam, 07-12: «se queda así demasiado»).
         var exitos = 0
         var errores: [Error] = []
 
-        let resAprobaciones = await rAprobaciones
-        switch resAprobaciones {
-        case .success(let lista):
-            aprobaciones = lista
-            errorAprobaciones = nil
-            exitos += 1
-        case .failure(let error):
-            if Self.esSinPermiso(error) {
-                aprobaciones = nil
-                errorAprobaciones = nil
-            } else {
-                if aprobaciones == nil {
-                    errorAprobaciones = error.toUserMessage(fallback: "No se pudieron cargar tus aprobaciones")
-                }
-                errores.append(error)
+        await withTaskGroup(of: Pieza.self) { grupo in
+            grupo.addTask { .aprobaciones(await Self.resultado { try await AprobacionesRepository.shared.pendientes() }) }
+            grupo.addTask { .revisiones(await Self.resultado { try await CoreRepository.shared.revisionesPendientes() }) }
+            grupo.addTask { .pagos(await Self.resultado { try await PagosEmpleadosRepository.shared.lista() }) }
+            grupo.addTask { .equipo(await Self.resultado { try await CoreRepository.shared.teamBoard() }) }
+            grupo.addTask {
+                .kpis(await Self.resultado {
+                    try await CoreExtrasRepository.shared.kpisEquipo(desde: rango.desde, hasta: rango.hasta)
+                })
             }
-        }
-        mostrarSiYaHayAlgo()
-        let resRevisiones = await rRevisiones
-        switch resRevisiones {
-        case .success(let lista):
-            revisiones = lista
-            exitos += 1
-        case .failure(let error):
-            if Self.esSinPermiso(error) { revisiones = nil } else { errores.append(error) }
-        }
-        mostrarSiYaHayAlgo()
-        let resPagos = await rPagos
-        switch resPagos {
-        case .success(let lista):
-            pagos = lista
-            exitos += 1
-        case .failure(let error):
-            if Self.esSinPermiso(error) { pagos = nil } else { errores.append(error) }
-        }
-        mostrarSiYaHayAlgo()
-        let resEquipo = await rEquipo
-        switch resEquipo {
-        case .success(let tablero):
-            equipo = tablero.users
-            exitos += 1
-        case .failure(let error):
-            if Self.esSinPermiso(error) { equipo = nil } else { errores.append(error) }
-        }
-        mostrarSiYaHayAlgo()
-        let resKpis = await rKpis
-        switch resKpis {
-        case .success(let resumen):
-            kpis = resumen
-            exitos += 1
-        case .failure(let error):
-            if Self.esSinPermiso(error) { kpis = nil } else { errores.append(error) }
-        }
-        mostrarSiYaHayAlgo()
-        // Sin la semana anterior no hay flecha, y ya.
-        let resAnterior = await rAnterior
-        if case .success(let resumen) = resAnterior {
-            kpisAnterior = resumen
-        } else {
-            kpisAnterior = nil
-        }
-        // El dinero no se queda a medias: sin permiso, sin señal o sin dato, el bloque no sale (y sin error visible).
-        let resDinero = await rDinero
-        if case .success(let resumen) = resDinero {
-            dinero = DineroInicioRules.resumen(resumen)
-        } else {
-            dinero = nil
+            grupo.addTask {
+                .anterior(await Self.resultado {
+                    try await CoreExtrasRepository.shared.kpisEquipo(desde: anterior.desde, hasta: anterior.hasta)
+                })
+            }
+            grupo.addTask { .dinero(await Self.resultado { try await Self.traerDinero(verDinero) }) }
+
+            for await pieza in grupo {
+                switch pieza {
+                case .aprobaciones(.success(let lista)):
+                    aprobaciones = lista
+                    errorAprobaciones = nil
+                    exitos += 1
+                case .aprobaciones(.failure(let error)):
+                    if Self.esSinPermiso(error) {
+                        aprobaciones = nil
+                        errorAprobaciones = nil
+                    } else {
+                        if aprobaciones == nil {
+                            errorAprobaciones = error.toUserMessage(fallback: "No se pudieron cargar tus aprobaciones")
+                        }
+                        errores.append(error)
+                    }
+                case .revisiones(.success(let lista)):
+                    revisiones = lista
+                    exitos += 1
+                case .revisiones(.failure(let error)):
+                    if Self.esSinPermiso(error) { revisiones = nil } else { errores.append(error) }
+                case .pagos(.success(let lista)):
+                    pagos = lista
+                    exitos += 1
+                case .pagos(.failure(let error)):
+                    if Self.esSinPermiso(error) { pagos = nil } else { errores.append(error) }
+                case .equipo(.success(let tablero)):
+                    equipo = tablero.users
+                    exitos += 1
+                case .equipo(.failure(let error)):
+                    if Self.esSinPermiso(error) { equipo = nil } else { errores.append(error) }
+                case .kpis(.success(let resumen)):
+                    kpis = resumen
+                    exitos += 1
+                case .kpis(.failure(let error)):
+                    if Self.esSinPermiso(error) { kpis = nil } else { errores.append(error) }
+                case .anterior(let resultado):
+                    // Sin la semana anterior no hay flecha, y ya.
+                    if case .success(let resumen) = resultado { kpisAnterior = resumen } else { kpisAnterior = nil }
+                case .dinero(let resultado):
+                    // El dinero no se queda a medias: sin permiso, sin señal o sin dato, el bloque no sale.
+                    if case .success(let resumen) = resultado {
+                        dinero = DineroInicioRules.resumen(resumen)
+                    } else {
+                        dinero = nil
+                    }
+                }
+                mostrarSiYaHayAlgo()
+            }
         }
 
         // Otra carga la reemplazó (cambió el `refreshToken`): su estado final ya no vale.
