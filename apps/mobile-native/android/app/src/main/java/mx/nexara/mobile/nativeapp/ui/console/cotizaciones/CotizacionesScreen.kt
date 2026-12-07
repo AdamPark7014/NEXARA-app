@@ -12,6 +12,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxCabeceraAcciones
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -190,24 +192,35 @@ fun CotizacionesScreen(
     }
 }
 
-/** «+ Nueva»: pastilla llena de la marca, de 48 de alto (el área táctil), para la barra de la pantalla. */
+/**
+ * «+ Nueva»: pastilla llena de la marca de 36 de alto (la medida de los controles de la barra) dentro de un área táctil de 48. Antes la pastilla
+ * pintada medía 48-50 y era lo más grande de la cabecera, más que el título.
+ */
 @Composable
 internal fun BotonNueva(onClick: () -> Unit) {
     val c = NxTheme.colors
-    Row(
+    val forma = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    Box(
         Modifier
             // 12 de margen a la derecha: la pastilla no se pega al borde de la pantalla.
             .padding(end = 12.dp)
             .heightIn(min = NxMedidas.Tactil)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
-            .background(c.brand)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Crear una cotización nueva", onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .clip(forma)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Crear una cotización nueva", onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Text("Nueva", style = MaterialTheme.typography.labelLarge, color = Color.White)
+        Row(
+            Modifier
+                .height(36.dp)
+                .clip(forma)
+                .background(c.brand)
+                .padding(start = 12.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Text("Nueva", style = MaterialTheme.typography.labelLarge, color = Color.White)
+        }
     }
 }
 

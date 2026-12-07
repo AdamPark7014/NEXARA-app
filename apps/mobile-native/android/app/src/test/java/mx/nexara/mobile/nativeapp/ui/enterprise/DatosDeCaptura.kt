@@ -35,6 +35,25 @@ internal object DatosDeCaptura {
     const val JOEL = "Joel Hernández Ruiz"
     const val BRENDA = "Brenda López"
 
+    /**
+     * La foto de cada persona del mundo de ejemplo: retratos FICTICIOS (generados, nadie real) en `src/test/resources/caras/`, como `data:` para que el
+     * avatar los pinte sin red. Así las capturas enseñan lo que ve la gente cuando su equipo tiene foto (la API ya la manda en chat, asistencia, actividades
+     * y perfil). Brenda y Joel se quedan sin foto a propósito: también se ve el caso de las iniciales sobre su color.
+     */
+    private val caraDe = mapOf(
+        VALERIA to 1, DIEGO to 2, MARIANA to 3, RODRIGO to 4, ANDREA to 5, IVAN to 6, "Sofía Navarro Cruz" to 9,
+    )
+    private val cacheFotos = mutableMapOf<String, String?>()
+
+    fun foto(nombre: String?): String? {
+        val n = caraDe[nombre?.trim()] ?: return null
+        val ruta = "caras/cara-%02d.jpg".format(n)
+        return cacheFotos.getOrPut(ruta) {
+            DatosDeCaptura::class.java.classLoader?.getResourceAsStream(ruta)?.use { it.readBytes() }
+                ?.let { "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(it) }
+        }
+    }
+
     // La actividad que Diego tiene en curso y el cliente donde está.
     const val ACTIVIDAD_EN_CURSO = "Cableado de nodos, planta baja"
     const val CLIENTE_SANTA_ELENA = "Clínica Santa Elena"

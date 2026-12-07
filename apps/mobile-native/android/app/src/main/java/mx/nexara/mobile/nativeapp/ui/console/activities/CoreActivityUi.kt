@@ -65,28 +65,13 @@ fun ToneChip(tone: CoreActivityRules.Tone, modifier: Modifier = Modifier) {
     ToneChip(text = tone.label, color = tone.color, modifier = modifier, icon = tone.glyph?.icon)
 }
 
-/** Foto protegida en círculo o iniciales. */
+/**
+ * Foto de la persona en círculo, encima de sus iniciales sobre su color estable: el mismo [NxAvatar] de toda la app, así
+ * una persona se ve igual en Actividades, el chat, Asistencia y el perfil (antes aquí salía un disco azul pálido distinto).
+ */
 @Composable
 fun PersonAvatar(nombre: String?, url: String?, size: Dp = 44.dp) {
-    if (!url.isNullOrBlank()) {
-        ProtectedImage(
-            url = url,
-            contentDescription = null,
-            modifier = Modifier.size(size).clip(CircleShape),
-        )
-    } else {
-        Box(
-            modifier = Modifier.size(size).clip(CircleShape).background(NxColors.BrandSoft),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                CoreActivityRules.initials(nombre),
-                color = NxColors.BrandDark,
-                fontWeight = FontWeight.Bold,
-                fontSize = (size.value * 0.34f).sp,
-            )
-        }
-    }
+    mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = url, lado = size)
 }
 
 /** Cinco estrellas (ícono Material): las de la calificación en ámbar, el resto en gris. */

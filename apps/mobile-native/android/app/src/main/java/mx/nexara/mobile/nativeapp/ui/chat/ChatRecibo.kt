@@ -53,24 +53,32 @@ object ChatReciboRules {
 
 }
 
+/** Los dos colores propios del chat, en un solo lugar para la burbuja y sus palomitas. */
+object ChatColores {
+    /** Mi burbuja: un paso más hondo que el verde de marca; el blanco encima da 5.6:1. */
+    val BurbujaPropia = Color(0xFF127562)
+
+    /** «Leído»: celeste claro sobre mi burbuja (4.2:1), la convención que la gente ya conoce de su mensajería. */
+    val Leido = Color(0xFFBAE6FD)
+}
+
 /**
- * Una palomita (enviado), dos (entregado) o dos dentro de un disco blanco (leído): los tres se distinguen por la FORMA, no solo por el color
- * (blanco contra azul claro daba 1.3:1). El disco lleva la palomita en el verde de marca (≥ 4.5:1 contra el blanco).
+ * Una palomita (enviado), dos (entregado) o dos en celeste (leído), siempre del mismo tamaño y sin fondo: antes «leído» iba dentro de un disco blanco y los
+ * otros sin él, y en una misma conversación unas burbujas parecían traer un botón. Enviado y entregado se distinguen por la forma; leído, además, por el color.
  */
 @Composable
 fun ChatPalomitas(receipt: ChatReceiptDto?, modifier: Modifier = Modifier, enBurbujaPropia: Boolean = true) {
     val e = ChatReciboRules.estado(receipt)
     val descripcion = ChatReciboRules.descripcion(receipt)
-    if (e == ChatReciboRules.Estado.LEIDO && enBurbujaPropia) {
-        Box(modifier.size(20.dp).clip(CircleShape).background(Color.White).semantics { contentDescription = descripcion }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.DoneAll, contentDescription = null, tint = NxColors.Brand, modifier = Modifier.size(16.dp))
-        }
-        return
-    }
     Icon(
         imageVector = if (e == ChatReciboRules.Estado.ENVIADO) Icons.Filled.Done else Icons.Filled.DoneAll,
         contentDescription = null,
-        tint = if (enBurbujaPropia) Color.White else Color.Unspecified,
-        modifier = modifier.size(20.dp).semantics { contentDescription = descripcion },
+        tint = when {
+            e == ChatReciboRules.Estado.LEIDO && enBurbujaPropia -> ChatColores.Leido
+            e == ChatReciboRules.Estado.LEIDO -> NxColors.Brand
+            enBurbujaPropia -> Color.White
+            else -> NxColors.Muted
+        },
+        modifier = modifier.size(18.dp).semantics { contentDescription = descripcion },
     )
 }

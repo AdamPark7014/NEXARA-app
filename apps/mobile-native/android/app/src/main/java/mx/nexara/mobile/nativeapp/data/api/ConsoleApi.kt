@@ -436,6 +436,8 @@ data class AttendanceRangeUserDto(
     val userId: Long,
     val userName: String? = null,
     val email: String? = null,
+    /** Foto de la persona (la API ya la manda en el rango del equipo). */
+    val avatarUrl: String? = null,
     val department: String? = null,
     val roleName: String? = null,
     val totalMinutes: Int? = null,

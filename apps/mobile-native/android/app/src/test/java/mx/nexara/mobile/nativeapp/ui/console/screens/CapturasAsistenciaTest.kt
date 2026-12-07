@@ -102,7 +102,7 @@ class CapturasAsistenciaTest {
                 Column(Modifier.fillMaxSize().background(NxColors.Surface)) {
                     // La barra de estado del teléfono (09:41), como en las demás capturas, y la cabecera de la pestaña (la pone el shell).
                     mx.nexara.mobile.nativeapp.ui.enterprise.BarraDeEstadoDeCaptura()
-                    NxLargeTopBar(titulo = "Asistencia", estado = rememberNxCabeceraEstado(), avatar = { NxAvatar(DatosDeCaptura.DIEGO, lado = 40.dp) }, onAvatar = {})
+                    NxLargeTopBar(titulo = "Asistencia", estado = rememberNxCabeceraEstado(), avatar = { NxAvatar(DatosDeCaptura.DIEGO, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO), lado = 40.dp) }, onAvatar = {})
                     Column(Modifier.fillMaxWidth().height(844.dp - 80.dp - 68.dp - 28.dp)) { ConsoleAttendanceScreen() }
                     NxBottomTabBar(
                         tabs = listOf(

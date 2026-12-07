@@ -139,6 +139,8 @@ data class AttendancePersona(
     val nombre: String,
     val subtitulo: String,
     val estado: AttendanceEstado,
+    /** Foto de la persona; sin ella, sus iniciales sobre su color. */
+    val avatarUrl: String? = null,
     val entradaIso: String?,
     val salidaIso: String?,
     val fotoEntrada: String?,
@@ -215,10 +217,6 @@ internal fun transcurridoMs(inicioIso: String?, finIso: String?, ahoraMs: Long):
     return (fin - inicio).coerceAtLeast(0)
 }
 
-private fun iniciales(nombre: String): String =
-    nombre.split(" ").filter { it.isNotBlank() }.take(2)
-        .mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("")
-
 private fun mapaUrl(lat: Double?, lng: Double?): String? {
     if (lat == null || lng == null) return null
     return "https://www.google.com/maps?q=${"%.6f".format(lat)},${"%.6f".format(lng)}"
@@ -258,6 +256,7 @@ internal fun mapPersonas(
             nombre = raw.userName?.trim()?.takeIf { it.isNotEmpty() }
                 ?: raw.email?.takeIf { it.isNotBlank() }
                 ?: "Usuario #${raw.userId}",
+            avatarUrl = raw.avatarUrl?.trim()?.takeIf { it.isNotEmpty() },
             subtitulo = listOfNotNull(
                 raw.roleName?.takeIf { it.isNotBlank() },
                 raw.department?.takeIf { it.isNotBlank() },
@@ -1440,16 +1439,7 @@ private fun PersonaRow(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(NxColors.BrandSoft),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    iniciales(persona.nombre),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = NxColors.BrandDark,
-                )
-            }
+            mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(persona.nombre, fotoUrl = persona.avatarUrl, lado = 40.dp, semilla = persona.userId.toString())
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     persona.nombre,

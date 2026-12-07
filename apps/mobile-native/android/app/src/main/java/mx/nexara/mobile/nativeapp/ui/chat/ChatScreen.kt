@@ -2785,7 +2785,7 @@ private fun ChannelListItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (ch.kind.equals("DIRECT", ignoreCase = true)) {
-                PersonAvatar(ch.name, null, 40.dp)
+                NxAvatar(ch.name, lado = 40.dp, semilla = ch.id.toString(), fotoUrl = ch.peer?.avatarUrl)
             } else {
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).background(NxColors.BrandSoft),
@@ -3580,7 +3580,8 @@ internal fun ChatMessageCard(
     val isEdited = !msg.editedAt.isNullOrBlank()
     // Mi burbuja va en el verde de la marca con letra blanca; la del otro es una tarjeta con borde
     // (superficie + 1 px), no un gris plano.
-    val bubbleColor = if (isOwn) NxColors.Brand else NxColors.Card
+    // Un paso más hondo que el verde de marca (#127562): la hora y las palomitas blancas pasan de 4.4:1 a 5.6:1.
+    val bubbleColor = if (isOwn) ChatColores.BurbujaPropia else NxColors.Card
     val primaryTextColor = if (isOwn) Color.White else NxColors.Slate
     val metaTextColor = if (isOwn) Color.White else NxColors.Muted
     val bubbleShape = RoundedCornerShape(
@@ -3593,7 +3594,14 @@ internal fun ChatMessageCard(
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Bottom,
     ) {
+        // La cara de quien escribe junto a su burbuja (la API ya manda `author.avatarUrl`): en un grupo se sabe quién habla de un vistazo,
+        // sin leer el nombre. Sin foto, sus iniciales sobre el mismo color de su nombre.
+        if (!isOwn && !compact) {
+            NxAvatar(msg.author?.nombre, fotoUrl = msg.author?.avatarUrl, lado = 28.dp, semilla = msg.authorId.toString())
+            Spacer(Modifier.width(8.dp))
+        }
         Box {
         Column(
             modifier = Modifier

@@ -581,12 +581,16 @@ fun NxSearchField(
         singleLine = true,
         enabled = enabled,
         textStyle = MaterialTheme.typography.bodyMedium,
-        shape = NxShapes.Field,
+        // Buscador relleno, sin marco en reposo (el filo de marca aparece solo al escribir): el marco gris lo hacía pesar como un campo
+        // obligatorio de formulario. Mismo criterio en iOS.
+        shape = NxShapes.Pill,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = NxColors.Brand,
-            unfocusedBorderColor = NxColors.BorderStrong,
+            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+            disabledBorderColor = androidx.compose.ui.graphics.Color.Transparent,
             focusedContainerColor = NxColors.Card,
-            unfocusedContainerColor = NxColors.Card,
+            unfocusedContainerColor = nxRelleno(),
+            disabledContainerColor = nxRelleno(),
             cursorColor = NxColors.Brand,
             focusedLeadingIconColor = NxColors.BrandDark,
         ),

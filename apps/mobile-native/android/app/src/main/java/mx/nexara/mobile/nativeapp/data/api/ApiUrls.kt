@@ -17,6 +17,8 @@ fun toAbsoluteAssetUrl(maybeRelative: String?): String {
     val url = (maybeRelative ?: "").trim()
     if (url.isBlank()) return ""
     if (url.startsWith("http://") || url.startsWith("https://")) return url
+    // Una foto ya incrustada (`data:`/`blob:`) no es una ruta del servidor: anteponerle el origen la rompía.
+    if (url.startsWith("data:", ignoreCase = true) || url.startsWith("blob:", ignoreCase = true)) return url
     val origin = apiAssetOrigin().trimEnd('/')
     val path = if (url.startsWith("/")) url else "/$url"
     return origin + path

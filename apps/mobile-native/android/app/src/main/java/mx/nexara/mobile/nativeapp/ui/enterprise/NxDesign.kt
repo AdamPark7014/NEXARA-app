@@ -310,6 +310,13 @@ fun NxPullToRefreshBox(
  * `brand-soft`, texto `brand-text` y borde `brand`; sin seleccionar = superficie y borde `border`.
  * Un solo estilo para toda la app (reemplaza al `FilterChip` de Material y a las pastillas a mano).
  */
+/**
+ * Relleno de los controles sin marco (chips de filtro, buscador): un gris un paso MÁS HONDO que el fondo de la página en claro (#E6EAF0 sobre
+ * #F3F5F9, y sobre el blanco de las tarjetas) y la superficie elevada en oscuro. `sunken` en claro es más clara que el fondo y el control desaparecía.
+ */
+@Composable
+fun nxRelleno(): Color = if (NxTheme.colors.isDark) NxTheme.colors.sunken else Color(0xFFE6EAF0)
+
 @Composable
 fun NxFilterChip(
     selected: Boolean,
@@ -321,8 +328,10 @@ fun NxFilterChip(
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val c = NxTheme.colors
-    val fondo = if (selected) c.brandSoft else c.card
-    val borde = if (selected) c.brand else c.borderStrong
+    // Sin marco gris: el chip apagado es un relleno hundido y el elegido, verde suave con su filo de marca. Con el marco de 1 px los chips
+    // pesaban como campos de formulario y la fila de filtros se leía como una botonera.
+    val fondo = if (selected) c.brandSoft else nxRelleno()
+    val borde = if (selected) c.brand else Color.Transparent
     val texto = if (selected) c.brandText else c.fg2
     Box(
         modifier = modifier
@@ -332,11 +341,12 @@ fun NxFilterChip(
     ) {
         Row(
             modifier = Modifier
-                .defaultMinSize(minHeight = NxMedidas.AltoChip)
+                // Alto FIJO de 36 (el área táctil de 48 la da la caja de afuera): con alto mínimo cada chip medía distinto (37 a 42) según su texto.
+                .height(NxMedidas.AltoChip)
                 .clip(NxShapes.Pill)
                 .background(fondo)
                 .border(1.dp, borde, NxShapes.Pill)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,7 +64,18 @@ internal fun HojaDeCaptura(
 ) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         if (fondo != null) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) { fondo() }
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f)))
+        // El velo de la hoja real (Material, de borde a borde) cubre también la barra de estado: aquí se pinta 28 dp hacia arriba,
+        // encima de [BarraDeEstadoDeCaptura], para que la captura no enseñe una franja clara sobre la pantalla atenuada.
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().drawBehind {
+                val arriba = 28.dp.toPx()
+                drawRect(
+                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, -arriba),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height + arriba),
+                )
+            },
+        )
         androidx.compose.foundation.layout.Column(
             Modifier
                 .align(Alignment.BottomCenter)

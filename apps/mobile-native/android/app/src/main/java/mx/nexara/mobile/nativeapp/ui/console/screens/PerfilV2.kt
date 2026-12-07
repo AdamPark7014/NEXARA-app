@@ -195,44 +195,44 @@ fun PerfilSemana(semana: List<PerfilV2Rules.DiaSemana>, modifier: Modifier = Mod
 fun BarrasLV(dias: List<PerfilV2Rules.BarraDia>, descripcion: String, modifier: Modifier = Modifier) {
     val c = NxTheme.colors
     val maximo = dias.maxOfOrNull { it.valor } ?: 0
-    Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = descripcion }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().height(40.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+    val altoBarras = 56
+    Column(modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = descripcion }) {
+        // Cada barra lleva su cifra ENCIMA (se lee sin bajar la vista a otra fila) y todas se paran sobre una misma línea de cero que cruza
+        // la gráfica: antes cada día tenía su rayita gris suelta y la cifra iba abajo, junto a la letra, y la gráfica no se leía como tal.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             dias.forEach { d ->
-                Box(Modifier.weight(1f).height(40.dp), contentAlignment = Alignment.BottomCenter) {
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.border))
-                    val h = PerfilV2Rules.alturaBarra(d.valor, maximo)
-                    if (h > 0f) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height((40 * h).dp.coerceAtLeast(6.dp))
-                                .clip(RoundedCornerShape(6.dp))
-                                // Todas las barras en el color pleno de marca (≥ 3:1 contra la tarjeta); hoy se distingue por su letra y su etiqueta.
-                                .background(c.brand),
-                        )
-                    }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            dias.forEach { d ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        d.letra,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (d.esHoy) c.brandText else c.muted,
-                        fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
-                    )
-                    // Lo de cada día (13 mínimo): sin esto las barras no dicen cuánto fue.
+                val h = PerfilV2Rules.alturaBarra(d.valor, maximo)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         d.etiqueta,
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = if (d.esHoy) c.fg else c.muted,
+                        fontWeight = if (d.esHoy) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
                     )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(if (h > 0f) (altoBarras * h).dp.coerceAtLeast(4.dp) else 0.dp)
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            // Todas en el color pleno de marca (≥ 3:1 contra la tarjeta); hoy se distingue por su letra en negrita.
+                            .background(c.brand),
+                    )
                 }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderStrong))
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            dias.forEach { d ->
+                Text(
+                    d.letra,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (d.esHoy) c.brandText else c.muted,
+                    fontWeight = if (d.esHoy) FontWeight.Bold else FontWeight.Normal,
+                )
             }
         }
     }

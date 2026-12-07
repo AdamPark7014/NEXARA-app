@@ -338,11 +338,16 @@ private fun TarjetaDano(h: HallazgoDanoDto, onConfirmar: (HallazgoDanoDto) -> Un
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            NxSecondaryButton(text = "Descartar", onClick = { onDescartar(h) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
-            // Con varios daños en la lista un botón lleno por tarjeta son varios primarios: aquí ambos van de contorno y la
-            // decisión de verdad (con costo y quién paga) se llena en la hoja, que sí lleva el primario.
-            NxSecondaryButton(text = "Confirmar daño", onClick = { onConfirmar(h) }, contentColor = NxColors.BrandDark, modifier = Modifier.weight(1f).heightIn(min = 52.dp))
+        // Dos pesos distintos: «Confirmar daño» de contorno en la marca (abre la hoja con costo y quién paga, que sí lleva el primario) y
+        // «Descartar» como texto. Antes los dos eran el mismo botón de contorno y descartar un daño pesaba igual que confirmarlo.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            androidx.compose.material3.TextButton(
+                onClick = { onDescartar(h) },
+                modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+            ) {
+                Text("Descartar", style = MaterialTheme.typography.labelLarge, color = c.fg2)
+            }
+            NxSecondaryButton(text = "Confirmar daño", onClick = { onConfirmar(h) }, contentColor = NxColors.BrandDark, modifier = Modifier.weight(1f).heightIn(min = 48.dp))
         }
     }
 }

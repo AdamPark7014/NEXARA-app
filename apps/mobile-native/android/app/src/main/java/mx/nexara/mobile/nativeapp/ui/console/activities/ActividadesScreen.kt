@@ -36,6 +36,9 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Schedule
@@ -1305,9 +1308,10 @@ internal fun OpenActivityCard(
 }
 
 /**
- * Cambiar el orden de la cola: un control segmentado de botones de ícono (subir, hacerla primera si está lejos y bajar) a la derecha del estado de la tarjeta.
- * Cada botón mide 48 dp y lleva su descripción para TalkBack («Subir al lugar 1»); el que no aplica (la primera no sube, la última no baja) se queda a la vista,
- * apagado, para que el control no cambie de forma de una tarjeta a otra. Antes eran palabras sueltas («Subir», «Bajar») sin pinta de botón y en un renglón aparte.
+ * Cambiar el orden de la cola: UN botón discreto (ícono de subir y bajar en gris, 48 dp) a la derecha del estado, que abre un menú con «Subir al lugar N»,
+ * «Hacerla primera» y «Bajar al lugar N». Antes eran tres flechas en cada tarjeta: con varias tarjetas la pantalla se llenaba de controles que pesaban como la
+ * acción principal, y reordenar es algo de vez en cuando. Lo que no aplica sale apagado en el menú (la primera no sube). TalkBack lee el lugar y, además de
+ * abrir el menú, ofrece las tres acciones directas en la tarjeta.
  */
 @Composable
 internal fun ControlDeOrden(
@@ -1318,36 +1322,62 @@ internal fun ControlDeOrden(
     onPrimero: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
-            .height(NxMedidas.Tactil)
-            // Pastilla hundida sin borde: con el marco y las tres casillas pesaba tanto como el botón principal de la tarjeta.
-            .clip(RoundedCornerShape(50))
-            .background(mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme.colors.sunken)
-            .semantics { contentDescription = "Cambiar orden, lugar $lugar de $total" },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Siempre los tres, del mismo ancho en todas las tarjetas; el que no aplica queda apagado (la primera no sube ni se «hace primera»).
-        BotonDeOrden(Icons.Outlined.ArrowUpward, "Subir al lugar ${lugar - 1}", onSubir)
-        BotonDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primero", onPrimero)
-        BotonDeOrden(Icons.Outlined.ArrowDownward, "Bajar al lugar ${lugar + 1}", onBajar)
+    var abierto by remember { mutableStateOf(false) }
+    val acciones = buildList {
+        onSubir?.let { add(CustomAccessibilityAction("Subir al lugar ${lugar - 1}") { it(); true }) }
+        onPrimero?.let { add(CustomAccessibilityAction("Hacerla primera") { it(); true }) }
+        onBajar?.let { add(CustomAccessibilityAction("Bajar al lugar ${lugar + 1}") { it(); true }) }
+    }
+    Box(modifier) {
+        androidx.compose.material3.IconButton(
+            onClick = { abierto = true },
+            modifier = Modifier
+                .size(NxMedidas.Tactil)
+                .semantics {
+                    contentDescription = "Cambiar orden, lugar $lugar de $total"
+                    customActions = acciones
+                },
+        ) {
+            Icon(Icons.Outlined.SwapVert, contentDescription = null, tint = NxColors.Muted, modifier = Modifier.size(22.dp))
+        }
+        androidx.compose.material3.DropdownMenu(
+            expanded = abierto,
+            onDismissRequest = { abierto = false },
+            containerColor = NxColors.Card,
+        ) {
+            Text(
+                "Lugar $lugar de $total",
+                style = MaterialTheme.typography.labelMedium,
+                color = NxColors.Muted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            OpcionDeOrden(Icons.Outlined.ArrowUpward, if (lugar > 1) "Subir al lugar ${lugar - 1}" else "Subir", onSubir) { abierto = false }
+            OpcionDeOrden(Icons.Outlined.VerticalAlignTop, "Hacerla primera", onPrimero) { abierto = false }
+            OpcionDeOrden(Icons.Outlined.ArrowDownward, if (lugar < total) "Bajar al lugar ${lugar + 1}" else "Bajar", onBajar) { abierto = false }
+        }
     }
 }
 
 @Composable
-private fun BotonDeOrden(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, onClick: (() -> Unit)?) {
-    androidx.compose.material3.IconButton(
-        onClick = { onClick?.invoke() },
+private fun OpcionDeOrden(
+    icono: androidx.compose.ui.graphics.vector.ImageVector,
+    texto: String,
+    onClick: (() -> Unit)?,
+    cerrar: () -> Unit,
+) {
+    androidx.compose.material3.DropdownMenuItem(
+        text = { Text(texto, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = { Icon(icono, contentDescription = null, modifier = Modifier.size(20.dp)) },
+        onClick = { cerrar(); onClick?.invoke() },
         enabled = onClick != null,
-        modifier = Modifier.size(NxMedidas.Tactil),
-    ) {
-        Icon(
-            icono,
-            contentDescription = descripcion,
-            tint = if (onClick != null) NxColors.BrandDark else NxColors.Muted.copy(alpha = 0.75f),
-            modifier = Modifier.size(20.dp),
-        )
-    }
+        colors = androidx.compose.material3.MenuDefaults.itemColors(
+            textColor = NxColors.Slate,
+            leadingIconColor = NxColors.BrandDark,
+            disabledTextColor = NxColors.Muted,
+            disabledLeadingIconColor = NxColors.Muted,
+        ),
+        modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+    )
 }
 
 /** Texto con una línea vertical a la izquierda: agrupa sin dibujar otra caja. */

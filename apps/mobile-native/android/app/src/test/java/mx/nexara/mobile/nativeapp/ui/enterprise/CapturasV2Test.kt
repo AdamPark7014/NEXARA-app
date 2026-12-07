@@ -254,7 +254,7 @@ class CapturasV2Test {
         NxLargeTopBar(
             titulo = titulo,
             estado = rememberNxCabeceraEstado(),
-            avatar = { NxAvatar(persona, lado = 40.dp) },
+            avatar = { NxAvatar(persona, fotoUrl = DatosDeCaptura.foto(persona), lado = 40.dp) },
             onAvatar = {},
             acciones = acciones,
         )
@@ -435,9 +435,9 @@ class CapturasV2Test {
     // Lo que se dijo en cada conversación cuadra con la mañana: Rodrigo y Diego están en Santa Elena, Mariana pidió aprobar NEX-0010, Andrea aprobó una compra.
     private val canales = listOf(
         ChatChannelDto(1, "operaciones", "PUBLIC", lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Tú: Sí, en un momento la reviso."),
-        ChatChannelDto(2, DatosDeCaptura.DIEGO, "DIRECT", unreadCount = 1, lastMessageAt = ahoraCaptura.minus(25, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Empecé con los nodos de planta baja"),
+        ChatChannelDto(2, DatosDeCaptura.DIEGO, "DIRECT", peer = mx.nexara.mobile.nativeapp.data.api.ChatPeerDto(id = 2, nombre = DatosDeCaptura.DIEGO, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO)), unreadCount = 1, lastMessageAt = ahoraCaptura.minus(25, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Empecé con los nodos de planta baja"),
         ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(30, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
-        ChatChannelDto(4, DatosDeCaptura.ANDREA, "DIRECT", lastMessageAt = ahoraCaptura.minus(95, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Aprobado, que salga hoy"),
+        ChatChannelDto(4, DatosDeCaptura.ANDREA, "DIRECT", peer = mx.nexara.mobile.nativeapp.data.api.ChatPeerDto(id = 4, nombre = DatosDeCaptura.ANDREA, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.ANDREA)), lastMessageAt = ahoraCaptura.minus(95, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Aprobado, que salga hoy"),
         ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = ahoraCaptura.minus(100, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Iván: Llegó el pedido de cable UTP"),
         ChatChannelDto(6, "dirección", "PRIVATE", lastMessageAt = ahoraCaptura.minus(20, ChronoUnit.HOURS).toString(), lastMessagePreview = "Andrea: La revisó y la aprobó"),
     )
@@ -445,7 +445,7 @@ class CapturasV2Test {
     /** Lo que ve Diego en SU Chat: los mismos canales, desde su lado (lo último que dijo Valeria, lo que le escribió Rodrigo, su mensaje a ella). */
     private val canalesDiego = listOf(
         ChatChannelDto(1, "operaciones", "PUBLIC", lastMessageAt = ahoraCaptura.minus(2, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Valeria: Sí, en un momento la reviso."),
-        ChatChannelDto(2, DatosDeCaptura.VALERIA, "DIRECT", lastMessageAt = ahoraCaptura.minus(25, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Tú: Empecé con los nodos de planta baja"),
+        ChatChannelDto(2, DatosDeCaptura.VALERIA, "DIRECT", peer = mx.nexara.mobile.nativeapp.data.api.ChatPeerDto(id = 2, nombre = DatosDeCaptura.VALERIA, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA)), lastMessageAt = ahoraCaptura.minus(25, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Tú: Empecé con los nodos de planta baja"),
         ChatChannelDto(3, "clinica-santa-elena", "PUBLIC", unreadCount = 2, lastMessageAt = ahoraCaptura.minus(30, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Rodrigo: Rack listo, falta etiquetar"),
         ChatChannelDto(5, "almacén", "PUBLIC", lastMessageAt = ahoraCaptura.minus(100, ChronoUnit.MINUTES).toString(), lastMessagePreview = "Iván: Llegó el pedido de cable UTP"),
     )
@@ -484,7 +484,7 @@ class CapturasV2Test {
         recibo: String? = null,
     ) = ChatMessageDto(
         id = id, channelId = 1, authorId = autor, body = texto, attachmentUrl = adjunto, attachmentName = adjunto?.substringAfterLast('/'),
-        createdAt = ahoraCaptura.minus(hace, ChronoUnit.MINUTES).toString(), author = ChatAuthorDto(autor, nombre), reactions = reacciones,
+        createdAt = ahoraCaptura.minus(hace, ChronoUnit.MINUTES).toString(), author = ChatAuthorDto(autor, nombre, avatarUrl = DatosDeCaptura.foto(nombre)), reactions = reacciones,
         receipt = recibo?.let { mx.nexara.mobile.nativeapp.data.api.ChatReceiptDto(messageId = id, state = it, readCount = if (it == "read") 1 else 0, recipientCount = 1) },
     )
 
@@ -588,8 +588,8 @@ class CapturasV2Test {
         NxTopBar(title = "Mi perfil", onBack = {})
         val oscuroPerfil = NxTheme.colors.isDark
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (direccion) PerfilHero(DatosDeCaptura.VALERIA, null, "Directora general", "Dirección · Puebla")
-            else PerfilHero(DatosDeCaptura.DIEGO, null, "Técnico de campo", "Instalaciones · Puebla")
+            if (direccion) PerfilHero(DatosDeCaptura.VALERIA, DatosDeCaptura.foto(DatosDeCaptura.VALERIA), "Directora general", "Dirección · Puebla")
+            else PerfilHero(DatosDeCaptura.DIEGO, DatosDeCaptura.foto(DatosDeCaptura.DIEGO), "Técnico de campo", "Instalaciones · Puebla")
             if (direccion) {
                 // Lo que cuenta el servidor (`workflow/mi-firma`): esta semana 9 aprobadas y 1 rechazada, seis personas destrabadas, 18 min de respuesta.
                 val vistaFirma = mx.nexara.mobile.nativeapp.ui.console.screens.MiFirmaReglas.vista(
@@ -914,12 +914,12 @@ class CapturasV2Test {
 
     // Todos entraron hoy entre las 07:50 y las 08:52 (Diego a las 08:52, como en Asistencia).
     private val equipo = listOf(
-        TeamBoardUserDto(id = 1, nombre = DatosDeCaptura.JOEL, status = "atrasado", currentLateMinutes = 45.0, currentLateReason = "inicio", clockInAt = DatosDeCaptura.hoyA(7, 50)),
-        TeamBoardUserDto(id = 2, nombre = DatosDeCaptura.BRENDA, status = "sin_actividad", clockInAt = DatosDeCaptura.hoyA(8, 10), idleSinceAt = DatosDeCaptura.hoyA(8, 21)),
-        TeamBoardUserDto(id = 3, nombre = DatosDeCaptura.DIEGO, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 52)),
-        TeamBoardUserDto(id = 4, nombre = DatosDeCaptura.MARIANA, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 30)),
-        TeamBoardUserDto(id = 5, nombre = DatosDeCaptura.RODRIGO, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 15)),
-        TeamBoardUserDto(id = 6, nombre = DatosDeCaptura.ANDREA, status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 40)),
+        TeamBoardUserDto(id = 1, nombre = DatosDeCaptura.JOEL, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.JOEL), status = "atrasado", currentLateMinutes = 45.0, currentLateReason = "inicio", clockInAt = DatosDeCaptura.hoyA(7, 50)),
+        TeamBoardUserDto(id = 2, nombre = DatosDeCaptura.BRENDA, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.BRENDA), status = "sin_actividad", clockInAt = DatosDeCaptura.hoyA(8, 10), idleSinceAt = DatosDeCaptura.hoyA(8, 21)),
+        TeamBoardUserDto(id = 3, nombre = DatosDeCaptura.DIEGO, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO), status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 52)),
+        TeamBoardUserDto(id = 4, nombre = DatosDeCaptura.MARIANA, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.MARIANA), status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 30)),
+        TeamBoardUserDto(id = 5, nombre = DatosDeCaptura.RODRIGO, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.RODRIGO), status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 15)),
+        TeamBoardUserDto(id = 6, nombre = DatosDeCaptura.ANDREA, avatarUrl = DatosDeCaptura.foto(DatosDeCaptura.ANDREA), status = "activo", clockInAt = DatosDeCaptura.hoyA(8, 40)),
     )
 
     private val ceo = CeoInicio(
@@ -948,7 +948,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioDirector() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA), onAvatar = {})
             InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
         }
         BarraInferior("inicio")
@@ -981,7 +981,7 @@ class CapturasV2Test {
             AvisoDeshacerHost {
                 Column(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+                        InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA), onAvatar = {})
                         InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
                     }
                     BarraInferior("inicio")
@@ -1082,7 +1082,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioTecnico(conUnidad: Boolean = false) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = DatosDeCaptura.DIEGO, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Diego", unreadCount = 2, onOpenNotifications = {}, nombre = DatosDeCaptura.DIEGO, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.DIEGO), onAvatar = {})
             JornadaLinea("En jornada · entrada 08:52 · GPS activo", "49 min", enJornada = true)
             AhoraTarjeta(
                 a = enCurso, accionEnCurso = false, accionError = null, onPrimary = {}, onDetalle = {}, onPausar = {},
@@ -1130,14 +1130,14 @@ class CapturasV2Test {
 
     @Test fun estadoCargandoClaro() = capturar("13-estado-cargando-director", false) {
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA), onAvatar = {})
             NxEsqueletoInicio(filas = 4, bloqueAlto = 120.dp, dosBloques = true)
         }
         BarraInferior("inicio")
     }
     @Test fun estadoCargandoOscuro() = capturar("13-estado-cargando-director", true) {
         Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 0, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA), onAvatar = {})
             NxEsqueletoInicio(filas = 4, bloqueAlto = 120.dp, dosBloques = true)
         }
         BarraInferior("inicio")
@@ -1174,7 +1174,7 @@ class CapturasV2Test {
     @Composable
     private fun androidx.compose.foundation.layout.ColumnScope.InicioDirectorSinBarra() {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = null, onAvatar = {})
+            InicioHeader(fecha = "Viernes 4 de diciembre", titulo = "Hola, Valeria", unreadCount = 4, onOpenNotifications = {}, nombre = DatosDeCaptura.VALERIA, fotoUrl = DatosDeCaptura.foto(DatosDeCaptura.VALERIA), onAvatar = {})
             InicioCeoContenido(ceo = ceo, onPizarra = {}, onPendiente = {}, onDesempeno = {}, onPersona = {}, onAsignarConIa = {})
         }
         BarraInferior("inicio")

@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -440,16 +442,21 @@ private fun FilaPartida(p: Partida, onCantidad: (Int) -> Unit, onQuitar: () -> U
     }
 }
 
-/** − 6 +: cada botón es de 48 (el área táctil), la cantidad en tabulares y con su lectura para TalkBack. */
+/** − 6 +: pastilla de 40 (cada botón conserva el área táctil mínima de Material), la cantidad en tabulares y con su lectura para TalkBack. */
 @Composable
 private fun Pasos(cantidad: Int, nombre: String, onCantidad: (Int) -> Unit) {
     val c = NxTheme.colors
+    // Un solo control (pastilla rellena de 40) y no tres piezas sueltas: «−» y «+» flotando junto al número no se leían como botones.
     Row(
-        Modifier.semantics(mergeDescendants = true) { contentDescription = "Cantidad de $nombre: $cantidad" },
+        Modifier
+            .height(40.dp)
+            .clip(mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes.Pill)
+            .background(mx.nexara.mobile.nativeapp.ui.enterprise.nxRelleno())
+            .semantics(mergeDescendants = true) { contentDescription = "Cantidad de $nombre: $cantidad" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = { onCantidad(cantidad - 1) }, enabled = cantidad > 1, modifier = Modifier.size(NxMedidas.Tactil)) {
-            Icon(Icons.Filled.Remove, contentDescription = "Una menos", tint = if (cantidad > 1) c.fg else c.muted)
+        IconButton(onClick = { onCantidad(cantidad - 1) }, enabled = cantidad > 1, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Filled.Remove, contentDescription = "Una menos", tint = if (cantidad > 1) c.brandText else c.muted, modifier = Modifier.size(20.dp))
         }
         Text(
             cantidad.toString(),
@@ -458,8 +465,8 @@ private fun Pasos(cantidad: Int, nombre: String, onCantidad: (Int) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.width(36.dp),
         )
-        IconButton(onClick = { onCantidad(cantidad + 1) }, enabled = cantidad < NuevaCotizacionRules.MAX_CANTIDAD, modifier = Modifier.size(NxMedidas.Tactil)) {
-            Icon(Icons.Filled.Add, contentDescription = "Una más", tint = c.fg)
+        IconButton(onClick = { onCantidad(cantidad + 1) }, enabled = cantidad < NuevaCotizacionRules.MAX_CANTIDAD, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = "Una más", tint = c.brandText, modifier = Modifier.size(20.dp))
         }
     }
 }

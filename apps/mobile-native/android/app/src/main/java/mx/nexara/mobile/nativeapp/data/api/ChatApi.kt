@@ -15,6 +15,8 @@ data class ChatAuthorDto(
     val id: Long = 0L,
     val nombre: String = "",
     val email: String = "",
+    /** Foto de quien escribió (la API la manda en `author`). */
+    val avatarUrl: String? = null,
 )
 
 data class ChatChannelDto(

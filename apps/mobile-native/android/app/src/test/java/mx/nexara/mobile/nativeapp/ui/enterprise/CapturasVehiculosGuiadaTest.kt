@@ -262,7 +262,9 @@ class CapturasVehiculosGuiadaTest {
     @Test fun guiadaPaso1VacioClaro() = capturar("10-captura-paso1-vacio", false) { Guiada(1) }
     @Test fun guiadaPaso1VueltaOscuro() = capturar("10-captura-paso1-vuelta", true) { Guiada(1, conVuelta = true, completo = true) }
     @Test fun guiadaPaso3FotoClaro() = capturar("10-captura-paso3-foto", false) { Guiada(3, conVuelta = true, fotos = listOf("asientos-delanteros"), completo = true) }
-    @Test fun guiadaPaso4SinFotoAvisoClaro() = capturar("10-captura-paso4-aviso", false) { Guiada(4, conVuelta = true, aviso = "Toma la foto para seguir") }
+    // El paso 4 como llega la persona: sin foto, «Tomar foto» como acción y «Siguiente» apagado. Antes se pintaba con el aviso «Toma la foto para
+    // seguir» ya puesto, un estado que la app no enseña antes de intentar (con «Siguiente» apagado no hay cómo provocarlo).
+    @Test fun guiadaPaso4SinFotoClaro() = capturar("10-captura-paso4-sin-foto", false) { Guiada(4, conVuelta = true) }
     @Test fun guiadaPaso5LeidoClaro() = capturar("10-captura-paso5-lectura", false) {
         Guiada(5, conVuelta = true, fotos = listOf("km-gasolina"), km = "48227", nivel = "3/4", lectura = LecturaTablero.LEIDA, completo = true, conActividad = true, actividad = 156)
     }

@@ -102,7 +102,6 @@ import mx.nexara.mobile.nativeapp.data.SessionRevision
 import mx.nexara.mobile.nativeapp.data.SessionUser
 import mx.nexara.mobile.nativeapp.data.api.FestivoDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
-import mx.nexara.mobile.nativeapp.data.api.toAbsoluteAssetUrl
 import mx.nexara.mobile.nativeapp.ui.common.ImageDataUrl
 import mx.nexara.mobile.nativeapp.ui.common.NotificationHealthBanner
 import mx.nexara.mobile.nativeapp.ui.common.rememberCameraCapture
@@ -407,7 +406,7 @@ internal fun InicioHeader(
     titulo: String = "Mi día",
     unreadCount: Int,
     onOpenNotifications: () -> Unit,
-    /** Dirección v2: la cara de la persona a la izquierda (abre «Mi perfil»). */
+    /** La cara de la persona a la derecha, junto a la campana (abre «Mi perfil»), como en las demás pestañas. */
     nombre: String? = null,
     fotoUrl: String? = null,
     onAvatar: (() -> Unit)? = null,
@@ -420,14 +419,6 @@ internal fun InicioHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (nombre != null) {
-                Box(
-                    Modifier.size(48.dp).clip(CircleShape)
-                        .then(if (onAvatar != null) Modifier.clickable(onClick = onAvatar) else Modifier)
-                        .semantics { contentDescription = "Mi perfil" },
-                    contentAlignment = Alignment.Center,
-                ) { mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = fotoUrl?.let { toAbsoluteAssetUrl(it) }, lado = 40.dp) }
-            }
             Text(
                 titulo,
                 fontFamily = InterTight,
@@ -439,7 +430,10 @@ internal fun InicioHeader(
                 modifier = Modifier.semantics { heading() },
             )
             Text(fecha, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications, modifier = Modifier.offset(x = 12.dp))
+            Row(Modifier.offset(x = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications)
+                if (nombre != null) AvatarDeCabecera(nombre, fotoUrl, onAvatar)
+            }
         }
         return
     }
@@ -453,18 +447,6 @@ internal fun InicioHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (nombre != null) {
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .then(if (onAvatar != null) Modifier.clickable(onClick = onAvatar) else Modifier)
-                    .semantics { contentDescription = "Mi perfil" },
-                contentAlignment = Alignment.Center,
-            ) {
-                mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = fotoUrl?.let { toAbsoluteAssetUrl(it) }, lado = 44.dp)
-            }
-        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(fecha, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -479,8 +461,26 @@ internal fun InicioHeader(
                 modifier = Modifier.semantics { heading() },
             )
         }
-        NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications, modifier = Modifier.offset(x = 12.dp))
+        // Campana y cara a la DERECHA, en el mismo orden y lugar que la cabecera de las demás pestañas
+        // ([NxLargeTopBar]): la persona no cambia de lado al pasar de Inicio a Actividades o al Chat.
+        Row(Modifier.offset(x = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            NxBellButton(unreadCount = unreadCount, onClick = onOpenNotifications)
+            if (nombre != null) AvatarDeCabecera(nombre, fotoUrl, onAvatar)
+        }
     }
+}
+
+/** La cara de quien usa la app en la cabecera: 40 dp dentro de un blanco táctil de 48, abre «Mi perfil». */
+@Composable
+private fun AvatarDeCabecera(nombre: String, fotoUrl: String?, onAvatar: (() -> Unit)?) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .then(if (onAvatar != null) Modifier.clickable(onClick = onAvatar) else Modifier)
+            .semantics { contentDescription = "Mi perfil" },
+        contentAlignment = Alignment.Center,
+    ) { mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar(nombre, fotoUrl = fotoUrl, lado = 40.dp) }
 }
 
 @Composable
