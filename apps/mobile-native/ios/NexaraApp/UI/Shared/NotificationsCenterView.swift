@@ -405,21 +405,21 @@ struct NotificationsCenterView: View {
         feedLoading = false
     }
 
-    /// Abre el aviso por el mismo camino que un push. Si seguía sin leer, primero
-    /// se marca; si eso falla, se queda aquí con el error (como Android).
+    /// Abre el aviso por el mismo camino que un push. Si seguía sin leer, primero se marca; si eso falla, se abre
+    /// igual (con el servidor saturado, quedarse con el error hacía que se tocara una y otra vez).
     private func abrir(_ n: [String: Any], _ destino: DeepLinkDestination) {
+        // Un toque a la vez: con el servidor lento, cada toque repetido mandaba otro PATCH (13 en 3 s el 07-12).
+        guard !saving else { return }
         Task { @MainActor in
             if !leida(n), id(n) > 0 {
                 saving = true
                 do {
                     try await NotificationsRepository.shared.markRead(id: id(n))
-                    saving = false
                     await NotificationsBadgeStore.shared.refresh()
                 } catch {
-                    saving = false
-                    self.error = error.toUserMessage(fallback: "No se pudo marcar")
-                    return
+                    // Marcarla no es lo importante: se abre de todos modos y se quedará sin leer hasta la próxima.
                 }
+                saving = false
             }
             // Primero se cierra la bandeja y, cuando ya bajó, el destino entra por el
             // camino de un push. En el mismo instante la cubierta nueva no se presenta.

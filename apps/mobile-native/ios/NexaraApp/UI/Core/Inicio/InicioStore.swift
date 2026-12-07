@@ -38,7 +38,8 @@ final class InicioStore: ObservableObject {
 
     /// `enabled` = el rol abre Actividades; sin eso no se pide nada.
     func load(enabled: Bool) async {
-        guard enabled else {
+        // Un 403 no cambia en la sesión (dirección no tiene `me/activities`): no se vuelve a pedir cada 45 s.
+        guard enabled, !sinPermisoDeActividades else {
             data = nil
             loading = false
             return
@@ -50,10 +51,19 @@ final class InicioStore: ObservableObject {
             data = respuesta
             error = nil
         } catch {
-            self.error = error.toUserMessage(fallback: "No se pudieron cargar tus actividades")
+            if let api = error as? ApiError, case .http(403, _) = api {
+                sinPermisoDeActividades = true
+                data = nil
+                self.error = nil
+            } else {
+                self.error = error.toUserMessage(fallback: "No se pudieron cargar tus actividades")
+            }
         }
         loading = false
     }
+
+    /// La API contestó 403 a `me/activities`: este rol no las tiene. Vive lo que vive el shell (la sesión).
+    private var sinPermisoDeActividades = false
 
     /// «Iniciar»: guarda la hora real de inicio. `true` si quedó.
     func iniciar(_ activityId: Int) async -> Bool {
