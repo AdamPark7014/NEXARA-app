@@ -154,7 +154,7 @@ class CapturasVehiculosGuiadaTest {
         ),
         IncidenciaVehiculoDto(
             id = 3, tipo = "RETRASO", descripcion = "Regresó 3 h tarde", estatus = "ABIERTA", quienPaga = "EMPRESA",
-            vehiculo = UnidadRefDto(5, "Nissan NP300", "TXC-90-22"), responsable = PersonaRefDto(9, DatosDeCaptura.RODRIGO),
+            vehiculo = UnidadRefDto(5, "Nissan NP300", "TXC-90-22"), responsable = PersonaRefDto(9, DatosDeCaptura.RODRIGO, DatosDeCaptura.foto(DatosDeCaptura.RODRIGO)),
         ),
     )
 

@@ -66,6 +66,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxSheet
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSnackbarHost
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxAvatar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxHaptics
 import mx.nexara.mobile.nativeapp.ui.enterprise.rememberNxSnackbarHostState
@@ -388,7 +389,12 @@ private fun FilaIncidencia(inc: IncidenciaVehiculoDto, separador: Boolean, onAbr
         principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
         secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
             .filter { it.isNotBlank() }.joinToString(" · "),
-        maxLineasSecundario = 3,
+        // La cara de quien responde por la incidencia (o sus iniciales): se sabe de quién es sin leer la fila.
+        inicio = inc.responsable?.nombre?.takeIf { it.isNotBlank() }?.let { nombre ->
+            { NxAvatar(nombre, fotoUrl = inc.responsable?.avatarUrl, lado = 40.dp) }
+        },
+        // 4 renglones: el nombre del responsable ya no se corta («Brenda Lóp…»).
+        maxLineasSecundario = 4,
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 costo?.let {

@@ -61,7 +61,8 @@ data class CapturaGuiadaInfoDto(
 
 // ── Bloque «Vehículo» de la actividad ───────────────────────────────────────
 
-data class PersonaRefDto(val id: Long? = null, val nombre: String? = null)
+/** Una persona referida (responsable, encargado…). [avatarUrl] llega en las incidencias; en lo demás es `null`. */
+data class PersonaRefDto(val id: Long? = null, val nombre: String? = null, val avatarUrl: String? = null)
 
 data class UnidadRefDto(val id: Long? = null, val nombre: String? = null, val placas: String? = null)
 

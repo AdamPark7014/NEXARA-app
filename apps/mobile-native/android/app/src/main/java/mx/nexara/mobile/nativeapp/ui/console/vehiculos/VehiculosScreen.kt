@@ -427,18 +427,18 @@ internal fun AsignacionActivaCard(
                 act.titulo?.takeIf { it.isNotBlank() },
                 act.proyecto?.takeIf { it.isNotBlank() },
             ).joinToString(" · ")
-            if (linea.isNotBlank()) Text(linea, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2)
+            if (linea.isNotBlank()) Text(linea, fontSize = 13.sp, color = NxColors.Fg2, maxLines = 2, modifier = SangriaMosaico)
         }
         val fechas = listOfNotNull(
             activa.inicio?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
             activa.fin?.takeIf { it.isNotBlank() }?.let(NxFormat::dateTime),
         ).joinToString(" → ")
         if (fechas.isNotBlank()) {
-            Text(fechas, fontSize = 13.sp, color = NxColors.Muted)
+            Text(fechas, fontSize = 13.sp, color = NxColors.Muted, modifier = SangriaMosaico)
         }
-        activa.odometroInicio?.let { Text("Salió con ${NxFormatoCampo.km(it.toDouble())}", fontSize = 13.sp, color = NxColors.Muted) }
+        activa.odometroInicio?.let { Text("Salió con ${NxFormatoCampo.km(it.toDouble())}", fontSize = 13.sp, color = NxColors.Muted, modifier = SangriaMosaico) }
         // El combustible con el que salió, como medidor (rojo con ¼ o menos): se lee de un vistazo, no hay que leer «75 %».
-        activa.combustibleInicioPct?.let { MedidorCombustible(it) }
+        activa.combustibleInicioPct?.let { MedidorCombustible(it, SangriaMosaico) }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (activa.pideSalida) {
@@ -475,6 +475,9 @@ internal fun AsignacionActivaCard(
         }
     }
 }
+
+/** Los datos bajo el nombre empiezan donde empieza el nombre (mosaico de 40 dp + 12 dp), no debajo del mosaico. */
+private val SangriaMosaico = Modifier.padding(start = 52.dp)
 
 /** El mosaico de Vehículos (la misma tinta que en Módulos e Inicio): la tarjeta se reconoce como un vehículo sin leerla. */
 @Composable
@@ -581,8 +584,8 @@ internal fun DisponibleRow(
         listOfNotNull(
             vehiculo.placas?.takeIf { it.isNotBlank() },
             vehiculo.odometroUltimo?.let { NxFormatoCampo.km(it.toDouble()) },
-        ).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted) }
-        vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it) }
+        ).joinToString(" · ").takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = NxColors.Muted, modifier = SangriaMosaico) }
+        vehiculo.combustibleUltimoPct?.let { MedidorCombustible(it, SangriaMosaico) }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Suaves y del ancho de su texto, como en iOS: el relleno sólido es solo del primario de la pantalla

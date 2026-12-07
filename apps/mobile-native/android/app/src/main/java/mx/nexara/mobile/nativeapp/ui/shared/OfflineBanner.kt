@@ -7,14 +7,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 
 /** Un dato por renglón. La cola y el momento de sincronizar no cambian. */
@@ -45,12 +52,16 @@ fun OfflineBanner(
 ) {
     val lineas = lineasOfflineBanner(isOffline, pendingMutations)
     if (lineas.isEmpty()) return
-    val bg = if (isOffline) NxColors.WarningText else NxColors.InfoText
+    // Banda suave con ícono, no un bloque café de letras blancas: avisa sin gritar y se lee igual en claro y oscuro.
+    // El primer renglón dice qué pasa (en el color del tono) y el segundo qué sigue (en gris de apoyo).
+    val fondo = if (isOffline) NxColors.WarningSoft else NxColors.InfoSoft
+    val tinta = if (isOffline) NxColors.WarningText else NxColors.InfoText
+    val icono = if (isOffline) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload
     val sync = onSyncNow?.takeIf { ofreceReintentarOffline(isOffline, pendingMutations) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(bg)
+            .background(fondo)
             .statusBarsPadding()
             // Toda la banda es el botón, como antes: el área táctil no se encoge al renglón «Reintentar».
             .then(
@@ -59,25 +70,35 @@ fun OfflineBanner(
                 } else {
                     Modifier
                 },
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            ),
     ) {
-        lineas.forEach { linea ->
-            Text(
-                text = linea,
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(icono, contentDescription = null, tint = tinta, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f)) {
+                lineas.forEachIndexed { i, linea ->
+                    Text(
+                        text = linea,
+                        color = if (i == 0) tinta else NxColors.Fg2,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+            if (sync != null) {
+                Text(
+                    text = ACCION_REINTENTAR_OFFLINE,
+                    color = tinta,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
-        if (sync != null) {
-            Text(
-                text = ACCION_REINTENTAR_OFFLINE,
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                textDecoration = TextDecoration.Underline,
-            )
-        }
+        HorizontalDivider(color = tinta.copy(alpha = 0.18f), thickness = 0.5.dp)
     }
 }
