@@ -18,6 +18,8 @@ type Props = {
   sinHilo?: boolean;
   /** Escena a sangre detrás del texto (render o foto de public/fotos): el texto pasa a la izquierda, como el hero. */
   fondo?: { nombre: string; posicion?: string };
+  /** Pieza al lado del texto (los cinco servicios en Servicios): el texto pasa a la izquierda y la pieza a su derecha. */
+  lado?: ReactNode;
   className?: string;
   style?: CSSProperties;
 };
@@ -27,19 +29,32 @@ type Props = {
  * texto centrado y, si la hay, la foto de la página a caballo entre la noche y el contenido. La barra de navegación
  * viste de noche mientras tiene detrás una sección con `data-hero-noche` (Encabezado.tsx).
  */
-export default function HeroPagina({ id, children, visual, pieHero, sinHilo, fondo, className, style }: Props) {
-  const clases = [s.noche, p.hero, n.escena, visual ? n.conVisual : "", fondo ? n.conFondo : "", className ?? ""];
+export default function HeroPagina({ id, children, visual, pieHero, sinHilo, fondo, lado, className, style }: Props) {
+  const clases = [s.noche, p.hero, n.escena, visual ? n.conVisual : "", fondo ? n.conFondo : "", lado ? n.conLado : "", className ?? ""];
   const img = fondo ? foto(fondo.nombre, "100vw") : null;
   return (
     <>
-      <section className={clases.filter(Boolean).join(" ")} aria-labelledby={id} data-hero-noche="" style={style}>
+      <section
+        className={clases.filter(Boolean).join(" ")}
+        aria-labelledby={id}
+        data-hero-noche=""
+        data-con-lado={lado ? "" : undefined}
+        style={style}
+      >
         <FondoNoche hilo={visual || sinHilo ? "ninguno" : "abajo"} />
         {img ? (
           <div className={n.escenaFondo} aria-hidden="true">
             <img src={img.src} srcSet={img.srcSet} sizes={img.sizes} alt="" fetchPriority="high" decoding="async" style={{ objectPosition: fondo?.posicion }} />
           </div>
         ) : null}
-        <div className={`${s.contenedor} ${fondo ? n.textoEscena : s.centro}`}>{children}</div>
+        {lado ? (
+          <div className={`${s.contenedor} ${n.dosColumnas}`}>
+            <div className={n.textoEscena}>{children}</div>
+            <div className={n.lado}>{lado}</div>
+          </div>
+        ) : (
+          <div className={`${s.contenedor} ${fondo ? n.textoEscena : s.centro}`}>{children}</div>
+        )}
         {pieHero}
       </section>
       {visual ? (

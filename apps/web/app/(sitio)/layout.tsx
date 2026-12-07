@@ -8,6 +8,7 @@ import Aparecer from "@/components/sitio/Aparecer";
 import Recorrido from "@/components/sitio/Recorrido";
 import Interaccion from "@/components/sitio/Interaccion";
 import Mira from "@/components/sitio/Mira";
+import BarraContacto from "@/components/sitio/BarraContacto";
 import ExtrasSitio from "@/components/sitio/ExtrasSitio";
 import Paleta from "@/components/sitio/Paleta";
 
@@ -38,6 +39,7 @@ export default function SitioLayout({ children }: Readonly<{ children: React.Rea
       <span id="contenido" tabIndex={-1} className={s.contenidoAncla} />
       {children}
       <Pie />
+      <BarraContacto />
       <Aparecer />
       <Interaccion />
       <Mira />

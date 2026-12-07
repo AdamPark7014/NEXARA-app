@@ -17,6 +17,7 @@ import FondoNoche from "@/components/sitio/FondoNoche";
 import HeroPagina from "@/components/sitio/HeroPagina";
 import Flecha from "@/components/sitio/Flecha";
 import SubNav from "@/components/sitio/SubNav";
+import DirectorioServicios from "@/components/sitio/DirectorioServicios";
 import Cierre from "@/components/sitio/Cierre";
 import Certificaciones from "@/components/sitio/Certificaciones";
 import Metodo, { type PasoMetodo } from "@/components/sitio/Metodo";
@@ -268,7 +269,7 @@ export default function PropuestaServicios() {
           },
         }}
       />
-      <HeroPagina id="servicios-hero" fondo={{ nombre: "render-sala-monitoreo", posicion: "62% center" }}>
+      <HeroPagina id="servicios-hero" lado={<DirectorioServicios />}>
         <p className={s.antetitulo}>Servicios</p>
         <h1 id="servicios-hero" className={p.heroTitulo}>
           Tecnología que opera <span className={s.degradado}>desde el primer día.</span>

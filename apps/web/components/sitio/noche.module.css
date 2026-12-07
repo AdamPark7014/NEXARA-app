@@ -212,6 +212,27 @@
   max-width: 640px;
 }
 
+/* Texto a la izquierda y una pieza a su derecha (HeroPagina `lado`); en el teléfono, una debajo de la otra. */
+.escena.conLado {
+  text-align: left;
+}
+
+.dosColumnas {
+  display: grid;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .dosColumnas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.lado {
+  min-width: 0;
+}
+
 @keyframes respira {
   from { transform: scale(1.03); }
   to { transform: scale(1.1) translate(-1.5%, -1%); }

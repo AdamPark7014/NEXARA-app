@@ -1,0 +1,52 @@
+/*
+ * La barra de contacto del teléfono (BarraContacto.tsx). Solo existe hasta 760 px: en pantallas anchas la barra de
+ * arriba ya trae «Cotizar». Va debajo de la mira (70) y del aviso de cookies, y nunca tapa el pie: se va antes.
+ */
+.barra {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .barra {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 60;
+    display: flex;
+    gap: 10px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    background: rgb(7 11 18 / 0.92);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    translate: 0 100%;
+    visibility: hidden;
+  }
+
+  .barra[data-visible] {
+    translate: none;
+    visibility: visible;
+  }
+
+  .accion {
+    flex: 1;
+    min-height: 48px;
+  }
+}
+
+/* Entrar y salir es movimiento: quien pidió reducirlo la ve aparecer sin el viaje. */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .barra {
+    transition: translate 0.25s var(--ease), visibility 0s linear 0.25s;
+  }
+
+  .barra[data-visible] {
+    transition: translate 0.25s var(--ease), visibility 0s linear 0s;
+  }
+}
+
+@media print {
+  .barra {
+    display: none !important;
+  }
+}
