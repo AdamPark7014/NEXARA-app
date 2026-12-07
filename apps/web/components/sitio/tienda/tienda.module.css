@@ -1,0 +1,1245 @@
+/*
+ * Portada «del plano a la operación»: el emblema en grande y la tienda de ejemplo que se enciende por capas.
+ *
+ * Hay dos disposiciones con el mismo contenido:
+ *  - Sin 3D (sin JavaScript, sin WebGL, con «reducir movimiento» o en un equipo que no puede): página normal. El
+ *    emblema en vectores junto al titular y, debajo, una tarjeta por servicio con su capa dibujada en el plano. En
+ *    teléfono y en pantallas de pie las tarjetas van en lista, con el plano en miniatura.
+ *  - Con 3D (`<html data-tienda="3d">`, lo pone el script en línea antes del primer pintado): el lienzo se queda
+ *    pegado a la pantalla y el texto pasa por encima; cada paso del recorrido mide casi una pantalla. En teléfono y
+ *    en pantallas de pie los pasos forman una tira que se desliza de lado.
+ */
+
+.escenario {
+  /* Mismo canal que el contenedor del sitio: el texto arranca donde arranca la barra. */
+  --canal: max(var(--gutter), calc((100vw - var(--wide)) / 2));
+  position: relative;
+  isolation: isolate;
+  /* La barra de navegación (64 px, pegajosa) flota sobre el escenario. */
+  margin-top: -64px;
+  /* Lo que sigue (los fabricantes) no trae aire arriba: en la portada anterior se lo daba el puente del tablero. */
+  margin-bottom: clamp(44px, 4.6vw, 68px);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* ── Lienzo (solo con 3D) ─────────────────────────────────────────────────────────────────────────────────── */
+
+.lienzo {
+  display: none;
+}
+
+.lienzo canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-x pan-y;
+}
+
+.velo,
+.notas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* `--der` y `--cima` los pone la escena: hasta dónde llega el texto del paso que está de frente. */
+.velo {
+  background:
+    linear-gradient(90deg, rgb(7 11 18 / 0.9) 0, rgb(7 11 18 / 0.64) calc(var(--der, 46vw) * 0.5), rgb(7 11 18 / 0) calc(var(--der, 46vw) + 5vw)),
+    linear-gradient(180deg, rgb(7 11 18 / 0.72) 0%, rgb(7 11 18 / 0) 16%),
+    linear-gradient(0deg, rgb(7 11 18 / 0.8) 0%, rgb(7 11 18 / 0) 14%);
+}
+
+.nota {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  color: #e3ecf6;
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.nota::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, #fff);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c, #fff) 26%, transparent);
+}
+
+.nota i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 1px;
+  background: color-mix(in srgb, var(--c, #fff) 80%, transparent);
+  transform-origin: 0 50%;
+  transform: rotate(-42deg);
+}
+
+/* `--corre` lo pone la escena: lo que el texto se recorre para no salirse del lienzo; su punto se queda donde va. */
+.nota b {
+  position: absolute;
+  left: 29px;
+  bottom: 26px;
+  display: block;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--c, #fff) 46%, transparent);
+  border-radius: 8px;
+  background: rgb(8 13 22 / 0.84);
+  font-weight: 500;
+  transform: translateX(var(--corre, 0px));
+}
+
+.nota small {
+  display: block;
+  width: 236px;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg-2);
+  white-space: normal;
+}
+
+.nota[data-izq] i {
+  transform: rotate(-138deg);
+}
+
+.nota[data-izq] b {
+  left: auto;
+  right: 29px;
+}
+
+/* El rótulo del local no señala un punto: va en la esquina del plano. */
+.notaSitio::before,
+.notaSitio i {
+  display: none;
+}
+
+.nota.notaSitio b {
+  left: auto;
+  right: 12px;
+  bottom: 12px;
+  border-style: dashed;
+  background: transparent;
+  color: var(--fg-2);
+}
+
+.tablero {
+  position: absolute;
+  right: var(--canal);
+  top: 15vh;
+  width: min(312px, calc(100vw - 32px));
+  padding: 16px 16px 8px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-md);
+  background: rgb(9 14 24 / 0.84);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: 16px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.tableroCabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--fg-2);
+}
+
+.tableroCabeza span:last-child {
+  padding: 2px 8px;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  color: var(--fg);
+}
+
+.tablero li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+
+.tablero li span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tablero li span:first-child::before {
+  content: "";
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.tablero li span:last-child {
+  color: var(--fg-2);
+}
+
+.controles {
+  position: absolute;
+  right: var(--canal);
+  bottom: 20px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  background: rgb(8 13 22 / 0.55);
+  color: #dbe5f0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.control:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.control svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* ── Portada ──────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* La caja que envuelve a la portada solo pesa en teléfono con 3D (más abajo); en lo demás es como si no estuviera. */
+.antesala {
+  display: contents;
+}
+
+.portada {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  /* Con tope: una ventana muy alta no estira la portada a miles de px. */
+  min-height: min(100svh, 1200px);
+  padding: 96px var(--canal) 84px;
+}
+
+.portadaTexto {
+  max-width: 800px;
+}
+
+.titulo {
+  font-family: var(--font-display);
+  /* El tamaño es el de la escala del sitio; en pantallas bajitas cede para que quepan el titular y los botones. */
+  font-size: max(34px, min(var(--t-display), 11svh));
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.034em;
+}
+
+.titulo span {
+  display: block;
+}
+
+.bajada {
+  max-width: 31em;
+  margin-top: clamp(16px, 3svh, 28px);
+  color: var(--fg-2);
+  font-size: var(--t-lead);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(20px, 4svh, 36px);
+}
+
+/* El emblema en vectores: es la portada cuando no hay 3D. */
+.emblemaPlano {
+  justify-self: center;
+  width: min(34vw, 46svh, 440px);
+}
+
+.emblemaPlano svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Sus dos partes son las que la portada anterior anima en su entrada (ensamble.module.css, peso 0,2,1). Aquí nace
+   armado: sin los fragmentos que vuelan parecería un logotipo que tarda en cargar. Pesa más (0,3,1), cargue en el
+   orden que cargue cada hoja. */
+.escenario .portada .emblemaPlano g {
+  animation: none;
+}
+
+.desliza {
+  display: none;
+}
+
+/* ── Recorrido ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.recorrido {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0 var(--canal) clamp(72px, 8vw, 120px);
+}
+
+.paso {
+  position: relative;
+}
+
+/*
+ * A dónde llega la liga de cada pieza del emblema (`#paso-…`): la orilla de arriba de su paso. Va aparte de la sección
+ * para que cada disposición diga en qué punto de la pantalla debe quedar el paso. En la página normal queda bajo la
+ * barra del sitio, con el hueco que el sitio ya reserva (sitio-documento.css).
+ */
+.ancla {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+.paso:first-child {
+  grid-column: 1 / -1;
+  margin-bottom: 16px;
+}
+
+.pasoCaja {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.paso:not(:first-child) .pasoCaja {
+  padding: 16px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--tile);
+}
+
+.pasoTitulo {
+  font-family: var(--font-display);
+  font-size: var(--t-h2);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.paso:not(:first-child) .pasoTitulo {
+  font-size: var(--t-h3);
+}
+
+.pasoTitulo span {
+  display: block;
+}
+
+.pasoTexto {
+  max-width: 30em;
+  margin-top: 12px;
+  color: var(--fg-2);
+  font-size: var(--t-lead);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.paso:not(:first-child) .pasoTexto {
+  font-size: 16px;
+}
+
+.etiqueta {
+  display: block;
+  width: 48px;
+  height: 4px;
+  margin-bottom: 16px;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 18px var(--c);
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Subrayado con el color del servicio. Es subrayado de texto y no un fondo: un fondo de color bajo las letras cuenta
+   como su fondo al medir el contraste, y el del servicio contra letra clara no pasa. */
+.enlace > span {
+  text-decoration-line: underline;
+  text-decoration-color: var(--c, #fff);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+}
+
+.enlace:is(:hover, :focus-visible) > span {
+  text-decoration-thickness: 2px;
+}
+
+/* Las cinco piezas del emblema, una por servicio. */
+.capas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 16px;
+  margin-top: 24px;
+}
+
+.capas a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  color: var(--fg-2);
+  font-size: 16px;
+  font-weight: 500;
+  transition: color 0.25s var(--ease);
+}
+
+.capas a::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c);
+  transition: width 0.3s var(--ease-out), box-shadow 0.3s var(--ease);
+}
+
+.capas a:is(:hover, :focus-visible, [data-activa]) {
+  color: #fff;
+}
+
+.capas a:is(:hover, :focus-visible, [data-activa])::before {
+  width: 44px;
+  box-shadow: 0 0 16px var(--c);
+}
+
+/* Sin 3D la leyenda no se pinta: sus ligas llevarían a las tarjetas de los servicios, que ya están a la vista. */
+:global(html:not([data-tienda="3d"])) .capas {
+  display: none;
+}
+
+/* ── Paginador de la tira (Paginador.tsx): «anterior», el avance y «siguiente». Solo con 3D en apilado ────── */
+
+.paginador {
+  display: none;
+}
+
+.pagina {
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 999px;
+  background: rgb(8 13 22 / 0.55);
+  color: #dbe5f0;
+  cursor: pointer;
+  /* La banda deja pasar el dedo hacia la tira; los botones no. */
+  pointer-events: auto;
+  /* Dos toques seguidos avanzan dos tarjetas: que el navegador no los tome por un doble toque para acercar. */
+  touch-action: manipulation;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+
+.pagina:first-child {
+  grid-column: 1;
+}
+
+.paginas ~ .pagina {
+  grid-column: 3;
+}
+
+.pagina svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pagina:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.pagina:not(:disabled):active {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+
+/* Solo donde hay puntero: en pantalla táctil el «hover» se queda pegado después del toque. */
+@media (hover: hover) {
+  .pagina:not(:disabled):hover {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+  }
+}
+
+.paginas {
+  grid-row: 1;
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.paginas i {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.16);
+}
+
+/* La tarjeta en turno se distingue por el largo, no solo por el color. */
+.paginas i[data-aqui] {
+  flex-grow: 2;
+  background: var(--c, #fff);
+}
+
+/* El aviso de «tarjeta 2 de 6» es para lectores de pantalla: en pantalla ya lo dicen las marcas. */
+.soloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── El plano en vectores (sin 3D) ────────────────────────────────────────────────────────────────────────── */
+
+.planoPiezas {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.plano {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  background: #0c1727;
+  fill: none;
+  stroke: #9fd4ff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plano .pMuebles {
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+/* Cada capa espera apagada; la del servicio de la tarjeta se enciende con su color. */
+.plano :is(.pConos, .pCamaras, .pCables, .pAntenas, .pRack, .pSoporte) {
+  stroke: var(--c);
+  opacity: 0;
+}
+
+.plano .pConos {
+  fill: color-mix(in srgb, var(--c) 22%, transparent);
+  stroke-width: 1;
+}
+
+.plano :is(.pCamaras, .pRack) {
+  fill: var(--c);
+}
+
+.plano .pAntenas {
+  stroke-width: 1.5;
+}
+
+/* El grosor va aquí y no en la pieza: escrito en ella le ganaría al que hereda de su <use> y la miniatura no podría
+   engrosarla. */
+.plano .pSoporte {
+  stroke-width: 4;
+}
+
+.plano[data-capa="cctv"] :is(.pConos, .pCamaras),
+.plano[data-capa="redes"] :is(.pAntenas, .pCables),
+.plano[data-capa="computo"] :is(.pRack, .pCables),
+.plano[data-capa="soporte"] :is(.pSoporte, .pRack),
+.plano[data-capa="software"] :is(.pConos, .pCamaras, .pAntenas, .pCables, .pRack) {
+  opacity: 1;
+}
+
+.plano[data-capa="software"] .pConos {
+  opacity: 0.5;
+}
+
+/* ── Con 3D: el lienzo pegado y el texto por encima ───────────────────────────────────────────────────────── */
+
+:global(html[data-tienda="3d"]) .lienzo {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  display: block;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+:global(html[data-tienda="3d"]) .portada {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+
+:global(html[data-tienda="3d"]) .portadaTexto {
+  max-width: min(56vw, 800px);
+}
+
+/* La portada deja pasar el puntero al lienzo (el emblema responde al toque), pero su texto y sus botones no: se
+   pueden seleccionar y tocar, y lo que queda encima en ese punto son ellos y no el lienzo. */
+:global(html[data-tienda="3d"]) .portada :is(a, .titulo span, .bajada) {
+  pointer-events: auto;
+}
+
+/* Cada renglón del titular mide lo que su texto: lo que sobra a su derecha sigue siendo del lienzo. */
+:global(html[data-tienda="3d"]) .titulo span {
+  width: fit-content;
+}
+
+:global(html[data-tienda="3d"]) :is(.emblemaPlano, .plano) {
+  display: none;
+}
+
+:global(html[data-tienda="3d"]) .desliza {
+  position: absolute;
+  left: var(--canal);
+  bottom: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--fg-2);
+  font-size: 14px;
+}
+
+:global(html[data-tienda="3d"]) .desliza::before {
+  content: "";
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, #fff);
+  transform-origin: 50% 0;
+  animation: baja 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes baja {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+:global(html[data-tienda="3d"]) .recorrido {
+  z-index: 1;
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+
+/* Cada paso mide un poco menos que la pantalla: entre el texto de uno y el del siguiente nunca queda una pantalla
+   entera sin texto. La escena mide este alto en el documento (escena.ts, `encuadrar`); no lo da por sabido. */
+:global(html[data-tienda="3d"]) .paso {
+  display: grid;
+  align-items: center;
+  min-height: 88vh;
+  min-height: 88svh;
+  margin: 0;
+  padding: 0 var(--canal);
+}
+
+/* Llegar por un ancla deja el texto del paso a media pantalla, que es donde la escena lo espera: 6 % es la mitad de lo
+   que le falta a la sección para medir una pantalla, y los 76 px son el hueco que el sitio reserva para su barra. */
+:global(html[data-tienda="3d"]) .ancla {
+  scroll-margin-top: calc(6vh - 76px);
+  scroll-margin-top: calc(6svh - 76px);
+}
+
+/* Con `.paso` delante: le gana a la tarjeta de `.paso:not(:first-child) .pasoCaja`, y el texto queda suelto sobre la escena. */
+:global(html[data-tienda="3d"]) .paso .pasoCaja {
+  height: auto;
+  max-width: 420px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+
+:global(html[data-tienda="3d"]) .paso:first-child .pasoCaja {
+  max-width: 600px;
+}
+
+:global(html[data-tienda="3d"]) .paso:first-child .pasoCaja > :not(.pasoTitulo) {
+  max-width: 420px;
+}
+
+:global(html[data-tienda="3d"]) .paso .pasoTitulo {
+  font-size: var(--t-h2);
+}
+
+:global(html[data-tienda="3d"]) .paso .pasoTexto {
+  font-size: var(--t-lead);
+}
+
+:global(html[data-tienda="3d"]) .enlace {
+  margin-top: 8px;
+}
+
+:global(html[data-tienda="3d"]) .capas {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:global(html[data-tienda="3d"]) .capas li:last-child a {
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+
+/* ── Apilado: teléfono y pantallas de pie. Con 3D los pasos son una tira que se desliza de lado; sin 3D, una lista ── */
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .portada {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    gap: 24px;
+    padding: 80px var(--canal) max(24px, 4svh);
+  }
+
+  .portadaTexto {
+    max-width: 35rem;
+  }
+
+  .emblemaPlano {
+    width: min(52vw, 40svh);
+    align-self: center;
+  }
+
+  .titulo {
+    font-size: max(30px, min(9vw, 6.4svh, var(--t-display)));
+  }
+
+  .recorrido {
+    display: flex;
+    gap: 12px;
+    padding: 0 16px clamp(48px, 8vw, 72px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+    touch-action: manipulation;
+  }
+
+  .recorrido::-webkit-scrollbar {
+    display: none;
+  }
+
+  .paso,
+  .paso:first-child {
+    flex: 0 0 calc(100% - 44px);
+    margin: 0;
+    scroll-snap-align: start;
+  }
+
+  .paso .pasoCaja,
+  .paso:first-child .pasoCaja {
+    padding: 20px 20px 16px;
+    border: 1px solid rgb(255 255 255 / 0.11);
+    border-radius: var(--radius-lg);
+    background: var(--tile);
+  }
+
+  .paso .pasoTitulo {
+    font-size: var(--t-h3);
+  }
+
+  .paso .pasoTexto {
+    font-size: 16px;
+  }
+
+  .capas {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 16px;
+  }
+
+  .capas a {
+    min-height: 44px;
+  }
+
+  .etiqueta {
+    margin-bottom: 12px;
+  }
+
+  /*
+   * Con 3D la tira lleva su paginador: una banda al pie del escenario, debajo de las tarjetas. El script en línea
+   * marca `<html data-tira>` antes del primer pintado y el lugar queda apartado desde entonces: cuando llegan los
+   * botones nada se mueve (la escena encuadra la tienda según dónde quedan las tarjetas).
+   * `--pie` es el aire que queda debajo de la banda.
+   */
+  :global(html[data-tira][data-tienda="3d"]) .escenario {
+    --pie: max(16px, 3svh);
+  }
+
+  :global(html[data-tira][data-tienda="3d"]) .paginador {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: var(--pie);
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    column-gap: 12px;
+    height: 44px;
+    pointer-events: none;
+  }
+
+  .controles {
+    right: 12px;
+    bottom: auto;
+    top: 76px;
+    flex-direction: column;
+  }
+
+  .control {
+    padding: 0;
+  }
+
+  .control span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tablero {
+    top: 76px;
+    left: 16px;
+    right: 68px;
+    width: auto;
+    padding: 12px 16px 4px;
+    font-size: 14px;
+  }
+
+  .nota small {
+    width: 176px;
+  }
+
+  .nota[data-ancla="cam4"] {
+    display: none;
+  }
+
+  :global(html[data-tienda="3d"]) .velo {
+    background:
+      linear-gradient(0deg, rgb(7 11 18 / 0.96) 0, rgb(7 11 18 / 0.9) calc(100% - var(--cima, 50%) - 30px), rgb(7 11 18 / 0) calc(100% - var(--cima, 50%) + 100px)),
+      linear-gradient(180deg, rgb(7 11 18 / 0.7) 0%, rgb(7 11 18 / 0) 14%);
+  }
+
+  /*
+   * Con 3D el escenario mide dos pantallas: el lienzo se queda fijo durante la primera y la tira llega al pie de la
+   * segunda. La tira mide lo que sus tarjetas (un carrusel de pantalla completa se desliza sin querer al bajar).
+   */
+  :global(html[data-tienda="3d"]) .escenario {
+    display: flex;
+    flex-direction: column;
+    height: 200vh;
+    height: 200svh;
+  }
+
+  :global(html[data-tienda="3d"]) :is(.lienzo, .recorrido) {
+    flex: none;
+  }
+
+  /*
+   * La antesala se queda con todo lo que la tira no ocupa, así que su orilla de abajo es la orilla de arriba de las
+   * tarjetas. La portada va pegada dentro de ella: se queda fija como el lienzo, con sus botones a la mano mientras el
+   * emblema se abre, hasta que las tarjetas llegan a su pie y la empujan hacia arriba. La escena apaga su texto
+   * mientras llegan, para que no suba todavía visible y pase por encima del emblema (`textoDePortada` en guion.ts). No
+   * hay medida que cuadrar: mida lo que mida la tira en cada teléfono, las tarjetas nunca se enciman con la portada,
+   * ni antes de que cargue la escena.
+   */
+  :global(html[data-tienda="3d"]) .antesala {
+    position: relative;
+    z-index: 1;
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    margin-top: -100vh;
+    margin-top: -100svh;
+    pointer-events: none;
+  }
+
+  :global(html[data-tienda="3d"]) .portada {
+    position: sticky;
+    top: 0;
+    align-content: end;
+    margin-top: 0;
+    padding: 80px var(--canal) max(24px, 4svh);
+  }
+
+  :global(html[data-tienda="3d"]) .portadaTexto {
+    max-width: 35rem;
+  }
+
+  :global(html[data-tienda="3d"]) .desliza {
+    display: none;
+  }
+
+  :global(html[data-tienda="3d"]) .recorrido {
+    display: flex;
+    margin-top: auto;
+    padding: 0 16px;
+  }
+
+  :global(html[data-tienda="3d"]) .paso {
+    align-items: end;
+    min-height: 0;
+    padding: 0 0 max(16px, 3svh);
+  }
+
+  /* La liga de una pieza lleva la tira a su tarjeta sin mover la página: el ancla de cada paso queda donde empieza la
+     segunda pantalla del escenario, que es donde ya está quien ve la tira. */
+  :global(html[data-tienda="3d"]) .ancla {
+    top: calc(100% - 100vh);
+    top: calc(100% - 100svh);
+    scroll-margin-top: -76px;
+  }
+
+  /* Las tarjetas suben lo que mide la banda del paginador (44 px) más 12 de aire. */
+  :global(html[data-tira][data-tienda="3d"]) .paso {
+    padding-bottom: calc(var(--pie) + 56px);
+  }
+
+  :global(html[data-tienda="3d"]) .paso .pasoCaja {
+    max-width: none;
+    padding: 20px 20px 16px;
+    border: 1px solid rgb(255 255 255 / 0.11);
+    background: rgb(8 13 22 / 0.8);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  :global(html[data-tienda="3d"]) .paso:first-child .pasoCaja,
+  :global(html[data-tienda="3d"]) .paso:first-child .pasoCaja > :not(.pasoTitulo) {
+    max-width: none;
+  }
+
+  :global(html[data-tienda="3d"]) .paso .pasoTitulo {
+    font-size: var(--t-h3);
+  }
+
+  :global(html[data-tienda="3d"]) .paso .pasoTexto {
+    font-size: 16px;
+  }
+}
+
+/*
+ * Teléfono con 3D: la tarjeta de las cinco piezas se compacta para dejarle la pantalla al emblema. Con las barras del
+ * navegador a la vista un teléfono tiene de 550 a 750 px de alto, y la lista de corrido tapaba el emblema abierto.
+ * La leyenda va en dos columnas (se lee hacia abajo: tres y dos) y el párrafo se guarda: repite la bajada de la portada.
+ */
+@media (max-width: 600px), (max-width: 760px) and (max-height: 760px) {
+  :global(html[data-tienda="3d"]) .paso:first-child .pasoTexto {
+    display: none;
+  }
+
+  :global(html[data-tienda="3d"]) .capas {
+    grid-template-columns: repeat(2, minmax(max-content, 1fr));
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+  }
+
+  :global(html[data-tienda="3d"]) .capas a {
+    gap: 8px;
+  }
+
+  /* La pieza en turno se enciende sin alargar su barra: en dos columnas empujaría el nombre fuera de la suya. */
+  :global(html[data-tienda="3d"]) .capas a::before,
+  :global(html[data-tienda="3d"]) .capas a:is(:hover, :focus-visible, [data-activa])::before {
+    width: 12px;
+  }
+
+  :global(html[data-tienda="3d"]) .capas li:last-child a {
+    border-bottom: 0;
+  }
+}
+
+/* En los teléfonos más angostos las dos columnas no dan para 16 px: «Videovigilancia» mide 115. */
+@media (max-width: 389px) {
+  :global(html[data-tienda="3d"]) .capas a {
+    font-size: 14px;
+  }
+}
+
+/* Sin 3D y apaisado el titular va junto al emblema: su columna es la ancha, para que cada frase quepa en su renglón
+   (el tamaño de la letra lo termina de ajustar el bloque `@supports` del final). */
+@media (min-width: 761px) and (min-aspect-ratio: 1001/1000) {
+  :global(html:not([data-tienda="3d"])) .portada {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  :global(html:not([data-tienda="3d"])) .emblemaPlano {
+    max-width: 100%;
+  }
+}
+
+/* Sin 3D y apaisado, entre tablet y laptop chica (también un teléfono acostado): cinco tarjetas en fila no caben
+   («Videovigilancia» se partía a media palabra), así que van de tres en tres. El título de la sección ocupa la
+   primera celda: con las cinco tarjetas quedan dos filas completas, sin hueco al final. */
+@media (min-width: 761px) and (max-width: 1099px) and (min-aspect-ratio: 1001/1000) {
+  :global(html:not([data-tienda="3d"])) .recorrido {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:first-child {
+    grid-column: auto;
+    margin-bottom: 0;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:first-child .pasoCaja {
+    justify-content: center;
+  }
+
+  /* Donde el navegador no sabe medir contra la celda (abajo), el tamaño chico: «Un solo responsable.» cabe en 250 px. */
+  :global(html:not([data-tienda="3d"])) .paso:first-child .pasoTitulo {
+    font-size: var(--t-h3);
+  }
+}
+
+/*
+ * Sin 3D no hay escena que recorrer, así que en teléfono y en pantallas de pie los servicios no se deslizan de lado:
+ * van en lista (una columna en teléfono, dos en una tablet de pie). También en una ventana bajita (un teléfono
+ * acostado, que nunca lleva escena): ahí una tarjeta con el plano completo mide casi toda la pantalla. El título de la
+ * sección es la primera celda, sin caja, y cada servicio es un renglón con el plano en miniatura junto a su nombre:
+ * caben tres o cuatro por pantalla en vez de uno. Va después de la regla de tres en tres: donde las dos aplican, gana.
+ */
+@media (max-width: 760px), (max-aspect-ratio: 1/1), (max-height: 539px) {
+  :global(html:not([data-tienda="3d"])) .recorrido {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+    padding: 8px var(--canal) clamp(48px, 8vw, 72px);
+    overflow-x: visible;
+    scroll-snap-type: none;
+    touch-action: auto;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso {
+    grid-column: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:first-child .pasoCaja {
+    justify-content: center;
+    padding: 0 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:first-child .pasoTexto {
+    font-size: var(--t-lead);
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:not(:first-child) .pasoCaja {
+    display: grid;
+    /* La miniatura deja sitio al nombre más largo («Videovigilancia», 153 px) hasta en un teléfono de 320. */
+    grid-template-columns: min(22vw, 120px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 16px;
+    align-content: start;
+    padding: 16px 16px 8px;
+  }
+
+  /* En miniatura el plano es un pictograma: sin muebles y con trazos gruesos, para que la capa encendida se lea. */
+  :global(html:not([data-tienda="3d"])) .plano {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin-bottom: 0;
+    border-radius: 8px;
+    stroke-width: 7;
+  }
+
+  :global(html:not([data-tienda="3d"])) .plano .pMuebles {
+    display: none;
+  }
+
+  :global(html:not([data-tienda="3d"])) .plano .pConos {
+    fill: color-mix(in srgb, var(--c) 45%, transparent);
+    stroke-width: 4;
+  }
+
+  :global(html:not([data-tienda="3d"])) .plano .pAntenas {
+    stroke-width: 7;
+  }
+
+  :global(html:not([data-tienda="3d"])) .plano .pSoporte {
+    stroke-width: 12;
+  }
+
+  :global(html:not([data-tienda="3d"])) .etiqueta {
+    grid-column: 2;
+    align-self: end;
+    margin-bottom: 12px;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:not(:first-child) .pasoTitulo {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:not(:first-child) .pasoTexto {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  :global(html:not([data-tienda="3d"])) .enlace {
+    grid-column: 1 / -1;
+    justify-self: start;
+    align-self: end;
+    margin-top: 0;
+  }
+}
+
+/* Teléfono: los botones de la portada, a todo el ancho. */
+@media (max-width: 760px) {
+  .acciones > * {
+    flex: 1 1 100%;
+  }
+}
+
+/* Pantalla apaisada muy baja (teléfono acostado): la portada cabe sin recortarse. */
+@media (min-width: 761px) and (max-height: 520px) {
+  .portada,
+  :global(html[data-tienda="3d"]) .portada {
+    padding-top: 76px;
+    padding-bottom: 16px;
+  }
+
+  .bajada {
+    margin-top: 8px;
+  }
+
+  .acciones {
+    margin-top: 12px;
+  }
+
+  :global(html[data-tienda="3d"]) .desliza {
+    display: none;
+  }
+}
+
+/* La tira va de una tarjeta a otra deslizándose (con los botones, con las ligas de la primera tarjeta o con el
+   teclado) y la marca del avance se alarga, solo para quien no pidió reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .recorrido {
+    scroll-behavior: smooth;
+  }
+
+  .paginas i {
+    transition: flex-grow 0.25s var(--ease-out), background-color 0.25s var(--ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-tienda="3d"]) .desliza::before {
+    animation: none;
+  }
+}
+
+:global(html[data-pausa]) .desliza::before {
+  animation: none;
+}
+
+/*
+ * Sin 3D la letra de los dos títulos se mide contra su propia columna, para que cada frase quepa en su renglón sin
+ * dejar una palabra sola: «Un solo responsable.» mide 8.72 veces la letra del titular y 8.8 la del título de la
+ * sección. Va dentro de `@supports` y no como un valor más: con `var()` adentro, un navegador que no conoce la unidad
+ * no cae a la regla anterior sino al tamaño heredado, y el titular saldría del tamaño del texto.
+ */
+@supports (font-size: 1cqi) {
+  @media (min-width: 761px) and (min-aspect-ratio: 1001/1000) {
+    :global(html:not([data-tienda="3d"])) .portadaTexto {
+      container-type: inline-size;
+    }
+
+    :global(html:not([data-tienda="3d"])) .titulo {
+      font-size: max(34px, min(var(--t-display), 11svh, 11.2cqi));
+    }
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:first-child .pasoCaja {
+    container-type: inline-size;
+  }
+
+  :global(html:not([data-tienda="3d"])) .paso:first-child .pasoTitulo {
+    font-size: min(var(--t-h2), 10.8cqi);
+  }
+}

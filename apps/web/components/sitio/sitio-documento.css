@@ -22,6 +22,30 @@ html:has([data-sitio]):has([data-hero-noche]) body {
 }
 
 /*
+ * La portada abre de noche desde el primer pintado. El navegador pinta por primera vez con el `<head>` y las hojas ya
+ * leídas y el cuerpo todavía vacío: ahí ninguna regla de arriba aplica (todas esperan a `[data-sitio]`, que aún no
+ * llega) y se veía un instante el fondo claro de la plataforma con su brillo. La portada deja en el `<head>` la marca
+ * `nx-arranque` (tienda/servicios.ts) y con ella el documento nace del mismo marino del escenario. Estas reglas pesan
+ * (0,2,3) o más y las de arriba (0,2,2) a lo sumo: ganan cargue en el orden que cargue cada hoja. Solo existen mientras
+ * la portada está montada; un navegador sin `:has()` las ignora y se queda como estaba.
+ */
+html:has(> head > meta[name="nx-arranque"][content="noche"]),
+html:has(> head > meta[name="nx-arranque"][content="noche"]) body {
+  background: #070b12;
+}
+
+html:has(> head > meta[name="nx-arranque"][content="noche"]) body::before,
+html:has(> head > meta[name="nx-arranque"][content="noche"]) body::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Si el envoltorio del sitio llega antes que el escenario (la página viene en trozos), no pinta su fondo claro encima. */
+html:has(> head > meta[name="nx-arranque"][content="noche"]) [data-sitio]:not(:has([data-hero-noche])) {
+  background: #070b12;
+}
+
+/*
  * Lo que llega por un ancla o recibe el foco del teclado no queda debajo de la barra pegajosa (64 px): el navegador
  * deja este hueco arriba al llevarlo a la vista. Se suma al `scroll-margin-top` de cada destino.
  */

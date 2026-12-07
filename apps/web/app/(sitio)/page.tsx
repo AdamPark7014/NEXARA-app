@@ -7,6 +7,8 @@ import s from "@/components/sitio/sitio.module.css";
 import { ruta } from "@/components/sitio/rutas";
 import Cierre from "@/components/sitio/Cierre";
 import HeroEnsamble from "@/components/sitio/HeroEnsamble";
+import HeroTienda from "@/components/sitio/tienda/HeroTienda";
+import { esPortadaAnterior } from "@/components/sitio/tienda/interruptor";
 import en from "@/components/sitio/ensamble.module.css";
 import Tablero from "@/components/sitio/Tablero";
 import Marcas from "@/components/sitio/Marcas";
@@ -24,8 +26,12 @@ import v from "@/components/sitio/vivo.module.css";
 import { fetchPageSection, DEFAULT_CTA, type CtaContent } from "@/lib/page-content-api";
 import { buildWhatsAppLeadUrl } from "@/lib/seo/money-pages";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return buildStudioPageMetadata("home");
+type Props = { searchParams: Promise<{ portada?: string | string[] }> };
+
+/** La portada anterior se abre solo con `/?portada=anterior` (tienda/interruptor.ts): esa dirección no se indexa. */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const meta = await buildStudioPageMetadata("home");
+  return esPortadaAnterior((await searchParams).portada) ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export const dynamic = "force-dynamic";
@@ -125,10 +131,23 @@ const PREGUNTAS: Pregunta[] = [
   },
 ];
 
-/** Portada: el hero «Ensamble» sobre la noche, el tablero como puente, baldosas de servicio, cifras, cobertura y cierre. */
-export default async function Inicio() {
+/**
+ * Portada: «del plano a la operación» (HeroTienda), el recorrido que arma una tienda capa por capa, y debajo marcas,
+ * equipo, cifras, cobertura, industrias, gente, pasos, preguntas y cierre. El recorrido ya enseña los cinco servicios y
+ * un tablero de ejemplo, así que debajo no van ni el puente con el tablero ni las baldosas de servicio.
+ *
+ * Con `/?portada=anterior` abre la portada anterior (el hero «Ensamble», el tablero como puente y las baldosas), que
+ * se conserva un tiempo para compararlas.
+ */
+export default async function Inicio({ searchParams }: Props) {
+  const nueva = !esPortadaAnterior((await searchParams).portada);
   const cta = (await fetchPageSection<CtaContent>("home_cta")) ?? DEFAULT_CTA;
   const whatsapp = buildWhatsAppLeadUrl({ industryName: "tu empresa", serviceName: "CCTV, redes o soporte TI", path: "/" });
+  const hero = {
+    titulo: ["Todo conectado.", "Un solo responsable."] as [string, string],
+    texto: "Diseñamos, instalamos y mantenemos la seguridad, las redes y el cómputo de tu empresa con un mismo equipo, del diagnóstico al soporte.",
+    whatsapp,
+  };
 
   return (
     <main aria-label="NEXARA, inicio">
@@ -152,25 +171,27 @@ export default async function Inicio() {
         }}
       />
 
-      <HeroEnsamble
-        titulo={["Todo conectado.", "Un solo responsable."]}
-        texto="Diseñamos, instalamos y mantenemos la seguridad, las redes y el cómputo de tu empresa con un mismo equipo, del diagnóstico al soporte."
-        whatsapp={whatsapp}
-      />
+      {nueva ? (
+        <HeroTienda {...hero} />
+      ) : (
+        <>
+          <HeroEnsamble {...hero} />
 
-      <section className={en.puente} aria-labelledby="tablero-titulo">
-        <i className={en.puenteZona} data-noche-zona="" aria-hidden="true" />
-        <div className={s.contenedor}>
-          <p id="tablero-titulo" className={en.puenteTitulo}>
-            Así se ve tu operación cuando todo reporta al mismo lugar.
-          </p>
-          <Tablero />
-        </div>
-      </section>
+          <section className={en.puente} aria-labelledby="tablero-titulo">
+            <i className={en.puenteZona} data-noche-zona="" aria-hidden="true" />
+            <div className={s.contenedor}>
+              <p id="tablero-titulo" className={en.puenteTitulo}>
+                Así se ve tu operación cuando todo reporta al mismo lugar.
+              </p>
+              <Tablero />
+            </div>
+          </section>
+        </>
+      )}
 
       <Marcas />
 
-      <ServiciosEscena />
+      {nueva ? null : <ServiciosEscena />}
 
       <section className={`${s.noche} ${v.equipo}`} aria-labelledby="equipo-inicio" data-noche-zona="">
         <FondoNoche hilo="arriba" />
