@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **07-12 13:20 México / 19:20 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara») — etapa 3: Proyectos cuenta tres obras reales con fotos de la evidencia. Solo `components/sitio` y `app/(sitio)/proyectos/page.tsx`. En main, SIN desplegar.**
+  - Adam eligió «De las evidencias de la plataforma» (17:33 UTC) y aprobó las 15 fotos con «Sí, úsalas» (18:20 UTC). Fotos en `4b0775dd4` (`public/fotos/obra-*`, sin rostros, marcas ajenas, datos ni GPS).
+  - `obras.ts` (datos: lugar, qué se hizo, actividades y fotos del registro de producción al 07-12, periodo; sin clientes) y `ObrasReales.tsx` (sección `#obras` tras el hero: texto a un lado y una foto grande más cuatro chicas que se amplían). El hero ahora ofrece «Ver tres obras». Las referencias por industria y la galería anterior se quedan.
+  - Verificado: `components/sitio` + `app/(sitio)` 339 pruebas en verde (nueva `ObrasReales.spec.tsx`), `tsc` en verde; compilación de Linux revisada a 1440 y en iPhone 13 sin errores; detector de choques en `/`, `/servicios`, `/proyectos`: 0 (el primer intento encontró que `.fotos button` agrandaba el botón de cerrar del diálogo; corregido a `figure > button`).
+  - **Plataformas:** Web: hecho en main, sin desplegar. API, Android, iOS: no aplica (web pública).
+
 - **07-12 12:34 México / 18:34 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara»; el despliegue corrió en la laptop de Adam por Remote Control) — DESPLEGADO a producción `a6fe65675`: «Señal» en todo el sitio público, etapa 4 (barra de Cotizar y WhatsApp en el teléfono, Servicios con sus cinco servicios), la espera de 7 s de la escena de la portada y el menú por rol del ERP y las apps. Solo código, sin migraciones.**
   - Adam, en el hilo (07-12 18:20 UTC): «continua me avisas como vas y despliegas va». Ese OK cubrió este despliegue.
   - Antes: producción en `45509295e`; CI de `f8781f10a` con sus 7 trabajos en verde (lo de después, `a6fe65675`, son capturas de iOS `[skip ci]`).

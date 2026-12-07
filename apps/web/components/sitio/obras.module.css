@@ -1,0 +1,143 @@
+/* Las tres obras de Proyectos (ObrasReales.tsx). Texto a un lado y la evidencia al otro; en el teléfono, apilados. */
+.seccion {
+  scroll-margin-top: 76px;
+}
+
+.lista {
+  display: grid;
+  gap: clamp(56px, 7vw, 96px);
+  margin-top: clamp(40px, 5vw, 64px);
+}
+
+.obra {
+  display: grid;
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .obra {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .obra:nth-child(even) .texto {
+    order: 2;
+  }
+}
+
+.lugar {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.titulo {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: var(--t-h3);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.descripcion {
+  margin-top: 12px;
+  max-width: 48ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+.cifras {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.cifras div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.cifras dt {
+  font-size: 14px;
+  color: var(--fg-3);
+}
+
+.cifras dd {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.chips li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--tile);
+  font-size: 14px;
+  color: var(--fg-2);
+}
+
+/* Una foto grande y cuatro chicas en rejilla de 2×2 a su lado; en el teléfono, la grande arriba y las chicas en dos
+   columnas. Todas recortan a su casilla: la foto completa se ve al ampliarla. */
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fotos figure,
+.fotos figure > button {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fotos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--tile);
+}
+
+.principal {
+  grid-column: 1 / -1;
+  aspect-ratio: 4 / 3;
+}
+
+.chica {
+  aspect-ratio: 1;
+}
+
+@media (min-width: 600px) {
+  .fotos {
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: clamp(360px, 38vw, 520px);
+  }
+
+  .principal {
+    grid-column: auto;
+    grid-row: span 2;
+    aspect-ratio: auto;
+  }
+
+  .chica {
+    aspect-ratio: auto;
+  }
+}

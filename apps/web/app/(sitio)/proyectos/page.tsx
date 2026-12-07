@@ -14,6 +14,7 @@ import Cierre from "@/components/sitio/Cierre";
 import MapaMexico from "@/components/sitio/MapaMexico";
 import ListaCiudades from "@/components/sitio/ListaCiudades";
 import Ampliar from "@/components/sitio/Ampliar";
+import ObrasReales from "@/components/sitio/ObrasReales";
 import { SENALES } from "@/components/sitio/senales";
 import Sincronia from "@/components/sitio/Sincronia";
 import { ruta } from "@/components/sitio/rutas";
@@ -136,12 +137,14 @@ export default async function PropuestaProyectos() {
             Cotiza tu proyecto
             <Flecha />
           </Link>
-          <a href="#galeria" className={`${s.boton} ${s.botonSecundario}`}>
-            Ver la galería
+          <a href="#obras" className={`${s.boton} ${s.botonSecundario}`}>
+            Ver tres obras
             <Flecha />
           </a>
         </div>
       </HeroPagina>
+
+      <ObrasReales />
 
       <section className={`${s.noche} ${s.seccion} ${s.seccionNoche}`} data-noche-zona="" aria-label="Proyectos por industria">
         <FondoNoche hilo="ninguno" />
