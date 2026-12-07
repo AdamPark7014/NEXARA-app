@@ -355,4 +355,18 @@ object NuevaCotizacionRules {
             anticipo?.let { FilaTotal("Anticipo ${v.depositPercent} %", it) },
         )
     }
+
+    /**
+     * Lo que se enseña de la razón social bajo el nombre del cliente: nada si es igual al nombre; solo lo que sigue (el régimen, «SAPI») si empieza
+     * con el nombre; completa si es otra cosa.
+     */
+    fun razonSocialVisible(nombre: String, razonSocial: String?): String? {
+        val rs = razonSocial?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val n = nombre.trim()
+        if (rs.equals(n, ignoreCase = true)) return null
+        if (n.isNotEmpty() && rs.startsWith(n, ignoreCase = true)) {
+            return rs.substring(n.length).trimStart(' ', ',', '-').trim().takeIf { it.isNotEmpty() }
+        }
+        return rs
+    }
 }

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -244,6 +245,7 @@ private fun Cifras(ceo: CeoInicio, onPizarra: () -> Unit, onDesempeno: (() -> Un
                 valor = "${equipo.enJornada}",
                 pie = "de ${equipo.total} del equipo",
                 delta = null,
+                progreso = if (equipo.total > 0) equipo.enJornada.toFloat() / equipo.total else null,
                 modifier = Modifier.weight(1f),
                 onClick = onPizarra,
             )
@@ -269,6 +271,8 @@ private fun CeldaCifra(
     delta: InicioV2Rules.Comparacion?,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    /** Fracción (0…1) que se dibuja como barra al pie: «En jornada» enseña de un vistazo cuántos del equipo ya entraron. */
+    progreso: Float? = null,
 ) {
     val c = NxTheme.colors
     val descripcion = "$etiqueta: $valor, $pie" + (delta?.let { ", ${it.texto}" } ?: "")
@@ -303,6 +307,13 @@ private fun CeldaCifra(
                     null -> c.muted
                 },
             )
+        }
+        if (progreso != null) {
+            // Al pie de la tarjeta (ocupa el renglón que en «Índice» lleva la comparación): las dos tarjetas quedan llenas y parejas.
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.border)) {
+                Box(Modifier.fillMaxWidth(progreso.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.brand))
+            }
         }
     }
 }

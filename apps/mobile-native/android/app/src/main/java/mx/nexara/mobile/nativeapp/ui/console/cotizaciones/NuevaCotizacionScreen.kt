@@ -275,7 +275,9 @@ private fun SeccionCliente(b: Borrador, onElegir: () -> Unit) {
             NxFila(
                 principal = c.nombre,
                 secundario = listOfNotNull(
-                    c.razonSocial?.takeIf { !it.equals(c.nombre, ignoreCase = true) },
+                    // La razón social solo si dice algo más que el nombre: «Parque Industrial San José SAPI» bajo «Parque Industrial San José» se
+                    // leía como el cliente repetido. Si empieza con el nombre, basta el régimen («SAPI»).
+                    NuevaCotizacionRules.razonSocialVisible(c.nombre, c.razonSocial),
                     if (c.sinAlta) "Sin dar de alta: no podrá enviarse hasta ligarla a un cliente" else null,
                 ).joinToString(" · ").ifBlank { null },
                 inicio = { NxMosaico(tintaDe(ModulosRules.CLAVE_CLIENTES), Icons.Outlined.PersonSearch, lado = 40.dp) },

@@ -234,4 +234,13 @@ class NuevaCotizacionRulesTest {
         assertEquals("compras@tallerreyes.test", NuevaCotizacionRules.correoDeCliente(" compras@tallerreyes.test "))
         assertNull(NuevaCotizacionRules.telefonoDeCliente("abc 12345678"))
     }
+
+    @org.junit.Test
+    fun `la razon social no repite el nombre del cliente`() {
+        assertEquals("SAPI", NuevaCotizacionRules.razonSocialVisible("Parque Industrial San José", "Parque Industrial San José SAPI"))
+        assertEquals("S.A. de C.V.", NuevaCotizacionRules.razonSocialVisible("Taller Reyes", "Taller Reyes, S.A. de C.V."))
+        assertNull(NuevaCotizacionRules.razonSocialVisible("Hotel Casa Azul", "hotel casa azul"))
+        assertNull(NuevaCotizacionRules.razonSocialVisible("Hotel Casa Azul", " "))
+        assertEquals("Servicios Hoteleros del Centro SA", NuevaCotizacionRules.razonSocialVisible("Hotel Casa Azul", "Servicios Hoteleros del Centro SA"))
+    }
 }
