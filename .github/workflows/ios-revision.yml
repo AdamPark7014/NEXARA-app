@@ -1,0 +1,83 @@
+name: iOS revisión de App Store
+
+# Manda una versión de NEXARA iOS a la revisión de Apple sin la laptop: corre `scripts/asc_publicar.py` con la
+# llave de App Store Connect de los secretos del repo (la misma que usa `ios-testflight.yml`).
+#   accion=estado     versiones y su estado
+#   accion=builds     últimos builds subidos (esperar a que el de la versión diga VALID)
+#   accion=preparar   crea la versión (o usa la existente), liga el build y pone las novedades
+#   accion=enviar     la manda a revisión (sale sola al aprobarse: AFTER_APPROVAL)
+#   accion=publicar   preparar + enviar en una sola corrida
+# Publicar en la tienda pide el OK de Adam (AGENTS.md, «Paridad móvil»).
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "estado | builds | preparar | enviar | publicar"
+        required: true
+        default: "estado"
+      version:
+        description: "Versión, p. ej. 1.5.2"
+        required: false
+        default: ""
+      build:
+        description: "Número de build (CFBundleVersion), p. ej. 20"
+        required: false
+        default: ""
+      novedades:
+        description: "Novedades de la versión (whatsNew)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ios-revision
+  cancel-in-progress: false
+
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      ACCION: ${{ inputs.accion }}
+      VERSION: ${{ inputs.version }}
+      BUILD: ${{ inputs.build }}
+      NOVEDADES: ${{ inputs.novedades }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Llave de App Store Connect (nunca se imprime)
+        run: |
+          set -euo pipefail
+          if [ -z "${ASC_KEY_ID}" ] || [ -z "${ASC_ISSUER_ID}" ] || [ -z "${ASC_PRIVATE_KEY}" ]; then
+            echo "::error::Faltan los secretos de App Store Connect"; exit 1
+          fi
+          DIR="$RUNNER_TEMP/asc"
+          mkdir -p "$DIR"
+          umask 177
+          printf "%s" "${ASC_PRIVATE_KEY}" > "$DIR/AuthKey_${ASC_KEY_ID}.p8"
+          printf "%s" "${ASC_ISSUER_ID}" > "$DIR/issuer.txt"
+          echo "ASC_SECRETS=$DIR" >> "$GITHUB_ENV"
+
+      - name: Estado antes
+        run: python3 scripts/asc_publicar.py estado && python3 scripts/asc_publicar.py builds
+
+      - name: Acción
+        run: |
+          set -euo pipefail
+          case "${ACCION}" in
+            estado|builds) echo "Solo consulta." ;;
+            preparar) python3 scripts/asc_publicar.py preparar "${VERSION}" "${BUILD}" "${NOVEDADES}" ;;
+            enviar) python3 scripts/asc_publicar.py enviar "${VERSION}" ;;
+            publicar)
+              python3 scripts/asc_publicar.py preparar "${VERSION}" "${BUILD}" "${NOVEDADES}"
+              python3 scripts/asc_publicar.py enviar "${VERSION}"
+              ;;
+            *) echo "::error::Acción desconocida: ${ACCION}"; exit 1 ;;
+          esac
+
+      - name: Estado después
+        if: always()
+        run: python3 scripts/asc_publicar.py estado || true
