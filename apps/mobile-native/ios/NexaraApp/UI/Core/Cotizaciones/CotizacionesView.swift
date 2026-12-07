@@ -32,7 +32,8 @@ extension CotizacionesRules.Estado {
 ///
 /// Va dentro del `NavigationStack` del hub «Más» (o de la cubierta del shell): aquí no se crea otro. La barra
 /// con «Cotizaciones» la pone quien abre la pantalla; el detalle que se apila desde aquí la recibe en
-/// `navigationDestination`. Crear una cotización se hace en la computadora: no hay botón «Nueva».
+/// `navigationDestination`. El «+» de la barra («Nueva cotización») abre el flujo corto de borrador
+/// (`NuevaCotizacionView`) en una hoja; al guardar se cierra y se abre la ficha de la cotización nueva.
 struct CotizacionesView: View {
     @State private var datos: [CotizacionResumen]?
     @State private var cargando = true
@@ -42,6 +43,7 @@ struct CotizacionesView: View {
     @State private var consulta = ""
     @State private var arrancado = false
     @State private var destino: CotizacionDestino?
+    @State private var nueva = false
 
     // «Ya la envié» desde la fila (deslizar).
     @State private var porEnviar: CotizacionPorEnviar?
@@ -151,6 +153,24 @@ struct CotizacionesView: View {
         // por qué) y la selección VISIBLE con paloma.
         .sheet(item: $porEnviar) { item in
             hojaDeEnvio(item)
+        }
+        .nxAddButton("Nueva cotización") {
+            NxHaptics.tick()
+            nueva = true
+        }
+        .sheet(isPresented: $nueva) {
+            NuevaCotizacionView(
+                onCreada: { id in
+                    nueva = false
+                    aviso = "Cotización guardada como borrador."
+                    Task { await cargar(refresco: true) }
+                    // Como Android y el alta de clientes: de la hoja se sale a la ficha recién creada.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                        destino = CotizacionDestino(id: id)
+                    }
+                },
+                onSalir: { nueva = false }
+            )
         }
         .avisoSnackbar($aviso)
     }

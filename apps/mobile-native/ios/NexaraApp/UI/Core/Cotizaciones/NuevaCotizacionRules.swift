@@ -1,0 +1,382 @@
+import Foundation
+
+// MARK: - «Nueva cotización» desde el iPhone (espejo de `NuevaCotizacionRules.kt` de Android)
+//
+// Un flujo corto (cliente → partidas → guardar, con revisión opcional) que deja un BORRADOR con folio. El objetivo, el
+// alcance, los términos y los planos se siguen afinando en la computadora; aquí no se rehace ninguna regla: el folio, los
+// totales, la vigencia y quién puede enviarla los decide el servidor (`POST cotizaciones`).
+//
+// Valores por omisión: se leen de `GET cotizaciones/valores-por-omision` para que un borrador hecho en el teléfono y otro
+// hecho en la computadora salgan iguales; si la API no contesta o manda algo fuera de rango rigen `Valores.respaldo` (los
+// mismos números: 15 días, 50 % de anticipo, 20 % de margen, IVA 16 %, pesos).
+//
+// Totales en vivo: subtotal, IVA, margen, total y anticipo los calcula el servidor sin guardar (`cotizaciones/vista-previa`);
+// la app solo manda las partidas y pinta lo que vuelve (`filasDeTotales`).
+//
+// Dónde va el margen (decisión de Adam, 05-12-2026): una cotización nueva lo lleva ANTES del IVA (el total no cambia) y quien
+// la maneja puede pasarlo a DESPUÉS del IVA.
+//
+// Sin Mac: `NuevaCotizacionRulesTests`.
+
+extension CotizacionMargenModo {
+    /// Con lo que nace una cotización nueva.
+    static let nueva: CotizacionMargenModo = .antesIva
+
+    /// El modo que manda `valores-por-omision`; `nil` si no manda uno reconocible (API vieja).
+    static func conocido(_ crudo: String?) -> CotizacionMargenModo? {
+        allCases.first { $0.rawValue == crudo }
+    }
+
+    /// La explicación bajo cada opción del selector (la misma de Android).
+    var explicacion: String {
+        switch self {
+        case .antesIva: return "El margen entra al subtotal y el IVA se calcula sobre él"
+        case .despuesIva: return "El margen se suma al final, sobre el total con IVA"
+        }
+    }
+}
+
+enum NuevaCotizacionRules {
+    static let segmento = "COMERCIAL"
+    static let trabajo = "Ventas"
+    static let moneda = "MXN"
+    static let unidad = "Pieza"
+    static let minLetrasPartida = 2
+    static let maxCantidad = 99_999
+
+    /// Con qué abre una cotización nueva.
+    struct Valores: Equatable {
+        var margenPct: Double
+        var anticipoPct: Int
+        var vigenciaDias: Int
+        var ivaPct: Int
+        var conIva: Bool
+        var moneda: String
+        /// Dónde sugiere la API aplicar el margen; `nil` si no lo dijo (entonces no se manda y la API usa antes del IVA).
+        var modoMargen: CotizacionMargenModo? = nil
+
+        static let respaldo = Valores(margenPct: 20, anticipoPct: 50, vigenciaDias: 15, ivaPct: 16, conIva: true, moneda: "MXN")
+    }
+
+    /// Lo que manda `valores-por-omision`, campo por campo: lo que falte o venga fuera de rango cae en su respaldo. Una
+    /// moneda desconocida no se acepta: la app solo cotiza en pesos.
+    static func valoresDe(_ dto: CotizacionValoresDto?) -> Valores {
+        let base = Valores.respaldo
+        guard let dto else { return base }
+        var v = base
+        if let m = dto.marginPercent, m.isFinite, m >= -100, m <= 1000 { v.margenPct = m }
+        if let a = dto.depositPercent, (0...100).contains(a) { v.anticipoPct = a }
+        if let d = dto.validityDays, (1...365).contains(d) { v.vigenciaDias = d }
+        if let i = dto.taxPercent, (0...100).contains(i) { v.ivaPct = i }
+        if let c = dto.conIva { v.conIva = c }
+        if let mon = dto.currency?.trimmingCharacters(in: .whitespaces).uppercased(), mon == moneda { v.moneda = mon }
+        v.modoMargen = CotizacionMargenModo.conocido(dto.marginMode)
+        return v
+    }
+
+    /// El cliente elegido. `id == nil` = solo el nombre, sin darlo de alta.
+    struct Cliente: Equatable {
+        var id: Int?
+        var nombre: String
+        var razonSocial: String? = nil
+        var correo: String? = nil
+        var telefono: String? = nil
+
+        var sinAlta: Bool { id == nil }
+    }
+
+    /// Una partida del borrador. `clave` es local (identifica la fila); no viaja a la API.
+    struct Partida: Equatable, Identifiable {
+        var clave: Int
+        var nombre: String
+        var descripcion: String? = nil
+        var marca: String? = nil
+        var modelo: String? = nil
+        var unidad: String = NuevaCotizacionRules.unidad
+        var cantidad: Int = 1
+        var precioCentavos: Int = 0
+        var costoCentavos: Int? = nil
+        var veces: Int? = nil
+
+        var id: Int { clave }
+        var importeCentavos: Int { precioCentavos * cantidad }
+    }
+
+    struct Borrador: Equatable {
+        var cliente: Cliente? = nil
+        var proyecto: String = ""
+        var partidas: [Partida] = []
+        /// A quién se le pide revisión al guardar; `nil` = solo guardar.
+        var revisorId: Int? = nil
+        /// Dónde se aplica el margen, si quien cotiza lo eligió.
+        var modoMargen: CotizacionMargenModo? = nil
+    }
+
+    /// El modo que rige: lo elegido, si no lo que sugiere la API y, si tampoco, antes del IVA.
+    static func modoDe(_ b: Borrador, _ valores: Valores = .respaldo) -> CotizacionMargenModo {
+        b.modoMargen ?? valores.modoMargen ?? .nueva
+    }
+
+    /// El borrador con el modo elegido; `nil` si ya era ese (un segundo toque no pide otro cálculo).
+    static func conModoMargen(_ b: Borrador, _ modo: CotizacionMargenModo, _ valores: Valores = .respaldo) -> Borrador? {
+        guard modoDe(b, valores) != modo else { return nil }
+        var nuevo = b
+        nuevo.modoMargen = modo
+        return nuevo
+    }
+
+    // MARK: Texto
+
+    /// Minúsculas, sin acentos y con un solo espacio: «Cámara  IP» y «camara ip» son lo mismo.
+    static func normalizar(_ texto: String?) -> String {
+        let sin = (texto ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_MX"))
+        return sin.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    private static func espacios(_ texto: String) -> String {
+        texto.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    // MARK: Cliente
+
+    /// El padrón filtrado (nombre o razón social), solo activos, por orden alfabético y con tope.
+    static func filtrarClientes(_ todos: [CotizacionClienteDto], consulta: String, max: Int = 40) -> [CotizacionClienteDto] {
+        let q = normalizar(consulta)
+        let activos = todos.filter { $0.activo }
+        let coinciden = q.isEmpty ? activos : activos.filter { normalizar("\($0.name ?? "") \($0.legalName ?? "")").contains(q) }
+        return Array(coinciden.sorted { normalizar($0.name) < normalizar($1.name) }.prefix(max))
+    }
+
+    static func clienteDe(_ dto: CotizacionClienteDto) -> Cliente {
+        let nombre = (dto.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let razon = (dto.legalName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let tel = (dto.billingPhone ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return Cliente(
+            id: dto.id,
+            nombre: nombre.isEmpty ? "Cliente #\(dto.id)" : nombre,
+            razonSocial: razon.isEmpty ? nil : razon,
+            // La API rechaza un correo mal escrito: se copia solo si lo es.
+            correo: correoDeCliente(dto.billingEmail ?? ""),
+            telefono: tel.isEmpty ? nil : tel
+        )
+    }
+
+    /// «Usar «Nombre» sin dar de alta»: con 2 letras o más y sin que ya exista exacto en el padrón.
+    static func puedeUsarSoloNombre(_ consulta: String, _ todos: [CotizacionClienteDto]) -> Bool {
+        let q = normalizar(consulta)
+        return q.count >= 2 && !todos.contains { normalizar($0.name) == q }
+    }
+
+    static func clienteSoloNombre(_ consulta: String) -> Cliente {
+        Cliente(id: nil, nombre: espacios(consulta))
+    }
+
+    /// Un correo bien escrito; `nil` si lo escrito no es un correo.
+    static func correoDeCliente(_ texto: String) -> String? {
+        let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.range(of: "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", options: .regularExpression) != nil ? t : nil
+    }
+
+    /// Un teléfono con al menos 8 dígitos; `nil` si no lo parece.
+    static func telefonoDeCliente(_ texto: String) -> String? {
+        let t = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digitos = t.filter(\.isNumber).count
+        let permitidos = Set(" +-().")
+        return digitos >= 8 && t.allSatisfy({ $0.isNumber || permitidos.contains($0) }) ? t : nil
+    }
+
+    /// El nombre de un cliente nuevo; `nil` con menos de 2 letras.
+    static func nombreDeCliente(_ texto: String) -> String? {
+        let limpio = espacios(texto)
+        return limpio.count >= 2 ? limpio : nil
+    }
+
+    /// Lo que falta o está mal en el alta de un cliente, en una frase; `nil` = listo.
+    static func problemaDeAltaDeCliente(nombre: String, correo: String, telefono: String) -> String? {
+        if nombreDeCliente(nombre) == nil { return "Escribe el nombre (mínimo 2 letras)" }
+        if !correo.trimmingCharacters(in: .whitespaces).isEmpty, correoDeCliente(correo) == nil { return "Revisa el correo: parece incompleto" }
+        if !telefono.trimmingCharacters(in: .whitespaces).isEmpty, telefonoDeCliente(telefono) == nil { return "Revisa el teléfono: faltan dígitos" }
+        return nil
+    }
+
+    // MARK: Partidas
+
+    static func partidaDeFrecuente(_ f: PartidaFrecuenteDto, clave: Int) -> Partida {
+        func limpio(_ s: String?) -> String? {
+            let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }
+        return Partida(
+            clave: clave,
+            nombre: limpio(f.name) ?? "",
+            descripcion: limpio(f.description),
+            marca: limpio(f.brand),
+            modelo: limpio(f.model),
+            unidad: limpio(f.unit) ?? unidad,
+            cantidad: 1,
+            precioCentavos: centavosDe(f.unitPrice) ?? 0,
+            costoCentavos: centavosDe(f.unitCost),
+            veces: f.veces
+        )
+    }
+
+    /// Una partida escrita a mano; `nil` si falta el nombre, la cantidad no es entera positiva o el precio no se entiende.
+    static func partidaManual(clave: Int, nombre: String, cantidad: String, precio: String) -> Partida? {
+        let n = espacios(nombre)
+        guard !n.isEmpty,
+              let c = Int(cantidad.trimmingCharacters(in: .whitespaces)), (1...maxCantidad).contains(c),
+              let p = Dinero.parsearCentavos(precio) else { return nil }
+        return Partida(clave: clave, nombre: n, cantidad: c, precioCentavos: p)
+    }
+
+    static func conCantidad(_ ps: [Partida], clave: Int, cantidad: Int) -> [Partida] {
+        ps.map { p in
+            guard p.clave == clave else { return p }
+            var n = p
+            n.cantidad = min(max(cantidad, 1), maxCantidad)
+            return n
+        }
+    }
+
+    static func sinPartida(_ ps: [Partida], clave: Int) -> [Partida] { ps.filter { $0.clave != clave } }
+
+    static func siguienteClave(_ ps: [Partida]) -> Int { (ps.map(\.clave).max() ?? 0) + 1 }
+
+    /// Suma de cantidad × precio: solo para orientarse cuando el servidor no contesta.
+    static func subtotalCentavos(_ ps: [Partida]) -> Int { ps.reduce(0) { $0 + $1.importeCentavos } }
+
+    /// `"297134.5"` → 29713450; `nil` si no es un número.
+    static func centavosDe(_ valor: String?) -> Int? { CotizacionesRules.centavos(valor) }
+
+    static func textoPartidas(_ n: Int) -> String { n == 1 ? "1 partida" : "\(n) partidas" }
+
+    // MARK: Guardar
+
+    /// Lo que falta para poder guardar, en una frase; `nil` = listo.
+    static func faltante(_ b: Borrador) -> String? {
+        if b.cliente == nil { return "Elige el cliente" }
+        if b.partidas.isEmpty { return "Agrega al menos una partida" }
+        if b.partidas.contains(where: { $0.nombre.trimmingCharacters(in: .whitespaces).isEmpty }) { return "Hay una partida sin nombre" }
+        return nil
+    }
+
+    static func puedeGuardar(_ b: Borrador) -> Bool { faltante(b) == nil }
+
+    /// Con revisión pedida, el botón lo dice: nadie cree que solo guardó.
+    static func textoBoton(_ b: Borrador) -> String { b.revisorId != nil ? "Guardar y pedir revisión" : "Guardar borrador" }
+
+    /// Las partidas como viajan a la API: las MISMAS para guardar y para la vista previa.
+    private static func partidasDeApi(_ ps: [Partida], _ v: Valores) -> [CotizacionPartidaCuerpo] {
+        ps.map { p in
+            CotizacionPartidaCuerpo(
+                name: p.nombre, description: p.descripcion, brand: p.marca, model: p.modelo, unit: p.unidad,
+                qty: p.cantidad, unitPrice: Dinero.aApi(p.precioCentavos), unitCost: p.costoCentavos.map { Dinero.aApi($0) },
+                discount: 0, tax: v.ivaPct
+            )
+        }
+    }
+
+    private static func modoParaApi(_ b: Borrador, _ v: Valores) -> String? { (b.modoMargen ?? v.modoMargen)?.rawValue }
+
+    /// `AAAA-MM-DD` de hoy (o `dias` después) en hora de México.
+    static func fechaMexico(_ ahora: Date = Date(), mas dias: Int = 0) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Mexico_City") ?? .current
+        let fecha = cal.date(byAdding: .day, value: dias, to: ahora) ?? ahora
+        let c = cal.dateComponents([.year, .month, .day], from: fecha)
+        return String(format: "%04d-%02d-%02d", c.year ?? 2000, c.month ?? 1, c.day ?? 1)
+    }
+
+    /// El cuerpo de `POST cotizaciones`; `nil` sin cliente.
+    static func cuerpo(_ b: Borrador, ahora: Date = Date(), valores: Valores = .respaldo) -> CrearCotizacionCuerpo? {
+        guard let c = b.cliente else { return nil }
+        let proyecto = b.proyecto.trimmingCharacters(in: .whitespacesAndNewlines)
+        return CrearCotizacionCuerpo(
+            segmento: segmento,
+            salesClientId: c.id,
+            clientName: c.nombre,
+            clientCompany: c.razonSocial,
+            clientEmail: c.correo,
+            clientPhone: c.telefono,
+            clienteSinAlta: c.sinAlta ? true : nil,
+            trabajo: trabajo,
+            projectName: proyecto.isEmpty ? nil : proyecto,
+            issueDate: fechaMexico(ahora),
+            validUntil: fechaMexico(ahora, mas: valores.vigenciaDias),
+            depositPercent: valores.anticipoPct,
+            marginPercent: valores.margenPct,
+            conIva: valores.conIva,
+            currency: valores.moneda,
+            marginMode: modoParaApi(b, valores),
+            items: partidasDeApi(b.partidas, valores)
+        )
+    }
+
+    // MARK: Totales en vivo
+
+    /// El cuerpo de la vista previa; `nil` sin partidas.
+    static func cuerpoVistaPrevia(_ b: Borrador, _ valores: Valores = .respaldo) -> VistaPreviaCuerpo? {
+        guard !b.partidas.isEmpty else { return nil }
+        return VistaPreviaCuerpo(
+            items: partidasDeApi(b.partidas, valores).map {
+                VistaPreviaPartidaCuerpo(qty: $0.qty, unitPrice: $0.unitPrice, unitCost: $0.unitCost, discount: $0.discount, tax: $0.tax)
+            },
+            marginPercent: valores.margenPct,
+            depositPercent: valores.anticipoPct,
+            conIva: valores.conIva,
+            marginMode: modoParaApi(b, valores)
+        )
+    }
+
+    /// Un renglón de totales. `tenue` = nota informativa («Incluye margen…»), no parte de la suma.
+    struct FilaTotal: Equatable, Identifiable {
+        var etiqueta: String
+        var centavos: Int
+        var destacada: Bool = false
+        var tenue: Bool = false
+        var id: String { etiqueta }
+    }
+
+    /// `20` → «20», `20.5` → «20.5».
+    static func porcentaje(_ valor: Double) -> String {
+        if valor == valor.rounded() { return String(Int(valor)) }
+        var t = String(valor)
+        while t.hasSuffix("0") { t.removeLast() }
+        if t.hasSuffix(".") { t.removeLast() }
+        return t
+    }
+
+    /// Los renglones de lo que contestó el servidor (Subtotal · Descuento · IVA · Margen · Total · Anticipo); `nil` sin total.
+    /// Con el margen antes del IVA: sin renglón «Margen» y con la nota tenue «Incluye margen X %» al final.
+    static func filasDeTotales(_ v: VistaPreviaDto?, _ valores: Valores = .respaldo) -> [FilaTotal]? {
+        guard let v, let total = centavosDe(v.total) else { return nil }
+        let subtotal = centavosDe(v.subtotal)
+        let descuento = centavosDe(v.discountTotal).flatMap { $0 > 0 ? $0 : nil }
+        let iva = centavosDe(v.taxTotal).flatMap { v.conIva != false && $0 != 0 ? $0 : nil }
+        let margen = centavosDe(v.marginAmount).flatMap { $0 != 0 ? $0 : nil }
+        let anticipo = centavosDe(v.depositAmount).flatMap { (v.depositPercent ?? 0) > 0 ? $0 : nil }
+        let margenPct = (v.marginPercent?.trimmingCharacters(in: .whitespaces)).flatMap(Double.init).map(porcentaje) ?? porcentaje(valores.margenPct)
+        var filas: [FilaTotal] = []
+        if CotizacionMargenModo.desdeApi(v.marginMode) == .antesIva {
+            let conMargen = centavosDe(v.marginSubtotalAmount).flatMap { $0 != 0 ? $0 : nil }
+            let ieps = centavosDe(v.iepsTotal).flatMap { $0 != 0 ? $0 : nil }
+            let retenciones = centavosDe(v.retentionTotal).flatMap { $0 != 0 ? $0 : nil }
+            if let subtotal { filas.append(FilaTotal(etiqueta: conMargen != nil ? "Subtotal (con margen \(margenPct) %)" : "Subtotal", centavos: subtotal)) }
+            if let descuento { filas.append(FilaTotal(etiqueta: "Descuento", centavos: -descuento)) }
+            if let iva { filas.append(FilaTotal(etiqueta: "IVA \(valores.ivaPct) %", centavos: iva)) }
+            if let ieps { filas.append(FilaTotal(etiqueta: "IEPS", centavos: ieps)) }
+            if let retenciones { filas.append(FilaTotal(etiqueta: "Retenciones", centavos: -retenciones)) }
+            filas.append(FilaTotal(etiqueta: "Total", centavos: total, destacada: true))
+            if let anticipo { filas.append(FilaTotal(etiqueta: "Anticipo \(v.depositPercent ?? 0) %", centavos: anticipo)) }
+            if let conMargen { filas.append(FilaTotal(etiqueta: "Incluye margen \(margenPct) %", centavos: conMargen, tenue: true)) }
+            return filas
+        }
+        if let subtotal { filas.append(FilaTotal(etiqueta: "Subtotal", centavos: subtotal)) }
+        if let descuento { filas.append(FilaTotal(etiqueta: "Descuento", centavos: -descuento)) }
+        if let iva { filas.append(FilaTotal(etiqueta: "IVA \(valores.ivaPct) %", centavos: iva)) }
+        if let margen { filas.append(FilaTotal(etiqueta: "Margen \(margenPct) %", centavos: margen)) }
+        filas.append(FilaTotal(etiqueta: "Total", centavos: total, destacada: true))
+        if let anticipo { filas.append(FilaTotal(etiqueta: "Anticipo \(v.depositPercent ?? 0) %", centavos: anticipo)) }
+        return filas
+    }
+}

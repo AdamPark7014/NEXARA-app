@@ -24,8 +24,8 @@ enum CotizacionMargenModo: String, Equatable, CaseIterable {
         crudo == CotizacionMargenModo.antesIva.rawValue ? .antesIva : .despuesIva
     }
 
-    /// El texto exacto de cada modo («Margen antes del IVA» / «Margen después del IVA»), el mismo de Android. En iPhone
-    /// las cotizaciones no se arman (se hacen en la computadora): queda listo para el día que haya selector.
+    /// El texto exacto de cada modo («Margen antes del IVA» / «Margen después del IVA»), el mismo de Android. Lo usa el
+    /// selector de «Nueva cotización» y el desglose de la ficha.
     var etiqueta: String {
         switch self {
         case .antesIva: return "Margen antes del IVA"

@@ -266,7 +266,7 @@ jobs:
           import sys
 
           IMAGEN = {".png", ".jpg", ".jpeg", ".heic"}
-          NOMBRE_TIENDA = re.compile(r"^\d{2}-[\w.-]+$")
+          NOMBRE_TIENDA = re.compile(r"^\d{2,3}-[\w.-]+$")
           # Xcode nombra el fichero exportado <nombre>_<indice>_<UUID>.<ext>
           SUFIJO_XCODE = re.compile(r"_\d+_[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$")
 

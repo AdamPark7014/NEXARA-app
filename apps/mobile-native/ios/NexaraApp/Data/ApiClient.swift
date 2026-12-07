@@ -263,6 +263,10 @@ final class ApiClient {
             return true
         }
         if path.hasPrefix("cotizaciones/"), Int(path.dropFirst("cotizaciones/".count)) != nil { return true }
+        // «Nueva cotización»: el folio sale del servidor (sin él no hay qué enseñar), la vista previa de totales solo sirve
+        // mientras se arma y pedir revisión necesita la respuesta. Paridad con `apiSinCola` de Android.
+        if path == "cotizaciones" || path == "cotizaciones/vista-previa" { return true }
+        if path.hasPrefix("cotizaciones/"), path.hasSuffix("/pedir-revision") { return true }
         // «Cuando no esté»: delegar o cancelar la delegación de aprobaciones solo vale con el servidor enterado
         // (el 409 de traslape y el 422 de permisos se enseñan tal cual); encoladas llegarían fuera de fecha.
         if path == "workflow/delegaciones" { return true }

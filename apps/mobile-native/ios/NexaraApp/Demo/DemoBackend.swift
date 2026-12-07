@@ -219,7 +219,7 @@ extension DemoStore {
             return reply(respuesta.payload, status: respuesta.status)
         case "cotizaciones", "expenses", "workflow":
             // Cotizaciones, Gastos y Aprobaciones (`DemoFixtures+Finanzas`).
-            return routeFinanzas(method: method, parts: parts, json: json, body: body) ?? empty()
+            return routeFinanzas(method: method, parts: parts, query: query, json: json, body: body) ?? empty()
         default:
             return empty()
         }

@@ -14,7 +14,7 @@ import XCTest
 ///   41-42 almacén · 43-46 pagos · 47-49 «¿Qué sigue?» y proyecto · 50-51 comida · 52-54 «Mi día» y salida
 ///   55-57 flotilla · 58-59 inicio de dirección · 60-61 festivos · 62-66 gasolina y regreso
 ///   67-69 estados vacíos · 70-72 estados cargando · 73-84 dirección v2 (asignar con IA, aprobación, búsqueda, cotización).
-///   85-87 acciones de la ficha de cotización · 100 en adelante: las pantallas v2 en oscuro (`NEXARA_DEMO_TEMA=oscuro`).
+///   85-87 acciones de la ficha de cotización · 88-91 «Nueva cotización» · 100 en adelante: las pantallas v2 en oscuro (`NEXARA_DEMO_TEMA=oscuro`).
 /// El iPhone es solo vertical (Info.plist): no hay capturas horizontales.
 /// Reloj: todas arrancan con `NEXARA_DEMO_RELOJ=fijo` (hoy a las 09:41, congelado; ver `DemoClock`).
 ///
@@ -1197,6 +1197,61 @@ final class ParityScreenshotsUITests: XCTestCase {
         } else {
             omitir("cotizacion-descartar: no aparece la acción")
         }
+        cerrarRecorrido()
+    }
+
+    /// «Nueva cotización» desde el iPhone (07-12): la hoja vacía, el padrón, buscar en lo ya cotizado y el borrador con
+    /// sus totales del servidor. Capturas 88 a 91.
+    func testNuevaCotizacion() throws {
+        guard abrirModulo("erp-cotizaciones", "Cotizaciones", rol: nil) else { return }
+        let nueva = app.buttons.matching(identifier: "add-button").firstMatch
+        guard tocarSiExiste([nueva, app.buttons.matching(NSPredicate(format: "label == %@", "Nueva cotización")).firstMatch], timeout: 6) else {
+            adjuntarJerarquia("dbg-nueva-cotizacion-sin-boton")
+            XCTFail("No aparece «Nueva cotización» en la barra de Cotizaciones")
+            return
+        }
+        Thread.sleep(forTimeInterval: 1.2)
+        numero = 87
+        capturar("nueva-cotizacion")
+        let cliente = app.descendants(matching: .any).matching(identifier: "nueva-cotizacion-cliente").firstMatch
+        if tocarSiExiste([cliente, textoTocable("Elegir cliente")[0]], timeout: 4) {
+            Thread.sleep(forTimeInterval: 1.2)
+            capturar("nueva-cotizacion-cliente")
+            let hotel = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Hotel Casa Azul")).firstMatch
+            if !tocarSiExiste([hotel], timeout: 4) {
+                omitir("nueva-cotizacion: no aparece «Hotel Casa Azul» en el padrón comercial")
+                _ = tocarSiExiste(textoTocable("Cancelar"), timeout: 2)
+            }
+        } else {
+            omitir("nueva-cotizacion-cliente: no aparece «Elegir cliente»")
+        }
+        let agregar = app.descendants(matching: .any).matching(identifier: "nueva-cotizacion-agregar-partida").firstMatch
+        guard tocarSiExiste([agregar], timeout: 4) else {
+            omitir("nueva-cotizacion-partida: no aparece «Agregar la primera partida»")
+            cerrarRecorrido()
+            return
+        }
+        Thread.sleep(forTimeInterval: 1)
+        let campo = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "Busca")).firstMatch
+        let buscador = campo.exists ? campo : app.textFields.element(boundBy: max(app.textFields.count - 1, 0))
+        if buscador.exists {
+            tocar(buscador)
+            buscador.typeText("cable")
+            Thread.sleep(forTimeInterval: 1.5)
+            let primera = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Cable UTP Cat6")).firstMatch
+            if tocarSiExiste([primera], timeout: 4) {
+                Thread.sleep(forTimeInterval: 0.6)
+                capturar("nueva-cotizacion-buscar-partida")
+            } else {
+                omitir("nueva-cotizacion-buscar-partida: no salió «Cable UTP Cat6»")
+            }
+        } else {
+            omitir("nueva-cotizacion-buscar-partida: no hay buscador")
+        }
+        _ = tocarSiExiste(textoTocable("Listo"), timeout: 3)
+        Thread.sleep(forTimeInterval: 1.5)
+        numero = 90
+        capturar("nueva-cotizacion-borrador")
         cerrarRecorrido()
     }
 

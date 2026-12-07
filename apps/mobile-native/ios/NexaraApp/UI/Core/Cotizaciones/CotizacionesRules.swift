@@ -577,8 +577,8 @@ enum CotizacionesRules {
 
     /// Qué no hace esta pantalla.
     static let limite =
-        "Crear y editar una cotización se hace desde la computadora. Aquí se consulta, se marca como enviada "
-        + "y dirección dice si la ganamos o la perdimos."
+        "Aquí creas borradores con «Nueva», los consultas, los marcas como enviados y dirección dice si la "
+        + "ganamos o la perdimos. El objetivo, el alcance, los términos y los planos se afinan en la computadora."
 
     /// El aviso de «La ganamos» con el mensaje de la API: si ya quedó ganada pero el proyecto no se pudo crear, lo dice.
     static func avisoDeGanada(errorProyecto: String?) -> String {
@@ -593,8 +593,8 @@ enum CotizacionesRules {
         esDireccion
             ? "Todavía no hay ninguna cotización en esta empresa. Cuando el equipo arme la primera, aquí ves "
                 + "cómo va y marcas las que ganamos."
-            : "Todavía no hay ninguna cotización en esta empresa. La primera se arma desde la computadora; "
-                + "después aquí la consultas y la marcas como enviada."
+            : "Todavía no hay ninguna cotización en esta empresa. Crea la primera con «Nueva»: eliges el cliente, "
+                + "agregas las partidas y queda en borrador."
     }
 
     // MARK: - Utilidades

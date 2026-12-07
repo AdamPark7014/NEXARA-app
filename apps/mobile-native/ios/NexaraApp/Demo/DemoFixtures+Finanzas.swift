@@ -26,6 +26,8 @@ private final class FinDemoEstado {
     var motivosDePerdida: [Int: String] = [:]
     /// A quién se le pasó una cotización en esta sesión («Pasar a un compañero»), con su nota.
     var pasadas: [Int: (destinatarioId: Int, nota: String)] = [:]
+    /// Las que se crearon en esta sesión con «Nueva cotización» (`POST cotizaciones`).
+    var creadas: [FinCotizacionSemilla] = []
 }
 
 private struct FinPartida {
@@ -92,10 +94,11 @@ extension DemoStore {
 
     /// Rutas de Cotizaciones, Pagos a empleados, Gastos y Aprobaciones; `nil` si la
     /// petición no es de estas pantallas (el despacho contesta entonces `{}`).
-    func routeFinanzas(method: String, parts: [String], json: DemoJSON, body: Data?) -> DemoReply? {
+    func routeFinanzas(method: String, parts: [String], query: [String: String] = [:], json: DemoJSON, body: Data?) -> DemoReply? {
         finAsegurarEstado()
         switch parts.first ?? "" {
         case "cotizaciones":
+            if let nueva = finRutaNuevaCotizacion(method: method, parts: parts, query: query, json: json) { return nueva }
             return finRutaCotizaciones(method: method, parts: parts, json: json)
         case "expenses":
             return finRutaGastos(method: method, parts: parts, json: json, body: body)
@@ -117,6 +120,7 @@ extension DemoStore {
         estado.decididas = []
         estado.estadosDeCotizacion = [:]
         estado.motivosDePerdida = [:]
+        estado.creadas = []
     }
 
     private func finRespuesta(_ payload: Any, status: Int = 200) -> DemoReply {
@@ -170,7 +174,7 @@ extension DemoStore {
 
     /// Las semillas, con lo que cambió de estado en esta sesión.
     private var finCotizaciones: [FinCotizacionSemilla] {
-        finSemillasDeCotizacion.map { semilla -> FinCotizacionSemilla in
+        (FinDemoEstado.shared.creadas + finSemillasDeCotizacion).map { semilla -> FinCotizacionSemilla in
             guard let nuevo = FinDemoEstado.shared.estadosDeCotizacion[semilla.id] else { return semilla }
             var cambiada = semilla
             cambiada.estado = nuevo
@@ -287,6 +291,145 @@ extension DemoStore {
                 ]
             ),
         ]
+    }
+
+    // MARK: «Nueva cotización» (valores, catálogo, vista previa, revisores, crear y pedir revisión)
+
+    /// Las mismas cifras que la API (`valores-por-omision`): 20 % de margen antes del IVA, 50 % de anticipo, 15 días.
+    private static let finMargenNueva = 20.0
+
+    private func finRutaNuevaCotizacion(method: String, parts: [String], query: [String: String], json: DemoJSON) -> DemoReply? {
+        let ruta = parts.dropFirst().joined(separator: "/")
+        switch (method, ruta) {
+        case ("GET", "valores-por-omision"):
+            return finRespuesta(dj([
+                "marginPercent": Self.finMargenNueva, "marginMode": "ANTES_IVA", "depositPercent": 50,
+                "validityDays": 15, "taxPercent": 16, "conIva": true, "currency": "MXN",
+            ]))
+        case ("GET", "partidas-frecuentes"):
+            return finRespuesta(finPartidasFrecuentes(query["q"] ?? ""))
+        case ("GET", "revisores"):
+            return finRespuesta([1, 101, 108].map { id -> DemoJSON in
+                let p = finGente(id)
+                return dj(["id": p.id, "nombre": p.nombre, "puesto": p.puesto])
+            })
+        case ("POST", "vista-previa"):
+            return finRespuesta(finVistaPrevia(json))
+        case ("POST", ""):
+            return finCrearCotizacion(json)
+        default:
+            break
+        }
+        if method == "POST", parts.count == 3, parts[2] == "pedir-revision", let id = Int(parts[1]) {
+            guard finCotizaciones.contains(where: { $0.id == id }) else { return finFallo(404, "Cotización no encontrada") }
+            guard let revisor = finNumero(json["userId"]), DemoData.people.contains(where: { $0.id == Int(revisor) }) else {
+                return finFallo(400, "Elige a quién le pides la revisión.")
+            }
+            return finRespuesta(dj(["id": id, "revisorId": Int(revisor)]))
+        }
+        return nil
+    }
+
+    private func finNumero(_ valor: Any?) -> Double? {
+        if let n = valor as? NSNumber { return n.doubleValue }
+        if let t = valor as? String { return Double(t) }
+        return nil
+    }
+
+    /// Lo que ya se cotizó en el demo, agrupado por nombre: precio y costo de la última vez y cuántas veces salió.
+    private func finPartidasFrecuentes(_ consulta: String) -> [DemoJSON] {
+        let q = NuevaCotizacionRules.normalizar(consulta)
+        guard q.count >= 2 else { return [] }
+        var vistas: [String: (FinPartida, Int)] = [:]
+        var orden: [String] = []
+        for semilla in finSemillasDeCotizacion {
+            for p in semilla.partidas where NuevaCotizacionRules.normalizar(p.nombre).contains(q) {
+                if let ya = vistas[p.nombre] {
+                    vistas[p.nombre] = (ya.0, ya.1 + 1)
+                } else {
+                    vistas[p.nombre] = (p, 1)
+                    orden.append(p.nombre)
+                }
+            }
+        }
+        return orden.prefix(12).compactMap { nombre -> DemoJSON? in
+            guard let vista = vistas[nombre] else { return nil }
+            let (p, veces) = vista
+            return dj([
+                "name": p.nombre, "description": NSNull(), "brand": NSNull(), "model": NSNull(), "unit": p.unidad,
+                "unitCost": String(format: "%.2f", p.costo), "unitPrice": String(format: "%.2f", p.precio), "veces": veces,
+            ])
+        }
+    }
+
+    /// El mismo cálculo que `POST cotizaciones/vista-previa` (sin descuentos ni IEPS): con el margen antes del IVA, el
+    /// subtotal y el IVA ya lo traen; después del IVA, se suma al final. El total es el mismo en los dos modos.
+    private func finVistaPrevia(_ json: DemoJSON) -> DemoJSON {
+        let items = (json["items"] as? [DemoJSON]) ?? []
+        let base = finRedondeo(items.reduce(0) { $0 + (finNumero($1["qty"]) ?? 0) * (finNumero($1["unitPrice"]) ?? 0) })
+        let margenPct = finNumero(json["marginPercent"]) ?? Self.finMargenNueva
+        let anticipoPct = Int(finNumero(json["depositPercent"]) ?? 50)
+        let conIva = (json["conIva"] as? Bool) ?? true
+        let antes = (json["marginMode"] as? String ?? "ANTES_IVA") == "ANTES_IVA"
+        let tasa = conIva ? 0.16 : 0
+        let margenSobreBase = finRedondeo(base * margenPct / 100)
+        let subtotal: Double
+        let iva: Double
+        let margen: Double
+        if antes {
+            subtotal = finRedondeo(base + margenSobreBase)
+            iva = finRedondeo(subtotal * tasa)
+            margen = margenSobreBase
+        } else {
+            subtotal = base
+            iva = finRedondeo(base * tasa)
+            margen = finRedondeo((subtotal + iva) * margenPct / 100)
+        }
+        let total = antes ? finRedondeo(subtotal + iva) : finRedondeo(subtotal + iva + margen)
+        func t(_ v: Double) -> String { String(format: "%.2f", v) }
+        return dj([
+            "conIva": conIva, "subtotal": t(subtotal), "discountTotal": "0.00", "taxTotal": t(iva),
+            "iepsTotal": "0.00", "retentionTotal": "0.00", "marginPercent": NuevaCotizacionRules.porcentaje(margenPct),
+            "marginAmount": t(margen), "total": t(total), "depositPercent": anticipoPct,
+            "depositAmount": t(finRedondeo(total * Double(anticipoPct) / 100)),
+            "marginMode": antes ? "ANTES_IVA" : "DESPUES_IVA",
+            "marginSubtotalAmount": antes ? t(margenSobreBase) : "0.00",
+        ])
+    }
+
+    /// `POST cotizaciones`: un borrador con el siguiente folio. Las partidas se guardan con el margen ya dentro del precio
+    /// (antes del IVA), para que la lista y la ficha den el mismo total que enseñó la vista previa.
+    private func finCrearCotizacion(_ json: DemoJSON) -> DemoReply {
+        let items = (json["items"] as? [DemoJSON]) ?? []
+        guard !items.isEmpty else { return finFallo(400, "Agrega al menos una partida.") }
+        let nombreCliente = ((json["clientName"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !nombreCliente.isEmpty else { return finFallo(400, "Elige el cliente.") }
+        let factor = 1 + (finNumero(json["marginPercent"]) ?? Self.finMargenNueva) / 100
+        let partidas = items.map { item in
+            FinPartida(
+                grupo: "EQUIPOS",
+                nombre: (item["name"] as? String) ?? "Partida",
+                unidad: (item["unit"] as? String) ?? "Pieza",
+                cantidad: finNumero(item["qty"]) ?? 1,
+                precio: finRedondeo((finNumero(item["unitPrice"]) ?? 0) * factor),
+                costo: finNumero(item["unitCost"]) ?? 0
+            )
+        }
+        let estado = FinDemoEstado.shared
+        let todas = estado.creadas + finSemillasDeCotizacion
+        let id = (todas.map(\.id).max() ?? 7300) + 1
+        let consecutivo = (todas.map(\.consecutivo).max() ?? 0) + 1
+        let proyecto = ((json["projectName"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let semilla = FinCotizacionSemilla(
+            id: id, consecutivo: consecutivo, estado: "BORRADOR", segmento: (json["segmento"] as? String) ?? "COMERCIAL",
+            clienteId: Int(finNumero(json["salesClientId"]) ?? 0), contacto: nombreCliente,
+            proyecto: proyecto.isEmpty ? "Cotización para \(nombreCliente)" : proyecto,
+            alcance: "Borrador hecho desde el teléfono: el alcance se afina en la computadora.",
+            emitidaHaceDias: 0, vigenciaDias: 15, enviadaHaceDias: nil, elaboroId: 1, revisoId: nil,
+            revision: 1, actividadId: nil, rechazo: nil, partidas: partidas
+        )
+        estado.creadas.insert(semilla, at: 0)
+        return finRespuesta(dj(["id": id, "quoteNumber": finFolio(semilla)]), status: 201)
     }
 
     private func finRutaCotizaciones(method: String, parts: [String], json: DemoJSON) -> DemoReply? {
