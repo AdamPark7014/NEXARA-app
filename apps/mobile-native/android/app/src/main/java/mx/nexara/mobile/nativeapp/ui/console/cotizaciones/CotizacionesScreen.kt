@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.cotizaciones
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.Dp
@@ -200,13 +202,21 @@ fun CotizacionesScreen(
 internal fun BotonNueva(onClick: () -> Unit) {
     val c = NxTheme.colors
     val forma = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val fuente = remember { MutableInteractionSource() }
     Box(
         Modifier
             // 12 de margen a la derecha: la pastilla no se pega al borde de la pantalla.
             .padding(end = 12.dp)
             .heightIn(min = NxMedidas.Tactil)
+            .nxPresion(fuente)
             .clip(forma)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Crear una cotización nueva", onClick = onClick),
+            .clickable(
+                interactionSource = fuente,
+                indication = androidx.compose.material3.ripple(),
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClickLabel = "Crear una cotización nueva",
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Row(

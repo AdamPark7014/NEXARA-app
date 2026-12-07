@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -118,10 +120,13 @@ fun NxPrimaryButton(
     icon: ImageVector? = null,
     containerColor: Color = NxColors.Brand,
 ) {
+    // Todo lo que se toca responde igual: se hunde un poco al presionar (sin animación si el teléfono pide reducir movimiento).
+    val fuente = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
+        interactionSource = fuente,
+        modifier = modifier.nxPresion(fuente).heightIn(min = NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Button,
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
@@ -148,10 +153,12 @@ fun NxSecondaryButton(
     icon: ImageVector? = null,
     contentColor: Color = NxColors.Slate,
 ) {
+    val fuente = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = NxDimens.PrimaryButtonHeight),
+        interactionSource = fuente,
+        modifier = modifier.nxPresion(fuente).heightIn(min = NxDimens.PrimaryButtonHeight),
         shape = NxShapes.Button,
         border = BorderStroke(1.dp, if (enabled) NxColors.BorderStrong else NxColors.Border),
         colors = ButtonDefaults.outlinedButtonColors(

@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.enterprise
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -333,10 +334,19 @@ fun NxFilterChip(
     val fondo = if (selected) c.brandSoft else nxRelleno()
     val borde = if (selected) c.brand else Color.Transparent
     val texto = if (selected) c.brandText else c.fg2
+    val fuente = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .heightIn(min = NxMedidas.Tactil)
-            .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick),
+            .nxPresion(fuente)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.Tab,
+                interactionSource = fuente,
+                indication = androidx.compose.material3.ripple(bounded = false),
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Row(

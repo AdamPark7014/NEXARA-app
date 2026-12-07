@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -276,12 +278,14 @@ private fun CeldaCifra(
 ) {
     val c = NxTheme.colors
     val descripcion = "$etiqueta: $valor, $pie" + (delta?.let { ", ${it.texto}" } ?: "")
+    val fuente = remember { MutableInteractionSource() }
     Column(
         modifier
             .fillMaxHeight()
+            .then(if (onClick != null) Modifier.nxPresion(fuente) else Modifier)
             .clip(NxFormaGrupo)
             .background(c.card)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
             .padding(16.dp)
             .semantics(mergeDescendants = true) { contentDescription = descripcion },
         verticalArrangement = Arrangement.spacedBy(2.dp),
