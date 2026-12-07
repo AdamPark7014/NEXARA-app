@@ -108,6 +108,47 @@ def enviar(version: str) -> None:
     print("enviada:", r["data"]["attributes"].get("state"))
 
 
+ABIERTAS = ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES")
+
+
+def reemplazar(anterior: str, version: str, build: str, novedades: str) -> None:
+    """Saca `anterior` de la revisión (si sigue esperando), la renombra a `version`, le liga el build y la reenvía.
+
+    Apple deja una sola versión en revisión a la vez: así una corrección urgente toma el lugar de la que esperaba."""
+    import time
+    b = [x for x in builds() if x[1] == version and x[2] == build]
+    if not b or b[0][3] != "VALID":
+        raise SystemExit(f"build {version} ({build}) aún no está VALID: {b}")
+    vers = {vs: (vid, st) for vid, vs, st in versiones()}
+    if anterior not in vers:
+        raise SystemExit(f"no existe la versión {anterior}: {list(vers)}")
+    vid, st = vers[anterior]
+    if st in ("IN_REVIEW",):
+        raise SystemExit(f"{anterior} ya está EN REVISIÓN; no se retira desde aquí")
+    subs = call("GET", f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS"
+                       f"&filter[state]={','.join(ABIERTAS)}")["data"]
+    for sub in subs:
+        print("retirando envío", sub["id"], sub["attributes"].get("state"))
+        call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions",
+            "id": sub["id"], "attributes": {"canceled": True}}})
+    for _ in range(36):
+        pend = call("GET", f"/v1/reviewSubmissions?filter[app]={APP_ID}&filter[platform]=IOS"
+                           f"&filter[state]=CANCELING,{','.join(ABIERTAS)}")["data"]
+        st = {vs: s2 for _, vs, s2 in versiones()}.get(anterior)
+        if not pend and st not in ("WAITING_FOR_REVIEW", "IN_REVIEW"):
+            break
+        time.sleep(5)
+    else:
+        raise SystemExit("el envío anterior no terminó de retirarse en 3 min")
+    print(anterior, "fuera de revisión:", st)
+    if anterior != version:
+        call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid,
+            "attributes": {"versionString": version}}})
+        print("renombrada", anterior, "->", version)
+    preparar(version, build, novedades)
+    enviar(version)
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "estado"
     if cmd == "estado":
@@ -120,5 +161,7 @@ if __name__ == "__main__":
         preparar(sys.argv[2], sys.argv[3], sys.argv[4])
     elif cmd == "enviar":
         enviar(sys.argv[2])
+    elif cmd == "reemplazar":
+        reemplazar(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
     else:
         raise SystemExit(__doc__)

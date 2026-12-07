@@ -7,13 +7,14 @@ name: iOS revisión de App Store
 #   accion=preparar   crea la versión (o usa la existente), liga el build y pone las novedades
 #   accion=enviar     la manda a revisión (sale sola al aprobarse: AFTER_APPROVAL)
 #   accion=publicar   preparar + enviar en una sola corrida
+#   accion=reemplazar retira `anterior` de la revisión, la renombra a `version`, liga el build y la reenvía
 # Publicar en la tienda pide el OK de Adam (AGENTS.md, «Paridad móvil»).
 
 on:
   workflow_dispatch:
     inputs:
       accion:
-        description: "estado | builds | preparar | enviar | publicar"
+        description: "estado | builds | preparar | enviar | publicar | reemplazar"
         required: true
         default: "estado"
       version:
@@ -26,6 +27,10 @@ on:
         default: ""
       novedades:
         description: "Novedades de la versión (whatsNew)"
+        required: false
+        default: ""
+      anterior:
+        description: "Solo con reemplazar: la versión que está esperando revisión, p. ej. 1.5.2"
         required: false
         default: ""
 
@@ -45,6 +50,7 @@ jobs:
       VERSION: ${{ inputs.version }}
       BUILD: ${{ inputs.build }}
       NOVEDADES: ${{ inputs.novedades }}
+      ANTERIOR: ${{ inputs.anterior }}
     steps:
       - uses: actions/checkout@v4
 
@@ -75,6 +81,7 @@ jobs:
               python3 scripts/asc_publicar.py preparar "${VERSION}" "${BUILD}" "${NOVEDADES}"
               python3 scripts/asc_publicar.py enviar "${VERSION}"
               ;;
+            reemplazar) python3 scripts/asc_publicar.py reemplazar "${ANTERIOR}" "${VERSION}" "${BUILD}" "${NOVEDADES}" ;;
             *) echo "::error::Acción desconocida: ${ACCION}"; exit 1 ;;
           esac
 
