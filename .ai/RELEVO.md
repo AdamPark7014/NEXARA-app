@@ -2,6 +2,15 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **07-12 12:34 México / 18:34 UTC (claude-code en la nube, hilo «Rediseñar la web pública de Nexara»; el despliegue corrió en la laptop de Adam por Remote Control) — DESPLEGADO a producción `a6fe65675`: «Señal» en todo el sitio público, etapa 4 (barra de Cotizar y WhatsApp en el teléfono, Servicios con sus cinco servicios), la espera de 7 s de la escena de la portada y el menú por rol del ERP y las apps. Solo código, sin migraciones.**
+  - Adam, en el hilo (07-12 18:20 UTC): «continua me avisas como vas y despliegas va». Ese OK cubrió este despliegue.
+  - Antes: producción en `45509295e`; CI de `f8781f10a` con sus 7 trabajos en verde (lo de después, `a6fe65675`, son capturas de iOS `[skip ci]`).
+  - Respaldo previo: `/root/respaldos-predeploy/nexara-20261207-1823-antes-senal-etapa4.dump` (163 MB, 3,565 entradas, modo 600).
+  - `/root/desplegar-cuando-libre.sh` de 18:23:57 a FIN antes de 18:33:53 UTC; API lista en 31 s y web en 10 s, sin corte.
+  - Después: `version.json` y `/api/health/live` → `a6fe6567`; `nexara-api` healthy y `nexara-web` arriba, 0 reinicios; sin errores en 12 min de registros (solo los 404 de secciones de studio vacías que ya salían); 200 en `nexara.com.mx/`, `/servicios`, `/proyectos` y `app.nexara.com.mx/login`; «Los cinco servicios» en `/servicios` y `data-mira` en la portada. Disco: 9.8 GB libres (87 %).
+  - No se corrió el capataz de diseño sobre «Señal» ni la etapa 4 antes de salir (salió por la orden escrita de Adam). `version.json` dice `construidoAt` «desconocido»: el script no le pasa la fecha (cosmético).
+  - Volver atrás: `docker tag nexara-api:prev nexara-api:latest` (y web), luego `bash deploy/reiniciar-sin-corte.sh api|web`. Evidencia en la laptop: `C:\dev\temporal\web-publica\despliegue-1207b\bitacora.txt`.
+
 - **07-12 11:50 México / 17:50 UTC (claude-code en la nube, hilo «Llevar la app Android a 10») — Android 1.5.2 (27) publicada en Google Play producción desde GitHub Actions.** Adam: «sube esa version a tienda ya y luego continuamos mejornadola». Capataz dispensado por él. Nuevo `.github/workflows/android-play.yml` (inputs `version`, `build`, `canal`, `borrador`; novedades en `apps/mobile-native/android/play/novedades-es-419.txt`; sube AAB + mapping.txt con `apps/mobile-native/android/scripts/subir-play.py`). Secretos cargados con `scripts/subir-secretos-android.ps1` (7). Corrida verde 47880965607; Play: production completed 27 (1.5.2), en revisión de Google. **Siguiente subida: versionCode 28.**
   - **Plataformas:** Android: publicado. Web, API, iOS: no aplica.
 
