@@ -89,7 +89,7 @@ struct NxSheet<Content: View>: View {
     }
 
     /// Barra (44), filo, indicador de arrastre y el margen de abajo del iPhone: lo que la hoja suma a su contenido.
-    private static let marcoDeHoja: CGFloat = 104
+    private static var marcoDeHoja: CGFloat { 104 }
 
     private var detentes: Set<PresentationDetent> {
         guard size == .ajustada else { return size.detents }
