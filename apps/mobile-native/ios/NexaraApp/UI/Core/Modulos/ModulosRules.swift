@@ -122,6 +122,24 @@ enum ModulosRules {
     }
 
     /// Parte una lista en filas de `tamano` elementos (la última puede quedar corta).
+    /// Cómo se acomodan las familias en la rejilla (revisión estricta 07-12): una familia de 1 o 2 módulos dejaba
+    /// media fila vacía. Dos familias chicas seguidas van lado a lado (un bloque de dos); las demás, solas.
+    static func bloques(_ grupos: [Grupo]) -> [[Grupo]] {
+        var resultado: [[Grupo]] = []
+        var i = 0
+        while i < grupos.count {
+            let actual = grupos[i]
+            if actual.modulos.count <= 2, i + 1 < grupos.count, grupos[i + 1].modulos.count <= 2 {
+                resultado.append([actual, grupos[i + 1]])
+                i += 2
+            } else {
+                resultado.append([actual])
+                i += 1
+            }
+        }
+        return resultado
+    }
+
     static func partir<Elemento>(_ items: [Elemento], de tamano: Int) -> [[Elemento]] {
         let n = max(tamano, 1)
         return stride(from: 0, to: items.count, by: n).map { inicio in

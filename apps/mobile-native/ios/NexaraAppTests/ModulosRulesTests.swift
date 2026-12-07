@@ -561,4 +561,21 @@ final class ModulosRulesTests: XCTestCase {
         let sinNinguno = ModulosFavoritosStore(defaults: defaults)
         XCTAssertEqual(sinNinguno.favoritos ?? ["x"], [])
     }
+
+    // MARK: Bloques de la rejilla
+
+    func testDosFamiliasChicasSeguidasCompartenFila() {
+        let grupos = ModulosRules.porFamilia(todos)
+        let bloques = ModulosRules.bloques(grupos)
+        // No se pierde ni se repite ninguna familia, y el orden se respeta.
+        XCTAssertEqual(bloques.flatMap { $0 }.map { $0.familia }, grupos.map { $0.familia })
+        for bloque in bloques {
+            XCTAssertTrue(bloque.count == 1 || bloque.count == 2)
+            if bloque.count == 2 {
+                XCTAssertTrue(bloque.allSatisfy { $0.modulos.count <= 2 }, "solo las familias chicas van lado a lado")
+            }
+        }
+        XCTAssertTrue(ModulosRules.bloques([]).isEmpty)
+    }
+
 }

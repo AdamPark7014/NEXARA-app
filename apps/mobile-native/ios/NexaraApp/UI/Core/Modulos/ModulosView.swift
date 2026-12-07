@@ -315,21 +315,37 @@ struct ModulosView: View {
                 listaDeFamilia(grupo)
             }
         } else {
-            ForEach(grupos) { grupo in
-                cuadriculaDeFamilia(grupo)
+            // Cada familia en su tarjeta; dos familias chicas seguidas comparten fila (ver `ModulosRules.bloques`).
+            ForEach(Array(ModulosRules.bloques(grupos).enumerated()), id: \.offset) { _, bloque in
+                if bloque.count == 2 {
+                    HStack(alignment: .top, spacing: 10) {
+                        cuadriculaDeFamilia(bloque[0], columnas: 2)
+                        cuadriculaDeFamilia(bloque[1], columnas: 2)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else if let grupo = bloque.first {
+                    cuadriculaDeFamilia(grupo, columnas: ModulosRules.columnasMosaico)
+                }
             }
         }
     }
 
-    private func cuadriculaDeFamilia(_ grupo: ModulosRules.Grupo) -> some View {
+    private func cuadriculaDeFamilia(_ grupo: ModulosRules.Grupo, columnas: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            NxSectionHeader(title: grupo.familia.titulo)
-            filasDeMosaicos(grupo.modulos)
+            Text(grupo.familia.titulo)
+                .font(NxV2Type.notaFuerte)
+                .foregroundStyle(NxColors.fg2)
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            filasDeMosaicos(grupo.modulos, columnas: columnas)
         }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
     }
 
-    private func filasDeMosaicos(_ modulos: [ModulosRules.Modulo]) -> some View {
-        let columnas = ModulosRules.columnasMosaico
+    private func filasDeMosaicos(_ modulos: [ModulosRules.Modulo], columnas: Int) -> some View {
         let filas = ModulosRules.partir(modulos, de: columnas)
         return VStack(spacing: 8) {
             ForEach(Array(filas.enumerated()), id: \.offset) { _, fila in
