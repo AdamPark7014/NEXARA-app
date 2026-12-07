@@ -126,7 +126,7 @@ struct MisActividadesView: View {
     private var cuerpo: some View {
         switch estado {
         case .cargando:
-            NxSkeletonList(itemCount: 3, itemHeight: 128)
+            NxSkeletonList(itemCount: 4, itemHeight: 88)
         case .error:
             NxErrorBlock(message: error) { Task { await load() } }
         case .vacio:

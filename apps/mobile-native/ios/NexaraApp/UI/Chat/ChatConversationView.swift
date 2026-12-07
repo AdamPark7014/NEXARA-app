@@ -259,7 +259,8 @@ struct ChatComposeBar: View {
                 derecha
             }
         }
-        .padding(.horizontal, 6)
+        // Revisión a ojo 06-12: el micrófono y el «+» quedaban a 8 pt del filo; con 12 respiran como en Mensajes.
+        .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .modifier(ChatV2DialogoMicrofono(grabador: grabador))
     }

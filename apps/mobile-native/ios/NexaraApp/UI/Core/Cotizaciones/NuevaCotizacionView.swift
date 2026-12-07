@@ -394,7 +394,7 @@ struct NuevaCotizacionView: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(f.etiqueta)
                                     .font(f.destacada ? NxType.titleSmall : NxType.bodyMedium)
-                                    .foregroundStyle(f.destacada ? NxColors.fg : NxColors.text)
+                                    .foregroundStyle(f.destacada ? NxColors.fg : NxColors.fg2)
                                 Spacer(minLength: 12)
                                 Text(Dinero.pesos(f.centavos))
                                     .font(f.destacada ? NxType.titleMedium : NxType.bodyMedium).monospacedDigit()
@@ -472,7 +472,7 @@ struct NuevaCotizacionView: View {
         return VStack(spacing: 8) {
             if let total {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Total · \(m.valores.moneda)").font(NxType.titleSmall).foregroundStyle(NxColors.text)
+                    Text("Total · \(m.valores.moneda)").font(NxType.titleSmall).foregroundStyle(NxColors.fg2)
                     Spacer()
                     Text(Dinero.pesos(total)).font(NxType.titleLarge).monospacedDigit().foregroundStyle(NxColors.fg).lineLimit(1)
                 }

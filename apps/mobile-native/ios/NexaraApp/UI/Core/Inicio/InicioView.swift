@@ -610,12 +610,12 @@ private struct InicioJornadaCard: View {
         if abierta {
             // Con letra grande los dos botones se apilan.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 4) {
+                HStack(alignment: .center, spacing: 8) {
                     botonComida
                     botonTerminar
                     Spacer(minLength: 0)
                 }
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
                     botonComida
                     botonTerminar
                 }
@@ -652,7 +652,11 @@ private struct InicioJornadaCard: View {
                     .lineLimit(1)
             }
             .foregroundStyle(NxColors.brandText)
-            .padding(.horizontal, 10)
+            // Revisión a ojo 06-12: como texto suelto no se leía como botón. Ahora es el botón «tintado» de iOS:
+            // cápsula de 34 pt en el tono suave de marca, con 44 pt de toque.
+            .padding(.horizontal, 14)
+            .frame(minHeight: 34)
+            .background(NxColors.brandSoft, in: Capsule())
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
         }

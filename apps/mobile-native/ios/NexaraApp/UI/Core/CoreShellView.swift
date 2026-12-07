@@ -197,14 +197,18 @@ struct CoreShellView: View {
     /// en medio.
     private var barraInferior: some View {
         VStack(spacing: 0) {
-            if DemoMode.isActive && !DemoMode.sinBanner {
+            // Revisión a ojo 06-12: la cápsula, el mini-reproductor y la barra juntos se comían ~12 % de cada pantalla y
+            // la cápsula parecía tapar la última fila. Ahora el aviso de demostración solo va en Inicio (donde no hay
+            // mini-reproductor); en las demás pestañas se sale del demo con «Cerrar sesión» del perfil.
+            if DemoMode.isActive && !DemoMode.sinBanner && selected == .inicio {
                 DemoBanner()
                     .padding(.bottom, NxSpacing.xs)
             }
-            // Mini-reproductor (v2): la actividad en curso sobre la barra en las pestañas que no son Inicio.
+            // Mini-reproductor (v2): la actividad en curso sobre la barra. No en Inicio ni en Actividades: ahí la
+            // tarjeta de la actividad en curso ya está a la vista y la barra la repetía.
             MiniReproductorHost(
                 store: inicio,
-                esInicio: selected == .inicio,
+                esInicio: selected == .inicio || selected == .actividades,
                 onAbrir: { id in present(.activity(id: id, tab: nil)) }
             )
             NxBottomBar(

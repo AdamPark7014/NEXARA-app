@@ -133,6 +133,7 @@ private struct TerminarJornadaHoja: View {
             actionLabel: "Cerrar jornada",
             actionEnabled: !cargando,
             disabledReason: "Revisando qué se detiene…",
+            size: .ajustada,
             onCancel: onCerrar,
             onAction: onConfirmar
         ) {

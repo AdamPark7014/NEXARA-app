@@ -762,9 +762,10 @@ struct NxFilterPill: View {
         self.onClick = onClick
     }
 
-    private var fondo: Color { selected ? NxColors.brandSoft : NxColors.card }
-    private var filo: Color { selected ? NxColors.brand : NxColors.borderStrong }
-    private var tinta: Color { selected ? NxColors.brandText : NxColors.fg2 }
+    // Revisión a ojo 06-12: sin borde gris (piel de web). Sin elegir, el relleno gris del sistema; elegida, el tono
+    // suave de marca con letra de marca. El oscuro sale solo (`tertiarySystemFill` se adapta).
+    private var fondo: Color { selected ? NxColors.brandSoft : Color(uiColor: .tertiarySystemFill) }
+    private var tinta: Color { selected ? NxColors.brandText : NxColors.fg }
 
     var body: some View {
         Button(action: onClick) {
@@ -787,7 +788,6 @@ struct NxFilterPill: View {
             .padding(.horizontal, 14)
             .frame(height: NxMetrics.chipHeight)
             .background(fondo, in: Capsule())
-            .overlay(Capsule().strokeBorder(filo, lineWidth: 1))
             // Área táctil de 44 pt aunque la píldora se vea de 36.
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
@@ -825,34 +825,45 @@ struct NxSegmented: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        // Revisión a ojo 06-12: el segmentado era a la medida (borde y relleno de marca). Ahora se ve como el
+        // `UISegmentedControl` de iOS: carril gris del sistema y el segmento elegido en blanco (gris elevado en
+        // oscuro) con sombra suave; la letra no cambia de color, solo de peso. Mismo API y 36 pt visibles con
+        // área táctil de 44.
+        HStack(spacing: 0) {
             ForEach(Array(options.enumerated()), id: \.offset) { i, label in
                 let on = i == selectedIndex
                 Button { onSelect(i) } label: {
                     Text(label)
                         .font(.system(size: 13, weight: on ? .semibold : .medium))
-                        .foregroundStyle(on ? NxColors.brandText : NxColors.fg2)
+                        .foregroundStyle(NxColors.fg)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, 10)
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(
-                            on ? NxColors.brandSoft : Color.clear,
-                            in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                        )
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(Color(uiColor: .systemBackground))
+                                    .shadow(color: .black.opacity(0.12), radius: 4, x: 0, y: 2)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .strokeBorder(Color.black.opacity(0.04), lineWidth: 0.5)
+                                    )
+                            }
+                        }
+                        .frame(minHeight: NxMetrics.minTap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? AccessibilityTraits.isSelected : [])
             }
         }
-        .padding(2)
+        .padding(.horizontal, 2)
+        .frame(height: 36)
         .frame(maxWidth: fullWidth ? .infinity : nil)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.m, style: .continuous)
-                .strokeBorder(NxColors.border, lineWidth: 1)
-        )
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .frame(minHeight: NxMetrics.minTap)
+        .animation(.snappy(duration: 0.2), value: selectedIndex)
     }
 }
 
@@ -871,11 +882,14 @@ struct NxSearchField: View {
     }
 
     var body: some View {
+        // Revisión a ojo 06-12: con borde gris de 1.5 parecía un campo de formulario web. Ahora es el buscador de
+        // iOS: relleno gris del sistema sin borde (se adapta al oscuro), lupa a la izquierda y 44 pt de alto.
         HStack(alignment: .center, spacing: 0) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(focused ? NxColors.brand : NxColors.muted)
-                .frame(width: 48, height: 48)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(NxColors.muted)
+                .frame(width: 36, height: 44)
+                .padding(.leading, 4)
                 .accessibilityHidden(true)
             TextField("", text: $text, prompt: Text(placeholder).foregroundColor(NxColors.muted))
                 .font(NxType.bodyLarge)
@@ -887,10 +901,10 @@ struct NxSearchField: View {
                 .accessibilityLabel(placeholder)
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .medium))
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(NxColors.muted)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -899,12 +913,8 @@ struct NxSearchField: View {
                 Spacer().frame(width: 12)
             }
         }
-        .frame(minHeight: 48)
-        .background(NxColors.card, in: RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: NxRadius.s, style: .continuous)
-                .strokeBorder(focused ? NxColors.brand : NxColors.borderStrong, lineWidth: focused ? 2 : 1)
-        )
+        .frame(minHeight: 44)
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .contentShape(Rectangle())
         .onTapGesture { if enabled { focused = true } }
         .disabled(!enabled)

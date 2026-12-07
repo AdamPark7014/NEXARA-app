@@ -277,6 +277,10 @@ private struct NxBordeDelTituloKey: PreferenceKey {
     }
 }
 
+enum NxPantallaGrandeMedidas {
+    static let margenSuperior: CGFloat = 41
+}
+
 /// Pantalla raíz con título grande (34) que se desplaza y, al salir de la vista, deja una barra compacta
 /// de 17 con el mismo texto. `accesorio` va a la derecha del título grande (avatar, botón).
 struct NxPantallaGrande<Accesorio: View, Content: View>: View {
@@ -324,7 +328,10 @@ struct NxPantallaGrande<Accesorio: View, Content: View>: View {
                     content
                 }
                 .padding(.horizontal, NxSpacing.screenH)
-                .padding(.top, NxSpacing.s)
+                // El título grande a la MISMA altura que el de las pestañas con barra nativa (Actividades, Asistencia):
+                // debajo del renglón de 44 pt de la barra, como en iOS (revisión a ojo 06-12: Chat y Módulos iban ~30 pt
+                // más arriba y el título brincaba al cambiar de pestaña).
+                .padding(.top, NxPantallaGrandeMedidas.margenSuperior)
                 .padding(.bottom, NxSpacing.sectionGap)
             }
             .coordinateSpace(name: "nxPantallaGrande")

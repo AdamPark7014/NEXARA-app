@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Aviso fijo de la shell mientras `DemoMode.isActive`: dice que los datos son de muestra y da una salida a un
-/// toque (`DemoMode.exit()`). Va justo encima de la barra inferior.
+/// toque (`DemoMode.exit()`). Va justo encima de la barra inferior, solo en Inicio (ver `CoreShellView.barraInferior`).
 /// Capataz de apps 06-12: era una franja de lado a lado (~36 pt) que, junto con el mini-reproductor y la barra
 /// inferior, tapaba casi un cuarto de cada pantalla (también en las capturas de la tienda). Ahora es una cápsula
 /// centrada de 28 pt, como el aviso «En vivo» de las apps de Apple: se lee igual y no se come el contenido.

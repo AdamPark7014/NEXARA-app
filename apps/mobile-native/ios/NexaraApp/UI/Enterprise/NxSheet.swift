@@ -24,10 +24,13 @@ enum NxSheetSize {
     /// Una ficha con dos botones abajo (la hoja de aprobación): a dos tercios, para que el detalle se vea completo
     /// sin abrir a toda altura con media pantalla vacía. Se sube con el dedo.
     case ficha
+    /// A la medida de su contenido (revisión a ojo 06-12: «Tu salida» y «Adjuntar o ligar» abrían a media pantalla
+    /// con más de la mitad vacía). Mide lo que pinta y abre a ese alto; si no cabe, crece a pantalla completa.
+    case ajustada
 
     var detents: Set<PresentationDetent> {
         switch self {
-        case .corta, .alta: return [.medium, .large]
+        case .corta, .alta, .ajustada: return [.medium, .large]
         case .completa: return [.large]
         case .ficha: return [.fraction(0.66), .large]
         }
@@ -52,6 +55,8 @@ struct NxSheet<Content: View>: View {
     let onCancel: () -> Void
     let onAction: (() -> Void)?
     let content: Content
+    /// Alto que mide el contenido (solo `.ajustada`).
+    @State private var altoContenido: CGFloat = 0
 
     init(
         title: String,
@@ -83,6 +88,15 @@ struct NxSheet<Content: View>: View {
         self.content = content()
     }
 
+    /// Barra (44), filo, indicador de arrastre y el margen de abajo del iPhone: lo que la hoja suma a su contenido.
+    private static let marcoDeHoja: CGFloat = 104
+
+    private var detentes: Set<PresentationDetent> {
+        guard size == .ajustada else { return size.detents }
+        guard altoContenido > 0 else { return [.medium] }
+        return [.height(altoContenido + Self.marcoDeHoja + (motivoVisible == nil ? 0 : 36)), .large]
+    }
+
     private var motivoVisible: String? {
         guard actionLabel != nil, !actionEnabled, !actionLoading else { return nil }
         let motivo = (disabledReason ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -107,6 +121,15 @@ struct NxSheet<Content: View>: View {
                     content
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(NxSpacing.screenH)
+                        .background {
+                            if size == .ajustada {
+                                GeometryReader { g in
+                                    Color.clear
+                                        .onAppear { altoContenido = g.size.height }
+                                        .onChange(of: g.size.height) { _, alto in altoContenido = alto }
+                                }
+                            }
+                        }
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .scrollBounceBehavior(.basedOnSize)
@@ -117,7 +140,7 @@ struct NxSheet<Content: View>: View {
         }
         .background(NxColors.elevada.ignoresSafeArea())
         .interactiveDismissDisabled(dismissDisabled || swipeDisabled)
-        .presentationDetents(size.detents)
+        .presentationDetents(detentes)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(NxRadius.l)
         .presentationBackground(NxColors.elevada)

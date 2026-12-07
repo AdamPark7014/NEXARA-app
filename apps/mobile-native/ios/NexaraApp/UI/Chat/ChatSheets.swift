@@ -168,40 +168,55 @@ struct ChatAttachSheet: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    private var columnas: [GridItem] {
-        [GridItem(.adaptive(minimum: 92), spacing: 12, alignment: .top)]
+    /// Renglones parejos: hasta 4 en uno; con 5 o 6, dos renglones de 3 (el segundo centrado).
+    private var filasDeMosaicos: [[ChatV2Rules.Mosaico]] {
+        let todos = Array(mosaicos)
+        let porFila = todos.count <= 4 ? max(todos.count, 1) : 3
+        return stride(from: 0, to: todos.count, by: porFila).map { Array(todos[$0..<min($0 + porFila, todos.count)]) }
+    }
+
+    private func botonDeMosaico(_ mosaico: ChatV2Rules.Mosaico) -> some View {
+        Button {
+            NxHaptics.tick()
+            onElegir(mosaico)
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: mosaico.systemImage)
+                    .font(.system(size: 28, weight: .regular))
+                    .foregroundStyle(NxColors.brandText)
+                    .frame(width: ChatV2Rules.ladoMosaico, height: ChatV2Rules.ladoMosaico)
+                    .background(
+                        NxColors.brandSoft,
+                        in: RoundedRectangle(cornerRadius: ChatV2Rules.radioBurbuja, style: .continuous)
+                    )
+                Text(mosaico.titulo)
+                    .font(NxV2Type.nota)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityLabel(mosaico.titulo)
+        .accessibilityHint(mosaico.ayuda)
+        .accessibilityIdentifier("chat-adjuntar-\(mosaico.rawValue)")
     }
 
     var body: some View {
-        NxSheet(title: "Adjuntar o ligar", cancelLabel: "Cerrar", size: .corta, onCancel: { dismiss() }) {
-            LazyVGrid(columns: columnas, alignment: .center, spacing: 16) {
-                ForEach(mosaicos) { mosaico in
-                    Button {
-                        NxHaptics.tick()
-                        onElegir(mosaico)
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: mosaico.systemImage)
-                                .font(.system(size: 28, weight: .regular))
-                                .foregroundStyle(NxColors.brandText)
-                                .frame(width: ChatV2Rules.ladoMosaico, height: ChatV2Rules.ladoMosaico)
-                                .background(
-                                    NxColors.brandSoft,
-                                    in: RoundedRectangle(cornerRadius: ChatV2Rules.radioBurbuja, style: .continuous)
-                                )
-                            Text(mosaico.titulo)
-                                .font(NxV2Type.nota)
-                                .foregroundStyle(NxColors.fg)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+        NxSheet(title: "Adjuntar o ligar", cancelLabel: "Cerrar", size: .ajustada, onCancel: { dismiss() }) {
+            // Revisión a ojo 06-12: en una rejilla de 4, «Evidencia» quedaba sola en su renglón. Ahora los renglones se
+            // reparten parejos (5 → 3 + 2) y cada uno va centrado.
+            VStack(spacing: 16) {
+                ForEach(Array(filasDeMosaicos.enumerated()), id: \.offset) { _, fila in
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(fila) { mosaico in
+                            botonDeMosaico(mosaico)
+                                .frame(width: 84)
                         }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(NxPressableStyle())
-                    .accessibilityLabel(mosaico.titulo)
-                    .accessibilityHint(mosaico.ayuda)
-                    .accessibilityIdentifier("chat-adjuntar-\(mosaico.rawValue)")
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
