@@ -48,6 +48,8 @@ struct CapturaGuiadaInfo: Decodable {
 struct RefPersonaVehiculo: Decodable, Hashable {
     let id: Int?
     let nombre: String?
+    /// Foto de la persona (la API la manda en `responsable.avatarUrl`); nil = iniciales.
+    let avatarUrl: String?
 }
 
 struct RefUnidadVehiculo: Decodable, Hashable {

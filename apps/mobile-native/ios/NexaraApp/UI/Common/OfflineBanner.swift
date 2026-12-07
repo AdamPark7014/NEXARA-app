@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Banda de conexión de arriba (Android `OfflineBanner`): ámbar #B45309 sin red,
-/// azul #0369A1 con cambios pendientes de subir; texto blanco 12 SemiBold. El
-/// color llega hasta la barra de estado, como `statusBarsPadding` en Android.
+/// Banda de conexión de arriba (Android `OfflineBanner`, ronda 8): fondo suave ámbar con nube tachada sin red,
+/// suave azul con nube de subida si hay pendientes; primer renglón seminegrita en el color del tono, el segundo
+/// en fg2, línea fina abajo. El fondo llega hasta la barra de estado, como `statusBarsPadding` en Android.
 /// Un dato por renglón. Con red y pendientes, toda la banda es el botón «Reintentar»
 /// (el mismo `replay`); sin red no se ofrece, porque el envío no sale.
 struct OfflineBanner: View {
@@ -23,7 +23,7 @@ struct OfflineBanner: View {
             } else if !network.isOnline || pending > 0 {
                 banda(
                     lineas(online: network.isOnline, pending: pending),
-                    color: network.isOnline ? Self.azul : Self.ambar,
+                    online: network.isOnline,
                     reintentar: network.isOnline && pending > 0
                 )
             }
@@ -59,26 +59,35 @@ struct OfflineBanner: View {
     }
 
     @ViewBuilder
-    private func banda(_ lineas: [String], color: Color, reintentar: Bool) -> some View {
-        let contenido = VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(lineas.enumerated()), id: \.offset) { _, linea in
-                Text(linea)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func banda(_ lineas: [String], online: Bool, reintentar: Bool) -> some View {
+        let tono = online ? Self.azul : Self.ambar
+        let contenido = VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: online ? "icloud.and.arrow.up" : "icloud.slash")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(tono)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    ForEach(Array(lineas.enumerated()), id: \.offset) { i, linea in
+                        Text(linea)
+                            .font(.system(size: i == 0 ? 13 : 12, weight: i == 0 ? .semibold : .regular))
+                            .foregroundStyle(i == 0 ? tono : NxColors.fg2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if reintentar {
+                    Text(syncing ? "Enviando…" : "Reintentar")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(tono)
+                        .fixedSize()
+                }
             }
-            if reintentar {
-                Text("Reintentar")
-                    .font(.system(size: 12, weight: .semibold))
-                    .underline()
-                    .foregroundStyle(Color.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            Rectangle().fill(NxColors.border).frame(height: 0.5)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(color.ignoresSafeArea(edges: .top))
+        .background((online ? NxColors.infoSoft : NxColors.warningSoft).ignoresSafeArea(edges: .top))
         if reintentar {
             // Toda la banda es el botón, como antes: el área táctil no se encoge al renglón «Reintentar».
             Button {

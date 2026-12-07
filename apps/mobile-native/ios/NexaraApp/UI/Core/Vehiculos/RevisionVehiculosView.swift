@@ -313,6 +313,11 @@ private struct FilaIncidencia: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: NxSpacing.s) {
+                // El responsable con su cara al inicio de la fila (paridad Android ronda 8).
+                if let nombre = incidencia.responsable?.nombre?.trimmingCharacters(in: .whitespacesAndNewlines), !nombre.isEmpty {
+                    NxAvatar(nombre: nombre, url: incidencia.responsable?.avatarUrl?.nilIfEmpty, size: 40, estilo: .persona)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(RevisionVehiculosRules.unidadDeIncidencia(incidencia))
                         .font(NxType.titleSmall)
