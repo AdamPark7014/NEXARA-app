@@ -13,6 +13,12 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
+// La navegación (módulos ocultos) no es lo que prueban estas pantallas: sin pestañas escondidas y ya cargada.
+vi.mock("@/lib/use-hidden-modules", () => ({
+  useHiddenModuleIds: () => ({ hidden: new Set<string>(), listo: true }),
+  modulosOcultos: async () => [],
+}));
+
 vi.mock("@/components/UserContext", () => ({
   useUser: () => ({
     user: { id: 7, nombre: "Ada", email: "ada@nexara.com.mx", token: "jwt" },
