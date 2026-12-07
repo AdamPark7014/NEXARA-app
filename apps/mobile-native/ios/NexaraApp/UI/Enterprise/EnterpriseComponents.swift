@@ -89,8 +89,10 @@ struct NxSectionHeader<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .center, spacing: NxSpacing.s) {
             VStack(alignment: .leading, spacing: 0) {
+                // Revisión estricta 07-12: a 17 semibold pesaba igual que el título de una tarjeta; Title 3 en negrita
+                // separa las secciones de su contenido (y crece con el tamaño de letra del sistema).
                 Text(title)
-                    .font(NxType.titleMedium)
+                    .font(.system(.title3, weight: .bold))
                     .foregroundStyle(NxColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {

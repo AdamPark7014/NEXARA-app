@@ -24,7 +24,7 @@ struct JustificarOrdenSheet: View {
     var body: some View {
         NxSheet(
             title: "¿Empiezas ésta?",
-            cancelLabel: "Mejor no",
+            cancelLabel: "Cancelar",
             actionLabel: "Continuar",
             size: .corta,
             onCancel: { onCancelar() },

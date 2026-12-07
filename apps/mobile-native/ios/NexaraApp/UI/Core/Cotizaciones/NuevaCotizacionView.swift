@@ -741,7 +741,7 @@ private struct NuevaCotizacionHojaPartida: View {
     private var buscar: some View {
         let listo = R.normalizar(m.consultaPartida).count >= R.minLetrasPartida
         let agregadas = Set(m.borrador.partidas.map(\.nombre))
-        return NxSheet(title: "Agregar partida", cancelLabel: "Cerrar", actionLabel: "Listo", size: .completa, onCancel: onCerrar, onAction: onCerrar) {
+        return NxSheet(title: "Agregar partida", cancelLabel: "Listo", size: .completa, onCancel: onCerrar) {
             VStack(alignment: .leading, spacing: 12) {
                 NxSearchField(text: consulta, placeholder: "Busca: cámara, NVR, cable…")
                 Text("Lo que ya cotizó tu empresa, con el precio de la última vez.")
