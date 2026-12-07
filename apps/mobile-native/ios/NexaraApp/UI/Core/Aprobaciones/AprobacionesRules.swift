@@ -385,6 +385,8 @@ enum AprobacionesRules {
         var delegadoNombre: String? = nil
         /// Id de quien pidió la solicitud: sirve para no ofrecer «Aprobar» a quien pidió su propio gasto.
         var solicitaId: Int? = nil
+        /// Foto de quien pidió (`startedBy.avatarUrl`), para la fila «Lo pide» de la hoja.
+        var solicitaAvatarUrl: String? = nil
 
         /// Clave estable de lista: la aprobación es única por paso e instancia.
         var id: String { "aprobacion-\(aprobacionId)" }
@@ -462,7 +464,8 @@ enum AprobacionesRules {
             minutosEsperando: minutosEsperando(dto.createdAt, ahora: ahora),
             cubresA: cubresTexto(dto.delegadoDe, ahora: ahora),
             delegadoNombre: noVacio(dto.delegadoDe?.nombre),
-            solicitaId: instancia?.startedBy?.id
+            solicitaId: instancia?.startedBy?.id,
+            solicitaAvatarUrl: noVacio(instancia?.startedBy?.avatarUrl)
         )
     }
 

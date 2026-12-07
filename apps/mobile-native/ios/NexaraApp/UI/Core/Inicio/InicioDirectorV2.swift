@@ -491,18 +491,19 @@ private struct FilaEspera: View {
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: 2) {
+            // Un renglón cada uno (paridad Android ronda 4): filas parejas; el texto completo está en la hoja.
             Text(espera.titulo)
-                .font(NxV2Type.cuerpo)
+                .font(NxV2Type.cuerpoFuerte)
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.leading)
-                .lineLimit(tamano.isAccessibilitySize ? nil : 2)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(tamano.isAccessibilitySize ? nil : 1)
+                .truncationMode(.tail)
             Text(espera.solicita ?? espera.detalle)
                 .font(NxV2Type.secundario)
                 .foregroundStyle(NxColors.muted)
                 .multilineTextAlignment(.leading)
-                .lineLimit(tamano.isAccessibilitySize ? nil : 2)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(tamano.isAccessibilitySize ? nil : 1)
+                .truncationMode(.tail)
             // Delegación: a quién cubres, discreto (tono informativo, nunca de alarma).
             if let cubresA = espera.cubresA {
                 Text(cubresA)

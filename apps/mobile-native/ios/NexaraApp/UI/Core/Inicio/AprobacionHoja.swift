@@ -133,7 +133,11 @@ struct AprobacionHoja: View {
     private var detalle: some View {
         if let p = espera.pendiente {
             NxAgrupada {
-                NxFila(titulo: "Lo pide", subtitulo: quienLoPide(p))
+                // La cara de quien pide (paridad Android ronda 4): se sabe de quién es sin leer.
+                NxFila(titulo: "Lo pide", subtitulo: quienLoPide(p), leading: {
+                    NxAvatar(nombre: p.solicita, url: p.solicitaAvatarUrl, size: 36, estilo: .persona)
+                        .accessibilityHidden(true)
+                }, trailing: { EmptyView() })
                 NxAgrupadaDivisor()
                 NxFila(titulo: "Va en", subtitulo: p.paso + (p.cierraElFlujo ? " · tu aprobación es la última" : ""))
                 NxAgrupadaDivisor()

@@ -726,6 +726,7 @@ struct AsistenciasSelectorFecha: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
         ZStack {
             NxPeriodNavigator(
                 titulo: AttendanceClock.etiquetaCorta(fecha, esHoy: esHoy),
@@ -750,6 +751,25 @@ struct AsistenciasSelectorFecha: View {
             }
         }
         .frame(maxWidth: .infinity)
+            // «Volver a hoy» solo cuando se ve otro día (paridad Android ronda 4).
+            if !esHoy {
+                Button {
+                    NxHaptics.tick()
+                    onFecha(hoy)
+                } label: {
+                    Label("Volver a hoy", systemImage: "arrow.uturn.forward")
+                        .font(NxV2Type.notaFuerte)
+                        .foregroundStyle(NxColors.brandText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 28)
+                        .background(NxColors.brandSoft, in: Capsule())
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("asistencias-volver-a-hoy")
+            }
+        }
         .sheet(isPresented: $abierto) {
             NxSheet(
                 title: "Elegir día",

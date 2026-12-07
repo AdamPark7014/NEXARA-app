@@ -310,6 +310,11 @@ struct AsistenteTarjeta: View {
 
     private var motivos: [String] { modelo.bloqueos(de: propuesta) }
 
+    private var caraDelResponsable: (nombre: String, url: String?)? {
+        guard let id = propuesta.responsableId, let nombre = propuesta.responsableNombre else { return nil }
+        return (nombre: nombre, url: modelo.persona(id: id)?.avatarUrl)
+    }
+
     private var textoPara: String {
         if let nombre = propuesta.responsableNombre { return nombre }
         if let dicho = propuesta.textoResponsable { return "Dijiste «\(dicho)»: elegir…" }
@@ -433,11 +438,21 @@ struct AsistenteTarjeta: View {
     }
 
     /// Una fila del grupo de datos: la etiqueta chica arriba y el valor abajo.
-    private func filaDato(_ titulo: String, valor: String, pendiente: Bool = false, accion: (() -> Void)?) -> some View {
+    private func filaDato(
+        _ titulo: String,
+        valor: String,
+        pendiente: Bool = false,
+        cara: (nombre: String, url: String?)? = nil,
+        accion: (() -> Void)?
+    ) -> some View {
         Button {
             accion?()
         } label: {
             HStack(spacing: 12) {
+                if let cara {
+                    NxAvatar(nombre: cara.nombre, url: cara.url, size: 32, estilo: .persona)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titulo)
                         .font(NxType.bodySmall)
@@ -507,7 +522,8 @@ struct AsistenteTarjeta: View {
                 }
                 NxInsetDivider()
             }
-            filaDato("Para", valor: textoPara, pendiente: propuesta.responsableId == nil) {
+            // La cara del responsable (paridad Android ronda 4), en cuanto hay uno elegido.
+            filaDato("Para", valor: textoPara, pendiente: propuesta.responsableId == nil, cara: caraDelResponsable) {
                 hojaAbierta = .persona
             }
             NxInsetDivider()

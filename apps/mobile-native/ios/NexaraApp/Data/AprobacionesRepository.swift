@@ -37,20 +37,24 @@ struct WfPersona: Decodable, Hashable {
     var id: Int?
     var nombre: String?
     var role: WfRol?
+    /// Foto de la persona (`avatarUrl`); `nil` si no tiene o con una API anterior.
+    var avatarUrl: String? = nil
 
-    init(id: Int? = nil, nombre: String? = nil, role: WfRol? = nil) {
+    init(id: Int? = nil, nombre: String? = nil, role: WfRol? = nil, avatarUrl: String? = nil) {
         self.id = id
         self.nombre = nombre
         self.role = role
+        self.avatarUrl = avatarUrl
     }
 
-    private enum CodingKeys: String, CodingKey { case id, nombre, role }
+    private enum CodingKeys: String, CodingKey { case id, nombre, role, avatarUrl }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = c.wfEntero(.id)
         nombre = try? c.decode(String.self, forKey: .nombre)
         role = try? c.decode(WfRol.self, forKey: .role)
+        avatarUrl = try? c.decode(String.self, forKey: .avatarUrl)
     }
 }
 

@@ -202,6 +202,8 @@ struct AsistentePersona: Identifiable, Equatable, Hashable {
     let email: String?
     /// `HH:MM` de su entrada (10:00 la oficina, 08:00 la cuadrilla); nil = sin horario.
     let horaEntrada: String?
+    /// Foto (`avatarUrl` de `users/assignable`); nil si no tiene.
+    var avatarUrl: String? = nil
 }
 
 /// Lo que puede salir mal antes de llegar al servidor.
@@ -291,11 +293,13 @@ final class AsistenteIaRepository {
             let correo = ActivityParse.str(fila["email"]).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !nombre.isEmpty, !CoreOrg.isNonEmployee(correo) else { continue }
             let entrada = ActivityParse.str(fila["horaEntrada"]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let foto = ActivityParse.str(fila["avatarUrl"]).trimmingCharacters(in: .whitespacesAndNewlines)
             lista.append(AsistentePersona(
                 id: id,
                 nombre: nombre,
                 email: correo.isEmpty ? nil : correo,
-                horaEntrada: entrada.isEmpty ? nil : entrada
+                horaEntrada: entrada.isEmpty ? nil : entrada,
+                avatarUrl: foto.isEmpty ? nil : foto
             ))
         }
         return lista
