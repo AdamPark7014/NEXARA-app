@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -385,16 +386,16 @@ private fun FilaIncidencia(inc: IncidenciaVehiculoDto, separador: Boolean, onAbr
     val c = NxTheme.colors
     val costo = RevisionVehiculosRules.costoTexto(inc)
     val cobro = RevisionVehiculosRules.cobroTexto(inc)
+    val responsable = inc.responsable?.nombre?.trim()?.takeIf { it.isNotEmpty() }
     NxFila(
         principal = RevisionVehiculosRules.unidadDeIncidencia(inc),
-        secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc))
+        secundario = listOf(RevisionVehiculosRules.etiquetaTipo(inc.tipo), RevisionVehiculosRules.detalleIncidencia(inc, conResponsable = false))
             .filter { it.isNotBlank() }.joinToString(" · "),
         // La cara de quien responde por la incidencia (o sus iniciales): se sabe de quién es sin leer la fila.
-        inicio = inc.responsable?.nombre?.takeIf { it.isNotBlank() }?.let { nombre ->
+        inicio = responsable?.let { nombre ->
             { NxAvatar(nombre, fotoUrl = inc.responsable?.avatarUrl, lado = 40.dp) }
         },
-        // 4 renglones: el nombre del responsable ya no se corta («Brenda Lóp…»).
-        maxLineasSecundario = 4,
+        maxLineasSecundario = 3,
         fin = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 costo?.let {
@@ -406,14 +407,29 @@ private fun FilaIncidencia(inc: IncidenciaVehiculoDto, separador: Boolean, onAbr
         flecha = true,
         separador = separador,
         onClick = onAbrir,
-        extra = cobro?.let {
+        // Debajo, el responsable en su propio renglón (junto a su cara) y, si hay, quién paga y el cobro.
+        extra = if (responsable == null && cobro == null) null else {
             {
-                val quienPaga = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga)
-                Text(
-                    listOfNotNull("Paga: $quienPaga", cobro).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (inc.cobroEstatus == "PENDIENTE") c.warningText else c.muted,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    responsable?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = c.fg2,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    cobro?.let {
+                        val quienPaga = RevisionVehiculosRules.etiquetaQuienPaga(inc.quienPaga)
+                        Text(
+                            listOfNotNull("Paga: $quienPaga", it).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (inc.cobroEstatus == "PENDIENTE") c.warningText else c.muted,
+                        )
+                    }
+                }
             }
         },
     )

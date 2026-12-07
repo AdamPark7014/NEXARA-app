@@ -162,6 +162,8 @@ class RevisionVehiculosRulesTest {
         assertEquals("Nissan Frontier · TXA-12-34", RevisionVehiculosRules.unidadDeIncidencia(i))
         assertEquals("Multa", RevisionVehiculosRules.etiquetaTipo(i.tipo))
         assertEquals("Exceso de velocidad · Responsable: Diego Ramírez", RevisionVehiculosRules.detalleIncidencia(i))
+        // En la lista el responsable va en su propio renglón junto a su cara: no se repite en el detalle.
+        assertEquals("Exceso de velocidad", RevisionVehiculosRules.detalleIncidencia(i, conResponsable = false))
         assertEquals("Sin unidad", RevisionVehiculosRules.unidadDeIncidencia(IncidenciaVehiculoDto()))
     }
 

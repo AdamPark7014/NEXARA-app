@@ -180,11 +180,14 @@ object RevisionVehiculosRules {
         listOfNotNull(i.vehiculo?.nombre?.takeIf { it.isNotBlank() }, i.vehiculo?.placas?.takeIf { it.isNotBlank() })
             .joinToString(" · ").ifBlank { "Sin unidad" }
 
-    /** Lo que dice la segunda línea de una incidencia: qué pasó y de quién es. */
-    fun detalleIncidencia(i: IncidenciaVehiculoDto): String =
+    /**
+     * Lo que dice la segunda línea de una incidencia: qué pasó y de quién es. En la lista el responsable va aparte, con
+     * su cara y su nombre en un renglón propio ([conResponsable] = false), para que el nombre no se corte.
+     */
+    fun detalleIncidencia(i: IncidenciaVehiculoDto, conResponsable: Boolean = true): String =
         listOfNotNull(
             i.descripcion?.trim()?.takeIf { it.isNotEmpty() },
-            i.responsable?.nombre?.takeIf { it.isNotBlank() }?.let { "Responsable: $it" },
+            i.responsable?.nombre?.takeIf { conResponsable && it.isNotBlank() }?.let { "Responsable: $it" },
         ).joinToString(" · ")
 
     // ── Fechas ──────────────────────────────────────────────────────────────
