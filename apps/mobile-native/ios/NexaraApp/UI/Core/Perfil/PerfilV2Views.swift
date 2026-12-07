@@ -55,7 +55,7 @@ enum PerfilSemanaEstado: Equatable {
     case error(String)
 }
 
-/// La semana en barras L–V de 40 pt: cuánto checó cada día, hoy en la tinta de marca y los días cerrados a media
+/// La semana en barras L–V de 48 pt sobre una línea de cero común, con la cifra encima: cuánto checó cada día, hoy en la tinta de marca y los días cerrados a media
 /// fuerza (se leen igual en claro y en oscuro). Desde letra AX1 pasa a una lista de renglones.
 struct PerfilSemanaView: View {
     let estado: PerfilSemanaEstado
@@ -104,8 +104,10 @@ struct PerfilSemanaView: View {
         .accessibilityIdentifier("perfil-semana")
     }
 
+    /// Columnas pegadas (sin hueco entre ellas) para que la línea de cero de cada una forme una sola base
+    /// continua; la cifra va encima de su barra, como Android (07-12).
     private func barras(_ semana: [PerfilV2Rules.DiaSemana], maximo: Int) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .bottom, spacing: 0) {
             ForEach(Array(semana.enumerated()), id: \.offset) { _, dia in
                 columna(dia, maximo: maximo)
             }
@@ -115,28 +117,33 @@ struct PerfilSemanaView: View {
     private func columna(_ dia: PerfilV2Rules.DiaSemana, maximo: Int) -> some View {
         let altura = PerfilV2Rules.alturaBarra(dia.minutos, maximo: maximo)
         return VStack(spacing: 4) {
-            ZStack(alignment: .bottom) {
-                Capsule()
-                    .fill(NxColors.border)
-                    .frame(height: 4)
-                if altura > 0 {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        // Los días cerrados a 80 %: la barra llega a 3:1 contra la superficie en claro y en oscuro (a 50 % medía
-                        // 1.9:1); hoy se distingue además por la letra y la cifra en negrita y en tinta plena.
-                        .fill(dia.esHoy ? NxColors.brand : NxColors.brand.opacity(0.8))
-                        .frame(height: CGFloat(max(6.0, 40.0 * altura)))
-                }
-            }
-            .frame(height: 40, alignment: .bottom)
-            Text(dia.letra)
-                .font(dia.esHoy ? NxV2Type.notaFuerte : NxV2Type.nota)
-                .foregroundStyle(dia.esHoy ? NxColors.brandText : NxColors.muted)
             Text(PerfilV2Rules.horasCorto(dia.minutos))
-                .font(NxV2Type.nota)
+                .font(dia.esHoy ? NxV2Type.notaFuerte : NxV2Type.nota)
                 .monospacedDigit()
                 .foregroundStyle(dia.esHoy ? NxColors.fg : NxColors.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
+                    Color.clear
+                    if altura > 0 {
+                        UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6, style: .continuous)
+                            // Los días cerrados a 80 %: la barra llega a 3:1 contra la superficie en claro y en oscuro (a 50 % medía
+                            // 1.9:1); hoy se distingue además por la letra y la cifra en negrita y en tinta plena.
+                            .fill(dia.esHoy ? NxColors.brand : NxColors.brand.opacity(0.8))
+                            .frame(height: CGFloat(max(6.0, 48.0 * altura)))
+                            .padding(.horizontal, 7)
+                    }
+                }
+                .frame(height: 48)
+                // La línea de cero: la misma base para los cinco días.
+                Rectangle()
+                    .fill(NxColors.borderStrong)
+                    .frame(height: 1)
+            }
+            Text(dia.letra)
+                .font(dia.esHoy ? NxV2Type.notaFuerte : NxV2Type.nota)
+                .foregroundStyle(dia.esHoy ? NxColors.brandText : NxColors.muted)
         }
         .frame(maxWidth: .infinity)
     }

@@ -461,13 +461,23 @@ struct DanoDetalleView: View {
                 }
             }
 
-            // Descartar es de contorno; la acción llena es confirmar el daño.
-            VStack(spacing: NxSpacing.s) {
-                NxPrimaryButton("Confirmar daño", fullWidth: true) {
-                    decision = DecisionDano(tipo: .confirmar, hallazgo: hallazgo)
-                }
-                NxSecondaryButton("Descartar", fullWidth: true) {
+            // Como Android (07-12): en una lista de hallazgos un botón lleno por tarjeta pesa demasiado. «Descartar»
+            // es texto y «Confirmar daño» de contorno; cada uno abre su hoja, donde está la acción de verdad.
+            HStack(spacing: NxSpacing.s) {
+                Button {
                     decision = DecisionDano(tipo: .descartar, hallazgo: hallazgo)
+                } label: {
+                    Text("Descartar")
+                        .font(NxType.bodySmall.weight(.semibold))
+                        .foregroundStyle(NxColors.fg2)
+                        .padding(.horizontal, NxSpacing.m)
+                        .frame(minHeight: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("revision-danos-descartar")
+                NxSecondaryButton("Confirmar daño", fullWidth: true) {
+                    decision = DecisionDano(tipo: .confirmar, hallazgo: hallazgo)
                 }
             }
         }
