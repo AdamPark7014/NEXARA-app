@@ -62,6 +62,8 @@ struct ChatChannelRow: Identifiable, Equatable {
     var muted: Bool
     var supervised: Bool
     var readOnly: Bool
+    /// Foto de la otra persona en un directo (`peer.avatarUrl`); vacía si no tiene.
+    var peerAvatarUrl: String = ""
 
     var isDirect: Bool { kind.uppercased() == "DIRECT" }
     var isPrivate: Bool { kind.uppercased() == "PRIVATE" }
@@ -70,6 +72,7 @@ struct ChatChannelRow: Identifiable, Equatable {
         let peer = raw["peer"] as? [String: Any]
         id = StockParse.int64(raw["id"]) ?? 0
         name = StockParse.str(raw["name"], raw["nombre"], peer?["nombre"], peer?["email"])
+        peerAvatarUrl = StockParse.str(peer?["avatarUrl"])
         kind = StockParse.str(raw["kind"])
         slug = StockParse.str(raw["slug"])
         topic = StockParse.str(raw["topic"])
@@ -149,6 +152,8 @@ struct ChatMessageRow: Identifiable, Equatable {
     var editedAt: String
     var createdAt: String
     var authorName: String
+    /// Foto de quien escribió (`author.avatarUrl`); vacía si no tiene.
+    var authorAvatarUrl: String = ""
     var replyCount: Int
     var reactions: [ChatReactionRow]
 
@@ -172,6 +177,7 @@ struct ChatMessageRow: Identifiable, Equatable {
         editedAt = StockParse.str(raw["editedAt"])
         createdAt = StockParse.str(raw["createdAt"])
         authorName = StockParse.str(author?["nombre"], author?["name"], author?["email"], raw["authorName"])
+        authorAvatarUrl = StockParse.str(author?["avatarUrl"])
         replyCount = max(0, StockParse.int(raw["replyCount"]) ?? 0)
         reactions = ((raw["reactions"] as? [[String: Any]]) ?? [])
             .map(ChatReactionRow.init)

@@ -176,9 +176,19 @@ struct ChatMessageCard: View {
         )
     }
 
+    /// La cara de quien escribe junto a su burbuja (paridad con Android, 07-12): solo en mensajes ajenos de un canal,
+    /// no en un directo (ahí ya se sabe quién es) ni en la vista compacta.
+    private var conCara: Bool { !isOwn && mostrarAutor && !compact }
+
     var body: some View {
-        ChatV2AnchoMaximo(fraccion: compact ? 1 : ChatV2Rules.anchoMaximoBurbuja) {
-            bubble
+        HStack(alignment: .bottom, spacing: 8) {
+            if conCara {
+                NxAvatar(nombre: msg.authorName, url: msg.authorAvatarUrl.nilIfEmpty, size: 30, estilo: .persona)
+                    .accessibilityHidden(true)
+            }
+            ChatV2AnchoMaximo(fraccion: compact ? 1 : ChatV2Rules.anchoMaximoBurbuja) {
+                bubble
+            }
         }
         .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
     }

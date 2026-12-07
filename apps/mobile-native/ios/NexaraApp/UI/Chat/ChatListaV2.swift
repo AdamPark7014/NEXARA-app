@@ -219,7 +219,7 @@ struct ChatV2FilaCanal: View {
     @ViewBuilder
     private var avatar: some View {
         if canal.isDirect {
-            NxAvatar(nombre: canal.name, size: 52, estilo: .persona)
+            NxAvatar(nombre: canal.name, url: canal.peerAvatarUrl.nilIfEmpty, size: 52, estilo: .persona)
         } else {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)

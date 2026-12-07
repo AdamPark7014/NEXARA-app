@@ -48,6 +48,8 @@ struct InicioView: View {
     @State private var preguntandoSalida = false
     /// Módulo de un acceso rápido que se empuja en la pila de Inicio.
     @State private var extraAbierto: CoreExtraModule?
+    /// La cara de la cabecera abre «Mi perfil» en la pila de Inicio (paridad con Android, 07-12).
+    @State private var perfilAbierto = false
     /// Cambios guardados sin señal que aún no salen (`OfflineMutationQueue`).
     @State private var enCola = 0
     /// Sube con cada recarga para que el Inicio de dirección vuelva a pedir lo suyo.
@@ -90,7 +92,9 @@ struct InicioView: View {
                     titulo: esDireccion ? InicioRules.saludo(session.currentUser?.nombre) : "Mi día",
                     saludo: esDireccion ? nil : InicioRules.saludo(session.currentUser?.nombre),
                     grande: true,
-                    onOpenNotifications: onOpenNotifications
+                    persona: session.currentUser.map { (nombre: $0.nombre, url: $0.avatarUrl) },
+                    onOpenNotifications: onOpenNotifications,
+                    onAbrirPerfil: { perfilAbierto = true }
                 )
                 if !esDireccion, let franja = textoFranja {
                     InicioTecnicoFranja(texto: franja, sinConexion: !red.isOnline)
@@ -198,6 +202,10 @@ struct InicioView: View {
         .navigationDestination(item: $extraAbierto) { modulo in
             CoreExtraDestination(module: modulo)
                 .nxBrandNavBar(title: modulo.title)
+        }
+        .navigationDestination(isPresented: $perfilAbierto) {
+            MyProfileView()
+                .nxBrandNavBar(title: CoreModule.perfil.title)
         }
         // «Mejor terminar la actividad» abre esa actividad en evidencia, con la cámara del paso.
         .terminarJornadaHoja(
@@ -459,7 +467,10 @@ private struct InicioHeader: View {
     var titulo: String = "Mi día"
     var saludo: String? = nil
     var grande: Bool = false
+    /// Quién está en la app: su cara va a la derecha de la campana, como en las demás pestañas y en Android.
+    var persona: (nombre: String, url: String?)? = nil
     let onOpenNotifications: () -> Void
+    var onAbrirPerfil: (() -> Void)? = nil
 
     private var lineaFecha: String {
         let fecha = InicioRules.fechaLarga(NxClock.now)
@@ -484,6 +495,20 @@ private struct InicioHeader: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             NxBellButton(action: onOpenNotifications)
+            if let persona {
+                Button {
+                    NxHaptics.tick()
+                    onAbrirPerfil?()
+                } label: {
+                    NxAvatar(nombre: persona.nombre, url: persona.url, size: 40, estilo: .persona)
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(NxPressableStyle())
+                .disabled(onAbrirPerfil == nil)
+                .accessibilityLabel("Tu perfil")
+                .accessibilityIdentifier("inicio-perfil-avatar")
+            }
         }
         .padding(.top, 16)
         .padding(.bottom, 4)

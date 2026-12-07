@@ -180,7 +180,7 @@ struct MisActividadesView: View {
     @ViewBuilder
     private var notaDeOrden: some View {
         if canReorder {
-            Text("Puedes cambiar el orden con «Subir» y «Bajar»; te pediremos un motivo corto.")
+            Text("Puedes cambiar el orden con «Ordenar»; te pediremos un motivo corto.")
                 .font(NxType.bodySmall)
                 .foregroundStyle(NxColors.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -514,35 +514,35 @@ private struct OpenActivityCard: View {
     /// le sirve a nadie. Cada uno es legible y de 44 pt.
     private var hayMovimientos: Bool { index > 0 || index < total - 1 }
 
+    /// Paridad con Android (07-12): las tres flechas por tarjeta pesaban como la acción principal. Ahora es UN botón
+    /// gris «Ordenar» que abre el menú nativo con lo que aplica (Hacerla primera · Subir · Bajar).
     private var reordenar: some View {
-        HStack(spacing: 4) {
+        Menu {
+            if index > 1 {
+                Button { onMove(index, 0) } label: { Label("Hacerla primera", systemImage: "arrow.up.to.line") }
+            }
             if index > 0 {
-                botonOrden("Subir", icono: "arrow.up") { onMove(index, index - 1) }
+                Button { onMove(index, index - 1) } label: { Label("Subir", systemImage: "arrow.up") }
             }
             if index < total - 1 {
-                botonOrden("Bajar", icono: "arrow.down") { onMove(index, index + 1) }
+                Button { onMove(index, index + 1) } label: { Label("Bajar", systemImage: "arrow.down") }
             }
-            if index > 1 {
-                botonOrden("Hacerla primero", icono: "arrow.up.to.line") { onMove(index, 0) }
-            }
-        }
-    }
-
-    private func botonOrden(_ texto: String, icono: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        } label: {
             HStack(spacing: 4) {
-                Image(systemName: icono)
+                Image(systemName: "arrow.up.arrow.down")
                     .font(.system(size: 13, weight: .semibold))
                     .accessibilityHidden(true)
-                Text(texto)
+                Text("Ordenar")
                     .font(NxType.bodySmall.weight(.medium))
             }
             .foregroundStyle(NxColors.fg2)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 30)
+            .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
             .frame(minHeight: NxMetrics.minTap)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .accessibilityLabel("Cambiar el orden de esta actividad")
     }
 }
 
