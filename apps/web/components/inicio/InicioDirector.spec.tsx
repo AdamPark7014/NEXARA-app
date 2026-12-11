@@ -55,7 +55,7 @@ const kpi = (pct: number, medidas: number, aTiempo: number) => ({ equipo: { tota
 function datosBuenos() {
   api.cargarEsperas.mockResolvedValue(esperas);
   api.cargarCotizaciones.mockResolvedValue([
-    { id: 1, folio: "NEX-1", estado: "ENVIADA", total: 154_593.2, currency: "MXN", validUntil: "2026-12-30T00:00:00.000Z" },
+    { id: 1, folio: "NEX-1", estado: "ENVIADA", total: 154_593.2, currency: "MXN", validUntil: "2026-12-30T00:00:00.000Z", sentAt: "2026-12-02T17:00:00.000Z" },
     { id: 2, folio: "NEX-2", estado: "APROBADA", total: 116_508, currency: "MXN", aceptadaAt: "2026-12-03T18:00:00.000Z", proyectoId: null },
   ]);
   api.cargarKpisPeriodo.mockImplementation(async (_t: string, r: { desde: string }) => (r.desde === "2026-11-30" ? kpi(91, 54, 49) : kpi(88, 40, 35)));
@@ -102,8 +102,11 @@ describe("Inicio del director", () => {
     expect(screen.getByText("1 persona del equipo necesita atención. Lo demás va en orden: 2 de 3 van a tiempo.")).toBeTruthy();
 
     const cifras = within(screen.getByRole("region", { name: "Cifras del periodo" }));
-    expect(cifras.getByText("$154,593.20")).toBeTruthy();
-    expect(cifras.getByText("$116,508.00")).toBeTruthy();
+    // Sin pesos (Adam, 11-12-2026): cuántas se enviaron y se firmaron.
+    expect(cifras.getByText("Cotizaciones enviadas")).toBeTruthy();
+    expect(cifras.getByText("Ninguna por vencer")).toBeTruthy();
+    expect(cifras.getByText("1 por iniciar en obra")).toBeTruthy();
+    expect(cifras.queryByText("$154,593.20")).toBeNull();
     expect(cifras.getByText("91 %")).toBeTruthy();
     expect(cifras.getByText("49 de 54 terminadas a tiempo")).toBeTruthy();
     expect(cifras.getByText(/3\s*pts/)).toBeTruthy();
@@ -140,7 +143,7 @@ describe("Inicio del director", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(api.cargarCotizaciones.mock.calls.length).toBe(antes + 1);
-    expect(screen.getByText("Ninguna cotización enviada")).toBeTruthy();
+    expect(screen.getByText("Ninguna por vencer")).toBeTruthy();
   });
 
   it("sin permiso en un bloque lo dice sin ofrecer reintentar; sin permiso en las dos fuentes quita el conmutador", async () => {
@@ -238,54 +241,16 @@ describe("Inicio del director", () => {
     expect(screen.getAllByText("Nada espera tu aprobación")).toHaveLength(2);
   });
 
-  describe("dinero: caja, por cobrar y por pagar salen de accounting/dinero", () => {
-    const conContabilidad = () => {
-      usuario = { id: 7, nombre: "Valeria Montes", email: "valeria@nexara.com.mx", role: "CEO", roleKey: "ceo", token: "tok", permissions: ["contabilidad.view"] };
-    };
-
-    it("con permiso de contabilidad pinta las tres cifras de la API", async () => {
-      conContabilidad();
-      datosBuenos();
-      dineroApi.cargarDinero.mockResolvedValue(DINERO);
-      await montar();
-      const dinero = within(screen.getByRole("region", { name: "Dinero" }));
-      expect(dinero.getByText("Caja")).toBeTruthy();
-      expect(dinero.getByText("$120,000.50")).toBeTruthy();
-      expect(dinero.getByText("$80,000.00")).toBeTruthy();
-      expect(dinero.getByText("$56,840.00")).toBeTruthy();
-      expect(dinero.getByText("Proveedores $30,000.00 · Nómina $25,000.00 · Viáticos $1,840.00")).toBeTruthy();
-    });
-
-    it("sin permiso de contabilidad no se pide ni se muestra nada", async () => {
-      datosBuenos();
-      await montar();
-      expect(dineroApi.cargarDinero).not.toHaveBeenCalled();
-      expect(screen.queryByRole("region", { name: "Dinero" })).toBeNull();
-    });
-
-    it("si la API contesta 403 el bloque desaparece (ni una cifra «sin acceso»)", async () => {
-      conContabilidad();
-      datosBuenos();
-      dineroApi.cargarDinero.mockRejectedValue(Object.assign(new Error(JSON.stringify({ statusCode: 403, message: "Forbidden resource" })), { status: 403 }));
-      await montar();
-      expect(screen.queryByRole("region", { name: "Dinero" })).toBeNull();
-      expect(screen.queryByText("Tu rol no ve el dinero.")).toBeNull();
-    });
-
-    it("si falla de otra manera, dice el mensaje de la API y deja reintentar sin tumbar lo demás", async () => {
-      conContabilidad();
-      datosBuenos();
-      dineroApi.cargarDinero.mockRejectedValueOnce(new Error(JSON.stringify({ message: "La contabilidad no contestó." })));
-      await montar();
-      const dinero = within(screen.getByRole("region", { name: "Dinero" }));
-      expect(dinero.getByText("La contabilidad no contestó.")).toBeTruthy();
-      expect(screen.getByText("$154,593.20")).toBeTruthy();
-      dineroApi.cargarDinero.mockResolvedValue(DINERO);
-      await act(async () => {
-        fireEvent.click(dinero.getByRole("button", { name: "Reintentar" }));
-        await vi.advanceTimersByTimeAsync(0);
-      });
-      expect(within(screen.getByRole("region", { name: "Dinero" })).getByText("$120,000.50")).toBeTruthy();
-    });
+  // Adam, 11-12-2026: el Inicio va sin «Por cerrar», «Ganadas», «Por cobrar» ni «Por pagar».
+  it("no muestra dinero aunque la persona tenga contabilidad", async () => {
+    usuario = { id: 7, nombre: "Valeria Montes", email: "valeria@nexara.com.mx", role: "CEO", roleKey: "ceo", token: "tok", permissions: ["contabilidad.view"] };
+    datosBuenos();
+    dineroApi.cargarDinero.mockResolvedValue(DINERO);
+    await montar();
+    expect(dineroApi.cargarDinero).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Dinero" })).toBeNull();
+    for (const t of ["Por cerrar", "Ganadas", "Por cobrar", "Por pagar", "Caja"]) expect(screen.queryByText(t)).toBeNull();
+    expect(screen.getByText("Cotizaciones enviadas")).toBeTruthy();
+    expect(screen.getByText("Firmadas")).toBeTruthy();
   });
 });

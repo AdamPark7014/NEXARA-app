@@ -96,7 +96,7 @@ struct InicioDirectorV2Contenido: View {
         panelDelDia
         seccionEsperas
         seccionEquipo
-        seccionDinero
+        // Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
     }
 
     // MARK: 1 · «Hoy en NEXARA»: el panel con las cifras del día y «Asignar»

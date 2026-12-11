@@ -174,9 +174,8 @@ internal fun InicioCeoContenido(
 
     }
     val bloqueCifras: @Composable () -> Unit = {
-        // 2 · Dos cifras con comparación y, con permiso de contabilidad, la fila de dinero (caja, por cobrar, por pagar).
+        // 2 · Dos cifras con comparación. Sin caja, por cobrar ni por pagar (Adam, 11-12-2026: el Inicio va sin dinero).
         Cifras(ceo, onPizarra, onDesempeno)
-        ceo.dinero?.let { DineroFila(it) }
 
         error?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = c.dangerText, modifier = Modifier.semantics { contentDescription = it })

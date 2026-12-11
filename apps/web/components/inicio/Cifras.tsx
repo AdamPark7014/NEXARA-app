@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { Button } from "@/components/base";
-import { cifraATiempo, cifrasDeCotizaciones, type CifraInicio, type Delta, type RangosComparables } from "@/lib/inicio-reglas";
+import { cifraATiempo, cotizacionesDelPeriodo, type CifraInicio, type Delta, type RangosComparables } from "@/lib/inicio-reglas";
 import type { CotizacionRow } from "@/lib/cotizaciones-api";
 import type { DineroResumen } from "@/lib/dinero-api";
 import { cifrasDeDinero, type CifraDeDinero } from "@/lib/dinero-reglas";
@@ -123,7 +123,7 @@ export default function Cifras({
   dinero?: Carga<DineroResumen> | null;
 }) {
   const dePesos = useMemo(
-    () => (cotizaciones.datos ? cifrasDeCotizaciones(cotizaciones.datos, rangos, hoy) : null),
+    () => (cotizaciones.datos ? cotizacionesDelPeriodo(cotizaciones.datos, rangos, hoy) : null),
     [cotizaciones.datos, rangos, hoy],
   );
   const aTiempo = useMemo(
@@ -140,23 +140,23 @@ export default function Cifras({
     <section className={`${s.superficie} ${s.tira}`} aria-label="Cifras del periodo">
       {cotizaciones.sinPermiso ? (
         <>
-          <CeldaSinAcceso etiqueta="Por cerrar" texto="Tu rol no ve las cotizaciones." />
-          <CeldaSinAcceso etiqueta="Ganadas" texto="Tu rol no ve las cotizaciones." />
+          <CeldaSinAcceso etiqueta="Cotizaciones enviadas" texto="Tu rol no ve las cotizaciones." />
+          <CeldaSinAcceso etiqueta="Firmadas" texto="Tu rol no ve las cotizaciones." />
         </>
       ) : cotizaciones.cargando ? (
         <>
-          <CeldaEsqueleto etiqueta="Por cerrar" />
-          <CeldaEsqueleto etiqueta="Ganadas" />
+          <CeldaEsqueleto etiqueta="Cotizaciones enviadas" />
+          <CeldaEsqueleto etiqueta="Firmadas" />
         </>
       ) : dePesos ? (
         <>
-          <Celda cifra={dePesos.porCerrar} actualizando={false} />
-          <Celda cifra={dePesos.aprobadas} actualizando={cotizaciones.actualizando} />
+          <Celda cifra={dePesos.enviadas} actualizando={cotizaciones.actualizando} />
+          <Celda cifra={dePesos.firmadas} actualizando={cotizaciones.actualizando} />
         </>
       ) : (
         <>
-          <CeldaFalla etiqueta="Por cerrar" mensaje={cotizaciones.error ?? "No pudimos cargar las cotizaciones."} onReintentar={() => void cotizaciones.recargar()} />
-          <CeldaFalla etiqueta="Ganadas" mensaje="Dependen de las cotizaciones." onReintentar={() => void cotizaciones.recargar()} />
+          <CeldaFalla etiqueta="Cotizaciones enviadas" mensaje={cotizaciones.error ?? "No pudimos cargar las cotizaciones."} onReintentar={() => void cotizaciones.recargar()} />
+          <CeldaFalla etiqueta="Firmadas" mensaje="Dependen de las cotizaciones." onReintentar={() => void cotizaciones.recargar()} />
         </>
       )}
 

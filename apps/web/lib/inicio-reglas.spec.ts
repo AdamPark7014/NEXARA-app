@@ -421,3 +421,28 @@ describe("aprobaciones que llegan por delegación", () => {
     expect(esperaDeWorkflow(delegada).cubres).toBe("Cubres a Luis · hasta el 14 dic");
   });
 });
+
+import { cotizacionesDelPeriodo, rangosComparables as rangosDeInicio } from "./inicio-reglas";
+
+describe("cotizaciones del periodo sin dinero (Adam, 11-12-2026)", () => {
+  const rangos = rangosDeInicio("semana", "2026-12-04");
+  const fila = (o: Partial<CotizacionRow>) => ({ id: 1, folio: "X", estado: "ENVIADA", total: 1000, ...o }) as CotizacionRow;
+
+  it("cuenta enviadas y firmadas de la semana, sin pesos", () => {
+    const { enviadas, firmadas } = cotizacionesDelPeriodo(
+      [
+        fila({ sentAt: "2026-12-01T17:00:00.000Z", validUntil: "2026-12-08T00:00:00.000Z" }),
+        fila({ sentAt: "2026-12-03T17:00:00.000Z" }),
+        fila({ sentAt: "2026-11-20T17:00:00.000Z" }),
+        fila({ estado: "APROBADA", sentAt: "2026-11-25T17:00:00.000Z", aceptadaAt: "2026-12-02T18:00:00.000Z", proyectoId: 4 }),
+      ],
+      rangos,
+      "2026-12-04",
+    );
+    expect(enviadas.valor).toBe("2");
+    expect(enviadas.pie).toBe("1 vence en 7 días");
+    expect(firmadas.valor).toBe("1");
+    expect(firmadas.pie).toBe("Todas con proyecto");
+    expect(`${enviadas.valor}${firmadas.valor}`).not.toContain("$");
+  });
+});

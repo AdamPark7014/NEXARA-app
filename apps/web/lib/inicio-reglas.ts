@@ -378,7 +378,7 @@ export function compararPuntos(actual: number | null, anterior: number | null, c
 /* ─── Tres cifras ──────────────────────────────────────────────────────── */
 
 export type CifraInicio = {
-  clave: "porCerrar" | "aprobadas" | "aTiempo";
+  clave: "porCerrar" | "aprobadas" | "aTiempo" | "enviadas" | "firmadas";
   etiqueta: string;
   valor: string;
   pie: string;
@@ -445,6 +445,48 @@ export function cifrasDeCotizaciones(
       valor: pesos(suma(delPeriodo)),
       pie: `${pieAprobadas}${sinProyecto > 0 ? ` · ${sinProyecto} por iniciar en obra` : ""}`,
       delta: compararPorcentaje(suma(delPeriodo), suma(delAnterior), rangos.contra),
+      href: "/erp/cotizaciones",
+    },
+  };
+}
+
+/**
+ * Cotizaciones del periodo sin cifras de dinero (Adam, 11-12-2026: fuera «Por cerrar», «Ganadas», «Por cobrar» y
+ * «Por pagar»): cuántas se enviaron y cuántas se firmaron, y cuáles vencen pronto.
+ */
+export function cotizacionesDelPeriodo(
+  filas: readonly CotizacionRow[],
+  rangos: RangosComparables,
+  hoy: string = fechaMx(),
+): { enviadas: CifraInicio; firmadas: CifraInicio } {
+  const enviadaEl = (r: CotizacionRow) => diaDe(r.sentAt ?? null);
+  const firmadaEl = (r: CotizacionRow) => diaDe(r.aceptadaAt ?? r.updatedAt);
+  const enviadas = filas.filter((r) => enRango(enviadaEl(r), rangos.actual)).length;
+  const enviadasAntes = filas.filter((r) => enRango(enviadaEl(r), rangos.anterior)).length;
+  const aprobadas = filas.filter((r) => r.estado === "APROBADA");
+  const firmadas = aprobadas.filter((r) => enRango(firmadaEl(r), rangos.actual)).length;
+  const firmadasAntes = aprobadas.filter((r) => enRango(firmadaEl(r), rangos.anterior)).length;
+  const porVencer = filas.filter((r) => {
+    if (r.estado !== "ENVIADA") return false;
+    const v = diaDe(r.validUntil);
+    return v != null && v >= hoy && diferenciaDias(hoy, v) <= 7;
+  }).length;
+  const sinProyecto = aprobadas.filter((r) => r.proyectoId == null).length;
+  return {
+    enviadas: {
+      clave: "enviadas",
+      etiqueta: "Cotizaciones enviadas",
+      valor: String(enviadas),
+      pie: porVencer > 0 ? `${plural(porVencer, "vence", "vencen")} en 7 días` : "Ninguna por vencer",
+      delta: compararPorcentaje(enviadas, enviadasAntes, rangos.contra),
+      href: "/erp/cotizaciones",
+    },
+    firmadas: {
+      clave: "firmadas",
+      etiqueta: "Firmadas",
+      valor: String(firmadas),
+      pie: sinProyecto > 0 ? `${plural(sinProyecto, "por iniciar en obra", "por iniciar en obra")}` : "Todas con proyecto",
+      delta: compararPorcentaje(firmadas, firmadasAntes, rangos.contra),
       href: "/erp/cotizaciones",
     },
   };
