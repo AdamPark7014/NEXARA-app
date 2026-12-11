@@ -51,7 +51,7 @@ export const SALUD_TONO: Record<SaludProyecto, Tono> = {
   RETRASADO: "peligro",
   TERMINADO: "ok",
   CANCELADO: "neutral",
-  INCOMPLETO: "peligro",
+  INCOMPLETO: "neutral",
 };
 
 export const ESTADO_TONO: Record<EstadoProyecto, Tono> = {

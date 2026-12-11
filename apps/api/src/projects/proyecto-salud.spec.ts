@@ -282,7 +282,7 @@ describe('avance honesto y ficha incompleta', () => {
     );
     expect(salud.salud).toBe('INCOMPLETO');
     expect(salud.avance.porcentaje).toBeNull();
-    expect(salud.motivo).toContain('faltan 3');
+    expect(salud.motivo).toContain('Faltan 3 datos');
   });
 
   it('todo cerrado pero abierto: Listo para cerrar y max 99%', () => {

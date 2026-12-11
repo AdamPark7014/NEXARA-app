@@ -69,13 +69,13 @@ const FILTROS_SALUD = [
   { valor: "EN_TIEMPO", etiqueta: "En tiempo" },
   { valor: "PLANEADO", etiqueta: "Por arrancar" },
   { valor: "SIN_PLAN", etiqueta: "Sin fecha de fin" },
-  { valor: "INCOMPLETO", etiqueta: "Incompletos" },
+  { valor: "INCOMPLETO", etiqueta: "Datos por llenar" },
 ] as const;
 
 type FiltroSalud = (typeof FILTROS_SALUD)[number]["valor"];
 
 const PUNTO_SALUD: Partial<Record<FiltroSalud, Tone>> = {
-  INCOMPLETO: "danger",
+  INCOMPLETO: "neutral",
   RIESGO: "warning",
   RETRASADO: "danger",
   EN_TIEMPO: "success",
@@ -420,23 +420,18 @@ export default function ProyectosPage() {
       label: "Avance",
       render: (p) => {
         const faltan = p.resumen.completitud?.faltantes?.length ?? 0;
+        // Adam, 11-12-2026: nada de «Incompleto» en rojo. El avance se ve siempre;
+        // lo que falta llenar es una nota discreta, no una alarma.
         const incompleto = esIncompleto(p);
-        if (incompleto) {
-          return (
-            <span className={styles.avance} title={p.resumen.completitud?.faltantes.map((f) => f.etiqueta).join(", ") || p.resumen.motivo}>
-              <StatusBadge size="sm" label={`Incompleto · faltan ${faltan || "?"}`} tone="danger" />
-            </span>
-          );
-        }
         const avance = p.resumen.avance.porcentaje;
         return (
-          <span className={styles.avance}>
+          <span className={styles.avance} title={incompleto ? p.resumen.completitud?.faltantes.map((f) => f.etiqueta).join(", ") || p.resumen.motivo : undefined}>
             {avance === null ? (
               <span className={styles.tenue}>Sin datos de avance</span>
             ) : (
               <ProgressCell value={avance} max={100} label={`${avance} %`} width={128} />
             )}
-            <span className={styles.sub}>{origenAvance(p.resumen.avance.origen)}</span>
+            <span className={styles.sub}>{incompleto ? `Faltan ${faltan || "algunos"} datos` : origenAvance(p.resumen.avance.origen)}</span>
           </span>
         );
       },
@@ -680,10 +675,10 @@ export default function ProyectosPage() {
               pressed={soloSobrecosto}
             />
             <Stat
-              label="Incompletos"
+              label="Datos por llenar"
               value={String(incompletosCount)}
               hint="les falta información"
-              tone={incompletosCount > 0 ? "danger" : "default"}
+              tone="default"
               onClick={() => setSalud(salud === "INCOMPLETO" ? "" : "INCOMPLETO")}
               pressed={salud === "INCOMPLETO"}
             />

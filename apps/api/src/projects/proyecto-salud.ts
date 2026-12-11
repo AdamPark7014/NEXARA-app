@@ -31,7 +31,7 @@ export const ETIQUETAS_SALUD: Record<SaludProyecto, string> = {
   RETRASADO: 'Retrasado',
   TERMINADO: 'Terminado',
   CANCELADO: 'Cancelado',
-  INCOMPLETO: 'Incompleto',
+  INCOMPLETO: 'Faltan datos',
 };
 
 /** Días naturales que faltan (positivo) o que ya se pasaron (negativo). */
@@ -188,7 +188,7 @@ export function calcularSalud(entrada: EntradaSalud, hoy: Date = new Date()): Re
       hitosVencidos: 0,
       salud: 'INCOMPLETO',
       etiqueta: ETIQUETAS_SALUD.INCOMPLETO,
-      motivo: `Incompleto: faltan ${n} dato${n === 1 ? '' : 's'}`,
+      motivo: `Faltan ${n} dato${n === 1 ? '' : 's'}`,
       avance: { ...avance, porcentaje: null, origen: 'incompleto' },
     };
   }
