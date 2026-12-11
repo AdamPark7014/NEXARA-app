@@ -66,16 +66,16 @@ describe("Mesa contable por persona", () => {
     expect(riel(otraPersona)).not.toContain("bancos");
   });
 
-  it("su menú trae Mesa contable y Nómina; Facturación y Bancos pasan adentro", () => {
+  it("menú simple (Adam, 11-12-2026): Nómina y Facturar a la vista; Mesa contable y Bancos fuera del menú", () => {
     const menu = idsDelMenu(contadora);
     const antes = idsDelMenu(otraPersona);
-    expect(menu).toContain("erp-contabilidad");
     expect(menu).toContain("employee-payments");
+    expect(menu).toContain("invoicing");
+    expect(menu).not.toContain("erp-contabilidad");
     expect(menu).not.toContain("banking");
-    expect(menu).not.toContain("invoicing");
     expect(antes).not.toContain("employee-payments");
-    // Frente a su rol sin la concesión, lo único que sale del menú es Facturación, que pasa adentro.
-    expect(antes.filter((id) => !menu.includes(id))).toEqual(["invoicing"]);
+    // La Mesa sigue abriendo por su liga.
+    expect(canUserAccessPath(contadora, "/erp/contabilidad")).toBe(true);
   });
 
   it("el riel de la Mesa le da los bancos y no el pago al personal", () => {

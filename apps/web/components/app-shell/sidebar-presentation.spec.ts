@@ -2,36 +2,63 @@ import { describe, expect, it } from "vitest";
 import { MODULES } from "@/lib/access-matrix";
 import { CORE_OLA1_MODULE_IDS } from "@/lib/core-surface";
 import { ORG_EMAILS } from "@/lib/activity-kinds";
-import { buildUserSidebar } from "@/lib/user-access";
-import { CORE_GROUP_ORDER, DEFAULT_FOLDED_GROUP_IDS, formatNavCount, grupoCore, presentSidebarGroups } from "./sidebar-presentation";
+import { buildUserSidebar, canUserAccessPath } from "@/lib/user-access";
+import {
+  CORE_GROUP_ORDER,
+  DEFAULT_FOLDED_GROUP_IDS,
+  FUERA_DEL_MENU,
+  formatNavCount,
+  grupoCore,
+  presentSidebarGroups,
+} from "./sidebar-presentation";
 
 const g = (title: string, ids: string[]) => ({ title, items: ids.map((id) => ({ id })) });
 
-describe("presentSidebarGroups (menú por familias, 04-12)", () => {
-  it("ordena Core por familias: Hoy, Clientes y obra, Equipo, Recursos, Dinero y Plataforma al final", () => {
+describe("presentSidebarGroups (menú simple, 11-12-2026)", () => {
+  it("ordena Core: Inicio, Trabajo, Clientes y obra, Recursos, Dinero, Personas y Ajustes", () => {
     const out = presentSidebarGroups(
       [
-        g("Mi cuenta", ["my-profile"]),
-        g("Finanzas", ["erp-contabilidad"]),
+        g("Mi cuenta", ["settings"]),
+        g("Finanzas", ["employee-payments"]),
         g("Equipo y recursos", ["erp-almacen"]),
-        g("Hoy", ["pizarra"]),
+        g("Hoy", ["pizarra", "chat"]),
         g("Clientes y obra", ["erp-clients"]),
         g("Gobierno", ["users"]),
       ],
       "erp",
     );
-    expect(out.map((x) => x.title)).toEqual(["Hoy", "Clientes y obra", "Equipo", "Recursos", "Dinero", "Plataforma"]);
+    expect(out.map((x) => x.title)).toEqual(["Inicio", "Trabajo", "Clientes y obra", "Recursos", "Dinero", "Personas", "Ajustes"]);
   });
 
-  it("acomoda «Hoy»: Inicio, actividades, chat y aprobaciones", () => {
-    const [hoy] = presentSidebarGroups([g("Hoy", ["approvals", "chat", "mis-actividades", "pizarra", "executive"])], "erp");
-    expect(hoy!.items.map((i) => i.id)).toEqual(["executive", "mis-actividades", "pizarra", "chat", "approvals"]);
+  it("de cada tarea sale un solo renglón: Inicio y Actividades una vez", () => {
+    const out = presentSidebarGroups([g("Hoy", ["dashboard", "mis-actividades", "pizarra", "executive", "chat"])], "erp");
+    const items = out.flatMap((x) => x.items) as Array<{ id: string; label?: string }>;
+    expect(items.map((i) => [i.id, i.label])).toEqual([
+      ["executive", "Inicio"],
+      ["chat", undefined],
+      ["pizarra", "Actividades"],
+    ]);
   });
 
-  it("un módulo que el mapa no conoce va a Plataforma y no se pierde ninguno", () => {
-    const out = presentSidebarGroups([g("Mi cuenta", ["my-profile"]), g("Otro", ["x"]), g("Hoy", ["pizarra"])], "erp");
-    expect(out.map((x) => x.title)).toEqual(["Hoy", "Equipo", "Plataforma"]);
-    expect(out.flatMap((x) => x.items.map((i) => i.id)).sort()).toEqual(["my-profile", "pizarra", "x"]);
+  it("RH sin «Usuarios» ve su plantilla con ese nombre", () => {
+    const [personas] = presentSidebarGroups([g("Personas", ["hr", "fines"])], "erp");
+    expect((personas!.items as Array<{ id: string; label?: string }>).map((i) => [i.id, i.label])).toEqual([
+      ["hr", "Usuarios"],
+      ["fines", "Incidencias y sanciones"],
+    ]);
+  });
+
+  it("lo redundante sale del menú", () => {
+    const out = presentSidebarGroups(
+      [g("Hoy", ["supervision", "approvals", "bi", "erp-control", "kpis-hr", "erp-contabilidad", "erp-costos", "exports", "pizarra"])],
+      "erp",
+    );
+    expect(out.flatMap((x) => x.items.map((i) => i.id))).toEqual(["pizarra"]);
+  });
+
+  it("un módulo que el mapa no conoce va a Ajustes y no se pierde", () => {
+    const out = presentSidebarGroups([g("Otro", ["x"]), g("Hoy", ["pizarra"])], "erp");
+    expect(out.map((x) => x.title)).toEqual(["Trabajo", "Ajustes"]);
   });
 
   it("fuera de Core no toca el orden", () => {
@@ -39,92 +66,80 @@ describe("presentSidebarGroups (menú por familias, 04-12)", () => {
     expect(presentSidebarGroups(input, "crm")).toBe(input);
   });
 
-  it("todo módulo de Core cae en una familia del menú", () => {
+  it("todo módulo de Core que se queda en el menú cae en una familia", () => {
     for (const id of CORE_OLA1_MODULE_IDS) {
+      if (FUERA_DEL_MENU.has(id)) continue;
       const m = MODULES[id as keyof typeof MODULES];
       expect(CORE_GROUP_ORDER, id).toContain(grupoCore(id, m.group));
     }
   });
 
   it("los grupos plegados por omisión son los que existen", () => {
-    const plataforma = presentSidebarGroups([g("Gobierno", ["users"])], "erp")[0] as unknown as { id: string };
-    expect(DEFAULT_FOLDED_GROUP_IDS).toContain(plataforma.id);
+    const ajustes = presentSidebarGroups([g("Gobierno", ["settings"])], "erp")[0] as unknown as { id: string };
+    expect(DEFAULT_FOLDED_GROUP_IDS).toContain(ajustes.id);
   });
 });
 
-/**
- * Cada persona, con el permiso real de su rol. Dos cosas se prueban: que el agrupado sea el aprobado y,
- * sobre todo, que reagrupar NO quitó ningún módulo (la lista plana es la de antes de las familias).
- */
 describe("el menú de cada persona", () => {
-  const grupos = (roleKey: string, email = "persona@nexara.com.mx") =>
-    presentSidebarGroups(buildUserSidebar("erp", { id: 1, nombre: "x", email, roleKey, role: roleKey, orgRoleKey: roleKey } as never), "erp");
+  const usuario = (roleKey: string, email = "persona@nexara.com.mx") =>
+    ({ id: 1, nombre: "x", email, roleKey, role: roleKey, orgRoleKey: roleKey }) as never;
   const menu = (roleKey: string, email?: string) =>
-    Object.fromEntries(grupos(roleKey, email).map((grupo) => [grupo.title, grupo.items.map((i) => i.label)]));
-  const plano = (roleKey: string, email?: string) =>
-    grupos(roleKey, email)
-      .flatMap((grupo) => grupo.items.map((i) => i.label))
-      .sort();
+    Object.fromEntries(
+      presentSidebarGroups(buildUserSidebar("erp", usuario(roleKey, email)), "erp").map((grupo) => [
+        grupo.title,
+        grupo.items.map((i) => i.label),
+      ]),
+    );
 
-  it("técnicos: Equipo trae Asistencias, Reuniones y Organigrama; nada se les quita", () => {
+  it("técnicos", () => {
     expect(menu("ing_campo")).toEqual({
-      Hoy: ["Actividades", "Chat"],
-      Equipo: ["Asistencias", "Reuniones", "Organigrama", "Mi perfil"],
-      Recursos: ["Herramientas", "Vehículos"],
+      Inicio: ["Chat"],
+      Trabajo: ["Actividades", "Asistencia"],
+      Recursos: ["Vehículos", "Herramientas", "Reuniones"],
+      Personas: ["Organigrama"],
     });
-    expect(plano("ing_campo")).toEqual(["Actividades", "Asistencias", "Chat", "Herramientas", "Mi perfil", "Organigrama", "Reuniones", "Vehículos"]);
   });
 
   it("soporte además ve Desempeño", () => {
-    expect(menu("ing_soporte").Equipo).toContain("Desempeño");
+    expect(menu("ing_soporte").Trabajo).toContain("Desempeño");
   });
 
-  it("administración: Facturación sigue a la vista, porque no tiene Mesa contable", () => {
+  it("administración", () => {
     expect(menu("administrativo", ORG_EMAILS.daniela)).toEqual({
-      Hoy: ["Actividades", "Supervisión", "Chat", "Aprobaciones"],
-      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseños de cámaras"],
-      Equipo: ["Asistencias", "Reuniones", "Organigrama", "Mi perfil"],
-      Recursos: ["Almacén"],
-      Dinero: ["Facturación", "Viáticos", "Mesa de viáticos", "Gastos", "Costos"],
+      Inicio: ["Chat"],
+      Trabajo: ["Actividades", "Asistencia"],
+      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseño de cámaras"],
+      Recursos: ["Almacén", "Reuniones"],
+      Dinero: ["Viáticos y gastos", "Facturar"],
+      Personas: ["Organigrama"],
     });
-    expect(plano("administrativo", ORG_EMAILS.daniela)).toEqual(
-      [
-        "Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones", "Clientes", "Cotizaciones", "Diseños de cámaras",
-        "Proyectos", "Almacén", "Facturación", "Viáticos", "Mesa de viáticos", "Gastos", "Costos", "Organigrama", "Mi perfil",
-      ].sort(),
-    );
   });
 
   it("encargados", () => {
     expect(menu("coord_operaciones", ORG_EMAILS.david)).toEqual({
-      Hoy: ["Actividades", "Supervisión", "Chat", "Aprobaciones"],
-      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseños de cámaras"],
-      Equipo: ["Asistencias", "Desempeño", "Reuniones", "Organigrama", "Mi perfil"],
-      Recursos: ["Almacén", "Herramientas", "Vehículos"],
-      Dinero: ["Costos"],
+      Inicio: ["Chat"],
+      Trabajo: ["Actividades", "Asistencia", "Desempeño"],
+      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseño de cámaras"],
+      Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
+      Personas: ["Organigrama"],
     });
   });
 
-  it("Clientes sigue siendo de quien lleva actividades comerciales, no de todo el rol", () => {
-    expect(menu("administrativo")["Clientes y obra"]).toEqual(["Cotizaciones", "Proyectos", "Diseños de cámaras"]);
-  });
-
-  it("dirección: Facturación y Bancos se abren desde Mesa contable", () => {
+  it("dirección", () => {
     expect(menu("ceo")).toEqual({
-      Hoy: ["Inicio", "Actividades", "Supervisión", "Chat", "Aprobaciones"],
-      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseños de cámaras"],
-      Equipo: ["Asistencias", "Desempeño", "Reuniones", "Plantilla RRHH", "Multas y sanciones", "Organigrama", "Mi perfil"],
-      Recursos: ["Almacén", "Herramientas", "Vehículos"],
-      Dinero: ["Mesa contable", "Viáticos", "Mesa de viáticos", "Gastos", "Nómina", "Costos"],
-      Plataforma: ["Usuarios y roles"],
+      Inicio: ["Inicio", "Chat"],
+      Trabajo: ["Actividades", "Asistencia", "Desempeño"],
+      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseño de cámaras"],
+      Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
+      Dinero: ["Viáticos y gastos", "Nómina y pagos", "Facturar"],
+      Personas: ["Usuarios", "Incidencias y sanciones", "Organigrama"],
     });
-    expect(plano("ceo")).toEqual(
-      [
-        "Inicio", "Actividades", "Supervisión", "Asistencias", "Chat", "Reuniones", "Aprobaciones", "Clientes", "Cotizaciones",
-        "Diseños de cámaras", "Proyectos", "Almacén", "Herramientas", "Vehículos", "Mesa contable", "Viáticos", "Mesa de viáticos",
-        "Gastos", "Nómina", "Plantilla RRHH", "Multas y sanciones", "Costos", "Desempeño", "Organigrama", "Mi perfil", "Usuarios y roles",
-      ].sort(),
-    );
+  });
+
+  it("lo que sale del menú sigue abriendo por su liga", () => {
+    for (const ruta of ["/erp/supervision", "/erp/approvals", "/erp/costos", "/erp/contabilidad"]) {
+      expect(canUserAccessPath(usuario("ceo"), ruta), ruta).toBe(true);
+    }
   });
 });
 

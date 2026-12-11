@@ -1,151 +1,147 @@
 import type { PanelId } from "@/lib/access-matrix";
 
 /**
- * Menú de Core (`/erp`) por FAMILIAS (dirección v2, aprobada por Adam el 04-12-2026):
- * Hoy · Clientes y obra · Equipo · Recursos · Dinero · Plataforma.
- * Solo reagrupa lo que `buildUserSidebar` ya decidió mostrar: no da acceso a nadie ni quita nada.
- * Los grupos que no estén aquí caen en «Plataforma».
+ * Menú de Core (`/erp`), versión simple (Adam, 11-12-2026: «dejar de tener la cantidad asquerosa de módulos de más…
+ * mucho más limpia, concreta y usable»). Plan: `docs/SIMPLIFICAR-NEXARA-2026-12.md`, parte 2.
+ * Inicio · Trabajo · Clientes y obra · Recursos · Dinero · Personas · Ajustes.
+ * Solo presenta lo que `buildUserSidebar` ya decidió mostrar: no da acceso a nadie. Lo que sale del menú
+ * (`FUERA_DEL_MENU`) sigue abriendo por su liga mientras se muda o se retira.
  */
 export const CORE_GROUP_ORDER: readonly string[] = [
-  "Hoy",
+  "Inicio",
+  "Trabajo",
   "Clientes y obra",
-  "Equipo",
   "Recursos",
   "Dinero",
-  // Controles de la plataforma, usuarios, auditoría y documentos: plegada de fábrica.
-  "Plataforma",
-  // Módulos que la empresa aún no estrena (sin un solo registro): al final y plegados (15-11).
-  "Por estrenar",
+  "Personas",
+  "Ajustes",
 ];
 
+/** Ya no se usa: los módulos sin estrenar van en su familia (Adam, 11-12: almacén y herramientas en Recursos). */
 export const GRUPO_POR_ESTRENAR = "Por estrenar";
-const GRUPO_PLATAFORMA = "Plataforma";
+const GRUPO_AJUSTES = "Ajustes";
 
 /** A qué familia va cada módulo. El `group` de `MODULES` se queda como estaba para los demás paneles. */
 const GRUPO_CORE: Readonly<Record<string, string>> = {
-  // Hoy
-  executive: "Hoy",
-  dashboard: "Hoy",
-  "mis-actividades": "Hoy",
-  pizarra: "Hoy",
-  supervision: "Hoy",
-  chat: "Hoy",
-  approvals: "Hoy",
-  bi: "Hoy",
-  // Clientes y obra
+  executive: "Inicio",
+  dashboard: "Inicio",
+  chat: "Inicio",
+  pizarra: "Trabajo",
+  "mis-actividades": "Trabajo",
+  asistencias: "Trabajo",
+  "kpis-equipo": "Trabajo",
   "erp-clients": "Clientes y obra",
   "erp-cotizaciones": "Clientes y obra",
   "erp-proyectos": "Clientes y obra",
   "erp-videovigilancia": "Clientes y obra",
-  // Equipo
-  asistencias: "Equipo",
-  "kpis-equipo": "Equipo",
-  reuniones: "Equipo",
-  hr: "Equipo",
-  fines: "Equipo",
-  "kpis-hr": "Equipo",
-  "erp-organigrama": "Equipo",
-  calendar: "Equipo",
-  "my-profile": "Equipo",
-  // Recursos
-  "erp-almacen": "Recursos",
-  warehouse: "Recursos",
-  "erp-herramientas": "Recursos",
   "erp-vehiculos": "Recursos",
-  procurement: "Recursos",
-  // Dinero
-  "erp-contabilidad": "Dinero",
-  accounting: "Dinero",
-  invoicing: "Dinero",
-  banking: "Dinero",
-  "viatics-admin": "Dinero",
+  "erp-herramientas": "Recursos",
+  "erp-almacen": "Recursos",
+  reuniones: "Recursos",
   "gestion-viaticos": "Dinero",
+  "viatics-admin": "Dinero",
   "expenses-admin": "Dinero",
   "employee-payments": "Dinero",
-  "erp-costos": "Dinero",
-  exports: "Dinero",
-  // Plataforma
-  "erp-control": GRUPO_PLATAFORMA,
-  users: GRUPO_PLATAFORMA,
-  companies: GRUPO_PLATAFORMA,
-  settings: GRUPO_PLATAFORMA,
-  audit: GRUPO_PLATAFORMA,
-  "notifications-center": GRUPO_PLATAFORMA,
-  news: GRUPO_PLATAFORMA,
-  kb: GRUPO_PLATAFORMA,
-  documents: GRUPO_PLATAFORMA,
-  architecture: GRUPO_PLATAFORMA,
+  invoicing: "Dinero",
+  users: "Personas",
+  hr: "Personas",
+  fines: "Personas",
+  "erp-organigrama": "Personas",
+  settings: GRUPO_AJUSTES,
+  audit: GRUPO_AJUSTES,
 };
 
-/** El grupo de un módulo en Core: su familia; lo que el mapa no conozca va a «Plataforma». */
-export function grupoCore(id: string, _grupoOriginal?: string): string {
-  return GRUPO_CORE[id] ?? GRUPO_PLATAFORMA;
-}
-
-/** Con Mesa contable, Facturación y Bancos se abren desde ahí; quien no la tiene los sigue viendo. */
-const DENTRO_DE_MESA: ReadonlySet<string> = new Set(["invoicing", "banking"]);
-
-/** Dentro de cada familia: primero el trabajo del día, luego la conversación y las decisiones. */
-export const CORE_ITEM_ORDER: readonly string[] = [
-  // Hoy
-  "executive",
-  "dashboard",
-  "mis-actividades",
-  "pizarra",
+/**
+ * Fuera del menú (Adam, 11-12-2026). Redundantes o sin uso: Supervisión, Aprobaciones (evidencias ya en Actividades,
+ * horas extra en Nómina), Analítica, Centro de control, KPIs de personas (ya es Desempeño), Mesa contable, Pólizas,
+ * Bancos, Costos, Exportaciones, Inventario y Compras (ya es Almacén), Calendario, Mi perfil (está en tu foto),
+ * Empresas (es una sola), Avisos, Noticias, Base de conocimiento, Documentos y Mapa del sistema.
+ */
+export const FUERA_DEL_MENU: ReadonlySet<string> = new Set([
   "supervision",
-  "chat",
   "approvals",
   "bi",
-  // Clientes y obra
-  "erp-clients",
-  "erp-cotizaciones",
-  "erp-proyectos",
-  "erp-videovigilancia",
-  // Equipo
-  "asistencias",
-  "kpis-equipo",
-  "reuniones",
-  "hr",
-  "fines",
+  "erp-control",
   "kpis-hr",
-  "erp-organigrama",
-  "calendar",
-  "my-profile",
-  // Recursos
-  "erp-almacen",
-  "warehouse",
-  "erp-herramientas",
-  "erp-vehiculos",
-  "procurement",
-  // Dinero
   "erp-contabilidad",
   "accounting",
-  "invoicing",
   "banking",
-  "viatics-admin",
-  "gestion-viaticos",
-  "expenses-admin",
-  "employee-payments",
   "erp-costos",
   "exports",
-  // Plataforma
-  "erp-control",
-  "users",
+  "warehouse",
+  "procurement",
+  "calendar",
+  "my-profile",
   "companies",
-  "settings",
-  "audit",
   "notifications-center",
   "news",
   "kb",
   "documents",
   "architecture",
+  "orgchart",
+]);
+
+/**
+ * Un solo renglón por tarea: de cada lista sale el primero que la persona tenga, con el nombre de la tarea.
+ * Así nadie pierde acceso (p. ej. RH sin «Usuarios» ve su plantilla como «Usuarios»).
+ */
+const UN_RENGLON: ReadonlyArray<{ ids: readonly string[]; etiqueta: string }> = [
+  { ids: ["executive", "dashboard"], etiqueta: "Inicio" },
+  { ids: ["pizarra", "mis-actividades"], etiqueta: "Actividades" },
+  { ids: ["gestion-viaticos", "viatics-admin", "expenses-admin"], etiqueta: "Viáticos y gastos" },
+  { ids: ["users", "hr"], etiqueta: "Usuarios" },
+];
+
+/** Nombres del menú simple (la ruta no cambia). */
+const ETIQUETA_CORE: Readonly<Record<string, string>> = {
+  asistencias: "Asistencia",
+  "employee-payments": "Nómina y pagos",
+  invoicing: "Facturar",
+  fines: "Incidencias y sanciones",
+  "erp-videovigilancia": "Diseño de cámaras",
+  settings: "Ajustes",
+};
+
+/** El grupo de un módulo en Core: su familia; lo que el mapa no conozca va a «Ajustes». */
+export function grupoCore(id: string, _grupoOriginal?: string): string {
+  return GRUPO_CORE[id] ?? GRUPO_AJUSTES;
+}
+
+/** Dentro de cada familia, el orden en que Adam los dictó. */
+export const CORE_ITEM_ORDER: readonly string[] = [
+  "executive",
+  "dashboard",
+  "chat",
+  "pizarra",
+  "mis-actividades",
+  "asistencias",
+  "kpis-equipo",
+  "erp-clients",
+  "erp-cotizaciones",
+  "erp-proyectos",
+  "erp-videovigilancia",
+  "erp-vehiculos",
+  "erp-herramientas",
+  "erp-almacen",
+  "reuniones",
+  "gestion-viaticos",
+  "viatics-admin",
+  "expenses-admin",
+  "employee-payments",
+  "invoicing",
+  "users",
+  "hr",
+  "fines",
+  "erp-organigrama",
+  "settings",
+  "audit",
 ];
 
 /** Grupos que arrancan plegados (id = slug del título, como lo genera `buildUserSidebar`). */
-export const DEFAULT_FOLDED_GROUP_IDS: readonly string[] = ["plataforma", "por-estrenar"];
+export const DEFAULT_FOLDED_GROUP_IDS: readonly string[] = ["ajustes"];
 
-// v4 (04-12): menú por familias; las preferencias de los grupos viejos no valen para los nuevos.
-export const FOLDED_GROUPS_STORAGE_KEY = "nx-shell-folded-groups-v4";
+// v5 (11-12): menú simple; las preferencias de los grupos viejos no valen para los nuevos.
+export const FOLDED_GROUPS_STORAGE_KEY = "nx-shell-folded-groups-v5";
 
 /** El chat es el mismo en todos los paneles: el mismo contador de no leídos. */
 export const CHAT_MODULE_IDS: ReadonlySet<string> = new Set([
@@ -170,25 +166,40 @@ function idDeGrupo(titulo: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * `porEstrenar` se sigue recibiendo para no romper a quien lo pasa, pero ya no aparta módulos: cada uno va en su
+ * familia (Adam, 11-12-2026).
+ */
 export function presentSidebarGroups<I extends { id: string }, G extends { title: string; items: I[] }>(
   groups: G[],
   panel: PanelId,
-  porEstrenar: ReadonlySet<string> = new Set(),
+  _porEstrenar: ReadonlySet<string> = new Set(),
 ): G[] {
   if (panel !== "erp") return groups;
-  const conMesa = groups.some((g) => g.items.some((it) => it.id === "erp-contabilidad"));
+  const tiene = new Set(groups.flatMap((g) => g.items.map((it) => it.id)));
+  // De cada tarea, solo el primer renglón que la persona tenga; los demás se omiten.
+  const omitidos = new Set<string>();
+  const etiquetas = new Map<string, string>(Object.entries(ETIQUETA_CORE));
+  for (const { ids, etiqueta } of UN_RENGLON) {
+    const primero = ids.find((id) => tiene.has(id));
+    if (!primero) continue;
+    etiquetas.set(primero, etiqueta);
+    for (const id of ids) if (id !== primero) omitidos.add(id);
+  }
   const porTitulo = new Map<string, I[]>();
   for (const g of groups) {
     for (const it of g.items) {
-      if (conMesa && DENTRO_DE_MESA.has(it.id)) continue;
-      const titulo = porEstrenar.has(it.id) ? GRUPO_POR_ESTRENAR : grupoCore(it.id, g.title);
-      porTitulo.set(titulo, [...(porTitulo.get(titulo) ?? []), it]);
+      if (FUERA_DEL_MENU.has(it.id) || omitidos.has(it.id)) continue;
+      const etiqueta = etiquetas.get(it.id);
+      const item = etiqueta ? ({ ...it, label: etiqueta } as I) : it;
+      const titulo = grupoCore(it.id, g.title);
+      porTitulo.set(titulo, [...(porTitulo.get(titulo) ?? []), item]);
     }
   }
   const acomodados = [...porTitulo.entries()].map(
     ([title, items]) => ({ id: idDeGrupo(title), title, items }) as unknown as G,
   );
-  // Todo grupo sale de `grupoCore` (o es «Por estrenar»), que solo devuelven títulos de la lista.
+  // Todo grupo sale de `grupoCore`, que solo devuelve títulos de la lista.
   const groupRank = (g: G) => rank(CORE_GROUP_ORDER, g.title);
   return acomodados
     .map((g, i) => ({ g, i }))

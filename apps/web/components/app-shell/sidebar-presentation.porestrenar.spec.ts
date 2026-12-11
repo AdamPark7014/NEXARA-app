@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { presentSidebarGroups } from "./sidebar-presentation";
 
-describe("Por estrenar (15-11)", () => {
-  it("los módulos sin registros van al final, en su grupo", () => {
+describe("Por estrenar ya no aparta módulos (Adam, 11-12-2026)", () => {
+  it("almacén y herramientas sin registros van en Recursos, no al final", () => {
     const grupos = presentSidebarGroups(
-      [
-        { title: "Operación", items: [{ id: "pizarra" }, { id: "erp-almacen" }, { id: "documents" }] },
-        { title: "Empresa", items: [{ id: "my-profile" }] },
-      ],
+      [{ title: "Operación", items: [{ id: "pizarra" }, { id: "erp-almacen" }, { id: "erp-herramientas" }] }],
       "erp",
-      new Set(["erp-almacen", "documents"]),
+      new Set(["erp-almacen", "erp-herramientas"]),
     );
-    expect(grupos.map((g) => g.title).slice(-2)).toEqual(["Equipo", "Por estrenar"]);
-    expect(grupos.at(-1)!.items.map((i) => i.id)).toEqual(["erp-almacen", "documents"]);
+    expect(grupos.map((g) => g.title)).toEqual(["Trabajo", "Recursos"]);
+    expect(grupos[1]!.items.map((i) => i.id)).toEqual(["erp-herramientas", "erp-almacen"]);
   });
 });
