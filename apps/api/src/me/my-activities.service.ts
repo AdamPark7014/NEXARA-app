@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { ParametrosService } from '../parametros/parametros.service.js';
 import { alertaDto } from '../activities/geofence/activity-geofence.service.js';
@@ -17,8 +18,8 @@ import { evidenceProgressPct } from '../activities/evidence/evidence-flow.helper
 import type { CreateActivityDto } from '../activities/dto/create-activity.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { companyWhere } from '../common/tenant/tenant-scope.js';
-import { isCeoEquivalentEmail } from '../common/platform-accounts.js';
-import { workDayStart } from '../common/time/workday.js';
+import { isCeoEquivalentEmail, sinChecador } from '../common/platform-accounts.js';
+import { workDateColumn, workDayBounds, workDayStart } from '../common/time/workday.js';
 import { esCerradaParaLaCola, loQueSeMuestra } from './lo-que-se-muestra.js';
 import {
   cambiosAlIniciar,
@@ -322,6 +323,46 @@ export class MyActivitiesService {
    * «En Proceso». Tocarlo dos veces no mueve la hora. Quien solo reparte un despacho
    * no la ejecuta: queda constancia de que la vio, sin inicio real.
    */
+  /**
+   * Adam, 11-12-2026: «nadie puede estar trabajando sin entrada». Para iniciar una actividad hay
+   * que haber registrado la entrada de hoy. No aplica a dirección, a quien no usa checador ni a
+   * quien tiene guardia (ahí la foto de entrada abre su jornada).
+   * Si la consulta falla no se frena el trabajo: el recordatorio de entrada sigue avisando.
+   */
+  private async asertarEntradaDeHoy(viewer: MyActivitiesViewer, ahora: Date): Promise<void> {
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: viewer.id },
+        select: { email: true, roleKey: true },
+      });
+      if (!user || sinChecador(user) || isCeoEquivalentEmail(user.email)) return;
+      const { start, end } = workDayBounds(ahora);
+      // Con guardia, la foto de entrada de su primer servicio es también su entrada.
+      const [marca, jornada, guardia] = await Promise.all([
+        this.prisma.attendance.findFirst({
+          where: { userId: viewer.id, type: 'entrada', timestamp: { gte: start, lte: end } },
+          select: { id: true },
+        }),
+        this.prisma.attendanceDay.findFirst({
+          where: { userId: viewer.id, date: workDateColumn(ahora) },
+          select: { id: true },
+        }),
+        this.prisma.guardia.findFirst({
+          where: { userId: viewer.id, fecha: workDateColumn(ahora) },
+          select: { id: true },
+        }),
+      ]);
+      if (marca || jornada || guardia) return;
+    } catch (error) {
+      this.logger.warn(`Entrada de hoy u${viewer.id}: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    throw new UnprocessableEntityException({
+      code: 'SIN_ENTRADA',
+      message: 'Registra tu entrada antes de iniciar la actividad. Sin entrada no se cuenta el día.',
+    });
+  }
+
   async iniciar(viewer: MyActivitiesViewer, companyId: number | null, activityId: number) {
     const fila = await this.filaAsignada(viewer, companyId, activityId);
     // Regla del dueño: antes de atender la instalación se palomea el checklist de
@@ -330,6 +371,7 @@ export class MyActivitiesService {
     const despachador =
       fila.activity.assignmentCharge === 'despacho' && String(fila.rol) === 'LEAD';
     const ahora = new Date();
+    if (!despachador && !fila.inicioRealAt) await this.asertarEntradaDeHoy(viewer, ahora);
     const cambios = cambiosAlIniciar(fila, { despachador, ahora });
     if (Object.keys(cambios.data).length > 0) {
       await this.prisma.activityAssignee.update({ where: { id: fila.id }, data: cambios.data });

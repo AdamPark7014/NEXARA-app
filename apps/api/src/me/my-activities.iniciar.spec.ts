@@ -123,3 +123,47 @@ describe('rechazar', () => {
     expect(() => service.rechazar()).toThrow(MENSAJE_SIN_RECHAZO);
   });
 });
+
+describe('iniciar sin entrada (Adam, 11-12-2026)', () => {
+  function conAsistencia(opts: { roleKey?: string; email?: string; marca?: unknown; jornada?: unknown; guardia?: unknown }) {
+    const armado = build(fila());
+    Object.assign(armado.prisma, {
+      user: { findUnique: jest.fn().mockResolvedValue({ email: opts.email ?? VIEWER.email, roleKey: opts.roleKey ?? 'ing_campo' }) },
+      attendance: { findFirst: jest.fn().mockResolvedValue(opts.marca ?? null) },
+      attendanceDay: { findFirst: jest.fn().mockResolvedValue(opts.jornada ?? null) },
+      guardia: { findFirst: jest.fn().mockResolvedValue(opts.guardia ?? null) },
+    });
+    return armado;
+  }
+
+  it('sin entrada de hoy no deja iniciar y no mueve nada', async () => {
+    const { service, prisma } = conAsistencia({});
+    await expect(service.iniciar(VIEWER, 7, 10)).rejects.toThrow(/Registra tu entrada/);
+    expect(prisma.activityAssignee.update).not.toHaveBeenCalled();
+    expect(prisma.activity.update).not.toHaveBeenCalled();
+  });
+
+  it('con la entrada registrada inicia normal', async () => {
+    const { service, prisma } = conAsistencia({ marca: { id: 1 } });
+    await service.iniciar(VIEWER, 7, 10);
+    expect(prisma.activityAssignee.update).toHaveBeenCalled();
+  });
+
+  it('con la jornada abierta también inicia', async () => {
+    const { service, prisma } = conAsistencia({ jornada: { id: 9 } });
+    await service.iniciar(VIEWER, 7, 10);
+    expect(prisma.activityAssignee.update).toHaveBeenCalled();
+  });
+
+  it('con guardia inicia: su foto de entrada abre la jornada', async () => {
+    const { service, prisma } = conAsistencia({ guardia: { id: 2 } });
+    await service.iniciar(VIEWER, 7, 10);
+    expect(prisma.activityAssignee.update).toHaveBeenCalled();
+  });
+
+  it('a quien no usa checador no se le pide', async () => {
+    const { service, prisma } = conAsistencia({ roleKey: 'rh' });
+    await service.iniciar(VIEWER, 7, 10);
+    expect(prisma.activityAssignee.update).toHaveBeenCalled();
+  });
+});

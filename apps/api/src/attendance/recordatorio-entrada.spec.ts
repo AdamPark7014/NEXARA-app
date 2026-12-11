@@ -150,7 +150,7 @@ describe('recordatorio de entrada: la regla', () => {
     expect(avisoSinEntrada({ horario: '10:00 a. m.', minutosTarde: 75 })).toEqual({
       title: 'No has registrado tu entrada',
       message:
-        'Tu horario empezó a las 10:00 a. m. (van 1 h 15 min). Regístrala en la app: este aviso se repite cada 2 minutos hasta que la registres o dejes un motivo válido.',
+        'Tu horario empezó a las 10:00 a. m. (van 1 h 15 min). Regístrala en la app o no se contará el día; este aviso se repite cada 2 minutos hasta que la registres o dejes un motivo válido.',
     });
   });
 });
