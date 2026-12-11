@@ -14,6 +14,44 @@
   box-shadow: var(--ui-shadow-lg, 0 8px 28px rgb(0 0 0 / 18%));
 }
 
+/* La islita se mueve con el asa (Adam, 11-12-2026). */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.asa {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 36px;
+  margin-left: calc(-1 * var(--ui-s1, 4px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: transparent;
+  color: var(--ui-fg-3);
+  cursor: grab;
+  touch-action: none;
+}
+
+.asa:active {
+  cursor: grabbing;
+}
+
+.asa:hover,
+.asa:focus-visible {
+  background: var(--ui-surface-2, rgb(0 0 0 / 5%));
+  color: var(--ui-fg);
+}
+
+.asa svg {
+  width: 20px;
+  height: 20px;
+}
+
 .controles {
   display: flex;
   flex-wrap: wrap;

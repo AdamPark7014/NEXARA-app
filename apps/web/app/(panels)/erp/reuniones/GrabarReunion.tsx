@@ -4,6 +4,7 @@ import Button from "@/components/ui/Button";
 import InlineAlert from "@/components/ui/InlineAlert";
 import { duracionLegible } from "@/lib/voz-api";
 import { nombreMicrofono } from "@/lib/microfono";
+import { FUENTES_AUDIO, llamadaDisponible } from "@/lib/fuente-audio";
 import { useGrabacionActiva, useMotor } from "@/components/reuniones/GrabacionProvider";
 import { AVISO_MS, SILENCIO_MS } from "@/components/reuniones/useMotorGrabacion";
 import NotasEnVivo from "./NotasEnVivo";
@@ -39,6 +40,9 @@ export default function GrabarReunion() {
     microfonos,
     cambiandoMic,
     cambiarMicrofono,
+    fuente,
+    cambiarFuente,
+    aviso,
     concluir,
     descartar,
   } = motor;
@@ -53,7 +57,8 @@ export default function GrabarReunion() {
   const minutosEnTexto = Math.floor((enTexto * 20) / 60);
   const etiqueta = concluyendo ? "Concluyendo" : grabadora.pausado ? "En pausa" : grabadora.grabando ? "Grabando" : "Detenida";
   const enVivo = grabadora.grabando && !grabadora.pausado && !concluyendo;
-  const mudo = enVivo && grabadora.silencioMs >= SILENCIO_MS;
+  // Con la llamada, el silencio es de la llamada: no se acusa al micrófono.
+  const mudo = enVivo && fuente === "mic" && grabadora.silencioMs >= SILENCIO_MS;
   const previaActiva = escuchar && dictado.escuchando;
 
   return (
@@ -109,7 +114,33 @@ export default function GrabarReunion() {
           message={`No te escucho con «${nombreMicrofono(grabadora.microfono?.label)}». Elige otro micrófono o revisa que no esté silenciado.`}
         />
       ) : null}
-      {grabadora.grabando && !concluyendo && microfonos.length ? (
+      {grabadora.grabando && !concluyendo && llamadaDisponible() ? (
+        <div className={s.micro} role="radiogroup" aria-label="Qué se graba">
+          <span className={s.fieldLabel} style={{ margin: 0 }}>Qué se graba</span>
+          {FUENTES_AUDIO.map((f) => (
+            <Button
+              key={f.valor}
+              size="sm"
+              variant={fuente === f.valor ? "primary" : "secondary"}
+              role="radio"
+              aria-checked={fuente === f.valor}
+              disabled={cambiandoMic}
+              onClick={() => void cambiarFuente(f.valor)}
+            >
+              {f.etiqueta}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {fuente !== "mic" && !concluyendo ? (
+        <p className={s.hint} style={{ margin: 0 }}>
+          {fuente === "llamada"
+            ? "Se graba el audio de la pestaña o pantalla que compartiste. Tu micrófono no entra."
+            : "Se graban juntos tu micrófono y el audio de la llamada."}
+        </p>
+      ) : null}
+      {aviso ? <InlineAlert variant="info" message={aviso} /> : null}
+      {grabadora.grabando && !concluyendo && microfonos.length && fuente !== "llamada" ? (
         <label className={s.micro}>
           <span className={s.fieldLabel} style={{ margin: 0 }}>Micrófono</span>
           <select

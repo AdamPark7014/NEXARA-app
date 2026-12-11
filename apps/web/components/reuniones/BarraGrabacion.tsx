@@ -5,10 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import PictureInPictureAltOutlinedIcon from "@mui/icons-material/PictureInPictureAltOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+import type { ReactNode } from "react";
 import { Button } from "@/components/base";
 import OndaVoz from "@/app/(panels)/erp/reuniones/OndaVoz";
 import { duracionLegible } from "@/lib/voz-api";
 import { useGrabacionActiva, useMotor, type MotorGrabacion } from "./GrabacionProvider";
+import { useArrastre } from "./arrastre";
 import s from "./BarraGrabacion.module.css";
 
 /** Concluir pide un segundo toque: no se termina una junta por un clic de paso, sin un cuadro de diálogo. */
@@ -75,6 +78,25 @@ function AccionesDeBarra() {
   );
 }
 
+/** La islita: se arrastra desde el asa a cualquier lugar y recuerda dónde quedó. */
+function Isla({ children, ...attrs }: { children: ReactNode; role: string; "aria-label"?: string }) {
+  const { ref, estilo, asa } = useArrastre<HTMLDivElement>();
+  return (
+    <div ref={ref} className={s.barra} style={estilo} {...attrs}>
+      <button
+        type="button"
+        className={s.asa}
+        aria-label="Mover la grabación (flechas para moverla, Inicio para regresarla abajo)"
+        title="Arrástrala a donde no estorbe"
+        {...asa}
+      >
+        <DragIndicatorIcon aria-hidden />
+      </button>
+      {children}
+    </div>
+  );
+}
+
 /**
  * La barra fija abajo de todos los módulos mientras hay una junta grabándose. En Reuniones no se
  * pinta: ahí está el panel completo. También avisa lo que pasó fuera de esta pestaña: si otra la
@@ -90,15 +112,15 @@ export default function BarraGrabacion() {
   if (motor) {
     if (enReuniones) return null;
     return (
-      <div className={s.barra} role="region" aria-label="Grabación de la reunión en curso">
+      <Isla role="region" aria-label="Grabación de la reunión en curso">
         <ControlesGrabacion motor={motor} />
-      </div>
+      </Isla>
     );
   }
   if (g.otraPestana) {
     const o = g.otraPestana;
     return (
-      <div className={s.barra} role="region" aria-label="Grabación en otra pestaña">
+      <Isla role="region" aria-label="Grabación en otra pestaña">
         <div className={s.controles}>
           <span className={s.punto} data-vivo={!o.pausado ? "true" : undefined} aria-hidden="true" />
           <div className={s.datos}>
@@ -118,13 +140,13 @@ export default function BarraGrabacion() {
             </>
           )}
         </div>
-      </div>
+      </Isla>
     );
   }
   if (g.interrumpida) {
     const nota = g.interrumpida;
     return (
-      <div className={s.barra} role="status">
+      <Isla role="status">
         <div className={s.controles}>
           <span className={s.punto} aria-hidden="true" />
           <div className={s.datos}>
@@ -141,12 +163,12 @@ export default function BarraGrabacion() {
             <CloseIcon aria-hidden />
           </button>
         </div>
-      </div>
+      </Isla>
     );
   }
   if (g.concluida && !enReuniones) {
     return (
-      <div className={s.barra} role="status">
+      <Isla role="status">
         <div className={s.controles}>
           <span className={s.punto} data-listo="true" aria-hidden="true" />
           <div className={s.datos}>
@@ -160,7 +182,7 @@ export default function BarraGrabacion() {
             <CloseIcon aria-hidden />
           </button>
         </div>
-      </div>
+      </Isla>
     );
   }
   return null;

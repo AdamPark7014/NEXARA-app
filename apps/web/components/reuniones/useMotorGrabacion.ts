@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mensajeMicrofono, useGrabadora, type MetaParte } from "@/lib/use-grabadora";
+import { abrirMicrofono, mensajeMicrofono, useGrabadora, type MetaParte } from "@/lib/use-grabadora";
+import { abrirFuente, guardarFuente, SIN_AUDIO_COMPARTIDO, type FuenteAudio } from "@/lib/fuente-audio";
 import { duracionLegible } from "@/lib/voz-api";
 import { abrirDispositivo, dispositivoDePista, listarMicrofonos, recordarMicrofono, type Dispositivo } from "@/lib/microfono";
 import {
@@ -243,8 +244,44 @@ export function useMotorGrabacion({
       const pista = nuevo.getAudioTracks()[0];
       const real = dispositivoDePista(pista?.label ?? "", pista?.getSettings?.().deviceId, microfonos);
       if (real) recordarMicrofono(real.deviceId);
+      setFuente("mic");
     } catch (e) {
       setError(mensajeMicrofono(e));
+    } finally {
+      setCambiandoMic(false);
+    }
+  };
+
+  // Qué se graba: micrófono, la llamada (pestaña o pantalla con audio) o los dos (Adam, 11-12-2026).
+  const [fuente, setFuente] = useState<FuenteAudio>("mic");
+  const [aviso, setAviso] = useState<string | null>(null);
+  const cambiarFuente = async (nueva: FuenteAudio) => {
+    if (nueva === fuente || !grabadora.grabando) return;
+    setCambiandoMic(true);
+    setError(null);
+    setAviso(null);
+    try {
+      let nuevo: MediaStream;
+      if (nueva === "mic") {
+        const r = await abrirMicrofono();
+        if (!r.stream) throw new Error(r.error ?? "No se pudo abrir el micrófono.");
+        nuevo = r.stream;
+      } else {
+        nuevo = await abrirFuente(nueva, {
+          abrirMicrofono: async () => (await abrirMicrofono()).stream,
+          alTerminarLlamada: () => {
+            setFuente("mic");
+            setAviso("Dejaste de compartir la llamada: sigue grabando tu micrófono.");
+          },
+        });
+      }
+      grabadora.cambiarMicrofono(nuevo);
+      setFuente(nueva);
+      guardarFuente(nueva);
+    } catch (e) {
+      const nombre = (e as DOMException)?.name;
+      if (nombre === "NotAllowedError" || nombre === "AbortError") setAviso("No se compartió la llamada: sigue grabando lo de antes.");
+      else setError(e instanceof Error && e.message === SIN_AUDIO_COMPARTIDO ? e.message : mensajeMicrofono(e));
     } finally {
       setCambiandoMic(false);
     }
@@ -329,6 +366,9 @@ export function useMotorGrabacion({
     microfonos,
     cambiandoMic,
     cambiarMicrofono,
+    fuente,
+    cambiarFuente,
+    aviso,
     concluir,
     descartar,
   };
