@@ -12,6 +12,18 @@
   - Plataformas: Web hecho; API hecho; iOS hecho (CI); Android no aplica (sin huérfanos).
   - **Pendiente:** el despliegue (sí aparte de Adam, respaldo antes, un despliegue a la vez con el script sin corte). Aviso suelto sin arreglar: la API manda a `/erp/vehiculos/danos` y esa página no existe.
 
+- **11-12 01:42 México / 07:42 UTC (claude-code, hilo «Simplificar Nexara») — partes 3 y 4 en main, SIN desplegar.**
+  Commits: f4343288b proyectos sin «Incompleto» en rojo (avance siempre visible, «Faltan N datos» discreto; Finalizar y
+  Reabrir ya existían en el detalle) · d97f57520 asistencia: `POST me/activities/:id/iniciar` responde 422 `SIN_ENTRADA`
+  si no hay entrada de hoy (fuera: dirección, sin checador, guardia; si la consulta falla no frena) y el push dice «o no
+  se contará el día»; apps ya muestran el mensaje del servidor · 6132356c8 reuniones: islita de grabación arrastrable
+  (posición en localStorage, flechas, Inicio la regresa) y «Qué se graba: Mi micrófono / La llamada / Los dos»
+  (getDisplayMedia + mezcla; se elige ya grabando porque page.tsx de reuniones estaba sucio en otra sesión) ·
+  e58198c59 invitados de fuera en reuniones (MIGRACIÓN aditiva 20261211075000: `invitadosExternos` JSONB [] en
+  operational_meetings; PUT reuniones/:id/invitados; entran al contexto de la minuta y al PDF). Apps: sin reuniones, no
+  aplica. Pruebas: api projects 152, me+attendance 600, meetings 86; web tsc 0 y specs de reuniones/proyectos en verde.
+  Pendiente: ficha de cliente, fusiones Usuarios e Incidencias (archivos sucios de otra sesión), maquetas de Inicio,
+  Actividades y burbuja de chat (esperan OK), Desempeño, cámaras con IA. Desplegar pide el sí de Adam y capataz 10/10.
 - **11-12 01:35 México / 07:35 UTC (claude-code en la laptop, hilo «Simplificar Nexara») — PURGAS HECHAS EN PRODUCCIÓN y parte 1 (avisos inteligentes) en main, SIN desplegar.**
   - Adam (07:00 UTC): «Sí, los 54 mensajes déjalos. Y los 1422 también elimínalos todos… elimínalos, literal… lo de la cotización, sí» y «Sí, de lo que me pediste de las purgas y de arrancar los avisos y del main y todo, sí… arranca con todo».
   - Respaldo: `/root/respaldos-predeploy/nexara-20261211-antes-purgas.dump` (165 MB, 301 tablas). Borrado en una transacción: `notifications` 45,372 → 0; `chat_messages` 1,436 automáticos (1,434 vivos + 2 ya borrados; criterio: TEXT con `](/erp/`, «Resumen de ayer: lo que la plataforma…» o «Hoy entras a las … lo puso …»; 1 respuesta en hilo quedó sin padre) → quedan 42 mensajes de personas; cotización `EJ-CCTV-4` borrada (quedan 108). «Por facturar» NO se tocó en la base: es calculado de actividades/cotizaciones/pedidos/pagos; se quita como función en la parte 2.
