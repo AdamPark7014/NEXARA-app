@@ -136,7 +136,10 @@ describe('RecordatoriosJornadaService', () => {
           .fn()
           .mockResolvedValue([...(opts.relojes ?? []).map((userId) => ({ userId, endedAt: null })), ...(opts.cerrados ?? [])]),
       },
-      notification: { findMany: jest.fn().mockResolvedValue(opts.avisados ?? []) },
+      notification: {
+        findMany: jest.fn().mockResolvedValue(opts.avisados ?? []),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       activity: { findMany: jest.fn().mockResolvedValue(opts.actividades ?? []) },
       motivoAviso: { findMany: jest.fn().mockResolvedValue(opts.motivos ?? []) },
       user: { findUnique: jest.fn().mockResolvedValue({ nombre: 'Persona Prueba', managerId: opts.jefe ?? null }) },
@@ -172,6 +175,14 @@ describe('RecordatoriosJornadaService', () => {
     const { service, prisma } = armar({ dias: [persona(10)] });
     expect(await service.revisar(new Date('2026-11-01T17:00:00Z'))).toEqual({ sinActividad: 0, porVencer: 0 });
     expect(prisma.attendanceDay.findMany).not.toHaveBeenCalled();
+  });
+
+  it('al jefe se le quita el «sin actividad» de quien ya trabaja o come (avisos inteligentes, 11-12)', async () => {
+    const { service, prisma } = armar({ dias: [persona(7), persona(8), persona(9)], relojes: [8], comidas: [9] });
+    await service.revisar(AHORA);
+    expect(prisma.notification.deleteMany).toHaveBeenCalledWith({
+      where: { type: 'SLA_ALERT', entityType: 'SinActividadJefe', relatedEntityId: { notIn: [7] } },
+    });
   });
 
   it('avisa a quien no tiene reloj; no a quien trabaja, come o no es empleado', async () => {

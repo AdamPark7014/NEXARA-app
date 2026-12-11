@@ -208,6 +208,21 @@ export class RecordatoriosJornadaService {
       }
     }
 
+    // Avisos inteligentes (Adam, 11-12-2026: «en cuanto ya tenga actividad, se quita esa notificación»): al jefe se le
+    // borra el «X no tiene actividad» de quien ya arrancó algo, salió a comer o cerró su jornada.
+    const siguenSinActividad = [...enJornada.keys()].filter(
+      (userId) => necesitaActividad({ enJornada: true, enComida: enComida.has(userId), relojCorriendo: conReloj.has(userId) }),
+    );
+    await this.prisma.notification
+      .deleteMany({
+        where: {
+          type: 'SLA_ALERT',
+          entityType: 'SinActividadJefe',
+          ...(siguenSinActividad.length ? { relatedEntityId: { notIn: siguenSinActividad } } : {}),
+        },
+      })
+      .catch((error: unknown) => this.logger.warn(`No se quitaron avisos resueltos: ${(error as Error).message}`));
+
     let sinActividad = 0;
     for (const [userId, companyId] of enJornada) {
       if (!necesitaActividad({ enJornada: true, enComida: enComida.has(userId), relojCorriendo: conReloj.has(userId) })) {

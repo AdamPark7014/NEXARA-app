@@ -17,6 +17,7 @@ import { fechaAviso, horaAviso, nombreCorto } from './notification-push-meta.js'
 import { CEO_EQUIVALENT_EMAILS, PLATFORM_OWNER_EMAIL } from '../common/platform-accounts.js';
 import { RADIO_ACTIVIDAD_M } from '../activities/geofence/geocerca.js';
 import { esDestinatarioFinanzas } from '../common/finance-notification-recipient.js';
+import { mensajeAsignacionParaAsignado, tituloAsignacion } from './avisos-inteligentes.js';
 
 /**
  * Nombre de la actividad para el aviso. El folio (AN-0001) nunca es el identificador principal:
@@ -260,6 +261,29 @@ export class NotificationHierarchyService {
    */
   async cadenaDeMando(userId: number): Promise<number[]> {
     return this.shiftWatcherIds(userId);
+  }
+
+  /**
+   * Quiénes se enteran de lo que hace o deja de hacer una persona (Adam, 11-12-2026): el Supervisor General
+   * (rol `dir_operaciones`, Luis) de su empresa y su jefe directo (`managerId`; con los instaladores, David).
+   * Nadie más, y nunca ella misma.
+   */
+  async supervisoresDirectos(userId: number): Promise<number[]> {
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { managerId: true, companyMemberships: { select: { companyId: true } } },
+    });
+    const empresas = (u?.companyMemberships ?? []).map((m) => m.companyId);
+    const generales = empresas.length
+      ? await this.prisma.user.findMany({
+          where: { isActive: true, roleKey: 'dir_operaciones', companyMemberships: { some: { companyId: { in: empresas } } } },
+          select: { id: true },
+        })
+      : [];
+    const ids = new Set<number>(generales.map((g) => g.id));
+    if (u?.managerId) ids.add(u.managerId);
+    ids.delete(userId);
+    return [...ids];
   }
 
   /**
@@ -771,13 +795,14 @@ export class NotificationHierarchyService {
       const url = `/erp/actividades/${activityId}`;
       // Quien asigna no recibe su propio aviso (p. ej. al asignarse una tarea a sí mismo).
       const actor = assignedById ?? undefined;
+      const autoasignada = assignedById != null && assignedById === userId;
 
       await this.notificationsService.createNotification({
         userId,
         type: 'ACTIVITY_ASSIGNED',
         category: 'activities',
         title: `Nueva actividad: ${actividad}`,
-        message: unir(`${quienAsigna} te la asignó`, cliente, cuando),
+        message: unir(mensajeAsignacionParaAsignado({ quienAsigna, autoasignada }), cliente, cuando),
         icon: 'actividad_nueva',
         triggerUserId: actor,
         relatedEntityId: activityId,
@@ -786,15 +811,16 @@ export class NotificationHierarchyService {
         priority: 'high',
       });
 
-      // Sus jefes por organigrama, Christian y los administradores de su departamento.
+      // Solo el Supervisor General (Luis) y su jefe directo (Adam, 11-12-2026: «solamente a Luis… y a David
+      // con los instaladores… muy concreto»). Antes iban también Christian y los administradores del departamento.
       const nombreAsignado = persona(asignado?.nombre, 'alguien del equipo');
-      for (const id of await this.shiftWatcherIds(userId)) {
+      for (const id of await this.supervisoresDirectos(userId)) {
         if (id === assignedById) continue;
         await this.notificationsService.createNotification({
           userId: id,
           type: 'ACTIVITY_ASSIGNED',
           category: 'activities',
-          title: `${quienAsigna} asignó ${actividad} a ${nombreAsignado}`,
+          title: tituloAsignacion({ quienAsigna, asignado: nombreAsignado, actividad, autoasignada }),
           message: unir(cliente, cuando) || 'Sin fecha programada',
           icon: 'actividad_nueva',
           triggerUserId: actor,

@@ -11,6 +11,7 @@ import { buildCollapseKey, channelForCategory, iconForNotification } from './not
 import { appUrls } from '../common/app-urls.js';
 import { runScheduledJob } from '../common/cron/run-scheduled-job.js';
 import { PREF_SOLO_RESUMEN, modoResumenActivo, omitirEnModoResumen } from './notification-noise.js';
+import { avisoSobra, pendientesQueResuelve } from './avisos-inteligentes.js';
 import { WORKDAY_TIMEZONE, workDateColumn, workDayStart } from '../common/time/workday.js';
 import {
   claseDeAviso,
@@ -415,8 +416,35 @@ export class NotificationsService {
     return entregaDeAvisoNormal({ ahora, enviadosHoy });
   }
 
+  /**
+   * Avisos inteligentes (Adam, 11-12-2026): lo que este aviso da por resuelto deja de estar pendiente para todos
+   * (`avisos-inteligentes.ts`). Corre aunque el aviso mismo no se genere. Nunca truena al que avisa.
+   */
+  private async resolverPendientes(payload: INotificationPayload) {
+    const tipos = pendientesQueResuelve(payload.type);
+    if (!tipos.length || payload.relatedEntityId == null || !payload.entityType) return;
+    try {
+      const companyId = payload.companyId ?? getRequestCompanyId() ?? undefined;
+      const { count } = await this.prisma.notification.deleteMany({
+        where: {
+          type: { in: tipos as NotificationType[] },
+          entityType: payload.entityType,
+          relatedEntityId: payload.relatedEntityId,
+          ...(companyId != null ? { companyId } : {}),
+        },
+      });
+      if (count && this.gateway) {
+        this.gateway.notifyUser(payload.userId, { event: 'notification:resolved', count });
+      }
+    } catch (error) {
+      this.logger.warn(`No se resolvieron avisos pendientes: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
   async createNotification(payload: INotificationPayload) {
     try {
+      await this.resolverPendientes(payload);
+
       if (
         payload.excludeActor !== false &&
         payload.triggerUserId != null &&
@@ -424,6 +452,9 @@ export class NotificationsService {
       ) {
         return null;
       }
+
+      // Lo meramente informativo ya no se genera para nadie (Adam, 11-12-2026): la campanita es solo lo pendiente.
+      if (avisoSobra(payload)) return null;
 
       // Quien eligió «solo el resumen y lo urgente» no recibe los avisos meramente informativos.
       // Solo se consulta la preferencia cuando el aviso es de los informativos.
@@ -672,38 +703,8 @@ export class NotificationsService {
               // Se repetía cada hora durante tres días (Programa Velocidad Core).
               dedupeSeconds: AVISO_POR_VENCER_SEGUNDOS,
             });
-            // También a su jefe, para que nadie la deje vencer sin que se entere.
-            const jefe = (quote.createdBy as { managerId?: number | null } | null)?.managerId;
-            if (jefe) {
-              await this.createNotification({
-                userId: jefe,
-                type: 'QUOTE_EXPIRING',
-                category: 'quotes',
-                title: `Cotización por expirar - ${quote.quoteNumber}`,
-                message: `${quote.quoteNumber} de ${quote.createdBy?.nombre ?? 'tu equipo'} para ${quote.clientCompany || quote.clientName || 'cliente'} expirará en ${contarEs(daysUntilExpiry, 'día')}.`,
-                relatedEntityId: quote.id,
-                entityType: 'Cotizacion',
-                relatedUrl: appUrls.erpCotizaciones(quote.id),
-                dedupeSeconds: AVISO_POR_VENCER_SEGUNDOS,
-              });
-            }
-          }
-
-          // Also notify the opportunity owner if available
-          for (const sq of quote.salesQuotes) {
-            if (sq.opportunity?.ownerId && sq.opportunity.ownerId !== quote.createdById) {
-              await this.createNotification({
-                userId: sq.opportunity.ownerId,
-                type: 'QUOTE_EXPIRING',
-                category: 'quotes',
-                title: `Cotización por expirar - ${quote.quoteNumber}`,
-                message: `La cotización ${quote.quoteNumber} expirará en ${contarEs(daysUntilExpiry, 'día')}.`,
-                relatedEntityId: quote.id,
-                entityType: 'Cotizacion',
-                relatedUrl: appUrls.erpCotizaciones(quote.id),
-                dedupeSeconds: AVISO_POR_VENCER_SEGUNDOS,
-              });
-            }
+            // Solo a quien la hizo (Adam, 11-12-2026: «le mandas notificación solo a la persona encargada de esa
+            // cotización… no 1000 notificaciones a medio mundo»). Antes iba también a su jefe y al dueño de la oportunidad.
           }
         }
       }
@@ -766,34 +767,18 @@ export class NotificationsService {
         // Don't send duplicate
         if (yaAvisadas.has(quote.id)) continue;
 
-        // Notify creator
+        // Solo a quien la hizo (Adam, 11-12-2026). Se quita sola al enviarla (`avisos-inteligentes.ts`).
         if (quote.createdById) {
           await this.createNotification({
             userId: quote.createdById,
             type: 'QUOTE_EXPIRED',
             category: 'quotes',
-            title: `Cotización expirada - ${quote.quoteNumber}`,
-            message: `La cotización ${quote.quoteNumber} ha expirado y ya no es válida.`,
+            title: `Tu cotización ${quote.quoteNumber} venció sin enviarse`,
+            message: `${quote.clientCompany || quote.clientName || 'El cliente'} no la ha recibido. Actualiza la vigencia y envíala, o descártala.`,
             relatedEntityId: quote.id,
             entityType: 'Cotizacion',
             relatedUrl: appUrls.erpCotizaciones(quote.id),
           });
-        }
-
-        // Notify opportunity owner
-        for (const sq of quote.salesQuotes) {
-          if (sq.opportunity?.ownerId && sq.opportunity.ownerId !== quote.createdById) {
-            await this.createNotification({
-              userId: sq.opportunity.ownerId,
-              type: 'QUOTE_EXPIRED',
-              category: 'quotes',
-              title: `Cotización expirada - ${quote.quoteNumber}`,
-              message: `La cotización ${quote.quoteNumber} ha expirado.`,
-              relatedEntityId: quote.id,
-              entityType: 'Cotizacion',
-              relatedUrl: appUrls.erpCotizaciones(quote.id),
-            });
-          }
         }
       }
 

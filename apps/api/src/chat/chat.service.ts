@@ -676,11 +676,13 @@ export class ChatService {
   }
 
   /**
-   * Aviso de la plataforma por mensaje directo (Adam, 15-11-2026: «que las incidencias y los avisos
-   * lleguen por el chat»). Lo escribe quien causó el aviso (quien revisó, reportó o asignó) a quien le
-   * toca, con la liga de siempre `[etiqueta](/erp/…)`. Nunca truena al que lo llama: si falla, se registra.
+   * APAGADO (Adam, 11-12-2026: «todos los mensajes que se automandan en los chats… quita esa función»; el chat es
+   * solo para conversar). Antes, desde el 15-11, la plataforma escribía avisos por mensaje directo a nombre de
+   * quien revisó, reportó o asignó. Los avisos ahora van solo a la campanita, a quien le toca. Se deja el método
+   * para que ningún módulo truene; no escribe nada. `CHAT_AVISOS_AUTOMATICOS=1` lo vuelve a encender.
    */
   async avisoDirecto(deUserId: number | null | undefined, paraUserId: number | null | undefined, texto: string, companyId?: number | null) {
+    if (process.env.CHAT_AVISOS_AUTOMATICOS !== '1') return null;
     if (!deUserId || !paraUserId || deUserId === paraUserId || !texto.trim()) return null;
     try {
       const canal = await this.openDirect(deUserId, paraUserId, companyId);
