@@ -124,11 +124,31 @@ function tonoDelProyecto(status: string): "neutral" | "info" | "success" | "warn
   return "neutral";
 }
 
-function Dato({ label, children, full }: { label: string; children: React.ReactNode; full?: boolean }) {
+function Dato({
+  label,
+  children,
+  full,
+  onAgregar,
+}: {
+  label: string;
+  children: React.ReactNode;
+  full?: boolean;
+  /** Dato vacío: un toque abre la edición en ese campo (Adam, 11-12-2026: datos fiscales rápidos). */
+  onAgregar?: () => void;
+}) {
   return (
     <div className={full ? `${styles.dato} ${styles.datoFull}` : styles.dato}>
       <dt>{label}</dt>
-      <dd>{children || <span className={styles.vacio}>Sin capturar</span>}</dd>
+      <dd>
+        {children ||
+          (onAgregar ? (
+            <LinkButton onClick={onAgregar} aria-label={`Agregar ${label.toLowerCase()}`}>
+              Agregar
+            </LinkButton>
+          ) : (
+            <span className={styles.vacio}>Sin capturar</span>
+          ))}
+      </dd>
     </div>
   );
 }
@@ -177,6 +197,15 @@ export default function ClienteDetallePage() {
   const [permisos, setPermisos] = useState<ClientPermissions>(NO_CLIENT_PERMISSIONS);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [editando, setEditando] = useState(false);
+  /** Campo al que salta el cursor al abrir la edición desde un dato («Agregar», «Falta para facturar»). */
+  const [enfocar, setEnfocar] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editando || !enfocar) return;
+    const el = document.getElementById(`edit-${enfocar}`);
+    el?.focus();
+    el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    setEnfocar(null);
+  }, [editando, enfocar]);
   const [intentoGuardar, setIntentoGuardar] = useState(false);
   const [edit, setEdit] = useState<Edicion>(VACIO);
   const [pestana, setPestana] = useState<Pestana>("proyectos");
@@ -299,8 +328,9 @@ export default function ClienteDetallePage() {
     }
   };
 
-  const abrirEdicion = () => {
+  const abrirEdicion = (campo?: string) => {
     if (!client) return;
+    setEnfocar(campo ?? null);
     setEdit({
       name: client.name ?? "",
       legalName: client.legalName ?? "",
@@ -601,6 +631,8 @@ export default function ClienteDetallePage() {
     </RecordSection>
   );
 
+  const agregar = (campo: string) => (permisos.puedeEditar && !busy ? () => abrirEdicion(campo) : undefined);
+
   const datosFiscales = editando ? (
     <form className={styles.edicion} onSubmit={(e) => void onGuardarEdicion(e)} noValidate aria-label="Editar datos del cliente">
       <RecordSection title="Identidad" subtitle="Cómo lo ubica tu equipo en listas y buscadores.">
@@ -676,21 +708,31 @@ export default function ClienteDetallePage() {
       </div>
     </form>
   ) : (
-    <RecordSection title="Datos fiscales" subtitle="Se usan en cotizaciones y facturas.">
+    <RecordSection
+      title="Datos fiscales"
+      subtitle="Se usan en cotizaciones y facturas."
+      end={
+        permisos.puedeEditar ? (
+          <Button variant="tonal" size="sm" disabled={busy} iconStart={<EditOutlinedIcon />} onClick={() => abrirEdicion("legalName")}>
+            Editar
+          </Button>
+        ) : null
+      }
+    >
       <dl className={styles.datos}>
-        <Dato label="Razón social" full>
+        <Dato label="Razón social" full onAgregar={agregar("legalName")}>
           {client.legalName}
         </Dato>
-        <Dato label="RFC">{client.taxId ? <span className={styles.mono}>{client.taxId}</span> : null}</Dato>
-        <Dato label="Régimen">{client.fiscalRegime}</Dato>
-        <Dato label="Dirección" full>
+        <Dato label="RFC" onAgregar={agregar("taxId")}>{client.taxId ? <span className={styles.mono}>{client.taxId}</span> : null}</Dato>
+        <Dato label="Régimen" onAgregar={agregar("fiscalRegime")}>{client.fiscalRegime}</Dato>
+        <Dato label="Dirección" full onAgregar={agregar("fiscalAddress")}>
           {client.fiscalAddress}
         </Dato>
-        <Dato label="Código postal">{client.fiscalZipCode}</Dato>
-        <Dato label="Correo">
+        <Dato label="Código postal" onAgregar={agregar("fiscalZipCode")}>{client.fiscalZipCode}</Dato>
+        <Dato label="Correo" onAgregar={agregar("billingEmail")}>
           {client.billingEmail ? <a href={`mailto:${client.billingEmail}`}>{client.billingEmail}</a> : null}
         </Dato>
-        <Dato label="Teléfono">
+        <Dato label="Teléfono" onAgregar={agregar("billingPhone")}>
           {client.billingPhone ? <a href={`tel:${client.billingPhone}`}>{client.billingPhone}</a> : null}
         </Dato>
       </dl>
@@ -740,7 +782,7 @@ export default function ClienteDetallePage() {
         }
         primaryAction={
           permisos.puedeEditar && !editando ? (
-            <Button variant="primary" disabled={busy} onClick={abrirEdicion} iconStart={<EditOutlinedIcon />}>
+            <Button variant="primary" disabled={busy} onClick={() => abrirEdicion()} iconStart={<EditOutlinedIcon />}>
               Editar datos
             </Button>
           ) : null
@@ -781,7 +823,13 @@ export default function ClienteDetallePage() {
           },
           {
             label: "RFC",
-            value: client.taxId ? <span className={styles.mono}>{client.taxId}</span> : <span className={styles.aviso}>Falta para facturar</span>,
+            value: client.taxId ? (
+              <span className={styles.mono}>{client.taxId}</span>
+            ) : permisos.puedeEditar ? (
+              <LinkButton onClick={() => abrirEdicion("taxId")}>Falta para facturar · agregar</LinkButton>
+            ) : (
+              <span className={styles.aviso}>Falta para facturar</span>
+            ),
           },
           {
             label: "Encargado",

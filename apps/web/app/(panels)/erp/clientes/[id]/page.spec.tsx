@@ -208,3 +208,23 @@ describe("ficha del cliente · varios tipos", () => {
     expect(screen.getByRole("button", { name: "Comercial" })).toBeInTheDocument();
   });
 });
+
+describe("ficha del cliente · datos fiscales rápidos (Adam, 11-12-2026)", () => {
+  it("sin RFC, un toque abre la edición con el cursor en el RFC", async () => {
+    servidor({ cliente: { taxId: null } });
+    const user = userEvent.setup();
+    render(<ClienteDetallePage />);
+    await user.click(await screen.findByRole("button", { name: /Falta para facturar · agregar/ }));
+    await waitFor(() => expect(document.activeElement?.id).toBe("edit-taxId"));
+  });
+
+  it("un dato vacío se agrega desde la misma pestaña de datos fiscales", async () => {
+    servidor({ cliente: { fiscalZipCode: null } });
+    const user = userEvent.setup();
+    render(<ClienteDetallePage />);
+    await screen.findByRole("link", { name: "CCTV Plaza Dorada" });
+    await user.click(screen.getByRole("tab", { name: /Datos fiscales/ }));
+    await user.click(screen.getByRole("button", { name: "Agregar código postal" }));
+    await waitFor(() => expect(document.activeElement?.id).toBe("edit-fiscalZipCode"));
+  });
+});
