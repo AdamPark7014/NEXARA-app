@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 /**
  * KPI del equipo: retardos, uniforme, horas laboradas contra horas productivas,
  * inactividad y tiempo extra real.
@@ -875,6 +876,31 @@ export const PESOS_CUMPLIMIENTO = {
   asistencia: 15,
 } as const;
 
+/**
+ * Pesos y metas que la empresa puede ajustar en Parámetros › Desempeño (Adam, 11-12-2026). Sin ajuste rigen los de
+ * arriba. El servicio los fija por petición con `conAjustesDesempeno`; las funciones puras los leen de ahí.
+ */
+export type AjustesDesempeno = {
+  pesos: { entregas: number; forma: number; estandar: number; asistencia: number };
+  meta: { campo: number; oficina: number };
+};
+const ajustesAls = new AsyncLocalStorage<AjustesDesempeno>();
+
+/** Corre `fn` con estos pesos y metas (también lo que espera dentro de `fn`). */
+export function conAjustesDesempeno<T>(ajustes: AjustesDesempeno | null | undefined, fn: () => T): T {
+  return ajustes ? ajustesAls.run(ajustes, fn) : fn();
+}
+
+/** Los pesos que rigen ahora: los de la empresa si los ajustó; si no, los aprobados el 29-10. */
+export function pesosVigentes(): AjustesDesempeno['pesos'] {
+  return ajustesAls.getStore()?.pesos ?? PESOS_CUMPLIMIENTO;
+}
+
+/** La meta de Rendimiento que rige ahora para una familia. */
+export function metaVigente(familia: FamiliaRol): number {
+  return ajustesAls.getStore()?.meta[familia] ?? META_RENDIMIENTO[familia];
+}
+
 /** El uniforme pesa 3 de los 15 de Disciplina solo con al menos 80 % de las entradas revisadas. */
 export const PESO_UNIFORME = 3;
 export const UNIFORME_MINIMO_REVISADO = 0.8;
@@ -1043,7 +1069,7 @@ export function metaPonderada(
     const m = t.minutosLaborados || 0;
     if (m <= 0) continue;
     minutos += m;
-    suma += m * (t.metaRendimiento ?? META_RENDIMIENTO[t.familia ?? 'oficina']);
+    suma += m * (t.metaRendimiento ?? metaVigente(t.familia ?? 'oficina'));
   }
   return minutos > 0 ? Math.round((suma / minutos) * 1000) / 1000 : undefined;
 }
@@ -1190,7 +1216,7 @@ export function cumplimientoDe(
     referencia != null && typeof referencia === 'object'
       ? referencia
       : { ritmo: referencia ?? null, aTiempo: null, aLaPrimera: null };
-  const w = PESOS_CUMPLIMIENTO;
+  const w = pesosVigentes();
   const { entregas, uniforme } = t;
   const partes: Array<ParteCumplimiento & { razon: number }> = [];
   /** `razon` entre 0 y 1. */
@@ -1243,7 +1269,7 @@ export function cumplimientoDe(
 
   // Rendimiento: horas estándar ganadas contra las horas en jornada.
   const familia: FamiliaRol = t.familia ?? 'oficina';
-  const meta = t.metaRendimiento ?? META_RENDIMIENTO[familia];
+  const meta = t.metaRendimiento ?? metaVigente(familia);
   const ganados = eq ? eq.minutosEstandarGanados : (entregas.minutosEstandarGanados ?? 0);
   const disponibles = eq ? eq.minutosLaborados : (t.minutosLaborados ?? 0);
   // Entregó pero nada trae tiempo estándar (ni de respaldo): no hay dato, no pesa. Sin entregas, sí es 0.
@@ -2201,12 +2227,12 @@ export function semaforoKpi(t: TotalesKpi): { semaforo: SemaforoKpi; motivos: st
 /** Las reglas en palabras, para la sección «¿Cómo se calcula?» de la web. */
 export function supuestosKpi(): string[] {
   const u = UMBRALES_KPI;
-  const w = PESOS_CUMPLIMIENTO;
+  const w = pesosVigentes();
   return [
-    `Índice de desempeño (v2, aprobado el 29-10): Confiabilidad ${w.entregas} % · Calidad ${w.forma} % · Rendimiento ${w.estandar} % · Disciplina ${w.asistencia} % (de ellos, ${PESO_UNIFORME} son del uniforme cuando se revisó al menos ${Math.round(UNIFORME_MINIMO_REVISADO * 100)} % de las entradas). Lo que no tiene dato no pesa. Quien no trabajó ninguno de los días que debía queda en 0.`,
+    `Índice de desempeño (v2; pesos en Parámetros › Desempeño): Confiabilidad ${w.entregas} % · Calidad ${w.forma} % · Rendimiento ${w.estandar} % · Disciplina ${w.asistencia} % (de ellos, ${PESO_UNIFORME} son del uniforme cuando se revisó al menos ${Math.round(UNIFORME_MINIMO_REVISADO * 100)} % de las entradas). Lo que no tiene dato no pesa. Quien no trabajó ninguno de los días que debía queda en 0.`,
     `Confiabilidad: entregadas antes de su límite ÷ las que vencían (las no cumplidas cuentan). Con pocas medidas se acerca a la tasa del equipo: (aciertos + ${CONTRACCION_K}·equipo) ÷ (medidas + ${CONTRACCION_K}). En coordinación cuenta la de su equipo, mitad y mitad con revisar a tiempo (24 h hábiles).`,
     `Calidad: ${Math.round((1 - PESO_CALIFICACION_EN_CALIDAD) * 100)} % aprobadas a la primera (con la misma contracción) y ${Math.round(PESO_CALIFICACION_EN_CALIDAD * 100)} % su calificación, calibrada contra el promedio de cada revisor para que un revisor exigente no castigue.`,
-    `Rendimiento (horas estándar ganadas): suma del tiempo estándar de lo que entregó ÷ sus horas en jornada, contra la meta de su familia (campo ${Math.round(META_RENDIMIENTO.campo * 100)} %, oficina ${Math.round(META_RENDIMIENTO.oficina * 100)} %). Lo autoasignado gana la mitad hasta que se valida; una cotización comercial cuenta solo marcada como enviada. En coordinación cuentan las de su equipo.`,
+    `Rendimiento (horas estándar ganadas): suma del tiempo estándar de lo que entregó ÷ sus horas en jornada, contra la meta de su familia (campo ${Math.round(metaVigente('campo') * 100)} %, oficina ${Math.round(metaVigente('oficina') * 100)} %). Lo autoasignado gana la mitad hasta que se valida; una cotización comercial cuenta solo marcada como enviada. En coordinación cuentan las de su equipo.`,
     `Disciplina: por día que debía checar, llegar hasta ${ESCALA_RETARDO[0].hasta} min tarde vale 1, hasta ${ESCALA_RETARDO[1].hasta} min ${ESCALA_RETARDO[1].puntos}, hasta ${ESCALA_RETARDO[2].hasta} min ${ESCALA_RETARDO[2].puntos} y más tarde o sin checar 0; cada 3 retardos uno cuenta como falta (en el índice: el descuento en dinero no es automático). Se multiplica por el registro completo: salida propia (no automática) y comida registrada.`,
     'Confianza: con 20 medidas o más es alta; de 10 a 19, media; con menos de 10 el índice no se publica.',
     `Tiempo adecuado: lo que de verdad trabajó en la actividad (sus sesiones de reloj) no pasó su tiempo máximo; si no tiene máximo, su tiempo estimado + ${Math.round((TOLERANCIA_PLAN - 1) * 100)} %. Sin estimado ni máximo, o de varios días, no se mide.`,

@@ -50,6 +50,28 @@ export class ParametrosService {
   }
 
   /**
+   * Pesos del índice de desempeño y metas de Rendimiento (Parámetros › Desempeño). Si los cuatro pesos quedan en 0
+   * regresa null y rigen los aprobados (un índice sin pesos no dice nada).
+   */
+  async desempeno(companyId: number | null): Promise<{
+    pesos: { entregas: number; forma: number; estandar: number; asistencia: number };
+    meta: { campo: number; oficina: number };
+  } | null> {
+    const [entregas, forma, estandar, asistencia, campo, oficina] = await Promise.all(
+      [
+        'desempeno.peso_confiabilidad',
+        'desempeno.peso_calidad',
+        'desempeno.peso_rendimiento',
+        'desempeno.peso_disciplina',
+        'desempeno.meta_campo',
+        'desempeno.meta_oficina',
+      ].map((c) => this.numero(c, companyId)),
+    );
+    if (entregas + forma + estandar + asistencia <= 0) return null;
+    return { pesos: { entregas, forma, estandar, asistencia }, meta: { campo: campo / 100, oficina: oficina / 100 } };
+  }
+
+  /**
    * Jornada de la empresa para quien no tiene horario propio (respaldo de retardos, KPIs, comida y
    * extra). Mientras nadie la cambie es 10:00, 18:00 y 15 min.
    */

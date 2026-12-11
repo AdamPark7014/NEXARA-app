@@ -48,6 +48,8 @@ import {
   type SemaforoKpi,
   type TotalesKpi,
   type TramoIso,
+  conAjustesDesempeno,
+  type AjustesDesempeno,
 } from './kpis-equipo.js';
 
 /** Rango máximo: un trimestre. Más que eso es un reporte, no un tablero. */
@@ -230,7 +232,23 @@ export class KpisEquipoService {
     return { desde: d, hasta: h };
   }
 
+  /** Pesos y metas de Parámetros › Desempeño; si no se pueden leer, rigen los aprobados. */
+  private async ajustes(companyId: number | null): Promise<AjustesDesempeno | null> {
+    return (await this.parametros?.desempeno(companyId).catch(() => null)) ?? null;
+  }
+
   async getEquipo(
+    viewer: Viewer,
+    companyId: number | null,
+    rango: { desde: string; hasta: string },
+    soloUserId?: number | null,
+    opciones: { conDias?: boolean } = {},
+  ): Promise<KpisEquipoResponse> {
+    const ajustes = await this.ajustes(companyId);
+    return conAjustesDesempeno(ajustes, () => this.calcularEquipo(viewer, companyId, rango, soloUserId, opciones));
+  }
+
+  private async calcularEquipo(
     viewer: Viewer,
     companyId: number | null,
     rango: { desde: string; hasta: string },
@@ -398,6 +416,16 @@ export class KpisEquipoService {
 
   /** Detalle de una persona, día por día, con los tramos para la línea de tiempo. */
   async getPersona(
+    viewer: Viewer,
+    companyId: number | null,
+    userId: number,
+    rango: { desde: string; hasta: string },
+  ): Promise<KpisPersonaResponse> {
+    const ajustes = await this.ajustes(companyId);
+    return conAjustesDesempeno(ajustes, () => this.calcularPersona(viewer, companyId, userId, rango));
+  }
+
+  private async calcularPersona(
     viewer: Viewer,
     companyId: number | null,
     userId: number,
