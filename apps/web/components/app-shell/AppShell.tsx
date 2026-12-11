@@ -105,6 +105,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import { tonoPersona } from "@/lib/tono-persona";
 import { moduloSinAcceso } from "@/lib/modulo-sin-acceso";
+import ChatBurbuja from "@/components/chat/ChatBurbuja";
 
 /** La paleta solo se descarga la primera vez que alguien la abre (⌘K o «Buscar…»). */
 const CommandPalette = dynamic(() => import("./CommandPalette"), { ssr: false });
@@ -496,7 +497,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
     };
   }, [panel]);
 
-  const sidebarGroups = useMemo(() => {
+  const gruposConChat = useMemo(() => {
     const groups = buildUserSidebar(panel, user);
     // Integración: misma fuente /me/navigation (webModuleIds + paths), no clip por claves Android.
     const filteredByNav = !serverNav
@@ -522,6 +523,17 @@ export default function AppShell({ panel, children }: AppShellProps) {
       }))
       .filter((g) => g.items.length > 0);
   }, [panel, user, integraCaps, integraProvider, v2RoleKey, serverNav, navMode]);
+
+  // En Core el chat ya no va en el menú: vive en la burbuja de la esquina (Adam, 11-12-2026).
+  const sidebarGroups = useMemo(
+    () =>
+      panel !== "erp"
+        ? gruposConChat
+        : gruposConChat
+            .map((g) => ({ ...g, items: g.items.filter((item) => !CHAT_MODULE_IDS.has(item.id)) }))
+            .filter((g) => g.items.length > 0),
+    [gruposConChat, panel],
+  );
 
   const allowedPanels = useMemo(
     () => getUserAllowedPanels(user),
@@ -553,7 +565,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
   // Forzamos el redirect al hub `/paneles` que muestra una pantalla clara
   // ("tu cuenta no tiene rol asignado, contacta a tu administrador") en vez
   // de dejar la página renderizada sin navegación.
-  const hasAnyAccess = isSuperAdmin || sidebarGroups.length > 0 || allowedPanels.length > 0 || Boolean(v2RoleKey);
+  const hasAnyAccess = isSuperAdmin || gruposConChat.length > 0 || allowedPanels.length > 0 || Boolean(v2RoleKey);
   useEffect(() => {
     if (!isContextReady || !user) return;
     if (hasAnyAccess) return;
@@ -622,8 +634,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
 
   // ── Contadores del menú (solo de endpoints que ya existen) ──────────────
   const menuModuleIds = useMemo(
-    () => new Set<string>(sidebarGroups.flatMap((g) => g.items.map((item) => item.id))),
-    [sidebarGroups],
+    () => new Set<string>(gruposConChat.flatMap((g) => g.items.map((item) => item.id))),
+    [gruposConChat],
   );
   const showsChat = useMemo(() => [...menuModuleIds].some((id) => CHAT_MODULE_IDS.has(id)), [menuModuleIds]);
   const showsApprovals = menuModuleIds.has("approvals");
@@ -1440,6 +1452,9 @@ export default function AppShell({ panel, children }: AppShellProps) {
           onClose={() => setAsignarOpen(false)}
           formularioHref={canCreateActivity ? NEW_ACTIVITY_PATH : null}
         />
+      ) : null}
+      {panel === "erp" && showsChat && !onChatRoute && user.token ? (
+        <ChatBurbuja token={user.token} userId={Number(user.id ?? 0)} nombre={user.nombre ?? "Tú"} sinLeer={chatUnread} />
       ) : null}
       <BarreraJornada />
     </div>

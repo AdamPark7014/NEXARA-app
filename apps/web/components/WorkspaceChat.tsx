@@ -72,12 +72,15 @@ type Props = {
   token: string;
   currentUserId: number;
   currentUserName?: string;
+  /** En la burbuja de la esquina: una columna a la vez (lista o conversación), como en el teléfono. */
+  compacta?: boolean;
 };
 
 export default function WorkspaceChat({
   token,
   currentUserId,
   currentUserName = "Tú",
+  compacta = false,
 }: Props) {
   const enTelefono = useAnchoMenorQue(641);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -307,7 +310,7 @@ export default function WorkspaceChat({
   const infoListoRef = useRef(false);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const ancha = coincide("(min-width: 1181px)");
+    const ancha = !compacta && coincide("(min-width: 1181px)");
     let guardado: string | null = null;
     try {
       guardado = localStorage.getItem(INFO_KEY);
@@ -319,7 +322,7 @@ export default function WorkspaceChat({
   }, []);
   useEffect(() => {
     if (!infoListoRef.current || typeof window === "undefined") return;
-    if (!coincide("(min-width: 1181px)")) return;
+    if (compacta || !coincide("(min-width: 1181px)")) return;
     try {
       localStorage.setItem(INFO_KEY, infoOpen ? "1" : "0");
     } catch {
@@ -334,7 +337,7 @@ export default function WorkspaceChat({
     const el = shellRef.current;
     if (!vv || !el) return;
     const ajustar = () => {
-      const telefono = coincide("(max-width: 900px)");
+      const telefono = compacta || coincide("(max-width: 900px)");
       if (telefono && vv.height < window.innerHeight - 120) {
         const arriba = Math.max(0, el.getBoundingClientRect().top);
         el.style.setProperty("--chat-vvh", `${Math.max(220, Math.round(vv.offsetTop + vv.height - arriba))}px`);
@@ -1688,6 +1691,7 @@ export default function WorkspaceChat({
   const panelOpen = Boolean(threadRoot) || infoOpen;
   const shellClass = [
     styles.shell,
+    compacta ? styles.compacta : "",
     panelOpen ? styles.shellInfo : "",
     mobilePane === "list" ? styles.paneLista : "",
     mobilePane === "chat" ? styles.paneChat : "",
@@ -1696,7 +1700,7 @@ export default function WorkspaceChat({
     .filter(Boolean)
     .join(" ");
 
-  const esTelefono = () => coincide("(max-width: 900px)");
+  const esTelefono = () => compacta || coincide("(max-width: 900px)");
 
   /** Cierra el panel de la derecha: el hilo si hay uno abierto; si no, los detalles del canal. */
   const closeSidePanel = () => {
