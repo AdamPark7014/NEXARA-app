@@ -11,7 +11,6 @@ import { ProyectosProfesionalController } from '../../projects/proyectos-profesi
 import { CostosController } from '../../costos/costos.controller';
 import { VentasProyectosController } from '../../ventas/ventas-proyectos.controller';
 import { VendorProjectFinanceController } from '../../accounting/vendor-project-finance.controller';
-import { WorkProjectsController } from '../../work-projects/work-projects.controller';
 
 /**
  * Matriz «quién ve qué» · Entrega 2 (montos, contratos y archivos). Personas de ejemplo, sin datos reales.
@@ -155,7 +154,6 @@ describe('quién ve qué · interceptor de montos (persona × ruta)', () => {
       CostosController,
       VentasProyectosController,
       VendorProjectFinanceController,
-      WorkProjectsController,
     ]) {
       expect(Reflect.getMetadata('__interceptors__', C) ?? []).toContain(OcultarMontosInterceptor);
     }

@@ -76,7 +76,7 @@ export default function InicioDirector() {
 
   useEffect(() => {
     if (!user || user.isSuperAdmin) return;
-    if (v2Role && !ROLES_DE_DIRECCION.has(v2Role)) router.replace("/erp/dashboard");
+    if (v2Role && !ROLES_DE_DIRECCION.has(v2Role)) router.replace("/erp/pizarra");
   }, [user, v2Role, router]);
 
   const ahora = useAhora();

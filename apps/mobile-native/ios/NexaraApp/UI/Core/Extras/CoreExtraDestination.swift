@@ -51,22 +51,3 @@ struct CoreExtraDestination: View {
         }
     }
 }
-
-/// Vista temporal de un módulo que todavía no tiene pantalla nativa. Sin
-/// ningún enlace a la web; la sustituye la pantalla real en cuanto exista.
-struct CoreModulePendienteView: View {
-    let module: CoreExtraModule
-
-    var body: some View {
-        ScrollView {
-            NxEmptyState(
-                title: "En construcción",
-                subtitle: module.summary,
-                systemImage: module.systemImage
-            )
-            .padding(.top, NxSpacing.xl)
-        }
-        .nxScreenBackground()
-        .navigationTitle(module.title)
-    }
-}

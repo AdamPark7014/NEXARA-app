@@ -52,7 +52,7 @@ const WIDGETS: Record<string, CommandWidget[]> = {
     { id: "crm-chat", label: "Chat comercial", href: "/crm/chat", icon: "💬" },
   ],
   default: [
-    { id: "erp-dash", label: "Resumen general", href: "/erp/dashboard", icon: "🏠" },
+    { id: "erp-dash", label: "Pizarra", href: "/erp/pizarra", icon: "🏠" },
     { id: "chat", label: "Chat", href: "/erp/chat", icon: "💬" },
     { id: "notifications", label: "Notificaciones", href: "/erp/notifications-center", icon: "🔔" },
   ],

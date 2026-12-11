@@ -48,7 +48,7 @@ const PANEL_ORDER: MobilePanelOption[] = [
     icon: "⚙️",
     name: "Administración",
     description: "RRHH, finanzas, inventario, configuración y BI.",
-    entryPath: "/erp/dashboard",
+    entryPath: "/erp/pizarra",
   },
   {
     key: "operacion",

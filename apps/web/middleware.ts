@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { normalizeLegacyPath, remapLegacySlugs } from '@/lib/legacy-path-remap';
+import { normalizeLegacyPath, pantallaRetirada, remapLegacySlugs } from '@/lib/legacy-path-remap';
 import {
   CORE_SURFACE_ONLY,
   NON_CORE_SUBDOMAINS,
@@ -367,7 +367,9 @@ export function middleware(request: NextRequest) {
   //   - lab            → lab  (mismo nombre, sin cambio)
   //   - tickets        → tickets  (portal externo, NO se toca)
   if (request.method === 'GET' || request.method === 'HEAD') {
-    const canonicalPath = normalizeLegacyPath(requestPathname);
+    const normalizado = normalizeLegacyPath(requestPathname);
+    // Pantallas de la plataforma anterior retiradas el 11-12-2026: un solo salto a su equivalente.
+    const canonicalPath = pantallaRetirada(normalizado) ?? normalizado;
     if (canonicalPath !== requestPathname) {
       const url = request.nextUrl.clone();
       url.pathname = canonicalPath;

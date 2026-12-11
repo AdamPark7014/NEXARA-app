@@ -1,5 +1,4 @@
 import { ExecutiveService } from './executive.service';
-import { SalesTargetsService } from '../sales-targets/sales-targets.service';
 
 /**
  * «Este mes» en el tablero de dirección y en el desempeño contra metas.
@@ -77,33 +76,5 @@ describe('el mes de la empresa en dirección y metas', () => {
       gte: new Date('2026-11-01T00:00:00.000Z'),
       lte: new Date('2026-11-30T23:59:59.999Z'),
     });
-  });
-
-  it('metas: sin pedir mes, el desempeño es el de noviembre y busca la meta de noviembre', async () => {
-    const { prisma, de } = prismaQueApunta();
-    prisma.salesTarget = {
-      findMany: async (args: any) => {
-        // La meta se busca por el año y el mes de la empresa.
-        expect(args.where).toMatchObject({ companyId: 7, period: 'MONTHLY', year: 2026, month: 11 });
-        return [{ id: 1, ownerId: 21, revenueTarget: 100000, bonusThresholdPct: 100, baseCommissionPct: 2, bonusCommissionPct: 1 }];
-      },
-    };
-
-    const desempeno: any = await new SalesTargetsService(prisma).getPerformance(undefined, undefined, 7);
-
-    expect(de('salesOpportunity', 'aggregate')[0]).toMatchObject({ ownerId: 21, closedAt: NOVIEMBRE });
-    expect(de('salesOpportunity', 'count')[0].createdAt).toEqual(NOVIEMBRE);
-    expect(de('salesLead', 'count')[0].createdAt).toEqual(NOVIEMBRE);
-    expect(desempeno).toMatchObject({ year: 2026, month: 11 });
-    expect(desempeno.performance[0]).toMatchObject({ ownerId: 21, year: 2026, month: 11, hasQuota: true });
-  });
-
-  it('metas: un mes pedido por número cubre ese mes de la empresa', async () => {
-    const { prisma, de } = prismaQueApunta();
-    prisma.salesTarget = { findMany: async () => [{ id: 1, ownerId: 21, revenueTarget: 0 }] };
-
-    await new SalesTargetsService(prisma).getPerformance(2026, 10, 7);
-
-    expect(de('salesOpportunity', 'aggregate')[0].closedAt).toEqual(OCTUBRE);
   });
 });

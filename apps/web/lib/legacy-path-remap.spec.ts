@@ -26,6 +26,7 @@ import {
   LEGACY_PANEL_PREFIX_MAP,
   normalizeLegacyPath,
   normalizeLegacyRelatedUrl,
+  pantallaRetirada,
   remapLegacySlugs,
 } from './legacy-path-remap';
 
@@ -211,6 +212,21 @@ describe('normalizeLegacyPath · bookmarks viejos → ruta canónica', () => {
       expect(remapLegacySlugs(path)).toBe(path);
       expect(normalizeLegacyPath(path)).toBe(path);
     }
+  });
+
+  it('pantallas retiradas el 11-12-2026: el middleware las manda a su equivalente de Core', () => {
+    for (const path of ['/erp/dashboard', '/erp/kb', '/erp/kb/algo', '/erp/news', '/erp/architecture', '/erp/audit', '/erp/documents', '/erp/facilities/access', '/erp/pizarra/que-sigue', '/erp/actividades/tareas', '/erp/actividades/servicios', '/erp/actividades/diarias', '/erp/activities/tareas', '/erp/activities']) {
+      expect(pantallaRetirada(path), path).toBe('/erp/pizarra');
+    }
+    expect(pantallaRetirada('/erp/actividades/proyectos')).toBe('/erp/proyectos');
+    expect(pantallaRetirada('/erp/activities/projects')).toBe('/erp/proyectos');
+    expect(pantallaRetirada('/erp/clientes/comercial')).toBe('/erp/clientes');
+    // Lo que sigue existiendo no se toca.
+    for (const path of ['/erp/pizarra', '/erp/clientes/12', '/erp/actividades/123', '/erp/actividades/123/evidencias', '/erp/actividades/formatos', '/erp/analytics/bi', '/erp/contabilidad/auditoria']) {
+      expect(pantallaRetirada(path), path).toBeNull();
+    }
+    // `/core` normaliza al tablero viejo y de ahí, en el mismo salto, a la pizarra.
+    expect(pantallaRetirada(normalizeLegacyPath('/core'))).toBe('/erp/pizarra');
   });
 
   it('preserva /erp/asistencias y no lo confunde con /asistencia', () => {

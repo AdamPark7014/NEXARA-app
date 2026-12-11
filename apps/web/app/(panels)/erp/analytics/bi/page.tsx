@@ -103,7 +103,7 @@ export default function BiPage() {
   useEffect(() => {
     if (!user || user.isSuperAdmin) return;
     const v2 = resolveV2RoleKey(user);
-    if (v2 && !ERP_BI_ROLES.has(v2)) router.replace("/erp/dashboard");
+    if (v2 && !ERP_BI_ROLES.has(v2)) router.replace("/erp/pizarra");
   }, [user, router]);
 
   const [period, setPeriod] = useState<Period>("month");

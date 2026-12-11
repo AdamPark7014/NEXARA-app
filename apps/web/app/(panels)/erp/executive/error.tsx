@@ -30,7 +30,7 @@ export default function ExecutiveError({
       action={
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
           <Button variant="primary" onClick={reset}>Reintentar</Button>
-          <Link href="/erp/dashboard" style={{ textDecoration: "none" }}>
+          <Link href="/erp/pizarra" style={{ textDecoration: "none" }}>
             <Button variant="secondary">Ir al resumen general</Button>
           </Link>
         </div>

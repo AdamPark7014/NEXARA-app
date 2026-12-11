@@ -120,7 +120,7 @@ const ALERT_ROUTING: Record<string, { href: string; cta: string }> = {
 
 export function alertsToCards(alerts: ExecutiveAlert[]): ExecutiveCardAlert[] {
   return alerts.map((a) => {
-    const routing = ALERT_ROUTING[a.title] ?? { href: "/erp/dashboard", cta: "Abrir" };
+    const routing = ALERT_ROUTING[a.title] ?? { href: "/erp/pizarra", cta: "Abrir" };
     const urgency: "danger" | "warning" = a.level === "critical" ? "danger" : "warning";
     return {
       icon: a.icon,

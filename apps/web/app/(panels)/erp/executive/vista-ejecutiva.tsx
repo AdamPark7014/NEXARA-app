@@ -114,7 +114,7 @@ export default function VistaEjecutiva() {
 
   useEffect(() => {
     if (!user || user.isSuperAdmin) return;
-    if (v2Role && !ERP_EXECUTIVE_ROLES.has(v2Role)) router.replace("/erp/dashboard");
+    if (v2Role && !ERP_EXECUTIVE_ROLES.has(v2Role)) router.replace("/erp/pizarra");
   }, [user, v2Role, router]);
 
   const load = useCallback(() => {

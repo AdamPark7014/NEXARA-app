@@ -159,12 +159,13 @@ describe('tablas con empresa fuera del filtro automático', () => {
     expect(/commercialRule\.updateMany\(\{\s*where: \{ id, \.\.\.companyWhere\(cid\) \}/.test(reglas)).toBe(true);
     // Y el id se valida como entero antes: `updateMany` acepta filtros en `id` y un `{ gt: 0 }` tocaría todas las de la empresa.
     expect(/const id = idDeRegla\(body\.id\);/.test(reglas)).toBe(true);
-    // H5: las tres escrituras de banderas piden super administrador antes de llamar al servicio.
-    const lab = leer('lab/lab.controller.ts');
-    for (const metodo of ['setFlag', 'upsertFlag', 'deleteFlag']) {
-      const cuerpo = new RegExp(`\\n  ${metodo}\\([\\s\\S]*?\\n  \\}\\n`).exec(lab)?.[0] ?? '';
-      expect(`${metodo}: ${/exigirPlataforma\(user\);\n\s+return this\.svc\./.test(cuerpo)}`).toBe(`${metodo}: true`);
-    }
+    // H5: las banderas solo se escribían desde Lab (`lab/lab.controller.ts`, con super administrador). Lab se quitó
+    // el 11-12-2026: ahora ningún código de producción escribe banderas. Si vuelve a haber escritura, que pida
+    // super administrador como Lab (código archivado en datos/proyectos-claude/nexara/modulos-archivados).
+    const escriturasDeBanderas = codigoDeProduccion().filter((texto) =>
+      /featureFlag\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/.test(texto),
+    );
+    expect(escriturasDeBanderas.length).toBe(0);
     // H4: la persona que entra al equipo se busca con la empresa de la sesión.
     const equipo = leer('activities/activity-team.service.ts');
     expect((equipo.match(/companyMemberships: \{ some: \{ companyId: (tenantId|requireCompanyId\(companyId\)) \} \}/g) ?? []).length).toBe(3);

@@ -54,9 +54,6 @@ import { ProjectsModule } from './projects/projects.module';
 import { ContactMessagesModule } from './contact-messages/contact-messages.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
 import { NewsModule } from './news/news.module';
-import { HeroSlidesModule } from './hero-slides/hero-slides.module';
-import { HeroVideoModule } from './hero-video/hero-video.module.js';
-import { WorkProjectsModule } from './work-projects/work-projects.module';
 import { EmployeePaymentsModule } from './employee-payments/employee-payments.module';
 import { OvertimeModule } from './overtime/overtime.module.js';
 import { CotizacionesModule } from './cotizaciones/cotizaciones.module';
@@ -75,15 +72,12 @@ import { ActivityToolsModule } from './activities/tools/activity-tools.module';
 import { FinesModule } from './fines/fines.module.js';
 import { ToolRequestsModule } from './tool-requests/tool-requests.module.js';
 import { LunchBreaksModule } from './attendance/lunch/lunch-breaks.module.js';
-import { CvsModule } from './cvs/cvs.module.js';
 import { InventoriesModule } from './inventories/inventories.module.js';
 import { AccountingModule } from './accounting/accounting.module.js';
 import { WarehouseModule } from './warehouse/warehouse.module.js';
 import { ProcurementModule } from './procurement/procurement.module.js';
-import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
-import { DocumentsModule } from './documents/documents.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { HealthModule } from './health/health.module';
 import { SettingsModule } from './settings/settings.module';
@@ -91,35 +85,23 @@ import { UserPreferencesModule } from './user-preferences/user-preferences.modul
 import { EmailModule } from './common/email/email.module.js';
 import { CronModule } from './common/cron/cron.module.js';
 import { HrModule } from './hr/hr.module.js';
-import { RrhhModule } from './rrhh/rrhh.module.js';
 import { SearchModule } from './search/search.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
-import { AccessControlModule } from './access-control/access-control.module.js';
 import { IntegraModule } from './integra/integra.module.js';
 import { NasPortalModule } from './nas-portal/nas-portal.module.js';
 import { PacModule } from './pac/pac.module.js';
 import { MaintenanceContractsModule } from './maintenance-contracts/maintenance-contracts.module.js';
 import { MeetingsModule } from './meetings/meetings.module.js';
-import { TendersModule } from './tenders/tenders.module.js';
-import { CrmActivitiesModule } from './crm-activities/crm-activities.module.js';
-import { SalesTargetsModule } from './sales-targets/sales-targets.module.js';
 import { KbModule } from './kb/kb.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { CompanyModule } from './company/company.module.js';
-import { MobileCrmModule } from './mobile-crm/mobile-crm.module.js';
 import { ExecutiveModule } from './executive/executive.module.js';
 import { WorkflowModule } from './workflow/workflow.module.js';
-import { SlaTrackerModule } from './sla-tracker/sla-tracker.module.js';
 import { ExportsModule } from './exports/exports.module.js';
-import { NocModule } from './noc/noc.module.js';
-import { LabModule } from './lab/lab.module.js';
 import { RealtimeModule } from './realtime/realtime.module';
 import { PageContentModule } from './page-content/page-content.module.js';
 import { CaseStudiesModule } from './case-studies/case-studies.module.js';
-import { SocialPostsModule } from './social-posts/social-posts.module.js';
-import { InternalComunicadosModule } from './internal-comunicados/internal-comunicados.module.js';
 import { WebhooksModule } from './webhooks/webhooks.module.js';
-import { ScimModule } from './scim/scim.module.js';
 import { ObservabilityModule } from './observability/observability.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { AiModule } from './ai/ai.module.js';
@@ -171,13 +153,8 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     ContactMessagesModule,
     NewsletterModule,
     NewsModule,
-    HeroSlidesModule,
-    HeroVideoModule,
     PageContentModule,
     CaseStudiesModule,
-    SocialPostsModule,
-    InternalComunicadosModule,
-    WorkProjectsModule,
     EmployeePaymentsModule,
     OvertimeModule,
     CotizacionesModule,
@@ -196,16 +173,13 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     FinesModule,
     ToolRequestsModule,
     LunchBreaksModule,
-    CvsModule,
     InventoriesModule,
     // ── ERP Servicios IT/CCTV — Backoffice ──
     AccountingModule,
     WarehouseModule,
     ProcurementModule,
-    MaintenanceModule,
     AuditModule,
     AnalyticsModule,
-    DocumentsModule,
     ChatModule,
     HealthModule,
     SettingsModule,
@@ -213,11 +187,9 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     EmailModule,
     CronModule,
     HrModule,
-    RrhhModule,
     SearchModule,
     ActivityFeedModule,
     CatalogModule,
-    AccessControlModule,
     IntegraModule,
     NasPortalModule,
     PacModule,
@@ -225,22 +197,14 @@ import { CctvDisenosModule } from './cctv-disenos/cctv-disenos.module.js';
     MeetingsModule,
     // Global: once servicios generan folios y todos comparten el contador.
     FolioModule,
-    TendersModule,
-    CrmActivitiesModule,
-    SalesTargetsModule,
     KbModule,
     CalendarModule,
     CompanyModule,
-    MobileCrmModule,
     ExecutiveModule,
     WorkflowModule,
     DomainEventsModule,
-    SlaTrackerModule,
     ExportsModule,
-    NocModule,
-    LabModule,
     WebhooksModule,
-    ScimModule,
     AiModule,
     AsistenteChatModule,
     CelebrationsModule,

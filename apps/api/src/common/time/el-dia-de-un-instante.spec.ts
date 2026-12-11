@@ -3,7 +3,6 @@ import { join, relative } from 'node:path';
 import { AccountingService } from '../../accounting/accounting.service';
 import { FOLIO_SERIES } from '../folio/folio-series';
 import { CostosLigaService } from '../../costos/costos-liga.service';
-import { CrmActivitiesService } from '../../crm-activities/crm-activities.service';
 import { HrService } from '../../hr/hr.service';
 import { daysOverdue, isOverdue } from '../../meetings/meeting-rhythm';
 import { cfdiDate } from '../../pac/cfdi-xml.builder';
@@ -135,21 +134,6 @@ describe('el día de un instante es el de la empresa', () => {
       await f.svc.getVendorStatsByPeriod('month', { id: 1 }, 7);
       const usuarios = f.de('user')[0].args;
       expect(usuarios.include.salesOpportunitiesOwned.where.createdAt.gte.toISOString()).toBe('2026-11-01T06:00:00.000Z');
-    });
-  });
-
-  describe('CRM: mi agenda', () => {
-    it('«pendientes de hoy» son los del día de la empresa', async () => {
-      a(TARDE);
-      const f = prismaQueAnota();
-      const svc = Object.create(CrmActivitiesService.prototype) as any;
-      svc.prisma = f.prisma;
-
-      await svc.getMyAgenda(1, 7);
-
-      const hoy = f.de('crmActivity')[0].args.where.dueDate;
-      expect(hoy.gte.toISOString()).toBe('2026-11-21T06:00:00.000Z');
-      expect(hoy.lt.toISOString()).toBe('2026-11-22T06:00:00.000Z');
     });
   });
 
@@ -390,7 +374,6 @@ describe('candado: estos módulos no leen el día ni la hora del reloj del servi
   const RAIZ = join(__dirname, '..', '..');
   const CARPETAS = [
     'ventas',
-    'crm-activities',
     'meetings',
     'hr',
     'tool-requests',

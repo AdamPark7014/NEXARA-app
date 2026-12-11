@@ -225,7 +225,7 @@ describe("Inicio del director", () => {
     usuario = { id: 9, nombre: "Técnico", email: "t@nexara.com.mx", role: "Técnico", roleKey: "ing_campo", token: "tok" };
     datosBuenos();
     await montar();
-    expect(replace).toHaveBeenCalledWith("/erp/dashboard");
+    expect(replace).toHaveBeenCalledWith("/erp/pizarra");
     expect(api.cargarEsperas).not.toHaveBeenCalled();
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });

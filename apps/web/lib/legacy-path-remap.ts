@@ -169,8 +169,7 @@ const CROSS_PANEL_REMAPS: Array<[RegExp, string]> = [
   [/^\/erp\/lunch-breaks(\/?.*)$/, '/erp/hr/lunch-breaks'],
   [/^\/erp\/my-lunch-breaks(\/?.*)$/, '/erp/hr/lunch-breaks'],
   [/^\/erp\/my-vacation(\/?.*)$/, '/erp/hr/attendance'],
-  // El organigrama de lectura es de todo el personal (`/erp/organigrama`); el de RH
-  // (`/erp/hr/orgchart`) sigue existiendo para editar jefes fuera de Core.
+  // El organigrama es uno solo, `/erp/organigrama` (el de RH, `/erp/hr/orgchart`, se quitó el 11-12-2026).
   [/^\/erp\/team(\/.*)?$/, '/erp/organigrama'],
   [/^\/erp\/my-area(\/.*)?$/, '/erp/organigrama'],
   [/^\/erp\/mi-area(\/.*)?$/, '/erp/organigrama'],
@@ -208,6 +207,31 @@ function joinRemapTarget(target: string, rest: string): string {
  * Traduce paths legacy (español, /core, /sales) a rutas canónicas en
  * `apps/web/app/(panels)/*`.
  */
+/**
+ * Pantallas de la plataforma anterior que se quitaron el 11-12-2026 (solo abrían escribiendo la URL;
+ * su código vive en C:\dev\datos\proyectos-claude\nexara\modulos-archivados). Un enlace viejo, un
+ * marcador o un aviso que apunte a ellas cae en su equivalente de Core en vez de un 404.
+ */
+const RETIRADAS: ReadonlyArray<[RegExp, string]> = [
+  [/^\/erp\/(?:dashboard|kb|news|newsletter|architecture|audit|documents|facilities)(?:\/.*)?$/, '/erp/pizarra'],
+  [/^\/erp\/pizarra\/que-sigue\/?$/, '/erp/pizarra'],
+  [/^\/erp\/(?:actividades|activities)\/(?:proyectos|projects)\/?$/, '/erp/proyectos'],
+  [/^\/erp\/(?:actividades|activities)\/(?:diarias|tareas|servicios)\/?$/, '/erp/pizarra'],
+  [/^\/erp\/activities\/?$/, '/erp/pizarra'],
+  [/^\/erp\/clientes\/(?:comercial|corporativo|proyecto)\/?$/, '/erp/clientes'],
+];
+
+/**
+ * A dónde manda el middleware una dirección de pantalla retirada, o null si la pantalla existe.
+ * Va aparte de `remapLegacySlugs` a propósito: los permisos (`normalizePathToCanonical`) siguen
+ * viendo la ruta vieja tal cual, así un módulo retirado no hereda los permisos de la pizarra.
+ */
+export function pantallaRetirada(pathname: string): string | null {
+  for (const [re, destino] of RETIRADAS) if (re.test(pathname)) return destino;
+  return null;
+}
+
+/** Ver arriba: traduce paths legacy a rutas canónicas. */
 export function remapLegacySlugs(pathname: string): string {
   if (/^\/(?:crm|sales)\/(?:projects|proyectos)\/(?:new|nuevo)\/?$/.test(pathname)) return '/erp/proyectos/nuevo';
   // SalesProject usa otro id: resolver el vínculo antes de abrir la ficha maestra.
