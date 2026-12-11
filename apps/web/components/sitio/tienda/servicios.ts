@@ -13,9 +13,12 @@ export const SERVICIOS_TIENDA: { id: Senal["id"]; texto: string; enlace: string 
  * Ventana demasiado baja para la escena. El recorrido 3D pega el lienzo a la pantalla y pone el texto encima: necesita
  * alto para los dos. En un teléfono acostado quedan unos 300 a 430 px y el texto tapaba la tienda (o se salía de la
  * pantalla), así que ahí se queda la página normal. Un teléfono de pie tiene 550 px o más aun con las barras del
- * navegador a la vista. La hoja de estilos usa la misma medida para poner los servicios en lista (tienda.module.css).
+ * navegador a la vista. Solo cuenta si además es angosta (un teléfono acostado mide 960 px o menos de ancho): una tablet
+ * grande acostada, como la Galaxy Tab S10 Ultra (1138 px de ancho), con la barra de Chrome, sus pestañas y la barra de
+ * tareas de Samsung queda con 500 a 560 px de alto y sí lleva la escena, encuadrada al ancho.
+ * La hoja de estilos usa la misma medida para poner los servicios en lista (tienda.module.css).
  */
-export const BAJA = "(max-height: 539px)";
+export const BAJA = "(max-height: 539px) and (max-width: 1023px)";
 
 /**
  * Donde el sitio guarda el tema que eligió la persona. Es la llave de `PublicThemeToggle` escrita otra vez porque este

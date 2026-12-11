@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PUBLIC_THEME_KEY } from "@/components/PublicThemeToggle";
 import { SENALES } from "../senales";
-import { GUION_TIENDA, LLAVE_TEMA, SERVICIOS_TIENDA, abreDeNoche, puedeCon3d } from "./servicios";
+import { BAJA, GUION_TIENDA, LLAVE_TEMA, SERVICIOS_TIENDA, abreDeNoche, puedeCon3d } from "./servicios";
 
 const html = document.documentElement;
 
@@ -44,7 +44,7 @@ describe("regla de la escena 3D", () => {
     {
       // La escena necesita alto para el lienzo y el texto: en un teléfono acostado no caben, y se queda la página normal.
       caso: "una ventana muy baja, como un teléfono acostado",
-      preparar: () => vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === "(max-height: 539px)", media: q }) as MediaQueryList),
+      preparar: () => vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === BAJA, media: q }) as MediaQueryList),
       hay3d: false,
     },
     { caso: "quien pidió ahorrar datos", preparar: () => conConexion({ saveData: true }), hay3d: false },

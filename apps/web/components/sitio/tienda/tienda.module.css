@@ -1084,7 +1084,7 @@
  * sección es la primera celda, sin caja, y cada servicio es un renglón con el plano en miniatura junto a su nombre:
  * caben tres o cuatro por pantalla en vez de uno. Va después de la regla de tres en tres: donde las dos aplican, gana.
  */
-@media (max-width: 760px), (max-aspect-ratio: 1/1), (max-height: 539px) {
+@media (max-width: 760px), (max-aspect-ratio: 1/1), (max-height: 539px) and (max-width: 1023px) {
   :global(html:not([data-tienda="3d"])) .recorrido {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
