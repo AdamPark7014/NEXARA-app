@@ -219,3 +219,8 @@ export function fechaCorta(ymd: string): string {
   const [, m, d] = ymd.split('-').map(Number);
   return `${d} ${nombreMes(m).slice(0, 3)}`;
 }
+
+/** Sugerencias de «Por facturar» (apagadas desde el 11-12-2026 por decisión de Adam; `POR_FACTURAR_SUGERENCIAS=1` las enciende). */
+export function porFacturarSugerenciasEncendidas(env: Record<string, string | undefined> = process.env): boolean {
+  return env.POR_FACTURAR_SUGERENCIAS === '1';
+}

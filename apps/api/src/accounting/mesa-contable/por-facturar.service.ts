@@ -19,6 +19,7 @@ import {
   nombreMes,
   ordenarPorFacturar,
   pendientesReceptor,
+  porFacturarSugerenciasEncendidas,
   semaforoFacturacion,
   venceComplemento,
   type OrigenPorFacturar,
@@ -91,6 +92,7 @@ export class PorFacturarService {
     };
   }
 
+  /** @see porFacturarSugerenciasEncendidas */
   async listar(companyId: number | null | undefined, origen?: string) {
     const tenantId = requireCompanyId(companyId);
     const ahora = new Date();
@@ -103,12 +105,17 @@ export class PorFacturarService {
     });
     const descartado = new Set(descartes.map((d) => `${d.origen}:${d.origenId}`));
 
-    const [servicios, cotizaciones, pedidos, complementos] = await Promise.all([
-      this.servicios(tenantId, desde, hoy),
-      this.cotizaciones(tenantId, hoy),
-      this.pedidos(tenantId, hoy),
-      this.complementos(tenantId, hoy),
-    ]);
+    // Sugerencias apagadas (Adam, 11-12-2026: «tenemos 109 por facturar, pero ya se facturaron en otro lado…
+    // déjame facturar lo que yo quiera»). La contabilidad aún no se lleva aquí: se factura a mano desde Facturar.
+    // `POR_FACTURAR_SUGERENCIAS=1` las vuelve a calcular; no se borró ninguna actividad ni cotización.
+    const [servicios, cotizaciones, pedidos, complementos] = porFacturarSugerenciasEncendidas()
+      ? await Promise.all([
+          this.servicios(tenantId, desde, hoy),
+          this.cotizaciones(tenantId, hoy),
+          this.pedidos(tenantId, hoy),
+          this.complementos(tenantId, hoy),
+        ])
+      : [[], [], [], []];
 
     // Una cotización cuyo servicio ya terminó se factura desde el servicio, no dos veces.
     const cotizacionesDeServicios = new Set(servicios.map((s) => s.cotizacionId).filter((id): id is number => id != null));

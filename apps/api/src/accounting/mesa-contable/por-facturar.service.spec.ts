@@ -37,7 +37,32 @@ function crear(datos: {
 
 const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000);
 
+describe('PorFacturarService.listar (sugerencias apagadas, Adam 11-12-2026)', () => {
+  it('sin el interruptor no sugiere nada ni consulta actividades', async () => {
+    const prisma = {
+      porFacturarDescarte: { findMany: jest.fn().mockResolvedValue([]) },
+      activity: { findMany: jest.fn() },
+      cotizacion: { findMany: jest.fn() },
+      invoice: { aggregate: jest.fn().mockResolvedValue({ _sum: { totalAmount: null }, _count: { _all: 0 } }) },
+    };
+    const r = await new PorFacturarService(prisma as never, {} as never, { provider: 'mock', isProduction: true } as never).listar(1);
+    expect(r.items).toEqual([]);
+    expect(r.conteos.TODO).toBe(0);
+    expect(prisma.activity.findMany).not.toHaveBeenCalled();
+    expect(prisma.cotizacion.findMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('PorFacturarService.listar', () => {
+  const antes = process.env.POR_FACTURAR_SUGERENCIAS;
+  beforeAll(() => {
+    process.env.POR_FACTURAR_SUGERENCIAS = '1';
+  });
+  afterAll(() => {
+    if (antes === undefined) delete process.env.POR_FACTURAR_SUGERENCIAS;
+    else process.env.POR_FACTURAR_SUGERENCIAS = antes;
+  });
+
   it('un servicio con cotización se factura desde el servicio, no dos veces', async () => {
     const cot = { id: 79, quoteNumber: 'COT-NX-0079', folioEnviado: null, status: 'APPROVED', total: 18560, salesClient: cliente(1), facturas: [] };
     const svc = crear({
