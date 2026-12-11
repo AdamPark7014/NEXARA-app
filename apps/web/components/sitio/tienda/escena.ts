@@ -775,6 +775,11 @@ export function crearEscena(m: Montaje): Escena {
   }
 
   const pose = new Array<number>(11).fill(0);
+  /** La toma que había justo antes de girar la pantalla y cuánto falta (1 → 0) para llegar al nuevo encuadre. */
+  const poseGiro = new Array<number>(11).fill(0);
+  let giro = 0;
+  /** Lo que tarda la cámara en acomodarse cuando la pantalla gira, en segundos. */
+  const DURA_GIRO = 0.9;
   const mira = V(0, 0, 0);
   function calcularPose(s: number) {
     const i = Math.min(Math.floor(s), PASOS - 1);
@@ -820,6 +825,11 @@ export function crearEscena(m: Montaje): Escena {
     // no siempre con un aviso de cambio de tamaño: se lee en cada cuadro y se pinta a la nueva.
     const densidad = resolucion(window.devicePixelRatio, rebaja);
     if (w !== W || h !== H || densidad !== razon || porEncuadrar) {
+      // Al girar la pantalla (de pie ↔ acostada) la cámara no brinca a su nuevo encuadre: se desliza desde donde iba.
+      if (W && H && w && h && w > h !== W > H) {
+        for (let k = 0; k < 11; k++) poseGiro[k] = pose[k];
+        giro = 1;
+      }
       W = w;
       H = h;
       porEncuadrar = false;
@@ -872,6 +882,12 @@ export function crearEscena(m: Montaje): Escena {
     const s = sSuave;
     const c = capas(s);
     calcularPose(s);
+    if (giro > 0) {
+      giro = Math.max(0, giro - dt / DURA_GIRO);
+      const f = 1 - giro;
+      const e = 1 - (1 - f) * (1 - f) * (1 - f);
+      for (let k = 0; k < 11; k++) pose[k] = mezclar(poseGiro[k], pose[k], e);
+    }
     camera.fov = pose[8];
     raton.sx += (raton.x - raton.sx) * Math.min(1, dt * 4);
     raton.sy += (raton.y - raton.sy) * Math.min(1, dt * 4);
