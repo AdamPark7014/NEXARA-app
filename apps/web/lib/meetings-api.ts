@@ -132,8 +132,12 @@ export type MeetingRow = {
   acuerdos: number;
 };
 
+/** Invitado de fuera (Adam, 11-12-2026): no tiene cuenta en la plataforma. */
+export type InvitadoExterno = { nombre: string; empresa: string | null; puesto: string | null; correo: string | null };
+
 export type MeetingDetail = Omit<MeetingRow, "asistentes" | "acuerdos"> & {
   asistentes: Attendee[];
+  invitadosExternos?: InvitadoExterno[];
   acuerdos: Agreement[];
 };
 
@@ -237,6 +241,12 @@ export const setAttendance = (
   apiFetch<Attendee[]>(`reuniones/${id}/asistencia`, token, {
     method: "PUT",
     body: JSON.stringify({ asistentes }),
+  });
+
+export const setInvitadosExternos = (token: string, id: number, invitados: InvitadoExterno[]) =>
+  apiFetch<InvitadoExterno[]>(`reuniones/${id}/invitados`, token, {
+    method: "PUT",
+    body: JSON.stringify({ invitados }),
   });
 
 // ── Acuerdos, lecciones y riesgos ─────────────────────────────────────────

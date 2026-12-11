@@ -19,6 +19,7 @@ import {
 } from './meeting-rhythm.js';
 import { ActivitiesService } from '../activities/activities.service.js';
 import { actividadDeAcuerdo } from './acuerdo-actividad.js';
+import { leerInvitados, normalizarInvitados } from './invitados-externos.js';
 import { SELECT_VISIBILIDAD, organigrama, veReunion, visorDe, type ReunionVisible } from './visibilidad.js';
 
 const USER_BRIEF = { select: { id: true, nombre: true, email: true } };
@@ -103,8 +104,18 @@ export class MeetingsService {
 
     return {
       ...reunion,
+      invitadosExternos: leerInvitados(reunion.invitadosExternos),
       acuerdos: reunion.acuerdos.map((a) => this.decorateAgreement(a)),
     };
+  }
+
+  /** Invitados de fuera (Adam, 11-12-2026): reemplaza la lista completa. */
+  async setInvitados(id: number, entrada: unknown, companyId?: number | null) {
+    const tenantId = requireCompanyId(companyId);
+    await this.loadMeeting(id, tenantId);
+    const invitados = normalizarInvitados(entrada);
+    await this.prisma.operationalMeeting.update({ where: { id }, data: { invitadosExternos: invitados } });
+    return invitados;
   }
 
   /**

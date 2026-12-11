@@ -73,6 +73,7 @@ import { useGrabacionActiva } from "@/components/reuniones/GrabacionProvider";
 import { abrirMicrofono } from "@/lib/use-grabadora";
 import { pedirPermisoMicrofono, usePermisoMicrofono } from "@/lib/use-permiso-microfono";
 import PermisoMicrofono from "./PermisoMicrofono";
+import InvitadosExternos from "./InvitadosExternos";
 import s from "./reuniones.module.css";
 
 type Tab = "mios" | "reuniones" | "agenda";
@@ -1043,6 +1044,15 @@ export default function ReunionesPage() {
                     </div>
                   </div>
                 )}
+                {token ? (
+                  <InvitadosExternos
+                    key={detalle.id}
+                    token={token}
+                    meetingId={detalle.id}
+                    invitados={detalle.invitadosExternos ?? []}
+                    onCambio={(lista) => setDetalle((d) => (d && d.id === detalle.id ? { ...d, invitadosExternos: lista } : d))}
+                  />
+                ) : null}
               </div>
             )}
 

@@ -1,3 +1,4 @@
+import { describirInvitado, leerInvitados } from './invitados-externos.js';
 import {
   BadRequestException,
   ConflictException,
@@ -392,6 +393,7 @@ export class GrabacionService implements OnModuleInit {
         fecha: true,
         horaInicio: true,
         agenda: true,
+        invitadosExternos: true,
         facilitador: { select: { nombre: true, avatarUrl: true } },
         asistentes: { select: { user: { select: { nombre: true, avatarUrl: true } } } },
       },
@@ -410,7 +412,11 @@ export class GrabacionService implements OnModuleInit {
       horaInicio: r.horaInicio,
       tipo: r.tipo,
       conduce: r.facilitador?.nombre ?? null,
-      asistentes: r.asistentes.map((a) => a.user?.nombre).filter(Boolean) as string[],
+      // Los invitados de fuera entran con su empresa: así la minuta los nombra bien.
+      asistentes: [
+        ...(r.asistentes.map((a) => a.user?.nombre).filter(Boolean) as string[]),
+        ...leerInvitados(r.invitadosExternos).map(describirInvitado),
+      ],
       agenda: r.agenda,
       personas,
       anterior,
@@ -754,12 +760,14 @@ export class GrabacionService implements OnModuleInit {
         horaInicio: true,
         facilitador: { select: { nombre: true, avatarUrl: true } },
         asistentes: { select: { asistio: true, user: { select: { nombre: true, avatarUrl: true } } }, orderBy: { id: 'asc' } },
+        invitadosExternos: true,
       },
     });
     if (!r) return null;
     const partes = await this.todasLasPartes(g.id);
     return {
       ...r,
+      invitadosExternos: leerInvitados(r.invitadosExternos),
       minuta: g.minuta as unknown as Minuta,
       duracionMs: resumirPartes(partes.map((p) => ({ ...p, palabras: 0 }))).duracionMs,
       iniciadaAt: g.iniciadaAt,

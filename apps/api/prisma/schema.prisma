@@ -7939,6 +7939,8 @@ model OperationalMeeting {
   facilitadorId Int?
   /// Reuniones de antes del 11-11-2026: solo las ve dirección (Adam). Las nuevas las ven quienes estuvieron y sus jefes.
   soloDireccion Boolean       @default(false)
+  /// Invitados de fuera (nombre, empresa, puesto, correo); no tienen cuenta (Adam, 11-12-2026).
+  invitadosExternos Json      @default("[]")
   realizadaAt   DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt

@@ -61,6 +61,8 @@ export type MinutaPdfPayload = {
   horaInicio?: string | null;
   facilitador?: { nombre?: string | null } | null;
   asistentes: Array<{ asistio: boolean; user?: { nombre?: string | null } | null }>;
+  /** Invitados de fuera (nombre y empresa); no tienen cuenta. */
+  invitadosExternos?: Array<{ nombre: string; empresa?: string | null; puesto?: string | null }>;
   minuta: Minuta;
   duracionMs: number;
   iniciadaAt?: Date | null;
@@ -348,7 +350,12 @@ function portada(ctx: Ctx) {
     ['Conduce', r.facilitador?.nombre || '—'],
     organizaciones.length
       ? ['Con', organizaciones.join(', ')]
-      : ['Asistentes', r.asistentes.length ? `${r.asistentes.length} convocados${presentes ? ` · ${presentes} presentes` : ''}` : '—'],
+      : [
+          'Asistentes',
+          r.asistentes.length || r.invitadosExternos?.length
+            ? `${r.asistentes.length} convocados${presentes ? ` · ${presentes} presentes` : ''}${r.invitadosExternos?.length ? ` · ${r.invitadosExternos.length} de fuera` : ''}`
+            : '—',
+        ],
     ['Acuerdos propuestos', String(m.acuerdos.length)],
   ];
   const anchoCelda = (COL - 28) / 2;
@@ -367,9 +374,10 @@ function portada(ctx: Ctx) {
     nombre: p.nombre,
     detalle: [p.rol, p.organizacion].filter(Boolean).join(' · '),
   }));
+  const externos = (r.invitadosExternos ?? []).map((i) => ({ nombre: i.nombre, detalle: [i.puesto, i.empresa].filter(Boolean).join(' · ') }));
   const lista = participantes.length
     ? participantes
-    : (r.asistentes.map((a) => a.user?.nombre).filter(Boolean) as string[]).map((nombre) => ({ nombre, detalle: '' }));
+    : [...(r.asistentes.map((a) => a.user?.nombre).filter(Boolean) as string[]).map((nombre) => ({ nombre, detalle: '' })), ...externos];
   if (lista.length) {
     filete(doc, X, DER, yFila);
     renglon(doc, participantes.length ? 'PARTICIPANTES' : 'CONVOCADOS', X, yFila + 20, { tamano: 7.5, fuente: F.medio, color: C.tenue, espaciado: 1.3 });

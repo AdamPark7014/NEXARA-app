@@ -193,6 +193,15 @@ export class MeetingsController {
     return this.service.setAttendance(id, body?.asistentes ?? [], companyId);
   }
 
+  @Put(':id/invitados')
+  invitados(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { invitados?: unknown },
+    @CurrentCompanyId() companyId: number | null,
+  ) {
+    return this.service.setInvitados(id, body?.invitados ?? [], companyId);
+  }
+
   // ── Acuerdos, lecciones y riesgos de una reunión ───────────────────────
 
   @Post(':id/acuerdos')
