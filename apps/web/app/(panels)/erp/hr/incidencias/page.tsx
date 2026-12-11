@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import HrModuleRail from "@/components/hr/HrModuleRail";
 import PageHeader from "@/components/ui/PageHeader";
+import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import DataTable, { PersonCell, type Column } from "@/components/ui/DataTable";
 import { Alert, Button, Card, CardHead, DateInput, Field, Input, Select, StatusBadge } from "@/components/base";
 import { useUser } from "@/components/UserContext";
@@ -271,6 +272,7 @@ export default function HrIncidenciasPage() {
           </>
         }
       />
+      <PestanasPersonas grupo="incidencias" activa="bitacora" />
 
       <HrModuleRail />
 

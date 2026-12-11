@@ -399,3 +399,11 @@ export {
 };
 
 export { ORG_TO_V2, V2_TO_ORG };
+
+/** ¿Puede entrar a este módulo? (mismas reglas que el guard de ruta y el menú). */
+export function puedeEntrarAModulo(user: UserAccessInput | null | undefined, moduleId: string): boolean {
+  if (!user) return false;
+  const module = (MODULES as Record<string, ModuleEntry | undefined>)[moduleId];
+  if (!module || user.moduleAccess?.[module.id] === 'off') return false;
+  return canUserAccessModule(user, module);
+}

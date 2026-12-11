@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/ui/PageHeader";
+import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import Section from "@/components/ui/Section";
 import KpiCard from "@/components/ui/KpiCard";
 import MetricStrip from "@/components/ui/MetricStrip";
@@ -850,6 +851,7 @@ export default function HrPage() {
           </>
         }
       />
+      <PestanasPersonas grupo="usuarios" activa="plantilla" />
 
       <HrModuleRail />
 

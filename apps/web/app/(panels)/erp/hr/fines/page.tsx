@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useDeferredValue, useMemo } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/ui/PageHeader";
+import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
 import MetricStrip from "@/components/ui/MetricStrip";
@@ -447,6 +448,7 @@ export default function FinesPage() {
           </div>
         }
       />
+      <PestanasPersonas grupo="incidencias" activa="sanciones" />
 
       <HrModuleRail />
 

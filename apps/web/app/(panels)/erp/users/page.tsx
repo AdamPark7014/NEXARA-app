@@ -11,6 +11,7 @@ import { useEffect, useState, useCallback, useDeferredValue, useMemo, useRef } f
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import PageHeader from "@/components/ui/PageHeader";
+import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import Section from "@/components/ui/Section";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
@@ -1127,6 +1128,7 @@ export default function UsersPage() {
           </div>
         ) : undefined}
       />
+      <PestanasPersonas grupo="usuarios" activa="cuentas" />
 
       {/* Mientras carga, las mismas seis cifras con «—»: la tira ocupa su lugar desde el principio y lo de abajo no
           brinca cuando llegan los datos (capataz 06-12: CLS 0.26 en escritorio). */}
