@@ -101,12 +101,19 @@ function normalizar(texto: string): string {
 }
 
 const PESTANAS: ReadonlyArray<TabItem<Vista>> = [
-  { id: "mias", label: "Mis actividades", icon: TaskAltIcon },
+  { id: "mias", label: "Mías", icon: TaskAltIcon },
   { id: "equipo", label: "Mi equipo", icon: GroupsOutlinedIcon },
-  { id: "asignadas", label: "Asignadas por mí", icon: OutboxOutlinedIcon },
-  { id: "revision", label: "En espera de revisión", icon: RateReviewOutlinedIcon },
-  { id: "solicitudes", label: "Solicitudes de equipo", icon: HandshakeOutlinedIcon },
+  { id: "asignadas", label: "Lo que asigné", icon: OutboxOutlinedIcon },
+  { id: "revision", label: "Por revisar", icon: RateReviewOutlinedIcon },
+  { id: "solicitudes", label: "Solicitudes", icon: HandshakeOutlinedIcon },
 ];
+
+/**
+ * Actividades más simple (Adam, 11-12-2026): a la vista solo tres pestañas (mías, mi equipo y por revisar). «Lo que
+ * asigné» y «Solicitudes» siguen en la misma pantalla, como enlaces discretos; si alguien llega a una de ellas
+ * (liga vieja o el enlace), su pestaña aparece mientras está abierta.
+ */
+const PRINCIPALES: ReadonlySet<Vista> = new Set<Vista>(["mias", "equipo", "revision"]);
 
 export default function PizarraPage() {
   const { token, user } = useUser();
@@ -350,7 +357,7 @@ export default function PizarraPage() {
   // que espera su revisión.
   const misAbiertas = users.find((u) => u.id === user?.id)?.openActivities?.length;
   const pestanasVisibles = (ids: readonly Vista[]): TabItem<Vista>[] =>
-    PESTANAS.filter((t) => ids.includes(t.id)).map((t) => ({
+    PESTANAS.filter((t) => ids.includes(t.id) && (PRINCIPALES.has(t.id) || t.id === vistaActiva)).map((t) => ({
       ...t,
       count:
         t.id === "equipo"
@@ -374,8 +381,20 @@ export default function PizarraPage() {
     />
   );
 
+  const secundarias = (ids: readonly Vista[]) => ids.filter((v) => !PRINCIPALES.has(v) && v !== vistaActiva);
   const pestanasNodo = (ids: readonly Vista[]) => (
-    <Tabs ariaLabel="Vista de actividades" items={pestanasVisibles(ids)} value={vistaActiva} onChange={cambiarVista} />
+    <div className={p.pestanasSimples}>
+      <Tabs ariaLabel="Vista de actividades" items={pestanasVisibles(ids)} value={vistaActiva} onChange={cambiarVista} />
+      {secundarias(ids).length > 0 ? (
+        <nav className={p.otrasVistas} aria-label="Otras vistas de actividades">
+          {secundarias(ids).map((v) => (
+            <button key={v} type="button" className={p.otraVista} onClick={() => cambiarVista(v)}>
+              {PESTANAS.find((t) => t.id === v)?.label}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+    </div>
   );
 
   // «Asignar con IA» hasta arriba, en todas las pestañas; solo lo ve quien lo tiene (el
