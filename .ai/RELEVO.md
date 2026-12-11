@@ -2,6 +2,12 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **11-12 00:58 México / 06:58 UTC (claude-code en la laptop, hilo «Simplificar Nexara») — Plan por partes, sin tocar código ni datos. Espera el visto bueno de Adam.**
+  - Adam (11-12, dictado): quitar módulos de más, chats sin mensajes automáticos, avisos solo al responsable y que se quiten solos, «autoasignó/asignó», estados de proyecto, nadie trabajando sin entrada, islita de reuniones movible y grabar audio del sistema, planos de cámaras con IA; purgar notificaciones, mensajes automáticos, los 109 «por facturar» y las cotizaciones con folio viejo.
+  - Plan: `docs/SIMPLIFICAR-NEXARA-2026-12.md` (partes 0 a 5).
+  - Conteos de producción (solo lectura, 06:55 UTC): notificaciones 45,372 (22,981 sin leer); chat 1,422 de 1,476 mensajes son avisos automáticos (llevan `](/erp/`); «por facturar» es calculado (0 descartes hoy), se limpia con `por_facturar_descartes`; cotizaciones sin nomenclatura: solo 1 (`EJ-CCTV-4`, borrador).
+  - NO hay nada borrado. Las purgas esperan respaldo y el sí literal de Adam. 78 archivos sin commit en el checkout son de otras sesiones (capataz ERP, iOS Nueva cotización): no los toqué.
+
 - **11-12 00:45 México / 06:45 UTC (claude-code, hilo «Limpiar módulos ocultos de la plataforma») — INVENTARIO HECHO, NADA QUITADO TODAVÍA; espera el sí de Adam.**
   - Adam (06:20 UTC): «hay muchos módulos que literalmente no existen dentro del sidebar… pero existen en el servidor como ocultos… Necesito que me vueles todo eso… que me dejes limpia la plataforma». Los módulos se guardan en su computadora como código reutilizable.
   - Respaldo: `C:\dev\datos\proyectos-claude\nexara\modulos-archivados\` (tar completo de `apps/` en `9e510da08` + `por-modulo/` + `LEEME.md` con la lista propuesta y lo que se queda).
