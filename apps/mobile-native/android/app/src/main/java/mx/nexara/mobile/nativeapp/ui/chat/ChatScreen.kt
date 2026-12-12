@@ -117,6 +117,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -237,10 +238,6 @@ private const val ASISTENTE_ESPERA_MS = 25_000L
 
 private enum class EntityMentionTarget { Main, Thread }
 
-private fun appendChatMentionToken(current: String, token: String): String {
-    val spacer = if (current.isNotEmpty() && !current.last().isWhitespace()) " " else ""
-    return "$current$spacer$token "
-}
 
 /**
  * Token que deja el selector «Ligar»: `[@Nombre](user:3)` para una persona (el API avisa a quien se
@@ -1797,6 +1794,9 @@ fun ChatScreen(
     })
     val state by vm.state.collectAsState()
     var draft by remember { mutableStateOf("") }
+    // Menciones del borrador: se ven como «@Nombre» y su código va aparte hasta enviar (Adam, 12-12-2026).
+    val draftMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
+    val threadMenciones = remember { mutableStateListOf<ChatMencionesBorrador.Mencion>() }
 
     val enConversacion = state.selectedChannel != null
     LaunchedEffect(enConversacion) { onConversacion(enConversacion) }
@@ -1836,13 +1836,15 @@ fun ChatScreen(
     var showNewConversation by remember { mutableStateOf(false) }
 
     val onAttachmentPicked: (Uri) -> Unit = { uri ->
-        vm.uploadAndSend(uri, draft)
+        vm.uploadAndSend(uri, ChatMencionesBorrador.aMarkdown(draft, draftMenciones.toList()))
         draft = ""
+        draftMenciones.clear()
     }
     val onThreadAttachmentPicked: (Uri) -> Unit = { uri ->
         val rootId = state.threadRoot?.id
-        vm.uploadAndSend(uri, threadDraft, parentId = rootId)
+        vm.uploadAndSend(uri, ChatMencionesBorrador.aMarkdown(threadDraft, threadMenciones.toList()), parentId = rootId)
         threadDraft = ""
+        threadMenciones.clear()
     }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) onAttachmentPicked(uri)
@@ -2132,11 +2134,13 @@ fun ChatScreen(
                         draft = draft,
                         onDraftChange = {
                             draft = it
+                            if (it.isEmpty()) draftMenciones.clear()
                             if (it.isNotBlank()) vm.notifyDraftChanged(channel.id)
                         },
                         onSend = {
-                            val t = draft
+                            val t = ChatMencionesBorrador.aMarkdown(draft, draftMenciones.toList())
                             draft = ""
+                            draftMenciones.clear()
                             vm.send(t)
                         },
                         onPickActivity = {
@@ -2283,10 +2287,14 @@ fun ChatScreen(
                         draft = threadDraft,
                         sending = state.sending,
                         uploading = state.uploading,
-                        onDraftChange = { threadDraft = it },
+                        onDraftChange = {
+                            threadDraft = it
+                            if (it.isEmpty()) threadMenciones.clear()
+                        },
                         onSend = {
-                            val t = threadDraft
+                            val t = ChatMencionesBorrador.aMarkdown(threadDraft, threadMenciones.toList())
                             threadDraft = ""
+                            threadMenciones.clear()
                             vm.send(t, parentId = root.id)
                         },
                         onPickActivity = {
@@ -2352,8 +2360,16 @@ fun ChatScreen(
                 onPick = { entity ->
                     val token = formatEntityMentionToken(entity)
                     when (entityMentionTarget) {
-                        EntityMentionTarget.Main -> draft = appendChatMentionToken(draft, token)
-                        EntityMentionTarget.Thread -> threadDraft = appendChatMentionToken(threadDraft, token)
+                        EntityMentionTarget.Main -> {
+                            val (texto, m) = ChatMencionesBorrador.agregar(draft, token)
+                            draft = texto
+                            draftMenciones.add(m)
+                        }
+                        EntityMentionTarget.Thread -> {
+                            val (texto, m) = ChatMencionesBorrador.agregar(threadDraft, token)
+                            threadDraft = texto
+                            threadMenciones.add(m)
+                        }
                     }
                     vm.closeEntityPicker()
                 },

@@ -371,6 +371,8 @@ struct ChatConversationView: View {
     @StateObject private var grabador = ChatNotaGrabador()
     @ObservedObject private var red = NetworkMonitor.shared
     @State private var draft = ""
+    /// Menciones del borrador: se ven como «@Nombre» y su código va aparte hasta enviar (Adam, 12-12-2026).
+    @State private var menciones: [ChatMarkup.MencionBorrador] = []
     @State private var showPhotos = false
     @State private var showPdf = false
     @State private var showCamera = false
@@ -508,7 +510,9 @@ struct ChatConversationView: View {
                     onKindChange: { store.setEntityKind($0) },
                     onSearch: { query in Task { await store.loadEntityMentions(query: query) } },
                     onPick: { entity in
-                        draft = ChatMarkup.append(token: ChatMarkup.entityToken(entity), to: draft)
+                        let agregada = ChatMarkup.agregar(token: ChatMarkup.entityToken(entity), a: draft)
+                        draft = agregada.texto
+                        menciones.append(agregada.mencion)
                         store.showEntityPicker = false
                     },
                     onDismiss: { store.showEntityPicker = false }
@@ -694,20 +698,26 @@ struct ChatConversationView: View {
     }
 
     private func send() {
-        let text = draft
+        let visible = draft
+        let pendientes = menciones
+        let text = ChatMarkup.aMarkdown(draft, menciones)
         draft = ""
+        menciones = []
         Task {
             let sent = await store.send(text)
-            if !sent && draft.isEmpty { draft = text }
+            if !sent && draft.isEmpty { draft = visible; menciones = pendientes }
         }
     }
 
     private func upload(data: Data, fileName: String, mimeType: String) {
-        let text = draft
+        let visible = draft
+        let pendientes = menciones
+        let text = ChatMarkup.aMarkdown(draft, menciones)
         draft = ""
+        menciones = []
         Task {
             let sent = await store.uploadAndSend(data: data, fileName: fileName, mimeType: mimeType, text: text)
-            if !sent && draft.isEmpty { draft = text }
+            if !sent && draft.isEmpty { draft = visible; menciones = pendientes }
         }
     }
 
@@ -894,6 +904,8 @@ struct ChatThreadSheet: View {
 
     @StateObject private var viewer = ChatAttachmentViewer()
     @State private var draft = ""
+    /// Menciones del borrador: se ven como «@Nombre» y su código va aparte hasta enviar (Adam, 12-12-2026).
+    @State private var menciones: [ChatMarkup.MencionBorrador] = []
     @State private var showPhotos = false
     @State private var showPdf = false
     @State private var showCamera = false
@@ -969,7 +981,9 @@ struct ChatThreadSheet: View {
                 onKindChange: { store.setEntityKind($0) },
                 onSearch: { query in Task { await store.loadEntityMentions(query: query) } },
                 onPick: { entity in
-                    draft = ChatMarkup.append(token: ChatMarkup.entityToken(entity), to: draft)
+                    let agregada = ChatMarkup.agregar(token: ChatMarkup.entityToken(entity), a: draft)
+                    draft = agregada.texto
+                    menciones.append(agregada.mencion)
                     store.showEntityPicker = false
                 },
                 onDismiss: { store.showEntityPicker = false }
@@ -1046,21 +1060,27 @@ struct ChatThreadSheet: View {
 
     private func send() {
         guard let rootId = store.threadRoot?.id else { return }
-        let text = draft
+        let visible = draft
+        let pendientes = menciones
+        let text = ChatMarkup.aMarkdown(draft, menciones)
         draft = ""
+        menciones = []
         Task {
             let sent = await store.send(text, parentId: rootId)
-            if !sent && draft.isEmpty { draft = text }
+            if !sent && draft.isEmpty { draft = visible; menciones = pendientes }
         }
     }
 
     private func upload(data: Data, fileName: String, mimeType: String) {
         let rootId = store.threadRoot?.id
-        let text = draft
+        let visible = draft
+        let pendientes = menciones
+        let text = ChatMarkup.aMarkdown(draft, menciones)
         draft = ""
+        menciones = []
         Task {
             let sent = await store.uploadAndSend(data: data, fileName: fileName, mimeType: mimeType, text: text, parentId: rootId)
-            if !sent && draft.isEmpty { draft = text }
+            if !sent && draft.isEmpty { draft = visible; menciones = pendientes }
         }
     }
 

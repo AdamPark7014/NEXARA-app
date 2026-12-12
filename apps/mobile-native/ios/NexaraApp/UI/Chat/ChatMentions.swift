@@ -292,6 +292,44 @@ enum ChatMarkup {
     }
 
     /// Agrega el token al borrador con un espacio antes (si hace falta) y otro después.
+    /// Mención pendiente del borrador (Android `ChatMencionesBorrador.Mencion`): lo que se ve y el código que se manda.
+    struct MencionBorrador: Equatable {
+        let visible: String
+        let token: String
+    }
+
+    /// Lo que se enseña de un token: `[@Ana](user:3)` → «@Ana»; `[AN-0015 · Cámaras](/erp/…)` → «AN-0015 · Cámaras».
+    static func visible(token: String) -> String {
+        let t = token.trimmingCharacters(in: .whitespaces)
+        guard t.hasPrefix("["), let cierre = t.firstIndex(of: "]"),
+              t.index(after: cierre) < t.endIndex, t[t.index(after: cierre)] == "(", t.hasSuffix(")") else { return token }
+        let etiqueta = String(t[t.index(after: t.startIndex)..<cierre])
+        return etiqueta.isEmpty ? token : etiqueta
+    }
+
+    /// Como WhatsApp (Adam, 12-12-2026): el borrador enseña «@Nombre»; el código se guarda aparte.
+    static func agregar(token: String, a borrador: String) -> (texto: String, mencion: MencionBorrador) {
+        let v = visible(token: token)
+        let separador = (!borrador.isEmpty && !(borrador.last?.isWhitespace ?? true)) ? " " : ""
+        return (borrador + separador + v + " ", MencionBorrador(visible: v, token: token))
+    }
+
+    /// Cambia cada mención visible por su código, en orden y sin traslapes; la que se borró o se cambió
+    /// se manda como texto normal. Android `ChatMencionesBorrador.aMarkdown`.
+    static func aMarkdown(_ texto: String, _ menciones: [MencionBorrador]) -> String {
+        guard !menciones.isEmpty else { return texto }
+        var salida = ""
+        var desde = texto.startIndex
+        for m in menciones where !m.visible.isEmpty {
+            guard let rango = texto.range(of: m.visible, range: desde..<texto.endIndex) else { continue }
+            salida += texto[desde..<rango.lowerBound]
+            salida += m.token
+            desde = rango.upperBound
+        }
+        salida += texto[desde..<texto.endIndex]
+        return salida
+    }
+
     static func append(token: String, to current: String) -> String {
         let spacer = (!current.isEmpty && !(current.last?.isWhitespace ?? true)) ? " " : ""
         return current + spacer + token + " "
