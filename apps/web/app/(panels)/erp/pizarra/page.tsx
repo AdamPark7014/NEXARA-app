@@ -41,8 +41,7 @@ import FlujoKpiStrip from "@/components/pizarra/FlujoKpiStrip";
 import CentroOperativo from "@/components/pizarra/CentroOperativo";
 import EquipoPersonaCard, { rejillaEquipo } from "@/components/pizarra/EquipoPersonaCard";
 import LineaDelDia, { ConmutadorModo, type ModoEquipo } from "@/components/pizarra/LineaDelDia";
-import ResumenEquipo, { type FiltroEquipo } from "@/components/pizarra/ResumenEquipo";
-import AtencionEquipo from "@/components/pizarra/AtencionEquipo";
+import type { FiltroEquipo } from "@/components/pizarra/ResumenEquipo";
 import AsistenteIA from "@/components/pizarra/AsistenteIA";
 import { ARO_DE_ESTADO, ARO_LABEL, esFinDeSemanaMx, hayFlujo, resumenEquipo } from "@/components/pizarra/equipo-estado";
 import { RangoSelector } from "@/components/pizarra/PizarraKpi";
@@ -51,8 +50,11 @@ import { resolveV2RoleKey } from "@/lib/user-access";
 import { formatHourMinute } from "@/lib/activity-labels";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { getActivitiesSectionConfig } from "@/lib/section-views";
+import { renglonesDeHoy, renglonesTerminados, type RenglonActividad } from "@/lib/actividades-lista";
+import ListaActividades from "@/components/pizarra/ListaActividades";
 import {
   fetchTeamBoard,
+  fetchWorkflowBucket,
   type BoardRange,
   type RangoPreset,
   type TeamBoardResponse,
@@ -62,15 +64,16 @@ import c from "@/components/pizarra/comun.module.css";
 import p from "./pizarra.module.css";
 
 /** Actividades: lo mío, mi equipo, lo que repartí, lo que espera mi revisión y solicitudes entre pares. */
-type Vista = "mias" | "equipo" | "asignadas" | "revision" | "solicitudes";
-const VISTAS: readonly Vista[] = ["mias", "equipo", "asignadas", "revision", "solicitudes"];
+type Vista = "mias" | "equipo" | "asignadas" | "revision" | "solicitudes" | "terminadas";
+const VISTAS: readonly Vista[] = ["mias", "equipo", "asignadas", "revision", "solicitudes", "terminadas"];
 const VISTA_KEY = "nx-actividades-vista";
 /** «Mi equipo»: tarjetas o línea del día; se recuerda por navegador. */
 const MODO_KEY = "nx-equipo-modo";
 
 const DESCRIPCION: Record<Vista, string> = {
   mias: "Lo que te toca hoy, en el orden en que lo vas a hacer.",
-  equipo: "Quién trabaja, quién va con retraso y qué espera tu revisión.",
+  equipo: "Lo que tu equipo tiene abierto hoy: quién lo asignó y cómo va.",
+  terminadas: "Lo que tu equipo terminó hoy.",
   asignadas: "Lo que repartiste y cómo va cada persona.",
   revision: "Evidencias que tu equipo ya envió y esperan tu visto bueno: revísalas y califícalas.",
   solicitudes: "Actividades que les pides a tus compañeros y las que te piden a ti.",
@@ -102,10 +105,11 @@ function normalizar(texto: string): string {
 
 const PESTANAS: ReadonlyArray<TabItem<Vista>> = [
   { id: "mias", label: "Mías", icon: TaskAltIcon },
-  { id: "equipo", label: "Mi equipo", icon: GroupsOutlinedIcon },
+  { id: "equipo", label: "Hoy", icon: GroupsOutlinedIcon },
   { id: "asignadas", label: "Lo que asigné", icon: OutboxOutlinedIcon },
   { id: "revision", label: "Por revisar", icon: RateReviewOutlinedIcon },
   { id: "solicitudes", label: "Solicitudes", icon: HandshakeOutlinedIcon },
+  { id: "terminadas", label: "Terminadas", icon: TaskAltIcon },
 ];
 
 /**
@@ -113,7 +117,7 @@ const PESTANAS: ReadonlyArray<TabItem<Vista>> = [
  * asigné» y «Solicitudes» siguen en la misma pantalla, como enlaces discretos; si alguien llega a una de ellas
  * (liga vieja o el enlace), su pestaña aparece mientras está abierta.
  */
-const PRINCIPALES: ReadonlySet<Vista> = new Set<Vista>(["mias", "equipo", "revision"]);
+const PRINCIPALES: ReadonlySet<Vista> = new Set<Vista>(["mias", "equipo", "revision", "terminadas"]);
 
 export default function PizarraPage() {
   const { token, user } = useUser();
@@ -323,9 +327,9 @@ export default function PizarraPage() {
   // Christian solo asigna y revisa: ve el tablero, lo que repartió y lo que espera su
   // revisión. Encargados con subordinados, además lo suyo.
   const pestanas: Vista[] = isCeo
-    ? ["equipo", "asignadas", "revision", "solicitudes"]
+    ? ["equipo", "revision", "terminadas", "asignadas", "solicitudes"]
     : tieneEquipo
-      ? ["mias", "equipo", "asignadas", "revision", "solicitudes"]
+      ? ["mias", "equipo", "revision", "terminadas", "asignadas", "solicitudes"]
       : revisaAlgo
         ? ["mias", "revision", "solicitudes"]
         : ["mias", "solicitudes"];
@@ -336,6 +340,29 @@ export default function PizarraPage() {
   const verAsignadas = vistaActiva === "asignadas";
   const verRevision = vistaActiva === "revision";
   const verSolicitudes = vistaActiva === "solicitudes";
+  const verTerminadas = vistaActiva === "terminadas";
+
+  // Maqueta aprobada (11-12-2026): «Hoy» es una sola lista; «Terminadas» sale del flujo del día (cerradas).
+  const renglonesHoy = useMemo(() => (data ? renglonesDeHoy(data.users ?? []) : null), [data]);
+  const [terminadas, setTerminadas] = useState<RenglonActividad[] | null>(null);
+  const [errorTerminadas, setErrorTerminadas] = useState<string | null>(null);
+  const [cargandoTerminadas, setCargandoTerminadas] = useState(false);
+  const cargarTerminadas = useCallback(async () => {
+    if (!token) return;
+    setCargandoTerminadas(true);
+    setErrorTerminadas(null);
+    try {
+      const r = await fetchWorkflowBucket(token, "closed", {});
+      setTerminadas(renglonesTerminados(r.items));
+    } catch (e) {
+      setErrorTerminadas(formatApiError(e));
+    } finally {
+      setCargandoTerminadas(false);
+    }
+  }, [token]);
+  useEffect(() => {
+    if (verTerminadas && terminadas == null && !cargandoTerminadas && !errorTerminadas) void cargarTerminadas();
+  }, [verTerminadas, terminadas, cargandoTerminadas, errorTerminadas, cargarTerminadas]);
 
   const cambiarVista = (v: Vista) => {
     setVista(v);
@@ -361,7 +388,7 @@ export default function PizarraPage() {
       ...t,
       count:
         t.id === "equipo"
-          ? otros
+          ? renglonesHoy?.length
           : t.id === "mias"
             ? misAbiertas
             : t.id === "revision"
@@ -650,30 +677,33 @@ export default function PizarraPage() {
         title="Actividades"
         description={DESCRIPCION[vistaActiva]}
         tertiaryActions={actualizar}
-        secondaryActions={centroOperativo}
+        secondaryActions={verEquipo || verTerminadas ? null : centroOperativo}
         tabs={conPestanas ? pestanasNodo(pestanas) : null}
-        stats={
-          verEquipo && data ? (
-            <>
-              <ResumenEquipo
-                users={users}
-                cola={revisiones ? { teTocan: porRevisar, deOtros: revisiones.pendientes.length - porRevisar } : null}
-                onRevisar={() => cambiarVista("revision")}
-              />
-              {/* «Desde hace cuánto» es de hoy: con otros rangos el panel no aplica. */}
-              {preset === "hoy" ? (
-                <AtencionEquipo users={users} ahora={updatedAt ?? undefined} asignarHref={asignarA} />
-              ) : null}
-            </>
-          ) : null
-        }
+        // Maqueta 11-12: la lista de «Hoy» va sola, sin tablero ni resúmenes encima.
         lead={asistente}
         before={avisoRefresco}
-        toolbar={barraEquipo}
-        card={verEquipo}
-        listLabel={verEquipo ? "Personas del equipo" : undefined}
+        toolbar={verEquipo ? null : barraEquipo}
+        card={false}
       >
-        {verMias ? (
+        {verEquipo ? (
+          <ListaActividades
+            renglones={renglonesHoy}
+            cargando={loading}
+            error={error}
+            onReintentar={recargar}
+            vacio="Tu equipo no tiene nada abierto hoy."
+            etiqueta="Actividades de hoy"
+          />
+        ) : verTerminadas ? (
+          <ListaActividades
+            renglones={terminadas}
+            cargando={cargandoTerminadas}
+            error={errorTerminadas}
+            onReintentar={() => void cargarTerminadas()}
+            vacio="Hoy todavía no se termina ninguna."
+            etiqueta="Terminadas hoy"
+          />
+        ) : verMias ? (
           <MisActividadesView />
         ) : verSolicitudes ? (
           <SolicitudesEquipoView token={token} />
@@ -686,7 +716,7 @@ export default function PizarraPage() {
         )}
       </ModulePage>
 
-      {verEquipo || verAsignadas ? flujo : null}
+      {verAsignadas ? flujo : null}
 
       {verEquipo && centro ? (
         <CentroOperativo users={users} onCerrar={() => setCentro(false)} onRefrescar={() => void load()} />
