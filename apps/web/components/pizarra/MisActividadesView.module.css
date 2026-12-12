@@ -45,6 +45,15 @@
   gap: var(--ui-s2);
 }
 
+/* En el teléfono las acciones van siempre debajo del saludo: si dependen de lo largo del texto,
+   brincan al llegar los datos (capataz, CLS 11-12-2026). */
+@media (max-width: 640px) {
+  .saludoTexto,
+  .saludoAcciones {
+    flex: 1 1 100%;
+  }
+}
+
 /* ─── Cola numerada ──────────────────────────────────────────────────── */
 
 .cola {
