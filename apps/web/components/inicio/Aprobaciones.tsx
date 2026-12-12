@@ -118,7 +118,7 @@ export default function Aprobaciones({
   return (
     <section className={`${s.superficie} ${s.aprob}`} aria-labelledby="inicio-aprobaciones">
       <div className={s.cab}>
-        <h2 id="inicio-aprobaciones">Esperan tu aprobación</h2>
+        <h2 id="inicio-aprobaciones">Espera tu firma</h2>
         {total != null ? (
           <span className={s.total}>
             Total <b className="nx-tnum">{pesos(total)}</b>

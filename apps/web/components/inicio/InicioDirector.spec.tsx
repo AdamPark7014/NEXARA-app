@@ -93,164 +93,62 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Inicio del director", () => {
-  it("dice el día en una frase y pinta cada bloque con datos reales", async () => {
+describe("Inicio del dueño en cuatro bloques (maqueta 11-12-2026)", () => {
+  it("pinta Hoy en campo, Actividades atrasadas, Espera tu firma y Cotizaciones de la semana", async () => {
     datosBuenos();
     await montar();
     expect(screen.getByText("Valeria", { exact: false }).textContent).toContain("Buenos días, Valeria · viernes 4 de diciembre, 09:41");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("2 aprobaciones esperan · $50,560.50");
-    expect(screen.getByText("1 persona del equipo necesita atención. Lo demás va en orden: 2 de 3 van a tiempo.")).toBeTruthy();
 
-    const cifras = within(screen.getByRole("region", { name: "Cifras del periodo" }));
-    // Sin pesos (Adam, 11-12-2026): cuántas se enviaron y se firmaron.
-    expect(cifras.getByText("Cotizaciones enviadas")).toBeTruthy();
-    expect(cifras.getByText("Ninguna por vencer")).toBeTruthy();
-    expect(cifras.getByText("1 por iniciar en obra")).toBeTruthy();
-    expect(cifras.queryByText("$154,593.20")).toBeNull();
-    expect(cifras.getByText("91 %")).toBeTruthy();
-    expect(cifras.getByText("49 de 54 terminadas a tiempo")).toBeTruthy();
-    expect(cifras.getByText(/3\s*pts/)).toBeTruthy();
+    const campo = within(screen.getByRole("region", { name: "Hoy en campo" }));
+    expect(campo.getByText("trabajando")).toBeTruthy();
+    expect(campo.getByText("sin entrada")).toBeTruthy();
 
-    expect(screen.getByText("Joel Rangel")).toBeTruthy();
-    expect(screen.getByText("Atrasado 45 min · no la ha iniciado")).toBeTruthy();
-    expect(screen.getByText("Los otros 2 van bien")).toBeTruthy();
-    expect(screen.getByText("Ya quedó el tablero")).toBeTruthy();
-    expect(screen.getByText("Junta de operación")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Vista ejecutiva completa/ }).getAttribute("href")).toBe("/erp/executive?vista=ejecutiva");
+    const atrasadas = within(screen.getByRole("region", { name: "Actividades atrasadas" }));
+    expect(atrasadas.getByText("Revisión en Hotel Casa Azul")).toBeTruthy();
+    expect(atrasadas.getByText("Joel Rangel")).toBeTruthy();
+    expect(atrasadas.getByRole("link", { name: "Ver Revisión en Hotel Casa Azul" }).getAttribute("href")).toBe("/erp/actividades/9");
+
+    expect(screen.getByRole("region", { name: "Espera tu firma" })).toBeTruthy();
+
+    const cot = within(screen.getByRole("region", { name: "Cotizaciones de la semana" }));
+    expect(cot.getByText("enviadas")).toBeTruthy();
+    expect(cot.getByText("Firmada")).toBeTruthy();
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("una falla no tumba las demás: el bloque que falló pide Reintentar y el resto sigue", async () => {
-    datosBuenos();
-    api.cargarCotizaciones.mockRejectedValue(new Error(JSON.stringify({ message: "El servidor tuvo un problema." })));
-    api.cargarActividadViva.mockRejectedValue(new Error("HTTP 502"));
-    await montar();
-    // lo que falló
-    expect(within(screen.getByRole("region", { name: "Cifras del periodo" })).getAllByRole("button", { name: "Reintentar" }).length).toBeGreaterThan(0);
-    expect(screen.getByText("El servidor tuvo un problema.")).toBeTruthy();
-    expect(screen.getByText("El servidor tuvo un problema. Vuelve a intentarlo en un momento.")).toBeTruthy(); // 502 de la actividad
-    // lo que no
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2 aprobaciones esperan");
-    expect(screen.getByText("91 %")).toBeTruthy();
-    expect(screen.getByText("Joel Rangel")).toBeTruthy();
-    expect(screen.getByText("Junta de operación")).toBeTruthy();
-
-    // «Reintentar» de las cifras vuelve a pedir y ya trae datos
-    api.cargarCotizaciones.mockResolvedValue([]);
-    const antes = api.cargarCotizaciones.mock.calls.length;
-    await act(async () => {
-      fireEvent.click(within(screen.getByRole("region", { name: "Cifras del periodo" })).getAllByRole("button", { name: "Reintentar" })[0]!);
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(api.cargarCotizaciones.mock.calls.length).toBe(antes + 1);
-    expect(screen.getByText("Ninguna por vencer")).toBeTruthy();
-  });
-
-  it("sin permiso en un bloque lo dice sin ofrecer reintentar; sin permiso en las dos fuentes quita el conmutador", async () => {
-    datosBuenos();
-    api.cargarAgenda.mockRejectedValue(new Error(JSON.stringify({ statusCode: 403, message: "Forbidden resource" })));
-    await montar();
-    expect(screen.getByText("Tu rol no tiene agenda de reuniones.")).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Periodo de las cifras" })).toBeTruthy();
-    cleanup();
-
-    datosBuenos();
-    api.cargarCotizaciones.mockRejectedValue(new Error("HTTP 403"));
-    api.cargarKpisPeriodo.mockRejectedValue(new Error("HTTP 403"));
-    await montar();
-    expect(screen.queryByRole("group", { name: "Periodo de las cifras" })).toBeNull();
-    expect(screen.getAllByText("Tu rol no ve las cotizaciones.")).toHaveLength(2);
-  });
-
-  it("cambiar de periodo pide el mismo largo contra el anterior y se acuerda de la elección", async () => {
-    datosBuenos();
-    await montar();
-    // semana: lunes 30 nov → hoy contra lunes 23 → viernes 27
-    expect(api.cargarKpisPeriodo).toHaveBeenCalledWith("tok", { desde: "2026-11-30", hasta: "2026-12-04" });
-    expect(api.cargarKpisPeriodo).toHaveBeenCalledWith("tok", { desde: "2026-11-23", hasta: "2026-11-27" });
-    await act(async () => {
-      fireEvent.click(within(screen.getByRole("group", { name: "Periodo de las cifras" })).getByRole("button", { name: "Hoy" }));
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(api.cargarKpisPeriodo).toHaveBeenCalledWith("tok", { desde: "2026-12-04", hasta: "2026-12-04" });
-    expect(api.cargarKpisPeriodo).toHaveBeenCalledWith("tok", { desde: "2026-12-03", hasta: "2026-12-03" });
-    expect(window.localStorage.getItem("nx-inicio-periodo")).toBe("hoy");
-  });
-
-  it("«Chat» abre el mensaje directo existente y navega a él", async () => {
-    datosBuenos();
-    api.cargarEquipo.mockResolvedValue({ scope: "subtree", users: [persona(11, "Joel Rangel", { status: "atrasado", currentLateMinutes: 45 })] });
-    api.abrirMensajeDirecto.mockResolvedValueOnce(42);
-    await montar();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Abrir chat con Joel Rangel" }));
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(api.abrirMensajeDirecto).toHaveBeenCalledWith("tok", 11);
-    expect(push).toHaveBeenCalledWith("/erp/chat?channel=42");
-  });
-
-  it("si «Chat» falla, dice por qué con el mensaje de la API y deja volver a intentar", async () => {
-    datosBuenos();
-    api.cargarEquipo.mockResolvedValue({ scope: "subtree", users: [persona(11, "Joel Rangel", { status: "atrasado", currentLateMinutes: 45 })] });
-    api.abrirMensajeDirecto.mockRejectedValueOnce(new Error(JSON.stringify({ message: "No puedes escribirle a esa persona." })));
-    await montar();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Abrir chat con Joel Rangel" }));
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(screen.getByText("No puedes escribirle a esa persona.")).toBeTruthy();
-    expect(push).not.toHaveBeenCalled();
-    expect((screen.getByRole("button", { name: "Abrir chat con Joel Rangel" }) as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it("«Llamar» solo aparece si la persona trae teléfono", async () => {
-    datosBuenos();
-    api.cargarEquipo.mockResolvedValue({
-      scope: "subtree",
-      users: [persona(11, "Joel Rangel", { status: "atrasado", currentLateMinutes: 45, telefono: "222 696 0350" } as Partial<TeamBoardUser>), persona(12, "Brenda Salas", { status: "atrasado", currentLateMinutes: 30 })],
-    });
-    await montar();
-    const llamar = screen.getAllByRole("link", { name: /^Llamar a / });
-    expect(llamar).toHaveLength(1);
-    expect(llamar[0]!.getAttribute("href")).toBe("tel:2226960350");
-  });
-
-  it("nadie necesita atención: lo dice en positivo", async () => {
-    datosBuenos();
-    api.cargarEquipo.mockResolvedValue({ scope: "subtree", users: [persona(12, "Diego Ramírez", { status: "activo" })] });
-    await montar();
-    expect(screen.getAllByText("Todo el equipo va bien").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Abrir chat/ })).toBeNull();
-  });
-
-  it("quien no es de dirección va al resumen general y no pide nada", async () => {
-    usuario = { id: 9, nombre: "Técnico", email: "t@nexara.com.mx", role: "Técnico", roleKey: "ing_campo", token: "tok" };
-    datosBuenos();
-    await montar();
-    expect(replace).toHaveBeenCalledWith("/erp/pizarra");
-    expect(api.cargarEsperas).not.toHaveBeenCalled();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-  });
-
-  it("sin nada por aprobar, el día se dice así", async () => {
-    datosBuenos();
-    api.cargarEsperas.mockResolvedValue([]);
-    await montar();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nada espera tu aprobación");
-    expect(screen.getAllByText("Nada espera tu aprobación")).toHaveLength(2);
-  });
-
-  // Adam, 11-12-2026: el Inicio va sin «Por cerrar», «Ganadas», «Por cobrar» ni «Por pagar».
-  it("no muestra dinero aunque la persona tenga contabilidad", async () => {
+  it("no muestra cifras de dinero ni pide la contabilidad", async () => {
     usuario = { id: 7, nombre: "Valeria Montes", email: "valeria@nexara.com.mx", role: "CEO", roleKey: "ceo", token: "tok", permissions: ["contabilidad.view"] };
     datosBuenos();
     dineroApi.cargarDinero.mockResolvedValue(DINERO);
     await montar();
     expect(dineroApi.cargarDinero).not.toHaveBeenCalled();
-    expect(screen.queryByRole("region", { name: "Dinero" })).toBeNull();
     for (const t of ["Por cerrar", "Ganadas", "Por cobrar", "Por pagar", "Caja"]) expect(screen.queryByText(t)).toBeNull();
-    expect(screen.getByText("Cotizaciones enviadas")).toBeTruthy();
-    expect(screen.getByText("Firmadas")).toBeTruthy();
+    expect(screen.queryByText("$154,593.20")).toBeNull();
+    expect(api.cargarKpisPeriodo).not.toHaveBeenCalled();
+    expect(api.cargarActividadViva).not.toHaveBeenCalled();
   });
+
+  it("una falla no tumba los demás bloques y deja reintentar", async () => {
+    datosBuenos();
+    api.cargarCotizaciones.mockRejectedValue(new Error(JSON.stringify({ message: "El servidor tuvo un problema." })));
+    await montar();
+    const cot = within(screen.getByRole("region", { name: "Cotizaciones de la semana" }));
+    expect(cot.getByText("El servidor tuvo un problema.")).toBeTruthy();
+    expect(screen.getByText("Revisión en Hotel Casa Azul")).toBeTruthy();
+    api.cargarCotizaciones.mockResolvedValue([]);
+    await act(async () => {
+      fireEvent.click(cot.getByRole("button", { name: "Reintentar" }));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(within(screen.getByRole("region", { name: "Cotizaciones de la semana" })).getByText("Esta semana no se ha movido ninguna.")).toBeTruthy();
+  });
+
+  it("sin nada atrasado dice «Todo al día»", async () => {
+    datosBuenos();
+    api.cargarEquipo.mockResolvedValue({ scope: "subtree", users: [persona(12, "Diego Ramírez", { status: "activo", entradaHoyAt: "2026-12-04T14:00:00.000Z" })] });
+    await montar();
+    expect(screen.getByText("Todo al día: nada atrasado.")).toBeTruthy();
+  });
+
 });
