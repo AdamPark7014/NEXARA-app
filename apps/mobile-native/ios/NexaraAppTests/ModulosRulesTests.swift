@@ -133,7 +133,7 @@ final class ModulosRulesTests: XCTestCase {
     func testLasFamiliasSalenEnOrdenConSusModulos() {
         let grupos = ModulosRules.porFamilia(todos)
         XCTAssertEqual(grupos.map { $0.familia }, [.clientesObra, .equipo, .recursos, .dinero, .plataforma])
-        XCTAssertEqual(grupos.map { $0.modulos.count }, [3, 2, 3, 3, 1])
+        XCTAssertEqual(grupos.map { $0.modulos.count }, [3, 2, 4, 3, 1])  // Recursos: Almacén, Herramientas, Vehículos y Reuniones
         XCTAssertEqual(claves(grupos[0].modulos), ["clientes", "erp-cotizaciones", "erp-proyectos"])
         XCTAssertEqual(NxFamiliaModulo.allCases.map { $0.titulo }, ["Clientes y obra", "Equipo", "Recursos", "Dinero", "Plataforma"])
     }
