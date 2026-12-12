@@ -387,11 +387,7 @@ export default function ReunionesPage() {
   const permisoMic = usePermisoMicrofono();
   const [tarjetaMic, setTarjetaMic] = useState<{ pendiente: Existente | null; grabar: boolean } | null>(null);
   const [micPospuesto, setMicPospuesto] = useState(false);
-  useEffect(() => {
-    // Sin la página cargada la tarjeta solo taparía el «Reintentar».
-    if (!loaded || !puedeConvocar || micPospuesto || tarjetaMic || sesion) return;
-    if (permisoMic.estado === "prompt" || permisoMic.estado === "denied") setTarjetaMic({ pendiente: null, grabar: false });
-  }, [loaded, permisoMic.estado, puedeConvocar, micPospuesto, tarjetaMic, sesion]);
+  // Simplificar (11-12-2026): el permiso del micrófono se pide al tocar «Comenzar a grabar», no al abrir la página.
   useEffect(() => {
     // Se permitió (desde la tarjeta o desde el candado del navegador): la tarjeta sobra.
     if (permisoMic.estado === "granted" && tarjetaMic && !tarjetaMic.grabar) setTarjetaMic(null);

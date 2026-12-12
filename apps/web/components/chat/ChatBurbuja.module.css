@@ -115,3 +115,12 @@
     transition: none;
   }
 }
+
+/* Encima de un aviso de permiso abierto (--nx-avisos-alto lo pone AvisoPermiso) y con aire abajo en la página
+   para que el último botón no quede debajo de la burbuja. */
+.burbuja {
+  margin-bottom: var(--nx-avisos-alto, 0px);
+}
+:global(html):has(.burbuja) :global(#nx-main) {
+  padding-bottom: calc(var(--nx-tabbar-alto, 0px) + 96px);
+}
