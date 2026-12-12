@@ -147,7 +147,7 @@ export default function PanelEquipos({
       <div className={styles.equiposCabeza}>
         <button type="button" className={styles.botonArmar} onClick={onArmar}>
           <AutoAwesomeRoundedIcon fontSize="small" />
-          Armar con IA
+          Diseñar con IA
         </button>
         <div className={styles.equiposTitulo}>
           <b>Equipos</b>

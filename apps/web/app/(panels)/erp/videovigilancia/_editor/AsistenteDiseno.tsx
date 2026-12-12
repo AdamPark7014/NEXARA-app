@@ -1,14 +1,20 @@
 "use client";
 
 /**
- * Armar con IA, para quien no quiere dibujar: se cuenta el sitio con palabras o se elige una plantilla.
- * La IA solo saca unos cuantos datos de la frase; el diseño lo arma `generarSitio` aquí mismo, y las
- * plantillas ni siquiera la llaman. Lo que sale son las mismas piezas de siempre: se ajusta y se deshace.
+ * Diseñar con IA en un solo chat (Adam, 11-12-2026: junta «Armar con IA» y «Digitalizar plano»). Se sube el plano
+ * o el croquis y/o se describe lo que se necesita:
+ * - con plano: se sube como croquis y la IA lo lee (muros, áreas y cámaras); se revisa antes de usarlo, y lo escrito
+ *   va como indicación para la lectura;
+ * - solo con texto: la IA saca unos cuantos datos de la frase y `generarSitio` arma el diseño aquí mismo;
+ * - o una plantilla, sin IA.
+ * Lo que sale son las mismas piezas de siempre: se ajusta y se deshace.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
+import AttachFileRoundedIcon from "@mui/icons-material/AttachFileRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import { Alert, Button } from "@/components/base";
 import { leerFraseDeSitio } from "@/lib/cctv/api";
 import { generarSitio, PLANTILLAS, type DisenoGenerado } from "@/lib/cctv/generarSitio";
@@ -19,18 +25,26 @@ const MAX_FRASE = 1500;
 export default function AsistenteDiseno({
   token,
   hayContenido,
+  tiposPlano,
   onCerrar,
   onArmado,
+  onPlano,
 }: {
   token: string;
   /** Si ya hay algo dibujado, se avisa que se reemplaza. */
   hayContenido: boolean;
+  /** Lo que acepta el croquis (JPG, PNG, PDF…). */
+  tiposPlano: string;
   onCerrar: () => void;
   onArmado: (d: DisenoGenerado) => void;
+  /** Con plano: el editor lo sube, la IA lo lee y se abre la revisión. */
+  onPlano: (archivo: File, indicacion: string) => void;
 }) {
   const [frase, setFrase] = useState("");
+  const [plano, setPlano] = useState<File | null>(null);
   const [leyendo, setLeyendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const archivo = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -40,53 +54,93 @@ export default function AsistenteDiseno({
     return () => window.removeEventListener("keydown", tecla);
   }, [leyendo, onCerrar]);
 
-  const armar = async () => {
-    const texto = frase.trim();
-    if (!texto || leyendo) return;
-    setLeyendo(true);
+  const texto = frase.trim();
+  const listo = Boolean(plano) || Boolean(texto);
+
+  const enviar = async () => {
+    if (!listo || leyendo) return;
     setError(null);
+    if (plano) {
+      onPlano(plano, texto);
+      return;
+    }
+    setLeyendo(true);
     try {
       onArmado(generarSitio(await leerFraseDeSitio(token, texto)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo armar. Prueba con una plantilla.");
+      setError(e instanceof Error ? e.message : "No se pudo armar. Prueba con una plantilla o sube el plano.");
       setLeyendo(false);
     }
   };
 
   return createPortal(
-    <div className={styles.asistenteFondo} role="dialog" aria-modal="true" aria-label="Armar el diseño con IA">
+    <div className={styles.asistenteFondo} role="dialog" aria-modal="true" aria-label="Diseñar con IA">
       <div className={styles.asistente}>
         <header>
           <h2>
             <AutoAwesomeRoundedIcon fontSize="small" />
-            Armar el diseño con IA
+            Diseñar con IA
           </h2>
           <Button variant="ghost" icon aria-label="Cerrar" title="Cerrar" onClick={onCerrar} disabled={leyendo}>
             <CloseRoundedIcon fontSize="small" />
           </Button>
         </header>
-        <p className={styles.asistenteAyuda}>Cuéntame cómo es el sitio con tus palabras. Se arma solo y luego ajustas lo que quieras.</p>
-        <textarea
-          className={styles.asistenteFrase}
-          rows={3}
-          maxLength={MAX_FRASE}
-          value={frase}
-          autoFocus
-          disabled={leyendo}
-          aria-label="Cómo es el sitio"
-          placeholder="Bodega de 40 por 25 con oficinas al frente, cuarto de TI y patio de maniobras. 12 cámaras Dahua y control de acceso en la entrada."
-          onChange={(e) => setFrase(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void armar();
-          }}
-        />
-        {error ? <Alert tone="danger">{error}</Alert> : null}
-        <div className={styles.asistenteAcciones}>
-          <span>{hayContenido ? "Reemplaza lo que ya está dibujado. Se deshace con Ctrl+Z." : "No se guarda nada hasta que lo veas."}</span>
-          <Button variant="primary" loading={leyendo} disabled={!frase.trim()} onClick={() => void armar()}>
-            Armar con IA
-          </Button>
+
+        <div className={styles.chatIa} aria-live="polite">
+          <p className={styles.burbujaIa}>
+            Súbeme el plano o una foto del croquis y dime qué necesitas: cuántas cámaras, qué zonas cuidar, marca, días de
+            grabación. Si no tienes plano, cuéntame cómo es el sitio y te armo uno. Al final ajustas lo que quieras.
+          </p>
+          {leyendo ? <p className={styles.burbujaIa}>Leyendo lo que me contaste…</p> : null}
         </div>
+
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+
+        <div className={styles.chatComposer}>
+          {plano ? (
+            <div className={styles.chatAdjunto}>
+              <AttachFileRoundedIcon fontSize="small" />
+              <span title={plano.name}>{plano.name}</span>
+              <Button variant="ghost" size="sm" onClick={() => setPlano(null)} disabled={leyendo} aria-label="Quitar el plano">
+                Quitar
+              </Button>
+            </div>
+          ) : null}
+          <textarea
+            className={styles.asistenteFrase}
+            rows={3}
+            maxLength={MAX_FRASE}
+            value={frase}
+            autoFocus
+            disabled={leyendo}
+            aria-label="Qué necesitas"
+            placeholder="Bodega de 40 por 25 con oficinas al frente y patio de maniobras. 12 cámaras Dahua, 30 días de grabación y control de acceso en la entrada."
+            onChange={(e) => setFrase(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void enviar();
+            }}
+          />
+          <div className={styles.asistenteAcciones}>
+            <input
+              ref={archivo}
+              type="file"
+              accept={tiposPlano}
+              hidden
+              onChange={(e) => {
+                setPlano(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
+            <Button variant="secondary" iconStart={<AttachFileRoundedIcon fontSize="small" />} disabled={leyendo} onClick={() => archivo.current?.click()}>
+              {plano ? "Cambiar plano" : "Subir plano"}
+            </Button>
+            <span>{hayContenido ? "Reemplaza lo dibujado. Se deshace con Ctrl+Z." : "No se guarda nada hasta que lo veas."}</span>
+            <Button variant="primary" iconStart={<SendRoundedIcon fontSize="small" />} loading={leyendo} disabled={!listo} onClick={() => void enviar()}>
+              {plano ? "Leer el plano" : "Diseñar"}
+            </Button>
+          </div>
+        </div>
+
         <p className={styles.seccion}>O empieza con una plantilla</p>
         <div className={styles.asistentePlantillas}>
           {PLANTILLAS.map((p) => (

@@ -19,6 +19,7 @@ export default function DigitalizarConIA({
   token,
   disenoId,
   plano,
+  notaInicial = "",
   onCerrar,
   onAplicar,
 }: {
@@ -26,6 +27,8 @@ export default function DigitalizarConIA({
   token: string;
   disenoId: number;
   plano: Plano;
+  /** Lo que se escribió en «Diseñar con IA» junto con el plano. */
+  notaInicial?: string;
   onCerrar: () => void;
   onAplicar: (nuevo: Plano, resumen: string) => void;
 }) {
@@ -37,7 +40,7 @@ export default function DigitalizarConIA({
   const [anchoM, setAnchoM] = useState("");
   const [conMuros, setConMuros] = useState(true);
   const [conAreas, setConAreas] = useState(true);
-  const [nota, setNota] = useState("");
+  const [nota, setNota] = useState(notaInicial);
 
   async function leer() {
     if (!croquis) return;

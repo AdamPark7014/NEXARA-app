@@ -2857,3 +2857,50 @@
   color: var(--ui-fg-2);
   cursor: pointer;
 }
+
+/* Diseñar con IA en un solo chat (11-12-2026). */
+.chatIa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.burbujaIa {
+  align-self: flex-start;
+  max-width: 92%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--ui-surface-2);
+  color: var(--ui-fg);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.chatComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chatAdjunto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ui-fg-2);
+}
+.chatAdjunto span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asistenteAcciones {
+  flex-wrap: wrap;
+}
+.asistenteAcciones span {
+  flex: 1;
+  min-width: 160px;
+}

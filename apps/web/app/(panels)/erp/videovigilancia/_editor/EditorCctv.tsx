@@ -280,6 +280,8 @@ export default function EditorCctv({
   /** «Digitalizar con IA» (Ola 5): abierto, y si tras subir el croquis se abre solo. */
   const [digitalizando, setDigitalizando] = useState(false);
   const digitalizarTrasSubir = useRef(false);
+  /** Lo que se escribió en «Diseñar con IA» junto con el plano: va como indicación a la lectura. */
+  const [indicacionIA, setIndicacionIA] = useState("");
   const [verExpediente, setVerExpediente] = useState(false);
   /** Sube al armar un diseño nuevo: la maqueta se abre encuadrada en él. */
   const [disenosArmados, setDisenosArmados] = useState(0);
@@ -590,7 +592,7 @@ export default function EditorCctv({
         croquis: { url: resolveAssetUrl(r.url) || r.url, anchoPx: r.anchoPx, altoPx: r.altoPx, opacidad: plano.croquis?.opacidad ?? 0.6, invertido },
       });
       if (digitalizarTrasSubir.current || vacio) {
-        // Plano vacío o pedido desde «Digitalizar plano con IA»: la IA lo lee y se revisa antes de usarlo.
+        // Plano vacío o pedido desde «Diseñar con IA» con plano: la IA lo lee y se revisa antes de usarlo.
         setDigitalizando(true);
       } else if (!escala.calibracion) {
         setHerramienta("cota");
@@ -1028,19 +1030,10 @@ export default function EditorCctv({
               {!plano.croquis && !plano.muros.length && herramienta === "seleccionar" && !recorriendo ? (
                 <div className={styles.vacio}>
                   <b>¿Cómo quieres empezar?</b>
-                  <span>Descríbele el sitio a la IA y te arma un primer diseño, o parte del croquis (JPG, PNG o PDF de AutoCAD) o de cero.</span>
+                  <span>Sube el plano y dile a la IA qué necesitas (o solo descríbele el sitio) y te arma un primer diseño; o parte del croquis (JPG, PNG o PDF de AutoCAD) o de cero.</span>
                   <div className={styles.acciones}>
-                    <Button variant="primary" onClick={() => setArmando(true)}>
-                      Armar con IA
-                    </Button>
-                    <Button
-                      loading={subiendo}
-                      onClick={() => {
-                        digitalizarTrasSubir.current = true;
-                        archivo.current?.click();
-                      }}
-                    >
-                      Digitalizar plano con IA
+                    <Button variant="primary" loading={subiendo} onClick={() => setArmando(true)}>
+                      Diseñar con IA
                     </Button>
                     <Button loading={subiendo} onClick={() => archivo.current?.click()}>
                       Subir croquis
@@ -1264,8 +1257,10 @@ export default function EditorCctv({
             token={token}
             disenoId={diseno.id}
             plano={plano}
+            notaInicial={indicacionIA}
             onCerrar={() => {
               setDigitalizando(false);
+              setIndicacionIA("");
               if (!plano.escala.calibracion) {
                 setHerramienta("cota");
                 setAviso("Marca los extremos de una cota conocida para calibrar la escala.");
@@ -1274,6 +1269,7 @@ export default function EditorCctv({
             onAplicar={(nuevo, resumen) => {
               aplicar(nuevo);
               setDigitalizando(false);
+              setIndicacionIA("");
               setAviso(`Listo: se agregaron ${resumen}. Revisa la escala con una cota y elige el modelo de cada cámara.`);
             }}
           />
@@ -1282,8 +1278,15 @@ export default function EditorCctv({
           <AsistenteDiseno
             token={token}
             hayContenido={niveles.some((n) => n.plano.muros.length > 0 || n.plano.camaras.length > 0)}
+            tiposPlano={TIPOS_CROQUIS}
             onCerrar={() => setArmando(false)}
             onArmado={alArmarDiseno}
+            onPlano={(f, indicacion) => {
+              setArmando(false);
+              setIndicacionIA(indicacion);
+              digitalizarTrasSubir.current = true;
+              void alElegirCroquis(f);
+            }}
           />
         ) : null}
         {leyendoFicha ? (
