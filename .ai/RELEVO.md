@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **12-12 ~16:10 México (claude-code, hilo «Retomar Nexara», laptop) — retomé todo: la maqueta de simplificar ya estaba en main; arreglé la prueba de iOS que tumbaba el CI. SIN desplegar.**
+  - Adam: «CONTINUA YA SE CONECTO MI LAP ENSEÑAME COMO QUEDO TODO CUANDO ACABES».
+  - Lo pedido (Reuniones sin panel de arriba, «Diseñar con IA» en un chat, Inicio en cuatro bloques, Actividades en una lista) ya estaba en main (`c3680ccb8`, `624c32ada`, `38025d307`, `7259307d5`), capataz 10/10 automático el 11-12. No se repitió.
+  - `ba08ffa28`: `ModulosRulesTests.testLasFamiliasSalenEnOrdenConSusModulos` esperaba 3 módulos en Recursos; con Reuniones son 4. Era lo único que fallaba en iOS del CI de `bddc0e288`. El fallo de Android en ese CI fue un 429 de Maven Central (red), no de código.
+  - Capturas para Adam en `C:\dev\datos\proyectos-claude\nexara\como-quedo-2026-12-12\` (`hoja-escritorio.jpg`, `hoja-celular.jpg`): web del capataz del 11-12 (mismo código), iPhone del CI del 12-12 y Android del 06-12 (Android sin capturas nuevas de Reuniones).
+  - No se pudo compilar la web otra vez: la laptop quedó con ~0.2 GB de RAM libre por servidores de otros hilos (BOLETERA y ExperienceBT en next dev, ComfyUI 7 GB, Gradle). No los detuve (no son míos).
+  - Checkout `C:\dev\apps\NEXARA-app`: 78 archivos sin commit de otros hilos (ronda 12 del capataz web y Nueva cotización de iOS, 06-12 a 11-12) y atrasado de origin/main; no lo toqué. Trabajé en el clon `C:\dev\temporal\nx-retomar-1212`.
+  - Espera a Adam: desplegar main con respaldo (incluye la migración `20261211075000_reunion_invitados_externos` y la limpieza de módulos ocultos); nueva versión de apps a tiendas (Reuniones en Android e iOS).
+  - Plataformas: Web: sin cambios. API: sin cambios. Android: sin cambios. iOS: prueba arreglada.
+
 - **12-12 México (claude-code, hilo «Simplificar Nexara») — Reuniones ya existe en las apps (Android e iOS). En main, SIN desplegar ni publicar.**
   - Adam: «el tema de reuniones no existe en la app, no sé por qué». Causa: el módulo nunca se hizo en las apps; solo estaba en la web. El API ya mandaba la clave `reuniones` en `me/navigation` (todo el personal interno la tiene por `url-matrix`).
   - Commits: `0fa5d7f52` Android y `dac2682b8` iOS. Pestañas «Reuniones» (próximas, de la más cercana; anteriores, de la más reciente) y «Mis acuerdos» (avanzar Pendiente → En proceso → Cumplido con un toque, solo el responsable). Detalle con agenda, participantes, invitados de fuera, acuerdos y «Ver el acta (PDF)» en el visor nativo. Grabar desde el teléfono queda para después (se graba en la web).
