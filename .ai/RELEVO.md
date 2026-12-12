@@ -2,6 +2,16 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **12-12 16:58 México / 22:58 UTC (claude-code, hilo «Retomar Nexara», laptop) — DESPLEGADO a producción `bacc1999` (web y API con la migración de invitados externos). Apps NO publicadas.**
+  - Adam (22:48 UTC): «Despliégalo, por favor, todo. Bueno, aguárdame con las apps y despliégame la web, por favor.»
+  - Antes corría `a9b16694d` (07-12). Sale todo lo de simplificar (menú de 7 grupos, avisos inteligentes, Inicio, Actividades, Reuniones, cámaras en un chat, chat en burbuja, Usuarios+Plantilla, Incidencias+Multas, Desempeño en Parámetros), la limpieza de módulos ocultos, portada de la S10 Ultra y lo demás de main. CI de `ba08ffa28` en verde; `b36c410e7` y `bacc19997` son [skip ci] (docs y capturas).
+  - Respaldo: `/root/respaldos-predeploy/nexara-20261212-2250-antes-simplificar.dump` (174 MB, 3,565 entradas, modo 600). Imágenes anteriores etiquetadas `nexara-api:prev` y `nexara-web:prev`.
+  - `/root/deploy-migrar-sin-corte.sh` de 22:49:31 a ~22:58 UTC: aplicó `20261211075000_reunion_invitados_externos` (la columna existe), MIGRADO, API_LISTO, WEB_LISTO (relevo en 8 s).
+  - Revisado: `/api/health/live` y `version.json` en `bacc1999`; api healthy, 0 reinicios, 0 errores en registros; 200 en `app.nexara.com.mx/login`, `/erp/reuniones` y `nexara.com.mx/`. Disco 7.0 GB libres (91 %): conviene liberar.
+  - Capataz: 10/10 automático el 11-12 en las pantallas simplificadas; no se repitió sobre producción.
+  - **Volver atrás:** `docker tag nexara-api:prev nexara-api:latest && docker tag nexara-web:prev nexara-web:latest` y `bash deploy/reiniciar-sin-corte.sh api` / `web` (la columna nueva no estorba a la versión anterior).
+  - Plataformas: Web desplegada. API desplegada. Android e iOS: en main, sin publicar (Adam: «aguárdame con las apps»).
+
 - **12-12 ~16:10 México (claude-code, hilo «Retomar Nexara», laptop) — retomé todo: la maqueta de simplificar ya estaba en main; arreglé la prueba de iOS que tumbaba el CI. SIN desplegar.**
   - Adam: «CONTINUA YA SE CONECTO MI LAP ENSEÑAME COMO QUEDO TODO CUANDO ACABES».
   - Lo pedido (Reuniones sin panel de arriba, «Diseñar con IA» en un chat, Inicio en cuatro bloques, Actividades en una lista) ya estaba en main (`c3680ccb8`, `624c32ada`, `38025d307`, `7259307d5`), capataz 10/10 automático el 11-12. No se repitió.
