@@ -34,7 +34,7 @@ function useConfirmarConcluir(concluir: () => void) {
 }
 
 /** Reloj, onda y controles: los mismos en la barra y en la ventanita siempre encima. */
-export function ControlesGrabacion({ motor, flotante = false }: { motor: MotorGrabacion; flotante?: boolean }) {
+export function ControlesGrabacion({ motor, flotante = false, enReuniones = false }: { motor: MotorGrabacion; flotante?: boolean; enReuniones?: boolean }) {
   const { grabadora, concluyendo, sesion, concluir } = motor;
   const enVivo = grabadora.grabando && !grabadora.pausado && !concluyendo;
   const confirmar = useConfirmarConcluir(() => void concluir());
@@ -49,7 +49,7 @@ export function ControlesGrabacion({ motor, flotante = false }: { motor: MotorGr
         <span className={s.titulo}>{sesion.titulo}</span>
       </div>
       {enVivo ? <OndaVoz analizador={grabadora.analizador} activo={enVivo} /> : null}
-      {flotante ? null : <AccionesDeBarra />}
+      {flotante ? null : <AccionesDeBarra enReuniones={enReuniones} />}
       {grabadora.grabando && !concluyendo ? (
         <Button variant="secondary" size="sm" onClick={grabadora.pausado ? grabadora.reanudar : grabadora.pausar}>
           {grabadora.pausado ? "Reanudar" : "Pausar"}
@@ -62,7 +62,7 @@ export function ControlesGrabacion({ motor, flotante = false }: { motor: MotorGr
   );
 }
 
-function AccionesDeBarra() {
+function AccionesDeBarra({ enReuniones = false }: { enReuniones?: boolean }) {
   const { flotanteDisponible, flotanteAbierta, abrirFlotante } = useGrabacionActiva();
   return (
     <>
@@ -71,9 +71,11 @@ function AccionesDeBarra() {
           Flotante
         </Button>
       ) : null}
-      <Link className={s.enlace} href="/erp/reuniones">
-        Ver reunión
-      </Link>
+      {enReuniones ? null : (
+        <Link className={s.enlace} href="/erp/reuniones">
+          Ver reunión
+        </Link>
+      )}
     </>
   );
 }
@@ -110,10 +112,20 @@ export default function BarraGrabacion() {
   const confirmarRemota = useConfirmarConcluir(() => g.ordenar("concluir"));
 
   if (motor) {
-    if (enReuniones) return null;
+    // También en Reuniones (Adam, 11-12-2026): la islita reemplaza al panel grande de arriba.
+    const alerta = motor.grabadora.micCaido
+      ? "El micrófono se desconectó; lo estoy reabriendo."
+      : motor.sinRed
+        ? "Sin conexión: lo grabado se sube solo al volver la red."
+        : null;
     return (
       <Isla role="region" aria-label="Grabación de la reunión en curso">
-        <ControlesGrabacion motor={motor} />
+        <ControlesGrabacion motor={motor} enReuniones={enReuniones} />
+        {alerta ? (
+          <p className={s.alerta} role="status">
+            {alerta}
+          </p>
+        ) : null}
       </Isla>
     );
   }

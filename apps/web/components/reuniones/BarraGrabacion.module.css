@@ -159,3 +159,15 @@
   background: var(--ui-hover);
   color: var(--ui-fg);
 }
+
+.barra {
+  flex-wrap: wrap;
+}
+
+.alerta {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 36px;
+  font-size: 12px;
+  color: var(--ui-warning-text, #b45309);
+}

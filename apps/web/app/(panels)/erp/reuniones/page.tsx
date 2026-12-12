@@ -597,7 +597,7 @@ export default function ReunionesPage() {
         />
       )}
 
-      <GrabarReunion />
+      {/* Adam, 11-12-2026: sin el panel grande de arriba; la grabación se controla desde la islita y el texto va abajo. */}
 
       {loaded && (
         <div className={s.metrics}>
@@ -1188,6 +1188,8 @@ export default function ReunionesPage() {
           }}
         />
       ) : null}
+
+      <GrabarReunion />
     </>
   );
 }

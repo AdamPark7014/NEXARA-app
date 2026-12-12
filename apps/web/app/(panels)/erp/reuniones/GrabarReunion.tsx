@@ -5,7 +5,7 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import { duracionLegible } from "@/lib/voz-api";
 import { nombreMicrofono } from "@/lib/microfono";
 import { FUENTES_AUDIO, llamadaDisponible } from "@/lib/fuente-audio";
-import { useGrabacionActiva, useMotor } from "@/components/reuniones/GrabacionProvider";
+import { useMotor } from "@/components/reuniones/GrabacionProvider";
 import { AVISO_MS, SILENCIO_MS } from "@/components/reuniones/useMotorGrabacion";
 import NotasEnVivo from "./NotasEnVivo";
 import OndaVoz from "./OndaVoz";
@@ -19,7 +19,6 @@ import s from "./reuniones.module.css";
  */
 export default function GrabarReunion() {
   const motor = useMotor();
-  const { flotanteDisponible, flotanteAbierta, abrirFlotante } = useGrabacionActiva();
   if (!motor) return null;
   const {
     sesion,
@@ -62,46 +61,18 @@ export default function GrabarReunion() {
   const previaActiva = escuchar && dictado.escuchando;
 
   return (
-    <section className={s.rec} aria-label="Grabación de la reunión en curso">
-      <div className={s.recHead}>
-        <div className={s.recStatus}>
-          <span
-            className={`${s.recDot} ${grabadora.grabando && !grabadora.pausado && !concluyendo ? s.recDotLive : ""}`}
-            aria-hidden="true"
-          />
-          <div style={{ minWidth: 0 }}>
-            <p className={s.recLabel} aria-live="polite">
-              {etiqueta} · <span className={s.recClock}>{duracionLegible(grabadora.transcurrido)}</span>
-            </p>
-            <p className={s.recTitle}>{sesion.titulo}</p>
-          </div>
-          {grabadora.grabando && !concluyendo ? <OndaVoz analizador={grabadora.analizador} activo={enVivo} /> : null}
-        </div>
-        <div className={s.recActions}>
-          {flotanteDisponible && !flotanteAbierta && grabadora.grabando && !concluyendo ? (
-            <Button variant="ghost" onClick={() => void abrirFlotante()} title="Abre una ventanita que se queda encima de otras aplicaciones">
-              Ventana flotante
-            </Button>
-          ) : null}
-          {grabadora.grabando && !concluyendo ? (
-            grabadora.pausado ? (
-              <Button variant="secondary" onClick={grabadora.reanudar}>Reanudar</Button>
-            ) : (
-              <Button variant="secondary" onClick={grabadora.pausar}>Pausar</Button>
-            )
-          ) : null}
-          <Button variant="danger" size="lg" onClick={() => void concluir()} loading={concluyendo} disabled={concluyendo}>
-            Concluir reunión
-          </Button>
-        </div>
-      </div>
-
+    <section className={s.rec} aria-label="Audio y texto de la grabación">
+      {/* Reloj, pausa y concluir viven en la islita (Adam, 11-12-2026: «quita el panel de arriba»). Aquí solo el
+          audio, el texto y las notas de la junta en curso. */}
+      <h2 className={s.recTitle} style={{ margin: 0 }}>
+        {sesion.titulo} · audio y texto
+      </h2>
       <p className={s.recMeta}>
         {concluyendo
           ? enCola
             ? `Subiendo lo último de la grabación (${enCola} ${enCola === 1 ? "parte" : "partes"})…`
             : "Guardando la grabación para escribir la minuta…"
-          : `${minutos} ${minutos === 1 ? "minuto grabado completo" : "minutos grabados completos"} · ${minutosEnTexto} ya ${minutosEnTexto === 1 ? "pasó" : "pasaron"} a texto${minutosEnTexto < minutos ? " (lo demás se transcribe solo y entra a la minuta)" : ""} · las notas se toman cada ~4 minutos · sigue grabando aunque cambies de módulo, pestaña o aplicación`}
+          : `${etiqueta} · ${minutos} ${minutos === 1 ? "minuto grabado" : "minutos grabados"} · ${minutosEnTexto} ya en texto · sigue grabando aunque cambies de módulo, pestaña o aplicación`}
         {!concluyendo && enCola > 1 ? ` · ${enCola} partes por subir` : ""}
       </p>
 

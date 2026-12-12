@@ -123,8 +123,9 @@ describe("la grabación vive en todo el sistema", () => {
     const { rerender } = render(<App pagina={<Empezar stream={stream} />} />);
     await usuario.click(screen.getByRole("button", { name: "Empezar" }));
     await waitFor(() => expect(screen.getByTestId("grabando")).toHaveTextContent("sí"));
-    // En Reuniones está el panel completo: la barra sobra.
-    expect(screen.queryByRole("region", { name: /Grabación de la reunión en curso/ })).not.toBeInTheDocument();
+    // Adam, 11-12-2026: sin panel grande arriba; la islita también se ve en Reuniones (sin «Ver reunión»).
+    expect(screen.getByRole("region", { name: /Grabación de la reunión en curso/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver reunión" })).not.toBeInTheDocument();
     expect(GrabadoraFalsa.todas).toHaveLength(1);
 
     ruta.actual = "/erp/clientes";
