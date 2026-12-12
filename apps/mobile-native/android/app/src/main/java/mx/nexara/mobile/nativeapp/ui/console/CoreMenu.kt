@@ -68,6 +68,7 @@ enum class CoreExtraModule(
     ALMACEN(CoreKeys.ALMACEN, "Almacén", "/erp/almacen", "Inventario, entradas y salidas, y reabastecimiento.", Group.RECURSOS),
     HERRAMIENTAS(CoreKeys.HERRAMIENTAS, "Herramientas", "/erp/almacen/herramientas", "Pide herramienta, revisa tu kit y tus préstamos.", Group.RECURSOS),
     VEHICULOS(CoreKeys.VEHICULOS, "Vehículos", "/erp/vehiculos", "Pide un vehículo; entrega y recepción con fotos.", Group.RECURSOS),
+    REUNIONES(CoreKeys.REUNIONES, "Reuniones", "/erp/reuniones", "Tus reuniones, su acta y los acuerdos que te tocan.", Group.RECURSOS),
     GASTOS(CoreKeys.GASTOS, "Gastos", "/erp/finance/expenses", "Captura y aprobación de gastos.", Group.FINANZAS),
     APROBACIONES(CoreKeys.APROBACIONES, "Aprobaciones", "/erp/approvals", "Esperan tu aprobación.", Group.HOY),
     PAGOS_EMPLEADOS(

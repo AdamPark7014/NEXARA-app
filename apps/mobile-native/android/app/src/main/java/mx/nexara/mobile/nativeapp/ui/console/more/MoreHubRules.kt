@@ -24,7 +24,7 @@ object MoreHubRules {
     fun seccionDe(modulo: CoreExtraModule): Seccion = when (modulo) {
         CoreExtraModule.COTIZACIONES, CoreExtraModule.PROYECTOS -> Seccion.CLIENTES_OBRA
         CoreExtraModule.APROBACIONES, CoreExtraModule.KPIS_EQUIPO -> Seccion.EQUIPO
-        CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS -> Seccion.RECURSOS
+        CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.REUNIONES -> Seccion.RECURSOS
         CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
         CoreExtraModule.CONTROL -> Seccion.DIRECCION
     }
@@ -49,6 +49,7 @@ object MoreHubRules {
         CoreExtraModule.PROYECTOS -> "Fechas, avance y equipo"
         CoreExtraModule.KPIS_EQUIPO -> "Cumplimiento y horas del equipo"
         CoreExtraModule.APROBACIONES -> "Esperan tu aprobación"
+        CoreExtraModule.REUNIONES -> "Actas y acuerdos que te tocan"
         CoreExtraModule.ALMACEN -> when {
             rol.direccion -> "Existencias y bajo mínimo"
             rol.operaAlmacen -> "Escanea y registra movimientos"

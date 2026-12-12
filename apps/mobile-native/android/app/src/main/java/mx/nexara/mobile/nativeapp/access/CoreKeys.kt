@@ -37,6 +37,9 @@ object CoreKeys {
     /** Almacén (`/erp/almacen`). */
     const val ALMACEN = "erp-almacen"
 
+    /** Reuniones y acuerdos (`/erp/reuniones`). Clave de `me/navigation` (navigation-module-map.ts). */
+    const val REUNIONES = "reuniones"
+
     /** Herramientas (`/erp/almacen/herramientas`). */
     const val HERRAMIENTAS = "erp-herramientas"
 

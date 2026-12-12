@@ -72,7 +72,7 @@ object PorRol {
                 if (direccion) "Aprueba y asigna viáticos, con la foto del ticket."
                 else "Pide y comprueba tus viáticos, con la foto del ticket."
             CoreExtraModule.PAGOS_EMPLEADOS -> "Registra pagos al personal y márcalos pagados."
-            CoreExtraModule.PROYECTOS, CoreExtraModule.KPIS_EQUIPO, CoreExtraModule.APROBACIONES, CoreExtraModule.CONTROL -> modulo.summary
+            CoreExtraModule.PROYECTOS, CoreExtraModule.KPIS_EQUIPO, CoreExtraModule.APROBACIONES, CoreExtraModule.CONTROL, CoreExtraModule.REUNIONES -> modulo.summary
         }
     }
 }
