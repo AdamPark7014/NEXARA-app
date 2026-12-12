@@ -4,7 +4,7 @@ import SwiftUI
 
 // MARK: - Pruebas de «Módulos» (dirección v2, punto 1)
 //
-// El catálogo de doce módulos y quién ve cuáles, las cinco familias, los favoritos (por omisión, guardados, con
+// El catálogo de trece módulos y quién ve cuáles, las cinco familias, los favoritos (por omisión, guardados, con
 // tope de 4 y sin repetirse abajo), la búsqueda sin acentos, el agrupado de resultados con máximo 5 por grupo, las
 // cifras vivas («6 por aprobar», «$297,133 por cerrar») y cuándo la cuadrícula pasa a lista. Son reglas puras de
 // `ModulosRules` y del formato de `ModulosFavoritosStore`: no dependen de la pantalla. Escritas sin Mac; las corre el
@@ -54,10 +54,10 @@ final class ModulosRulesTests: XCTestCase {
 
     func testElCatalogoTieneLosDoceModulosSinRepetirse() {
         let catalogo = ModulosRules.catalogo
-        XCTAssertEqual(catalogo.count, 12)
-        XCTAssertEqual(Set(catalogo.map { $0.clave }).count, 12)
+        XCTAssertEqual(catalogo.count, 13)
+        XCTAssertEqual(Set(catalogo.map { $0.clave }).count, 13)
         // Un SF Symbol distinto por módulo.
-        XCTAssertEqual(Set(catalogo.map { $0.icono }).count, 12)
+        XCTAssertEqual(Set(catalogo.map { $0.icono }).count, 13)
         // Cada módulo de `CoreExtraModule` está, y Clientes es el único que no es un extra.
         XCTAssertEqual(Set(catalogo.compactMap { $0.extra }), Set(CoreExtraModule.allCases))
         XCTAssertEqual(catalogo.filter { $0.extra == nil }.map { $0.clave }, [ModulosRules.claveClientes])
@@ -106,10 +106,10 @@ final class ModulosRulesTests: XCTestCase {
 
     // MARK: Quién ve qué
 
-    func testDireccionVeLosDoceYSinClientesVeOnce() {
-        XCTAssertEqual(todos.count, 12)
+    func testDireccionVeLosTreceYSinClientesVeDoce() {
+        XCTAssertEqual(todos.count, 13)
         let sinClientes = ModulosRules.visibles(extras: CoreExtraModule.allCases, tieneClientes: false)
-        XCTAssertEqual(sinClientes.count, 11)
+        XCTAssertEqual(sinClientes.count, 12)
         XCTAssertFalse(claves(sinClientes).contains(ModulosRules.claveClientes))
     }
 
@@ -198,18 +198,18 @@ final class ModulosRulesTests: XCTestCase {
     func testLosFavoritosNoSeRepitenAbajoSalvoAlEditar() {
         let favoritos = ModulosRules.favoritos(guardados: nil, visibles: todos)
         let abajo = ModulosRules.restantes(visibles: todos, favoritos: favoritos, editando: false)
-        XCTAssertEqual(abajo.count, 10)
+        XCTAssertEqual(abajo.count, 11)
         XCTAssertFalse(claves(abajo).contains("erp-aprobaciones"))
         XCTAssertFalse(claves(abajo).contains("erp-cotizaciones"))
         XCTAssertEqual(abajo.first?.clave, "clientes")
 
         // Editando salen todos, para poder marcarlos.
         let editando = ModulosRules.restantes(visibles: todos, favoritos: favoritos, editando: true)
-        XCTAssertEqual(editando.count, 12)
+        XCTAssertEqual(editando.count, 13)
 
         // Sin favoritos, abajo está todo.
         let sinFavoritos = ModulosRules.restantes(visibles: todos, favoritos: [], editando: false)
-        XCTAssertEqual(sinFavoritos.count, 12)
+        XCTAssertEqual(sinFavoritos.count, 13)
     }
 
     func testAlternarUnFavoritoConTopeDeCuatro() {

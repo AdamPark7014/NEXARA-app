@@ -156,6 +156,11 @@ extension DemoStore {
         case "operational-projects":
             if isGet { return reply(fxOperationalProjects()) }
             return reply(dj(["id": 7100, "ok": true]))
+        case "reuniones":
+            // Reuniones y «Mis acuerdos» (`DemoFixtures+Reuniones`); el acta llega como PDF.
+            let r = routeReuniones(method: method, parts: parts, json: json)
+            if let binario = r.binario { return DemoReply(status: r.status, data: binario) }
+            return reply(r.payload, status: r.status)
         case "proyectos":
             if isGet, let id = intAt(parts, 1) { return reply(fxProyectoDetalle(id: id)) }
             return reply(fxProyectos())

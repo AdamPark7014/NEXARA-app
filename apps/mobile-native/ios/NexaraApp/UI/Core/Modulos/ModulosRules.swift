@@ -78,6 +78,7 @@ enum ModulosRules {
         deExtra(.almacen, familia: .recursos, variacion: 0, icono: "archivebox"),
         deExtra(.herramientas, familia: .recursos, variacion: -24, icono: "wrench.and.screwdriver"),
         deExtra(.vehiculos, familia: .recursos, variacion: 16, icono: "car"),
+        deExtra(.reuniones, familia: .recursos, variacion: 36, icono: "person.3"),
         deExtra(.gastos, familia: .dinero, variacion: 28, icono: "creditcard"),
         deExtra(.pagosEmpleados, familia: .dinero, variacion: 2, icono: "dollarsign.circle"),
         deExtra(.viaticos, familia: .dinero, variacion: 54, icono: "banknote"),
@@ -429,6 +430,8 @@ enum ModulosRules {
             return rol == .direccion ? "Aprueba y asigna viáticos" : "Pide y comprueba con tu ticket"
         case .control:
             return "Estado y avisos del sistema"
+        case .reuniones:
+            return "Actas y acuerdos que te tocan"
         }
     }
 

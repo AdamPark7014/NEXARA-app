@@ -66,6 +66,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     case almacen = "erp-almacen"
     case herramientas = "erp-herramientas"
     case vehiculos = "erp-vehiculos"
+    /// Reuniones (`/erp/reuniones`): clave `reuniones` de `navigation-module-map.ts`.
+    case reuniones = "reuniones"
     case gastos = "erp-gastos"
     case aprobaciones = "erp-aprobaciones"
     case pagosEmpleados = "erp-pagos-empleados"
@@ -86,6 +88,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .almacen: return "Almacén"
         case .herramientas: return "Herramientas"
         case .vehiculos: return "Vehículos"
+        case .reuniones: return "Reuniones"
         case .gastos: return "Gastos"
         case .aprobaciones: return "Aprobaciones"
         case .pagosEmpleados: return "Nómina"
@@ -104,6 +107,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .almacen: return "archivebox.fill"                        // Inventory2
         case .herramientas: return "wrench.and.screwdriver.fill"       // Build
         case .vehiculos: return "car.fill"                             // DirectionsCar
+        case .reuniones: return "person.3.fill"                        // Groups
         case .gastos: return "doc.plaintext.fill"                      // ReceiptLong
         case .aprobaciones: return "list.bullet.clipboard.fill"        // FactCheck
         case .pagosEmpleados: return "wallet.pass.fill"                // AccountBalanceWallet
@@ -121,6 +125,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .almacen: return "/erp/almacen"
         case .herramientas: return "/erp/almacen/herramientas"
         case .vehiculos: return "/erp/vehiculos"
+        case .reuniones: return "/erp/reuniones"
         case .gastos: return "/erp/finance/expenses"
         case .aprobaciones: return "/erp/approvals"
         case .pagosEmpleados: return "/erp/finance/employee-payments"
@@ -138,6 +143,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .almacen: return "Inventario, entradas y salidas, y reabastecimiento."
         case .herramientas: return "Pide herramienta, revisa tu kit y tus préstamos."
         case .vehiculos: return "Pide un vehículo; entrega y recepción con fotos."
+        case .reuniones: return "Tus reuniones, su acta y los acuerdos que te tocan."
         case .gastos: return "Captura y autorización de gastos."
         case .aprobaciones: return "Flujo de aprobaciones jerárquicas."
         case .pagosEmpleados: return "Control semanal, sugerencia de nómina y pagos al personal (no CFDI)."
@@ -178,7 +184,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
-        case .proyectos, .kpisEquipo, .aprobaciones, .control:
+        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones:
             return summary
         }
     }
@@ -214,7 +220,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     var group: Group {
         switch self {
         case .cotizaciones, .proyectos, .kpisEquipo, .aprobaciones: return .hoy
-        case .almacen, .herramientas, .vehiculos: return .recursos
+        case .almacen, .herramientas, .vehiculos, .reuniones: return .recursos
         case .gastos, .pagosEmpleados, .viaticos: return .finanzas
         case .control: return .gobierno
         }
