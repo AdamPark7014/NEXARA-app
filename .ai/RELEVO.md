@@ -2,6 +2,13 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **12-12 17:45 México / 23:45 UTC (claude-code, hilo «Retomar Nexara») — DESPLEGADO `77386132` (chat ordenado, sin resúmenes) y BORRADOS 66 mensajes automáticos. Apps sin publicar.**
+  - Adam: «Si tienes mi OK para borrar los 66 mensajes y desplegar» y, antes, «cuando tú arrobes algo no aparezca como el código en la escritura… como lo hace WhatsApp».
+  - `773861327`: en Android (`ChatMencionesBorrador.kt`) e iOS (`ChatMarkup.agregar`/`aMarkdown`) la barra de escritura enseña «@Nombre» o la etiqueta; el código `[…](user:ID|/ruta)` se guarda aparte y se pone al enviar (y al adjuntar). La web ya lo hacía (`lib/chat-mentions.ts`). Android: `ChatMencionesBorradorTest` 4/4 y `ChatListFilterTest` 5/5; iOS: `ChatMencionesBorradorTests` y `ChatSupervisionTests` corren en el CI.
+  - Borrado: respaldo `/root/respaldos-predeploy/nexara-20261212-2340-antes-borrar-automaticos.dump` (174 MB, 3,565 entradas). Una transacción con el criterio de la purga del 11-12 (`](/erp/`, «Resumen de ayer:», «Hoy entras a las»): 66 borrados, 0 respuestas huérfanas, quedan 42 de personas.
+  - Despliegue: `/root/deploy-api-web.sh` (sin migraciones), `:prev` = `bacc1999`. Health y `version.json` en `77386132`; 0 reinicios, 0 errores; 200 en login, `/erp/reuniones` y el sitio. Disco 6.1 GB libres (92 %): urge limpiar.
+  - Plataformas: Web y API desplegadas. Android e iOS en main, sin publicar (Adam: «aguárdame con las apps»).
+
 - **12-12 ~17:50 México (claude-code, hilo «Retomar Nexara») — chat: supervisión aparte y sin resúmenes. En main `ec25e7366`, SIN desplegar; el borrado en la base espera el sí de Adam.**
   - Adam: «las de supervisión deben de estar más compactas… no estén en los chats principales» y «elimina todas las conversaciones… de resumen de lo que pasó ayer… No necesitamos resúmenes de nada».
   - Web (`ChatSidebar`, `chat-visual.ts`): secciones «Supervisión» (conversaciones de otros `supervised` y el canal «Supervisión de Actividades») y «Anteriores» (sin mensajes en `DIAS_EN_USO`=21 días y sin no leídos), plegadas de inicio; arriba Fijados y Recientes. Android e iOS: «Todos» ya no trae la supervisión; ficha «Supervisión» que solo aparece si hay algo. API: `resumenDiarioEncendido` apagado por omisión (`RESUMEN_DIARIO=1` lo enciende). Los mensajes automáticos ya no se escriben desde el despliegue de hoy (`avisoDirecto` apagado).
