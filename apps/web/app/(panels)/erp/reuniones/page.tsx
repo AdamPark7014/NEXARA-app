@@ -744,7 +744,7 @@ export default function ReunionesPage() {
               }
               action={
                 puedeConvocar ? (
-                  <Button variant="primary" onClick={elegirPresentes} loading={empezando} disabled={Boolean(sesion)}>
+                  <Button variant="secondary" onClick={elegirPresentes} loading={empezando} disabled={Boolean(sesion)}>
                     Comenzar a grabar reunión
                   </Button>
                 ) : undefined

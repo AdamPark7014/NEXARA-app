@@ -2,7 +2,8 @@
   position: fixed;
   z-index: 60;
   right: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  /* Encima de la barra de pestañas del teléfono (--nx-tabbar-alto la pone AppShell), nunca sobre «Módulos». */
+  bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 20px);
   width: 56px;
   height: 56px;
   border: 0;
@@ -100,7 +101,7 @@
   }
   .burbuja {
     right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 16px);
   }
 }
 @media (pointer: coarse) {
