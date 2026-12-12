@@ -2,6 +2,14 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **12-12 ~17:50 México (claude-code, hilo «Retomar Nexara») — chat: supervisión aparte y sin resúmenes. En main `ec25e7366`, SIN desplegar; el borrado en la base espera el sí de Adam.**
+  - Adam: «las de supervisión deben de estar más compactas… no estén en los chats principales» y «elimina todas las conversaciones… de resumen de lo que pasó ayer… No necesitamos resúmenes de nada».
+  - Web (`ChatSidebar`, `chat-visual.ts`): secciones «Supervisión» (conversaciones de otros `supervised` y el canal «Supervisión de Actividades») y «Anteriores» (sin mensajes en `DIAS_EN_USO`=21 días y sin no leídos), plegadas de inicio; arriba Fijados y Recientes. Android e iOS: «Todos» ya no trae la supervisión; ficha «Supervisión» que solo aparece si hay algo. API: `resumenDiarioEncendido` apagado por omisión (`RESUMEN_DIARIO=1` lo enciende). Los mensajes automáticos ya no se escriben desde el despliegue de hoy (`avisoDirecto` apagado).
+  - Verificado: vitest `components/chat` 84/84; tsc web 0; jest `resumen-diario` 6/6; Android `ChatListFilterTest` 5/5 (compila). iOS: `ChatSupervisionTests` nuevo, corre en el CI (sin Mac).
+  - Producción (solo lectura): 108 mensajes vivos; 66 son automáticos escritos entre la purga del 11-12 y el despliegue de hoy (mismo criterio que la purga: `](/erp/`, «Resumen de ayer:», «Hoy entras a las»). Los 42 restantes son de personas (incluye los 7 del canal «Supervisión de Actividades», que se quedan).
+  - Espera a Adam: borrar esos 66 (respaldo antes) y desplegar este commit.
+  - Plataformas: Web hecho. API hecho. Android hecho. iOS hecho, falta compilar en CI.
+
 - **12-12 16:58 México / 22:58 UTC (claude-code, hilo «Retomar Nexara», laptop) — DESPLEGADO a producción `bacc1999` (web y API con la migración de invitados externos). Apps NO publicadas.**
   - Adam (22:48 UTC): «Despliégalo, por favor, todo. Bueno, aguárdame con las apps y despliégame la web, por favor.»
   - Antes corría `a9b16694d` (07-12). Sale todo lo de simplificar (menú de 7 grupos, avisos inteligentes, Inicio, Actividades, Reuniones, cámaras en un chat, chat en burbuja, Usuarios+Plantilla, Incidencias+Multas, Desempeño en Parámetros), la limpieza de módulos ocultos, portada de la S10 Ultra y lo demás de main. CI de `ba08ffa28` en verde; `b36c410e7` y `bacc19997` son [skip ci] (docs y capturas).
