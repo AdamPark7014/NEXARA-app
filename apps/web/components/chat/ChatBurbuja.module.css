@@ -124,3 +124,10 @@
 :global(html):has(.burbuja) :global(#nx-main) {
   padding-bottom: calc(var(--nx-tabbar-alto, 0px) + 96px);
 }
+
+/* Teléfono acostado (poco alto): la burbuja taparía la mitad de la pantalla; el chat sigue en /erp/chat. */
+@media (max-height: 480px) and (max-width: 1024px) {
+  .burbuja {
+    display: none;
+  }
+}

@@ -721,7 +721,6 @@ export default function ReunionesPage() {
         </Section>
       ) : (
         <Section
-          title="Reuniones"
           subtitle="De la más reciente a la más antigua. Cada una baja su acta en PDF."
           actions={<Button size="sm" variant="ghost" onClick={() => setVerLecciones(true)}>Lecciones aprendidas</Button>}
         >
