@@ -595,27 +595,26 @@ export default function ReunionesPage() {
 
       {/* Adam, 11-12-2026: sin el panel grande de arriba; la grabación se controla desde la islita y el texto va abajo. */}
 
-      {loaded && (
-        <div className={s.metrics}>
-          <MetricStrip
-            ariaLabel="Resumen de reuniones"
-            metrics={[
-              { label: "mis acuerdos abiertos", value: mios.length, onClick: () => cambiarTab("mios") },
-              {
-                label: "míos fuera de fecha",
-                value: miosVencidos,
-                tone: miosVencidos > 0 ? "danger" : "default",
-                onClick: () => {
-                  setFiltroMios("fuera");
-                  cambiarTab("mios");
-                },
+      {/* Siempre en su lugar (con «—» mientras carga): si aparece después, empuja las pestañas (capataz, CLS). */}
+      <div className={s.metrics}>
+        <MetricStrip
+          ariaLabel="Resumen de reuniones"
+          metrics={[
+            { label: "mis acuerdos abiertos", value: loaded ? mios.length : "—", onClick: () => cambiarTab("mios") },
+            {
+              label: "míos fuera de fecha",
+              value: loaded ? miosVencidos : "—",
+              tone: miosVencidos > 0 ? "danger" : "default",
+              onClick: () => {
+                setFiltroMios("fuera");
+                cambiarTab("mios");
               },
-              { label: "reuniones programadas", value: proximas, onClick: () => cambiarTab("reuniones") },
-              { label: "reuniones registradas", value: reuniones.length, onClick: () => cambiarTab("reuniones") },
-            ]}
-          />
-        </div>
-      )}
+            },
+            { label: "reuniones programadas", value: loaded ? proximas : "—", onClick: () => cambiarTab("reuniones") },
+            { label: "reuniones registradas", value: loaded ? reuniones.length : "—", onClick: () => cambiarTab("reuniones") },
+          ]}
+        />
+      </div>
 
       <PanelTabs
         ariaLabel="Secciones de reuniones"
