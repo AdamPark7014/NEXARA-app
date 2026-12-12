@@ -42,4 +42,17 @@ class ChatListFilterTest {
         assertEquals(2, ChatListFiltering.count(canales, ChatListFilter.DIRECTOS, emptySet()))
         assertEquals(0, ChatListFiltering.count(canales, ChatListFilter.FAVORITOS, emptySet()))
     }
+
+    @Test
+    fun supervisionVaAparteYNoEstorbaEnTodos() {
+        val mixta = canales + listOf(
+            ChatChannelDto(id = 5, name = "Liz · Javier", kind = "DIRECT", supervised = true),
+            ChatChannelDto(id = 6, name = "Supervisión de Actividades", kind = "PUBLIC"),
+        )
+        assertEquals(listOf(1L, 2L, 3L, 4L), ids(ChatListFiltering.apply(mixta, "", ChatListFilter.TODOS, emptySet())))
+        assertEquals(listOf(3L, 4L), ids(ChatListFiltering.apply(mixta, "", ChatListFilter.DIRECTOS, emptySet())))
+        assertEquals(listOf(5L, 6L), ids(ChatListFiltering.apply(mixta, "", ChatListFilter.SUPERVISION, emptySet())))
+        // Fijada a propósito, sí sale en Todos.
+        assertEquals(listOf(1L, 2L, 3L, 4L, 6L), ids(ChatListFiltering.apply(mixta, "", ChatListFilter.TODOS, setOf(6L))))
+    }
 }

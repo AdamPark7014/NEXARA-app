@@ -34,6 +34,8 @@ data class ChatChannelDto(
     val lastReadAt: String? = null,
     /** En un mensaje directo, la otra persona (con su foto); `null` en canales. */
     val peer: ChatPeerDto? = null,
+    /** Conversación de otros que se ve por supervisión (solo lectura). */
+    val supervised: Boolean = false,
 )
 
 /** La otra persona de un mensaje directo (`peer` de `GET chat/channels`). */

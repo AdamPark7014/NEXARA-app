@@ -96,10 +96,25 @@ describe("chat-visual · lista", () => {
   ];
 
   it("ordena por actividad, fija arriba y cuenta cada ficha", () => {
-    const g = agruparConversaciones(lista, { filtro: "todos", consulta: "", fijadosIds: [3] });
+    const g = agruparConversaciones(lista, { filtro: "todos", consulta: "", fijadosIds: [3], ahora: hoy });
     expect(g.fijados.map((x) => x.id)).toEqual([3]);
-    expect(g.recientes.map((x) => x.id)).toEqual([2, 1, 4, 5]);
+    expect(g.recientes.map((x) => x.id)).toEqual([2, 1, 4]);
+    expect(g.anteriores.map((x) => x.id)).toEqual([5]);
     expect(g.conteos).toEqual({ todos: 5, noleidos: 2, directos: 1, canales: 4 });
+  });
+
+  it("supervisión y canales de procesos van aparte; lo que no se usa pasa a Anteriores", () => {
+    const mixta = [
+      c(10, "Luis", { kind: "DIRECT", slug: null, lastMessageAt: "2026-12-04T10:00:00.000Z" }),
+      c(11, "Liz · Javier", { kind: "DIRECT", slug: null, supervised: true, lastMessageAt: "2026-12-04T11:00:00.000Z" }),
+      c(12, "Supervisión de Actividades", { lastMessageAt: "2026-11-19T10:00:00.000Z" }),
+      c(13, "Tere", { kind: "DIRECT", slug: null, lastMessageAt: "2026-10-01T10:00:00.000Z" }),
+      c(14, "Getzy", { kind: "DIRECT", slug: null, unreadCount: 1, lastMessageAt: "2026-10-01T10:00:00.000Z" }),
+    ];
+    const g = agruparConversaciones(mixta, { filtro: "todos", consulta: "", fijadosIds: [], ahora: hoy });
+    expect(g.recientes.map((x) => x.id)).toEqual([10, 14]);
+    expect(g.supervision.map((x) => x.id)).toEqual([11, 12]);
+    expect(g.anteriores.map((x) => x.id)).toEqual([13]);
   });
 
   it("la ficha filtra y la búsqueda mira nombre y vista previa", () => {

@@ -44,8 +44,9 @@ describe('resumen diario para dirección', () => {
     expect(textoResumenDiario({ ...vacio, trabajandoSinEntrada: ['Luis Ejemplo'] })).toContain('Trabajando sin entrada ahora mismo: Luis Ejemplo.');
   });
 
-  it('se apaga con RESUMEN_DIARIO=0', () => {
-    expect(resumenDiarioEncendido({})).toBe(true);
+  it('apagado por omisión; solo RESUMEN_DIARIO=1 lo enciende', () => {
+    expect(resumenDiarioEncendido({})).toBe(false); // apagado por omisión (Adam, 12-12-2026)
+    expect(resumenDiarioEncendido({ RESUMEN_DIARIO: '1' })).toBe(true);
     expect(resumenDiarioEncendido({ RESUMEN_DIARIO: '0' })).toBe(false);
   });
 });

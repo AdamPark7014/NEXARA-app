@@ -6,7 +6,8 @@ import Foundation
 /// Filtros locales de la lista de conversaciones (Android `ChatListFilter`). No
 /// piden nada al servidor: acotan los canales ya cargados.
 enum ChatListFilter: String, CaseIterable, Identifiable {
-    case todos, noLeidos, favoritos, directos
+    /// `supervision`: conversaciones de otros por supervisión y canales de procesos, aparte (Adam, 12-12-2026).
+    case todos, noLeidos, favoritos, directos, supervision
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum ChatListFilter: String, CaseIterable, Identifiable {
         case .noLeidos: return "No leídos"
         case .favoritos: return "Favoritos"
         case .directos: return "Directos"
+        case .supervision: return "Supervisión"
         }
     }
 }
@@ -30,9 +32,17 @@ enum ChatListFiltering {
             .contains { normalize($0).contains(q) }
     }
 
+    /// Se mira, no se conversa: de otros por supervisión o el canal de avisos de procesos. Android `esDeSupervision`.
+    static func esDeSupervision(_ channel: ChatChannelRow) -> Bool {
+        if channel.supervised { return true }
+        return normalize(channel.name) == normalize("Supervisión de Actividades")
+    }
+
     static func matchesFilter(_ channel: ChatChannelRow, _ filter: ChatListFilter, _ favorites: Set<Int64>) -> Bool {
+        if filter == .supervision { return esDeSupervision(channel) }
+        if esDeSupervision(channel) && !favorites.contains(channel.id) { return false }
         switch filter {
-        case .todos: return true
+        case .todos, .supervision: return true
         case .noLeidos: return channel.unreadCount > 0 || channel.unread
         case .favoritos: return favorites.contains(channel.id)
         case .directos: return channel.isDirect

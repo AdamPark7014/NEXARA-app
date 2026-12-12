@@ -9,7 +9,10 @@ import { agruparConversaciones, horaDeFila, vistaPreviaDeFila, type FiltroLista 
 import { highlightMatches } from "./rich-text";
 import type { Channel, Message } from "./types";
 
-export type SectionId = "fijados" | "recientes";
+export type SectionId = "fijados" | "recientes" | "supervision" | "anteriores";
+
+/** Supervisión y Anteriores empiezan plegadas: la lista enseña solo lo que se está usando (Adam, 12-12-2026). */
+const PLEGADAS_DE_INICIO: Partial<Record<SectionId, boolean>> = { supervision: true, anteriores: true };
 
 type Props = {
   /** Todas las conversaciones de la persona; aquí se filtran y se agrupan. */
@@ -127,7 +130,7 @@ export default function ChatSidebar({
   onNewDm,
 }: Props) {
   const [plegados, setPlegados] = useState<Partial<Record<SectionId, boolean>>>(() =>
-    loadJson<Partial<Record<SectionId, boolean>>>(SECTIONS_KEY, {}),
+    ({ ...PLEGADAS_DE_INICIO, ...loadJson<Partial<Record<SectionId, boolean>>>(SECTIONS_KEY, {}) }),
   );
   const [menuAbierto, setMenuAbierto] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -155,7 +158,7 @@ export default function ChatSidebar({
   );
   const estaPlegado = (id: SectionId) => !buscando && Boolean(plegados[id]);
   const alternar = (id: SectionId) => setPlegados((prev) => ({ ...prev, [id]: !prev[id] }));
-  const hayConversaciones = grupos.fijados.length + grupos.recientes.length > 0;
+  const hayConversaciones = grupos.fijados.length + grupos.recientes.length + grupos.supervision.length + grupos.anteriores.length > 0;
 
   const fila = (c: Channel) => {
     const activo = activeId === c.id;
@@ -325,7 +328,7 @@ export default function ChatSidebar({
           onChange={(e) => onConsulta(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
-              const primera = grupos.fijados[0] ?? grupos.recientes[0];
+              const primera = grupos.fijados[0] ?? grupos.recientes[0] ?? grupos.anteriores[0] ?? grupos.supervision[0];
               if (primera) {
                 e.preventDefault();
                 onSelect(primera.id);
@@ -384,6 +387,27 @@ export default function ChatSidebar({
             plegado={estaPlegado("recientes")}
             onToggle={() => alternar("recientes")}
             filas={grupos.recientes}
+            activeId={activeId}
+            renderFila={fila}
+          />
+        ) : null}
+        {grupos.anteriores.length > 0 ? (
+          <Grupo
+            titulo="Anteriores"
+            plegado={estaPlegado("anteriores")}
+            onToggle={() => alternar("anteriores")}
+            filas={grupos.anteriores}
+            activeId={activeId}
+            renderFila={fila}
+          />
+        ) : null}
+        {grupos.supervision.length > 0 ? (
+          <Grupo
+            titulo="Supervisión"
+            icono={<ChatIcon name="eye" size={12} />}
+            plegado={estaPlegado("supervision")}
+            onToggle={() => alternar("supervision")}
+            filas={grupos.supervision}
             activeId={activeId}
             renderFila={fila}
           />

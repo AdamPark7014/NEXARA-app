@@ -141,10 +141,25 @@ export type FiltroLista = "todos" | "noleidos" | "directos" | "canales";
 export type GruposLista = {
   /** Fijados por la persona (la estrella de siempre), en el orden de la lista. */
   fijados: Channel[];
+  /** Tus conversaciones en uso: con algo sin leer o con mensajes en los últimos `DIAS_EN_USO` días. */
   recientes: Channel[];
+  /** Lo que solo se mira (Adam, 12-12-2026): conversaciones de otros por supervisión y canales de procesos. */
+  supervision: Channel[];
+  /** Tus conversaciones sin movimiento reciente: no estorban arriba, siguen a la mano. */
+  anteriores: Channel[];
   /** Conteos de las fichas, sobre lo que pasa la búsqueda. */
   conteos: { todos: number; noleidos: number; directos: number; canales: number };
 };
+
+/** Días sin mensajes tras los que una conversación pasa a «Anteriores». */
+export const DIAS_EN_USO = 21;
+
+/** Canales de procesos (avisos de la plataforma), no de conversación: van con la supervisión. */
+const CANALES_DE_PROCESO = /^supervisi[oó]n de actividades$/i;
+
+export function esDeSupervision(c: Channel): boolean {
+  return Boolean(c.supervised) || CANALES_DE_PROCESO.test(c.name.trim());
+}
 
 function ts(c: Channel): number {
   return c.lastMessageAt ? new Date(c.lastMessageAt).getTime() || 0 : 0;
@@ -156,7 +171,7 @@ function ts(c: Channel): number {
  */
 export function agruparConversaciones(
   canales: Channel[],
-  opciones: { filtro: FiltroLista; consulta: string; fijadosIds: number[] },
+  opciones: { filtro: FiltroLista; consulta: string; fijadosIds: number[]; ahora?: Date },
 ): GruposLista {
   const q = opciones.consulta.trim().toLowerCase();
   const coincide = (c: Channel) =>
@@ -183,9 +198,15 @@ export function agruparConversaciones(
   };
   const lista = base.filter(pasa).sort((a, b) => ts(b) - ts(a));
   const fijadosSet = new Set(opciones.fijadosIds);
+  const limite = (opciones.ahora ?? new Date()).getTime() - DIAS_EN_USO * 86_400_000;
+  const enUso = (c: Channel) => sinLeer(c) || ts(c) >= limite;
+  const fijados = lista.filter((c) => fijadosSet.has(c.id));
+  const resto = lista.filter((c) => !fijadosSet.has(c.id));
   return {
-    fijados: lista.filter((c) => fijadosSet.has(c.id)),
-    recientes: lista.filter((c) => !fijadosSet.has(c.id)),
+    fijados,
+    recientes: resto.filter((c) => !esDeSupervision(c) && enUso(c)),
+    supervision: resto.filter(esDeSupervision),
+    anteriores: resto.filter((c) => !esDeSupervision(c) && !enUso(c)),
     conteos,
   };
 }

@@ -62,8 +62,11 @@ export function textoResumenDiario(d: DatosResumenDiario): string {
   return partes.join('\n');
 }
 
-/** ¿El resumen está encendido? Se apaga con `RESUMEN_DIARIO=0`. */
+/**
+ * ¿El resumen está encendido? APAGADO por omisión (Adam, 12-12-2026: «No necesitamos resúmenes de nada. Cada persona,
+ * dependiendo de su área, va a revisar lo que tenga que revisar»). Solo `RESUMEN_DIARIO=1` lo vuelve a encender.
+ */
 export function resumenDiarioEncendido(env: NodeJS.ProcessEnv = process.env): boolean {
   const v = String(env.RESUMEN_DIARIO ?? '').trim().toLowerCase();
-  return !(v === '0' || v === 'false' || v === 'no' || v === 'off');
+  return v === '1' || v === 'true' || v === 'si' || v === 'on';
 }

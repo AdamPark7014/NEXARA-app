@@ -4433,6 +4433,8 @@ private fun ChatFilterRow(
     NxFilterBar(sangrado = NxMedidas.MargenLateral) {
         ChatListFilter.entries.forEach { filter ->
             val n = counts[filter] ?: 0
+            // «Supervisión» solo sale a quien tiene algo que supervisar.
+            if (filter == ChatListFilter.SUPERVISION && n == 0 && selected != filter) return@forEach
             NxFilterPill(
                 label = filter.label,
                 // «Todos 10»; los demás solo traen número si hay algo que contar.

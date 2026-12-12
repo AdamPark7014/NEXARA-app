@@ -12,6 +12,9 @@ enum class ChatListFilter(val label: String) {
     NO_LEIDOS("No leídos"),
     FAVORITOS("Favoritos"),
     DIRECTOS("Directos"),
+
+    /** Conversaciones de otros por supervisión y canales de procesos: aparte, para no estorbar (Adam, 12-12-2026). */
+    SUPERVISION("Supervisión"),
 }
 
 internal object ChatListFiltering {
@@ -24,12 +27,24 @@ internal object ChatListFiltering {
             .any { normalize(it).contains(q) }
     }
 
+    private val canalDeProceso = Regex("^supervisi[oó]n de actividades$", RegexOption.IGNORE_CASE)
+
+    /** Se mira, no se conversa: de otros por supervisión o un canal de avisos de procesos. Web: `esDeSupervision`. */
+    fun esDeSupervision(channel: ChatChannelDto): Boolean =
+        channel.supervised || canalDeProceso.matches(channel.name.trim())
+
     fun matchesFilter(channel: ChatChannelDto, filter: ChatListFilter, favoriteIds: Set<Long>): Boolean =
-        when (filter) {
-            ChatListFilter.TODOS -> true
-            ChatListFilter.NO_LEIDOS -> channel.unreadCount > 0 || channel.unread
-            ChatListFilter.FAVORITOS -> channel.id in favoriteIds
-            ChatListFilter.DIRECTOS -> channel.kind.equals("DIRECT", ignoreCase = true)
+        if (filter == ChatListFilter.SUPERVISION) {
+            esDeSupervision(channel)
+        } else if (esDeSupervision(channel) && channel.id !in favoriteIds) {
+            false
+        } else {
+            when (filter) {
+                ChatListFilter.TODOS, ChatListFilter.SUPERVISION -> true
+                ChatListFilter.NO_LEIDOS -> channel.unreadCount > 0 || channel.unread
+                ChatListFilter.FAVORITOS -> channel.id in favoriteIds
+                ChatListFilter.DIRECTOS -> channel.kind.equals("DIRECT", ignoreCase = true)
+            }
         }
 
     fun apply(

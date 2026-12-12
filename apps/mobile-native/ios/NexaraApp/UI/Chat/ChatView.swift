@@ -150,6 +150,8 @@ struct ChatView: View {
         NxFilterBar {
             ForEach(ChatListFilter.allCases) { filter in
                 let count = ChatV2Rules.conteoDeFiltro(filter, canales: store.channels, favoritos: store.favoriteIds)
+                // «Supervisión» solo sale a quien tiene algo que supervisar.
+                if filter != .supervision || count > 0 || listFilter == filter {
                 NxFilterPill(
                     label: filter.label,
                     count: count == 0 ? nil : count,
@@ -157,6 +159,7 @@ struct ChatView: View {
                 ) {
                     NxHaptics.tick()
                     listFilter = (listFilter == filter && filter != .todos) ? .todos : filter
+                }
                 }
             }
             NxFilterPill(label: "@ Menciones", selected: store.showMentions) {
