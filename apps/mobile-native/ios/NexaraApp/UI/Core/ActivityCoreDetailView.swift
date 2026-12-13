@@ -627,15 +627,7 @@ struct ActivityCoreDetailView: View {
                     } else {
                         NxAgrupada { ActivityFactsStrip(celdas: facts) }
                     }
-                    // «Iniciar actividad» vive en el dock; aquí solo se explica (regla del 18-09).
-                    if puedeIniciar {
-                        ActivitySoftNote(
-                            text: "Iníciala cuando empieces: queda registrada tu hora real de inicio. "
-                                + "Si no puedes hacerla, habla con tu jefe para que la reasigne.",
-                            title: "Te asignaron esta actividad",
-                            color: NxColors.infoText
-                        )
-                    }
+                    // «Iniciar actividad» vive en el dock y se explica solo (capataz 13-12: la nota era relleno).
                     // El checklist va antes del trabajo: sin palomearlo, `iniciar` da 400.
                     ActivityToolChecklistView(activityId: activityId, refreshToken: recarga)
                     if captura {

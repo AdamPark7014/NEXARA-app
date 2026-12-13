@@ -541,15 +541,7 @@ fun ActivityDetailScreen(
                                             onAviso = { mensaje -> scope.launch { snackbarHostState.showSnackbar(mensaje) } },
                                         )
                                     }
-                                    // «Iniciar actividad» vive en el dock; aquí solo se explica (regla del 18-09).
-                                    if (puedeIniciar) {
-                                        SoftNote(
-                                            title = "Te asignaron esta actividad",
-                                            text = "Iníciala cuando empieces: queda registrada tu hora real de inicio. " +
-                                                "Si no puedes hacerla, habla con tu jefe para que la reasigne.",
-                                            color = CoreActivityRules.AZUL,
-                                        )
-                                    }
+                                    // «Iniciar actividad» vive en el dock y se explica solo (capataz 13-12: la nota era relleno).
                                     // El checklist va antes del trabajo: sin palomearlo, `iniciar` da 400.
                                     HerramientasChecklistSection(
                                         activityId = detail.id,

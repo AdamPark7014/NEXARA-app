@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.activities
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,33 +49,35 @@ import mx.nexara.mobile.nativeapp.data.api.ActivityAssigneeRefDto
 import mx.nexara.mobile.nativeapp.data.api.ActivityDto
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxDimens
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
-import mx.nexara.mobile.nativeapp.ui.theme.NxTokens
-import mx.nexara.mobile.nativeapp.ui.enterprise.nxFlotante
 import mx.nexara.mobile.nativeapp.ui.theme.InterTight
 
 /**
- * La banda oscura usa los tokens OSCUROS en los dos temas (es una superficie oscura a propósito):
- * nada fijo, todo sale de [NxTokens]. Sin aurora ni degradados de colores.
+ * Tarjeta CLARA con los tokens del tema (capataz 13-12: la banda oscura era lo único oscuro del detalle y pesaba
+ * más que la tarea). Nada fijo, todo sale de [NxTheme]. Sin aurora ni degradados.
  */
-private val TiempoFondo = NxTokens.Dark.Surface
-private val TiempoTexto = NxTokens.Dark.Fg
-private val TiempoTenue = NxTokens.Dark.Fg2
-private val TiempoPie = NxTokens.Dark.Fg3
-private val TiempoVerde = NxTokens.Dark.BrandText
+private val TiempoFondo: Color @Composable get() = NxTheme.colors.card
+private val TiempoTexto: Color @Composable get() = NxTheme.colors.fg
+private val TiempoTenue: Color @Composable get() = NxTheme.colors.muted
+private val TiempoPie: Color @Composable get() = NxTheme.colors.muted
+private val TiempoVerde: Color @Composable get() = NxTheme.colors.brandText
 
 /** Anillo y píldora de estado por color: verde en tiempo, ámbar cerca del tope, rojo excedida. */
 private data class TonoTiempo(val anillo: Color, val pildora: Color, val texto: Color)
 
-private fun tonoDe(estado: ActividadTiempoRules.Estado): TonoTiempo = when (estado) {
-    ActividadTiempoRules.Estado.EN_TIEMPO -> TonoTiempo(TiempoVerde, NxTokens.Dark.BrandSoft2, NxTokens.Dark.BrandText)
-    ActividadTiempoRules.Estado.CERCA -> TonoTiempo(NxTokens.Dark.Warning, NxTokens.Dark.WarningSoft, NxTokens.Dark.WarningText)
-    ActividadTiempoRules.Estado.EXCEDIDA -> TonoTiempo(NxTokens.Dark.Danger, NxTokens.Dark.DangerSoft, NxTokens.Dark.DangerText)
-    ActividadTiempoRules.Estado.SIN_PLAN -> TonoTiempo(TiempoVerde, TiempoTexto.copy(alpha = 0.1f), TiempoTenue)
+@Composable
+private fun tonoDe(estado: ActividadTiempoRules.Estado): TonoTiempo {
+    val c = NxTheme.colors
+    return when (estado) {
+        ActividadTiempoRules.Estado.EN_TIEMPO -> TonoTiempo(c.brand, c.brandSoft, c.brandText)
+        ActividadTiempoRules.Estado.CERCA -> TonoTiempo(c.warning, c.warningSoft, c.warningText)
+        ActividadTiempoRules.Estado.EXCEDIDA -> TonoTiempo(c.danger, c.dangerSoft, c.dangerText)
+        ActividadTiempoRules.Estado.SIN_PLAN -> TonoTiempo(c.brand, c.surface, c.muted)
+    }
 }
 
 /**
  * Tarjeta «Tiempo» del detalle (web `TiempoActividad.tsx`, 28-10): lo trabajado contra lo
- * planeado y el tope, con un anillo que da la vuelta en el plan. Banda oscura, sin degradados. «En curso» si el reloj de cualquiera del equipo está corriendo.
+ * planeado y el tope, con un anillo que da la vuelta en el plan. Tarjeta clara, sin degradados. «En curso» si el reloj de cualquiera del equipo está corriendo.
  * Sin plan y sin nada trabajado no se pinta.
  */
 @Composable
@@ -93,9 +96,9 @@ fun ActividadTiempoCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .nxFlotante(shape, 12.dp)
             .clip(shape)
             .background(TiempoFondo)
+            .border(1.dp, NxTheme.colors.border, shape)
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -106,7 +109,7 @@ fun ActividadTiempoCard(
                     "en curso",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = NxTokens.Dark.BrandText,
+                    color = NxTheme.colors.brandText,
                     modifier = Modifier
                         .clip(NxShapes.Pill)
                         .background(TiempoVerde.copy(alpha = 0.25f))
@@ -220,7 +223,7 @@ private fun TiempoDichoFila(
                 BotonDeTiempo("Fue otro tiempo", principal = false, activo = !guardando) { otro = true }
             }
         }
-        error?.let { Text(it, fontSize = 12.sp, color = NxTokens.Dark.DangerText) }
+        error?.let { Text(it, fontSize = 12.sp, color = NxTheme.colors.dangerText) }
     }
 }
 
@@ -271,6 +274,7 @@ private fun CampoDeTiempo(valor: String, unidad: String, largo: Int, alCambiar: 
 /** Anillo de 84 dp: pista blanca tenue y el avance encima, empezando arriba. */
 @Composable
 private fun AnilloTiempo(avance: Float, color: Color, descripcion: String) {
+    val pista = NxTheme.colors.border
     Box(
         Modifier
             .size(84.dp)
@@ -282,7 +286,7 @@ private fun AnilloTiempo(avance: Float, color: Color, descripcion: String) {
             val trazo = Stroke(width = grosor, cap = StrokeCap.Round)
             val esquina = Offset(grosor / 2, grosor / 2)
             val lado = Size(size.width - grosor, size.height - grosor)
-            drawArc(TiempoTexto.copy(alpha = 0.16f), 0f, 360f, false, topLeft = esquina, size = lado, style = trazo)
+            drawArc(pista, 0f, 360f, false, topLeft = esquina, size = lado, style = trazo)
             val barrido = 360f * avance.coerceIn(0f, 1f)
             if (barrido > 0f) {
                 drawArc(color, -90f, barrido, false, topLeft = esquina, size = lado, style = trazo)
