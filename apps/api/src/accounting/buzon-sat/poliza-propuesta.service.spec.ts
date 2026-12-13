@@ -21,8 +21,9 @@ const FACTURA = {
   issueDate: new Date('2026-11-10T12:00:00Z'),
 };
 
-function armar(opts: { regla?: unknown; disponible?: boolean } = {}) {
+function armar(opts: { regla?: unknown; disponible?: boolean; cuentas?: { code: string; name: string }[] } = {}) {
   const prisma = {
+    account: { findMany: jest.fn().mockResolvedValue(opts.cuentas ?? []) },
     invoice: { findFirst: jest.fn().mockResolvedValue(FACTURA) },
     proveedorContabilizacionRegla: { findUnique: jest.fn().mockResolvedValue(opts.regla ?? null) },
     viaticoTicket: { findMany: jest.fn().mockResolvedValue([]) },
@@ -209,5 +210,21 @@ describe('PolizaPropuestaService: freno de sugerencias de IA (no vaciar el cupo 
     ahora += 61_000;
     for (let i = 0; i < MAX_SUGERENCIAS_IA_POR_MINUTO + 30; i += 1) await proponer(svc);
     expect(avisos.mock.calls.filter(([m]) => String(m).includes('por minuto'))).toHaveLength(2);
+  });
+
+  it('con catálogo de la empresa la IA elige solo entre sus cuentas de gasto (IA-10)', async () => {
+    const cuentas = [{ code: '601.02', name: 'Viáticos' }, { code: '601.14', name: 'Papelería' }];
+    const { svc, claude } = armar({ cuentas });
+    await svc.proponerParaInvoice(7, 55);
+    const pedido = claude.json.mock.calls[0][0];
+    expect(pedido.esquema.properties.codigo.enum).toEqual(['601.02', '601.14']);
+    expect(pedido.sistema[1]).toContain('601.14 — Papelería');
+  });
+
+  it('una cuenta fuera del catálogo no se acepta: queda «baja»', async () => {
+    const { svc, claude } = armar({ cuentas: [{ code: '601.14', name: 'Papelería' }] });
+    claude.json.mockResolvedValue({ datos: { codigo: '699.99', porque: 'x' } });
+    const p = (await svc.proponerParaInvoice(7, 55)) as unknown as { confianza: string };
+    expect(p.confianza).toBe('baja');
   });
 });

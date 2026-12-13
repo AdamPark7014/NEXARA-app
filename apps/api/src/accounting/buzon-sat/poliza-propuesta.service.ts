@@ -272,17 +272,28 @@ export class PolizaPropuestaService {
     rfc: string | null,
   ): Promise<{ codigo: string; porque: string } | null> {
     try {
+      // Con el catálogo real de la empresa la IA solo puede elegir una cuenta que existe (auditoría IA-10).
+      const catalogo = await this.cuentasDeGasto(companyId);
       const { datos } = await this.claude.json<{ codigo?: string; porque?: string }>({
-        sistema: [
-          'Eres contador mexicano. Elige UNA cuenta del catálogo NEXARA (códigos tipo 601.01 gastos, 601.02 viáticos, 501.01 costo de ventas). Responde JSON {codigo, porque} en una línea de porque.',
-        ],
+        sistema: catalogo.length
+          ? [
+              'Eres contador mexicano. Elige UNA cuenta de gasto del catálogo de la empresa para esta factura recibida. Responde JSON {codigo, porque} con una línea de porque.',
+              `Catálogo de cuentas de gasto (código — nombre):\n${catalogo.map((c) => `${c.code} — ${c.name}`).join('\n')}`,
+            ]
+          : [
+              'Eres contador mexicano. Elige UNA cuenta del catálogo NEXARA (códigos tipo 601.01 gastos, 601.02 viáticos, 501.01 costo de ventas). Responde JSON {codigo, porque} en una línea de porque.',
+            ],
         usuario: `RFC ${rfc ?? 'N/A'}. Concepto/notas: ${concepto.slice(0, 400)}`,
         esquema: {
           type: 'object',
           additionalProperties: false,
           required: ['codigo', 'porque'],
-          properties: { codigo: { type: 'string' }, porque: { type: 'string' } },
+          properties: {
+            codigo: catalogo.length ? { type: 'string', enum: catalogo.map((c) => c.code) } : { type: 'string' },
+            porque: { type: 'string' },
+          },
         },
+        maxTokens: 150,
         modelo: 'claude-haiku-5-5',
         esfuerzo: 'low',
         proceso: 'contadora-poliza',
@@ -291,12 +302,31 @@ export class PolizaPropuestaService {
       });
       const codigo = String(datos.codigo ?? '').trim();
       if (!codigo) return null;
+      if (catalogo.length && !catalogo.some((c) => c.code === codigo)) return null;
       return { codigo, porque: String(datos.porque ?? '').slice(0, 200) };
     } catch (error) {
       // Sin ruido por factura (la sincronización puede traer cientos): el aviso por motivo ya lo escribe ClaudeService.
       this.logger.debug(`sin sugerencia de cuenta con IA: ${(error as Error).message}`);
       return null;
     }
+  }
+
+  private readonly catalogos = new Map<number, { en: number; cuentas: { code: string; name: string }[] }>();
+
+  /** Cuentas de gasto activas y de último nivel de la empresa, 10 minutos en memoria. Si falla, lista vacía. */
+  private async cuentasDeGasto(companyId: number): Promise<{ code: string; name: string }[]> {
+    const guardado = this.catalogos.get(companyId);
+    if (guardado && Date.now() - guardado.en < 10 * 60_000) return guardado.cuentas;
+    const cuentas = await this.prisma.account
+      .findMany({
+        where: { companyId, type: 'EXPENSE', isActive: true, children: { none: {} } },
+        select: { code: true, name: true },
+        orderBy: { code: 'asc' },
+        take: 300,
+      })
+      .catch(() => [] as { code: string; name: string }[]);
+    this.catalogos.set(companyId, { en: Date.now(), cuentas: cuentas ?? [] });
+    return cuentas ?? [];
   }
 
   async aceptar(
