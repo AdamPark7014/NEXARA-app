@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ComplejidadService } from '../ai/complejidad/complejidad.service.js';
 import { normalizar } from '../ai/complejidad/tiempos-tipicos.js';
+import { subtipoCanonico } from '../ai/asistente/tipos-actividad.js';
 import { resolveAccessScheduleKey } from '../integra/access-schedule-defaults.js';
 import { horarioDePersona } from '../me/kpis-equipo.js';
 import { claveConTitulo, historialDeMuestras, personaTipoDeMuestras, type MuestraTiempo } from './aprendizaje-tiempos.js';
@@ -202,6 +203,10 @@ export class TiemposActividadService {
    * el servidor para lo que sale de una lista («¿Qué sigue?»): no se lee el título ni se gasta IA.
    */
   async completar<T extends DatosTiempo & { indicaciones?: string | null }>(dto: T, companyId: number, opciones: { tiempoFijoMin?: number } = {}): Promise<T> {
+    // El subtipo escrito a mano va en su forma oficial («instalacion» → «Instalación», «curso» → «Capacitación»).
+    if ((dto.coreKind ?? '').toString().trim().toLowerCase() === 'tarea' && dto.ticketTypeCustom) {
+      dto = { ...dto, ticketTypeCustom: subtipoCanonico(dto.ticketTypeCustom) };
+    }
     const leer = !opciones.tiempoFijoMin && this.requiereLectura(dto);
     const conTipo = this.conTipoDelTitulo(dto);
     const lectura = leer ? await this.lectura(companyId, conTipo) : {};

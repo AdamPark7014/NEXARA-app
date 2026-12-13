@@ -119,3 +119,30 @@ export function subtipoEquivalente(tipo: TipoActividad, subtipo: string | null |
   if (tipo === 'obra') return 'Instalación';
   return 'Reporte / documentación';
 }
+
+const plano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/** Sinónimos que la gente escribe a mano en el subtipo (medido el 13-12-2026 en 120 días de producción). */
+const SINONIMOS_SUBTIPO: Array<[RegExp, (typeof SUBTIPOS_TAREA)[number]]> = [
+  [/^(toma de |continuacion de )?curso$/, 'Capacitación'],
+  [/^(cableado|(instalacion|montaje) de tuberia)$/, 'Cableado y canalización'],
+  [/^configuracion$/, 'Configuración y soporte remoto'],
+  [/^dibujo autocad$/, 'Diseño, CAD y memoria técnica'],
+  [/^recoger acuses$|^recojer acuses$/, 'Recolección'],
+  [/^entrega de documentos\b/, 'Entrega'],
+  [/^elaboracion de facturas\b/, 'Facturación y contabilidad'],
+];
+
+/**
+ * El subtipo de una tarea escrito a mano, en su forma oficial cuando es la misma cosa: «instalación» o «Instalacion» →
+ * «Instalación», «curso» → «Capacitación». Lo que no se reconoce queda tal cual (no se pierde el detalle de «Otro: …»).
+ * Así la tabla de tiempos y los reportes cuentan junto lo que es igual.
+ */
+export function subtipoCanonico(texto: string | null | undefined): string | null | undefined {
+  if (texto == null) return texto;
+  const p = plano(texto);
+  if (!p) return texto;
+  const oficial = SUBTIPOS_TAREA.find((s) => plano(s) === p);
+  if (oficial) return oficial;
+  return SINONIMOS_SUBTIPO.find(([re]) => re.test(p))?.[1] ?? texto;
+}
