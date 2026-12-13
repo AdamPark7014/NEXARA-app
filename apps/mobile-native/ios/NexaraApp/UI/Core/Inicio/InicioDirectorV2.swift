@@ -128,12 +128,11 @@ struct InicioDirectorV2Contenido: View {
     private var seccionEsperas: some View {
         if modelo.hayDatosDeEspera || modelo.errorAprobaciones != nil {
             let filas = modelo.filas
-            let hayDeslizables = filas.contains(where: { puedeDeslizarFila($0) })
             let ids = filas.map { $0.id }
             VStack(alignment: .leading, spacing: 8) {
                 NxSectionHeader(
                     title: "Esperan tu aprobación",
-                    subtitle: hayDeslizables ? "Desliza para aprobar lo rutinario" : nil
+                    subtitle: nil
                 ) {
                     if let onOpenAprobaciones {
                         Button(action: onOpenAprobaciones) {
@@ -176,15 +175,6 @@ struct InicioDirectorV2Contenido: View {
         }
         if let mensaje = modelo.avisoDecision {
             LineaDeConfirmacion(texto: mensaje) { modelo.avisoDecision = nil }
-        }
-    }
-
-    private func puedeDeslizarFila(_ fila: InicioDirectorModelo.FilaLista) -> Bool {
-        switch fila {
-        case .espera(let espera):
-            return InicioV2Rules.puedeDeslizar(espera, miUsuarioId: modelo.miUsuarioId)
-        case .aviso:
-            return false
         }
     }
 
@@ -426,7 +416,30 @@ private struct FilaEspera: View {
         }
     }
 
+    /// Capataz 13-12: aprobar lo rutinario era un gesto escondido («Desliza para aprobar»). Ahora la palomita va a la
+    /// vista en la fila (con el mismo «Deshacer» de 5 s) y el deslizar queda como atajo.
     private var fila: some View {
+        HStack(spacing: 0) {
+            botonFila
+            if puedeDeslizar && !tamano.isAccessibilitySize {
+                Button(action: onAprobar) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 36, height: 36)
+                        .background(NxColors.brandDeep, in: Circle())
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(NxPressableStyle())
+                .padding(.trailing, NxSpacing.screenH - 6)
+                .accessibilityLabel("Aprobar \(espera.titulo)")
+                .accessibilityIdentifier("inicio-director-aprobar-\(identificador)")
+            }
+        }
+    }
+
+    private var botonFila: some View {
         Button(action: onAbrir) {
             contenido
         }
@@ -464,14 +477,17 @@ private struct FilaEspera: View {
                     glifo
                     textos
                     derecha(alineada: .trailing)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
+                    if !puedeDeslizar {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }
-        .padding(.horizontal, NxSpacing.screenH)
+        .padding(.leading, NxSpacing.screenH)
+        .padding(.trailing, puedeDeslizar && !tamano.isAccessibilitySize ? 8 : NxSpacing.screenH)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .contentShape(Rectangle())
@@ -491,12 +507,12 @@ private struct FilaEspera: View {
 
     private var textos: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // Un renglón cada uno (paridad Android ronda 4): filas parejas; el texto completo está en la hoja.
+            // Hasta dos renglones (capataz 13-12): en uno se cortaba justo el proveedor de la orden de compra.
             Text(espera.titulo)
                 .font(NxV2Type.cuerpoFuerte)
                 .foregroundStyle(NxColors.fg)
                 .multilineTextAlignment(.leading)
-                .lineLimit(tamano.isAccessibilitySize ? nil : 1)
+                .lineLimit(tamano.isAccessibilitySize ? nil : 2)
                 .truncationMode(.tail)
             Text(espera.solicita ?? espera.detalle)
                 .font(NxV2Type.secundario)
@@ -508,7 +524,7 @@ private struct FilaEspera: View {
             if let cubresA = espera.cubresA {
                 Text(cubresA)
                     .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.infoText)
+                    .foregroundStyle(NxColors.muted)
                     .multilineTextAlignment(.leading)
                     .lineLimit(tamano.isAccessibilitySize ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)

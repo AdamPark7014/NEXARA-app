@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.aprobaciones
 
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,6 +118,8 @@ fun AprobacionesScreen(
     var rechazando by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
     // Cuál se está revisando: el detalle (con Aprobar y Rechazar) se abre en una hoja.
     var revisando by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
+    // Capataz 13-12: aprobar desde la fila con una sola confirmación que dice cuánto y qué.
+    var porAprobar by remember { mutableStateOf<AprobacionesRules.Pendiente?>(null) }
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
@@ -230,6 +236,8 @@ fun AprobacionesScreen(
                                             fila = fila,
                                             separador = i < visibles.lastIndex,
                                             onRevisar = { revisando = fila },
+                                            bloqueada = state.decidiendo != null,
+                                            onAprobar = { porAprobar = fila },
                                         )
                                     }
                                 }
@@ -286,6 +294,22 @@ fun AprobacionesScreen(
                 }
             }
         }
+    }
+
+    porAprobar?.let { fila ->
+        val importe = fila.importe.takeIf { it.isNotBlank() && it != "—" }
+        AlertDialog(
+            onDismissRequest = { porAprobar = null },
+            title = { Text(if (importe != null) "¿Aprobar $importe?" else "¿Aprobar?") },
+            text = { Text(fila.titulo) },
+            confirmButton = {
+                TextButton(onClick = {
+                    porAprobar = null
+                    vm.aprobar(fila.aprobacionId)
+                }) { Text("Aprobar", color = NxTheme.colors.brandText) }
+            },
+            dismissButton = { TextButton(onClick = { porAprobar = null }) { Text("Cancelar") } },
+        )
     }
 
     revisando?.let { fila ->
@@ -475,14 +499,16 @@ private fun DialogoDeLote(
 
 /**
  * Una solicitud esperando tu aprobación, como fila de la lista agrupada (la misma del Inicio): glifo de lo que es, qué es, quién la pide
- * y de qué trata, el importe y lo que lleva esperando a la derecha. Aprobar y Rechazar viven en el detalle ([HojaDeAprobacion]): dos
- * botones por fila, repetidos en toda la lista, hacían que se tocara el que no era.
+ * y de qué trata, el importe y lo que lleva esperando a la derecha. Rechazar vive en el detalle ([HojaDeAprobacion]) porque pide
+ * motivo; la palomita aprueba desde la fila con una confirmación que dice el importe (capataz 13-12: eran tres toques).
  */
 @Composable
 private fun FilaDeAprobacion(
     fila: AprobacionesRules.Pendiente,
     separador: Boolean,
     onRevisar: () -> Unit,
+    bloqueada: Boolean = false,
+    onAprobar: (() -> Unit)? = null,
 ) {
     val c = NxTheme.colors
     val clase = remember(fila.tipo) { InicioV2Rules.claseDe(fila.tipo) }
@@ -497,6 +523,7 @@ private fun FilaDeAprobacion(
         ).joinToString("\n"),
         inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
         fin = {
+          Row(verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.End) {
                 if (importe != null) {
                     Text(
@@ -510,8 +537,19 @@ private fun FilaDeAprobacion(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = if (fila.atrasada) c.warningText else c.muted, maxLines = 1)
                 }
             }
+            if (onAprobar != null) {
+                IconButton(onClick = onAprobar, enabled = !bloqueada, modifier = Modifier.size(NxMedidas.Tactil)) {
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(if (bloqueada) c.border else c.brand),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Check, contentDescription = "Aprobar ${fila.titulo}", tint = Color.White)
+                    }
+                }
+            }
+          }
         },
-        flecha = true,
+        flecha = onAprobar == null,
         separador = separador,
         onClick = onRevisar,
         maxLineasSecundario = 2,

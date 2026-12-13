@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.console.inicio
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.IconButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.nxPresion
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -186,7 +188,7 @@ internal fun InicioCeoContenido(
         // 3 · Esperan tu aprobación.
         if (esperas.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NxSectionTitle(title = "Esperan tu aprobación", subtitle = if (esperas.any { it.sePuedeDeslizar }) "Desliza para aprobar lo rutinario" else null)
+                NxSectionTitle(title = "Esperan tu aprobación")
                 NxGrupo {
                     esperas.forEachIndexed { i, e ->
                         FilaEspera(
@@ -352,13 +354,14 @@ private fun FilaEspera(
     ) {
         NxFila(
             principal = e.titulo,
-            // Un renglón: «Orden de compra 1187» partido en dos hacía una fila más alta que las demás.
-            maxLineasPrincipal = 1,
+            // Dos renglones (capataz 13-12): en uno se cortaba justo el proveedor de la orden de compra.
+            maxLineasPrincipal = 2,
             // La persona va sola en su línea (y, si cubres a alguien, «Cubres a Sofía» en la siguiente); lo que lleva esperando, a la derecha bajo el importe.
             secundario = listOfNotNull(e.solicita, e.cubresANombre?.let { "Cubres a $it" }).joinToString("\n").ifBlank { e.detalle },
             inicio = { NxMosaico(tinta, icono, lado = 40.dp) },
-            fin = if (e.importeCentavos != null || e.espera != null || e.origen == InicioV2Rules.Origen.WORKFLOW) {
+            fin = if (e.importeCentavos != null || e.espera != null || e.origen == InicioV2Rules.Origen.WORKFLOW || e.sePuedeDeslizar) {
                 {
+                  Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(horizontalAlignment = Alignment.End) {
                         if (e.importeCentavos != null) {
                             Text(
@@ -380,11 +383,23 @@ private fun FilaEspera(
                             )
                         }
                     }
+                    // Capataz 13-12: aprobar era un gesto escondido. La palomita va a la vista, con el mismo «Deshacer».
+                    if (e.sePuedeDeslizar) {
+                        IconButton(onClick = onAprobar, modifier = Modifier.size(NxMedidas.Tactil)) {
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape).background(c.brand),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Filled.Check, contentDescription = "Aprobar ${e.titulo}", tint = Color.White)
+                            }
+                        }
+                    }
+                  }
                 }
             } else {
                 null
             },
-            flecha = true,
+            flecha = !e.sePuedeDeslizar,
             separador = separador,
             onClick = onAbrir,
             maxLineasSecundario = 2,

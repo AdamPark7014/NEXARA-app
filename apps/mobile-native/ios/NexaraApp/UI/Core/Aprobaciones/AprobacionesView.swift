@@ -351,6 +351,8 @@ struct AprobacionesView: View {
 
     @State private var pidiendoLote = false
     @State private var abierta: AprobacionDestino?
+    /// Capataz 13-12: aprobar desde la fila, con una sola confirmación que dice cuánto y qué (antes: abrir, aprobar, confirmar).
+    @State private var porAprobar: AprobacionesRules.Pendiente?
 
     @MainActor private var hayLote: Bool { !BandejaRules.loteDe(modelo.evidencias).isEmpty }
 
@@ -417,6 +419,21 @@ struct AprobacionesView: View {
                 }
             )
         }
+        .confirmationDialog(
+            porAprobar.map { $0.traeImporte ? "¿Aprobar \($0.importe)?" : "¿Aprobar?" } ?? "",
+            isPresented: Binding(get: { porAprobar != nil }, set: { if !$0 { porAprobar = nil } }),
+            titleVisibility: .visible,
+            presenting: porAprobar
+        ) { fila in
+            Button("Aprobar") {
+                NxHaptics.exito()
+                modelo.aprobar(fila.aprobacionId)
+                porAprobar = nil
+            }
+            Button("Cancelar", role: .cancel) { porAprobar = nil }
+        } message: { fila in
+            Text(fila.tituloCompleto)
+        }
         .navigationDestination(item: $abierta) { destino in
             AprobacionDetalleView(modelo: modelo, aprobacionId: destino.id)
                 .nxBrandNavBar(title: "Aprobación")
@@ -464,14 +481,20 @@ struct AprobacionesView: View {
             // Lista agrupada, sin borde: una fila por aprobación y toda la fila abre su detalle.
             NxAgrupada(
                 titulo: filtro == .todas ? "Esperan tu aprobación" : filtro.etiqueta,
-                subtitulo: AprobacionesRules.resumenImporte(visibles) ?? "Las que llevan más tiempo, primero."
+                subtitulo: AprobacionesRules.resumenImporte(visibles)
             ) {
                 ForEach(Array(visibles.enumerated()), id: \.element.id) { indice, fila in
                     if indice > 0 { NxAgrupadaDivisor() }
-                    FilaDeAprobacion(fila: fila, onAbrir: {
-                        NxHaptics.tick()
-                        abierta = AprobacionDestino(id: fila.aprobacionId)
-                    })
+                    FilaDeAprobacion(
+                        fila: fila,
+                        decidiendo: modelo.decidiendo == fila.aprobacionId,
+                        bloqueada: modelo.decidiendo != nil || modelo.aprobandoLote,
+                        onAbrir: {
+                            NxHaptics.tick()
+                            abierta = AprobacionDestino(id: fila.aprobacionId)
+                        },
+                        onAprobar: { porAprobar = fila }
+                    )
                 }
             }
         }
@@ -516,18 +539,49 @@ struct AprobacionDestino: Hashable, Identifiable {
 /// Una solicitud esperando tu aprobación, como una fila de la lista agrupada (la misma forma que Cotizaciones): a la
 /// izquierda QUÉ es (título 17 seminegrita), de qué se trata y DE QUIÉN con el folio al final, y a quién cubres si es el
 /// caso; a la derecha CUÁNTO (tabular, es el protagonista) con su ÚNICO chip de estado debajo («Atrasada · 3 días»).
-/// Toda la fila abre la aprobación: Aprobar y Rechazar viven en el DETALLE (`AprobacionDetalleView`), donde se ve toda
-/// la cadena. Con letra muy grande la fila pasa a una sola columna.
+/// Toda la fila abre la aprobación (Rechazar pide motivo y vive en el DETALLE); la palomita de la derecha aprueba ahí
+/// mismo con una confirmación (capataz 13-12). Con letra muy grande la fila pasa a una sola columna.
 private struct FilaDeAprobacion: View {
     let fila: AprobacionesRules.Pendiente
+    var decidiendo = false
+    var bloqueada = false
     let onAbrir: () -> Void
+    var onAprobar: (() -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var tamano
 
     var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            botonFila
+            if let onAprobar, !tamano.isAccessibilitySize {
+                Button(action: onAprobar) {
+                    Group {
+                        if decidiendo {
+                            ProgressView().tint(Color.white)
+                        } else {
+                            Image(systemName: "checkmark").font(.system(size: 16, weight: .bold))
+                        }
+                    }
+                    .foregroundStyle(Color.white)
+                    .frame(width: 36, height: 36)
+                    .background(bloqueada && !decidiendo ? NxColors.border : NxColors.brandDeep, in: Circle())
+                    .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(NxPressableStyle())
+                .disabled(bloqueada)
+                .padding(.trailing, NxSpacing.screenH - 6)
+                .accessibilityLabel("Aprobar \(fila.tituloCompleto)")
+                .accessibilityIdentifier("aprobacion-aprobar-\(fila.aprobacionId)")
+            }
+        }
+    }
+
+    private var botonFila: some View {
         Button(action: onAbrir) {
             contenido
-                .padding(.horizontal, NxSpacing.screenH)
+                .padding(.leading, NxSpacing.screenH)
+                .padding(.trailing, onAprobar != nil && !tamano.isAccessibilitySize ? 8 : NxSpacing.screenH)
                 .padding(.vertical, NxSpacing.s + 2)
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
                 .contentShape(Rectangle())
@@ -584,7 +638,7 @@ private struct FilaDeAprobacion: View {
             if let cubresA = fila.cubresA {
                 Text(cubresA)
                     .font(NxV2Type.nota)
-                    .foregroundStyle(NxColors.infoText)
+                    .foregroundStyle(NxColors.muted)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
