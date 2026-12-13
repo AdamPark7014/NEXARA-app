@@ -91,6 +91,8 @@ class InicioV2RulesTest {
         assertFalse(InicioV2Rules.mostrarMiniReproductor("console/chat", "console/inicio", false, false))
         assertFalse(InicioV2Rules.mostrarMiniReproductor("console/chat", "console/inicio", true, true))
         assertFalse(InicioV2Rules.mostrarMiniReproductor(null, "console/inicio", true, false))
+        assertFalse(InicioV2Rules.mostrarMiniReproductor("console/chat", "console/inicio", true, false, setOf("console/chat")))
+        assertTrue(InicioV2Rules.mostrarMiniReproductor("console/more", "console/inicio", true, false, setOf("console/chat")))
     }
 
     // ── «Deshacer» de 5 s: lo aprobado deslizando no sale hasta que pasa el plazo ──

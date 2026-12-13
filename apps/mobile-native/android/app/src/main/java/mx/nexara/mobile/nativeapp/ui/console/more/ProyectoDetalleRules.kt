@@ -1,5 +1,6 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
 import mx.nexara.mobile.nativeapp.data.api.ProyectoAlcanceDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoEtapaDto
@@ -145,8 +146,28 @@ object ProyectoDetalleRules {
      * La acción principal (botón lleno) es la que hace avanzar: arrancar, reanudar, terminar o reabrir. Cancelar
      * nunca es la principal. Nula si solo hay acciones secundarias.
      */
+    /**
+     * El botón grande de la cabecera: solo arrancar o reanudar (capataz 13-12). Pausar, terminar y cancelar van en el
+     * menú «⋯»: arriba de todo, antes de cualquier dato, se tocaban sin querer.
+     */
     fun accionPrincipal(acciones: List<AccionDeEstado>): AccionDeEstado? =
-        acciones.firstOrNull { it.hacia == "ACTIVE" } ?: acciones.firstOrNull { it.hacia == "COMPLETED" }
+        acciones.firstOrNull { it.hacia == "ACTIVE" }
+
+    /** El atraso o el riesgo con el mismo texto que la lista («Retrasado 6 días», «En riesgo»). Solo si está vivo. */
+    fun chipDeSalud(status: String?, resumen: mx.nexara.mobile.nativeapp.data.api.ProyectoResumenSaludDto?): Pair<String, NxTone>? {
+        val estado = status.orEmpty().uppercase()
+        if (estado == "COMPLETED" || estado == "CANCELLED" || resumen == null) return null
+        val salud = ProyectosRules.salud(resumen.salud)
+        val base = resumen.etiqueta?.trim()?.ifEmpty { null } ?: salud.etiqueta
+        return when (salud) {
+            ProyectosRules.Salud.RETRASADO -> {
+                val dias = resumen.diasDeRetraso ?: 0
+                (if (dias > 0) "$base $dias ${if (dias == 1) "día" else "días"}" else base) to NxTone.Danger
+            }
+            ProyectosRules.Salud.EN_RIESGO -> base to NxTone.Warning
+            else -> null
+        }
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Siguiente paso y lo que falta (`apps/web/lib/hilo-negocio.ts`)
@@ -210,6 +231,17 @@ object ProyectoDetalleRules {
         "CANCELLED" -> "Cancelado"
         else -> "Sin estado"
     }
+
+    /** Etapa viva con su fecha prevista ya pasada (`hoy` en ISO, día de México): se dice «Atrasada», no «En curso». */
+    fun etapaVencida(status: String?, plannedDate: String?, hoy: String): Boolean {
+        if (status == "CUMPLIDO" || status == "CANCELADO") return false
+        val plan = plannedDate.orEmpty().take(10)
+        return plan.isNotEmpty() && plan < hoy
+    }
+
+    /** «Atrasada» si ya venció; si no, la etiqueta de siempre. */
+    fun etiquetaEtapa(status: String?, plannedDate: String?, hoy: String): String =
+        if (etapaVencida(status, plannedDate, hoy)) "Atrasada" else etiquetaEtapa(status)
 
     fun etiquetaEtapa(status: String?): String = when (status) {
         "PENDIENTE" -> "Pendiente"

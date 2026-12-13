@@ -127,9 +127,6 @@ struct CotizacionesView: View {
                         }
                     }
                 }
-
-                MoreNotaDeAlcance(texto: CotizacionesRules.limite)
-                    .padding(.horizontal, NxSpacing.screenH)
             }
             // «Montos en MXN» quedaba pegado al filo de la barra (revisión a ojo 06-12).
             .padding(.top, NxSpacing.m)

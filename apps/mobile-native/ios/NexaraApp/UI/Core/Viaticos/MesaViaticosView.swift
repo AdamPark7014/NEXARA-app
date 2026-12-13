@@ -131,7 +131,6 @@ struct MesaViaticosView: View {
                 ForEach(visibles) { fila in
                     tarjeta(fila)
                 }
-                MoreNotaDeAlcance(texto: MesaViaticosRules.limite)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.top, NxSpacing.listGap)

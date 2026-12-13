@@ -223,7 +223,7 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(planeado)?.hacia, "ACTIVE")
         XCTAssertTrue(planeado.last!.pideMotivo && planeado.last!.peligro)
         let enCurso = ProyectoDetalleRules.accionesDeEstado("ACTIVE")
-        XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(enCurso)?.hacia, "COMPLETED")
+        XCTAssertNil(ProyectoDetalleRules.accionPrincipal(enCurso))
         XCTAssertTrue(enCurso.first { $0.hacia == "COMPLETED" }!.pideFechaDeEntrega)
         XCTAssertEqual(ProyectoDetalleRules.accionesDeEstado("COMPLETED").map(\.etiqueta), ["Reabrir"])
         XCTAssertTrue(ProyectoDetalleRules.accionesDeEstado(nil).isEmpty)

@@ -204,11 +204,11 @@ struct CoreShellView: View {
                 DemoBanner()
                     .padding(.bottom, NxSpacing.xs)
             }
-            // Mini-reproductor (v2): la actividad en curso sobre la barra. No en Inicio ni en Actividades: ahí la
-            // tarjeta de la actividad en curso ya está a la vista y la barra la repetía.
+            // Mini-reproductor (v2): la actividad en curso sobre la barra, solo en Módulos (capataz 13-12). En Inicio y
+            // Actividades la tarjeta ya está a la vista; en Asistencia y Chat ocupaba ~14 % de la pantalla sin aportar.
             MiniReproductorHost(
                 store: inicio,
-                esInicio: selected == .inicio || selected == .actividades,
+                esInicio: selected != .mas,
                 onAbrir: { id in present(.activity(id: id, tab: nil)) }
             )
             NxBottomBar(

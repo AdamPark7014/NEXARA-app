@@ -391,8 +391,8 @@ extension NxFormRow where Trailing == EmptyView {
 
 // MARK: - Navegador de periodo único
 
-/// «‹ periodo ›» centrado. Flechas de 44, la deshabilitada se queda VISIBLE (gris `fg-3`) y dice por qué
-/// debajo («Es la semana más reciente»). Lo usan Nómina, Desempeño, Trayectoria y todo lo que se mueve por
+/// «‹ periodo ›» centrado. Flechas de 44; la deshabilitada se queda visible pero tenue, y el porqué
+/// («Es la semana más reciente») solo lo dice VoiceOver: escrito debajo era relleno (capataz 13-12). Lo usan Nómina, Desempeño, Trayectoria y todo lo que se mueve por
 /// semanas, meses o días.
 struct NxPeriodNavigator: View {
     let titulo: String
@@ -403,12 +403,6 @@ struct NxPeriodNavigator: View {
     var motivoAdelante: String? = nil
     let onAtras: () -> Void
     let onAdelante: () -> Void
-
-    private var motivo: String? {
-        if !puedeIrAdelante, let m = motivoAdelante, !m.isEmpty { return m }
-        if !puedeIrAtras, let m = motivoAtras, !m.isEmpty { return m }
-        return nil
-    }
 
     var body: some View {
         VStack(spacing: 2) {
@@ -431,12 +425,6 @@ struct NxPeriodNavigator: View {
                 .accessibilityElement(children: .combine)
                 flecha("chevron.right", activa: puedeIrAdelante, nombre: "Periodo siguiente", motivo: motivoAdelante, accion: onAdelante)
             }
-            if let motivo {
-                Text(motivo)
-                    .font(NxType.labelMedium)
-                    .foregroundStyle(NxColors.muted)
-                    .multilineTextAlignment(.center)
-            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -453,7 +441,7 @@ struct NxPeriodNavigator: View {
         } label: {
             Image(systemName: icono)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(activa ? NxColors.fg : NxColors.muted)
+                .foregroundStyle(activa ? NxColors.brandText : NxColors.muted.opacity(0.35))
                 .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
                 .contentShape(Rectangle())
         }

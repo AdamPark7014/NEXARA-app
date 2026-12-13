@@ -30,7 +30,6 @@ import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -136,7 +135,6 @@ fun UsuariosScreen(vm: UsuariosViewModel = viewModel()) {
                 }
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(UsuariosRules.LIMITE) }
         }
     }
 
@@ -227,7 +225,6 @@ private fun FichaDeCuenta(u: UsuarioCuentaDto, ahora: java.time.Instant, onCerra
                     separador = false,
                 )
             }
-            MoreNotaDeAlcance(UsuariosRules.LIMITE)
         }
     }
 }

@@ -698,7 +698,8 @@ fun ConsoleNavHost(
               Column {
                 // Mini-reproductor persistente: la actividad corriendo, a un toque desde cualquier pestaña.
                 val enCurso = inicioState.actual?.takeIf { it.enCurso == true }
-                if (enCurso != null && InicioV2Rules.mostrarMiniReproductor(currentRoute, startRoute, true, false)) {
+                val sinReloj = setOf(ConsoleRoutes.Activities, ConsoleRoutes.Attendance, ConsoleRoutes.Chat)
+                if (enCurso != null && InicioV2Rules.mostrarMiniReproductor(currentRoute, startRoute, true, false, sinReloj)) {
                     MiniReproductor(
                         a = enCurso,
                         onAbrir = { openActivity(enCurso.id, null) },

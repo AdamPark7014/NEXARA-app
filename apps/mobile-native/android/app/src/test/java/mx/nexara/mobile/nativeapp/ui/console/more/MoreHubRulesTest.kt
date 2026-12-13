@@ -35,8 +35,10 @@ class MoreHubRulesTest {
         )
         // Cada módulo aparece una sola vez.
         assertEquals(CoreExtraModule.entries.size, grupos.sumOf { it.second.size })
-        // Sin Control (rol de personal) no hay grupo «Dirección».
-        val sinControl = MoreHubRules.agrupar(CoreExtraModule.entries.filter { it != CoreExtraModule.CONTROL })
+        // Sin Control ni Usuarios (rol de personal) no hay grupo «Dirección».
+        val sinControl = MoreHubRules.agrupar(
+            CoreExtraModule.entries.filter { it != CoreExtraModule.CONTROL && it != CoreExtraModule.USUARIOS },
+        )
         assertFalse(sinControl.any { it.first == MoreHubRules.Seccion.DIRECCION })
         // Con solo los de todo el personal: Recursos y Dinero.
         val personal = MoreHubRules.agrupar(

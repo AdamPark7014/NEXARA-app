@@ -149,7 +149,7 @@ enum ProyectoDetalleRules {
     static func tonoEtapa(_ status: String?) -> NxTone {
         switch status {
         case "CUMPLIDO": return .success
-        case "EN_CURSO": return .info
+        case "EN_CURSO": return .brand
         case "CANCELADO": return .danger
         default: return .neutral
         }
@@ -165,6 +165,13 @@ enum ProyectoDetalleRules {
 
     /// La fecha de una etapa con palabras: «Terminó el 25 oct» · «Prevista el 7 dic». `nil` sin fecha. Fecha como
     /// en todas partes («2 dic»; el año solo si no es el actual), nunca ISO.
+    /// Etapa viva con la fecha prevista ya pasada: se dice «Atrasada» en rojo, no «En curso» (capataz 13-12).
+    static func etapaVencida(_ e: ProyectoEtapa) -> Bool {
+        guard e.status != "CUMPLIDO", e.status != "CANCELADO" else { return false }
+        let plan = String((e.plannedDate ?? "").prefix(10))
+        return !plan.isEmpty && plan < ProyectoDetalleRules.hoyISO()
+    }
+
     static func fechaDeEtapa(_ e: ProyectoEtapa) -> String? {
         if e.status == "CUMPLIDO" {
             return ProyectosRules.fechaLegible(e.actualDate ?? e.plannedDate).map { "Terminó el \($0)" }
@@ -262,13 +269,13 @@ struct ProyectoDetalleView: View {
         if !(p.milestones ?? []).isEmpty {
             NxAgrupadaLista(
                 ProyectoDetalleRules.etapasEnOrden(p.milestones),
-                titulo: "Cronograma", subtitulo: "Las etapas del proyecto y sus fechas"
+                titulo: "Cronograma"
             ) { e in
                 Renglon(
                     titulo: e.name ?? "",
                     detalle: ProyectoDetalleRules.unir(ProyectoDetalleRules.fechaDeEtapa(e), e.responsable?.nombre),
-                    estado: ProyectoDetalleRules.etiquetaEtapa(e.status),
-                    tono: ProyectoDetalleRules.tonoEtapa(e.status)
+                    estado: ProyectoDetalleRules.etapaVencida(e) ? "Atrasada" : ProyectoDetalleRules.etiquetaEtapa(e.status),
+                    tono: ProyectoDetalleRules.etapaVencida(e) ? .danger : ProyectoDetalleRules.tonoEtapa(e.status)
                 )
             }
         }
@@ -337,10 +344,36 @@ struct ProyectoDetalleView: View {
     /// Estado, nombre, quién lo lleva, cliente, botones de estado y las etapas (como la cabecera de la web).
     private func cabecera(_ p: ProyectoDetalle) -> some View {
         let acciones = puedeCambiarEstado ? ProyectoDetalleRules.accionesDeEstado(p.status) : []
+        // Capataz 13-12: «Poner en pausa», «Dar por terminado» y «Cancelar proyecto» iban arriba de todo, antes de
+        // cualquier dato, y se tocaban sin querer. Botón grande solo para arrancar o reanudar; lo demás, en «⋯».
         let principal = ProyectoDetalleRules.accionPrincipal(acciones)
+        let enMenu = acciones.filter { $0 != principal }
+        let salud = ProyectoDetalleRules.chipDeSalud(p.status, p.resumen)
         return VStack(alignment: .leading, spacing: 10) {
-            NxStatusChip(text: ProyectoDetalleRules.etiquetaEstado(p.status), tone: ProyectoDetalleRules.tonoEstado(p.status))
-                .fixedSize()
+            HStack(spacing: 8) {
+                NxStatusChip(text: ProyectoDetalleRules.etiquetaEstado(p.status), tone: ProyectoDetalleRules.tonoEstado(p.status))
+                    .fixedSize()
+                // El mismo atraso que dice la lista («Retrasado 6 días»): antes la ficha solo decía «En curso».
+                if let salud {
+                    NxStatusChip(text: salud.texto, tone: salud.tono).fixedSize()
+                }
+                Spacer(minLength: 0)
+                if !enMenu.isEmpty {
+                    Menu {
+                        ForEach(enMenu) { a in
+                            Button(role: a.peligro ? .destructive : nil) { accionPedida = a } label: { Text(a.etiqueta) }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 22, weight: .regular))
+                            .foregroundStyle(NxColors.brandText)
+                            .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(ocupado)
+                    .accessibilityLabel("Cambiar el estado del proyecto")
+                }
+            }
             Text((p.title ?? "").isEmpty ? "Proyecto sin título" : (p.title ?? ""))
                 .font(NxType.titleLarge)
                 .foregroundStyle(NxColors.fg)
@@ -353,25 +386,8 @@ struct ProyectoDetalleView: View {
                     Text(cliente).font(NxV2Type.cuerpo).foregroundStyle(NxColors.fg2)
                 }
             }
-            if !acciones.isEmpty {
-                let secundarias = acciones.filter { $0 != principal && !$0.peligro }
-                if !secundarias.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(secundarias) { a in
-                            NxSecondaryButton(a.etiqueta, enabled: !ocupado, fullWidth: true) { accionPedida = a }
-                        }
-                    }
-                }
-                if let principal {
-                    NxPrimaryButton(principal.etiqueta, loading: ocupado, enabled: !ocupado) { accionPedida = principal }
-                }
-                if let cancelar = acciones.first(where: { $0.peligro }) {
-                    Button(cancelar.etiqueta) { accionPedida = cancelar }
-                        .font(NxV2Type.cuerpo.weight(.semibold))
-                        .foregroundStyle(NxColors.dangerText)
-                        .frame(minHeight: 44)
-                        .disabled(ocupado)
-                }
+            if let principal {
+                NxPrimaryButton(principal.etiqueta, loading: ocupado, enabled: !ocupado) { accionPedida = principal }
             }
             if let errorCambio {
                 Text(errorCambio).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)

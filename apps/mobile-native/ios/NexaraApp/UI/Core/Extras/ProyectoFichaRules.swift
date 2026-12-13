@@ -103,8 +103,27 @@ extension ProyectoDetalleRules {
     }
 
     /// La que hace avanzar (arrancar, reanudar, reabrir o terminar) va como botón lleno; cancelar nunca.
+    /// El atraso o el riesgo del proyecto, con el mismo texto que la lista («Retrasado 6 días», «En riesgo»). Solo
+    /// mientras está vivo: terminado o cancelado no lleva salud.
+    static func chipDeSalud(_ status: String?, _ resumen: ProyectoResumenSalud?) -> (texto: String, tono: NxTone)? {
+        let estado = (status ?? "").uppercased()
+        guard estado != "COMPLETED", estado != "CANCELLED", let resumen else { return nil }
+        let salud = ProyectosRules.salud(resumen.salud)
+        switch salud {
+        case .retrasado:
+            let base = resumen.etiqueta.isEmpty ? salud.etiqueta : resumen.etiqueta
+            let dias = resumen.diasDeRetraso
+            return (dias > 0 ? "\(base) \(dias) \(dias == 1 ? "día" : "días")" : base, .danger)
+        case .enRiesgo:
+            return (resumen.etiqueta.isEmpty ? salud.etiqueta : resumen.etiqueta, .warning)
+        default:
+            return nil
+        }
+    }
+
     static func accionPrincipal(_ acciones: [AccionDeEstado]) -> AccionDeEstado? {
-        acciones.first { $0.hacia == "ACTIVE" } ?? acciones.first { $0.hacia == "COMPLETED" }
+        // Solo arrancar o reanudar (capataz 13-12): pausar, terminar y cancelar van en «⋯».
+        acciones.first { $0.hacia == "ACTIVE" }
     }
 
     // MARK: Siguiente paso y lo que falta

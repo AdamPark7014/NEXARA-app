@@ -59,7 +59,6 @@ import mx.nexara.mobile.nativeapp.ui.common.DocumentoDialog
 import mx.nexara.mobile.nativeapp.ui.console.PorRol
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
 import mx.nexara.mobile.nativeapp.ui.console.viaticos.Dinero
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -163,7 +162,6 @@ fun CotizacionDetalleScreen(
                 participantesDeCotizacion(cotizacion)
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(CotizacionesRules.limite(esDireccion)) }
         }
 
         NxSnackbarHost(

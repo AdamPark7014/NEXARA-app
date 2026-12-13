@@ -168,7 +168,6 @@ fun KpisEquipoScreen(vm: KpisEquipoViewModel = viewModel()) {
                 }
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(KpisEquipoRules.LIMITE) }
         }
     }
 }

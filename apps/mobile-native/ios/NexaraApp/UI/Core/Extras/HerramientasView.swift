@@ -86,8 +86,6 @@ struct HerramientasView: View {
                             seccionPrestamos
                         }
                     }
-
-                    MoreNotaDeAlcance(texto: HerramientasReglas.limite(vm.perfil))
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.listGap)
@@ -234,10 +232,6 @@ struct HerramientasView: View {
                 )
             }
         } else {
-            // El filtro de arriba ya dice cuántos son: aquí solo, el orden.
-            Text("Primero lo vencido y lo que vence antes")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
             NxAgrupadaLista(prestamos) { prestamo in
                 TarjetaPrestamoEmpresa(
                     prestamo: prestamo,
@@ -341,8 +335,7 @@ struct HerramientasView: View {
             }
         } else {
             MoreCabecera(
-                titulo: kit.count == 1 ? "1 herramienta asignada" : "\(kit.count) herramientas asignadas",
-                subtitulo: "Primero lo que reclama atención"
+                titulo: kit.count == 1 ? "1 herramienta asignada" : "\(kit.count) herramientas asignadas"
             )
             NxAgrupadaLista(kit) { asignacion in
                 TarjetaKit(
@@ -427,10 +420,6 @@ struct HerramientasView: View {
                 )
             }
         } else {
-            // El filtro de arriba ya dice cuántos son: aquí solo, el orden.
-            Text("Primero lo vencido y lo que vence antes")
-                .font(NxType.bodySmall)
-                .foregroundStyle(NxColors.muted)
             NxAgrupadaLista(prestamos) { prestamo in
                 TarjetaPrestamo(
                     prestamo: prestamo,

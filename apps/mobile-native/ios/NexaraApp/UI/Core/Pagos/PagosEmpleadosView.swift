@@ -157,9 +157,6 @@ struct PagosEmpleadosView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .nxCardSurface()
-
-            // Lo que no se hace aquí, en una tarjeta informativa al pie.
-            MoreNotaDeAlcance(texto: PagosRules.limite)
         }
     }
 

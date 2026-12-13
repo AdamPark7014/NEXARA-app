@@ -143,10 +143,10 @@ enum AlmacenReglas {
         switch vista {
         case .bajoMinimo:
             return agotados > 0
-                ? "\(agotados) sin existencia. Primero lo que ya se acabó."
-                : "Primero lo que está más cerca de acabarse."
+                ? "\(agotados) sin existencia"
+                : ""
         case .todo:
-            return "En orden alfabético"
+            return ""
         case .movimientos:
             return "Del más reciente al más viejo"
         }

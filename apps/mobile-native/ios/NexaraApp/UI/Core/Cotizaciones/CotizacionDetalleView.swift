@@ -92,8 +92,6 @@ struct CotizacionDetalleView: View {
                 if let cotizacion {
                     ficha(cotizacion)
                 }
-
-                MoreNotaDeAlcance(texto: CotizacionesRules.limite)
             }
             .padding(16)
         }

@@ -208,7 +208,6 @@ internal fun LazyListScope.seccionEmpresa(
     item(key = "empresa-cabecera") {
         MoreCabecera(
             titulo = filtro.etiqueta,
-            subtitulo = "Primero lo vencido y lo que vence antes",
             trailing = "${prestamos.size}",
         )
     }

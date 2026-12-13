@@ -78,9 +78,9 @@ final class AlmacenVehiculosReglasTests: XCTestCase {
     }
 
     func testSubtituloDeLaLista() {
-        XCTAssertEqual(AlmacenReglas.subtituloLista(.bajoMinimo, agotados: 0), "Primero lo que está más cerca de acabarse.")
-        XCTAssertEqual(AlmacenReglas.subtituloLista(.bajoMinimo, agotados: 2), "2 sin existencia. Primero lo que ya se acabó.")
-        XCTAssertEqual(AlmacenReglas.subtituloLista(.todo, agotados: 3), "En orden alfabético")
+        XCTAssertEqual(AlmacenReglas.subtituloLista(.bajoMinimo, agotados: 0), "")
+        XCTAssertEqual(AlmacenReglas.subtituloLista(.bajoMinimo, agotados: 2), "2 sin existencia")
+        XCTAssertEqual(AlmacenReglas.subtituloLista(.todo, agotados: 3), "")
     }
 
     func testFiltrosDeAlmacenTienenNombresCortos() {

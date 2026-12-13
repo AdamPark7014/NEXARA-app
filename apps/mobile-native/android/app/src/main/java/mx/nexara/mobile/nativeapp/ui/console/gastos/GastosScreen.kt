@@ -45,7 +45,6 @@ import mx.nexara.mobile.nativeapp.data.api.GastoDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -255,11 +254,6 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                             }
                         }
                     }
-                }
-
-                item(key = "alcance") {
-                    Espacio(12)
-                    MoreNotaDeAlcance(if (vm.esDireccion) GastosRules.LIMITE_DIRECCION else GastosRules.LIMITE)
                 }
             }
         }

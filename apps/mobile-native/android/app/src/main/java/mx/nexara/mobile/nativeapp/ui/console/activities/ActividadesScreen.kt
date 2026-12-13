@@ -896,26 +896,15 @@ private fun MisActividadesContent(
             ),
             verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas),
         ) {
-            // Encabezado de dos renglones: saludo y qué hacer ahora. Nada más:
-            // lo primero que se tiene que ver es la actividad, no la bienvenida.
+            // Lo primero que se tiene que ver es la actividad, no la bienvenida.
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            if (firstName.isNotBlank()) "Hola, $firstName" else "Tu día",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = NxColors.Slate,
-                        )
-                        Text(
-                            ActividadesUx.instruccionDia(open.size, loading && data == null),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NxColors.Fg2,
-                        )
-                    }
+                    // Sin saludo ni instrucción (capataz 13-12: repetía Inicio). Solo «Tomar actividad».
+                    Spacer(Modifier.weight(1f))
                     // Siempre visible: con cola es secundario (el primario es la #1);
                     // con la cola vacía también tiene que estar, aunque haya hechas hoy.
                     if (ActividadesUx.muestraAutoasignar(canSelfAssign)) {

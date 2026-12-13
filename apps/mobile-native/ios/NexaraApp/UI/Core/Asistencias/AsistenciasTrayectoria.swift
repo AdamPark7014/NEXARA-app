@@ -29,8 +29,7 @@ struct AsistenciasTrayectoriaSection: View {
                 }
 
                 NxSectionHeader(
-                    title: vm.trajectory.isEmpty ? "Mi trayecto" : "Mi trayecto · \(vm.trajectory.count) puntos",
-                    subtitle: "Tu recorrido del día que estás viendo."
+                    title: vm.trajectory.isEmpty ? "Mi trayecto" : "Mi trayecto · \(vm.trajectory.count) puntos"
                 )
                 .padding(.top, NxSpacing.listGap)
                 let puntos = vm.routePoints

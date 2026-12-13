@@ -29,7 +29,6 @@ import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreCabecera
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreSelectorDeVista
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreTarjeta
@@ -257,7 +256,6 @@ fun HerramientasScreen(vm: HerramientasViewModel = viewModel()) {
                 }
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(HerramientasRules.limite(perfil)) }
         }
 
         // Un solo botón principal, donde alcanza el pulgar. Cambia con la pestaña.
@@ -410,7 +408,6 @@ private fun LazyListScope.seccionKit(
     item(key = "kit-cabecera") {
         MoreCabecera(
             titulo = "Mi kit",
-            subtitulo = "Primero lo que reclama atención",
             trailing = "${kit.size}",
         )
     }
@@ -506,7 +503,6 @@ private fun LazyListScope.seccionPrestamos(
     item(key = "prestamos-cabecera") {
         MoreCabecera(
             titulo = filtro.etiqueta,
-            subtitulo = "Primero lo vencido y lo que vence antes",
             trailing = "${prestamos.size}",
         )
     }

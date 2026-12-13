@@ -45,7 +45,6 @@ import mx.nexara.mobile.nativeapp.data.api.PagoEmpleadoDto
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreAvisoDesactualizado
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -244,7 +243,6 @@ fun PagosEmpleadosScreen(vm: PagosViewModel = viewModel()) {
                 }
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(PagosRules.LIMITE) }
             item(key = "fin") { Spacer(Modifier.height(8.dp)) }
         }
 

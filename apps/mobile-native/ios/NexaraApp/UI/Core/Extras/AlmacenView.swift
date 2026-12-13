@@ -101,8 +101,6 @@ struct AlmacenView: View {
                             contenido(datos)
                         }
                     }
-
-                    MoreNotaDeAlcance(texto: AlmacenReglas.limite(perfil))
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.top, NxSpacing.listGap)

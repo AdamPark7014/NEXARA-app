@@ -58,8 +58,6 @@ struct UsuariosView: View {
                         }
                     }
                 }
-
-                MoreNotaDeAlcance(texto: UsuariosRules.limite)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.screenH)
@@ -205,8 +203,6 @@ struct UsuarioFichaView: View {
                     NxAgrupadaDivisor()
                     NxFila(titulo: Self.sesiones(usuario.activeSessions ?? 0))
                 }
-
-                MoreNotaDeAlcance(texto: UsuariosRules.limite)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.screenH)

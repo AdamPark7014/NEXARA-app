@@ -87,7 +87,6 @@ fun ProyectosScreen(
                 items(clientes, key = { "cliente-${it.id}" }) { c ->
                     TarjetaDeCliente(c, onClick = { vm.elegirCliente(c) })
                 }
-                item(key = "alcance-clientes") { MoreNotaDeAlcance(ProyectosRules.LIMITE) }
                 return@LazyColumn
             }
 
@@ -182,7 +181,6 @@ fun ProyectosScreen(
                 }
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(ProyectosRules.LIMITE) }
         }
     }
 }

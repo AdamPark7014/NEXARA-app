@@ -35,7 +35,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
-import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
 import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
@@ -294,7 +293,6 @@ private fun MesaDeViaticos(
                 onAbrir = if (MesaViaticosRules.abreViatico(fila)) ({ onAbrir(fila) }) else null,
             )
         }
-        item(key = "alcance") { MoreNotaDeAlcance(MesaViaticosRules.LIMITE) }
     }
 }
 

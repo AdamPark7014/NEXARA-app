@@ -253,9 +253,19 @@ object InicioV2Rules {
 
     // ── Mini-reproductor ────────────────────────────────────────────────────
 
-    /** Visible en cualquier pestaña distinta de Inicio mientras haya una actividad con el reloj corriendo. */
-    fun mostrarMiniReproductor(ruta: String?, rutaInicio: String, hayEnCurso: Boolean, enDetalle: Boolean): Boolean =
-        hayEnCurso && !enDetalle && ruta != null && ruta != rutaInicio
+    /**
+     * Visible mientras haya una actividad con el reloj corriendo, fuera de Inicio y de [rutasSinReloj]. Capataz 13-12:
+     * en Actividades, Asistencia y Chat ocupaba ~14 % de la pantalla sin aportar (ahí ya se ve la actividad o no
+     * hace falta); queda en Módulos y en las pantallas de cada módulo.
+     */
+    fun mostrarMiniReproductor(
+        ruta: String?,
+        rutaInicio: String,
+        hayEnCurso: Boolean,
+        enDetalle: Boolean,
+        rutasSinReloj: Set<String> = emptySet(),
+    ): Boolean =
+        hayEnCurso && !enDetalle && ruta != null && ruta != rutaInicio && ruta !in rutasSinReloj
 
     @Suppress("unused")
     private val HORA: LocalTime = LocalTime.MIDNIGHT

@@ -97,8 +97,6 @@ struct ProyectosView: View {
                     }
                 }
                 }
-
-                MoreNotaDeAlcance(texto: ProyectosRules.limite)
             }
             .padding(.horizontal, NxSpacing.screenH)
             .padding(.vertical, NxSpacing.screenH)

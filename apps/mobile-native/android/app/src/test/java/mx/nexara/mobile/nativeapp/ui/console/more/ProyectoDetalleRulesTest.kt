@@ -55,7 +55,7 @@ class ProyectoDetalleRulesTest {
         assertEquals("ACTIVE", ProyectoDetalleRules.accionPrincipal(planeado)?.hacia)
         assertTrue(planeado.last().pideMotivo && planeado.last().peligro)
         val enCurso = ProyectoDetalleRules.accionesDeEstado("ACTIVE")
-        assertEquals("COMPLETED", ProyectoDetalleRules.accionPrincipal(enCurso)?.hacia)
+        assertEquals(null, ProyectoDetalleRules.accionPrincipal(enCurso)?.hacia)
         assertTrue(enCurso.first { it.hacia == "COMPLETED" }.pideFechaDeEntrega)
         assertEquals(listOf("Reabrir"), ProyectoDetalleRules.accionesDeEstado("COMPLETED").map { it.etiqueta })
         assertEquals(emptyList<Any>(), ProyectoDetalleRules.accionesDeEstado(null))

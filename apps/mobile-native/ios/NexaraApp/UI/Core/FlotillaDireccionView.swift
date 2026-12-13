@@ -151,7 +151,7 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // La cuenta va dentro del título, no suelta a la derecha. Toda la fila abre la hoja de revisión.
-            NxAgrupada(titulo: "Solicitudes por aprobar · \(pendientes.count)", subtitulo: "Quién pide qué y para cuándo") {
+            NxAgrupada(titulo: "Solicitudes por aprobar · \(pendientes.count)") {
                 ForEach(Array(pendientes.enumerated()), id: \.element.id) { indice, solicitud in
                     if indice > 0 { NxAgrupadaDivisor() }
                     FilaSolicitudVehiculo(

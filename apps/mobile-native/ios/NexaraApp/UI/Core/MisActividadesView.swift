@@ -98,24 +98,13 @@ struct MisActividadesView: View {
 
     // MARK: Encabezado
 
-    /// Saludo (17) y qué hacer ahora (13), sin repetir la cifra de la tira. Lo primero que se tiene
-    /// que ver es la actividad, no la bienvenida.
+    /// Sin saludo ni instrucción (capataz 13-12: «Hola, Valeria / Empieza por la primera» era relleno que repetía
+    /// Inicio). Solo «Tomar actividad», a la derecha, cuando se puede.
+    @ViewBuilder
     private var encabezado: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(firstName.isEmpty ? "Tu día" : "Hola, \(firstName)")
-                    .font(NxType.titleMedium)
-                    .foregroundStyle(NxColors.fg)
-                    .accessibilityAddTraits(.isHeader)
-                Text(ActividadesUx.instruccionDia(porHacer: open.count, cargando: loading && data == nil))
-                    .font(NxType.bodySmall)
-                    .foregroundStyle(NxColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // Siempre visible: con cola es secundario (la acción llena es la de la #1), con forma de
-            // botón de contorno y no como texto suelto.
-            if ActividadesUx.muestraAutoasignar(canSelfAssign) {
+        if ActividadesUx.muestraAutoasignar(canSelfAssign) {
+            HStack {
+                Spacer(minLength: 0)
                 Button("Tomar actividad") { showSelfAssign = true }
                     .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
             }
@@ -140,7 +129,6 @@ struct MisActividadesView: View {
                 onAction: accionVacia
             )
         case .contenido:
-            notaDeOrden
             cola
             if !seguimiento.isEmpty {
                 // Sin la cuenta: ya está en la tira de cifras («En seguimiento 1»).

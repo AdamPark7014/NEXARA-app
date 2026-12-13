@@ -1,5 +1,12 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.layout.Spacer
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -239,10 +246,12 @@ fun ProyectoDetalleScreen(
                                 Renglon(
                                     titulo = e.name.orEmpty(),
                                     detalle = listOfNotNull(
-                                        ProyectosRules.fechaCorta(e.actualDate ?: e.plannedDate),
+                                        ProyectosRules.fechaCorta(e.actualDate ?: e.plannedDate)?.let {
+                                            if (ProyectoDetalleRules.etapaVencida(e.status, e.plannedDate, hoy)) "Venció el $it" else it
+                                        },
                                         e.responsable?.nombre,
                                     ).joinToString(" · "),
-                                    estado = ProyectoDetalleRules.etiquetaEtapa(e.status),
+                                    estado = ProyectoDetalleRules.etiquetaEtapa(e.status, e.plannedDate, hoy),
                                 )
                             }
                         ProyectoDetalleRules.Seccion.ALCANCE ->
@@ -310,7 +319,30 @@ private fun Cabecera(
     onAccion: (ProyectoDetalleRules.AccionDeEstado) -> Unit,
 ) {
     MoreTarjeta {
-        NxStatusChip(ProyectoDetalleRules.etiquetaEstado(p.status), tonoDeEstado(p.status))
+        val principal = ProyectoDetalleRules.accionPrincipal(acciones)
+        val enMenu = acciones.filter { it != principal }
+        var menuAbierto by remember { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NxStatusChip(ProyectoDetalleRules.etiquetaEstado(p.status), tonoDeEstado(p.status))
+            // El mismo atraso que dice la lista («Retrasado 6 días»): antes la ficha solo decía «En curso».
+            ProyectoDetalleRules.chipDeSalud(p.status, p.resumen)?.let { (texto, tono) -> NxStatusChip(texto, tono) }
+            Spacer(Modifier.weight(1f))
+            if (enMenu.isNotEmpty()) {
+                Box {
+                    IconButton(onClick = { menuAbierto = true }, enabled = !ocupado) {
+                        Icon(Icons.Outlined.MoreHoriz, contentDescription = "Cambiar el estado del proyecto", tint = NxColors.BrandDark)
+                    }
+                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                        enMenu.forEach { a ->
+                            DropdownMenuItem(
+                                text = { Text(a.etiqueta, color = if (a.peligro) NxColors.DangerText else NxColors.Slate) },
+                                onClick = { menuAbierto = false; onAccion(a) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
         Text(
             p.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -318,20 +350,7 @@ private fun Cabecera(
         )
         val quien = listOfNotNull(p.responsable?.nombre?.let { "$it · Responsable" }, p.client?.name)
         quien.forEach { Text(it, fontSize = 15.sp, color = NxUi.Fg2) }
-        val principal = ProyectoDetalleRules.accionPrincipal(acciones)
-        if (acciones.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                acciones.filter { it != principal && !it.peligro }.forEach { a ->
-                    NxSecondaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, modifier = Modifier.weight(1f))
-                }
-            }
-            principal?.let { a -> NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado) }
-            acciones.firstOrNull { it.peligro }?.let { a ->
-                TextButton(onClick = { onAccion(a) }, enabled = !ocupado, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
-                    Text(a.etiqueta, color = NxColors.DangerText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
+        principal?.let { a -> NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado) }
         error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
         if (ProyectoDetalleRules.tieneCronologia(p.milestones)) {
             Cronologia(ProyectoDetalleRules.cronologia(p.milestones, hoy, ProyectoDetalleRules.cerrado(p.status)))

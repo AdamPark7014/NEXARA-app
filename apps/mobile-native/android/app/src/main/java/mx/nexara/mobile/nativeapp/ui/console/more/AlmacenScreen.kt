@@ -231,7 +231,6 @@ fun AlmacenScreen(vm: AlmacenViewModel = viewModel()) {
                 }
             }
 
-            item(key = "alcance") { MoreNotaDeAlcance(AlmacenRules.limite(perfil)) }
         }
     }
 }
