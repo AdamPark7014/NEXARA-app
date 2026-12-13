@@ -152,8 +152,8 @@ describe('normalizeLegacyPath · bookmarks viejos → ruta canónica', () => {
     expect(coreSurfaceRedirect('/erp/almacen')).toBeNull();
     expect(coreSurfaceRedirect('/erp/vehiculos/mis-vehiculos')).toBeNull();
     expect(coreSurfaceRedirect('/erp/hr/fines')).toBeNull();
-    // El GPS de OPS no es el de la flotilla: sigue cayendo en la pizarra.
-    expect(coreSurfaceRedirect('/ops/gps')).toBe('/erp/pizarra');
+    // El GPS de OPS no es el de la flotilla: cae en el inicio de Core (desde el 12-12-2026, el Inicio de cuadros).
+    expect(coreSurfaceRedirect('/ops/gps')).toBe('/erp/inicio');
   });
 
   it('los avisos viejos de vehiculos, herramientas y almacen conservan su query', () => {

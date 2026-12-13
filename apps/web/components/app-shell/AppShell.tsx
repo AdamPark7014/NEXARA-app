@@ -87,6 +87,8 @@ import ModuloTile from "@/components/ui/ModuloTile";
 import { tintaDeModulo } from "@/lib/tintas-modulo";
 import { useAsignarDisponible } from "./useAsignarDisponible";
 import { pestañasInferiores } from "./barra-inferior";
+import { MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
+import { INICIO_DE_CUADROS, esInicioDeCuadros } from "@/lib/inicio-cuadros";
 import {
   CHAT_MODULE_IDS,
   DEFAULT_FOLDED_GROUP_IDS,
@@ -205,6 +207,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [railTip, setRailTip] = useState<RailTip | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [cuentaOpen, setCuentaOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteMounted, setPaletteMounted] = useState(false);
   const [asignarOpen, setAsignarOpen] = useState(false);
@@ -801,6 +804,25 @@ export default function AppShell({ panel, children }: AppShellProps) {
 
   const panelName = panelMeta.name.replace(/^NEXARA\s+/i, "");
   const avatarSrc = avatarFailed ? "" : resolveUserAvatarUrl(user.avatarUrl);
+  // Core sin menú lateral (Adam, 12-12-2026: «formato de cuadritos… no me gusta que sea un sidebar»): el Inicio de
+  // cuadros es el menú y cada módulo abre a pantalla completa con la flecha para volver.
+  const cuadros = panel === "erp";
+  const enInicioDeCuadros = cuadros && esInicioDeCuadros(pathname);
+  const menuDeCuadros: MenuDeCuadros = {
+    modulos: navGroups.flatMap((g) =>
+      g.items.map((item) => ({
+        id: item.id,
+        label: item.label,
+        description: item.description,
+        url: getModuleUrl(item.id),
+        cuenta: navCounts[item.id]?.text ?? null,
+      })),
+    ),
+    nombre: (user.nombre || "").trim().split(/\s+/)[0] ?? "",
+    listo: true,
+  };
+  // En cuadros la primera pestaña del teléfono es el Inicio de cuadros: la vieja «Inicio» (pizarra o tablero) sale.
+  const pestañasVisibles = pestañas.filter((p) => !cuadros || p.clave !== "inicio");
   const presence = !online || user.offlineDegraded ? "away" : "on";
   const presenceLabel = presence === "on" ? "En línea" : "Sin conexión";
   // Entró por la dirección a un módulo que su rol no puede leer: «Sin acceso» en vez de la pantalla con error (07-12).
@@ -835,6 +857,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
       data-collapsed={compact ? "true" : "false"}
       data-chat={isChatRoute ? "true" : "false"}
       data-panel={panel}
+      data-cuadros={cuadros ? "true" : undefined}
       style={{ "--panel-accent": panelMeta.accent } as React.CSSProperties}
     >
       <a href="#nx-main" className={styles.skipToMain}>
@@ -1204,8 +1227,16 @@ export default function AppShell({ panel, children }: AppShellProps) {
       />
 
       {/* ───────── BARRA INFERIOR (teléfono) ───────── */}
-      <nav className={styles.tabBar} aria-label="Navegación principal" style={{ "--tabs": pestañas.length + 1 } as React.CSSProperties}>
-        {pestañas.map((p) => {
+      <nav className={styles.tabBar} aria-label="Navegación principal" style={{ "--tabs": pestañasVisibles.length + 1 } as React.CSSProperties}>
+        {cuadros ? (
+          <Link href={INICIO_DE_CUADROS} className={styles.tab} data-m="inicio" aria-current={enInicioDeCuadros ? "page" : undefined}>
+            <span className={styles.tabIcon} aria-hidden="true">
+              <ShellIcon name="grid" size={22} />
+            </span>
+            <span className={styles.tabLabel} title="Inicio">Inicio</span>
+          </Link>
+        ) : null}
+        {pestañasVisibles.map((p) => {
           const modulo = navGroups.flatMap((group) => group.items).find((item) => item.id === p.moduloId);
           if (!modulo) return null;
           const destino = getModuleUrl(modulo.id);
@@ -1222,7 +1253,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
             </Link>
           );
         })}
-        <button
+        {cuadros ? null : <button
           type="button"
           className={styles.tab}
           data-m="proyectos"
@@ -1235,11 +1266,25 @@ export default function AppShell({ panel, children }: AppShellProps) {
             <ShellIcon name="grid" size={22} />
           </span>
           <span className={styles.tabLabel} title="Módulos">Módulos</span>
-        </button>
+        </button>}
       </nav>
 
       {/* ───────── TOPBAR ───────── */}
       <header className={styles.topbar}>
+        {cuadros ? (
+          enInicioDeCuadros ? (
+            <span className={styles.marcaBarra}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={NEXARA_LOGO_MARK} alt="" aria-hidden="true" />
+              NEXARA
+            </span>
+          ) : (
+            <Link href={INICIO_DE_CUADROS} className={styles.volverInicio} aria-label="Volver al inicio">
+              <ShellIcon name="left" size={18} />
+              <span>Inicio</span>
+            </Link>
+          )
+        ) : null}
         <button
           type="button"
           ref={menuBtnRef}
@@ -1252,12 +1297,16 @@ export default function AppShell({ panel, children }: AppShellProps) {
           <ShellIcon name="menu" size={20} />
         </button>
 
-        <Breadcrumbs
-          panel={panel}
-          pathname={pathname || ""}
-          panelHome={panelEntryPath}
-          groupTitle={activeGroup?.title ?? null}
-        />
+        {enInicioDeCuadros ? (
+          <span className={styles.barraHueco} aria-hidden="true" />
+        ) : (
+          <Breadcrumbs
+            panel={panel}
+            pathname={pathname || ""}
+            panelHome={panelEntryPath}
+            groupTitle={activeGroup?.title ?? null}
+          />
+        )}
 
         {/* Buscador de la barra superior (maqueta v2): abre la misma paleta que ⌘K. En el teléfono queda el ícono. */}
         <button
@@ -1415,6 +1464,76 @@ export default function AppShell({ panel, children }: AppShellProps) {
               <span className={styles.primaryActionLabel}>Nueva actividad</span>
             </Link>
           )}
+
+          {cuadros ? (
+            <div className={styles.popAnchor}>
+              <button
+                type="button"
+                className={styles.cuentaBtn}
+                onClick={() => setCuentaOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={cuentaOpen}
+                title={`${user.nombre || user.email} · ${roleLabel}`}
+              >
+                <span
+                  className={styles.avatar}
+                  data-tono={avatarSrc ? undefined : ""}
+                  style={avatarSrc ? undefined : ({ "--av-h": tonoPersona(user.nombre || user.email) } as React.CSSProperties)}
+                >
+                  {avatarSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className={styles.avatarImg} src={avatarSrc} alt="" onError={() => setAvatarFailed(true)} />
+                  ) : (
+                    initials || "U"
+                  )}
+                </span>
+                <span className={styles.srOnly}>Tu cuenta: {user.nombre || user.email}</span>
+              </button>
+              {cuentaOpen ? (
+                <>
+                  <button type="button" className={styles.cuentaVelo} aria-label="Cerrar el menú de tu cuenta" onClick={() => setCuentaOpen(false)} />
+                  <div role="menu" aria-label="Cuenta" className={styles.cuentaMenu}>
+                    <div className={styles.cuentaQuien}>
+                      <span className={styles.userName}>{user.nombre || user.email}</span>
+                      <span className={styles.userRole}>{roleLabel}</span>
+                    </div>
+                    <Link
+                      href={puedePerfiles ? "/erp/perfiles" : (profileUrl ?? homeUrl)}
+                      role="menuitem"
+                      onClick={() => setCuentaOpen(false)}
+                      className={styles.userMenuItem}
+                    >
+                      <span className={styles.userMenuItemIcon} aria-hidden="true">
+                        <ShellIcon name="user" size={18} />
+                      </span>
+                      {puedePerfiles ? "Perfiles" : "Mi perfil"}
+                    </Link>
+                    <Link
+                      href={buildFreshLoginUrl()}
+                      role="menuitem"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setCuentaOpen(false)}
+                      className={styles.userMenuItem}
+                      title="Se abre en una pestaña nueva"
+                    >
+                      <span className={styles.userMenuItemIcon} aria-hidden="true">
+                        <ShellIcon name="switchUser" size={18} />
+                      </span>
+                      Cambiar de cuenta
+                    </Link>
+                    <hr className={styles.userMenuSep} />
+                    <button type="button" role="menuitem" onClick={handleLogout} className={styles.userMenuItem} data-variant="danger">
+                      <span className={styles.userMenuItemIcon} aria-hidden="true">
+                        <ShellIcon name="logout" size={18} />
+                      </span>
+                      Cerrar sesión
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -1427,7 +1546,7 @@ export default function AppShell({ panel, children }: AppShellProps) {
           {sinAcceso ? (
             <ModuloSinAcceso nombre={sinAcceso.label} rol={roleLabel} inicio={homeUrl} />
           ) : (
-            children
+            <MenuDeCuadrosContext.Provider value={menuDeCuadros}>{children}</MenuDeCuadrosContext.Provider>
           )}
         </div>
       </main>

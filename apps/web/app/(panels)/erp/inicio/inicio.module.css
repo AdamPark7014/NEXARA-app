@@ -1,0 +1,245 @@
+/* Inicio de cuadros de Core. Mucho aire, pocos elementos: tres vertientes y los módulos de la persona. */
+.pagina {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 0 48px;
+}
+
+.cabeza {
+  margin-bottom: 28px;
+}
+
+/* Mismo tamaño que el título de las demás pantallas de Core (22 px): la escala no cambia entre páginas. */
+.saludo {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ui-fg);
+  margin: 0;
+}
+
+.fecha {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ui-fg-3);
+  min-height: 20px;
+}
+
+.fecha::first-letter {
+  text-transform: uppercase;
+}
+
+.vertientes,
+.cuadros {
+  list-style: none;
+  padding: 0;
+  margin-top: 0;
+}
+
+.vertientes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.vertientes[data-n="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vertiente {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 112px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+  color: var(--ui-fg);
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.vertienteIcono :global(.nx-tile) {
+  --sz: 64px;
+  border-radius: 18px;
+}
+
+.vertienteIcono :global(.nx-tile) > svg {
+  width: 32px;
+  height: 32px;
+}
+
+.vertienteTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vertienteNombre {
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.vertienteFrase {
+  font-size: 14px;
+  color: var(--ui-fg-3);
+}
+
+.cuadros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 28px 12px;
+  margin-bottom: 0;
+}
+
+.cuadro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  color: var(--ui-fg);
+  text-decoration: none;
+  text-align: center;
+}
+
+.cuadroIcono {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-1, 0 1px 2px rgba(16, 24, 40, 0.05), 0 0 0 1px rgba(16, 24, 40, 0.04));
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.cuadroIcono :global(.nx-tile) {
+  --sz: 52px;
+  border-radius: 14px;
+}
+
+.cuadroIcono :global(.nx-tile) > svg {
+  width: 28px;
+  height: 28px;
+}
+
+.cuadroNombre {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.cuenta {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--ui-danger, #dc2626);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+/* El nombre no cambia de color al pasar el cursor (el enlace global lo pinta de acento): se levanta el cuadro. */
+.vertiente:hover,
+.cuadro:hover {
+  color: var(--ui-fg);
+}
+
+.vertiente:hover,
+.cuadro:hover .cuadroIcono {
+  transform: translateY(-2px);
+  box-shadow: var(--ui-shadow-pop, 0 2px 6px rgba(16, 24, 40, 0.06), 0 18px 40px -20px rgba(16, 24, 40, 0.3));
+}
+
+.vertiente:focus-visible,
+.cuadro:focus-visible {
+  outline: 2px solid var(--ui-brand, #168570);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .pagina {
+    padding: 8px 0 32px;
+  }
+
+  .cabeza {
+    margin-bottom: 20px;
+  }
+
+  .vertientes {
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .vertientes,
+  .vertientes[data-n="2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+
+  .vertiente {
+    min-height: 88px;
+    padding: 16px;
+  }
+
+  .vertienteIcono :global(.nx-tile) {
+    --sz: 56px;
+    border-radius: 16px;
+  }
+
+  .vertienteNombre {
+    font-size: 20px;
+  }
+
+  .cuadroIcono {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+  }
+}
+
+/* Tablet y escritorio: las columnas las decide la página al medir; ese instante la cuadrícula espera sin verse. */
+@media (min-width: 520px) {
+  .cuadros:not([data-listo]) {
+    visibility: hidden;
+  }
+}
+
+/* Teléfono: tres cuadros de tamaño fijo por renglón, como la pantalla de inicio de un teléfono. */
+@media (max-width: 519px) {
+  .cuadros {
+    grid-template-columns: repeat(3, minmax(0, 104px));
+    justify-content: space-between;
+    gap: 20px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vertiente,
+  .cuadroIcono {
+    transition: none;
+  }
+
+  .vertiente:hover,
+  .cuadro:hover .cuadroIcono {
+    transform: none;
+  }
+}

@@ -57,7 +57,7 @@ export function isCoreOla1ModuleId(id: string): boolean {
   return CORE_OLA1_MODULE_IDS.includes(id);
 }
 
-export const CORE_HOME_PATH = '/erp/pizarra';
+export const CORE_HOME_PATH = '/erp/inicio';
 
 /** Paneles fuera de /erp que en Core-only no se abren (links viejos, notificaciones, push, chat). */
 const NON_ERP_PANEL_RE =

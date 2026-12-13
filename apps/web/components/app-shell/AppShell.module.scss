@@ -3093,3 +3093,137 @@
   color: hsl(var(--av-h, 168) 72% 84%);
   box-shadow: inset 0 0 0 1px hsl(var(--av-h, 168) 34% 32%);
 }
+
+/* ============================================================
+   CORE EN CUADROS (Adam, 12-12-2026: «formato de cuadritos… no me gusta que sea un sidebar»)
+   Sin barra lateral: el menú es el Inicio de cuadros (`/erp/inicio`) y cada módulo abre a todo el ancho
+   con la flecha para volver. La cuenta (perfil, cerrar sesión) pasa a la foto de la barra de arriba.
+   ============================================================ */
+.shell[data-cuadros="true"] {
+  --shell-sidebar-w: 0px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "topbar"
+    "main";
+}
+
+.shell[data-cuadros="true"] .sidebar,
+.shell[data-cuadros="true"] .overlay,
+.shell[data-cuadros="true"] .mobileMenuBtn {
+  display: none;
+}
+
+.volverInicio,
+.marcaBarra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  font-family: var(--ui-font);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-fg);
+  text-decoration: none;
+}
+
+.volverInicio {
+  padding: 0 12px 0 8px;
+  margin-right: 4px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+
+  &:hover {
+    background: var(--ui-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-brand);
+    outline-offset: 2px;
+  }
+}
+
+.marcaBarra {
+  gap: 8px;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+
+  img {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.barraHueco {
+  flex: 1;
+  min-width: 0;
+}
+
+.cuentaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-brand);
+    outline-offset: 2px;
+  }
+}
+
+.cuentaVelo {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+
+.cuentaMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 232px;
+  z-index: 40;
+  padding: 4px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow-pop);
+}
+
+.cuentaQuien {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 10px;
+}
+
+/* Teléfono: junto a «Inicio» la miga quedaba en cuatro letras («Asis…»). El título de la pantalla ya dice dónde estás;
+   la miga conserva su hueco para que las acciones sigan a la derecha. */
+@media (max-width: 600px) {
+  .shell[data-cuadros="true"] .breadcrumbs {
+    visibility: hidden;
+  }
+}
+
+/* Con el dedo (teléfono y tablet táctil) la foto de la cuenta y «Inicio» miden 44 px (Apple HIG). */
+@media (max-width: 900px), (pointer: coarse) {
+  .cuentaBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .volverInicio {
+    min-height: 44px;
+  }
+}

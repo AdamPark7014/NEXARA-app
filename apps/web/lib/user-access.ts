@@ -4,6 +4,7 @@
  * Sidebar, guards de ruta, home post-login y panel switcher consumen
  * las mismas reglas — evita el bug "veo el menú pero la ruta parpadea".
  */
+import { esInicioDeCuadros } from "@/lib/inicio-cuadros";
 import { canManageAlmacen, esRutaDeAlmacen } from "@/lib/almacen-access";
 import {
   canUsarMesaContable,
@@ -108,6 +109,9 @@ export function resolveDisplayOrgRoleKey(user: UserAccessInput | null | undefine
 export function canUserAccessPath(user: UserAccessInput | null | undefined, pathname: string): boolean {
   if (!user) return false;
   if (user.isSuperAdmin) return true;
+
+  // El Inicio de cuadros es el menú de Core: lo abre cualquier persona interna; no enseña datos, solo sus módulos.
+  if (esInicioDeCuadros(pathname)) return resolveV2RoleKey(user) !== ROLES.CLIENTE;
 
   // Almacén concedido por persona (Iván), sin cambiarle el rol (`lib/almacen-access.ts`).
   if (esRutaDeAlmacen(pathname) && canManageAlmacen(user.email)) return true;
