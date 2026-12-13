@@ -1,5 +1,7 @@
 package mx.nexara.mobile.nativeapp.ui.shared
 
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -548,10 +549,16 @@ private fun NotificationCard(
     val pie = listOf(categoria, hace).filter { it.isNotBlank() }.joinToString(" · ")
     // Una sola señal de «nuevo»: el punto de marca (y el título en seminegrita). Sin fondo tintado
     // ni etiqueta aparte.
+    // Capataz 13-12: un ⋮ en cada aviso era ruido. Eliminar vive en la pulsación larga (y en TalkBack).
+  Box {
     NxCard(
-        modifier = if (navigable) Modifier.semantics { if (isNew) stateDescription = "Nuevo" } else Modifier,
-        onClick = if (navigable) onOpen else null,
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        modifier = Modifier.semantics {
+            if (isNew) stateDescription = "Nuevo"
+            customActions = listOf(CustomAccessibilityAction("Eliminar") { onDelete(); true })
+        },
+        onClick = { if (navigable) onOpen() },
+        onLongClick = { if (!saving) menu = true },
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 16.dp),
     ) {
         Row(
             verticalAlignment = Alignment.Top,
@@ -584,24 +591,16 @@ private fun NotificationCard(
                     Text(pie, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
                 }
             }
-            Box {
-                IconButton(onClick = { menu = true }, enabled = !saving) {
-                    Icon(
-                        Icons.Default.MoreVert,
-                        contentDescription = "Opciones de la notificación",
-                        tint = NxColors.Fg2,
-                    )
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Eliminar", color = NxColors.DangerText) },
-                        onClick = {
-                            menu = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
         }
     }
+    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        DropdownMenuItem(
+            text = { Text("Eliminar", color = NxColors.DangerText) },
+            onClick = {
+                menu = false
+                onDelete()
+            },
+        )
+    }
+  }
 }

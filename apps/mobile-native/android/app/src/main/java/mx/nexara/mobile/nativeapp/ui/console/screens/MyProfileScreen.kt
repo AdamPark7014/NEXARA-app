@@ -362,58 +362,10 @@ fun MyProfileScreen(
         val puedeDelegar = delegacionesVm != null && delegacionesEstado != null && !delegacionesEstado.noAplica &&
             (sinChecador || !delegacionesEstado.cargando)
         val conFirma = sinChecador || puedeDelegar
-        // Posición del bloque «Mis datos» (hero + semana o firma + resumen), para llevar ahí a «Completar».
+        // Posición del bloque «Mis datos» (hero + accesos + resumen; la semana y la firma van después), para llevar ahí a «Completar».
         val conSemana = !sinChecador && !user.isClient && !user.isBranchUser
         val conResumen = !profileState.loading && profileState.error == null && !cuentaDireccion
-        val indiceDatos = 1 + (if (conSemana) 1 else 0) + (if (conFirma) 1 else 0) + (if (puedeDelegar) 1 else 0) + (if (conResumen) 1 else 0)
-
-        // ── Tu semana (quien checa) · Tus aprobaciones y Cuando no esté (quien decide aprobaciones: lo cuenta el servidor) ──
-        if (conSemana) {
-            item(key = "semana") {
-                val hoy = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
-                val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
-                    value = runCatching {
-                        val lunes = PerfilV2Rules.lunesDe(hoy)
-                        val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
-                        (rango.users?.firstOrNull { it.userId == user.id } ?: rango.users?.firstOrNull())?.days
-                    }.getOrNull()
-                }
-                if (dias != null) {
-                    val semana = PerfilV2Rules.semana(dias, hoy)
-                    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                        PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
-                        PerfilSemana(semana)
-                    }
-                }
-            }
-        }
-        if (conFirma) {
-            item(key = "firma") {
-                // Lo decidido por semana lo cuenta el servidor (`workflow/mi-firma`): también entra lo aprobado en la computadora.
-                val firmaVm: MiFirmaViewModel = viewModel(
-                    key = "mi-firma-${user.id}",
-                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
-                            MiFirmaViewModel(context.applicationContext as android.app.Application) as T
-                    },
-                )
-                val firma by firmaVm.state.collectAsState()
-                Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
-                    PerfilCifras(firma.vista?.cifras.orEmpty(), titulo = "Esta semana")
-                    PerfilFirma(
-                        vista = firma.vista,
-                        cargando = firma.cargando,
-                        error = firma.error,
-                        onReintentar = firmaVm::cargar,
-                        onVerPendientes = onOpenAprobaciones,
-                    )
-                }
-            }
-        }
-        if (puedeDelegar && delegacionesVm != null) {
-            item(key = "cuando-no-este") { PerfilCuandoNoEsta(delegacionesVm) }
-        }
+        val indiceDatos = 2 + (if (conResumen) 1 else 0)
 
         // ── Mis accesos: asistencia y horas, viáticos y gastos, recibos de nómina (cada uno con la tinta de su módulo) ──
         item(key = "accesos") {
@@ -545,6 +497,57 @@ fun MyProfileScreen(
         }
 
         item(key = "ajustes") { PerfilAjustes() }
+
+        // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (accesos, datos y ajustes); después la semana,
+        // cómo apruebas y quién te cubre.
+        // ── Tu semana (quien checa) · Tus aprobaciones y Cuando no esté (quien decide aprobaciones: lo cuenta el servidor) ──
+        if (conSemana) {
+            item(key = "semana") {
+                val hoy = remember { NxReloj.hoyEn(mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat.ZONA_MEXICO) }
+                val dias by androidx.compose.runtime.produceState<List<mx.nexara.mobile.nativeapp.data.api.AttendanceDayDto>?>(initialValue = null, user.id) {
+                    value = runCatching {
+                        val lunes = PerfilV2Rules.lunesDe(hoy)
+                        val rango = mx.nexara.mobile.nativeapp.data.console.ConsoleRepository(context).attendanceRange(lunes.toString(), lunes.plusDays(4).toString(), tryHierarchyFirst = false)
+                        (rango.users?.firstOrNull { it.userId == user.id } ?: rango.users?.firstOrNull())?.days
+                    }.getOrNull()
+                }
+                if (dias != null) {
+                    val semana = PerfilV2Rules.semana(dias, hoy)
+                    Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                        PerfilCifras(PerfilV2Rules.cifrasDeSemana(semana))
+                        PerfilSemana(semana)
+                    }
+                }
+            }
+        }
+        if (conFirma) {
+            item(key = "firma") {
+                // Lo decidido por semana lo cuenta el servidor (`workflow/mi-firma`): también entra lo aprobado en la computadora.
+                val firmaVm: MiFirmaViewModel = viewModel(
+                    key = "mi-firma-${user.id}",
+                    factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                            MiFirmaViewModel(context.applicationContext as android.app.Application) as T
+                    },
+                )
+                val firma by firmaVm.state.collectAsState()
+                Column(verticalArrangement = Arrangement.spacedBy(NxMedidas.EntreTarjetas)) {
+                    PerfilCifras(firma.vista?.cifras.orEmpty(), titulo = "Esta semana")
+                    PerfilFirma(
+                        vista = firma.vista,
+                        cargando = firma.cargando,
+                        error = firma.error,
+                        onReintentar = firmaVm::cargar,
+                        onVerPendientes = onOpenAprobaciones,
+                    )
+                }
+            }
+        }
+        if (puedeDelegar && delegacionesVm != null) {
+            item(key = "cuando-no-este") { PerfilCuandoNoEsta(delegacionesVm) }
+        }
+
 
         item {
             NxCard(contentPadding = PaddingValues(0.dp)) {

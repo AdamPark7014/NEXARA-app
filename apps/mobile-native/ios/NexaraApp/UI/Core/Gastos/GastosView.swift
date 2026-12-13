@@ -303,21 +303,7 @@ struct GastosView: View {
         .sheet(isPresented: $altaAbierta, onDismiss: { modelo.errorAccion = nil }) {
             HojaDeAltaDeGasto(modelo: modelo, onCerrar: { altaAbierta = false })
         }
-        .confirmationDialog(
-            porAprobar.map { "¿Aprobar \(GastosRules.montoTexto($0))?" } ?? "",
-            isPresented: Binding(get: { porAprobar != nil }, set: { if !$0 { porAprobar = nil } }),
-            titleVisibility: .visible,
-            presenting: porAprobar
-        ) { gasto in
-            Button("Aprobar") {
-                NxHaptics.exito()
-                modelo.autorizar(gasto.id)
-                porAprobar = nil
-            }
-            Button("Cancelar", role: .cancel) { porAprobar = nil }
-        } message: { gasto in
-            Text(GastosRules.sinComprobante(gasto) ? "\(GastosRules.conceptoTexto(gasto)) · sin comprobante" : GastosRules.conceptoTexto(gasto))
-        }
+        .modifier(ConfirmarAprobacionDeGasto(porAprobar: $porAprobar) { modelo.autorizar($0) })
         .sheet(item: $abierto, onDismiss: { modelo.errorAccion = nil }) { clave in
             HojaDeGasto(clave: clave.id, modelo: modelo, onCerrar: { abierto = nil })
         }
@@ -447,6 +433,39 @@ struct GastoHojaClave: Identifiable, Hashable {
 }
 
 // MARK: - Fila
+
+/// «¿Aprobar $1,250.00?» con el concepto: la única confirmación de aprobar desde la fila (capataz 13-12).
+private struct ConfirmarAprobacionDeGasto: ViewModifier {
+    @Binding var porAprobar: Gasto?
+    let onAprobar: (Int) -> Void
+
+    private var titulo: String {
+        guard let gasto = porAprobar else { return "" }
+        return "¿Aprobar \(GastosRules.montoTexto(gasto))?"
+    }
+
+    private var mostrando: Binding<Bool> {
+        Binding(get: { porAprobar != nil }, set: { if !$0 { porAprobar = nil } })
+    }
+
+    private static func detalle(_ gasto: Gasto) -> String {
+        let concepto = GastosRules.conceptoTexto(gasto)
+        return GastosRules.sinComprobante(gasto) ? concepto + " · sin comprobante" : concepto
+    }
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(titulo, isPresented: mostrando, titleVisibility: .visible, presenting: porAprobar) { (gasto: Gasto) in
+            Button("Aprobar") {
+                NxHaptics.exito()
+                onAprobar(gasto.id)
+                porAprobar = nil
+            }
+            Button("Cancelar", role: .cancel) { porAprobar = nil }
+        } message: { (gasto: Gasto) in
+            Text(Self.detalle(gasto))
+        }
+    }
+}
 
 /// Una fila de la tarjeta de gastos (`FilaDeGasto` de Android).
 ///

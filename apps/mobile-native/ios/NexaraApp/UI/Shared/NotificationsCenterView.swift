@@ -248,25 +248,18 @@ struct NotificationsCenterView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(nueva ? "Sin leer" : "")
             }
-            Menu {
-                Button(role: .destructive) {
-                    Task { await eliminar(n) }
-                } label: {
-                    Text("Eliminar")
-                }
+        }
+        .padding(.trailing, 14)
+        // Capataz 13-12: un ⋮ en cada aviso era ruido. Eliminar vive en la pulsación larga y en VoiceOver.
+        .contextMenu {
+            Button(role: .destructive) {
+                Task { await eliminar(n) }
             } label: {
-                Image(systemName: "ellipsis")
-                    .rotationEffect(.degrees(90))
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(NxColors.muted)
-                    .frame(width: 44, height: 48)
-                    .contentShape(Rectangle())
+                Label("Eliminar", systemImage: "trash")
             }
             .disabled(saving)
-            .accessibilityLabel("Opciones de la notificación")
-            .padding(.trailing, 4)
-            .padding(.top, 2)
         }
+        .accessibilityAction(named: "Eliminar") { Task { await eliminar(n) } }
         .frame(maxWidth: .infinity, alignment: .leading)
         // Tarjeta única (borde 1 px, radio 16). Lo «nuevo» ya no tiñe el fondo: lo dice el punto.
         .nxCardSurface(elevation: 0)

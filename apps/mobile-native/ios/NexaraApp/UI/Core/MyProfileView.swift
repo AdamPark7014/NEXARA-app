@@ -124,8 +124,10 @@ struct MyProfileView: View {
     private func contenido(_ user: SessionUser) -> some View {
         let direccion = Self.cuentaDireccion(user)
         hero(user)
-        // Quien aprueba lee primero lo que destrabó (la frase es la protagonista) y puede delegar; debajo, las barras
-        // de la semana.
+        // Capataz 13-12: el perfil abría con analítica. Primero lo tuyo (datos y ajustes); después cómo apruebas,
+        // quién te cubre y la semana.
+        cuerpoDelPerfil(user, direccion: direccion)
+        ajustes
         bloquesDeAprobacion(user)
         if PerfilV2Rules.muestraSemana(
             cuentaDireccion: direccion,
@@ -140,8 +142,6 @@ struct MyProfileView: View {
                 }
             )
         }
-        cuerpoDelPerfil(user, direccion: direccion)
-        ajustes
         PerfilTamanoDeLetraView()
         if !user.permissions.isEmpty {
             MyProfilePermisosSection(
