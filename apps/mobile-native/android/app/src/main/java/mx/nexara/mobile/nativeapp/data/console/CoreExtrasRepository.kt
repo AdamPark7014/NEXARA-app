@@ -39,9 +39,17 @@ class CoreExtrasRepository(context: Context) {
     suspend fun proyecto(id: Long): ProyectoDetalleDto =
         withContext(Dispatchers.IO) { api.proyecto(id) }
 
-    suspend fun cambiarEstadoProyecto(id: Long, estado: String, motivo: String?): ProyectoDetalleDto =
+    suspend fun cambiarEstadoProyecto(
+        id: Long,
+        estado: String,
+        motivo: String?,
+        fechaDeEntrega: String? = null,
+    ): ProyectoDetalleDto =
         withContext(Dispatchers.IO) {
-            api.cambiarEstadoProyecto(id, CambiarEstadoProyectoRequest(estado, motivo?.trim()?.takeIf { it.isNotEmpty() }))
+            api.cambiarEstadoProyecto(
+                id,
+                CambiarEstadoProyectoRequest(estado, motivo?.trim()?.takeIf { it.isNotEmpty() }, fechaDeEntrega),
+            )
         }
 
     suspend fun movimientosDeAlmacen(): List<MovimientoStockDto> =

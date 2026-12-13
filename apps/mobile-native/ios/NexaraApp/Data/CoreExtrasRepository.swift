@@ -661,6 +661,21 @@ struct ProyectoDetalle: Decodable, Hashable {
     let members: [ProyectoMiembro]?
     let documents: [ProyectoDocumento]?
     let activities: [ProyectoActividad]?
+    var actualStartDate: String? = nil
+    /// La cotización de la que salió (id y folio): para «Siguiente paso: facturar».
+    var cotizacion: ProyectoCotizacionRef? = nil
+    /// La factura de esa cotización: SIN_FACTURA, BORRADOR o FACTURADA.
+    var factura: ProyectoFacturaRef? = nil
+}
+
+struct ProyectoCotizacionRef: Decodable, Hashable {
+    let id: Int?
+    let quoteNumber: String?
+}
+
+struct ProyectoFacturaRef: Decodable, Hashable {
+    let estado: String?
+    let folio: String?
 }
 
 struct ProyectoResumenFila: Decodable, Identifiable, Hashable {
@@ -907,15 +922,17 @@ final class CoreExtrasRepository {
     }
 
     /// `PATCH proyectos/:id/estado`. Pide `activities.manage`; cancelar exige motivo.
-    func cambiarEstadoProyecto(id: Int, estado: String, motivo: String?) async throws -> ProyectoDetalle {
+    func cambiarEstadoProyecto(id: Int, estado: String, motivo: String?, fechaDeEntrega: String? = nil) async throws -> ProyectoDetalle {
         struct Cuerpo: Encodable {
             let status: String
             let cancelReason: String?
+            /// Al dar por terminado: el día de entrega (AAAA-MM-DD).
+            let actualEndDate: String?
         }
         let limpio = motivo?.trimmingCharacters(in: .whitespacesAndNewlines)
         let data = try await api.patchJSON(
             "proyectos/\(id)/estado",
-            body: Cuerpo(status: estado, cancelReason: (limpio?.isEmpty == false) ? limpio : nil)
+            body: Cuerpo(status: estado, cancelReason: (limpio?.isEmpty == false) ? limpio : nil, actualEndDate: fechaDeEntrega)
         )
         return try ApiClient.decodeOne(data)
     }

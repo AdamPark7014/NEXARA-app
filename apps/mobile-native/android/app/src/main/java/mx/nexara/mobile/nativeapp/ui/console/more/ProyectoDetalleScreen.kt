@@ -1,7 +1,18 @@
 package mx.nexara.mobile.nativeapp.ui.console.more
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,12 +23,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +38,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +55,6 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.data.api.ProyectoDetalleDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.CoreExtrasRepository
-import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialEntrada
 import mx.nexara.mobile.nativeapp.ui.console.historial.HistorialRules
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxErrorBlock
@@ -53,6 +62,8 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterBar
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterPill
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxMedidas
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormat
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
@@ -93,12 +104,12 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun cambiarEstado(id: Long, estado: String, motivo: String?) {
+    fun cambiarEstado(id: Long, estado: String, motivo: String?, fechaDeEntrega: String? = null) {
         if (_state.value.cambiando) return
         _state.update { it.copy(cambiando = true, errorCambio = null) }
         viewModelScope.launch {
             try {
-                val p = repo.cambiarEstadoProyecto(id, estado, motivo)
+                val p = repo.cambiarEstadoProyecto(id, estado, motivo, fechaDeEntrega)
                 _state.update { it.copy(cambiando = false, proyecto = p) }
             } catch (e: Throwable) {
                 _state.update { it.copy(cambiando = false, errorCambio = e.toUserMessage("No se pudo cambiar el estado")) }
@@ -113,16 +124,22 @@ class ProyectoDetalleViewModel(app: Application) : AndroidViewModel(app) {
  * @param onOpenHistorial abre el Historial del proyecto (quién cambió qué y las notas del equipo)
  *   con el título como referencia; `null` = no se ofrece.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProyectoDetalleScreen(
     proyectoId: Long,
     onOpenActivity: (Long, String?) -> Unit,
     onOpenHistorial: ((String?) -> Unit)? = null,
+    /** «Nueva actividad» del siguiente paso, con el proyecto ya elegido; `null` = no se ofrece. */
+    onNuevaActividad: (() -> Unit)? = null,
+    /** «Siguiente paso: facturar» abre la cotización; `null` = no se ofrece. */
+    onAbrirCotizacion: ((Long) -> Unit)? = null,
     vm: ProyectoDetalleViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsState()
     var seccionNombre by rememberSaveable { mutableStateOf(ProyectoDetalleRules.Seccion.RESUMEN.name) }
-    var cambiando by remember { mutableStateOf(false) }
+    var accionPedida by remember { mutableStateOf<ProyectoDetalleRules.AccionDeEstado?>(null) }
+    val hoy = remember { NxFormat.hoyMexico().toString() }
 
     LaunchedEffect(proyectoId) { vm.cargar(proyectoId) }
 
@@ -142,49 +159,83 @@ fun ProyectoDetalleScreen(
                     val secciones = ProyectoDetalleRules.secciones(p)
                     val seccion = secciones.firstOrNull { it.name == seccionNombre } ?: ProyectoDetalleRules.Seccion.RESUMEN
                     item(key = "cabecera") {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                p.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = NxColors.Slate,
+                        Cabecera(
+                            p = p,
+                            hoy = hoy,
+                            acciones = if (vm.puedeCambiarEstado) ProyectoDetalleRules.accionesDeEstado(p.status) else emptyList(),
+                            ocupado = state.cambiando,
+                            error = state.errorCambio,
+                            onAccion = { accionPedida = it },
+                        )
+                    }
+                    ProyectoDetalleRules.siguientePaso(p)?.let { paso ->
+                        item(key = "siguiente") {
+                            val cotizacionId = p.cotizacion?.id
+                            SiguientePasoTarjeta(
+                                paso = paso,
+                                onAccion = when (paso.accion) {
+                                    ProyectoDetalleRules.AccionDePaso.ACTIVIDAD -> onNuevaActividad
+                                    ProyectoDetalleRules.AccionDePaso.FACTURAR ->
+                                        if (cotizacionId != null && onAbrirCotizacion != null) ({ onAbrirCotizacion(cotizacionId) }) else null
+                                    null -> null
+                                },
                             )
-                            p.client?.name?.let { Text(it, fontSize = 13.sp, color = NxUi.Fg2) }
                         }
                     }
-                    if (secciones.size > 1) {
-                        item(key = "secciones") {
-                            NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
-                                secciones.forEach { s ->
-                                    NxFilterPill(
-                                        label = s.etiqueta,
-                                        count = null,
-                                        selected = s == seccion,
-                                        onClick = { seccionNombre = s.name },
-                                    )
-                                }
+                    item(key = "secciones") {
+                        NxFilterBar(contentPadding = PaddingValues(horizontal = 0.dp)) {
+                            secciones.forEach { s ->
+                                NxFilterPill(
+                                    label = s.etiqueta,
+                                    count = ProyectoDetalleRules.conteo(p, s),
+                                    selected = s == seccion,
+                                    onClick = { seccionNombre = s.name },
+                                )
                             }
+                            onOpenHistorial?.let { abrir ->
+                                NxFilterPill(
+                                    label = "Historial",
+                                    count = null,
+                                    selected = false,
+                                    onClick = { abrir(HistorialRules.referencia(null, p.title)) },
+                                )
+                            }
+                        }
+                    }
+                    if (ProyectoDetalleRules.conteo(p, seccion) == 0) {
+                        item(key = "vacio-${seccion.name}") {
+                            MoreTarjeta { Text(ProyectoDetalleRules.vacio(seccion), fontSize = 15.sp, color = NxUi.Fg2) }
                         }
                     }
                     when (seccion) {
                         ProyectoDetalleRules.Seccion.RESUMEN -> {
-                            item(key = "resumen") {
-                                Resumen(
-                                    p = p,
-                                    puedeCambiar = vm.puedeCambiarEstado,
-                                    ocupado = state.cambiando,
-                                    error = state.errorCambio,
-                                    onCambiar = { cambiando = true },
-                                )
-                            }
-                            // Historial: quién cambió qué y las notas del equipo (pantalla propia).
-                            onOpenHistorial?.let { abrir ->
-                                item(key = "historial") {
-                                    HistorialEntrada(onAbrir = { abrir(HistorialRules.referencia(null, p.title)) })
+                            val faltan = ProyectoDetalleRules.faltantes(p)
+                            if (faltan.isNotEmpty()) {
+                                item(key = "falta") {
+                                    MoreTarjeta {
+                                        Text(
+                                            if (faltan.size == 1) "Al plan le falta 1 cosa" else "Al plan le falta ${faltan.size} cosas",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = NxColors.Slate,
+                                        )
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            faltan.forEach { f ->
+                                                NxFilterPill(
+                                                    label = f.etiqueta,
+                                                    count = null,
+                                                    selected = false,
+                                                    onClick = { seccionNombre = f.seccion.name },
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
+                            item(key = "resumen") { Resumen(p) }
                         }
                         ProyectoDetalleRules.Seccion.CRONOGRAMA ->
-                            items(ProyectoDetalleRules.etapasEnOrden(p.milestones), key = { "etapa-${it.id}" }) { e ->
+                            items(ProyectoDetalleRules.etapasVivas(p.milestones), key = { "etapa-${it.id}" }) { e ->
                                 Renglon(
                                     titulo = e.name.orEmpty(),
                                     detalle = listOfNotNull(
@@ -194,24 +245,21 @@ fun ProyectoDetalleScreen(
                                     estado = ProyectoDetalleRules.etiquetaEtapa(e.status),
                                 )
                             }
-                        ProyectoDetalleRules.Seccion.ALCANCE -> {
+                        ProyectoDetalleRules.Seccion.ALCANCE ->
                             ProyectoDetalleRules.alcancePorTipo(p.scopeItems).forEach { (titulo, renglones) ->
                                 item(key = "alcance-$titulo") { Subtitulo(titulo) }
                                 items(renglones, key = { "alcance-${it.id}" }) { r ->
                                     Renglon(titulo = r.titulo.orEmpty(), detalle = r.detalle.orEmpty())
                                 }
                             }
-                            if (!p.requirements.isNullOrEmpty()) {
-                                item(key = "req-titulo") { Subtitulo("Requerimientos") }
-                                items(p.requirements, key = { "req-${it.id}" }) { r ->
-                                    Renglon(
-                                        titulo = r.titulo.orEmpty(),
-                                        detalle = listOfNotNull(ProyectosRules.fechaCorta(r.dueDate), r.responsable?.nombre).joinToString(" · "),
-                                        estado = ProyectoDetalleRules.etiquetaRequerimiento(r.status),
-                                    )
-                                }
+                        ProyectoDetalleRules.Seccion.REQUERIMIENTOS ->
+                            items(p.requirements.orEmpty(), key = { "req-${it.id}" }) { r ->
+                                Renglon(
+                                    titulo = r.titulo.orEmpty(),
+                                    detalle = listOfNotNull(ProyectosRules.fechaCorta(r.dueDate), r.responsable?.nombre).joinToString(" · "),
+                                    estado = ProyectoDetalleRules.etiquetaRequerimiento(r.status),
+                                )
                             }
-                        }
                         ProyectoDetalleRules.Seccion.EQUIPO ->
                             items(p.members.orEmpty(), key = { "miembro-${it.id}" }) { m ->
                                 Renglon(
@@ -238,16 +286,138 @@ fun ProyectoDetalleScreen(
         }
     }
 
-    val abierto = state.proyecto
-    if (cambiando && abierto != null) {
-        DialogoCambiarEstado(
-            actual = abierto.status,
-            onCancelar = { cambiando = false },
-            onConfirmar = { estado, motivo ->
-                cambiando = false
-                vm.cambiarEstado(proyectoId, estado, motivo)
+    accionPedida?.let { accion ->
+        DialogoAccion(
+            accion = accion,
+            hoy = hoy,
+            onCancelar = { accionPedida = null },
+            onConfirmar = { motivo, fecha ->
+                accionPedida = null
+                vm.cambiarEstado(proyectoId, accion.hacia, motivo, fecha)
             },
         )
+    }
+}
+
+/** Estado, nombre, quién lo lleva, cliente, botones de estado y la cronología de etapas (como la cabecera de la web). */
+@Composable
+private fun Cabecera(
+    p: ProyectoDetalleDto,
+    hoy: String,
+    acciones: List<ProyectoDetalleRules.AccionDeEstado>,
+    ocupado: Boolean,
+    error: String?,
+    onAccion: (ProyectoDetalleRules.AccionDeEstado) -> Unit,
+) {
+    MoreTarjeta {
+        NxStatusChip(ProyectoDetalleRules.etiquetaEstado(p.status), tonoDeEstado(p.status))
+        Text(
+            p.title?.trim()?.ifEmpty { null } ?: "Proyecto sin título",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = NxColors.Slate,
+        )
+        val quien = listOfNotNull(p.responsable?.nombre?.let { "$it · Responsable" }, p.client?.name)
+        quien.forEach { Text(it, fontSize = 15.sp, color = NxUi.Fg2) }
+        val principal = ProyectoDetalleRules.accionPrincipal(acciones)
+        if (acciones.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                acciones.filter { it != principal && !it.peligro }.forEach { a ->
+                    NxSecondaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, modifier = Modifier.weight(1f))
+                }
+            }
+            principal?.let { a -> NxPrimaryButton(text = a.etiqueta, onClick = { onAccion(a) }, enabled = !ocupado, loading = ocupado) }
+            acciones.firstOrNull { it.peligro }?.let { a ->
+                TextButton(onClick = { onAccion(a) }, enabled = !ocupado, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) {
+                    Text(a.etiqueta, color = NxColors.DangerText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
+        if (ProyectoDetalleRules.tieneCronologia(p.milestones)) {
+            Cronologia(ProyectoDetalleRules.cronologia(p.milestones, hoy, ProyectoDetalleRules.cerrado(p.status)))
+        }
+    }
+}
+
+private fun tonoDeEstado(status: String?): NxTone = when (status) {
+    "ACTIVE" -> NxTone.Success
+    "ON_HOLD" -> NxTone.Warning
+    "CANCELLED" -> NxTone.Danger
+    "COMPLETED" -> NxTone.Neutral
+    else -> NxTone.Info
+}
+
+/** Las etapas como pasos numerados que se deslizan de lado: hecha con palomita, la actual resaltada. */
+@Composable
+private fun Cronologia(pasos: List<ProyectoDetalleRules.PasoCronologia>) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        pasos.forEachIndexed { i, paso ->
+            val actual = paso.estado == ProyectoDetalleRules.EstadoPaso.ACTUAL
+            val hecho = paso.estado == ProyectoDetalleRules.EstadoPaso.HECHO
+            Row(
+                modifier = Modifier.semantics {
+                    contentDescription = "Etapa ${i + 1}, ${paso.etiqueta}, ${paso.pista}" + if (actual) ", actual" else ""
+                },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .background(
+                            when {
+                                actual -> NxColors.Brand
+                                hecho -> NxColors.BrandSoft
+                                else -> NxColors.Card
+                            },
+                            CircleShape,
+                        )
+                        .border(1.dp, if (actual || hecho) NxColors.Brand else NxColors.BorderStrong, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (hecho) "✓" else "${i + 1}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (actual) androidx.compose.ui.graphics.Color.White else if (hecho) NxColors.BrandDark else NxUi.Fg2,
+                    )
+                }
+                Column(Modifier.width(112.dp)) {
+                    Text(
+                        paso.etiqueta,
+                        fontSize = 15.sp,
+                        fontWeight = if (actual) FontWeight.SemiBold else FontWeight.Normal,
+                        color = NxColors.Slate,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(paso.pista, fontSize = 13.sp, color = if (paso.pista.startsWith("Venció")) NxColors.DangerText else NxUi.Fg2, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SiguientePasoTarjeta(paso: ProyectoDetalleRules.SiguientePaso, onAccion: (() -> Unit)?) {
+    MoreTarjeta {
+        Column(
+            Modifier.fillMaxWidth().background(NxColors.BrandTint, RoundedCornerShape(12.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(paso.titulo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = NxColors.Slate)
+            Text(paso.texto, fontSize = 15.sp, color = NxUi.Fg2)
+            if (onAccion != null) {
+                val etiqueta = when (paso.accion) {
+                    ProyectoDetalleRules.AccionDePaso.FACTURAR -> "Abrir cotización"
+                    else -> "Nueva actividad"
+                }
+                NxPrimaryButton(text = etiqueta, onClick = onAccion, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
     }
 }
 
@@ -257,23 +427,17 @@ private fun Subtitulo(texto: String) {
 }
 
 @Composable
-private fun Resumen(p: ProyectoDetalleDto, puedeCambiar: Boolean, ocupado: Boolean, error: String?, onCambiar: () -> Unit) {
+private fun Resumen(p: ProyectoDetalleDto) {
     MoreTarjeta {
-        NxStatusChip(ProyectoDetalleRules.etiquetaEstado(p.status), if (p.status == "CANCELLED") NxTone.Danger else NxTone.Info)
         p.resumen?.avance?.porcentaje?.let { Dato("Avance", "$it %") }
-        // En qué etapa va (como la cronología de la web), no solo cuántas tiene.
         ProyectoDetalleRules.nombreDeEtapaActual(p.milestones)?.let { Dato("Etapa actual", it) }
         ProyectoDetalleRules.conteoDeEtapas(p.milestones)?.let { Dato("Etapas", it) }
         ProyectosRules.fechaCorta(p.startDate)?.let { Dato("Inicio", it) }
-        ProyectosRules.fechaCorta(p.actualEndDate ?: p.endDate)?.let { Dato("Fin", it) }
-        p.responsable?.nombre?.let { Dato("Responsable", it) }
+        Dato("Entrega", ProyectosRules.fechaCorta(p.actualEndDate ?: p.endDate) ?: "Sin fecha")
+        p.cotizacion?.quoteNumber?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Cotización", it) }
         p.objective?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Objetivo", it) }
         p.description?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Descripción", it) }
         p.cancelReason?.trim()?.takeIf { it.isNotEmpty() }?.let { Dato("Por qué se canceló", it) }
-        error?.let { Text(it, fontSize = 13.sp, color = NxColors.DangerText) }
-        if (puedeCambiar) {
-            NxSecondaryButton(text = "Cambiar estado", onClick = onCambiar, enabled = !ocupado)
-        }
     }
 }
 
@@ -302,40 +466,32 @@ private fun Renglon(titulo: String, detalle: String = "", estado: String? = null
     }
 }
 
+/** Confirma el cambio de estado; cancelar pide el motivo y terminar, el día de entrega (hoy por omisión). */
 @Composable
-private fun DialogoCambiarEstado(
-    actual: String?,
+private fun DialogoAccion(
+    accion: ProyectoDetalleRules.AccionDeEstado,
+    hoy: String,
     onCancelar: () -> Unit,
-    onConfirmar: (String, String?) -> Unit,
+    onConfirmar: (String?, String?) -> Unit,
 ) {
-    var elegido by remember { mutableStateOf<String?>(null) }
     var motivo by remember { mutableStateOf("") }
-    val valido = elegido?.let { ProyectoDetalleRules.motivoValido(it, motivo) } == true
+    val valido = !accion.pideMotivo || ProyectoDetalleRules.motivoValido(accion.hacia, motivo)
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Cambiar estado") },
+        title = { Text(accion.etiqueta) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ProyectoDetalleRules.estadosPosibles(actual).forEach { e ->
-                    // Opción de verdad (radio), no «●» y «○» escritos como texto; 48 dp de alto.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NxMedidas.Tactil)
-                            .selectable(selected = e == elegido, role = Role.RadioButton) { elegido = e },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        RadioButton(
-                            selected = e == elegido,
-                            onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = NxColors.Brand, unselectedColor = NxColors.BorderStrong),
-                        )
-                        Text(ProyectoDetalleRules.etiquetaEstado(e), fontSize = 15.sp, color = NxColors.Slate)
-                    }
-                }
-                if (elegido?.let(ProyectoDetalleRules::pideMotivo) == true) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    when {
+                        accion.pideMotivo -> "Escribe por qué se cancela. Queda en el historial del proyecto."
+                        accion.pideFechaDeEntrega -> "Se anota hoy como día de entrega."
+                        else -> "El proyecto pasa a «${ProyectoDetalleRules.etiquetaEstado(accion.hacia)}»."
+                    },
+                    fontSize = 15.sp,
+                    color = NxUi.Fg2,
+                )
+                if (accion.pideMotivo) {
                     OutlinedTextField(
                         value = motivo,
                         onValueChange = { motivo = it },
@@ -347,11 +503,25 @@ private fun DialogoCambiarEstado(
             }
         },
         confirmButton = {
-            TextButton(onClick = { elegido?.let { onConfirmar(it, motivo) } }, enabled = valido) {
-                Text("Cambiar", fontWeight = FontWeight.SemiBold, color = if (valido) NxColors.BrandDark else NxColors.Muted)
+            TextButton(
+                onClick = { onConfirmar(motivo.takeIf { accion.pideMotivo }, hoy.takeIf { accion.pideFechaDeEntrega }) },
+                enabled = valido,
+                modifier = Modifier.heightIn(min = NxMedidas.Tactil),
+            ) {
+                Text(
+                    accion.etiqueta,
+                    fontWeight = FontWeight.SemiBold,
+                    color = when {
+                        !valido -> NxColors.Muted
+                        accion.peligro -> NxColors.DangerText
+                        else -> NxColors.BrandDark
+                    },
+                )
             }
         },
-        dismissButton = { TextButton(onClick = onCancelar) { Text("Cancelar", color = NxUi.Fg2) } },
+        dismissButton = {
+            TextButton(onClick = onCancelar, modifier = Modifier.heightIn(min = NxMedidas.Tactil)) { Text("Volver", color = NxUi.Fg2) }
+        },
         containerColor = NxColors.Card,
     )
 }

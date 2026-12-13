@@ -411,11 +411,28 @@ data class ProyectoDetalleDto(
     val members: List<ProyectoMiembroDto>? = null,
     val documents: List<ProyectoDocumentoDto>? = null,
     val activities: List<ProyectoActividadDto>? = null,
+    val actualStartDate: String? = null,
+    /** La cotización de la que salió (solo id y folio): para «Siguiente paso: facturar». */
+    val cotizacion: ProyectoCotizacionRefDto? = null,
+    /** La factura de esa cotización: SIN_FACTURA, BORRADOR o FACTURADA. */
+    val factura: ProyectoFacturaDto? = null,
+)
+
+data class ProyectoCotizacionRefDto(
+    val id: Long? = null,
+    val quoteNumber: String? = null,
+)
+
+data class ProyectoFacturaDto(
+    val estado: String? = null,
+    val folio: String? = null,
 )
 
 data class CambiarEstadoProyectoRequest(
     val status: String,
     val cancelReason: String? = null,
+    /** Al dar por terminado: el día de entrega (AAAA-MM-DD). */
+    val actualEndDate: String? = null,
 )
 
 data class ProyectoResumenDto(

@@ -318,7 +318,7 @@ internal object ConsoleRoutes {
     /**
      * Alta Core: `self=true` = /erp/mis-actividades/nueva; `userId` = /erp/pizarra/:userId/asignar.
      */
-    const val NewActivity = "console/activities/new?self={self}&userId={userId}"
+    const val NewActivity = "console/activities/new?self={self}&userId={userId}&proyectoId={proyectoId}"
     const val Formatos = "console/activities/formatos"
 
     fun clientDetail(id: Long): String = "console/clients/$id"
@@ -328,6 +328,9 @@ internal object ConsoleRoutes {
     fun selfAssign(): String = "console/activities/new?self=true&userId=-1"
 
     fun assignTo(userId: Long): String = "console/activities/new?self=false&userId=$userId"
+
+    /** «Nueva actividad» desde la ficha de un proyecto: el proyecto ya va elegido (web: NuevaActividad del proyecto). */
+    fun selfAssignEnProyecto(proyectoId: Long): String = "console/activities/new?self=true&userId=-1&proyectoId=$proyectoId"
 
     /** El día de una persona del equipo (/erp/pizarra/:userId). */
     const val BoardPerson = "console/board/{userId}"
@@ -788,9 +791,11 @@ fun ConsoleNavHost(
             nxComposable(ConsoleRoutes.NewActivity, style = NxNavAnimStyle.Modal) { entry ->
                 val self = entry.arguments?.getString("self") == "true"
                 val targetId = entry.arguments?.getString("userId")?.toLongOrNull()?.takeIf { it > 0L }
+                val proyectoDeAlta = entry.arguments?.getString("proyectoId")?.toLongOrNull()?.takeIf { it > 0L }
                 CoreActivityFormScreen(
                     selfAssign = self,
                     targetUserId = targetId,
+                    proyectoId = proyectoDeAlta,
                     onCancel = { navController.popBackStack() },
                     onCreated = { id ->
                         if (self) {
@@ -974,6 +979,8 @@ fun ConsoleNavHost(
                     ProyectoDetalleScreen(
                         proyectoId = id,
                         onOpenActivity = openActivity,
+                        onNuevaActividad = { navController.navigate(ConsoleRoutes.selfAssignEnProyecto(id)) { launchSingleTop = true } },
+                        onAbrirCotizacion = { cot -> navController.navigate(ConsoleRoutes.cotizacionDetalle(cot)) { launchSingleTop = true } },
                         onOpenHistorial = { referencia ->
                             navController.navigate(ConsoleRoutes.proyectoHistorial(id, referencia)) { launchSingleTop = true }
                         },

@@ -11,24 +11,194 @@ import mx.nexara.mobile.nativeapp.data.api.ProyectoEtapaDto
  * Sin Android: se prueba en la JVM (`ProyectoDetalleRulesTest`). Espejo: `ProyectoDetalleRules.swift`.
  */
 object ProyectoDetalleRules {
+    /** Las pestañas de la ficha, en el orden de la web (`erp/proyectos/[id]/page.tsx`, 13-12-2026). */
     enum class Seccion(val etiqueta: String) {
         RESUMEN("Resumen"),
         CRONOGRAMA("Cronograma"),
         ALCANCE("Alcance"),
+        REQUERIMIENTOS("Requerimientos"),
         EQUIPO("Equipo"),
         DOCUMENTOS("Documentos"),
         ACTIVIDADES("Actividades"),
     }
 
-    /** Las secciones sin nada no salen: una pestaña vacía es un toque perdido. */
-    fun secciones(p: ProyectoDetalleDto): List<Seccion> = Seccion.entries.filter { s ->
-        when (s) {
-            Seccion.RESUMEN -> true
-            Seccion.CRONOGRAMA -> !p.milestones.isNullOrEmpty()
-            Seccion.ALCANCE -> !p.scopeItems.isNullOrEmpty() || !p.requirements.isNullOrEmpty()
-            Seccion.EQUIPO -> !p.members.isNullOrEmpty()
-            Seccion.DOCUMENTOS -> !p.documents.isNullOrEmpty()
-            Seccion.ACTIVIDADES -> !p.activities.isNullOrEmpty()
+    /**
+     * Las mismas pestañas que la web, siempre: el aviso «Al plan le falta» manda a Equipo o a Requerimientos
+     * aunque estén vacías, y cada una dice qué falta en su estado vacío.
+     */
+    fun secciones(@Suppress("UNUSED_PARAMETER") p: ProyectoDetalleDto): List<Seccion> = Seccion.entries
+
+    /** Cuántos renglones tiene cada pestaña (la web los pone a la derecha del nombre); nulo = sin número. */
+    fun conteo(p: ProyectoDetalleDto, s: Seccion): Int? = when (s) {
+        Seccion.RESUMEN -> null
+        Seccion.CRONOGRAMA -> etapasVivas(p.milestones).size
+        Seccion.ALCANCE -> p.scopeItems.orEmpty().size
+        Seccion.REQUERIMIENTOS -> p.requirements.orEmpty().size
+        Seccion.EQUIPO -> p.members.orEmpty().size
+        Seccion.DOCUMENTOS -> p.documents.orEmpty().size
+        Seccion.ACTIVIDADES -> p.activities.orEmpty().size
+    }
+
+    /** Lo que dice una pestaña vacía. */
+    fun vacio(s: Seccion): String = when (s) {
+        Seccion.RESUMEN -> ""
+        Seccion.CRONOGRAMA -> "Este proyecto todavía no tiene etapas."
+        Seccion.ALCANCE -> "Todavía no hay partidas en el alcance."
+        Seccion.REQUERIMIENTOS -> "Faltan los requerimientos del sitio: accesos, permisos y horarios."
+        Seccion.EQUIPO -> "Solo está quien lo lleva. Falta el equipo de trabajo."
+        Seccion.DOCUMENTOS -> "Sin documentos todavía."
+        Seccion.ACTIVIDADES -> "Todavía no hay actividades ligadas al proyecto."
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Cronología de la cabecera (`apps/web/lib/proyecto-cronologia.ts`)
+    // ---------------------------------------------------------------------------------------------
+
+    enum class EstadoPaso { HECHO, ACTUAL, PENDIENTE }
+
+    data class PasoCronologia(val id: Long?, val etiqueta: String, val pista: String, val estado: EstadoPaso)
+
+    const val MIN_ETAPAS = 2
+    const val MAX_ETAPAS = 6
+
+    /** Con menos de dos etapas no hay cronología que enseñar; con más de seis no cabe. */
+    fun tieneCronologia(etapas: List<ProyectoEtapaDto>?): Boolean = etapasVivas(etapas).size in MIN_ETAPAS..MAX_ETAPAS
+
+    /**
+     * Un paso por etapa. Cumplida = hecha. La que está en curso es la actual; si ninguna lo está, la primera que
+     * falta. En un proyecto terminado o cancelado no hay actual. `hoy` en AAAA-MM-DD.
+     */
+    fun cronologia(etapas: List<ProyectoEtapaDto>?, hoy: String, cerrado: Boolean = false): List<PasoCronologia> {
+        val vivas = etapasVivas(etapas)
+        val actual = if (cerrado) null else etapaActual(etapas)
+        return vivas.map { e ->
+            val cumplida = e.status == "CUMPLIDO"
+            val plan = e.plannedDate?.take(10).orEmpty()
+            val pista = when {
+                cumplida -> ProyectosRules.fechaCorta(e.actualDate ?: e.plannedDate)?.let { "Cumplida el $it" } ?: "Cumplida"
+                plan.isEmpty() -> "Sin fecha"
+                plan < hoy -> "Venció el ${ProyectosRules.fechaCorta(e.plannedDate)}"
+                else -> ProyectosRules.fechaCorta(e.plannedDate) ?: "Sin fecha"
+            }
+            PasoCronologia(
+                id = e.id,
+                etiqueta = e.name?.trim().orEmpty().ifEmpty { "Etapa" },
+                pista = pista,
+                estado = when {
+                    cumplida -> EstadoPaso.HECHO
+                    actual != null && e.id == actual.id -> EstadoPaso.ACTUAL
+                    else -> EstadoPaso.PENDIENTE
+                },
+            )
+        }
+    }
+
+    fun cerrado(status: String?): Boolean = status == "COMPLETED" || status == "CANCELLED"
+
+    // ---------------------------------------------------------------------------------------------
+    // Botones de estado (`apps/web/lib/proyecto-plan.ts`, copia de la API `proyecto-estado.ts`)
+    // ---------------------------------------------------------------------------------------------
+
+    data class AccionDeEstado(
+        val hacia: String,
+        val etiqueta: String,
+        val pideMotivo: Boolean = false,
+        val pideFechaDeEntrega: Boolean = false,
+        val peligro: Boolean = false,
+    )
+
+    private val TRANSICIONES = mapOf(
+        "PLANNED" to listOf("ACTIVE", "ON_HOLD", "CANCELLED"),
+        "ACTIVE" to listOf("ON_HOLD", "COMPLETED", "CANCELLED"),
+        "ON_HOLD" to listOf("ACTIVE", "PLANNED", "COMPLETED", "CANCELLED"),
+        "COMPLETED" to listOf("ACTIVE"),
+        "CANCELLED" to listOf("PLANNED", "ACTIVE"),
+    )
+
+    private fun etiquetaDeAccion(desde: String, hacia: String): String = when (hacia) {
+        "ACTIVE" -> when (desde) {
+            "PLANNED" -> "Arrancar proyecto"
+            "ON_HOLD" -> "Reanudar"
+            "COMPLETED" -> "Reabrir"
+            else -> "Reactivar en curso"
+        }
+        "PLANNED" -> if (desde == "CANCELLED") "Reactivar como planeado" else "Regresar a planeado"
+        "ON_HOLD" -> "Poner en pausa"
+        "COMPLETED" -> "Dar por terminado"
+        "CANCELLED" -> "Cancelar proyecto"
+        else -> etiquetaEstado(hacia)
+    }
+
+    /** Los botones que tiene sentido ofrecer desde el estado actual, como en la web. */
+    fun accionesDeEstado(desde: String?): List<AccionDeEstado> =
+        TRANSICIONES[desde].orEmpty().map { hacia ->
+            AccionDeEstado(
+                hacia = hacia,
+                etiqueta = etiquetaDeAccion(desde.orEmpty(), hacia),
+                pideMotivo = hacia == "CANCELLED",
+                pideFechaDeEntrega = hacia == "COMPLETED",
+                peligro = hacia == "CANCELLED",
+            )
+        }
+
+    /**
+     * La acción principal (botón lleno) es la que hace avanzar: arrancar, reanudar, terminar o reabrir. Cancelar
+     * nunca es la principal. Nula si solo hay acciones secundarias.
+     */
+    fun accionPrincipal(acciones: List<AccionDeEstado>): AccionDeEstado? =
+        acciones.firstOrNull { it.hacia == "ACTIVE" } ?: acciones.firstOrNull { it.hacia == "COMPLETED" }
+
+    // ---------------------------------------------------------------------------------------------
+    // Siguiente paso y lo que falta (`apps/web/lib/hilo-negocio.ts`)
+    // ---------------------------------------------------------------------------------------------
+
+    enum class AccionDePaso { ACTIVIDAD, FACTURAR }
+
+    data class SiguientePaso(val titulo: String, val texto: String, val accion: AccionDePaso?)
+
+    /** Lo que le toca al proyecto ahora, si algo le toca. Sin aviso cuando ya va caminando. */
+    fun siguientePaso(p: ProyectoDetalleDto): SiguientePaso? {
+        val actividades = p.activities.orEmpty().size
+        return when {
+            p.status == "CANCELLED" -> null
+            p.status == "COMPLETED" ->
+                if (p.cotizacion?.id == null || p.factura?.estado == "FACTURADA") null
+                else SiguientePaso(
+                    "Siguiente paso: facturar",
+                    "El trabajo ya se entregó y su cotización sigue en Por facturar.",
+                    AccionDePaso.FACTURAR,
+                )
+            actividades == 0 -> {
+                val partidas = if (p.cotizacion?.id != null) p.scopeItems.orEmpty().size else 0
+                SiguientePaso(
+                    "Siguiente paso: programar el trabajo",
+                    when (partidas) {
+                        0 -> "Falta decidir quién hace qué y cuándo."
+                        1 -> "La partida ya está en el alcance. Falta decidir quién hace qué y cuándo."
+                        else -> "Las $partidas partidas ya están en el alcance. Falta decidir quién hace qué y cuándo."
+                    },
+                    AccionDePaso.ACTIVIDAD,
+                )
+            }
+            p.status == "PLANNED" -> SiguientePaso(
+                "Siguiente paso: arrancar",
+                if (actividades == 1) "Ya hay 1 actividad programada. Márcalo cuando empiece el trabajo."
+                else "Ya hay $actividades actividades programadas. Márcalo cuando empiece el trabajo.",
+                null,
+            )
+            else -> null
+        }
+    }
+
+    data class Faltante(val etiqueta: String, val seccion: Seccion)
+
+    /** Lo que todavía no se ha capturado. Quien lo lleva cuenta como una persona: «equipo» es que haya otra. */
+    fun faltantes(p: ProyectoDetalleDto): List<Faltante> {
+        if (cerrado(p.status)) return emptyList()
+        return buildList {
+            if (p.endDate.isNullOrBlank()) add(Faltante("Fecha de entrega", Seccion.RESUMEN))
+            if (p.members.orEmpty().size <= 1) add(Faltante("Equipo de trabajo", Seccion.EQUIPO))
+            if (p.requirements.isNullOrEmpty()) add(Faltante("Requerimientos del sitio", Seccion.REQUERIMIENTOS))
         }
     }
 

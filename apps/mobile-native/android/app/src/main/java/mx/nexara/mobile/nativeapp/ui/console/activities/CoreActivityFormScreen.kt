@@ -120,6 +120,8 @@ fun CoreActivityFormScreen(
     onCancel: () -> Unit,
     onCreated: (Long?) -> Unit,
     onAssignOther: (Long) -> Unit,
+    /** Alta desde la ficha de un proyecto: el proyecto ya va elegido. */
+    proyectoId: Long? = null,
 ) {
     val context = LocalContext.current
     val user = remember(context) { AuthRepository(context).loadSession() }
@@ -145,6 +147,7 @@ fun CoreActivityFormScreen(
                 onCancel = onCancel,
                 onCreated = onCreated,
                 onAssignOther = onAssignOther,
+                proyectoId = proyectoId,
             )
         }
     }
@@ -160,6 +163,7 @@ private fun AssignFlow(
     onCancel: () -> Unit,
     onCreated: (Long?) -> Unit,
     onAssignOther: (Long) -> Unit,
+    proyectoId: Long? = null,
 ) {
     val k = CoreActivityKinds
     val roleKey = remember(user) { CoreMenu.canonicalRole(user) }
@@ -578,7 +582,7 @@ private fun AssignFlow(
                 stepTitle = title,
                 stepIcon = meta.glyph.icon,
                 meta = meta,
-                initial = k.initialForm(meta.id, targetUserId, effectiveCharge),
+                initial = k.initialForm(meta.id, targetUserId, effectiveCharge).let { f -> if (proyectoId != null) f.copy(projectId = proyectoId) else f },
                 creatorEmail = user.email,
                 creadoPorId = user.id,
                 repo = repo,

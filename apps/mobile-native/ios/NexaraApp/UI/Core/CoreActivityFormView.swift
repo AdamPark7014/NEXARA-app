@@ -72,6 +72,8 @@ struct CoreActivityFormView: View {
     /// Texto con el que arranca el formulario (el mensaje de «Crear actividad desde este mensaje» del chat): va
     /// al título y, si es largo, a las indicaciones. Vacío = el formulario de siempre.
     var textoInicial: String = ""
+    /// Alta desde la ficha de un proyecto: el proyecto ya va elegido. `nil` = el formulario de siempre.
+    var proyectoInicial: Int? = nil
     /// Desde cuándo está abierto el formulario: el cronómetro de asignar.
     @State private var inicioFormulario = Date()
     @State private var textoInicialAplicado = false
@@ -612,6 +614,7 @@ struct CoreActivityFormView: View {
         }
         .task(id: kind) { await loadMeta() }
         .task(id: responsableId) { await aplicarHoraEntrada() }
+        .onAppear { if let proyectoInicial, projectId == nil { projectId = proyectoInicial } }
     }
 
     /// La hora de inicio por omisión es la entrada de quien ejecuta (oficina 10:00, cuadrilla
@@ -1285,6 +1288,8 @@ struct CoreSelfAssignSheet: View {
     let onCreated: (Int) -> Void
     /// El mensaje de chat con el que arranca el alta («Crear actividad desde este mensaje»); vacío = la de siempre.
     var textoInicial: String = ""
+    /// «Nueva actividad» desde la ficha de un proyecto: el proyecto ya va elegido.
+    var proyectoInicial: Int? = nil
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var session = SessionStore.shared
@@ -1322,7 +1327,8 @@ struct CoreSelfAssignSheet: View {
                                 onCreated(id)
                                 dismiss()
                             },
-                            textoInicial: textoInicial
+                            textoInicial: textoInicial,
+                            proyectoInicial: proyectoInicial
                         )
                         .id(kind)
                     } else {

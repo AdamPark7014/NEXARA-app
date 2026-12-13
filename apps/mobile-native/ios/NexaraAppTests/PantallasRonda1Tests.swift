@@ -133,6 +133,63 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertNil(ProyectoDetalleRules.conteoDeEtapas(nil))
     }
 
+    // MARK: Ficha del proyecto como la web (13-12-2026)
+
+    private func ficha(_ json: String) throws -> ProyectoDetalle {
+        try JSONDecoder().decode(ProyectoDetalle.self, from: Data(json.utf8))
+    }
+
+    func testLaCronologiaMarcaHechaActualYVencida() throws {
+        func etapa(_ json: String) throws -> ProyectoEtapa {
+            try JSONDecoder().decode(ProyectoEtapa.self, from: Data(json.utf8))
+        }
+        let etapas = [
+            try etapa(#"{"id": 1, "name": "Levantamiento", "orden": 1, "status": "CUMPLIDO", "actualDate": "2026-12-01"}"#),
+            try etapa(#"{"id": 2, "name": "Planos", "orden": 2, "status": "PENDIENTE", "plannedDate": "2026-12-10"}"#),
+            try etapa(#"{"id": 3, "name": "Planeación", "orden": 3, "status": "PENDIENTE", "plannedDate": "2026-12-30"}"#),
+            try etapa(#"{"id": 4, "name": "Extra", "orden": 4, "status": "CANCELADO"}"#),
+        ]
+        XCTAssertTrue(ProyectoDetalleRules.tieneCronologia(etapas))
+        let pasos = ProyectoDetalleRules.cronologia(etapas, hoy: "2026-12-13")
+        XCTAssertEqual(pasos.map(\.etiqueta), ["Levantamiento", "Planos", "Planeación"])
+        XCTAssertEqual(pasos.map(\.estado), [.hecho, .actual, .pendiente])
+        XCTAssertTrue(pasos[0].pista.hasPrefix("Cumplida el"))
+        XCTAssertTrue(pasos[1].pista.hasPrefix("Venció el"))
+        XCTAssertFalse(ProyectoDetalleRules.cronologia(etapas, hoy: "2026-12-13", cerrado: true).contains { $0.estado == .actual })
+        XCTAssertFalse(ProyectoDetalleRules.tieneCronologia([etapas[0]]))
+    }
+
+    func testLosBotonesDeEstadoSonLosDeLaWeb() {
+        let planeado = ProyectoDetalleRules.accionesDeEstado("PLANNED")
+        XCTAssertEqual(planeado.map(\.etiqueta), ["Arrancar proyecto", "Poner en pausa", "Cancelar proyecto"])
+        XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(planeado)?.hacia, "ACTIVE")
+        XCTAssertTrue(planeado.last!.pideMotivo && planeado.last!.peligro)
+        let enCurso = ProyectoDetalleRules.accionesDeEstado("ACTIVE")
+        XCTAssertEqual(ProyectoDetalleRules.accionPrincipal(enCurso)?.hacia, "COMPLETED")
+        XCTAssertTrue(enCurso.first { $0.hacia == "COMPLETED" }!.pideFechaDeEntrega)
+        XCTAssertEqual(ProyectoDetalleRules.accionesDeEstado("COMPLETED").map(\.etiqueta), ["Reabrir"])
+        XCTAssertTrue(ProyectoDetalleRules.accionesDeEstado(nil).isEmpty)
+    }
+
+    func testElSiguientePasoYLoQueFaltaSiguenALaWeb() throws {
+        let sinActividades = try ficha(#"{"id": 1, "status": "PLANNED"}"#)
+        XCTAssertEqual(ProyectoDetalleRules.siguientePaso(sinActividades)?.accion, .actividad)
+        XCTAssertEqual(ProyectoDetalleRules.siguientePaso(sinActividades)?.texto, "Falta decidir quién hace qué y cuándo.")
+        XCTAssertEqual(
+            ProyectoDetalleRules.faltantes(sinActividades).map(\.etiqueta),
+            ["Fecha de entrega", "Equipo de trabajo", "Requerimientos del sitio"]
+        )
+        let conActividad = try ficha(#"{"id": 1, "status": "PLANNED", "activities": [{"id": 9}]}"#)
+        XCTAssertEqual(ProyectoDetalleRules.siguientePaso(conActividad)?.titulo, "Siguiente paso: arrancar")
+        XCTAssertNil(ProyectoDetalleRules.siguientePaso(try ficha(#"{"id": 1, "status": "ACTIVE", "activities": [{"id": 9}]}"#)))
+        let entregado = try ficha(#"{"id": 1, "status": "COMPLETED", "cotizacion": {"id": 7, "quoteNumber": "COT-7"}}"#)
+        XCTAssertEqual(ProyectoDetalleRules.siguientePaso(entregado)?.accion, .facturar)
+        XCTAssertTrue(ProyectoDetalleRules.faltantes(entregado).isEmpty)
+        let facturado = try ficha(#"{"id": 1, "status": "COMPLETED", "cotizacion": {"id": 7}, "factura": {"estado": "FACTURADA"}}"#)
+        XCTAssertNil(ProyectoDetalleRules.siguientePaso(facturado))
+        XCTAssertNil(ProyectoDetalleRules.siguientePaso(try ficha(#"{"id": 1, "status": "CANCELLED"}"#)))
+    }
+
     func testUnProyectoTerminadoNoCuentaPlazo() throws {
         let p = try proyecto(#"{"id": 7004, "title": "Cableado de planta textil", "resumen": {"salud": "TERMINADO", "etiqueta": "Terminado"}}"#)
         XCTAssertEqual(ProyectosRules.etiquetaChip(p), "Terminado")

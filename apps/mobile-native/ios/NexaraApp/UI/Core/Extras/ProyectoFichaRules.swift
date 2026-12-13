@@ -1,0 +1,172 @@
+import Foundation
+
+/// La ficha del proyecto como la web (13-12-2026): cronología de etapas en la cabecera, botones de estado, siguiente
+/// paso y «Al plan le falta». Espejo de `ProyectoDetalleRules.kt` (Android) y de `apps/web/lib/proyecto-cronologia.ts`,
+/// `proyecto-plan.ts` y `hilo-negocio.ts`. Reglas puras: `hoy` entra por parámetro (AAAA-MM-DD).
+extension ProyectoDetalleRules {
+    // MARK: Cronología
+
+    enum EstadoPaso: Equatable { case hecho, actual, pendiente }
+
+    struct PasoCronologia: Equatable, Identifiable {
+        let id: Int
+        let etiqueta: String
+        let pista: String
+        let estado: EstadoPaso
+    }
+
+    static let minEtapas = 2
+    static let maxEtapas = 6
+
+    /// Con menos de dos etapas no hay cronología que enseñar; con más de seis no cabe.
+    static func tieneCronologia(_ etapas: [ProyectoEtapa]?) -> Bool {
+        (minEtapas...maxEtapas).contains(etapasVivas(etapas).count)
+    }
+
+    static func cerrado(_ status: String?) -> Bool { status == "COMPLETED" || status == "CANCELLED" }
+
+    /// Un paso por etapa. Cumplida = hecha; la que está en curso (o la primera que falta) es la actual; en un
+    /// proyecto terminado o cancelado no hay actual.
+    static func cronologia(_ etapas: [ProyectoEtapa]?, hoy: String, cerrado: Bool = false) -> [PasoCronologia] {
+        let actual = cerrado ? nil : etapaActual(etapas)
+        return etapasVivas(etapas).map { e in
+            let cumplida = e.status == "CUMPLIDO"
+            let plan = String((e.plannedDate ?? "").prefix(10))
+            let pista: String
+            if cumplida {
+                pista = ProyectosRules.fechaCorta(e.actualDate ?? e.plannedDate).map { "Cumplida el \($0)" } ?? "Cumplida"
+            } else if plan.isEmpty {
+                pista = "Sin fecha"
+            } else if plan < hoy {
+                pista = "Venció el \(ProyectosRules.fechaCorta(e.plannedDate) ?? plan)"
+            } else {
+                pista = ProyectosRules.fechaCorta(e.plannedDate) ?? "Sin fecha"
+            }
+            let nombre = (e.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return PasoCronologia(
+                id: e.id,
+                etiqueta: nombre.isEmpty ? "Etapa" : nombre,
+                pista: pista,
+                estado: cumplida ? .hecho : (actual?.id == e.id ? .actual : .pendiente)
+            )
+        }
+    }
+
+    // MARK: Botones de estado (copia de `TRANSICIONES` de la API)
+
+    struct AccionDeEstado: Equatable, Identifiable {
+        let hacia: String
+        let etiqueta: String
+        var pideMotivo = false
+        var pideFechaDeEntrega = false
+        var peligro = false
+        var id: String { hacia }
+    }
+
+    private static let transiciones: [String: [String]] = [
+        "PLANNED": ["ACTIVE", "ON_HOLD", "CANCELLED"],
+        "ACTIVE": ["ON_HOLD", "COMPLETED", "CANCELLED"],
+        "ON_HOLD": ["ACTIVE", "PLANNED", "COMPLETED", "CANCELLED"],
+        "COMPLETED": ["ACTIVE"],
+        "CANCELLED": ["PLANNED", "ACTIVE"],
+    ]
+
+    private static func etiquetaDeAccion(_ desde: String, _ hacia: String) -> String {
+        switch hacia {
+        case "ACTIVE":
+            switch desde {
+            case "PLANNED": return "Arrancar proyecto"
+            case "ON_HOLD": return "Reanudar"
+            case "COMPLETED": return "Reabrir"
+            default: return "Reactivar en curso"
+            }
+        case "PLANNED": return desde == "CANCELLED" ? "Reactivar como planeado" : "Regresar a planeado"
+        case "ON_HOLD": return "Poner en pausa"
+        case "COMPLETED": return "Dar por terminado"
+        case "CANCELLED": return "Cancelar proyecto"
+        default: return etiquetaEstado(hacia)
+        }
+    }
+
+    /// Los botones que tiene sentido ofrecer desde el estado actual, como en la web.
+    static func accionesDeEstado(_ desde: String?) -> [AccionDeEstado] {
+        guard let desde, let destinos = transiciones[desde] else { return [] }
+        return destinos.map { hacia in
+            AccionDeEstado(
+                hacia: hacia,
+                etiqueta: etiquetaDeAccion(desde, hacia),
+                pideMotivo: hacia == "CANCELLED",
+                pideFechaDeEntrega: hacia == "COMPLETED",
+                peligro: hacia == "CANCELLED"
+            )
+        }
+    }
+
+    /// La que hace avanzar (arrancar, reanudar, reabrir o terminar) va como botón lleno; cancelar nunca.
+    static func accionPrincipal(_ acciones: [AccionDeEstado]) -> AccionDeEstado? {
+        acciones.first { $0.hacia == "ACTIVE" } ?? acciones.first { $0.hacia == "COMPLETED" }
+    }
+
+    // MARK: Siguiente paso y lo que falta
+
+    enum AccionDePaso: Equatable { case actividad, facturar }
+
+    struct SiguientePaso: Equatable {
+        let titulo: String
+        let texto: String
+        let accion: AccionDePaso?
+    }
+
+    /// Lo que le toca al proyecto ahora, si algo le toca. Sin aviso cuando ya va caminando.
+    static func siguientePaso(_ p: ProyectoDetalle) -> SiguientePaso? {
+        let actividades = (p.activities ?? []).count
+        if p.status == "CANCELLED" { return nil }
+        if p.status == "COMPLETED" {
+            if p.cotizacion?.id == nil || p.factura?.estado == "FACTURADA" { return nil }
+            return SiguientePaso(
+                titulo: "Siguiente paso: facturar",
+                texto: "El trabajo ya se entregó y su cotización sigue en Por facturar.",
+                accion: .facturar
+            )
+        }
+        if actividades == 0 {
+            let partidas = p.cotizacion?.id != nil ? (p.scopeItems ?? []).count : 0
+            let texto: String
+            switch partidas {
+            case 0: texto = "Falta decidir quién hace qué y cuándo."
+            case 1: texto = "La partida ya está en el alcance. Falta decidir quién hace qué y cuándo."
+            default: texto = "Las \(partidas) partidas ya están en el alcance. Falta decidir quién hace qué y cuándo."
+            }
+            return SiguientePaso(titulo: "Siguiente paso: programar el trabajo", texto: texto, accion: .actividad)
+        }
+        if p.status == "PLANNED" {
+            let hay = actividades == 1 ? "Ya hay 1 actividad programada" : "Ya hay \(actividades) actividades programadas"
+            return SiguientePaso(titulo: "Siguiente paso: arrancar", texto: "\(hay). Márcalo cuando empiece el trabajo.", accion: nil)
+        }
+        return nil
+    }
+
+    enum DondeFalta: Equatable { case resumen, equipo, requerimientos }
+
+    struct Faltante: Equatable, Identifiable {
+        let etiqueta: String
+        let donde: DondeFalta
+        var id: String { etiqueta }
+    }
+
+    /// Lo que todavía no se ha capturado. Quien lo lleva cuenta como una persona: «equipo» es que haya otra.
+    static func faltantes(_ p: ProyectoDetalle) -> [Faltante] {
+        if cerrado(p.status) { return [] }
+        var falta: [Faltante] = []
+        if (p.endDate ?? "").trimmingCharacters(in: .whitespaces).isEmpty { falta.append(Faltante(etiqueta: "Fecha de entrega", donde: .resumen)) }
+        if (p.members ?? []).count <= 1 { falta.append(Faltante(etiqueta: "Equipo de trabajo", donde: .equipo)) }
+        if (p.requirements ?? []).isEmpty { falta.append(Faltante(etiqueta: "Requerimientos del sitio", donde: .requerimientos)) }
+        return falta
+    }
+
+    /// Hoy en México como AAAA-MM-DD (lo que la persona llama «hoy»).
+    static func hoyISO(_ ahora: Date = NxClock.now) -> String {
+        let c = FechaMexico.calendario.dateComponents([.year, .month, .day], from: ahora)
+        return String(format: "%04d-%02d-%02d", c.year ?? 2000, c.month ?? 1, c.day ?? 1)
+    }
+}

@@ -11,20 +11,82 @@ import org.junit.Test
 
 class ProyectoDetalleRulesTest {
     @Test
-    fun `una seccion sin nada no sale`() {
+    fun `las pestanas son las de la web, con su numero`() {
         val p = ProyectoDetalleDto(
-            milestones = listOf(ProyectoEtapaDto(id = 1)),
+            milestones = listOf(ProyectoEtapaDto(id = 1), ProyectoEtapaDto(id = 9, status = "CANCELADO")),
             activities = listOf(ProyectoActividadDto(id = 2)),
         )
         assertEquals(
-            listOf(
-                ProyectoDetalleRules.Seccion.RESUMEN,
-                ProyectoDetalleRules.Seccion.CRONOGRAMA,
-                ProyectoDetalleRules.Seccion.ACTIVIDADES,
-            ),
-            ProyectoDetalleRules.secciones(p),
+            listOf("Resumen", "Cronograma", "Alcance", "Requerimientos", "Equipo", "Documentos", "Actividades"),
+            ProyectoDetalleRules.secciones(p).map { it.etiqueta },
         )
-        assertEquals(listOf(ProyectoDetalleRules.Seccion.RESUMEN), ProyectoDetalleRules.secciones(ProyectoDetalleDto()))
+        assertEquals(1, ProyectoDetalleRules.conteo(p, ProyectoDetalleRules.Seccion.CRONOGRAMA))
+        assertEquals(0, ProyectoDetalleRules.conteo(p, ProyectoDetalleRules.Seccion.EQUIPO))
+        assertEquals(null, ProyectoDetalleRules.conteo(p, ProyectoDetalleRules.Seccion.RESUMEN))
+    }
+
+    @Test
+    fun `la cronologia marca hecha, actual y vencida`() {
+        val etapas = listOf(
+            ProyectoEtapaDto(id = 1, name = "Levantamiento", orden = 1, status = "CUMPLIDO", actualDate = "2026-12-01T00:00:00.000Z"),
+            ProyectoEtapaDto(id = 2, name = "Planos", orden = 2, status = "PENDIENTE", plannedDate = "2026-12-10T00:00:00.000Z"),
+            ProyectoEtapaDto(id = 3, name = "Planeación", orden = 3, status = "PENDIENTE", plannedDate = "2026-12-30T00:00:00.000Z"),
+            ProyectoEtapaDto(id = 4, name = "Extra", orden = 4, status = "CANCELADO"),
+        )
+        assertTrue(ProyectoDetalleRules.tieneCronologia(etapas))
+        val pasos = ProyectoDetalleRules.cronologia(etapas, "2026-12-13")
+        assertEquals(listOf("Levantamiento", "Planos", "Planeación"), pasos.map { it.etiqueta })
+        assertEquals(
+            listOf(ProyectoDetalleRules.EstadoPaso.HECHO, ProyectoDetalleRules.EstadoPaso.ACTUAL, ProyectoDetalleRules.EstadoPaso.PENDIENTE),
+            pasos.map { it.estado },
+        )
+        assertTrue(pasos[0].pista.startsWith("Cumplida el"))
+        assertTrue(pasos[1].pista.startsWith("Venció el"))
+        // Cerrado: ninguna es la actual.
+        assertFalse(ProyectoDetalleRules.cronologia(etapas, "2026-12-13", cerrado = true).any { it.estado == ProyectoDetalleRules.EstadoPaso.ACTUAL })
+        // Una sola etapa no es cronología.
+        assertFalse(ProyectoDetalleRules.tieneCronologia(etapas.take(1)))
+    }
+
+    @Test
+    fun `los botones de estado son los de la web`() {
+        val planeado = ProyectoDetalleRules.accionesDeEstado("PLANNED")
+        assertEquals(listOf("Arrancar proyecto", "Poner en pausa", "Cancelar proyecto"), planeado.map { it.etiqueta })
+        assertEquals("ACTIVE", ProyectoDetalleRules.accionPrincipal(planeado)?.hacia)
+        assertTrue(planeado.last().pideMotivo && planeado.last().peligro)
+        val enCurso = ProyectoDetalleRules.accionesDeEstado("ACTIVE")
+        assertEquals("COMPLETED", ProyectoDetalleRules.accionPrincipal(enCurso)?.hacia)
+        assertTrue(enCurso.first { it.hacia == "COMPLETED" }.pideFechaDeEntrega)
+        assertEquals(listOf("Reabrir"), ProyectoDetalleRules.accionesDeEstado("COMPLETED").map { it.etiqueta })
+        assertEquals(emptyList<Any>(), ProyectoDetalleRules.accionesDeEstado(null))
+    }
+
+    @Test
+    fun `el siguiente paso sigue a la web`() {
+        val sinActividades = ProyectoDetalleDto(status = "PLANNED")
+        assertEquals(ProyectoDetalleRules.AccionDePaso.ACTIVIDAD, ProyectoDetalleRules.siguientePaso(sinActividades)?.accion)
+        assertEquals("Falta decidir quién hace qué y cuándo.", ProyectoDetalleRules.siguientePaso(sinActividades)?.texto)
+        val conActividad = ProyectoDetalleDto(status = "PLANNED", activities = listOf(ProyectoActividadDto(id = 1)))
+        assertEquals("Siguiente paso: arrancar", ProyectoDetalleRules.siguientePaso(conActividad)?.titulo)
+        assertEquals(null, ProyectoDetalleRules.siguientePaso(conActividad.copy(status = "ACTIVE")))
+        val entregado = ProyectoDetalleDto(
+            status = "COMPLETED",
+            cotizacion = mx.nexara.mobile.nativeapp.data.api.ProyectoCotizacionRefDto(id = 7, quoteNumber = "COT-7"),
+        )
+        assertEquals(ProyectoDetalleRules.AccionDePaso.FACTURAR, ProyectoDetalleRules.siguientePaso(entregado)?.accion)
+        assertEquals(null, ProyectoDetalleRules.siguientePaso(entregado.copy(factura = mx.nexara.mobile.nativeapp.data.api.ProyectoFacturaDto(estado = "FACTURADA"))))
+        assertEquals(null, ProyectoDetalleRules.siguientePaso(ProyectoDetalleDto(status = "CANCELLED")))
+    }
+
+    @Test
+    fun `al plan le falta fecha, equipo y requerimientos`() {
+        val p = ProyectoDetalleDto(status = "PLANNED")
+        assertEquals(
+            listOf("Fecha de entrega", "Equipo de trabajo", "Requerimientos del sitio"),
+            ProyectoDetalleRules.faltantes(p).map { it.etiqueta },
+        )
+        assertEquals(ProyectoDetalleRules.Seccion.EQUIPO, ProyectoDetalleRules.faltantes(p)[1].seccion)
+        assertEquals(emptyList<Any>(), ProyectoDetalleRules.faltantes(p.copy(status = "COMPLETED")))
     }
 
     @Test
