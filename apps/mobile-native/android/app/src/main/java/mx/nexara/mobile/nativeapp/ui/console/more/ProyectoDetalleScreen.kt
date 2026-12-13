@@ -4,16 +4,16 @@ import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -350,51 +350,61 @@ private fun tonoDeEstado(status: String?): NxTone = when (status) {
 /** Las etapas como pasos numerados que se deslizan de lado: hecha con palomita, la actual resaltada. */
 @Composable
 private fun Cronologia(pasos: List<ProyectoDetalleRules.PasoCronologia>) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
+    // Vertical (capataz, 13-12): en horizontal los nombres de etapa se cortaban y la tercera quedaba fuera de pantalla.
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         pasos.forEachIndexed { i, paso ->
             val actual = paso.estado == ProyectoDetalleRules.EstadoPaso.ACTUAL
             val hecho = paso.estado == ProyectoDetalleRules.EstadoPaso.HECHO
+            val ultimo = i == pasos.lastIndex
             Row(
-                modifier = Modifier.semantics {
-                    contentDescription = "Etapa ${i + 1}, ${paso.etiqueta}, ${paso.pista}" + if (actual) ", actual" else ""
-                },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "Etapa ${i + 1}, ${paso.etiqueta}, ${paso.pista}" + if (actual) ", actual" else ""
+                    },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .background(
-                            when {
-                                actual -> NxColors.Brand
-                                hecho -> NxColors.BrandSoft
-                                else -> NxColors.Card
-                            },
-                            CircleShape,
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(
+                                when {
+                                    actual -> NxColors.Brand
+                                    hecho -> NxColors.BrandSoft
+                                    else -> NxColors.Card
+                                },
+                                CircleShape,
+                            )
+                            .border(1.dp, if (actual || hecho) NxColors.Brand else NxColors.BorderStrong, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (hecho) "✓" else "${i + 1}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (actual) androidx.compose.ui.graphics.Color.White else if (hecho) NxColors.BrandDark else NxUi.Fg2,
                         )
-                        .border(1.dp, if (actual || hecho) NxColors.Brand else NxColors.BorderStrong, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (hecho) "✓" else "${i + 1}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (actual) androidx.compose.ui.graphics.Color.White else if (hecho) NxColors.BrandDark else NxUi.Fg2,
-                    )
+                    }
+                    if (!ultimo) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .weight(1f)
+                                .heightIn(min = 14.dp)
+                                .background(if (hecho) NxColors.Brand else NxColors.BorderStrong),
+                        )
+                    }
                 }
-                Column(Modifier.width(112.dp)) {
+                Column(Modifier.weight(1f).padding(top = 3.dp, bottom = if (ultimo) 0.dp else 12.dp)) {
                     Text(
                         paso.etiqueta,
                         fontSize = 15.sp,
                         fontWeight = if (actual) FontWeight.SemiBold else FontWeight.Normal,
                         color = NxColors.Slate,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
-                    Text(paso.pista, fontSize = 13.sp, color = if (paso.pista.startsWith("Venció")) NxColors.DangerText else NxUi.Fg2, maxLines = 1)
+                    Text(paso.pista, fontSize = 13.sp, color = if (paso.pista.startsWith("Venció")) NxColors.DangerText else NxUi.Fg2)
                 }
             }
         }

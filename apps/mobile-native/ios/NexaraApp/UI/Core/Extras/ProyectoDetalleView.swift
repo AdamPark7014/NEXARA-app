@@ -169,6 +169,10 @@ enum ProyectoDetalleRules {
         if e.status == "CUMPLIDO" {
             return ProyectosRules.fechaLegible(e.actualDate ?? e.plannedDate).map { "Terminó el \($0)" }
         }
+        let plan = String((e.plannedDate ?? "").prefix(10))
+        if !plan.isEmpty, plan < ProyectoDetalleRules.hoyISO() {
+            return ProyectosRules.fechaLegible(e.plannedDate).map { "Venció el \($0)" }
+        }
         return ProyectosRules.fechaLegible(e.plannedDate).map { "Prevista el \($0)" }
     }
 }
@@ -372,13 +376,8 @@ struct ProyectoDetalleView: View {
             if let errorCambio {
                 Text(errorCambio).font(NxType.bodySmall).foregroundStyle(NxColors.dangerText)
             }
-            if ProyectoDetalleRules.tieneCronologia(p.milestones) {
-                CronologiaDeEtapas(
-                    pasos: ProyectoDetalleRules.cronologia(
-                        p.milestones, hoy: ProyectoDetalleRules.hoyISO(), cerrado: ProyectoDetalleRules.cerrado(p.status)
-                    )
-                )
-            }
+            // Sin cronología en la cabecera (capataz, 13-12): en esta ficha de una sola columna ya la dicen
+            // «Etapa actual» del resumen y la sección Cronograma, que ahora marca la etapa vencida.
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -562,13 +561,14 @@ private struct Renglon: View {
 private struct CronologiaDeEtapas: View {
     let pasos: [ProyectoDetalleRules.PasoCronologia]
 
+    /// Vertical (capataz, 13-12): en horizontal los nombres de etapa se cortaban y la tercera quedaba fuera de pantalla.
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 16) {
-                ForEach(Array(pasos.enumerated()), id: \.element.id) { i, paso in
-                    let actual = paso.estado == .actual
-                    let hecho = paso.estado == .hecho
-                    HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(pasos.enumerated()), id: \.element.id) { i, paso in
+                let actual = paso.estado == .actual
+                let hecho = paso.estado == .hecho
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(spacing: 0) {
                         ZStack {
                             Circle().fill(actual ? NxColors.brand : (hecho ? NxColors.brandSoft : NxColors.card))
                             Circle().strokeBorder(actual || hecho ? NxColors.brand : NxColors.borderStrong, lineWidth: 1)
@@ -580,24 +580,31 @@ private struct CronologiaDeEtapas: View {
                             }
                         }
                         .frame(width: 28, height: 28)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(paso.etiqueta)
-                                .font(actual ? NxV2Type.cuerpo.weight(.semibold) : NxV2Type.cuerpo)
-                                .foregroundStyle(NxColors.fg)
-                                .lineLimit(1)
-                            Text(paso.pista)
-                                .font(NxType.bodySmall)
-                                .foregroundStyle(paso.pista.hasPrefix("Venció") ? NxColors.dangerText : NxColors.fg2)
-                                .lineLimit(1)
+                        if i < pasos.count - 1 {
+                            Rectangle()
+                                .fill(hecho ? NxColors.brand : NxColors.borderStrong)
+                                .frame(width: 2)
+                                .frame(minHeight: 14, maxHeight: .infinity)
                         }
-                        .frame(width: 120, alignment: .leading)
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Etapa \(i + 1), \(paso.etiqueta), \(paso.pista)\(actual ? ", actual" : "")")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(paso.etiqueta)
+                            .font(actual ? NxV2Type.cuerpo.weight(.semibold) : NxV2Type.cuerpo)
+                            .foregroundStyle(NxColors.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(paso.pista)
+                            .font(NxType.bodySmall)
+                            .foregroundStyle(paso.pista.hasPrefix("Venció") ? NxColors.dangerText : NxColors.fg2)
+                    }
+                    .padding(.top, 3)
+                    .padding(.bottom, i < pasos.count - 1 ? 12 : 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Etapa \(i + 1), \(paso.etiqueta), \(paso.pista)\(actual ? ", actual" : "")")
             }
-            .padding(.vertical, 4)
         }
+        .padding(.vertical, 4)
     }
 }
 

@@ -110,7 +110,10 @@ final class PantallasRonda1Tests: XCTestCase {
         let cumplida = try etapa(#"{"id": 1, "name": "Levantamiento", "status": "CUMPLIDO", "plannedDate": "2020-05-01", "actualDate": "2020-05-07"}"#)
         XCTAssertEqual(ProyectoDetalleRules.fechaDeEtapa(cumplida), "Terminó el 7 may 2020")
         let pendiente = try etapa(#"{"id": 2, "name": "Entrega", "status": "PENDIENTE", "plannedDate": "2020-05-01"}"#)
-        XCTAssertEqual(ProyectoDetalleRules.fechaDeEtapa(pendiente), "Prevista el 1 may 2020")
+        // Pendiente con la fecha ya pasada: se dice que venció (como la cronología de la web).
+        XCTAssertEqual(ProyectoDetalleRules.fechaDeEtapa(pendiente), "Venció el 1 may 2020")
+        let futura = try etapa(#"{"id": 3, "name": "Cierre", "status": "PENDIENTE", "plannedDate": "2099-05-01"}"#)
+        XCTAssertEqual(ProyectoDetalleRules.fechaDeEtapa(futura), "Prevista el 1 may 2099")
         XCTAssertEqual(ProyectoDetalleRules.tonoEtapa("CUMPLIDO"), .success)
         XCTAssertEqual(ProyectoDetalleRules.tonoEstado("ACTIVE"), .brand)
     }
