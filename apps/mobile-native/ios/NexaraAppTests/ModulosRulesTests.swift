@@ -54,10 +54,10 @@ final class ModulosRulesTests: XCTestCase {
 
     func testElCatalogoTieneLosDoceModulosSinRepetirse() {
         let catalogo = ModulosRules.catalogo
-        XCTAssertEqual(catalogo.count, 13)
-        XCTAssertEqual(Set(catalogo.map { $0.clave }).count, 13)
+        XCTAssertEqual(catalogo.count, 14)
+        XCTAssertEqual(Set(catalogo.map { $0.clave }).count, 14)
         // Un SF Symbol distinto por módulo.
-        XCTAssertEqual(Set(catalogo.map { $0.icono }).count, 13)
+        XCTAssertEqual(Set(catalogo.map { $0.icono }).count, 14)
         // Cada módulo de `CoreExtraModule` está, y Clientes es el único que no es un extra.
         XCTAssertEqual(Set(catalogo.compactMap { $0.extra }), Set(CoreExtraModule.allCases))
         XCTAssertEqual(catalogo.filter { $0.extra == nil }.map { $0.clave }, [ModulosRules.claveClientes])

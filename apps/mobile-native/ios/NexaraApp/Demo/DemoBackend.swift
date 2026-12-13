@@ -192,7 +192,7 @@ extension DemoStore {
             let respuesta = routeHerramientas(method: method, parts: parts, query: query, json: cuerpo)
             return reply(respuesta.payload, status: respuesta.status)
         case "users":
-            return routeUsers(method: method, parts: parts, json: json)
+            return routeUsers(method: method, parts: parts, json: json, now: now)
         case "integra":
             return reply(fxIdentity())
         case "auth":
@@ -953,8 +953,10 @@ extension DemoStore {
 
     // MARK: users/*
 
-    private func routeUsers(method: String, parts: [String], json: DemoJSON) -> DemoReply {
+    private func routeUsers(method: String, parts: [String], json: DemoJSON, now: Date) -> DemoReply {
         let sub = parts.count > 1 ? parts[1] : ""
+        // Usuarios, solo consulta (`DemoFixtures+Usuarios`).
+        if sub.isEmpty, method == "GET" { return reply(fxCuentas(now: now)) }
         // A quién se le puede asignar (`DemoFixtures+Formatos`).
         if sub == "assignable" { return reply(fxUsuariosAsignables()) }
         if sub == "profile" {

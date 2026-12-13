@@ -26,7 +26,7 @@ object MoreHubRules {
         CoreExtraModule.APROBACIONES, CoreExtraModule.KPIS_EQUIPO -> Seccion.EQUIPO
         CoreExtraModule.ALMACEN, CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.REUNIONES -> Seccion.RECURSOS
         CoreExtraModule.GASTOS, CoreExtraModule.PAGOS_EMPLEADOS, CoreExtraModule.VIATICOS -> Seccion.DINERO
-        CoreExtraModule.CONTROL -> Seccion.DIRECCION
+        CoreExtraModule.CONTROL, CoreExtraModule.USUARIOS -> Seccion.DIRECCION
     }
 
     /** El renglón de Clientes, que no es un [CoreExtraModule]: abre el padrón. */
@@ -71,6 +71,7 @@ object MoreHubRules {
         CoreExtraModule.VIATICOS ->
             if (rol.direccion) "Aprueba y asigna viáticos" else "Pide y comprueba tus viáticos"
         CoreExtraModule.CONTROL -> "Lo que espera tu aprobación"
+        CoreExtraModule.USUARIOS -> "Cuentas, puestos y último acceso"
     }
 
     /** Los módulos agrupados en el orden del hub; los grupos sin módulos no salen. */

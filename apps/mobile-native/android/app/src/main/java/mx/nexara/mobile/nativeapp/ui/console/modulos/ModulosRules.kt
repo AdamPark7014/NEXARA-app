@@ -37,7 +37,7 @@ object ModulosRules {
     private fun extra(m: CoreExtraModule, familia: NxFamiliaModulo, variacion: Double, corta: String = m.label) =
         Modulo(m.key, m.label, corta, familia, variacion, m)
 
-    /** Los trece módulos, en el orden en que se pintan dentro de su familia. */
+    /** Los catorce módulos, en el orden en que se pintan dentro de su familia. */
     val CATALOGO: List<Modulo> = listOf(
         Modulo(CLAVE_CLIENTES, "Clientes", "Clientes", NxFamiliaModulo.CLIENTES_OBRA, -28.0, null),
         extra(CoreExtraModule.COTIZACIONES, NxFamiliaModulo.CLIENTES_OBRA, 0.0),
@@ -51,6 +51,7 @@ object ModulosRules {
         extra(CoreExtraModule.GASTOS, NxFamiliaModulo.DINERO, 14.0),
         extra(CoreExtraModule.PAGOS_EMPLEADOS, NxFamiliaModulo.DINERO, -8.0),
         extra(CoreExtraModule.VIATICOS, NxFamiliaModulo.DINERO, -30.0),
+        extra(CoreExtraModule.USUARIOS, NxFamiliaModulo.PLATAFORMA, -30.0),
         extra(CoreExtraModule.CONTROL, NxFamiliaModulo.PLATAFORMA, 0.0, corta = "Control"),
     )
 

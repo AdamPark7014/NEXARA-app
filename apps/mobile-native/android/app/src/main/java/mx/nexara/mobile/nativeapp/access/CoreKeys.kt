@@ -40,6 +40,9 @@ object CoreKeys {
     /** Reuniones y acuerdos (`/erp/reuniones`). Clave de `me/navigation` (navigation-module-map.ts). */
     const val REUNIONES = "reuniones"
 
+    /** Usuarios y roles (`/erp/users`), solo consulta en el teléfono. Clave de `me/navigation` (navigation-module-map.ts). */
+    const val USUARIOS = "users"
+
     /** Herramientas (`/erp/almacen/herramientas`). */
     const val HERRAMIENTAS = "erp-herramientas"
 

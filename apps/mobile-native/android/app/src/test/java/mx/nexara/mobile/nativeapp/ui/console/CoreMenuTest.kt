@@ -203,6 +203,17 @@ class CoreMenuTest {
         assertTrue(CoreMenu.extraModulesFor(ceo).contains(CoreExtraModule.VIATICOS))
     }
 
+    /** Adam (13-12-2026): Usuarios en el teléfono, solo consulta, para los mismos roles que la web (`ADMIN_PLUS`). */
+    @Test
+    fun usuariosLeSaleALosRolesDeLaWeb() {
+        // El CEO solo trae comodines de panel: le sale por rol.
+        assertTrue(CoreExtraModule.USUARIOS in CoreMenu.extraModulesFor(user(roleKey = "ceo", navModuleKeys = listOf("activities"))))
+        assertTrue(CoreExtraModule.USUARIOS in CoreMenu.extraModulesFor(user(roleKey = "rh", navModuleKeys = listOf("activities"))))
+        // Aunque la navegación nombre `users`, un ingeniero no lo ve.
+        assertFalse(CoreExtraModule.USUARIOS in CoreMenu.extraModulesFor(user(roleKey = "ing_campo", navModuleKeys = listOf("users"))))
+        assertEquals(CoreExtraModule.USUARIOS, CoreExtraModule.fromKey("users"))
+    }
+
     /** Adam (04-11-2026): Pagos a empleados es solo de dirección, aunque `me/navigation` lo nombre. */
     @Test
     fun pagosAEmpleadosSoloLeSaleADireccion() {

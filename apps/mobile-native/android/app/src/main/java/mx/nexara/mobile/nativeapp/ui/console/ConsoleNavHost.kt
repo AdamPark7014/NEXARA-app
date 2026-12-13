@@ -89,6 +89,7 @@ import mx.nexara.mobile.nativeapp.ui.console.more.ProyectoDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.more.ProyectosScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionDetalleScreen
 import mx.nexara.mobile.nativeapp.ui.console.reuniones.ReunionesScreen
+import mx.nexara.mobile.nativeapp.ui.console.usuarios.UsuariosScreen
 import mx.nexara.mobile.nativeapp.ui.console.pagos.PagosEmpleadosConSemana
 import mx.nexara.mobile.nativeapp.ui.console.screens.ConsoleAttendanceScreen
 import mx.nexara.mobile.nativeapp.ui.console.screens.MyProfileScreen
@@ -174,6 +175,7 @@ internal object ConsoleRoutes {
     const val Proyectos = "console/proyectos"
     const val ProyectoDetalle = "console/proyectos/{id}"
     const val Reuniones = "console/reuniones"
+    const val Usuarios = "console/usuarios"
     const val ReunionDetalle = "console/reuniones/{id}"
 
     fun proyectoDetalle(id: Long): String = "console/proyectos/$id"
@@ -257,6 +259,7 @@ internal object ConsoleRoutes {
         CoreExtraModule.APROBACIONES -> Aprobaciones
         CoreExtraModule.CONTROL -> Control
         CoreExtraModule.REUNIONES -> Reuniones
+        CoreExtraModule.USUARIOS -> Usuarios
     }
 
     /**
@@ -604,6 +607,7 @@ fun ConsoleNavHost(
         ConsoleRoutes.Proyectos -> "Proyectos"
         ConsoleRoutes.ProyectoDetalle -> "Proyecto"
         ConsoleRoutes.Reuniones -> "Reuniones"
+        ConsoleRoutes.Usuarios -> "Usuarios"
         ConsoleRoutes.ReunionDetalle -> "Reunión"
         ConsoleRoutes.Almacen -> "Almacén"
         ConsoleRoutes.Herramientas -> "Herramientas"
@@ -968,6 +972,9 @@ fun ConsoleNavHost(
                 if (CoreExtraModule.REUNIONES in extras) {
                     ReunionesScreen(onOpenReunion = { id -> navController.navigate("console/reuniones/$id") { launchSingleTop = true } })
                 }
+            }
+            nxComposable(ConsoleRoutes.Usuarios, style = NxNavAnimStyle.Push) {
+                if (CoreExtraModule.USUARIOS in extras) UsuariosScreen()
             }
             nxComposable(ConsoleRoutes.ReunionDetalle, style = NxNavAnimStyle.Push) { entry ->
                 val id = entry.arguments?.getString("id")?.toLongOrNull()

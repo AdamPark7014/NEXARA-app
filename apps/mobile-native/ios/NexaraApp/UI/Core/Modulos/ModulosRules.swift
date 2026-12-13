@@ -82,6 +82,7 @@ enum ModulosRules {
         deExtra(.gastos, familia: .dinero, variacion: 28, icono: "creditcard"),
         deExtra(.pagosEmpleados, familia: .dinero, variacion: 2, icono: "dollarsign.circle"),
         deExtra(.viaticos, familia: .dinero, variacion: 54, icono: "banknote"),
+        deExtra(.usuarios, familia: .plataforma, variacion: -30, icono: "person.crop.circle.badge.checkmark"),
         deExtra(.control, familia: .plataforma, variacion: 0, icono: "slider.horizontal.3", corta: "Control"),
     ]
 
@@ -432,6 +433,8 @@ enum ModulosRules {
             return "Estado y avisos del sistema"
         case .reuniones:
             return "Actas y acuerdos que te tocan"
+        case .usuarios:
+            return "Cuentas, puestos y último acceso"
         }
     }
 

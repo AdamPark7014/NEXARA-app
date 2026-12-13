@@ -75,6 +75,8 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
     /// la que `me/navigation` ya emite para cualquier ruta que contenga
     /// `viatic` (`navigation-module-map.ts`: `viatics`, `my-viatics`).
     case viaticos = "viatics"
+    /// Usuarios y roles (`/erp/users`), solo consulta (Adam, 13-12-2026). Los mismos roles que la web (`ADMIN_PLUS`).
+    case usuarios = "users"
     /// Centro de control de Nexara Piloto. Solo la plataforma (super admin): rige para todas las empresas.
     case control = "erp-control"
 
@@ -93,6 +95,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "Aprobaciones"
         case .pagosEmpleados: return "Nómina"
         case .viaticos: return "Viáticos"
+        case .usuarios: return "Usuarios"
         case .control: return "Centro de control"
         }
     }
@@ -112,6 +115,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "list.bullet.clipboard.fill"        // FactCheck
         case .pagosEmpleados: return "wallet.pass.fill"                // AccountBalanceWallet
         case .viaticos: return "banknote.fill"                         // Payments
+        case .usuarios: return "person.crop.circle.badge.checkmark"    // ManageAccounts
         case .control: return "slider.horizontal.3"                    // Tune
         }
     }
@@ -130,6 +134,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "/erp/approvals"
         case .pagosEmpleados: return "/erp/finance/employee-payments"
         case .viaticos: return "/erp/finance/viatics"
+        case .usuarios: return "/erp/users"
         case .control: return "/erp/control"
         }
     }
@@ -148,6 +153,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .aprobaciones: return "Flujo de aprobaciones jerárquicas."
         case .pagosEmpleados: return "Control semanal, sugerencia de nómina y pagos al personal (no CFDI)."
         case .viaticos: return "Lo que pides o autorizas, con la foto del ticket."
+        case .usuarios: return "Quién tiene cuenta, su puesto y su último acceso."
         case .control: return "Lo que Nexara encontró, hizo sola y espera tu decisión."
         }
     }
@@ -184,7 +190,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
             return "Registra pagos al personal y márcalos como pagados."
         case .viaticos:
             return rol == .direccion ? "Autoriza y asigna viáticos, con la foto de cada ticket." : summary
-        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones:
+        case .proyectos, .kpisEquipo, .aprobaciones, .control, .reuniones, .usuarios:
             return summary
         }
     }
@@ -222,7 +228,7 @@ enum CoreExtraModule: String, CaseIterable, Identifiable, Hashable {
         case .cotizaciones, .proyectos, .kpisEquipo, .aprobaciones: return .hoy
         case .almacen, .herramientas, .vehiculos, .reuniones: return .recursos
         case .gastos, .pagosEmpleados, .viaticos: return .finanzas
-        case .control: return .gobierno
+        case .control, .usuarios: return .gobierno
         }
     }
 }
@@ -268,12 +274,15 @@ enum CoreNavigation {
         if DemoMode.isActive {
             return CoreExtraModule.allCases.filter {
                 CoreExtraDestination.tienePantallaNativa($0) && permitePorRol($0, esDireccion: esDireccion, esRh: esRh)
+                    && ($0 != .usuarios || esDireccion || venUsuarios(user))
             }
         }
         if user.isSuperAdmin { return CoreExtraModule.allCases }
         let nav = Set((user.navModules ?? []).map { $0.lowercased() })
         guard !nav.isEmpty else { return [.herramientas, .vehiculos, .viaticos] }
         return CoreExtraModule.allCases.filter { modulo in
+            // Usuarios va por rol, como en la web (`ADMIN_PLUS`): el CEO solo trae comodines de panel. El 403 del API manda.
+            if modulo == .usuarios { return venUsuarios(user) }
             let concedido = modulo.paraTodoElPersonal || !modulo.claves.isDisjoint(with: nav)
                 || (modulo == .aprobaciones && revisanEvidencias.contains((user.roleKey ?? "").lowercased()))
             return concedido && permitePorRol(modulo, esDireccion: esDireccion, esRh: esRh)
@@ -286,6 +295,12 @@ enum CoreNavigation {
     static func permitePorRol(_ modulo: CoreExtraModule, esDireccion: Bool, esRh: Bool = false) -> Bool {
         if modulo == .control { return false }
         return modulo != .pagosEmpleados || esDireccion || esRh
+    }
+
+    /// `ADMIN_PLUS` de la web (`access-matrix.ts`): CEO, dirección administrativa y RH abren Usuarios.
+    static func venUsuarios(_ user: SessionUser) -> Bool {
+        let rol = RolePanelMatrix.canonicalRoleKey(roleKey: user.roleKey, orgRoleKey: user.orgRoleKey, roleDisplayName: user.role)
+        return [RolePanelMatrix.ceo, RolePanelMatrix.dirAdmin, RolePanelMatrix.rh].contains(rol ?? "")
     }
 
     /// Revisan a su gente aunque `me/navigation` no les dé la bandeja de firmas.

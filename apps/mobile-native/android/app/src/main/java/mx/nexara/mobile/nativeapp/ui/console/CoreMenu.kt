@@ -91,6 +91,9 @@ enum class CoreExtraModule(
      * Centro de control de Nexara Piloto: lo que encontró, lo que hizo sola y lo que espera decisión.
      * Solo la plataforma (super admin): rige para todas las empresas. Ver [CoreMenu.extraModulesFor].
      */
+    /** Usuarios y roles, solo consulta (Adam, 13-12-2026). Los mismos roles que la web: `ADMIN_PLUS`. */
+    USUARIOS(CoreKeys.USUARIOS, "Usuarios", "/erp/users", "Quién tiene cuenta, su puesto y su último acceso.", Group.GOBIERNO),
+
     CONTROL(CoreKeys.CONTROL, "Centro de control", "/erp/control", "Lo que Nexara encontró, hizo sola y espera tu aprobación.", Group.GOBIERNO),
     ;
 
@@ -151,6 +154,9 @@ object CoreMenu {
         return CoreExtraModule.entries.filter { modulo ->
             // Centro de control: solo la plataforma, aunque la navegación lo nombrara.
             if (modulo == CoreExtraModule.CONTROL) return@filter false
+            // Usuarios: los roles de la web (`ADMIN_PLUS` en access-matrix.ts: CEO, dirección administrativa y RH).
+            // Va por rol porque el CEO solo trae comodines de panel; el 403 del API sigue mandando.
+            if (modulo == CoreExtraModule.USUARIOS) return@filter canonicalRole(user) in VEN_USUARIOS
             // Pagos / prenómina: dirección o RH (Tere).
             if (modulo == CoreExtraModule.PAGOS_EMPLEADOS &&
                 !PorRol.esDireccion(user) &&
@@ -160,6 +166,9 @@ object CoreMenu {
                 (modulo == CoreExtraModule.APROBACIONES && canonicalRole(user) in REVISAN_EVIDENCIAS)
         }
     }
+
+    /** `ADMIN_PLUS` de la web: quién abre Usuarios. */
+    private val VEN_USUARIOS = setOf(RoleKeys.CEO, RoleKeys.DIR_ADMIN, RoleKeys.RH)
 
     /** Revisan a su gente aunque `me/navigation` no les dé la bandeja de firmas. */
     private val REVISAN_EVIDENCIAS = setOf("arquitecto", "enc_soporte")
