@@ -767,12 +767,8 @@ export class GestionViaticosService {
       };
     }
     const leido = await this.lectura.leerTicket(companyId, buffer);
-    const tipo: TipoTicket = normalizarTipo(
-      (leido as { tipo?: string }).tipo ||
-        (leido as { combustible?: string | null }).combustible ||
-        (leido as { concepto?: string }).concepto ||
-        'GASOLINA',
-    );
+    // El lector ya decide el tipo con reglas (litros, combustible, comercio, concepto); antes caía en GASOLINA (IA-04).
+    const tipo: TipoTicket = normalizarTipo(leido.tipo);
     const portal = portalDeGasolinera(
       (leido as { comercio?: string | null }).comercio,
       (leido as { rfc?: string | null }).rfc,

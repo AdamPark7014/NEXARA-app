@@ -151,7 +151,7 @@ export class LecturaVehiculoService {
       modelo: CONFIG_LECTURA.modelo,
       esfuerzo: CONFIG_LECTURA.esfuerzo,
       pensar: CONFIG_LECTURA.pensar,
-      maxTokens: 160,
+      maxTokens: 200, // 160 + tipo y concepto (IA-04)
       timeoutMs: 30_000,
       reintentos: 1,
     });

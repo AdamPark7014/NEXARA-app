@@ -394,7 +394,9 @@ export const PROMPT_TICKET = `Lees la foto de un ticket de gasto de México (gas
 - litros, precioLitro, importe, iva (si se ve), fecha (AAAA-MM-DD), hora (HH:MM o null)
 - comercio (nombre de la estación/tienda), rfc (si aparece), combustible (Magna/Premium/Diésel o null)
 - folio (número de ticket si se ve), webFacturacion (URL impresa para facturar, o null)
-- legible true solo si el importe se lee con claridad. No adivines.
+- tipo: GASOLINA, CASETA, COMIDA, HOSPEDAJE, ESTACIONAMIENTO u OTRO, según lo que se pagó
+- concepto: qué se compró, en pocas palabras («2 comidas corridas», «Caseta Amozoc»), o null
+- legible true solo si el importe total se lee con claridad. No adivines.
 
 "litros" es la cantidad despachada, no el número de bomba. El precio por litro suele estar entre 15 y 40 pesos.`;
 
@@ -414,9 +416,43 @@ export const ESQUEMA_TICKET: Record<string, unknown> = {
     combustible: cadena,
     folio: cadena,
     webFacturacion: cadena,
+    tipo: { anyOf: [{ type: 'string', enum: ['GASOLINA', 'CASETA', 'COMIDA', 'HOSPEDAJE', 'ESTACIONAMIENTO', 'OTRO'] }, { type: 'null' }] },
+    concepto: cadena,
     legible: { type: 'boolean' },
   },
 };
+
+export const TIPOS_GASTO_TICKET = ['GASOLINA', 'CASETA', 'COMIDA', 'HOSPEDAJE', 'ESTACIONAMIENTO', 'OTRO'] as const;
+export type TipoGastoTicket = (typeof TIPOS_GASTO_TICKET)[number];
+
+const plano = (v: unknown) =>
+  typeof v === 'string' ? v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() : '';
+
+/** Señales del comercio o concepto que no dejan duda (IA-04): pesan más que lo que diga la IA. */
+const SENALES_TIPO: Array<[TipoGastoTicket, RegExp]> = [
+  ['CASETA', /\b(capufe|caseta|peaje|autopista|iave|pase urbano|televia|plaza de cobro|banobras)\b/],
+  ['ESTACIONAMIENTO', /\b(estacionamiento|parking|parquimetro|pension)\b/],
+  ['HOSPEDAJE', /\b(hotel|motel|hostal|posada|inn|suites|hospedaje|airbnb)\b/],
+  ['GASOLINA', /\b(gasolin\w*|pemex|oxxo gas|g500|bp|shell|mobil|repsol|hidrosina|magna|premium|diesel|combustible)\b/],
+  ['COMIDA', /\b(restaurante?|comida|cafe|cafeteria|taqueria|tacos|torta\w*|pollo|pizza|fonda|cocina|toks|vips|sanborns|starbucks|oxxo|7.?eleven|desayuno|almuerzo|cena|bebida|refresco|agua)\b/],
+];
+
+/**
+ * Tipo del ticket: litros o combustible = GASOLINA; luego señales claras del comercio/concepto; luego la IA; si nada, OTRO.
+ * Antes el lector de viáticos sacaba el tipo del campo `combustible` y un ticket de comida caía en GASOLINA (IA-04).
+ */
+export function tipoDeTicket(r: { litros?: unknown; combustible?: unknown; comercio?: unknown; concepto?: unknown; tipo?: unknown }): TipoGastoTicket {
+  const litros = typeof r.litros === 'number' && r.litros > 0;
+  const combustible = plano(r.combustible);
+  if (litros || /magna|premium|diesel|regular|gasolina/.test(combustible)) return 'GASOLINA';
+  const texto = `${plano(r.concepto)} ${plano(r.comercio)}`;
+  // El concepto va primero: «Caseta» en el concepto gana a «Oxxo» en el comercio.
+  for (const fuente of [plano(r.concepto), texto]) {
+    for (const [tipo, re] of SENALES_TIPO) if (re.test(fuente)) return tipo;
+  }
+  const ia = typeof r.tipo === 'string' ? r.tipo.toUpperCase() : '';
+  return (TIPOS_GASTO_TICKET as readonly string[]).includes(ia) ? (ia as TipoGastoTicket) : 'OTRO';
+}
 
 export type TicketLeido = {
   litros: number | null;
@@ -430,6 +466,9 @@ export type TicketLeido = {
   combustible: string | null;
   folio: string | null;
   webFacturacion: string | null;
+  /** Qué se pagó, decidido por `tipoDeTicket` (no por la IA sola). */
+  tipo: TipoGastoTicket;
+  concepto: string | null;
   legible: boolean;
   /** Litros × precio no da el importe: alguna cifra se leyó mal. */
   revisar: boolean;
@@ -453,6 +492,8 @@ export function limpiarTicket(
     combustible?: unknown;
     folio?: unknown;
     webFacturacion?: unknown;
+    tipo?: unknown;
+    concepto?: unknown;
     legible?: unknown;
   } | null | undefined,
 ): TicketLeido {
@@ -470,7 +511,10 @@ export function limpiarTicket(
   const rfc = texto(r?.rfc, 13)?.toUpperCase() ?? null;
   const cuadra =
     litros != null && precio != null && importe != null ? Math.abs(litros * precio - importe) / importe <= 0.03 : false;
-  const completo = litros != null && importe != null;
+  // Con los litros crudos: si la IA leyó litros (aunque imposibles) era gasolina y debe cuadrar.
+  const tipo = tipoDeTicket({ litros: r?.litros, combustible: r?.combustible, comercio: r?.comercio, concepto: r?.concepto, tipo: r?.tipo });
+  // Solo la gasolina necesita litros para estar completa; una comida o caseta basta con el importe (IA-04).
+  const completo = tipo === 'GASOLINA' ? litros != null && importe != null : importe != null;
   return {
     litros: litros == null ? null : redondea(litros),
     precioLitro: precio == null ? null : redondea(precio),
@@ -483,7 +527,9 @@ export function limpiarTicket(
     combustible: texto(r?.combustible, 40),
     folio: texto(r?.folio, 80),
     webFacturacion: texto(r?.webFacturacion, 500),
+    tipo,
+    concepto: texto(r?.concepto, 120),
     legible: r?.legible === true && completo,
-    revisar: completo && !cuadra,
+    revisar: tipo === 'GASOLINA' && completo && !cuadra,
   };
 }

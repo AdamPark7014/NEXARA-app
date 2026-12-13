@@ -68,7 +68,7 @@ export function normalizarTipo(raw?: string | null): TipoTicket {
     .toUpperCase()
     .replace(/\s+/g, '_');
   if ((TIPOS_TICKET as readonly string[]).includes(value)) return value as TipoTicket;
-  if (value === 'COMBUSTIBLE' || value === 'FUEL') return 'GASOLINA';
+  if (['COMBUSTIBLE', 'FUEL', 'MAGNA', 'PREMIUM', 'DIESEL', 'DIÉSEL'].includes(value)) return 'GASOLINA';
   if (value === 'ALIMENTACION' || value === 'ALIMENTACIÓN') return 'COMIDA';
   if (value === 'TRANSPORTE') return 'OTRO';
   return 'OTRO';

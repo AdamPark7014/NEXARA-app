@@ -230,6 +230,8 @@ describe('foto del ticket', () => {
       combustible: null,
       folio: null,
       webFacturacion: null,
+      tipo: 'GASOLINA',
+      concepto: null,
     });
   });
 
@@ -255,5 +257,30 @@ describe('foto del ticket', () => {
   it('un papel que no es ticket no se da por legible', () => {
     expect(limpiarTicket({ litros: null, precioLitro: null, importe: null, fecha: null, legible: false }).legible).toBe(false);
     expect(limpiarTicket(null).legible).toBe(false);
+  });
+
+  describe('tipo del ticket (IA-04: antes una comida caía en GASOLINA)', () => {
+    const base = { litros: null, precioLitro: null, fecha: '2026-12-10', legible: true };
+    it.each([
+      [{ comercio: 'Restaurante Toks Angelópolis', importe: 412 }, 'COMIDA'],
+      [{ comercio: 'CAPUFE', concepto: 'Caseta Amozoc', importe: 156 }, 'CASETA'],
+      [{ comercio: 'OXXO', concepto: 'Caseta pagada con IAVE', importe: 98 }, 'CASETA'],
+      [{ comercio: 'Hotel City Express Puebla', importe: 1450 }, 'HOSPEDAJE'],
+      [{ comercio: 'Estacionamiento Plaza Dorada', importe: 45 }, 'ESTACIONAMIENTO'],
+      [{ comercio: 'Ferretería La Llave', concepto: 'Brocas y taquetes', importe: 230, tipo: 'OTRO' }, 'OTRO'],
+      [{ comercio: 'Comercializadora XYZ', importe: 230, tipo: 'COMIDA' }, 'COMIDA'],
+      [{ comercio: 'Servicio Los Pinos', combustible: 'Magna', importe: 800 }, 'GASOLINA'],
+      [{ comercio: 'Comercializadora XYZ', importe: 230 }, 'OTRO'],
+    ])('%o → %s', (r, tipo) => {
+      expect(limpiarTicket({ ...base, ...r }).tipo).toBe(tipo);
+    });
+
+    it('una comida es legible con el importe, sin litros, y no pide cuadrar litros × precio', () => {
+      expect(limpiarTicket({ ...base, comercio: 'Toks', importe: 412 })).toMatchObject({ legible: true, revisar: false, litros: null });
+    });
+
+    it('los litros mandan aunque la IA diga otra cosa', () => {
+      expect(limpiarTicket({ ...base, litros: 40, precioLitro: 24, importe: 960, tipo: 'COMIDA' }).tipo).toBe('GASOLINA');
+    });
   });
 });
