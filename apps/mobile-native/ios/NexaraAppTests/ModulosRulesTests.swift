@@ -107,9 +107,9 @@ final class ModulosRulesTests: XCTestCase {
     // MARK: Quién ve qué
 
     func testDireccionVeLosTreceYSinClientesVeDoce() {
-        XCTAssertEqual(todos.count, 13)
+        XCTAssertEqual(todos.count, 14)
         let sinClientes = ModulosRules.visibles(extras: CoreExtraModule.allCases, tieneClientes: false)
-        XCTAssertEqual(sinClientes.count, 12)
+        XCTAssertEqual(sinClientes.count, 13)
         XCTAssertFalse(claves(sinClientes).contains(ModulosRules.claveClientes))
     }
 
@@ -133,7 +133,7 @@ final class ModulosRulesTests: XCTestCase {
     func testLasFamiliasSalenEnOrdenConSusModulos() {
         let grupos = ModulosRules.porFamilia(todos)
         XCTAssertEqual(grupos.map { $0.familia }, [.clientesObra, .equipo, .recursos, .dinero, .plataforma])
-        XCTAssertEqual(grupos.map { $0.modulos.count }, [3, 2, 4, 3, 1])  // Recursos: Almacén, Herramientas, Vehículos y Reuniones
+        XCTAssertEqual(grupos.map { $0.modulos.count }, [3, 2, 4, 3, 2])  // Recursos: Almacén, Herramientas, Vehículos y Reuniones; Plataforma: Usuarios y Control
         XCTAssertEqual(claves(grupos[0].modulos), ["clientes", "erp-cotizaciones", "erp-proyectos"])
         XCTAssertEqual(NxFamiliaModulo.allCases.map { $0.titulo }, ["Clientes y obra", "Equipo", "Recursos", "Dinero", "Plataforma"])
     }
@@ -198,18 +198,18 @@ final class ModulosRulesTests: XCTestCase {
     func testLosFavoritosNoSeRepitenAbajoSalvoAlEditar() {
         let favoritos = ModulosRules.favoritos(guardados: nil, visibles: todos)
         let abajo = ModulosRules.restantes(visibles: todos, favoritos: favoritos, editando: false)
-        XCTAssertEqual(abajo.count, 11)
+        XCTAssertEqual(abajo.count, 12)
         XCTAssertFalse(claves(abajo).contains("erp-aprobaciones"))
         XCTAssertFalse(claves(abajo).contains("erp-cotizaciones"))
         XCTAssertEqual(abajo.first?.clave, "clientes")
 
         // Editando salen todos, para poder marcarlos.
         let editando = ModulosRules.restantes(visibles: todos, favoritos: favoritos, editando: true)
-        XCTAssertEqual(editando.count, 13)
+        XCTAssertEqual(editando.count, 14)
 
         // Sin favoritos, abajo está todo.
         let sinFavoritos = ModulosRules.restantes(visibles: todos, favoritos: [], editando: false)
-        XCTAssertEqual(sinFavoritos.count, 13)
+        XCTAssertEqual(sinFavoritos.count, 14)
     }
 
     func testAlternarUnFavoritoConTopeDeCuatro() {

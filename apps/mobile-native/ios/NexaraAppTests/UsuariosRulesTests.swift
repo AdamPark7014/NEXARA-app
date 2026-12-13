@@ -92,9 +92,10 @@ final class UsuariosRulesTests: XCTestCase {
             s.navModules = nav
             return s
         }
-        XCTAssertTrue(CoreNavigation.extraModules(for: sesion("ceo", nav: ["activities"])).contains(.usuarios))
-        XCTAssertTrue(CoreNavigation.extraModules(for: sesion("rh", nav: ["activities"])).contains(.usuarios))
-        XCTAssertFalse(CoreNavigation.extraModules(for: sesion("ing_campo", nav: ["users"])).contains(.usuarios))
+        // Por rol, no por la navegación (las pruebas corren en modo demostración, donde todos son dirección).
+        XCTAssertTrue(CoreNavigation.venUsuarios(sesion("ceo", nav: ["activities"])))
+        XCTAssertTrue(CoreNavigation.venUsuarios(sesion("rh", nav: ["activities"])))
+        XCTAssertFalse(CoreNavigation.venUsuarios(sesion("ing_campo", nav: ["users"])))
         XCTAssertEqual(CoreNavigation.extraModule(forKey: "users"), .usuarios)
         XCTAssertTrue(CoreExtraDestination.tienePantallaNativa(.usuarios))
     }
