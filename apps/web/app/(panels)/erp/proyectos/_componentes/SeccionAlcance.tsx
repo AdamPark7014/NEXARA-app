@@ -71,6 +71,8 @@ export default function SeccionAlcance({ proyecto: p, token, ocupado, mutar, con
 
   const folio = p.cotizacion ? p.cotizacion.folioEnviado || p.cotizacion.quoteNumber : null;
 
+  const tiposVacios = TIPOS_ALCANCE.filter((kind) => !p.scopeItems.some((s) => s.kind === kind));
+
   return (
     <div className={styles.pila}>
       {p.scopeSummary ? (
@@ -103,6 +105,8 @@ export default function SeccionAlcance({ proyecto: p, token, ocupado, mutar, con
 
       {TIPOS_ALCANCE.map((kind) => {
         const renglones = p.scopeItems.filter((s) => s.kind === kind);
+        // Un apartado sin renglones no se pinta: los que faltan se dicen juntos, en un solo aviso al final.
+        if (renglones.length === 0) return null;
         return (
           <RecordSection
             key={kind}
@@ -114,9 +118,7 @@ export default function SeccionAlcance({ proyecto: p, token, ocupado, mutar, con
             }
             subtitle={TIPO_ALCANCE_AYUDA[kind]}
           >
-            {renglones.length === 0 ? (
-              <p className={styles.vacio}>Nada capturado todavía.</p>
-            ) : (
+            {(
               <ul className={styles.lista}>
                 {renglones.map((s) =>
                   editandoId === s.id && edicion ? (
@@ -210,6 +212,14 @@ export default function SeccionAlcance({ proyecto: p, token, ocupado, mutar, con
           </RecordSection>
         );
       })}
+
+      {tiposVacios.length > 0 ? (
+        <p className={styles.vacio}>
+          {tiposVacios.length === TIPOS_ALCANCE.length
+            ? "Nada capturado todavía. Agrega el primer renglón aquí abajo."
+            : `Falta capturar: ${tiposVacios.map((k) => TIPO_ALCANCE_LABEL[k].toLowerCase()).join(", ")}.`}
+        </p>
+      ) : null}
 
       <form className={styles.alta} onSubmit={agregar} aria-labelledby="alc-nuevo" noValidate>
         <h3 id="alc-nuevo" className={styles.altaTitulo}>

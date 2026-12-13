@@ -256,7 +256,7 @@
 .toneAccent .statValue,
 .toneAccent .miniValue { color: var(--ui-brand-text, var(--panel-accent, var(--primary))); }
 .tonePositive .statValue,
-.tonePositive .miniValue { color: var(--success); }
+.tonePositive .miniValue { color: var(--state-success-text, var(--success)); }
 .toneWarning .statValue,
 .toneWarning .miniValue { color: var(--state-warning-text, var(--warning)); }
 .toneDanger .statValue,

@@ -429,7 +429,7 @@ export function Historial({ tipo, registroId, variante = "tarjeta", className }:
   const contador = !historial
     ? null
     : entradas.length === 0
-      ? "Sin movimientos"
+      ? null // el cuerpo ya dice que no hay cambios: no se repite arriba
       : filtro === "todo"
         ? contar(entradas.length, "movimiento")
         : `${filtradas.length} de ${contar(entradas.length, "movimiento")}`;

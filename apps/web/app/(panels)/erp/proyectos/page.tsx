@@ -8,10 +8,10 @@ import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import PlayCircleOutlineRoundedIcon from "@mui/icons-material/PlayCircleOutlineRounded";
-import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
+import TrafficOutlinedIcon from "@mui/icons-material/TrafficOutlined";
+import EditNoteRoundedIcon from "@mui/icons-material/EditNoteRounded";
 import ReportProblemOutlinedIcon from "@mui/icons-material/ReportProblemOutlined";
-import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import CloudOffOutlinedIcon from "@mui/icons-material/CloudOffOutlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
@@ -309,33 +309,22 @@ export default function ProyectosPage() {
 
   const conteos = useMemo(() => {
     const porEstado: Record<string, number> = { "": 0 };
-    const porSalud: Record<string, number> = {};
     for (const p of porTexto) {
       porEstado[p.status] = (porEstado[p.status] ?? 0) + 1;
       if (p.status !== "CANCELLED") porEstado[""] += 1;
-      const cuenta = estado ? p.status === estado : p.status !== "CANCELLED";
-      if (!cuenta) continue;
-      porSalud[""] = (porSalud[""] ?? 0) + 1;
-      for (const f of FILTROS_SALUD) if (f.valor && cumpleSalud(p, f.valor)) porSalud[f.valor] = (porSalud[f.valor] ?? 0) + 1;
     }
-    return { porEstado, porSalud };
-  }, [porTexto, estado]);
+    return { porEstado };
+  }, [porTexto]);
 
-  /** Cartera completa (sin filtros): lo que se trabaja, lo que falta arrancar, lo atrasado y lo cerrado. */
+  /** Cartera completa (sin filtros): lo que va en riesgo (cuenta a los atrasados, igual que su filtro) y lo atrasado. */
   const cifras = useMemo(() => {
-    let enCurso = 0;
-    let porIniciar = 0;
     let atrasados = 0;
-    let cerrados = 0;
     let enRiesgo = 0;
     for (const p of items) {
-      if (p.status === "ACTIVE") enCurso += 1;
-      if (p.status === "PLANNED") porIniciar += 1;
-      if (p.status === "COMPLETED") cerrados += 1;
       if (p.resumen.salud === "RETRASADO") atrasados += 1;
-      if (p.resumen.enRiesgo && p.resumen.salud !== "RETRASADO") enRiesgo += 1;
+      if (p.resumen.enRiesgo) enRiesgo += 1;
     }
-    return { enCurso, porIniciar, atrasados, cerrados, enRiesgo };
+    return { atrasados, enRiesgo };
   }, [items]);
 
   const incompletosCount = useMemo(
@@ -343,6 +332,8 @@ export default function ProyectosPage() {
     [items],
   );
 
+  /** Semáforo activo que no es una de las tarjetas de arriba (llegó por una liga). */
+  const filtroSinTarjeta = FILTROS_SALUD.find((f) => f.valor === salud && !["", "RIESGO", "RETRASADO", "INCOMPLETO"].includes(f.valor)) ?? null;
   const hayFiltros = Boolean(q.trim() || estado || salud || responsable || cliente || soloSobrecosto);
   const quitarFiltros = () => {
     setSoloSobrecosto(false);
@@ -373,25 +364,22 @@ export default function ProyectosPage() {
     router.replace(`/erp/proyectos?cliente=${serviceClientId}`, { scroll: false });
   };
 
-  /** Una cifra de la franja también filtra: se vuelve a pulsar para soltarla. */
-  const filtrarEstado = (e: EstadoProyecto) => {
-    setVista("proyectos");
-    setSalud("");
-    setEstado(estado === e ? "" : e);
-  };
-
+  // Un renglón por proyecto (canon de ERP: filas de 32 a 44 px, como Odoo y Linear). Lo que antes iba en una segunda
+  // línea («según etapas», «3 en equipo», el tipo) es dato de apoyo: en el escritorio queda en el `title` y para el
+  // lector de pantalla (`.apoyo`), y en la tarjeta del teléfono sí se lee.
   const columnas: Column<ProyectoFila>[] = [
     {
       key: "proyecto",
       label: "Proyecto",
       render: (p) => (
-        <span className={styles.celdaProyecto}>
+        <span className={styles.celdaProyecto} title={`${p.title} · ${getServiceProjectTypeLabel(p.projectType)}`}>
           <Link href={`/erp/proyectos/${p.id}`} className={styles.titulo} onClick={(e) => e.stopPropagation()}>
             {p.title}
           </Link>
-          <span className={`${styles.sub} ${styles.soloTelefono}`}>{p.client?.name ?? "Sin cliente"}</span>
-          <span className={styles.sub}>{getServiceProjectTypeLabel(p.projectType)}</span>
-          <span className={`${styles.sub} ${styles.soloTelefono}`}>Margen real {pct(costoPorId.get(p.id)?.margen?.pct)}</span>
+          <span className={`${styles.sub} ${styles.soloTelefono}`}>
+            {p.client?.name ?? "Sin cliente"} · {getServiceProjectTypeLabel(p.projectType)}
+          </span>
+          <span className={`${styles.sub} ${styles.apoyo}`}>{getServiceProjectTypeLabel(p.projectType)}</span>
         </span>
       ),
     },
@@ -399,9 +387,9 @@ export default function ProyectosPage() {
       key: "cliente",
       label: "Cliente",
       render: (p) => (
-        <span className={styles.cliente}>
+        <span className={styles.cliente} title={p.cotizacion?.quoteNumber ? `${p.client?.name ?? "Sin cliente"} · Cotización ${p.cotizacion.quoteNumber}` : p.client?.name ?? undefined}>
           <span className={styles.clienteNombre}>{p.client?.name ?? "Sin cliente"}</span>
-          {p.cotizacion?.quoteNumber ? <span className={styles.sub}>Cotización {p.cotizacion.quoteNumber}</span> : null}
+          {p.cotizacion?.quoteNumber ? <span className={`${styles.sub} ${styles.apoyo}`}>Cotización {p.cotizacion.quoteNumber}</span> : null}
         </span>
       ),
     },
@@ -410,7 +398,7 @@ export default function ProyectosPage() {
       label: "Responsable",
       render: (p) =>
         p.responsable?.nombre ? (
-          <PersonCell name={p.responsable.nombre} avatarUrl={p.responsable.avatarUrl} size={26} subtitle={`${p.equipoCount} en equipo`} />
+          <PersonCell name={p.responsable.nombre} avatarUrl={p.responsable.avatarUrl} size={24} title={`${p.responsable.nombre} · ${p.equipoCount} en equipo`} />
         ) : (
           <span className={styles.alerta}>Sin asignar</span>
         ),
@@ -424,14 +412,18 @@ export default function ProyectosPage() {
         // lo que falta llenar es una nota discreta, no una alarma.
         const incompleto = esIncompleto(p);
         const avance = p.resumen.avance.porcentaje;
+        const nota = incompleto ? `Faltan ${faltan || "algunos"} datos` : origenAvance(p.resumen.avance.origen);
         return (
-          <span className={styles.avance} title={incompleto ? p.resumen.completitud?.faltantes.map((f) => f.etiqueta).join(", ") || p.resumen.motivo : undefined}>
+          <span
+            className={styles.avance}
+            title={incompleto ? p.resumen.completitud?.faltantes.map((f) => f.etiqueta).join(", ") || p.resumen.motivo : `Avance ${nota}`}
+          >
             {avance === null ? (
-              <span className={styles.tenue}>Sin datos de avance</span>
+              <span className={styles.tenue}>{incompleto ? nota : "Sin datos de avance"}</span>
             ) : (
-              <ProgressCell value={avance} max={100} label={`${avance} %`} width={128} />
+              <ProgressCell value={avance} max={100} label={`${avance} %`} width={104} />
             )}
-            <span className={styles.sub}>{incompleto ? `Faltan ${faltan || "algunos"} datos` : origenAvance(p.resumen.avance.origen)}</span>
+            {avance === null && incompleto ? null : <span className={`${styles.sub} ${styles.apoyo}`}>{nota}</span>}
           </span>
         );
       },
@@ -443,20 +435,28 @@ export default function ProyectosPage() {
         const costo = costoPorId.get(p.id);
         if (!costo?.margen || costo.margen.pct == null) return <span className={styles.tenue}>{cargandoCostos ? "Cargando…" : errorCostos ? "No disponible" : "Sin venta"}</span>;
         const tono = costo.semaforoMargen === "rojo" ? "danger" : costo.semaforoMargen === "ambar" ? "warning" : costo.semaforoMargen === "verde" ? "success" : "neutral";
-        return <span className={styles.estado}><StatusBadge size="sm" label={pct(costo.margen.pct)} tone={tono} /><span className={styles.sub}>{pesos(costo.margen.importe)}</span><span className={styles.sub}>Cotizado {pct(costo.margenCotizado?.pct)}</span></span>;
+        // Sin un solo costo capturado el margen «real» saldría 100 %: no es un dato, es que aún no hay con qué medir.
+        if (costo.costo === 0) return <span className={styles.tenue} title={costo.venta != null ? `Venta ${pesos(costo.venta)}` : undefined}>Sin costos aún</span>;
+        return (
+          <span className={styles.enLinea} title={`Margen ${pesos(costo.margen.importe)}`}>
+            <StatusBadge size="sm" label={pct(costo.margen.pct)} tone={tono} />
+            {costo.margenCotizado?.pct != null ? <span className={`${styles.sub} ${styles.apoyoAncho}`}>Cotizado {pct(costo.margenCotizado.pct)}</span> : null}
+          </span>
+        );
       },
     },
     {
       key: "fechas",
-      label: "Fechas",
+      label: "Entrega",
       render: (p) => {
         const textoPlazo = plazo(p);
+        const tono = tonoPlazo(p);
         return (
-          <WhenCell
-            time={`${formatoFecha(p.startDate)} → ${p.endDate ? formatoFecha(p.endDate) : "sin fin"}`}
-            hint={textoPlazo || undefined}
-            tone={tonoPlazo(p)}
-          />
+          <span className={styles.enLinea} title={`${formatoFecha(p.startDate)} → ${p.endDate ? formatoFecha(p.endDate) : "sin fin"}`}>
+            <span className={styles.punto} data-tono={tono} aria-hidden="true" />
+            <span className={styles.fecha}>{p.endDate ? formatoFecha(p.endDate) : "Sin fecha"}</span>
+            {textoPlazo && textoPlazo !== "Sin fecha de fin" ? <span className={`${styles.sub} ${tono === "danger" ? styles.vencido : ""}`}>{textoPlazo}</span> : null}
+          </span>
         );
       },
     },
@@ -466,8 +466,13 @@ export default function ProyectosPage() {
       render: (p) => {
         const siguiente = p.proximoHito;
         const siguienteVencido = siguiente ? hitoVencido(siguiente, hoy) : false;
+        const sigue = siguiente
+          ? `Sigue: ${siguiente.name}${siguiente.plannedDate ? ` · ${formatoFecha(siguiente.plannedDate, false)}` : ""}${siguienteVencido ? " (vencida)" : ""}`
+          : p.hitosCount > 0
+            ? "Todas las etapas cumplidas"
+            : "Sin cronograma";
         return (
-          <span className={styles.estado}>
+          <span className={styles.estado} title={sigue}>
             <span className={styles.insignias}>
               <StatusBadge
                 size="sm"
@@ -481,13 +486,7 @@ export default function ProyectosPage() {
                 </Badge>
               ) : null}
             </span>
-            <span className={`${styles.sub} ${siguienteVencido ? styles.vencido : ""}`}>
-              {siguiente
-                ? `Sigue: ${siguiente.name}${siguiente.plannedDate ? ` · ${formatoFecha(siguiente.plannedDate, false)}` : ""}${siguienteVencido ? " (vencida)" : ""}`
-                : p.hitosCount > 0
-                  ? "Todas las etapas cumplidas"
-                  : "Sin cronograma"}
-            </span>
+            <span className={`${styles.sub} ${styles.sigue} ${styles.apoyoAncho} ${siguienteVencido ? styles.vencido : ""}`}>{sigue}</span>
           </span>
         );
       },
@@ -643,8 +642,9 @@ export default function ProyectosPage() {
                       Ficha
                     </ButtonLink>
                   ) : null}
-                  <ButtonLink size="sm" href={`/erp/proyectos/nuevo?clienteId=${c.id}`} iconStart={<AddRoundedIcon />}>
-                    Nuevo proyecto
+                  <ButtonLink size="sm" href={`/erp/proyectos/nuevo?clienteId=${c.id}`} iconStart={<AddRoundedIcon />} aria-label={`Nuevo proyecto para ${c.name}`}>
+                    <span className={styles.textoAncho}>Nuevo proyecto</span>
+                    <span className={styles.textoTel}>Proyecto</span>
                   </ButtonLink>
                 </div>
               </li>
@@ -659,47 +659,19 @@ export default function ProyectosPage() {
     <ModulePage
       {...encabezado}
       stats={
+        // Lo que pide atención, y cada tarjeta filtra la lista. Los estados van en los chips de abajo: así ningún
+        // número sale dos veces (antes «Por iniciar», «Planeado» y «Por arrancar» decían lo mismo en tres renglones).
         // Siempre se pintan (en ceros si no hay proyectos): ver Clientes.
-        <StatRow cols={6} ariaLabel="Cartera de proyectos">
+        <div role="group" aria-label="Filtrar por semáforo">
+          <StatRow cols={4}>
             <Stat
-              label="Con sobrecosto"
-              value={errorCostos ? "—" : conSobrecosto}
-              hint="costo real mayor al cotizado"
-              tone={conSobrecosto ? "danger" : "default"}
-              loading={cargandoCostos}
-              onClick={() => {
-                setEstado("");
-                setSalud("");
-                setSoloSobrecosto(!soloSobrecosto);
-              }}
-              pressed={soloSobrecosto}
-            />
-            <Stat
-              label="Datos por llenar"
-              value={String(incompletosCount)}
-              hint="les falta información"
-              tone="default"
-              onClick={() => setSalud(salud === "INCOMPLETO" ? "" : "INCOMPLETO")}
-              pressed={salud === "INCOMPLETO"}
-            />
-            <Stat
-              label="En curso"
-              value={cifras.enCurso}
-              hint={cifras.enRiesgo ? `${cifras.enRiesgo} en riesgo` : "trabajándose hoy"}
-              icon={<PlayCircleOutlineRoundedIcon />}
-              tone="brand"
-              onClick={() => filtrarEstado("ACTIVE")}
-              pressed={estado === "ACTIVE"}
-              loading={primeraCarga}
-            />
-            <Stat
-              label="Por iniciar"
-              value={cifras.porIniciar}
-              hint="planeados, sin arrancar"
-              icon={<EventOutlinedIcon />}
-              iconTone="info"
-              onClick={() => filtrarEstado("PLANNED")}
-              pressed={estado === "PLANNED"}
+              label="En riesgo"
+              value={cifras.enRiesgo}
+              hint={cifras.atrasados ? "cuenta a los atrasados" : "pueden pasarse de su fecha"}
+              icon={<TrafficOutlinedIcon />}
+              tone={cifras.enRiesgo ? "warning" : "default"}
+              onClick={() => setSalud(salud === "RIESGO" ? "" : "RIESGO")}
+              pressed={salud === "RIESGO"}
               loading={primeraCarga}
             />
             <Stat
@@ -716,18 +688,33 @@ export default function ProyectosPage() {
               loading={primeraCarga}
             />
             <Stat
-              label="Cerrados"
-              value={cifras.cerrados}
-              hint="entregados"
-              icon={<TaskAltRoundedIcon />}
-              tone="success"
-              onClick={() => filtrarEstado("COMPLETED")}
-              pressed={estado === "COMPLETED"}
+              label="Datos por llenar"
+              value={String(incompletosCount)}
+              hint="les falta información"
+              icon={<EditNoteRoundedIcon />}
+              tone="default"
+              onClick={() => setSalud(salud === "INCOMPLETO" ? "" : "INCOMPLETO")}
+              pressed={salud === "INCOMPLETO"}
               loading={primeraCarga}
             />
+            <Stat
+              label="Con sobrecosto"
+              value={errorCostos ? "—" : conSobrecosto}
+              hint="costo real mayor al cotizado"
+              icon={<PaymentsOutlinedIcon />}
+              tone={conSobrecosto ? "danger" : "default"}
+              loading={cargandoCostos}
+              onClick={() => {
+                setEstado("");
+                setSalud("");
+                setSoloSobrecosto(!soloSobrecosto);
+              }}
+              pressed={soloSobrecosto}
+            />
           </StatRow>
+        </div>
       }
-      listLabel="Proyectos"
+      listLabel="Lista de proyectos"
       toolbar={
         <>
           <ModuleToolbar
@@ -759,67 +746,56 @@ export default function ProyectosPage() {
                 ))}
               </FilterChips>
             }
-            end={hayFiltros ? <LinkButton onClick={quitarFiltros}>Quitar filtros</LinkButton> : null}
-          />
-          <div className={styles.subbarra}>
-            <span className={styles.subbarraEtiqueta} aria-hidden="true">
-              Semáforo
-            </span>
-            <FilterChips ariaLabel="Filtrar por semáforo">
-              {FILTROS_SALUD.map((f) => (
-                <FilterChip
-                  key={f.valor || "todas"}
-                  active={salud === f.valor}
-                  count={f.valor ? conteos.porSalud[f.valor] ?? 0 : undefined}
-                  dot={PUNTO_SALUD[f.valor]}
-                  title={f.valor === "RIESGO" ? "Incluye a los retrasados" : undefined}
-                  onClick={() => setSalud(salud === f.valor ? "" : f.valor)}
-                >
-                  {f.etiqueta}
-                </FilterChip>
-              ))}
-              {soloSobrecosto ? (
-                <FilterChip active count={conSobrecosto} dot="danger" title="Quitar este filtro" onClick={() => setSoloSobrecosto(false)}>
-                  Con sobrecosto
-                </FilterChip>
-              ) : null}
-            </FilterChips>
-            <div className={`${styles.selects} ${v2.selects}`}>
-              <Select
-                aria-label="Responsable"
-                controlSize="sm"
-                wrapperClassName={styles.select}
-                value={responsable}
-                onChange={(e) => setResponsable(e.target.value)}
-              >
-                <option value="">Todos los responsables</option>
-                {user?.id && responsables.some(([id]) => id === user.id) ? <option value={String(user.id)}>Yo</option> : null}
-                {responsables
-                  .filter(([id]) => id !== user?.id)
-                  .map(([id, nombre]) => (
-                    <option key={id} value={String(id)}>
-                      {nombre}
-                    </option>
-                  ))}
-              </Select>
-              {clientesConProyecto.length > 1 || cliente ? (
+            end={
+              <div className={`${styles.selects} ${styles.selectsBarra} ${v2.selects}`}>
                 <Select
-                  aria-label="Cliente"
+                  aria-label="Responsable"
                   controlSize="sm"
                   wrapperClassName={styles.select}
-                  value={cliente}
-                  onChange={(e) => setCliente(e.target.value)}
+                  value={responsable}
+                  onChange={(e) => setResponsable(e.target.value)}
                 >
-                  <option value="">Todos los clientes</option>
-                  {clientesConProyecto.map(([id, nombre]) => (
-                    <option key={id} value={String(id)}>
-                      {nombre}
-                    </option>
-                  ))}
+                  <option value="">Todos los responsables</option>
+                  {user?.id && responsables.some(([id]) => id === user.id) ? <option value={String(user.id)}>Yo</option> : null}
+                  {responsables
+                    .filter(([id]) => id !== user?.id)
+                    .map(([id, nombre]) => (
+                      <option key={id} value={String(id)}>
+                        {nombre}
+                      </option>
+                    ))}
                 </Select>
-              ) : null}
+                {/* Durante la primera carga ya ocupa su lugar: al aparecer después empujaba la barra (CLS). */}
+                {primeraCarga || clientesConProyecto.length > 1 || cliente ? (
+                  <Select
+                    aria-label="Cliente"
+                    controlSize="sm"
+                    wrapperClassName={styles.select}
+                    value={cliente}
+                    onChange={(e) => setCliente(e.target.value)}
+                  >
+                    <option value="">Todos los clientes</option>
+                    {clientesConProyecto.map(([id, nombre]) => (
+                      <option key={id} value={String(id)}>
+                        {nombre}
+                      </option>
+                    ))}
+                  </Select>
+                ) : null}
+                {hayFiltros ? <LinkButton onClick={quitarFiltros}>Quitar filtros</LinkButton> : null}
+              </div>
+            }
+          />
+          {/* Un semáforo que llegó por liga y no tiene tarjeta («Por arrancar», «En tiempo»…): se enseña para poder quitarlo. */}
+          {filtroSinTarjeta ? (
+            <div className={styles.subbarra}>
+              <FilterChips ariaLabel="Semáforo elegido">
+                <FilterChip active dot={PUNTO_SALUD[filtroSinTarjeta.valor]} title="Quitar este filtro" onClick={() => setSalud("")}>
+                  {filtroSinTarjeta.etiqueta}
+                </FilterChip>
+              </FilterChips>
             </div>
-          </div>
+          ) : null}
         </>
       }
       loading={primeraCarga}

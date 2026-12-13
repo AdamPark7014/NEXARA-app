@@ -752,7 +752,8 @@ describe("Historial · estados", () => {
     render(<Historial tipo="Cotizacion" registroId={7} />);
     expect(await screen.findByText("Sin cambios todavía en esta cotización")).toBeInTheDocument();
     expect(screen.getByText(/Quién la movió, qué dato cambió y cómo estaba antes/)).toBeInTheDocument();
-    expect(screen.getByText("Sin movimientos")).toBeInTheDocument();
+    // El aviso se dice una vez, en el cuerpo: el encabezado no lo repite.
+    expect(screen.queryByText("Sin movimientos")).not.toBeInTheDocument();
     // Sin nada que filtrar no hay filtros, pero sí dónde escribir.
     expect(screen.queryByRole("group", { name: "Qué mostrar" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /Nota para el historial/ })).toBeEnabled();

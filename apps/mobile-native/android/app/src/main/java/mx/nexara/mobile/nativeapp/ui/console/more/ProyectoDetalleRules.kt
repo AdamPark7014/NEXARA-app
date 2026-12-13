@@ -87,6 +87,29 @@ object ProyectoDetalleRules {
     fun etapasEnOrden(etapas: List<ProyectoEtapaDto>?): List<ProyectoEtapaDto> =
         etapas.orEmpty().sortedBy { it.orden ?: Int.MAX_VALUE }
 
+    /** Las etapas vivas: sin las canceladas, en su orden (igual que `lib/proyecto-cronologia.ts` de la web). */
+    fun etapasVivas(etapas: List<ProyectoEtapaDto>?): List<ProyectoEtapaDto> =
+        etapasEnOrden(etapas).filter { it.status != "CANCELADO" }
+
+    /** En qué etapa va el proyecto: la que está en curso o, si ninguna, la primera que falta. Nula si ya cumplió todas. */
+    fun etapaActual(etapas: List<ProyectoEtapaDto>?): ProyectoEtapaDto? {
+        val vivas = etapasVivas(etapas)
+        return vivas.firstOrNull { it.status == "EN_CURSO" } ?: vivas.firstOrNull { it.status != "CUMPLIDO" }
+    }
+
+    /** «3 de 5 cumplidas», o nulo si el proyecto no tiene etapas. */
+    fun conteoDeEtapas(etapas: List<ProyectoEtapaDto>?): String? {
+        val vivas = etapasVivas(etapas)
+        if (vivas.isEmpty()) return null
+        return "${vivas.count { it.status == "CUMPLIDO" }} de ${vivas.size} cumplidas"
+    }
+
+    /** El nombre de la etapa actual para el resumen; con todas cumplidas lo dice. */
+    fun nombreDeEtapaActual(etapas: List<ProyectoEtapaDto>?): String? {
+        if (etapasVivas(etapas).isEmpty()) return null
+        return etapaActual(etapas)?.name?.trim()?.takeIf { it.isNotEmpty() } ?: "Todas cumplidas"
+    }
+
     /** La misma lista que en la web, sin el estado actual. */
     fun estadosPosibles(actual: String?): List<String> =
         listOf("PLANNED", "ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED").filter { it != actual }

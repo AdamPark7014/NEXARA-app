@@ -240,7 +240,9 @@ export default function DataTable<T>({
       role="region"
       aria-label={ariaLabel}
       aria-busy={loading || undefined}
-      tabIndex={0}
+      // El foco de teclado solo hace falta cuando hay algo que desplazar dentro (tabla más ancha que su marco o con
+      // alto propio). Si cabe entera, la región no es una parada del tabulador ni un objetivo táctil.
+      tabIndex={caben && maxHeight == null ? undefined : 0}
       className={[styles.wrap, "nx-table-wrap", className].filter(Boolean).join(" ")}
       data-scroll-x
       data-sticky={pegarCabecera ? "true" : undefined}
@@ -273,7 +275,7 @@ export default function DataTable<T>({
               </th>
             ) : null}
             {columns.map((col) => (
-              <th key={col.key} scope="col" style={{ textAlign: alignOf(col), width: col.width }}>
+              <th key={col.key} scope="col" data-col={String(col.key)} style={{ textAlign: alignOf(col), width: col.width }}>
                 {col.label}
               </th>
             ))}
@@ -528,7 +530,11 @@ export function PersonCell({
       <Avatar name={name} avatarUrl={avatarUrl} size={size} presence={presence} />
       <span className={styles.personText}>
         <span className={styles.personName}>{name}</span>
-        {subtitle ? <span className={styles.personSub}>{subtitle}</span> : null}
+        {subtitle ? (
+          <span className={styles.personSub} title={typeof subtitle === "string" ? subtitle : undefined}>
+            {subtitle}
+          </span>
+        ) : null}
       </span>
     </span>
   );

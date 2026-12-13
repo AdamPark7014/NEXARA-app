@@ -81,3 +81,23 @@ export function columnasDeCuadros(n: number, ancho: number): number {
   if (dejaHuerfano(n, caben) && caben - 1 >= 3 && !dejaHuerfano(n, caben - 1)) return caben - 1;
   return Math.min(caben, Math.max(n, 3));
 }
+
+export type RegresoDeCuadros = { href: string; label: string; alInicio: boolean };
+
+/**
+ * A dónde lleva la flecha de la barra (Adam, 12-12-2026: «te metes al modulito y cuando sales, le das la flechita
+ * para atrás»). En la portada de un módulo regresa al Inicio; dentro de un registro o una subpágina
+ * (`/erp/proyectos/25`, `/erp/proyectos/nuevo`) regresa a su módulo, que es de donde la persona venía.
+ */
+export function regresoDeCuadros(
+  pathname: string | null | undefined,
+  modulos: ReadonlyArray<{ url: string; label: string }>,
+): RegresoDeCuadros {
+  const inicio: RegresoDeCuadros = { href: INICIO_DE_CUADROS, label: "Inicio", alInicio: true };
+  const ruta = String(pathname ?? "").split(/[?#]/)[0].replace(/\/+$/, "");
+  if (!ruta || modulos.some((m) => m.url === ruta)) return inicio;
+  const padre = modulos
+    .filter((m) => m.url && ruta.startsWith(`${m.url}/`))
+    .sort((a, b) => b.url.length - a.url.length)[0];
+  return padre ? { href: padre.url, label: padre.label, alInicio: false } : inicio;
+}

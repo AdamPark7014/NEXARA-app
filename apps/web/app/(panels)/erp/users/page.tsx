@@ -19,7 +19,13 @@ import InlineAlert from "@/components/ui/InlineAlert";
 import DataTable, { Tag, type Column } from "@/components/ui/DataTable";
 import { FormField, FormGrid } from "@/components/ui/FormField";
 import { SkeletonList } from "@/components/PageState";
-import { Avatar } from "@/components/base";
+import { Avatar, Badge, Stat, StatRow, StatusBadge } from "@/components/base";
+import LoginOutlinedIcon from "@mui/icons-material/LoginOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import HourglassEmptyRoundedIcon from "@mui/icons-material/HourglassEmptyRounded";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import GppMaybeOutlinedIcon from "@mui/icons-material/GppMaybeOutlined";
+import styles from "./usuarios.module.css";
 import { useUser } from "@/components/UserContext";
 import AccesoCuentasEnlace from "@/components/team/AccesoCuentasEnlace";
 import { buildApiUrl } from "@/lib/api-base";
@@ -30,7 +36,7 @@ import ConfirmDialog, { type ConfirmState } from "@/components/ui/ConfirmDialog"
 import { toast } from "@/components/Toast";
 import FilterToolbar from "@/components/FilterToolbar";
 import { exportToExcel } from "@/lib/export-excel";
-import { DashGrid, DashCol, DashPanel, StatStrip, DashPill } from "@/components/dashboard/DashKit";
+import { DashGrid, DashCol, DashPanel, DashPill } from "@/components/dashboard/DashKit";
 import { defaultModesFromWebModuleIds, normalizeModuleAccess, type ModuleAccessMap } from "@/lib/access-tree";
 
 const UserAccessTree = dynamic(() => import("@/components/UserAccessTree"), {
@@ -254,6 +260,12 @@ function userRoleLabel(u: ApiUser): string {
   return friendlyRole(u.role?.nombre, u.role?.orgRoleKey ?? u.orgRoleKey);
 }
 
+/** «COORDINADOR DE OPERACIONES» → «Coordinador de operaciones». Las siglas cortas (CEO, RH) se quedan como están. */
+function enFrase(texto: string): string {
+  if (texto.length <= 4 || texto !== texto.toUpperCase()) return texto;
+  return texto.charAt(0) + texto.slice(1).toLowerCase();
+}
+
 function isLocked(u: ApiUser): boolean {
   return !!u.lockedUntil && new Date(u.lockedUntil) > new Date();
 }
@@ -319,7 +331,7 @@ function MiniBars({
 function RiskTag({ level, score }: { level?: string; score?: number }) {
   const tone = level === "high" ? "danger" : level === "medium" ? "warning" : "positive";
   return (
-    <Tag variant={tone} size="sm">
+    <Tag variant={tone} size="md">
       {RISK_LABEL[level ?? "low"] ?? "Bajo"} · <span style={{ fontVariantNumeric: "tabular-nums" }}>{score ?? 0}</span>
     </Tag>
   );
@@ -363,7 +375,7 @@ function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
         aria-expanded={open}
         aria-label={`Más acciones para ${label}`}
         onClick={() => setOpen((v) => !v)}
-        style={iconBtn}
+        className={styles.mas}
       >
         ⋯
       </button>
@@ -993,6 +1005,7 @@ export default function UsersPage() {
 
   const rowActions = (u: ApiUser): RowAction[] => {
     const list: RowAction[] = [
+      { label: "Editar cuenta", onSelect: () => openEdit(u) },
       { label: "Ver sesiones y actividad", onSelect: () => void openDrawer(u, "sessions") },
       { label: "Cambiar contraseña", onSelect: () => openPassword(u) },
       { label: "Cerrar todas las sesiones", onSelect: () => forceLogout(u) },
@@ -1009,29 +1022,29 @@ export default function UsersPage() {
     return list;
   };
 
+  // Un renglón por cuenta (canon de ERP: 32 a 44 px). El riesgo solo se pinta cuando no es bajo: un «Bajo · 13» en
+  // las 16 filas no ayuda a decidir nada y sí estorba para ver la que importa.
   const columns: Column<ApiUser>[] = [
     ...(cfg.canAssign ? [{
       key: "select" as const,
       label: (
-        <label style={ZONA_DE_CASILLA}>
+        <label className={styles.casilla}>
           <input
             type="checkbox"
             checked={selected.size > 0 && selected.size === visibleUsers.length}
             onChange={toggleSelectAll}
             aria-label="Seleccionar todos"
-            style={{ width: 18, height: 18 }}
           />
         </label>
       ) as unknown as string,
       width: 44,
       render: (u: ApiUser) => (
-        <label style={ZONA_DE_CASILLA}>
+        <label className={styles.casilla}>
           <input
             type="checkbox"
             checked={selected.has(u.id)}
             onChange={() => toggleSelect(u.id)}
             aria-label={`Seleccionar a ${u.nombre}`}
-            style={{ width: 18, height: 18 }}
           />
         </label>
       ),
@@ -1039,67 +1052,64 @@ export default function UsersPage() {
     {
       key: "nombre", label: "Persona",
       render: (u) => (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <Avatar name={u.nombre} size={34} />
-          <div style={{ minWidth: 0 }}>
-            <button
-              type="button"
-              onClick={() => void openDrawer(u)}
-              style={{
-                background: "none", border: "none", padding: "3px 0", minHeight: 24, cursor: "pointer", fontWeight: 650,
-                fontSize: "var(--ui-text-base)", color: "var(--text-primary)", textAlign: "left",
-              }}
-            >
+        <div className={styles.persona}>
+          <Avatar name={u.nombre} size={28} />
+          <div className={styles.personaTexto}>
+            <button type="button" className={styles.nombre} onClick={() => void openDrawer(u)} title={`${u.nombre} · ${u.email}`}>
               {u.nombre}
             </button>
-            <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 240 }}>
-              {u.email}
-            </div>
+            <span className={`${styles.sub} ${styles.soloTelefono}`}>
+              {enFrase(userRoleLabel(u))}{u.department?.nombre ? ` · ${u.department.nombre}` : ""}
+            </span>
           </div>
         </div>
       ),
     },
-    { key: "role", label: "Rol", render: (u) => <Tag variant="accent" size="sm">{userRoleLabel(u)}</Tag>, width: 170 },
+    { key: "email", label: "Correo", render: (u) => <span className={styles.tenue}>{u.email}</span> },
+    { key: "role", label: "Puesto", render: (u) => enFrase(userRoleLabel(u)) },
     {
-      key: "department", label: "Área", width: 140,
+      key: "department", label: "Área",
       render: (u) => (
-        <div>
-          <div style={{ fontSize: "var(--ui-text-sm)" }}>{u.department?.nombre ?? "—"}</div>
-          {u.employeeNumber && (
-            <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", fontVariantNumeric: "tabular-nums" }}>Nº {u.employeeNumber}</div>
+        <span title={u.employeeNumber ? `Nº de empleado ${u.employeeNumber}` : undefined}>{u.department?.nombre ?? "—"}</span>
+      ),
+    },
+    {
+      key: "isActive", label: "Estado",
+      render: (u) => (
+        <span className={styles.enLinea}>
+          {isLocked(u) ? (
+            <StatusBadge size="sm" label="Bloqueada" tone="danger" />
+          ) : (
+            <StatusBadge size="sm" label={u.isActive ? "Activa" : "Inactiva"} tone={u.isActive ? "success" : "neutral"} />
           )}
-        </div>
+          {u.riskLevel === "high" || u.riskLevel === "medium" ? (
+            <Badge size="sm" tone={u.riskLevel === "high" ? "danger" : "warning"} title={`Puntaje de riesgo ${u.riskScore ?? 0}`}>
+              Riesgo {RISK_LABEL[u.riskLevel].toLowerCase()}
+            </Badge>
+          ) : null}
+        </span>
       ),
     },
     {
-      key: "isActive", label: "Estado", width: 110,
-      render: (u) => {
-        if (isLocked(u)) return <Tag variant="danger" size="sm" dot>Bloqueado</Tag>;
-        return <Tag variant={u.isActive ? "positive" : "neutral"} size="sm" dot>{u.isActive ? "Activo" : "Inactivo"}</Tag>;
-      },
-    },
-    {
-      key: "risk", label: "Riesgo", width: 100,
-      render: (u) => <RiskTag level={u.riskLevel} score={u.riskScore} />,
-    },
-    {
-      key: "lastLoginAt", label: "Último acceso", width: 150,
+      key: "lastLoginAt", label: "Último acceso",
       render: (u) => (
-        <div>
-          <div style={{ fontSize: "var(--ui-text-sm)", fontVariantNumeric: "tabular-nums", color: u.lastLoginAt ? "var(--text-primary)" : "var(--text-tertiary)" }}>
-            {formatWhen(u.lastLoginAt)}
-          </div>
-          <div style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)" }}>
-            {u.activeSessions ? `${u.activeSessions} ${u.activeSessions === 1 ? "sesión abierta" : "sesiones abiertas"}` : u.lastLoginDevice ?? ""}
-          </div>
-        </div>
+        <span
+          className={u.lastLoginAt ? undefined : styles.tenue}
+          style={{ fontVariantNumeric: "tabular-nums" }}
+          title={u.activeSessions ? `${u.activeSessions} ${u.activeSessions === 1 ? "sesión abierta" : "sesiones abiertas"}` : u.lastLoginDevice ?? undefined}
+        >
+          {formatWhen(u.lastLoginAt)}
+        </span>
       ),
     },
     ...(cfg.canAssign ? [{
-      key: "id" as const, label: "Acciones" as const, width: 130, align: "right" as const,
+      key: "id" as const, label: "Acciones" as const, align: "right" as const,
       render: (u: ApiUser) => (
-        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", alignItems: "center" }}>
-          <Button variant="secondary" size="sm" onClick={() => openEdit(u)}>Editar</Button>
+        <div className={styles.acciones}>
+          {/* Lápiz sin letrero: 16 «Editar» seguidos solo llenaban la pantalla de palabras. */}
+          <button type="button" className={`${styles.mas} ${styles.editar}`} onClick={() => openEdit(u)} aria-label={`Editar la cuenta de ${u.nombre}`} title="Editar cuenta">
+            <EditOutlinedIcon sx={{ fontSize: 16 }} aria-hidden />
+          </button>
           <RowMenu label={u.nombre} actions={rowActions(u)} />
         </div>
       ),
@@ -1107,6 +1117,8 @@ export default function UsersPage() {
   ];
 
   const k = insights?.kpis;
+  // Cuatro ceros gigantes no dicen nada: sin cuentas por atender, la cifra dice «Ninguna» (capataz 13-12, ceros-dominantes).
+  const NINGUNA = "Ninguna";
   const initialLoading = loading && !loaded;
   const clearFilters = () => { setUserSearch(""); setFilterActive(""); setFilterRisk(""); };
 
@@ -1115,14 +1127,15 @@ export default function UsersPage() {
       <PageHeader
         eyebrow="Gobierno · Seguridad"
         title="Usuarios y roles"
-        subtitle="Cuentas, roles, sesiones abiertas y señales de riesgo de acceso."
         actions={cfg.canAssign ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {/* Solo el dueño lo ve: restablecer la contraseña de cualquier cuenta volviendo a escribir la suya. */}
             <AccesoCuentasEnlace />
-            <Button variant="ghost" onClick={() => { window.location.href = "/integra/people"; }}>
-              Personas de acceso físico
-            </Button>
+            <span className={styles.enlaceFisico}>
+              <Button variant="ghost" onClick={() => { window.location.href = "/integra/people"; }}>
+                Personas de acceso físico
+              </Button>
+            </span>
             <Button variant="secondary" onClick={() => void openRoleCreate()}>Nuevo rol</Button>
             <Button variant="primary" iconLeft="+" onClick={openCreate} disabled={initialLoading}>Nuevo usuario</Button>
           </div>
@@ -1130,189 +1143,53 @@ export default function UsersPage() {
       />
       <PestanasPersonas grupo="usuarios" activa="cuentas" />
 
-      {/* Mientras carga, las mismas seis cifras con «—»: la tira ocupa su lugar desde el principio y lo de abajo no
-          brinca cuando llegan los datos (capataz 06-12: CLS 0.26 en escritorio). */}
-      {!k && initialLoading && (
-        <div style={{ marginBottom: 16 }} aria-busy="true">
-          <StatStrip
-            stats={[
-              { label: "Cuentas", value: "—", sub: "Cargando…", big: true },
-              { label: "Activas", value: "—", sub: "Cargando…" },
-              { label: "Uso sostenido (30 días)", value: "—" },
-              { label: "Sesiones abiertas", value: "—" },
-              { label: "Riesgo alto", value: "—" },
-              { label: "Verificación en dos pasos", value: "—", sub: "Cargando…" },
-            ]}
+      {/* Cuatro cifras, las que piden hacer algo, y cada una filtra la lista (reestructura, 12-12-2026). Las de uso
+          (sesiones abiertas, uso sostenido, verificación en dos pasos) bajaron con la seguridad de acceso. Las tarjetas
+          existen desde la carga, con su alto, para que la lista no brinque (capataz 06-12: CLS 0.26). */}
+      <div className={styles.cifras} role="group" aria-label="Filtrar cuentas">
+        <StatRow cols={4}>
+          <Stat
+            label="Nunca han entrado"
+            value={k ? k.neverLoggedIn || NINGUNA : "—"}
+            hint={k?.neverLoggedIn ? "sin primer acceso" : undefined}
+            icon={<LoginOutlinedIcon />}
+            tone={k?.neverLoggedIn ? "warning" : "default"}
+            onClick={() => setFilterActive(filterActive === "never" ? "" : "never")}
+            pressed={filterActive === "never"}
+            loading={!k && initialLoading}
           />
-        </div>
-      )}
-      {k && (
-        <div style={{ marginBottom: 16 }}>
-          <StatStrip
-            stats={[
-              { label: "Cuentas", value: k.total, sub: `+${k.createdLast30d} en 30 días`, big: true },
-              { label: "Activas", value: k.active, tone: "positive", sub: `${k.activeLast7d} entraron esta semana` },
-              { label: "Uso sostenido (30 días)", value: `${k.retentionProxy30d}%`, tone: k.retentionProxy30d >= 70 ? "positive" : "warning" },
-              { label: "Sesiones abiertas", value: k.activeSessions, tone: "accent" },
-              { label: "Riesgo alto", value: k.highRisk, tone: k.highRisk ? "danger" : "default" },
-              { label: "Verificación en dos pasos", value: `${k.mfaCoveragePct}%`, sub: `${k.mfaEnabled} cuentas`, tone: k.mfaCoveragePct < 20 ? "warning" : "positive" },
-            ]}
+          <Stat
+            label="Sin entrar en 30 días"
+            value={k ? k.stale30d || NINGUNA : "—"}
+            hint={k?.stale30d ? "quizá sin uso" : undefined}
+            icon={<HourglassEmptyRoundedIcon />}
+            tone={k?.stale30d ? "warning" : "default"}
+            onClick={() => setFilterActive(filterActive === "stale" ? "" : "stale")}
+            pressed={filterActive === "stale"}
+            loading={!k && initialLoading}
           />
-        </div>
-      )}
-
-      {insights?.alerts && insights.alerts.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
-          {insights.alerts.map((a) => (
-            <InlineAlert key={a.message} variant={a.severity} message={a.message} dense />
-          ))}
-        </div>
-      )}
-
-      {token && (
-        <Section
-          title="Mi seguridad"
-          subtitle="Protege tu cuenta con un código de 6 dígitos de tu app de autenticación además de la contraseña."
-        >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end", marginBottom: 8 }}>
-            <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-              <div style={{ fontSize: "var(--ui-text-base)", color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
-                Verificación en dos pasos:
-                <DashPill tone={myMfa?.mfaEnabled ? "positive" : "warning"}>
-                  {myMfa?.mfaEnabled ? "Activa" : "Desactivada"}
-                </DashPill>
-              </div>
-              {mfaSetup && (
-                <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
-                  Agrega esta clave en tu app de autenticación: <code style={{ userSelect: "all" }}>{mfaSetup.secret}</code>
-                  <div style={{ marginTop: 4, color: "var(--text-tertiary)" }}>Enlace de configuración: {mfaSetup.otpauthUrl}</div>
-                </div>
-              )}
-            </div>
-            {(mfaSetup || myMfa?.mfaEnabled) && (
-              <div style={{ width: 170 }}>
-                <FormField label="Código de 6 dígitos">
-                  <input
-                    style={{ ...inp, letterSpacing: "0.2em", fontVariantNumeric: "tabular-nums" }}
-                    value={mfaToken}
-                    onChange={(e) => setMfaToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="000000"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                  />
-                </FormField>
-              </div>
-            )}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {!myMfa?.mfaEnabled && !mfaSetup && (
-                <Button variant="primary" loading={mfaBusy} onClick={() => void startMfaSetup()}>
-                  Activar verificación
-                </Button>
-              )}
-              {mfaSetup && (
-                <Button variant="primary" loading={mfaBusy} disabled={mfaToken.length < 6} onClick={() => void confirmMfa()}>
-                  Confirmar código
-                </Button>
-              )}
-              {myMfa?.mfaEnabled && (
-                <Button variant="ghost" loading={mfaBusy} onClick={() => void disableMfa()}>
-                  Desactivar
-                </Button>
-              )}
-            </div>
-          </div>
-        </Section>
-      )}
-
-      {insights && (
-        <DashGrid>
-          <DashCol span={4}>
-            <DashPanel title="Inicios de sesión" subtitle="Últimos 14 días">
-              <MiniBars
-                label="Inicios de sesión exitosos"
-                points={insights.trends.loginsSuccess14d.map((p) => ({ label: p.date, count: p.count }))}
-              />
-            </DashPanel>
-          </DashCol>
-          <DashCol span={4}>
-            <DashPanel title="Intentos fallidos" subtitle="Últimos 14 días · un pico puede indicar un ataque">
-              <MiniBars
-                label="Intentos fallidos"
-                points={insights.trends.loginsFailed14d.map((p) => ({ label: p.date, count: p.count }))}
-                color="var(--danger)"
-              />
-            </DashPanel>
-          </DashCol>
-          <DashCol span={4}>
-            <DashPanel title="Mayor riesgo" subtitle="Cuentas que conviene revisar primero">
-              <div style={{ display: "flex", flexDirection: "column", gap: 2, maxHeight: 176, overflowY: "auto" }}>
-                {insights.riskTop.slice(0, 6).map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      const u = users.find((x) => x.id === r.id);
-                      if (u) void openDrawer(u);
-                    }}
-                    style={{
-                      display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 40,
-                      background: "none", border: "none", padding: "4px 6px", borderRadius: 8, cursor: "pointer", textAlign: "left",
-                    }}
-                  >
-                    <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--foreground)" }}>{r.nombre}</span>
-                    <RiskTag level={r.riskLevel} score={r.riskScore} />
-                  </button>
-                ))}
-                {!insights.riskTop.length && (
-                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
-                )}
-              </div>
-            </DashPanel>
-          </DashCol>
-          <DashCol span={6}>
-            <DashPanel title="Cuentas por área" subtitle={`${insights.distributions.byDepartment.length} departamentos`}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                {insights.distributions.byDepartment.slice(0, 6).map((d) => (
-                  <div key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 32px", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
-                    <div style={{ height: 6, borderRadius: 999, background: "var(--surface)", overflow: "hidden" }}>
-                      <div style={{
-                        height: "100%",
-                        width: `${(d.count / Math.max(1, insights.kpis.total)) * 100}%`,
-                        background: "var(--primary)", borderRadius: 999,
-                      }} />
-                    </div>
-                    <span style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</span>
-                  </div>
-                ))}
-              </div>
-            </DashPanel>
-          </DashCol>
-          <DashCol span={6}>
-            <DashPanel title="Dispositivos de acceso" subtitle="Último dispositivo con el que entró cada cuenta">
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {insights.distributions.byDevice.length === 0 && (
-                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Aún no hay datos de dispositivos.</span>
-                )}
-                {insights.distributions.byDevice.map((d) => (
-                  <DashPill key={d.name} tone="accent">{d.name}: {d.count}</DashPill>
-                ))}
-              </div>
-              <div style={{ marginTop: 14, display: "flex", gap: 12, flexWrap: "wrap" }}>
-                <DashPill tone={insights.kpis.neverLoggedIn ? "warning" : "positive"}>
-                  Nunca han entrado: {insights.kpis.neverLoggedIn}
-                </DashPill>
-                <DashPill tone={insights.kpis.stale30d ? "warning" : "neutral"}>
-                  Sin entrar en 30 días: {insights.kpis.stale30d}
-                </DashPill>
-                <DashPill tone={insights.kpis.locked ? "danger" : "neutral"}>
-                  Bloqueadas: {insights.kpis.locked}
-                </DashPill>
-              </div>
-            </DashPanel>
-          </DashCol>
-        </DashGrid>
-      )}
+          <Stat
+            label="Bloqueadas"
+            value={k ? k.locked || NINGUNA : "—"}
+            hint={k?.locked ? "por intentos fallidos" : undefined}
+            icon={<LockOutlinedIcon />}
+            tone={k?.locked ? "danger" : "default"}
+            onClick={() => setFilterActive(filterActive === "locked" ? "" : "locked")}
+            pressed={filterActive === "locked"}
+            loading={!k && initialLoading}
+          />
+          <Stat
+            label="Riesgo alto"
+            value={k ? k.highRisk || NINGUNA : "—"}
+            hint={k?.highRisk ? "accesos por revisar" : undefined}
+            icon={<GppMaybeOutlinedIcon />}
+            tone={k?.highRisk ? "danger" : "default"}
+            onClick={() => setFilterRisk(filterRisk === "high" ? "" : "high")}
+            pressed={filterRisk === "high"}
+            loading={!k && initialLoading}
+          />
+        </StatRow>
+      </div>
 
       {metaError && (
         <InlineAlert
@@ -1409,7 +1286,8 @@ export default function UsersPage() {
         />
       </div>
 
-      <Section title={initialLoading ? "Cargando cuentas" : !loaded ? "Cuentas" : `${visibleUsers.length.toLocaleString("es-MX")} ${visibleUsers.length === 1 ? "cuenta" : "cuentas"}`}>
+      {/* Sin título cuando ya cargó: la barra de arriba ya dice «16 resultados». */}
+      <Section className={styles.seccion} title={initialLoading ? "Cargando cuentas" : !loaded ? "Cuentas" : undefined}>
         {highlightId && loaded && (
           <p style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", margin: "0 0 12px" }}>
             La cuenta solicitada aparece al inicio de la lista.
@@ -1426,6 +1304,7 @@ export default function UsersPage() {
         )}
         {loaded && (
           <DataTable
+            className={styles.tabla}
             columns={columns}
             rows={visibleUsers}
             rowKey={(u) => u.id}
@@ -1441,10 +1320,197 @@ export default function UsersPage() {
         )}
       </Section>
 
+      {/* La lista de cuentas va primero (reestructura, 12-12-2026): la seguridad de acceso y la propia se consultan
+          después de encontrar a la persona, no antes. */}
+      {token && loaded && (
+        <Section
+          className={styles.seccion}
+          title="Mi seguridad"
+          subtitle="Código de 6 dígitos además de la contraseña."
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-end", marginBottom: 8 }}>
+            <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+              <div style={{ fontSize: "var(--ui-text-base)", color: "var(--text-secondary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 8 }}>
+                Verificación en dos pasos:
+                <DashPill tone={myMfa?.mfaEnabled ? "positive" : "warning"}>
+                  {myMfa?.mfaEnabled ? "Activa" : "Desactivada"}
+                </DashPill>
+              </div>
+              {mfaSetup && (
+                <div style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all", lineHeight: 1.5, maxWidth: "70ch" }}>
+                  Agrega esta clave en tu app de autenticación: <code style={{ userSelect: "all" }}>{mfaSetup.secret}</code>
+                  <div style={{ marginTop: 4, color: "var(--text-tertiary)" }}>Enlace de configuración: {mfaSetup.otpauthUrl}</div>
+                </div>
+              )}
+            </div>
+            {(mfaSetup || myMfa?.mfaEnabled) && (
+              <div style={{ width: 170 }}>
+                <FormField label="Código de 6 dígitos">
+                  <input
+                    style={{ ...inp, letterSpacing: "0.2em", fontVariantNumeric: "tabular-nums" }}
+                    value={mfaToken}
+                    onChange={(e) => setMfaToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="000000"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                  />
+                </FormField>
+              </div>
+            )}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {!myMfa?.mfaEnabled && !mfaSetup && (
+                <Button variant="primary" loading={mfaBusy} onClick={() => void startMfaSetup()}>
+                  Activar verificación
+                </Button>
+              )}
+              {mfaSetup && (
+                <Button variant="primary" loading={mfaBusy} disabled={mfaToken.length < 6} onClick={() => void confirmMfa()}>
+                  Confirmar código
+                </Button>
+              )}
+              {myMfa?.mfaEnabled && (
+                <Button variant="ghost" loading={mfaBusy} onClick={() => void disableMfa()}>
+                  Desactivar
+                </Button>
+              )}
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {/* Los avisos de seguridad llegan después que la lista: aquí abajo no la empujan al aparecer. */}
+      {insights?.alerts && insights.alerts.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "24px 0 0" }}>
+          {insights.alerts.map((a) => (
+            <InlineAlert key={a.message} variant={a.severity} message={a.message} dense />
+          ))}
+        </div>
+      )}
+
+      {/* Uso y seguridad en un renglón de datos, no en cifras grandes: informan, pero no hay nada que abrir desde aquí
+          (las que sí piden hacer algo son las cuatro tarjetas de arriba). */}
+      {k && loaded && (
+        <dl className={styles.hechos} aria-label="Uso y seguridad de acceso">
+          <div>
+            <dt>Cuentas activas</dt>
+            <dd>{k.active} de {k.total}</dd>
+          </div>
+          <div>
+            <dt>Entraron esta semana</dt>
+            <dd>{k.activeLast7d}</dd>
+          </div>
+          <div>
+            <dt>Uso sostenido (30 días)</dt>
+            <dd>{k.retentionProxy30d} %</dd>
+          </div>
+          <div>
+            <dt>Sesiones abiertas</dt>
+            <dd>{k.activeSessions}</dd>
+          </div>
+          <div>
+            <dt>Verificación en dos pasos</dt>
+            <dd className={k.mfaCoveragePct < 20 ? styles.aviso : undefined}>{k.mfaEnabled} de {k.total} cuentas</dd>
+          </div>
+        </dl>
+      )}
+
+      {insights && loaded && (
+        <DashGrid>
+          <DashCol span={4}>
+            <DashPanel title="Inicios de sesión" subtitle="Últimos 14 días">
+              <MiniBars
+                label="Inicios de sesión exitosos"
+                points={insights.trends.loginsSuccess14d.map((p) => ({ label: p.date, count: p.count }))}
+              />
+            </DashPanel>
+          </DashCol>
+          <DashCol span={4}>
+            <DashPanel title="Intentos fallidos" subtitle="Últimos 14 días · un pico puede indicar un ataque">
+              <MiniBars
+                label="Intentos fallidos"
+                points={insights.trends.loginsFailed14d.map((p) => ({ label: p.date, count: p.count }))}
+                color="var(--danger)"
+              />
+            </DashPanel>
+          </DashCol>
+          <DashCol span={4}>
+            <DashPanel title="Mayor riesgo" subtitle="Cuentas que conviene revisar primero">
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {insights.riskTop.slice(0, 6).map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      const u = users.find((x) => x.id === r.id);
+                      if (u) void openDrawer(u);
+                    }}
+                    style={{
+                      display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, minHeight: 44,
+                      background: "none", border: "none", padding: "4px 6px", borderRadius: 8, cursor: "pointer", textAlign: "left",
+                    }}
+                  >
+                    <span style={{ fontSize: "var(--ui-text-sm)", fontWeight: 600, color: "var(--foreground)" }}>{r.nombre}</span>
+                    <RiskTag level={r.riskLevel} score={r.riskScore} />
+                  </button>
+                ))}
+                {!insights.riskTop.length && (
+                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Ninguna cuenta con riesgo alto.</span>
+                )}
+              </div>
+            </DashPanel>
+          </DashCol>
+          <DashCol span={6}>
+            <DashPanel title="Cuentas por área" subtitle={`${insights.distributions.byDepartment.length} departamentos`}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                {insights.distributions.byDepartment.slice(0, 6).map((d) => (
+                  <div key={d.name} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 140px) 1fr 32px", gap: 10, alignItems: "center" }}>
+                    <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name}</span>
+                    <div style={{ height: 6, borderRadius: 999, background: "var(--surface)", overflow: "hidden" }}>
+                      <div style={{
+                        height: "100%",
+                        width: `${(d.count / Math.max(1, insights.kpis.total)) * 100}%`,
+                        background: "var(--primary)", borderRadius: 999,
+                      }} />
+                    </div>
+                    <span style={{ fontSize: "var(--ui-text-xs)", color: "var(--text-tertiary)", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d.count}</span>
+                  </div>
+                ))}
+              </div>
+            </DashPanel>
+          </DashCol>
+          <DashCol span={6}>
+            <DashPanel title="Dispositivos de acceso" subtitle="Último dispositivo con el que entró cada cuenta">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {insights.distributions.byDevice.length === 0 && (
+                  <span style={{ fontSize: "var(--ui-text-sm)", color: "var(--text-tertiary)" }}>Aún no hay datos de dispositivos.</span>
+                )}
+                {insights.distributions.byDevice.map((d) => (
+                  <DashPill key={d.name} tone="accent">{d.name}: {d.count}</DashPill>
+                ))}
+              </div>
+              <div style={{ marginTop: 14, display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <DashPill tone={insights.kpis.neverLoggedIn ? "warning" : "positive"}>
+                  Nunca han entrado: {insights.kpis.neverLoggedIn}
+                </DashPill>
+                <DashPill tone={insights.kpis.stale30d ? "warning" : "neutral"}>
+                  Sin entrar en 30 días: {insights.kpis.stale30d}
+                </DashPill>
+                <DashPill tone={insights.kpis.locked ? "danger" : "neutral"}>
+                  Bloqueadas: {insights.kpis.locked}
+                </DashPill>
+              </div>
+            </DashPanel>
+          </DashCol>
+        </DashGrid>
+      )}
+
       {/* Qué alcanza cada rol: lo que el sistema aplica de verdad, no las casillas. */}
-      <Section>
-        <RoleAccessMatrix token={token} />
-      </Section>
+      {/* Espera a la lista: si sale antes, brinca cuando la tabla reemplaza al esqueleto (CLS). */}
+      {loaded ? (
+        <Section className={styles.seccion}>
+          <RoleAccessMatrix token={token} />
+        </Section>
+      ) : null}
 
       {/* Panel lateral de acceso */}
       {drawerUser && (
@@ -1473,9 +1539,9 @@ export default function UsersPage() {
                   <h2 id="users-drawer-title" style={{ margin: 0, fontSize: 18, fontFamily: "var(--nx-font-display)" }}>{drawerUser.nombre}</h2>
                   <p style={{ margin: "2px 0 0", fontSize: "var(--ui-text-sm)", color: "var(--text-secondary)", wordBreak: "break-all" }}>{drawerUser.email}</p>
                   <div style={{ marginTop: 8, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                    <Tag variant="accent" size="sm">{userRoleLabel(drawerUser)}</Tag>
+                    <Tag variant="accent" size="md">{enFrase(userRoleLabel(drawerUser))}</Tag>
                     <RiskTag level={drawerUser.riskLevel} score={drawerUser.riskScore} />
-                    <Tag variant={drawerUser.mfaEnabled ? "positive" : "warning"} size="sm">
+                    <Tag variant={drawerUser.mfaEnabled ? "positive" : "warning"} size="md">
                       {drawerUser.mfaEnabled ? "Dos pasos activa" : "Sin dos pasos"}
                     </Tag>
                     {drawerUser.mfaEnabled && (

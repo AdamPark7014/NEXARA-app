@@ -183,3 +183,71 @@
     padding: var(--ui-s4);
   }
 }
+
+/* Bandeja en renglones (reestructura, 12-12-2026): antes cada pendiente era una tarjeta alta con un solo botón y
+   19 pendientes medían casi 3,000 px. Ahora es una lista: a la izquierda qué es y de quién, a la derecha qué hacer. */
+.lista {
+  gap: 0;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-elev-1);
+  overflow: hidden;
+}
+
+.lista .fila {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--ui-s4);
+  row-gap: 2px;
+  align-items: center;
+  padding: var(--ui-s3) var(--ui-s5);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.lista .fila + .fila {
+  border-top: 1px solid var(--ui-border-subtle);
+}
+
+.lista .fila > * {
+  grid-column: 1;
+}
+
+.lista .fila > .acciones {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  justify-content: flex-end;
+  max-width: min(640px, 56vw);
+  margin-top: 0;
+}
+
+/* Teléfono: cada pendiente vuelve a ser su propia tarjeta, baja, con la acción abajo. */
+@media (max-width: 760px) {
+  .lista {
+    gap: var(--ui-s2);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .lista .fila {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--ui-s2);
+    padding: var(--ui-s3) var(--ui-s4);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-elev-1);
+  }
+
+  .lista .fila + .fila {
+    border-top: 0;
+  }
+
+  .lista .fila > .acciones {
+    grid-column: 1;
+    grid-row: auto;
+    justify-content: flex-start;
+    max-width: none;
+  }
+}

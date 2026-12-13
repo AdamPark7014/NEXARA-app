@@ -30,7 +30,7 @@ const ETIQUETA: Record<string, string> = {
   vehiculo: "Vehículo",
   multa: "Multa",
   mantenimiento: "Mantenimiento",
-  sin_responsable: "Sin responsable",
+  sin_responsable: "Falta responsable",
 };
 
 export default function GestionViaticosPage() {

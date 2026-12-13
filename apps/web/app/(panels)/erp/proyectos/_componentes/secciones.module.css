@@ -162,12 +162,19 @@ a.tituloFila:hover {
   overflow-wrap: anywhere;
 }
 
+/* En la lista de actividades ese renglón es el contenido (quién, etapa, fechas), no un pie: va al tamaño de cuerpo.
+   Con 14 filas a 12 px la pantalla entera se leía chica (capataz 13-12, canon-cuerpo). */
+.metaCuerpo {
+  font-size: var(--ui-fs-body);
+  line-height: var(--ui-lh-body);
+}
+
 .acciones {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--ui-s1);
+  gap: var(--ui-s2);
 }
 
 .selectCompacto {
@@ -248,6 +255,14 @@ a.tituloFila:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-s2);
+}
+
+/* En teléfono las sugerencias largas caían una debajo de otra, cada una de su ancho: van parejas, a todo lo ancho. */
+@media (max-width: 720px) {
+  .alta .chips > button {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
 }
 
 .chipsTitulo {
@@ -473,4 +488,212 @@ a.tituloFila:hover {
   display: flex;
   justify-content: space-between;
   gap: var(--ui-s3);
+}
+
+/* Completitud del proyecto: qué falta para arrancar o para entregar, en una tarjeta discreta. */
+.porCompletar {
+  /* 1 px menos a los lados: con el borde, el texto cae en la misma columna que las tarjetas de arriba. */
+  padding: var(--ui-s3) calc(var(--ui-s4) - 1px);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-2);
+}
+
+.porCompletarCabeza {
+  cursor: pointer;
+  list-style: none;
+  min-height: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s2) var(--ui-s4);
+}
+
+.porCompletarCabeza::-webkit-details-marker {
+  display: none;
+}
+
+.porCompletarCabeza:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 4px;
+  border-radius: var(--ui-radius);
+}
+
+.porCompletarTitulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.porCompletarTitulo::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ui-fg-2);
+  border-bottom: 1.5px solid var(--ui-fg-2);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+
+.porCompletar[open] .porCompletarTitulo::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .porCompletarTitulo::before {
+    transition: none;
+  }
+}
+
+.porCompletarCuenta {
+  padding: 1px 8px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-fg-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.niveles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.niveles li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--ui-radius-pill);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-fg-2);
+}
+
+.niveles li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+
+.niveles li[data-ok="true"] {
+  color: var(--ui-success-text);
+  border-color: var(--ui-success-border);
+  background: var(--ui-success-bg);
+}
+
+.niveles li[data-ok="true"]::before {
+  background: currentColor;
+}
+
+.porCompletarLista {
+  display: grid;
+  margin: var(--ui-s3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.porCompletarLista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-s3);
+  padding: var(--ui-s2) 0;
+  border-top: 1px solid var(--ui-border);
+  font-size: 14px;
+}
+
+.porCompletarTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.porCompletarTexto span {
+  color: var(--ui-fg-2);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .porCompletarLista li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ui-s1);
+  }
+}
+
+/* Fechas en el teléfono: una ficha por fecha (plan, real y cómo va), no una tabla de cuatro columnas apretada. */
+@media (max-width: 640px) {
+  .tablaMarco {
+    overflow-x: visible;
+  }
+  .tablaFechas,
+  .tablaFechas tbody {
+    display: block;
+  }
+  .tablaFechas thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tablaFechas tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ui-s1) var(--ui-s3);
+    padding: var(--ui-s3) calc(var(--ui-s4) - 1px);
+    border-bottom: 1px solid var(--ui-border-subtle);
+  }
+  .tablaFechas tbody tr:last-child {
+    border-bottom: none;
+  }
+  .tablaFechas tbody th,
+  .tablaFechas tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .tablaFechas tbody th,
+  .tablaFechas tbody td:last-child {
+    grid-column: 1 / -1;
+  }
+  .tablaFechas tbody td:nth-child(2)::before,
+  .tablaFechas tbody td:nth-child(3)::before {
+    display: block;
+    font-size: var(--ui-fs-meta);
+    color: var(--ui-fg-3);
+  }
+  .tablaFechas tbody td:nth-child(2)::before {
+    content: "Planeado";
+  }
+  .tablaFechas tbody td:nth-child(3)::before {
+    content: "Real";
+  }
+  .tablaFechas tbody td:last-child {
+    color: var(--ui-fg-2);
+  }
+}
+
+/* Casillas para ligar actividades: 12 px entre una y otra y antes del botón, para no tocar la de al lado con el dedo
+   (capataz 13-12, objetivos-pegados). */
+.listaCasillas {
+  display: grid;
+  gap: var(--ui-s3);
+  margin: 0 0 var(--ui-s3);
+  padding: 0;
+  list-style: none;
 }

@@ -2,7 +2,7 @@
 
 import Simbolo from "@/components/ui/Simbolo";
 import Link from "next/link";
-import { isValidElement, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PageHeadCrumb } from "./PageHead";
 import { Badge, StatusBadge, type KindId, type Tone } from "./piezas";
 import { Avatar, type Presence } from "./estados";
@@ -259,8 +259,27 @@ export function RecordPage({
 
 /** Pasos horizontales del flujo: hecho (verde) · actual (marca, `aria-current="step"`) · pendiente. */
 export function Stepper({ steps, ariaLabel = "Pasos" }: { steps: ReadonlyArray<RecordStep>; ariaLabel?: string }) {
+  const lista = useRef<HTMLOListElement>(null);
+  const [seDesliza, setSeDesliza] = useState(false);
+  const actual = steps.find((st) => st.state === "current")?.id;
+  // En el teléfono los pasos se deslizan de lado: se abre con el paso actual a la vista, no con los ya hechos.
+  // Solo mueve la tira (scrollLeft), nunca la página.
+  useEffect(() => {
+    const ol = lista.current;
+    const paso = ol?.querySelector<HTMLElement>('[aria-current="step"]');
+    setSeDesliza(Boolean(ol && ol.scrollWidth > ol.clientWidth + 1));
+    if (!ol || !paso || ol.scrollWidth <= ol.clientWidth) return;
+    ol.scrollLeft = Math.max(0, paso.offsetLeft - ol.offsetLeft - (ol.clientWidth - paso.offsetWidth) / 2);
+  }, [actual, steps.length]);
   return (
-    <ol className={s.stepper} aria-label={ariaLabel} style={{ "--steps": steps.length } as CSSProperties}>
+    <ol
+      ref={lista}
+      className={s.stepper}
+      aria-label={ariaLabel}
+      // Tira deslizable a propósito en el teléfono; con el teclado se recorre al enfocarla.
+      data-scroll-x=""
+      tabIndex={seDesliza ? 0 : undefined}
+      style={{ "--steps": steps.length } as CSSProperties}>
       {steps.map((st, i) => (
         <li key={st.id} className={s.step} data-state={st.state} aria-current={st.state === "current" ? "step" : undefined}>
           <span className={s.stepDot} aria-hidden="true">
@@ -273,8 +292,17 @@ export function Stepper({ steps, ariaLabel = "Pasos" }: { steps: ReadonlyArray<R
             )}
           </span>
           <span className={s.stepText}>
-            <span className={s.stepT}>{st.href ? <Link href={st.href}>{st.label}</Link> : st.label}</span>
-            {st.hint != null ? <span className={s.stepM}>{st.hint}</span> : <span className={s.stepM}>—</span>}
+            {/* `title`: en una tira angosta el nombre del paso se corta con «…» y así se puede leer completo. */}
+            <span className={s.stepT} title={typeof st.label === "string" ? st.label : undefined}>
+              {st.href ? <Link href={st.href}>{st.label}</Link> : st.label}
+            </span>
+            {st.hint != null ? (
+              <span className={s.stepM} title={typeof st.hint === "string" ? st.hint : undefined}>
+                {st.hint}
+              </span>
+            ) : (
+              <span className={s.stepM}>—</span>
+            )}
           </span>
           <span className="ui-sr-only">{st.state === "done" ? ", hecho" : st.state === "current" ? ", en curso" : ", pendiente"}</span>
         </li>

@@ -1,0 +1,304 @@
+/* Usuarios y roles: la lista de cuentas (reestructura, 12-12-2026).
+   Un renglón por cuenta en el escritorio y una tarjeta baja en el teléfono, con lo que se decide ahí: quién es, qué
+   puesto tiene, si está activa y cuándo entró. Los selectores van triplicados a propósito: ganan a los de la tabla
+   común (`.wrap[data-phone-cards] .table td`). Las celdas se eligen por su etiqueta (`data-label`), no por posición,
+   porque la casilla y las acciones solo existen para quien administra cuentas. */
+
+.cifras {
+  margin-bottom: var(--ui-s4);
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.personaTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nombre {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--ui-fw-semibold, 600);
+  color: var(--ui-fg);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nombre:hover {
+  color: var(--ui-brand-text);
+}
+
+.nombre:active {
+  opacity: 0.7;
+}
+
+.nombre:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+  border-radius: var(--ui-radius-xs);
+}
+
+.sub {
+  font-size: var(--ui-fs-label);
+  color: var(--ui-fg-3);
+}
+
+.soloTelefono {
+  display: none;
+}
+
+.tenue {
+  color: var(--ui-fg-3);
+}
+
+.enLinea {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  min-width: 0;
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ui-s2);
+}
+
+.casilla {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.casilla input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+/* Los títulos de sección de esta página usan el tamaño del cuerpo en negrita, como las fichas nuevas: así la página
+   queda en cinco tamaños de letra. `!important` porque `Section` pone el tamaño en línea. */
+.seccion h2,
+.seccion h3 {
+  font-size: var(--ui-fs-body) !important;
+}
+
+/* Uso y seguridad: un renglón de datos, etiqueta arriba y valor abajo. */
+.hechos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--ui-s3) var(--ui-s5);
+  margin: var(--ui-s5) 0 var(--ui-s4);
+  padding: var(--ui-s4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+
+.hechos dt {
+  font-size: var(--ui-fs-label);
+  color: var(--ui-fg-3);
+}
+
+.hechos dd {
+  margin: 2px 0 0;
+  font-size: var(--ui-fs-body);
+  font-weight: var(--ui-fw-semibold, 600);
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.hechos .aviso {
+  color: var(--ui-warning-text);
+}
+
+.mas {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: none;
+  color: var(--ui-fg-2);
+  font-size: var(--ui-fs-body);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mas:hover {
+  background: var(--ui-surface-2);
+  color: var(--ui-fg);
+}
+
+.mas:active {
+  background: var(--ui-border);
+}
+
+.mas:focus-visible {
+  outline: var(--ui-focus-outline);
+  outline-offset: 2px;
+}
+
+/* Escritorio y tablet: un renglón por cuenta. */
+@media (min-width: 768px) {
+  .tabla.tabla tbody td {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    white-space: nowrap;
+  }
+  .tabla .persona {
+    max-width: 17rem;
+  }
+}
+
+/* El correo solo cabe como columna en pantallas anchas; abajo de eso va en el `title` del nombre. */
+@media (min-width: 768px) and (max-width: 1499px) {
+  .tabla.tabla th[data-col="email"],
+  .tabla.tabla td[data-label="Correo"] {
+    display: none;
+  }
+}
+
+/* Tablet vertical y teléfono acostado: sin área y con «Editar» dentro del menú «⋯», para que la tabla quepa sin
+   desplazarse de lado. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tabla.tabla th[data-col="department"],
+  .tabla.tabla td[data-label="Área"],
+  .tabla.tabla th[data-col="select"],
+  .tabla.tabla td:not([data-label]),
+  .tabla .editar {
+    display: none;
+  }
+}
+
+/* Con el dedo: casilla, «Editar» y «⋯» de 44 px, y el renglón exactamente de ese alto. */
+@media (pointer: coarse) {
+  .casilla {
+    width: 44px;
+    height: 44px;
+  }
+  .casilla input {
+    width: 24px;
+    height: 24px;
+  }
+  .mas {
+    width: 44px;
+    height: 44px;
+  }
+  .nombre,
+  .acciones button {
+    min-height: 44px;
+  }
+}
+
+/* Tablet: el renglón mide justo los 44 px del dedo. La línea divisoria va como sombra interior para no sumar 1 px,
+   y así los botones de un renglón tocan a los del siguiente sin dejar una rendija donde el dedo falla. */
+@media (pointer: coarse) and (min-width: 768px) {
+  .tabla.tabla.tabla tbody td {
+    padding-top: 0;
+    padding-bottom: 0;
+    height: 44px;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--ui-border-subtle, var(--ui-border));
+  }
+}
+
+/* Teléfono: tarjeta baja. Nombre y «⋯» arriba, puesto y área debajo, y al pie estado y último acceso. */
+@media (max-width: 767px) {
+  .tabla .soloTelefono {
+    display: block;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--ui-s1) var(--ui-s3);
+    align-items: center;
+    padding: var(--ui-s1) calc(var(--ui-s4) - 1px) var(--ui-s3);
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td::before {
+    content: none;
+  }
+  .tabla.tabla thead th[data-col="select"],
+  .tabla.tabla thead th[data-col="email"],
+  .tabla.tabla thead th[data-col="role"],
+  .tabla.tabla thead th[data-col="department"],
+  .tabla.tabla thead th[data-col="id"] {
+    display: none;
+  }
+  /* La selección en lote es trabajo de escritorio; puesto, área y correo ya van bajo el nombre. */
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:not([data-label]),
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Correo"],
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Puesto"],
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Área"] {
+    display: none;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Persona"] {
+    order: 1;
+    grid-column: 1 / -1;
+    font-weight: inherit;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Estado"] {
+    order: 2;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Último acceso"] {
+    order: 3;
+    justify-self: end;
+    color: var(--ui-fg-2);
+    font-size: var(--ui-fs-body);
+  }
+  /* Las acciones van al pie y a la izquierda, como en las demás listas del teléfono: a la derecha quedarían bajo la
+     burbuja del chat. */
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td[data-label="Acciones"] {
+    order: 4;
+    grid-column: 1 / -1;
+    margin-top: var(--ui-s1);
+  }
+  .tabla .acciones {
+    justify-content: flex-start;
+  }
+  .tabla .personaTexto .sub {
+    margin-top: -6px;
+    font-size: var(--ui-fs-body);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Teléfono: el botón sin fondo queda con su texto en la misma columna que las tarjetas (32 px, no 33). */
+@media (max-width: 767px) {
+  .enlaceFisico {
+    display: flex;
+    flex-basis: 100%;
+    margin-left: -1px;
+  }
+
+  /* Las cuatro cifras en renglones bajos: la frase de apoyo se guarda para pantallas con espacio. */
+  .cifras [class*="statFoot"] {
+    display: none;
+  }
+}

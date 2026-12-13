@@ -88,7 +88,7 @@ import { tintaDeModulo } from "@/lib/tintas-modulo";
 import { useAsignarDisponible } from "./useAsignarDisponible";
 import { pestañasInferiores } from "./barra-inferior";
 import { MenuDeCuadrosContext, type MenuDeCuadros } from "./menu-context";
-import { INICIO_DE_CUADROS, esInicioDeCuadros } from "@/lib/inicio-cuadros";
+import { INICIO_DE_CUADROS, esInicioDeCuadros, regresoDeCuadros } from "@/lib/inicio-cuadros";
 import {
   CHAT_MODULE_IDS,
   DEFAULT_FOLDED_GROUP_IDS,
@@ -821,6 +821,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
     nombre: (user.nombre || "").trim().split(/\s+/)[0] ?? "",
     listo: true,
   };
+  // La flecha de la barra: al Inicio desde la portada de un módulo; a su módulo desde un registro o subpágina.
+  const regreso = regresoDeCuadros(pathname, menuDeCuadros.modulos);
   // En cuadros la primera pestaña del teléfono es el Inicio de cuadros: la vieja «Inicio» (pizarra o tablero) sale.
   const pestañasVisibles = pestañas.filter((p) => !cuadros || p.clave !== "inicio");
   const presence = !online || user.offlineDegraded ? "away" : "on";
@@ -1279,9 +1281,13 @@ export default function AppShell({ panel, children }: AppShellProps) {
               NEXARA
             </span>
           ) : (
-            <Link href={INICIO_DE_CUADROS} className={styles.volverInicio} aria-label="Volver al inicio">
+            <Link
+              href={regreso.href}
+              className={styles.volverInicio}
+              aria-label={regreso.alInicio ? "Volver al inicio" : `Volver a ${regreso.label}`}
+            >
               <ShellIcon name="left" size={18} />
-              <span>Inicio</span>
+              <span>{regreso.label}</span>
             </Link>
           )
         ) : null}
@@ -1305,6 +1311,8 @@ export default function AppShell({ panel, children }: AppShellProps) {
             pathname={pathname || ""}
             panelHome={panelEntryPath}
             groupTitle={activeGroup?.title ?? null}
+            cuadros={cuadros}
+            dentroDeModulo={cuadros && !regreso.alInicio}
           />
         )}
 
@@ -1690,7 +1698,13 @@ function Breadcrumbs({
   pathname,
   panelHome,
   groupTitle,
+  cuadros = false,
+  dentroDeModulo = false,
 }: {
+  /** Core sin menú lateral: la miga es solo el nombre de la pantalla (el grupo del menú ya no existe). */
+  cuadros?: boolean;
+  /** En cuadros, dentro de un registro: la flecha ya dice el módulo y la página trae su propia miga. */
+  dentroDeModulo?: boolean;
   panel: PanelId;
   pathname: string;
   panelHome: string | null;
@@ -1715,6 +1729,19 @@ function Breadcrumbs({
   useEffect(() => {
     document.title = `${tituloPestana} · NEXARA Core`;
   }, [tituloPestana]);
+
+  // Cuadros: una sola miga. En un registro («/proyectos/25») no se repite «Detalle»: la flecha dice el módulo y
+  // la página enseña su propio nombre.
+  if (cuadros && segments.length > 0) {
+    if (dentroDeModulo && /^\d+$/.test(ultimoSegmento)) return <span className={styles.barraHueco} aria-hidden="true" />;
+    return (
+      <nav className={styles.breadcrumbs} aria-label="Estás en">
+        <span className={styles.crumbCurrent} aria-current="page" title={tituloPestana}>
+          {tituloPestana}
+        </span>
+      </nav>
+    );
+  }
 
   if (segments.length === 0) {
     return (

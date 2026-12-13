@@ -94,6 +94,32 @@ enum ProyectoDetalleRules {
         (etapas ?? []).sorted { ($0.orden ?? Int.max) < ($1.orden ?? Int.max) }
     }
 
+    /// Las etapas vivas: sin las canceladas, en su orden (igual que `lib/proyecto-cronologia.ts` de la web).
+    static func etapasVivas(_ etapas: [ProyectoEtapa]?) -> [ProyectoEtapa] {
+        etapasEnOrden(etapas).filter { $0.status != "CANCELADO" }
+    }
+
+    /// En qué etapa va el proyecto: la que está en curso o, si ninguna, la primera que falta.
+    static func etapaActual(_ etapas: [ProyectoEtapa]?) -> ProyectoEtapa? {
+        let vivas = etapasVivas(etapas)
+        return vivas.first { $0.status == "EN_CURSO" } ?? vivas.first { $0.status != "CUMPLIDO" }
+    }
+
+    /// «3 de 5 cumplidas», o nil si el proyecto no tiene etapas.
+    static func conteoDeEtapas(_ etapas: [ProyectoEtapa]?) -> String? {
+        let vivas = etapasVivas(etapas)
+        if vivas.isEmpty { return nil }
+        return "\(vivas.filter { $0.status == "CUMPLIDO" }.count) de \(vivas.count) cumplidas"
+    }
+
+    /// El nombre de la etapa actual para el resumen; con todas cumplidas lo dice.
+    static func nombreDeEtapaActual(_ etapas: [ProyectoEtapa]?) -> String? {
+        if etapasVivas(etapas).isEmpty { return nil }
+        let nombre = (etapaActual(etapas)?.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if etapaActual(etapas) == nil { return "Todas cumplidas" }
+        return nombre.isEmpty ? "Sin nombre" : nombre
+    }
+
     static func estadosPosibles(_ actual: String?) -> [String] {
         ["PLANNED", "ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"].filter { $0 != actual }
     }
@@ -356,7 +382,14 @@ struct ProyectoDetalleView: View {
     }
 
     private func datosDelResumen(_ p: ProyectoDetalle) -> [DatoDelResumen] {
-        var datos: [DatoDelResumen] = [DatoDelResumen(etiqueta: "Etapas", valor: "\(p.milestones?.count ?? 0)")]
+        // En qué etapa va (como la cronología de la web), no solo cuántas tiene.
+        var datos: [DatoDelResumen] = []
+        if let actual = ProyectoDetalleRules.nombreDeEtapaActual(p.milestones) {
+            datos.append(DatoDelResumen(etiqueta: "Etapa actual", valor: actual))
+        }
+        if let conteo = ProyectoDetalleRules.conteoDeEtapas(p.milestones) {
+            datos.append(DatoDelResumen(etiqueta: "Etapas", valor: conteo))
+        }
         if let inicio = ProyectosRules.fechaLegible(p.startDate) {
             datos.append(DatoDelResumen(etiqueta: "Inicio", valor: inicio))
         }

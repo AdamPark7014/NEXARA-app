@@ -42,6 +42,21 @@
   display: none;
 }
 
+/* Con teclado y ratón no hay dedo que deslice la tira: si las nueve secciones no caben, bajan a un segundo renglón
+   en vez de esconderse a la derecha («Cos…» cortado a 1366; capataz 13-12, scroll-lateral-interno). En teléfono y
+   tablet vertical se queda la tira que se desliza. */
+@media (min-width: 845px) {
+  .pestanas {
+    overflow-x: visible;
+  }
+
+  .pestanas > [role="tablist"] {
+    flex-wrap: wrap;
+    row-gap: 0; /* el segundo renglón va pegado al primero: son la misma barra */
+    overflow-x: visible;
+  }
+}
+
 /* Panel para cancelar o terminar: pide el dato antes de tocar la API. */
 .estadoPanel {
   display: flex;
@@ -113,7 +128,7 @@
 }
 
 .siguienteTexto strong {
-  font-size: 15px;
+  font-size: var(--ui-fs-body);
   font-weight: 600;
 }
 

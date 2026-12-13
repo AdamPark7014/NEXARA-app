@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, esInicioDeCuadros, saludo } from "./inicio-cuadros";
+import { columnasDeCuadros, cuadrosDeModulos, cuadrosDeVertiente, esInicioDeCuadros, regresoDeCuadros, saludo } from "./inicio-cuadros";
 
 const m = (id: string) => ({ id, label: id, url: `/erp/${id}` });
 
@@ -62,5 +62,22 @@ describe("Inicio de cuadros", () => {
     expect(columnasDeCuadros(13, 540)).toBe(3);
     // Pocos cuadros: nunca más columnas que cuadros (mínimo 3).
     expect(columnasDeCuadros(2, 1040)).toBe(3);
+  });
+
+  it("la flecha regresa al Inicio desde un módulo y al módulo desde un registro", () => {
+    const modulos = [
+      { url: "/erp/proyectos", label: "Proyectos" },
+      { url: "/erp/almacen", label: "Almacén" },
+      { url: "/erp/almacen/herramientas", label: "Herramientas" },
+    ];
+    expect(regresoDeCuadros("/erp/proyectos", modulos)).toEqual({ href: "/erp/inicio", label: "Inicio", alInicio: true });
+    expect(regresoDeCuadros("/erp/proyectos/25", modulos)).toEqual({ href: "/erp/proyectos", label: "Proyectos", alInicio: false });
+    expect(regresoDeCuadros("/erp/proyectos/nuevo/", modulos).label).toBe("Proyectos");
+    // Un módulo que vive bajo otro es portada: regresa al Inicio; su registro regresa a él, no al de arriba.
+    expect(regresoDeCuadros("/erp/almacen/herramientas", modulos).alInicio).toBe(true);
+    expect(regresoDeCuadros("/erp/almacen/herramientas/8", modulos).label).toBe("Herramientas");
+    // Sin módulo a la vista (no lo lleva su rol), al Inicio.
+    expect(regresoDeCuadros("/erp/cotizaciones/7", modulos).alInicio).toBe(true);
+    expect(regresoDeCuadros(null, modulos).alInicio).toBe(true);
   });
 });

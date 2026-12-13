@@ -38,7 +38,7 @@ export default function SeccionActividades(props: SeccionProps) {
     <div className={styles.pila}>
       <RecordSection title="Actividades del cliente sin proyecto" subtitle="Del mismo cliente, dentro de las fechas planeadas del proyecto.">
         {errorSinProyecto ? <Alert tone="danger">{errorSinProyecto}<Button onClick={cargarSinProyecto}>Reintentar</Button></Alert> : cargandoSinProyecto ? <p role="status">Cargando actividades…</p> : !p.startDate || !p.endDate ? <p>Completa las fechas planeadas para buscar actividades.</p> : !sinProyecto.length ? <p>No hay actividades sin proyecto dentro de estas fechas.</p> : <>
-          <ul className={styles.lista}>{sinProyecto.map((a) => <li key={a.id}><Checkbox label={a.anNumber + " · " + a.titulo} checked={elegidas.includes(a.id)} onChange={(e) => setElegidas((ids) => e.target.checked ? [...ids, a.id] : ids.filter((i) => i !== a.id))} /></li>)}</ul>
+          <ul className={styles.listaCasillas}>{sinProyecto.map((a) => <li key={a.id}><Checkbox label={a.anNumber + " · " + a.titulo} checked={elegidas.includes(a.id)} onChange={(e) => setElegidas((ids) => e.target.checked ? [...ids, a.id] : ids.filter((i) => i !== a.id))} /></li>)}</ul>
           <Button disabled={cerrado || props.ocupado || !elegidas.length} onClick={() => void props.mutar(() => ligarActividades(props.token, p.id, elegidas), "Actividades ligadas.").then((ok) => { if (ok) { setElegidas([]); cargarSinProyecto(); } })}>Ligar {elegidas.length || ""}</Button>
         </>}
       </RecordSection>
@@ -50,7 +50,7 @@ export default function SeccionActividades(props: SeccionProps) {
             Actividades del proyecto<span className={styles.conteo}>{p.activities.length}</span>
           </>
         }
-        subtitle="El avance del proyecto sale de aquí: cuenta las actividades cerradas contra el total. Se programan arriba por etapa o se asignan desde la pizarra ligadas al proyecto."
+        subtitle="El avance sale de aquí: actividades cerradas contra el total."
         end={
           <>
             {avance.total ? (
@@ -98,7 +98,7 @@ export default function SeccionActividades(props: SeccionProps) {
                       {a.anNumber ? `${a.anNumber} · ` : ""}
                       {a.titulo || "Actividad sin título"}
                     </Link>
-                    <span className={styles.meta}>
+                    <span className={`${styles.meta} ${styles.metaCuerpo}`}>
                       {[
                         a.responsable?.nombre ?? "Sin responsable",
                         etapa ? `Etapa: ${etapa}` : null,

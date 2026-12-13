@@ -261,7 +261,9 @@ private fun Resumen(p: ProyectoDetalleDto, puedeCambiar: Boolean, ocupado: Boole
     MoreTarjeta {
         NxStatusChip(ProyectoDetalleRules.etiquetaEstado(p.status), if (p.status == "CANCELLED") NxTone.Danger else NxTone.Info)
         p.resumen?.avance?.porcentaje?.let { Dato("Avance", "$it %") }
-        Dato("Etapas", (p.milestones?.size ?: 0).toString())
+        // En qué etapa va (como la cronología de la web), no solo cuántas tiene.
+        ProyectoDetalleRules.nombreDeEtapaActual(p.milestones)?.let { Dato("Etapa actual", it) }
+        ProyectoDetalleRules.conteoDeEtapas(p.milestones)?.let { Dato("Etapas", it) }
         ProyectosRules.fechaCorta(p.startDate)?.let { Dato("Inicio", it) }
         ProyectosRules.fechaCorta(p.actualEndDate ?: p.endDate)?.let { Dato("Fin", it) }
         p.responsable?.nombre?.let { Dato("Responsable", it) }

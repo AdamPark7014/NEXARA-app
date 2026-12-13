@@ -29,7 +29,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-body);
   font-weight: var(--ui-fw-medium);
   color: var(--ui-fg);
 }

@@ -1,7 +1,7 @@
 /* Pestañas que unen las páginas de Personas (sistema visual v2, solo tokens --ui-*). */
 .pestanas {
   display: flex;
-  gap: var(--ui-s1, 4px);
+  gap: var(--ui-s2, 8px);
   margin: 0 0 var(--ui-s4, 16px);
   padding: 3px;
   width: max-content;
@@ -27,4 +27,11 @@
   background: var(--ui-surface);
   color: var(--ui-fg);
   box-shadow: 0 1px 2px rgb(16 24 40 / 10%);
+}
+
+/* Teléfono chico: las dos pestañas caben sin desplazar la tira. */
+@media (max-width: 400px) {
+  .pestana {
+    padding: 7px 12px;
+  }
 }

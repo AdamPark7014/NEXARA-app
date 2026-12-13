@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Button, DateInput, Field, FieldGrid, Input, RecordSection, Select, Textarea } from "@/components/base";
+import { Alert, Button, DateInput, Field, FieldGrid, Input, LinkButton, RecordSection, Select, Textarea } from "@/components/base";
 import { actualizarProyecto, type ActualizarProyecto } from "@/lib/proyectos-api";
 import { conVersion, elegirVersion, type ConflictoEdicion } from "@/lib/edicion-simultanea";
 import { SERVICE_PROJECT_TYPE_OPTIONS } from "@/lib/service-project-types";
@@ -15,6 +15,12 @@ const CAMPOS = [
   ["tipo", "Tipo de proyecto", "cf-tipo"], ["responsable", "Responsable", "cf-responsable"],
   ["fecha_inicio", "Inicio planeado", "cf-inicio"], ["fecha_fin", "Fin planeado", "cf-fin"],
 ] as const;
+
+/** Los tres niveles del estándar de proyecto, con el nombre que se enseña. */
+const NIVELES = [["FICHA", "Ficha", "fichaOk"], ["PLAN", "Plan", "planOk"], ["LISTO", "Entrega", "listoOk"]] as const;
+
+/** A qué pestaña manda «Completar» de cada pendiente que no es un dato de la ficha. */
+const pestanaDe = (clave: string) => (clave === "cronograma" || clave === "trabajo_cerrado" ? "cronograma" : clave === "alcance" ? "alcance" : clave === "acta" ? "documentos" : "actividades");
 
 const valoresDe = (p: SeccionProps["proyecto"]) => ({ title: p.title, projectType: p.projectType || "OTRO", description: p.description || "", responsableId: String(p.responsableId || ""), startDate: p.startDate?.slice(0, 10) || "", endDate: p.endDate?.slice(0, 10) || "" });
 
@@ -68,12 +74,27 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
     setF(valoresDe(nuevo));
     setConflicto(null);
   };
+  // Lo que falta fuera de la ficha (plan o entrega): una sola tarjeta discreta, no un aviso amarillo por renglón.
+  const extras = c.faltantes.filter((f) => !CAMPOS.some(([clave]) => clave === f.clave));
+  if (c.listoOk && c.fichaOk && c.planOk) return null;
+  const titulo = !c.fichaOk ? "Primero completa la ficha" : !c.planOk ? "Al plan le falta" : "Para entregar falta";
   return <div ref={marco} className={styles.pila}>
-    <ol aria-label="Completitud del proyecto" className={styles.alcanceCorto}>
-      {[["FICHA", c.fichaOk], ["PLAN", c.planOk], ["LISTO", c.listoOk]].map(([nombre, ok]) => <li key={String(nombre)} aria-current={c.nivel === nombre ? "step" : undefined}>{ok ? "✓" : "○"} {nombre}</li>)}
-    </ol>
-    {!c.fichaOk ? <RecordSection title={`Para que este proyecto cuente le faltan ${n} datos`}>
-      <ul>{CAMPOS.map(([clave, etiqueta]) => <li key={clave}>{pendientes.has(clave) ? "○" : "✓"} {etiqueta}</li>)}</ul>
+    {/* Con ficha y plan completos solo falta lo del cierre: a media obra eso va plegado, en un renglón. */}
+    <details className={styles.porCompletar} open={!c.fichaOk || !c.planOk || undefined}>
+      <summary className={styles.porCompletarCabeza}>
+        <span className={styles.porCompletarTitulo}>{titulo}{extras.length ? <span className={styles.porCompletarCuenta}>{extras.length === 1 ? "1 cosa" : `${extras.length} cosas`}</span> : null}</span>
+        <ol aria-label="Completitud del proyecto" className={styles.niveles}>
+          {NIVELES.map(([clave, nombre, campo]) => <li key={clave} data-ok={c[campo] ? "true" : undefined} aria-current={c.nivel === clave ? "step" : undefined}>{nombre}</li>)}
+        </ol>
+      </summary>
+      {extras.length ? <ul className={styles.porCompletarLista}>
+        {extras.map((f) => <li key={f.clave}>
+          <span className={styles.porCompletarTexto}><strong>{f.etiqueta}</strong><span>{f.ayuda}</span></span>
+          <LinkButton onClick={() => irA?.(pestanaDe(f.clave))}>Completar</LinkButton>
+        </li>)}
+      </ul> : null}
+    </details>
+    {!c.fichaOk ? <RecordSection title={`Para que este proyecto cuente le faltan ${n} datos`} subtitle={CAMPOS.filter(([clave]) => pendientes.has(clave)).map(([, etiqueta]) => etiqueta).join(", ")}>
       <form className={styles.pila} onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <Field label="Nombre descriptivo" hint="Di qué se hace y dónde."><Input id="cf-nombre" value={f.title} onChange={(e) => cambiar("title", e.target.value)} /></Field>
         {sugerencia ? <Button variant="tertiary" onClick={() => cambiar("title", sugerencia)}>Usar sugerencia: {sugerencia}</Button> : null}
@@ -89,6 +110,5 @@ export default function CompletarFicha({ proyecto: p, token, personas, ocupado, 
         <Button type="submit" loading={ocupado}>Guardar ficha</Button>
       </form>
     </RecordSection> : null}
-    {c.faltantes.filter((f) => !CAMPOS.some(([clave]) => clave === f.clave)).map((f) => <Alert key={f.clave} tone="warning" title={f.etiqueta}>{f.ayuda} <Button variant="tertiary" onClick={() => irA?.(f.clave === "cronograma" || f.clave === "trabajo_cerrado" ? "cronograma" : f.clave === "alcance" ? "alcance" : f.clave === "acta" ? "documentos" : "actividades")}>Completar</Button></Alert>)}
   </div>;
 }

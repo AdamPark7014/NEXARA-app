@@ -168,12 +168,12 @@ describe("clientes de proyecto", () => {
     const uno = within(lista).getByText("Cliente 1").closest("li")!;
     expect(within(uno).getByText("1 vigente")).toBeInTheDocument();
     expect(within(uno).getByRole("link", { name: "Acceso corporativo Torre A" })).toHaveAttribute("href", "/erp/proyectos/1");
-    expect(within(uno).getByRole("link", { name: "Nuevo proyecto" })).toHaveAttribute("href", "/erp/proyectos/nuevo?clienteId=20");
+    expect(within(uno).getByRole("link", { name: /^Nuevo proyecto para / })).toHaveAttribute("href", "/erp/proyectos/nuevo?clienteId=20");
 
     const hotel = within(lista).getByText("Hotel Centro").closest("li")!;
     expect(within(hotel).getByText("Sin proyectos todavía")).toBeInTheDocument();
     expect(within(hotel).getByText("Alta rápida: faltan sus datos fiscales")).toBeInTheDocument();
-    expect(within(hotel).getByRole("link", { name: "Nuevo proyecto" })).toHaveAttribute("href", "/erp/proyectos/nuevo?clienteId=21");
+    expect(within(hotel).getByRole("link", { name: /^Nuevo proyecto para / })).toHaveAttribute("href", "/erp/proyectos/nuevo?clienteId=21");
   });
 
   it("«Ver proyectos» de un cliente deja la lista filtrada por él", async () => {
@@ -200,7 +200,7 @@ describe("clientes de proyecto", () => {
     expect(screen.getByText(/Ya hay 2 clientes de proyecto en el padrón/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Ver clientes de proyecto" }));
     expect(screen.getByRole("list", { name: "Clientes de proyecto" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Nuevo proyecto" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: /^Nuevo proyecto para / })).toHaveLength(2);
   });
 
   it("si el padrón no se puede listar, la pantalla es la lista de siempre", async () => {

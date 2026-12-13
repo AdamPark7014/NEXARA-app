@@ -44,6 +44,18 @@
   max-width: 16rem;
 }
 
+/* Los dos selectores en la barra de la lista: uno junto al otro, nunca apilados. */
+@media (min-width: 900px) {
+  .selectsBarra {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .selectsBarra .select {
+    min-width: 10rem;
+    max-width: 13rem;
+  }
+}
+
 @media (max-width: 640px) {
   /* Con el piso táctil de 44 px los chips crecen: separa las filas para que el dedo no toque el vecino. */
   .subbarra {
@@ -67,7 +79,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  max-width: 26rem;
+  max-width: 20rem;
 }
 
 .titulo {
@@ -88,7 +100,7 @@
 }
 
 .sub {
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
   overflow-wrap: anywhere;
 }
@@ -119,16 +131,99 @@
 
 .estado {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--ui-s1);
+  align-items: center;
+  gap: var(--ui-s2);
   min-width: 0;
 }
 
 .insignias {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   gap: var(--ui-s1);
+}
+
+/* Varias piezas de una celda en el mismo renglón: insignia y nota, punto y fecha. */
+.enLinea {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-s2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fecha {
+  color: var(--ui-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.punto {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-fg-3);
+}
+
+.punto[data-tono="danger"] {
+  background: var(--ui-danger);
+}
+
+.punto[data-tono="warning"] {
+  background: var(--ui-warning);
+}
+
+.punto[data-tono="success"] {
+  background: var(--ui-success);
+}
+
+.sigue {
+  min-width: 0;
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Escritorio: un renglón por proyecto. El dato de apoyo se queda para el lector de pantalla y el `title`. */
+@media (min-width: 768px) {
+  .tabla.tabla tbody td {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    white-space: nowrap;
+  }
+  .celdaProyecto .titulo,
+  .clienteNombre {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cliente {
+    max-width: 13rem;
+  }
+  .avance {
+    flex-direction: row;
+    align-items: center;
+  }
+  .apoyo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* «Qué sigue» y «Cotizado» solo caben junto a su insignia en pantallas anchas. */
+@media (min-width: 768px) and (max-width: 1699px) {
+  .apoyoAncho {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 /* Teléfono: proyecto (con su cliente), avance y estado; la fila abre la ficha. */
@@ -275,4 +370,168 @@
 
 .tarjetaAcciones > :last-child {
   margin-left: auto;
+}
+
+/* ─── Teléfono: la tarjeta de cada proyecto (reestructura, 12-12-2026) ──────
+   La tarjeta genérica de la tabla repetía cliente y margen y medía más de media pantalla: en la primera pantalla
+   no cabían dos proyectos. Ahora lleva lo que se decide en campo: qué proyecto es y de quién, cómo va y qué sigue.
+   El selector va triplicado a propósito: gana a `.wrap[data-phone-cards] .table td` de la tabla común. */
+@media (max-width: 767px) {
+  .tabla .soloTelefono {
+    display: block;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--ui-s2) var(--ui-s3);
+    align-items: center;
+    padding: var(--ui-s3) var(--ui-s4);
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td::before {
+    content: none;
+  }
+  /* Cliente (ya va bajo el título), responsable, margen y la flecha: fuera. La tarjeta entera abre el proyecto. */
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(2),
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(3),
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(5),
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:last-child {
+    display: none;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(1),
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(7) {
+    grid-column: 1 / -1;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(7) {
+    order: 2;
+  }
+  /* Avance a la izquierda con su ancho justo y la entrega a la derecha con el resto: en el teléfono de 360 px la
+     entrega se parte en dos renglones dentro de su celda en vez de encimarse con el avance. */
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(4) {
+    order: 3;
+  }
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody td:nth-child(6) {
+    order: 4;
+    justify-self: end;
+    min-width: 0;
+  }
+  .tabla .avance {
+    min-width: 0;
+  }
+  .tabla .enLinea {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
+  }
+  .tabla .celdaProyecto {
+    max-width: none;
+  }
+  .tabla .estado {
+    flex-wrap: wrap;
+  }
+  .tabla .sigue {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .tabla .sub {
+    font-size: var(--ui-fs-body);
+  }
+  /* Título con 44 px para el dedo y, pegado debajo, «cliente · tipo» en un renglón de apoyo. */
+  .tabla.tabla.tabla[data-phone-cards="true"] tbody tr {
+    padding-top: var(--ui-s1);
+  }
+  .tabla .celdaProyecto {
+    gap: 0;
+  }
+  .tabla .celdaProyecto .titulo {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .tabla .celdaProyecto .sub {
+    margin-top: -6px;
+    font-weight: var(--ui-fw-regular, 400);
+  }
+  .tabla .apoyo {
+    display: none;
+  }
+  /* Los dos selectores quedan bajo los chips, uno junto al otro, con aire para el dedo. */
+  .selectsBarra {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ui-s2);
+    margin-top: var(--ui-s2);
+  }
+  .selectsBarra > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Tablet táctil: el renglón mide los 44 px del dedo, ni más (antes 69), y la flecha de abrir también. */
+@media (pointer: coarse) and (min-width: 768px) {
+  .tabla.tabla.tabla tbody td {
+    padding-top: 0;
+    padding-bottom: 0;
+    /* Justo 44: la línea divisoria va como sombra interior para no sumar 1 px. */
+    height: 44px;
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--ui-border-subtle, var(--ui-border));
+  }
+  .tabla.tabla.tabla tbody td:last-child a {
+    min-width: 44px;
+  }
+}
+
+/* Cuando la barra se parte en dos renglones, los selectores no quedan pegados a los chips. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .selectsBarra {
+    margin-top: var(--ui-s2);
+  }
+}
+
+/* ─── Teléfono: tarjeta de cliente baja (13-12-2026) ────────────────────────
+   Medía 41 % del alto del teléfono y no cabían dos en pantalla. Lo más reciente va en un renglón y las tres acciones
+   en una sola fila. */
+.textoTel {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .textoAncho {
+    display: none;
+  }
+  .textoTel {
+    display: inline;
+  }
+  .tarjetaCliente {
+    gap: var(--ui-s2);
+    padding: var(--ui-s3) calc(var(--ui-s4) - 1px);
+  }
+  .reciente {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--ui-s2);
+    padding: 0;
+    background: none;
+  }
+  .recienteEtiqueta {
+    display: none;
+  }
+  .tarjetaAcciones {
+    flex-wrap: nowrap;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .tarjetaAcciones > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: var(--ui-s2);
+  }
 }

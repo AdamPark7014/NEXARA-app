@@ -29,3 +29,5 @@
   .rubro .consumido { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .consumido::before { grid-column: 1 / -1; }
 }
+.listaSinVinetas { list-style: none; margin: 0; padding: 0; }
+.listaSinVinetas > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

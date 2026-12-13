@@ -59,6 +59,12 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
   if (!datos) return <SkeletonRows rows={6} />;
 
   const { avisos: a, margen, directo, indirecto } = datos;
+  // Lo que falta capturar para que el margen se lea completo va junto, en un solo aviso (no tres tarjetas de «Sin…»).
+  const faltantes = [
+    a.sinCotizacion ? "ligar una cotización al proyecto, para tener contra qué comparar" : null,
+    a.sinVenta ? "capturar el presupuesto del proyecto" : null,
+    a.indirectoSinCapturar ? "capturar los indirectos de oficina en Costos › Tarifas" : null,
+  ].filter((x): x is string => Boolean(x));
   return (
     <div className={c.page}>
       <div className={c.band}>
@@ -161,19 +167,19 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
 
         <div className={c.cols3}>
           <section className={c.card} aria-label="Mano de obra">
-            <h3 className={c.cardTitle}>Mano de obra: de dónde sale</h3>
+            <h2 className={c.cardTitle}>Mano de obra: de dónde sale</h2>
             {datos.manoDeObra.categorias ? (
               datos.manoDeObra.categorias.length ? (
-                <div className={c.lista}>
+                <ul className={`${c.lista} ${vista.listaSinVinetas}`}>
                   {datos.manoDeObra.categorias.map((k) => (
-                    <div key={k.categoria}>
+                    <li key={k.categoria}>
                       <span>
                         {k.categoria} · {horas(k.horas)}
                       </span>
                       <span className={c.num}>{pesos(k.importe)}</span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : (
                 <p className={c.hint}>Todavía no hay horas ligadas a este proyecto. Lígalas en Costos › Horas sin proyecto.</p>
               )
@@ -191,23 +197,14 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
                 Las cuotas de IMSS e Infonavit aún no las valida la contadora.
               </Aviso>
             ) : null}
-            {a.sinCotizacion ? (
-              <Aviso tono="info" titulo="Sin cotización.">
-                No hay contra qué comparar: liga una cotización al proyecto.
+            {faltantes.length ? (
+              <Aviso tono="info" titulo="Para leer el margen completo falta:">
+                {faltantes.join("; ")}.
               </Aviso>
-            ) : a.partidasSinCosto ? (
+            ) : null}
+            {!a.sinCotizacion && a.partidasSinCosto ? (
               <Aviso tono="warning" titulo="Cotizado incompleto.">
                 {a.partidasSinCosto} de {a.partidas} partidas {a.partidasSinCosto === 1 ? "no trae" : "no traen"} costo interno.
-              </Aviso>
-            ) : null}
-            {a.sinVenta ? (
-              <Aviso tono="info" titulo="Sin venta.">
-                Captura el presupuesto del proyecto o liga su cotización para ver el margen.
-              </Aviso>
-            ) : null}
-            {a.indirectoSinCapturar ? (
-              <Aviso tono="info" titulo="Sin indirectos.">
-                El margen todavía no descuenta oficina. Se captura en Costos › Tarifas.
               </Aviso>
             ) : null}
             {a.sesionesSinSueldo ? (

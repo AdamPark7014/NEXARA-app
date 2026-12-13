@@ -200,6 +200,13 @@
   min-width: 0;
 }
 
+/* El tamaño chico o grande lo lleva el <select>; si además fijaba el alto de la envoltura, en teléfono (donde el
+   control crece a 44 px) el select se salía de ella y quedaba a 2 px del botón de abajo (capataz 13-12). */
+.selectWrap.sm,
+.selectWrap.lg {
+  height: auto;
+}
+
 .select {
   appearance: none;
   -webkit-appearance: none;
@@ -276,6 +283,20 @@
 .check:indeterminate {
   border-color: var(--ui-brand);
   background: var(--ui-brand) linear-gradient(#fff, #fff) center / 9px 2px no-repeat;
+}
+
+/* En pantallas táctiles la casilla mide 24 px: el mínimo de WCAG 2.5.8 (capataz 13-12, objetivo-diminuto en
+   Requerimientos del proyecto). En escritorio se queda en 18, donde el puntero sí atina. */
+@media (max-width: 820px), (pointer: coarse) {
+  .check {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .check:checked {
+    background-size: 15px 15px;
+  }
 }
 
 /* 40×24: el mínimo táctil de WCAG 2.5.8 (24 px); antes 36×20 (capataz 06-12, objetivo-diminuto). */

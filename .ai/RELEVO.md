@@ -2273,3 +2273,23 @@ En disco SIN publicar, esperando el visto bueno de Adam para sus migraciones (no
 - Ojo: Cursor tocó `common/rbac/url-matrix.ts` (archivo sucio de otra sesión) para restaurar `FORMATOS_ACTIVIDAD` a RH; no lo publiqué.
 
 Encargos escritos sin empezar: `.ai/encargos/2026-11-20-ia-aprendizaje-recurrente.md`. Regla nueva para todos los agentes: `C:\dev\scripts\ai-os\PARIDAD-MOVIL.md`.
+
+## 13-12-2026 11:50 México · claude-code · Capataz por dentro de cada pestaña: Proyectos, Viáticos y Usuarios (hilo de la reestructura)
+
+- Adam (13-12): «ayúdame a hacer más riguroso el capataz aún y darle rondas más robustas al sistema». El capataz ahora abre cada
+  pestaña de cada pantalla y la mide (guía `C:\dev\scripts\ai-os\CAPATAZ-DISENO.md` §2m).
+- Rondas sobre `/erp/proyectos`, `/erp/proyectos/25`, `/erp/proyectos/22`, `/erp/gestion-viaticos` y `/erp/users`, 11 anchos y cada
+  pestaña a 390 y 1366: ronda 13 = 0, 14 = 3, 15 = 8.6, **16 = 10/10 automático** (informe `C:\dev\temporal\nx-reest\r16\INFORME.md`).
+- Web, lo corregido: casilla de 24 px en táctil y select chico que ya no se sale de su envoltura (`components/base/campos.module.css`);
+  Alcance pinta solo los apartados con renglones y un solo aviso de lo que falta; Costos junta «Sin cotización / venta / indirectos»
+  en un aviso, `h2` en vez de `h3`, lista como `ul`, letra de 14 px (`components/costos/costos.module.scss`, compartido con el módulo
+  Costos); Actividades con el renglón de datos a tamaño de cuerpo y casillas separadas; pestañas de la ficha en dos renglones desde
+  845 px; Historial no repite «Sin movimientos»; Viáticos dice «Falta responsable»; Usuarios dice «Ninguna» en vez de cuatro ceros.
+- API: `gestion-viaticos.service.ts` da los importes con separador de miles. Android e iOS: detalle de proyecto (reglas y prueba).
+- Verificado: web `tsc` limpio y Vitest 406 archivos / 3,501 pruebas; API `jest src/gestion-viaticos` 28/28 (el spec del controlador
+  no carga en este clon por `@nestjs/passport` faltante, ajeno al cambio); Android `ProyectoDetalleRulesTest` verde el 12-12; iOS sin
+  Mac, corre en CI.
+- A ojo quedó anotado, sin corregir: en Usuarios las tarjetas «Inicios de sesión» e «Intentos fallidos» quedan casi vacías, y la
+  tabla de Costos de un proyecto sin movimientos enseña seis renglones de «—».
+- **Nada desplegado.** Sin migraciones. Entorno local: `C:\dev\temporal\nx-reest\levantar.ps1` (base 55491, API 3121, web 3026).
+- Paridad: Web hecho · API hecho (formato de importes) · Android hecho (detalle de proyecto) · iOS hecho en código, sin compilar aquí.

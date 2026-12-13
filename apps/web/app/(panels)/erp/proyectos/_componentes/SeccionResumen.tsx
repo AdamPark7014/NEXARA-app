@@ -6,7 +6,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import TrafficOutlinedIcon from "@mui/icons-material/TrafficOutlined";
 import ChecklistRoundedIcon from "@mui/icons-material/ChecklistRounded";
-import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import {
   Alert,
   Badge,
@@ -181,12 +181,11 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
   const deLaCotizacion = p.scopeItems.filter((a) => a.origenClave);
   const etapasVivas = p.milestones.filter((m) => m.status !== "CANCELADO");
   const etapasCumplidas = etapasVivas.filter((m) => m.status === "CUMPLIDO").length;
-  const textoAvance =
-    avance.origen === "actividades"
-      ? `${avance.cerradas} de ${avance.total} actividades cerradas`
-      : avance.origen === "hitos"
-        ? `${etapasCumplidas} de ${etapasVivas.length} etapas cumplidas (aún no hay actividades ligadas)`
-        : "Sin actividades ni etapas todavía: el avance aparecerá cuando las haya.";
+  // La etapa en la que va el proyecto: la que está en curso o, si ninguna, la primera que falta.
+  const etapaActual = etapasVivas.find((m) => m.status === "EN_CURSO") ?? etapasVivas.find((m) => m.status !== "CUMPLIDO");
+  const textoEtapas = etapasVivas.length
+    ? `${etapasCumplidas} de ${etapasVivas.length} etapas`
+    : "Agrega las etapas en Cronograma";
 
   const cambiar = <K extends keyof FormCabecera>(campo: K, valor: FormCabecera[K]) =>
     setF((prev) => ({ ...prev, [campo]: valor }));
@@ -250,13 +249,12 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
     <div className={styles.pila}>
       <StatRow cols={4} variant="strip" ariaLabel="Cómo va el proyecto">
         <Stat
-          label="Avance"
-          value={avance.porcentaje === null ? "—" : avance.porcentaje}
-          suffix={avance.porcentaje === null ? undefined : "%"}
-          hint={textoAvance}
+          label="Etapa actual"
+          value={etapaActual ? etapaActual.name : etapasVivas.length ? "Todas cumplidas" : "—"}
+          hint={
+            etapaActual?.plannedDate ? `${textoEtapas} · ${formatoFecha(etapaActual.plannedDate, false)}` : textoEtapas
+          }
           icon={<TrendingUpRoundedIcon />}
-          meter={avance.porcentaje === null ? undefined : [{ value: avance.porcentaje, tone: avance.porcentaje >= 100 ? "success" : "brand" }]}
-          meterMax={100}
         />
         <Stat
           label="Semáforo"
@@ -275,28 +273,22 @@ export default function SeccionResumen({ proyecto: p, token, hoy, ocupado, perso
               ? r.requerimientos.pendientes
                 ? `Faltan ${r.requerimientos.pendientes} para poder entregar sin pendientes`
                 : "Todo listo"
-              : "Sin requerimientos capturados"
+              : "Captúralos en Requerimientos"
           }
           icon={<ChecklistRoundedIcon />}
           tone={r.requerimientos.pendientes ? "warning" : "default"}
         />
         <Stat
-          label="Presupuesto"
-          value={p.montosOcultos ? "Confidencial" : p.budgetAmount == null ? "Sin capturar" : formatoMoneda(p.budgetAmount, p.currency ?? "MXN")}
+          label="Actividades"
+          value={avance.total ? `${avance.cerradas} / ${avance.total}` : "—"}
           hint={
-            p.cotizacion ? (
-              <>
-                Cotización{" "}
-                <Link className={styles.enlace} href={`/erp/cotizaciones/${p.cotizacion.id}`}>
-                  {p.cotizacion.folioEnviado || p.cotizacion.quoteNumber}
-                </Link>
-                {p.cotizacion.total != null ? ` · ${formatoMoneda(p.cotizacion.total, p.cotizacion.currency ?? "MXN")}` : ""}
-              </>
-            ) : (
-              "Sin cotización ligada"
-            )
+            avance.total
+              ? avance.abiertas
+                ? `${avance.abiertas} ${avance.abiertas === 1 ? "abierta" : "abiertas"}`
+                : "Todas cerradas"
+              : "Prográmalas en Actividades"
           }
-          icon={<PaymentsOutlinedIcon />}
+          icon={<TaskAltRoundedIcon />}
         />
       </StatRow>
 

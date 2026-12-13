@@ -280,6 +280,7 @@ export default function SeccionCronograma({ proyecto: p, token, hoy, ocupado, pe
               maxLength={200}
               onChange={(e) => setNuevo({ ...nuevo, name: e.target.value })}
               placeholder="Ej. Pruebas y puesta en marcha"
+              autoComplete="off"
             />
           </Field>
           <Field label="Fecha planeada">

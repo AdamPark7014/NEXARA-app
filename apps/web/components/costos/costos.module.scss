@@ -52,7 +52,7 @@
 }
 
 .crumb {
-  font-size: 13px;
+  font-size: 14px;
   color: #c6d3dc;
 }
 
@@ -96,7 +96,7 @@
   }
 
   span {
-    font-size: 13px;
+    font-size: 14px;
     color: #c6d3dc;
   }
 
@@ -157,7 +157,7 @@
 .cardTitle {
   margin: 0 0 10px;
   font-family: var(--ui-font-display);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -170,7 +170,7 @@
 
 .hint {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--ui-fg-3);
 }
@@ -275,7 +275,7 @@
 .lista {
   display: grid;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
 
   > div {
     display: flex;
@@ -436,7 +436,7 @@
 .campo {
   display: grid;
   gap: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ui-fg-2);
 
   input,
@@ -458,7 +458,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ui-fg);
 
   /* El estilo global de los campos también alcanza a las casillas. */
@@ -520,7 +520,7 @@
     background: transparent;
     color: var(--ui-fg);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   small {

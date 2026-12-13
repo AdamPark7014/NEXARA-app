@@ -73,6 +73,11 @@ export class GestionViaticosService {
     };
   }
 
+  /** Importe para leer de un vistazo en la bandeja: «$5,795.58», con separador de miles. */
+  private pesos(v: unknown): string {
+    return `$${this.num(v).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
   private num(v: unknown): number {
     if (typeof v === 'object' && v && 'toNumber' in (v as object)) {
       return (v as { toNumber: () => number }).toNumber();
@@ -204,7 +209,7 @@ export class GestionViaticosService {
       const pendientes = await this.porFacturar(sesion, companyId);
       return { hoy: pendientes.hoy, items: pendientes.items.map((t) => ({
         clave: `ticket_hoy:${t.id}`, urgencia: 'ticket_hoy' as const,
-        titulo: 'Ticket por facturar', resumen: `$${t.monto.toFixed(2)}`,
+        titulo: 'Ticket por facturar', resumen: this.pesos(t.monto),
         accion: 'Facturar', href: '/erp/gestion-viaticos?vista=por-facturar', entidadId: t.id,
         venceHoy: t.venceHoy,
       })), conteo: { total: pendientes.items.length }, iaTicketsDisponible: false };
@@ -237,7 +242,7 @@ export class GestionViaticosService {
         clave: `ticket_hoy:${t.id}`,
         urgencia: 'ticket_hoy',
         titulo: `Ticket por facturar hoy · ${t.tipo.toLowerCase()}`,
-        resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · $${this.num(t.monto).toFixed(2)} · ${t.estacionComercio || 'sin comercio'}`,
+        resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · ${this.pesos(t.monto)} · ${t.estacionComercio || 'sin comercio'}`,
         accion: 'Facturar o marcar no facturable',
         href: '/erp/gestion-viaticos?vista=por-facturar',
         entidadId: t.id,
@@ -262,7 +267,7 @@ export class GestionViaticosService {
         puedeRevisar: true,
         urgencia,
         titulo: `Ticket por revisar · ${t.tipo.toLowerCase()}`,
-        resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · $${this.num(t.monto).toFixed(2)}`,
+        resumen: `${t.viatico.User?.nombre ?? 'Técnico'} · ${this.pesos(t.monto)}`,
         accion: 'Aprobar o rechazar ticket',
         href: '/erp/gestion-viaticos?vista=tickets',
         entidadId: t.id,
@@ -297,7 +302,7 @@ export class GestionViaticosService {
         clave: `comp:${v.id}`,
         urgencia: 'comprobacion',
         titulo: v.tickets.length ? 'Viático con tickets aún sin cerrar' : 'Viático entregado sin tickets',
-        resumen: `${v.User?.nombre ?? 'Persona'} · $${this.num(v.montoAprobado ?? v.montoSolicitado).toFixed(2)} · ${v.motivo || 'sin motivo'}`,
+        resumen: `${v.User?.nombre ?? 'Persona'} · ${this.pesos(v.montoAprobado ?? v.montoSolicitado)} · ${v.motivo || 'sin motivo'}`,
         accion: 'Pedir tickets o marcar comprobado',
         href: `/erp/finance/viatics?id=${v.id}`,
         entidadId: v.id,
@@ -334,7 +339,7 @@ export class GestionViaticosService {
           : v.approvalStep === 0 ? actor.roleKey === 'coord_admin' : actor.roleKey === 'ceo'),
         urgencia: 'viatico',
         titulo: paso ? `Viático por autorizar (${paso.label})` : v.approvalStep === 0 ? 'Viático por revisar' : 'Viático por autorizar (CEO)',
-        resumen: `${v.User?.nombre ?? 'Persona'} · $${this.num(v.montoSolicitado).toFixed(2)} · ${v.motivo || 'sin motivo'}`,
+        resumen: `${v.User?.nombre ?? 'Persona'} · ${this.pesos(v.montoSolicitado)} · ${v.motivo || 'sin motivo'}`,
         accion: paso ? (paso.isFinal ? 'Autorizar o rechazar' : 'Revisar y mandar al siguiente paso') : v.approvalStep === 0 ? 'Revisar y mandar a Christian' : 'Autorizar o rechazar',
         href: `/erp/finance/viatics?id=${v.id}`,
         entidadId: v.id,
@@ -387,7 +392,7 @@ export class GestionViaticosService {
         clave: `multa:${m.id}`,
         urgencia: 'multa',
         titulo: 'Multa por revisar',
-        resumen: `${m.usuario?.nombre ?? 'Persona'} · $${this.num(m.monto).toFixed(2)} · ${m.razon}`,
+        resumen: `${m.usuario?.nombre ?? 'Persona'} · ${this.pesos(m.monto)} · ${m.razon}`,
         accion: 'Revisar multa',
         href: '/erp/hr/fines',
         entidadId: m.id,

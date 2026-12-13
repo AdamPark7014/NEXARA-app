@@ -50,6 +50,24 @@ class ProyectoDetalleRulesTest {
     }
 
     @Test
+    fun `la etapa actual es la que esta en curso o la primera que falta`() {
+        val etapas = listOf(
+            ProyectoEtapaDto(id = 1, name = "Levantamiento", orden = 1, status = "CUMPLIDO"),
+            ProyectoEtapaDto(id = 2, name = "Planos", orden = 2, status = "PENDIENTE"),
+            ProyectoEtapaDto(id = 3, name = "Ejecución", orden = 3, status = "EN_CURSO"),
+            ProyectoEtapaDto(id = 4, name = "Extra", orden = 4, status = "CANCELADO"),
+        )
+        assertEquals("Ejecución", ProyectoDetalleRules.nombreDeEtapaActual(etapas))
+        assertEquals("1 de 3 cumplidas", ProyectoDetalleRules.conteoDeEtapas(etapas))
+        // Sin ninguna en curso, la primera pendiente.
+        assertEquals("Planos", ProyectoDetalleRules.nombreDeEtapaActual(etapas.filter { it.id != 3L }))
+        // Todas cumplidas y sin etapas.
+        assertEquals("Todas cumplidas", ProyectoDetalleRules.nombreDeEtapaActual(etapas.take(1)))
+        assertEquals(null, ProyectoDetalleRules.nombreDeEtapaActual(emptyList()))
+        assertEquals(null, ProyectoDetalleRules.conteoDeEtapas(null))
+    }
+
+    @Test
     fun `cambiar de estado no ofrece el actual y cancelar pide motivo`() {
         assertFalse("ACTIVE" in ProyectoDetalleRules.estadosPosibles("ACTIVE"))
         assertEquals(4, ProyectoDetalleRules.estadosPosibles("ACTIVE").size)

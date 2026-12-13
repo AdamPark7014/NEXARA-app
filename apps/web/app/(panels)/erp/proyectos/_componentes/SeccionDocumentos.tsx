@@ -188,6 +188,7 @@ export default function SeccionDocumentos({ proyecto: p, token, ocupado, mutar, 
           <Field label="Nombre para mostrar">
             <Input
               id="doc-nombre"
+              autoComplete="off"
               value={nombre}
               maxLength={220}
               disabled={archivos.length > 1}

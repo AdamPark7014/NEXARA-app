@@ -397,6 +397,7 @@
 }
 
 .sectionSub {
+  max-width: 62ch; /* una explicación se lee en renglones de 45 a 75 letras */
   margin: 2px 0 0;
   font-size: var(--ui-text-sm);
   color: var(--ui-fg-3);
@@ -647,6 +648,15 @@ button.slot:hover:not(:disabled) {
   }
 }
 
+/* Tablet vertical y teléfono acostado (reestructura, 12-12-2026): con la columna lateral, la principal quedaba en
+   ~420 px y los pasos, las cifras y las tablas se cortaban. Abajo de 1024 px todo va en una columna. */
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-s4);
+  }
+}
+
 @media (max-width: 767px) {
   .heroTop {
     padding: 16px;
@@ -700,5 +710,25 @@ button.slot:hover:not(:disabled) {
   }
   .facts {
     grid-template-columns: minmax(84px, 100px) minmax(0, 1fr);
+  }
+}
+
+.stepper:focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: -2px;
+}
+
+/* Con el dedo, las ligas de la miga y de la cabecera se tocan en 44 px sin mover el renglón. */
+@media (pointer: coarse) {
+  .crumbs a,
+  .heroTop a:not([class*="btn"]):not([class*="Button"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  /* En la cabecera la liga crece hacia arriba y abajo sin mover el renglón; la miga sí ocupa sus 44 px, para no
+     quedar pegada a la flecha de regreso de la barra de arriba. */
+  .heroTop a:not([class*="btn"]):not([class*="Button"]) {
+    margin-block: -12px;
   }
 }

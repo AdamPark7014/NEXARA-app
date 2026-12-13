@@ -46,6 +46,7 @@ import {
   type ProyectoDetalle,
 } from "@/lib/proyectos-api";
 import { accionesDeEstado, hoyISO, type AccionDeEstado } from "@/lib/proyecto-plan";
+import { cronologiaDeEtapas, tieneCronologia } from "@/lib/proyecto-cronologia";
 import { getServiceProjectTypeLabel } from "@/lib/service-project-types";
 import { cambiarEstado } from "../_componentes/acciones";
 import { usePersonasAsignables } from "../_componentes/personas";
@@ -139,6 +140,32 @@ function pasosDe(p: ProyectoDetalle): RecordStep[] | undefined {
   if (p.status === "CANCELLED") return undefined;
   const arranco = p.status !== "PLANNED";
   const termino = p.status === "COMPLETED";
+  // Con etapas capturadas, la cabecera enseña la cronología real del proyecto (levantamiento, planos, ejecución…).
+  if (tieneCronologia(p.milestones)) {
+    const etapas = cronologiaDeEtapas(p.milestones, hoyISO(), termino);
+    const todasCumplidas = etapas.every((e) => e.state === "done");
+    const cotizacion: RecordStep[] = p.cotizacion
+      ? [
+          {
+            id: "cotizacion",
+            label: "Cotización",
+            hint: p.cotizacion.aceptadaAt ? `Ganada el ${diaDelHecho(p.cotizacion.aceptadaAt)}` : p.cotizacion.folioEnviado || p.cotizacion.quoteNumber,
+            state: "done",
+            href: `/erp/cotizaciones/${p.cotizacion.id}`,
+          },
+        ]
+      : [];
+    const entregado: RecordStep = {
+      id: "entregado",
+      label: "Entregado",
+      hint: p.actualEndDate ? formatoFecha(p.actualEndDate, false) : p.endDate ? `Plan ${formatoFecha(p.endDate, false)}` : "Sin fecha",
+      state: termino ? "done" : todasCumplidas ? "current" : "pending",
+    };
+    const cobro = p.cotizacion ? pasosDeFacturaYCobro(p.factura, p.cobro, true) : [];
+    const base = [...cotizacion, ...etapas, entregado];
+    // Factura y cobro solo si caben en el renglón; con muchas etapas viven en su pestaña.
+    return base.length + cobro.length <= 8 ? [...base, ...cobro] : base;
+  }
   return [
     ...(p.cotizacion
       ? [
@@ -320,7 +347,7 @@ export default function ProyectoDetallePage() {
 
   if (cargando && !proyecto) {
     return (
-      <div className={styles.pagina} aria-busy="true" aria-label="Cargando proyecto">
+      <div className={styles.pagina} role="status" aria-busy="true" aria-label="Cargando proyecto">
         <div className={styles.esqueletoCabeza}>
           <Skeleton width={120} height={12} />
           <Skeleton width="45%" height={26} />
@@ -687,7 +714,8 @@ export default function ProyectoDetallePage() {
             No se pudo actualizar el proyecto; ves la última versión cargada.
           </Alert>
         ) : null}
-        {seccion ? <CompletarFicha key={p.id} {...seccion} /> : null}
+        {/* Lo que falta se enseña en Resumen; la ficha incompleta, en todas (sin ella el proyecto no cuenta). */}
+        {seccion && (pestana === "resumen" || p.resumen.completitud?.fichaOk === false) ? <CompletarFicha key={p.id} {...seccion} /> : null}
         {error ? (
           <Alert tone="danger" role="alert" onDismiss={() => setError(null)}>
             {error}

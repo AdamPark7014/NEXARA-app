@@ -115,6 +115,24 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertEqual(ProyectoDetalleRules.tonoEstado("ACTIVE"), .brand)
     }
 
+    func testLaEtapaActualEsLaQueEstaEnCursoOLaPrimeraQueFalta() throws {
+        func etapa(_ id: Int, _ nombre: String, _ orden: Int, _ estado: String) throws -> ProyectoEtapa {
+            try JSONDecoder().decode(ProyectoEtapa.self, from: Data(#"{"id": \#(id), "name": "\#(nombre)", "orden": \#(orden), "status": "\#(estado)"}"#.utf8))
+        }
+        let etapas = [
+            try etapa(1, "Levantamiento", 1, "CUMPLIDO"),
+            try etapa(2, "Planos", 2, "PENDIENTE"),
+            try etapa(3, "Ejecución", 3, "EN_CURSO"),
+            try etapa(4, "Extra", 4, "CANCELADO"),
+        ]
+        XCTAssertEqual(ProyectoDetalleRules.nombreDeEtapaActual(etapas), "Ejecución")
+        XCTAssertEqual(ProyectoDetalleRules.conteoDeEtapas(etapas), "1 de 3 cumplidas")
+        XCTAssertEqual(ProyectoDetalleRules.nombreDeEtapaActual(etapas.filter { $0.id != 3 }), "Planos")
+        XCTAssertEqual(ProyectoDetalleRules.nombreDeEtapaActual([etapas[0]]), "Todas cumplidas")
+        XCTAssertNil(ProyectoDetalleRules.nombreDeEtapaActual([]))
+        XCTAssertNil(ProyectoDetalleRules.conteoDeEtapas(nil))
+    }
+
     func testUnProyectoTerminadoNoCuentaPlazo() throws {
         let p = try proyecto(#"{"id": 7004, "title": "Cableado de planta textil", "resumen": {"salud": "TERMINADO", "etiqueta": "Terminado"}}"#)
         XCTAssertEqual(ProyectosRules.etiquetaChip(p), "Terminado")

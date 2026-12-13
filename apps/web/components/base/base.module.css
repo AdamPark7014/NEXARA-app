@@ -244,6 +244,14 @@
   transition: color var(--ui-duration-fast) ease, border-color var(--ui-duration-fast) ease;
 }
 
+/* Con mouse la pestaña mide 36 px, como los demás controles del escritorio (canon de ERP: 28–36). Con el dedo se
+   queda en 42. */
+@media (hover: hover) and (pointer: fine) {
+  .tab {
+    height: 36px;
+  }
+}
+
 .tab:hover:not(:disabled) {
   color: var(--ui-fg);
   transform: none;

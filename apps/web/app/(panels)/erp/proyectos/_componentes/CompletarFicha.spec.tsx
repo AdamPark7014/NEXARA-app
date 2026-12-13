@@ -19,7 +19,7 @@ describe("completar ficha en el proyecto", () => {
     const p = props();
     render(<CompletarFicha {...p} />);
     expect(screen.getByLabelText(/Nombre descriptivo/)).toHaveFocus();
-    expect(screen.getByRole("list", { name: "Completitud del proyecto" })).toHaveTextContent("FICHA");
+    expect(screen.getByRole("list", { name: "Completitud del proyecto" })).toHaveTextContent("Ficha");
     await user.click(screen.getByRole("button", { name: /Usar sugerencia/ }));
     expect(screen.getByLabelText(/Nombre descriptivo/)).toHaveValue("Instalación de cámaras Anfora");
     await user.type(screen.getByLabelText("Fin planeado"), "2026-11-30");
