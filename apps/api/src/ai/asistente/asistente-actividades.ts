@@ -35,6 +35,7 @@ import {
 } from './nombres.js';
 import { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, subtipoEquivalente, type TipoActividad } from './tipos-actividad.js';
 import { expandirPropuestasMultiDia } from './asistente-desglose-dias.js';
+import { ausenciaDe, avisoAusencia, avisoCarga, cargaDe, jornadaMin, ordenarPorDisponibilidad, type Ausencia, type CargaDia } from './disponibilidad.js';
 
 export { SUBTIPOS_TAREA, TIPOS_ACTIVIDAD, TIPOS_SERVICIO, tiposQueCrea, tiposQueRecibe, type TipoActividad } from './tipos-actividad.js';
 
@@ -745,6 +746,10 @@ export type CatalogosNexara = {
   nombresUsados?: string[];
   /** Actividades recientes: quién hace qué, para proponer a la persona más probable. */
   actividades?: ActividadPasada[];
+  /** Permisos aprobados de las próximas semanas: no se sugiere a quien falta ese día. */
+  ausencias?: Ausencia[];
+  /** Minutos ya asignados por persona y día: avisa si la jornada se pasa. */
+  cargas?: CargaDia[];
 };
 
 const ref = (id: number, nombre: string): Referencia => ({ id, nombre });
@@ -1066,7 +1071,14 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     notaResponsable = `${dicho} puede ser ${candidatosPersona.map((p) => p.nombre).join(' o ')}: propongo a ${elegida.nombre} ${motivoDe(mejor, orden.filter((x) => x !== mejor), trabajo())}. Cámbialo si era otra persona.`;
     avisos.push(notaResponsable);
   } else if (!accion.responsable) {
-    const orden = ordenarPorProbabilidad(catalogos.personas, trabajo(), historial).filter(tieneRespaldo);
+    // El día que se dijo (o el de por omisión): quien falta ese día no se sugiere y, entre parecidas, va quien tiene tiempo.
+    const diaSugerido = (esDia(accion.fecha) && accion.fecha) || (esDia(accion.fechaLimite) && accion.fechaLimite) || diaPorOmision(contexto.ahora, null);
+    const orden = ordenarPorDisponibilidad(
+      ordenarPorProbabilidad(catalogos.personas, trabajo(), historial).filter(tieneRespaldo),
+      diaSugerido,
+      catalogos.ausencias,
+      catalogos.cargas,
+    );
     if (orden.length) {
       elegida = orden[0].persona;
       responsableOrigen = 'sugerido';
@@ -1159,6 +1171,12 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     avisos.push('La fecha quedó en el pasado; revísala.');
   }
 
+  // Ausencia y jornada llena del responsable ese día (dicho o sugerido): quien asigna decide, pero lo ve.
+  if (elegida && agenda.dia) {
+    const ausente = avisoAusencia(elegida.nombre, ausenciaDe(elegida.id, agenda.dia, catalogos.ausencias), agenda.dia, hoy);
+    if (ausente) avisos.push(ausente);
+  }
+
   // «A más tardar a las 6» el mismo día es la hora compromiso del formulario (fecha máxima y
   // entrega a esa hora). Con varios días no tiene columna: se escribe en las indicaciones.
   const fechaLimite = agenda.compromiso ? aFechaISO(agenda.dia, agenda.compromiso) : fechaInicio;
@@ -1212,6 +1230,10 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
       );
   const duracion = dicha ?? Math.max(5, Math.round((estimada?.totalMin ?? 60) / 5) * 5);
   const duracionDetalle = estimada ? estimada.desglose.map((d) => `${d.concepto} ${d.minutos} min`).join(' + ') : null;
+  if (elegida && agenda.dia && !agenda.hasta) {
+    const llena = avisoCarga(elegida.nombre, cargaDe(elegida.id, agenda.dia, catalogos.cargas), duracion, jornadaMin(entrada, salida), agenda.dia, hoy);
+    if (llena) avisos.push(llena);
+  }
 
   const payload: Record<string, unknown> = {
     titulo: tituloFinal,

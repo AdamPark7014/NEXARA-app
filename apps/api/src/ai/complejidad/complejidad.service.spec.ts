@@ -73,11 +73,11 @@ describe('ComplejidadService.sugerir', () => {
     const buena = await svc.sugerir(1, { titulo: TITULO });
     expect(buena.disponible).toBe(true);
     expect(log).toHaveBeenCalledTimes(1);
-    await svc.sugerir(1, { titulo: TITULO });
+    await svc.sugerir(1, { titulo: `${TITULO} y bodega` });
     expect(log).toHaveBeenCalledTimes(1);
 
     claude.json.mockRejectedValueOnce(caida());
-    await svc.sugerir(1, { titulo: TITULO });
+    await svc.sugerir(1, { titulo: `${TITULO} y patio` });
     expect(warn).toHaveBeenCalledTimes(2);
   });
 
@@ -118,7 +118,25 @@ describe('ComplejidadService.sugerir', () => {
     const { svc, claude } = armar();
     await svc.sugerir(1, { titulo: TITULO }, { proceso: 'complejidad-relleno' });
     expect(claude.json.mock.calls[0][0].proceso).toBe('complejidad-relleno');
-    await svc.sugerir(1, { titulo: TITULO }, {});
+    await svc.sugerir(1, { titulo: `${TITULO} y bodega` }, {});
     expect(claude.json.mock.calls[1][0].proceso).toBe('complejidad');
+  });
+
+  it('el mismo texto no se paga dos veces: la segunda respuesta sale de la memoria (sin importar mayúsculas ni acentos)', async () => {
+    const { svc, claude } = armar();
+    const a = await svc.sugerir(1, { coreKind: 'tarea', tipo: 'Instalación', titulo: TITULO });
+    const b = await svc.sugerir(1, { coreKind: 'tarea', tipo: 'Instalacion', titulo: '  instalar 4 CAMARAS en recepcion ' });
+    expect(claude.json).toHaveBeenCalledTimes(1);
+    expect(b).toEqual(a);
+    // Otra empresa no ve la memoria de esta.
+    await svc.sugerir(2, { coreKind: 'tarea', tipo: 'Instalación', titulo: TITULO });
+    expect(claude.json).toHaveBeenCalledTimes(2);
+  });
+
+  it('la rutina sin duda la decide la regla, sin llamar a la IA', async () => {
+    const { svc, claude } = armar();
+    const r = await svc.sugerir(1, { coreKind: 'tarea', tipo: 'Entrega', titulo: 'Traslado a Plaza Norte' });
+    expect(r).toMatchObject({ disponible: true, sugerencia: { complejidad: 'BASICA', destino: 'Plaza Norte' } });
+    expect(claude.json).not.toHaveBeenCalled();
   });
 });

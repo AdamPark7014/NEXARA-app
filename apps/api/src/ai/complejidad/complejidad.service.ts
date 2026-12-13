@@ -6,6 +6,7 @@ import { ClaudeService } from '../claude/claude.service.js';
 import { IaNoDisponibleException } from '../claude/compuerta-ia.js';
 import { limpiarComplejidad, peticionComplejidad, type SugerenciaComplejidad } from './complejidad-ia.js';
 import { reglaDe } from '../estandar/tabla-estandar.js';
+import { complejidadPorRegla } from './regla-complejidad.js';
 import {
   SIN_TIEMPOS,
   agruparTiempos,
@@ -43,6 +44,21 @@ export type RespuestaSugerencia = {
   /** Una frase en español para mostrar tal cual. Falta cuando no hay nada que decir (título corto) o hubo sugerencia. */
   mensaje?: string;
 };
+
+const MEMORIA_MS = 12 * 60 * 60 * 1000;
+const MEMORIA_MAX = 2000;
+
+/** Mismo texto = misma pregunta: sin mayúsculas, acentos ni espacios de más. */
+export function claveDeMemoria(companyId: number, coreKind?: string | null, tipo?: string | null, titulo?: string | null, indicaciones?: string | null): string {
+  const n = (s?: string | null) =>
+    String(s ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  return [companyId, n(coreKind), n(tipo), n(titulo), n(indicaciones)].join('|');
+}
 
 export const MENSAJE_SIN_IA = 'Sugerencia no disponible por ahora: elige tú el nivel.';
 export const MENSAJE_SIN_RESPUESTA = 'No pude sugerir esta vez: elige tú el nivel.';
@@ -91,6 +107,13 @@ export class ComplejidadService {
     const titulo = String(body.titulo ?? '').trim();
     // Un título corto no es un fallo de la IA: ni se le pregunta ni se avisa de nada.
     if (titulo.length < 6) return { sugerencia: null, disponible: true, motivo: 'titulo_corto' };
+    // Lo que es rutina sin duda lo decide el código (sin costo y sin esperar a la IA).
+    const porRegla = complejidadPorRegla({ coreKind: body.coreKind, tipo: body.tipo, titulo, indicaciones: body.indicaciones });
+    if (porRegla) return { sugerencia: porRegla, disponible: true };
+    // El mismo texto ya se preguntó (reabrir el formulario, otra persona, el relleno): misma respuesta, sin pagarla otra vez.
+    const clave = claveDeMemoria(tenantId, body.coreKind, body.tipo, titulo, body.indicaciones);
+    const recordada = this.memoria.get(clave);
+    if (recordada && recordada.hasta > Date.now()) return { sugerencia: recordada.sugerencia, disponible: true };
     if (!this.claude.disponible()) return this.sinIa();
     try {
       const regla = reglaDe({ coreKind: body.coreKind, ticketType: body.tipo, ticketTypeCustom: body.tipo });
@@ -103,6 +126,7 @@ export class ComplejidadService {
       });
       this.avisarVuelta();
       const sugerencia = limpiarComplejidad(datos);
+      if (sugerencia) this.recordar(clave, sugerencia);
       // La IA respondió pero sin un nivel válido: tampoco es un hueco, se dice.
       return sugerencia
         ? { sugerencia, disponible: true }
@@ -113,6 +137,17 @@ export class ComplejidadService {
       this.logger.warn(`sin sugerencia: ${(error as Error).message}`);
       return { sugerencia: null, disponible: true, motivo: 'sin_respuesta', mensaje: MENSAJE_SIN_RESPUESTA };
     }
+  }
+
+  /** Respuestas de la IA por texto, 12 h, hasta 2,000 (la más vieja sale primero). */
+  private readonly memoria = new Map<string, { hasta: number; sugerencia: SugerenciaComplejidad }>();
+
+  private recordar(clave: string, sugerencia: SugerenciaComplejidad): void {
+    if (this.memoria.size >= MEMORIA_MAX) {
+      const primera = this.memoria.keys().next().value;
+      if (primera !== undefined) this.memoria.delete(primera);
+    }
+    this.memoria.set(clave, { hasta: Date.now() + MEMORIA_MS, sugerencia });
   }
 
   /** La IA no está: se avisa en el log al caerse y al volver, no una vez por llamada (en 32 h fueron 97 avisos iguales). */

@@ -17,9 +17,16 @@ import {
 } from './asistente-actividades.js';
 import { nombresPropiosDe } from './nombres.js';
 import { puedeAsignarConIa } from './quien-asigna.js';
+import { ESTATUS_CERRADOS } from '../../activities/rellenar-tiempos.js';
+import { fechaLocalISO } from './asistente-actividades.js';
+import type { Ausencia, CargaDia } from './disponibilidad.js';
+import { ENTIDAD_PROPUESTA_IA, guardable, reporteAprendizaje, type ActividadCreada, type PropuestaGuardada, type ReporteAprendizaje } from './aprendizaje.js';
 
 /** Actividades recientes de las que se toman los nombres ya usados («Toks») y quién hace qué. */
 const ACTIVIDADES_PARA_NOMBRES = 400;
+
+/** Días hacia adelante de los que se leen permisos y carga. */
+const VENTANA_DIAS = 21;
 
 /** Lo que lee quien ya puede usar «Asignar con IA» cuando la IA no está: qué hacer en su lugar. */
 export const MENSAJE_ASIGNAR_SIN_IA = '«Asignar con IA» no está disponible por ahora: usa «＋ Asignar» en Mi equipo.';
@@ -101,6 +108,8 @@ export class AsistenteActividadesService {
       medianas,
       tiposPermitidos: tiposQueCrea(user?.email, user?.roleKey),
     });
+    // Se guarda lo propuesto para comparar con lo que de verdad se crea (`aprendizaje.ts`). Si falla no estorba.
+    void this.registrarPropuestas(propuestas, Number(user?.id) || null, tenantId).catch(() => undefined);
     return {
       propuestas,
       aclaracion: datos?.aclaracion ?? (propuestas.length ? null : 'No encontré ninguna actividad en el texto: ¿qué hay que hacer y quién?'),
@@ -121,6 +130,64 @@ export class AsistenteActividadesService {
         })),
       },
     };
+  }
+
+  private async registrarPropuestas(propuestas: PropuestaActividad[], userId: number | null, companyId: number) {
+    if (!propuestas.length) return;
+    await this.prisma.auditLog.create({
+      data: {
+        entityType: ENTIDAD_PROPUESTA_IA,
+        entityId: 0,
+        action: 'PROPUESTA',
+        source: 'ia',
+        userId,
+        companyId,
+        changes: { propuestas: propuestas.map((p) => guardable(p.payload, p.responsableOrigen)) } as any,
+      },
+    });
+  }
+
+  /**
+   * Qué tanto se corrige lo que propone el asistente, campo por campo, en los últimos `dias`. Solo lectura.
+   * Empata cada propuesta con la actividad que la misma persona creó minutos después.
+   */
+  async aprendizaje(companyId: number | null, dias = 30): Promise<ReporteAprendizaje & { dias: number }> {
+    const tenantId = requireCompanyId(companyId);
+    const d = Math.min(180, Math.max(1, Math.round(dias) || 30));
+    const desde = new Date(Date.now() - d * 86_400_000);
+    const lotes = await this.prisma.auditLog.findMany({
+      where: { companyId: tenantId, entityType: ENTIDAD_PROPUESTA_IA, createdAt: { gte: desde } },
+      select: { createdAt: true, userId: true, changes: true },
+      orderBy: { createdAt: 'asc' },
+      take: 5000,
+    });
+    const usuarios = [...new Set(lotes.map((l) => l.userId).filter((u): u is number => u != null))];
+    const filas = usuarios.length
+      ? await this.prisma.activity.findMany({
+          where: { companyId: tenantId, creadoPorId: { in: usuarios }, fechaAsignacion: { gte: desde }, deletedAt: null },
+          select: {
+            id: true, fechaAsignacion: true, creadoPorId: true, titulo: true, coreKind: true, ticketType: true, ticketTypeCustom: true,
+            responsableId: true, clientId: true, projectId: true, fechaInicio: true, tiempoEstimadoMin: true, prioridad: true,
+          },
+          take: 20000,
+        })
+      : [];
+    const porUsuario = new Map<number, ActividadCreada[]>();
+    for (const f of filas) {
+      if (f.creadoPorId == null) continue;
+      const lista = porUsuario.get(f.creadoPorId) ?? [];
+      lista.push({ ...guardable(f as unknown as Record<string, unknown>), id: f.id, creadaEn: f.fechaAsignacion });
+      porUsuario.set(f.creadoPorId, lista);
+    }
+    const r = reporteAprendizaje(
+      lotes.map((l) => ({
+        en: l.createdAt,
+        userId: l.userId,
+        propuestas: ((l.changes as { propuestas?: PropuestaGuardada[] } | null)?.propuestas ?? []).filter((p) => p && typeof p.titulo === 'string'),
+      })),
+      porUsuario,
+    );
+    return { ...r, dias: d };
   }
 
   private async catalogos(user: any, companyId: number): Promise<CatalogosNexara> {
@@ -165,6 +232,7 @@ export class AsistenteActividadesService {
         horaSalida: p.horaSalida ?? null,
         recibe: tiposQueRecibe(p.email, user?.roleKey),
       })),
+      ...(await this.disponibilidad(companyId, (personas as any[]).map((p) => Number(p.id)))),
       clientes,
       sucursales: sucursales.map(({ client, ...s }) => ({ ...s, clientName: client?.name ?? '' })),
       proyectos: proyectos.map(({ client, ...p }) => ({ ...p, clientName: client?.name ?? '' })),
@@ -178,5 +246,53 @@ export class AsistenteActividadesService {
         titulo: a.titulo,
       })),
     };
+  }
+
+  /**
+   * Quién falta y cuánto trae cada quien en las próximas 3 semanas (lo que la tarjeta necesita para
+   * no sugerir a alguien de vacaciones ni llenarle el día). Si falla, se asigna como antes.
+   */
+  private async disponibilidad(companyId: number, ids: number[]): Promise<{ ausencias: Ausencia[]; cargas: CargaDia[] }> {
+    if (!ids.length) return { ausencias: [], cargas: [] };
+    const desde = new Date(`${fechaLocalISO(new Date())}T00:00:00-06:00`);
+    const hasta = new Date(desde.getTime() + VENTANA_DIAS * 86_400_000);
+    try {
+      const [permisos, abiertas] = await Promise.all([
+        this.prisma.leaveRequest.findMany({
+          where: { companyId, userId: { in: ids }, status: 'APPROVED', endDate: { gte: desde }, startDate: { lte: hasta } },
+          select: { userId: true, startDate: true, endDate: true, type: true },
+        }),
+        this.prisma.activity.findMany({
+          where: {
+            companyId,
+            deletedAt: null,
+            responsableId: { in: ids },
+            estatus: { notIn: ESTATUS_CERRADOS },
+            fechaInicio: { gte: desde, lt: hasta },
+          },
+          select: { responsableId: true, fechaInicio: true, tiempoEstimadoMin: true },
+          take: 3000,
+        }),
+      ]);
+      const ausencias = permisos.map((p) => ({
+        userId: p.userId,
+        desde: p.startDate.toISOString().slice(0, 10),
+        hasta: p.endDate.toISOString().slice(0, 10),
+        tipo: p.type,
+      }));
+      const porDia = new Map<string, CargaDia>();
+      for (const a of abiertas) {
+        if (!a.fechaInicio) continue;
+        const dia = fechaLocalISO(a.fechaInicio);
+        const clave = `${a.responsableId}|${dia}`;
+        const c = porDia.get(clave) ?? { userId: a.responsableId, dia, minutos: 0, actividades: 0 };
+        c.minutos += a.tiempoEstimadoMin ?? 60;
+        c.actividades += 1;
+        porDia.set(clave, c);
+      }
+      return { ausencias, cargas: [...porDia.values()] };
+    } catch {
+      return { ausencias: [], cargas: [] };
+    }
   }
 }

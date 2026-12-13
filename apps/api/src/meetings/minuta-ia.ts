@@ -399,6 +399,11 @@ export const CONFIG_MINUTA = {
   pensar: true,
   maxTokens: 16_000,
   timeoutMs: 300_000,
+  /**
+   * Un reintento del SDK (antes 2, por omisión), solo para cortes de red, 429 y 529: la cola ya vuelve a intentar
+   * la minuta. Así una junta larga que falla paga a lo más 4 minutas de Sonnet, no 6 (auditoría IA-05, 13-12-2026).
+   */
+  reintentos: 1,
 };
 
 /** Petición de notas de un tramo. `temasPrevios`: títulos ya usados, para continuar el mismo tema. */
@@ -502,6 +507,7 @@ export function peticionMinuta(ctx: ContextoReunion, entrada: EntradaMinuta) {
     pensar: CONFIG_MINUTA.pensar,
     maxTokens: CONFIG_MINUTA.maxTokens,
     timeoutMs: CONFIG_MINUTA.timeoutMs,
+    reintentos: CONFIG_MINUTA.reintentos,
   };
 }
 

@@ -115,6 +115,17 @@ export class AiController {
   }
 
   /**
+   * Qué tanto se corrige lo que propone «Asignar con IA», campo por campo (`aprendizaje.ts`). Solo lee, de la
+   * empresa del token, y solo dirección y desarrollo, igual que `salud`.
+   */
+  @Get('asistente/aprendizaje')
+  @RBAC({ anyPermissions: [PERMISSIONS.CONSOLE_ADMIN] })
+  aprendizaje(@Query('dias') dias: string | undefined, @CurrentUser() user: any, @CurrentCompanyId() companyId: number | null) {
+    if (!isChainTopAuthority(user)) throw new ForbiddenException('Solo dirección y desarrollo ven este reporte.');
+    return this.asistente.aprendizaje(companyId, Number(dias) || 30);
+  }
+
+  /**
    * Relleno de la complejidad SUGERIDA de actividades viejas (las que se crearon con la IA caída). Solo escribe esa
    * columna, y solo con el interruptor `ia.relleno_complejidad.modo` en `activo` y `aplicar: true`. No corre solo.
    */

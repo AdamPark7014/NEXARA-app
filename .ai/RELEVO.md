@@ -2,6 +2,17 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **13-12 17:07 México / 23:07 UTC (claude-code, hilo «Pulir los procesos con IA»): Asignar con IA y Complejidad gastan menos IA y leen mejor los datos. Solo API, SIN DESPLEGAR (Adam: esperar a que todo llegue a 10). Sin migraciones.**
+  - Adam: «gastar la menor cantidad posible de IA… no sacrifiques calidad… sé súper riguroso… que casi no utilice IA».
+  - Costo medido en la puerta (13-11 a 13-12): NEXARA US$0.78; 82 % es la minuta con Sonnet (12 llamadas). Diagnóstico: `C:\dev\datos\proyectos-claude\nexara\ia-diagnostico-2026-12-13.md`.
+  - `src/ai/asistente/disponibilidad.ts`: no sugiere a quien tiene permiso aprobado ese día (si lo nombran, avisa) y avisa cuando la jornada ya está llena. El servicio carga permisos y carga de 21 días; si falla, sigue sin ellos.
+  - `src/ai/complejidad/regla-complejidad.ts`: rutinas de un punto (entrega, traslado, trámite…) salen BÁSICA sin IA. Medido con 540 actividades reales: cubre 19 % y 100 de 101 iguales a la IA. Una regla de COMPLEJA se descartó (83 %). Además memoria de respuestas de 12 h por empresa (2,000 máx).
+  - `src/ai/asistente/aprendizaje.ts`: cada propuesta se guarda en `audit_logs` (`entityType AsistenteIaPropuesta`) y `GET /ai/asistente/aprendizaje?dias=30` (dirección) dice qué campos se corrigen antes de crear. Sirve para decidir qué regla mejorar.
+  - `src/meetings/minuta-ia.ts`: 1 reintento en vez de 2 (cada reintento de Sonnet cuesta).
+  - Pruebas: `jest src/ai src/meetings` 42 suites, 665 en verde; tsc sin errores en esas carpetas.
+  - Pendiente: borrador editable de la minuta y eval Haiku vs Sonnet; ligar proyecto/cotización automático; normalizar subtipos de texto libre; subir memoria de puerta-ia (256 MB, la mató el OOM hoy).
+  - Plataformas: API hecho. Web, Android, iOS no aplican: los avisos nuevos llegan en la lista `avisos` que ya pintan; el reporte es solo API por ahora.
+
 - **13-12 14:30 México / 20:30 UTC (claude-code, hilo «Homologar las apps con la web», clon `C:\dev\temporal\nexara-apps-homologar`) — Apps al día con la web en cuatro piezas. En main, sin publicar.**
   - Adam: «Revisa cada pestaña… enséñame por aquí las apps… homologarlas a la web». Antes de tocar nada se le enseñó la comparación web contra apps (artifact «Apps contra la web hoy»).
   - `0704175b9` Ficha de proyecto: cabecera con estado y botones de la API (`TRANSICIONES`), cronología de etapas, «Siguiente paso» (programar, arrancar, facturar), «Al plan le falta», pestañas con conteo y vacías, Entrega y Cotización; «Nueva actividad» abre el alta ya ligada al proyecto. Reglas espejo de `proyecto-cronologia.ts`, `proyecto-plan.ts` y `hilo-negocio.ts`.
