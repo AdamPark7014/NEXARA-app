@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, ServiceUnavailableException } from '@n
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ClaudeService } from '../../ai/claude/claude.service.js';
 import { requireCompanyId } from '../../common/tenant/tenant-scope.js';
-import { limpiarBorrador, type BorradorFacturaIa } from './factura-ia.js';
+import { ESQUEMA_FACTURA, PROMPT_FACTURA, borradorDeCotizacion, borradorDeIa, type BorradorFacturaIa } from './factura-ia.js';
 
 @Injectable()
 export class FacturaIaService {
@@ -17,49 +17,49 @@ export class FacturaIaService {
     body: { texto?: string; cotizacionId?: number },
   ): Promise<{ borrador: BorradorFacturaIa; mensaje: string }> {
     const companyId = requireCompanyId(companyIdRaw);
-    if (!this.claude.disponible()) {
-      throw new ServiceUnavailableException('La IA no está disponible: arma la factura a mano.');
-    }
+    const texto = (body.texto ?? '').trim();
+    let borrador: BorradorFacturaIa;
 
-    let contexto = (body.texto ?? '').trim();
-    if (body.cotizacionId) {
+    if (body.cotizacionId && !texto) {
+      // Desde una cotización todo ya está en la base: se arma con código, sin IA (13-12-2026).
       const cot = await this.prisma.cotizacion.findFirst({
         where: { id: body.cotizacionId, companyId },
         include: { items: true, salesClient: { select: { id: true, name: true, taxId: true } } },
       });
       if (!cot) throw new BadRequestException('No encontramos esa cotización.');
-      contexto += `\nCotización #${cot.id} cliente=${cot.salesClient?.name ?? cot.clientName ?? cot.clientCompany ?? ''}\n`;
-      for (const it of cot.items ?? []) {
-        contexto += `- ${it.name} qty=${it.qty} precio=${it.unitPrice}\n`;
+      borrador = borradorDeCotizacion(cot as any);
+    } else {
+      if (!this.claude.disponible()) {
+        throw new ServiceUnavailableException('La IA no está disponible: arma la factura a mano.');
       }
+      let contexto = texto;
+      if (body.cotizacionId) {
+        const cot = await this.prisma.cotizacion.findFirst({
+          where: { id: body.cotizacionId, companyId },
+          include: { items: true, salesClient: { select: { id: true, name: true, taxId: true } } },
+        });
+        if (!cot) throw new BadRequestException('No encontramos esa cotización.');
+        contexto += `\nCotización #${cot.id} cliente=${cot.salesClient?.name ?? cot.clientName ?? cot.clientCompany ?? ''}\n`;
+        for (const it of cot.items ?? []) {
+          contexto += `- ${it.name} qty=${it.qty} precio=${it.unitPrice}\n`;
+        }
+      }
+      if (!contexto) throw new BadRequestException('Pega un texto, PDF leído o indica una cotización.');
+
+      const { datos } = await this.claude.json<Record<string, unknown>>({
+        proceso: 'contadora-factura',
+        companyId,
+        sistema: [PROMPT_FACTURA],
+        usuario: contexto.slice(0, 12_000),
+        esquema: ESQUEMA_FACTURA,
+        modelo: 'claude-haiku-5-5',
+        esfuerzo: 'low',
+        pensar: false,
+        maxTokens: 3000,
+      });
+      borrador = borradorDeIa(datos);
     }
-    if (!contexto) throw new BadRequestException('Pega un texto, PDF leído o indica una cotización.');
 
-    const { datos } = await this.claude.json<Partial<BorradorFacturaIa>>({
-      proceso: 'contadora-factura',
-      companyId,
-      sistema: [
-        'Armas el borrador de una factura CFDI 4.0 mexicana. No timbres. Devuelve JSON con cliente (nombre, rfc, regimen, cp), usoCfdi/formaPago/metodoPago como {valor,fuente,confianza}, conceptos (descripcion, cantidad, unidad, precioUnitario, claveProdServ, claveUnidad, ivaTasa, fuente). Cantidad y descripción van SEPARADAS; si hay muchas piezas (ej. 1000 tarjetas), descripcion debe decir «Tarjeta… — 1,000 piezas».',
-      ],
-      usuario: contexto.slice(0, 12_000),
-      esquema: {
-        type: 'object',
-        additionalProperties: true,
-        properties: {
-          cliente: { type: 'object' },
-          usoCfdi: { type: 'object' },
-          formaPago: { type: 'object' },
-          metodoPago: { type: 'object' },
-          conceptos: { type: 'array' },
-          notas: { type: 'string' },
-        },
-      },
-      modelo: 'claude-haiku-5-5',
-      esfuerzo: 'low',
-      pensar: false,
-    });
-
-    const borrador = limpiarBorrador(datos);
     const clientes = await this.prisma.salesClient.findMany({
       where: { companyId },
       select: { id: true, name: true, taxId: true },
