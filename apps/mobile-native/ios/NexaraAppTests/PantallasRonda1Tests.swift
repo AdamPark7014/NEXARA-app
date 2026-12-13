@@ -133,6 +133,24 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertNil(ProyectoDetalleRules.conteoDeEtapas(nil))
     }
 
+    // MARK: Mesa de viáticos de la gestora (13-12-2026)
+
+    func testLaMesaDeViaticosHablaComoLaWeb() throws {
+        let json = #"{"items": [{"clave": "via:7", "urgencia": "viatico", "entidadId": 7, "accion": "Enviar a Christian", "puedeRevisar": true, "monto": "rara"}, {"clave": "ticket_pend:3", "urgencia": "ticket_hoy", "entidadId": 3, "venceHoy": true}, {"clave": "multa:1", "urgencia": "multa", "entidadId": 1}]}"#
+        let filas = try JSONDecoder().decode(BandejaMesa.self, from: Data(json.utf8)).items
+        XCTAssertEqual(filas.count, 3)
+        XCTAssertNil(filas[0].monto)
+        XCTAssertEqual(MesaViaticosRules.filas(filas, .tickets).map(\.clave), ["ticket_pend:3"])
+        XCTAssertEqual(MesaViaticosRules.accion(filas[0]), .autorizarViatico)
+        XCTAssertEqual(MesaViaticosRules.accion(filas[1]), .revisarTicket)
+        XCTAssertEqual(MesaViaticosRules.accion(filas[2]), .ninguna)
+        XCTAssertEqual(MesaViaticosRules.textoAprobar(filas[0]), "Enviar a Christian")
+        XCTAssertEqual(MesaViaticosRules.avisoAprobado(filas[1]), "Ticket aprobado; pasó a la contadora.")
+        XCTAssertEqual(MesaViaticosRules.etiqueta("ticket_hoy"), "Vence hoy")
+        XCTAssertTrue(MesaViaticosRules.abreViatico(filas[0]))
+        XCTAssertFalse(MesaViaticosRules.abreViatico(filas[1]))
+    }
+
     // MARK: Lista de proyectos con los focos de la web (13-12-2026)
 
     func testLosFocosDeLaListaSonLosDeLaWeb() throws {

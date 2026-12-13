@@ -29,6 +29,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreFilaDePastillas
+import mx.nexara.mobile.nativeapp.ui.console.more.MoreNotaDeAlcance
+import mx.nexara.mobile.nativeapp.ui.console.more.MorePastilla
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxPrimaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSecondaryButton
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.console.more.IconosModulo
 import mx.nexara.mobile.nativeapp.ui.console.more.MoreFab
 import mx.nexara.mobile.nativeapp.ui.console.more.RellenoConFab
@@ -80,23 +91,51 @@ fun ViaticosScreen(
         snackbar.showSnackbar(msg)
     }
 
-    // Dirección solo ve lo del equipo; los demás mandos, sus pestañas si tienen a alguien.
+    // Dirección solo ve lo del equipo; los demás mandos, sus pestañas si tienen a alguien. La gestora, la contadora
+    // y dirección suman la «Mesa» de la web (13-12-2026).
     val soloEquipo = !state.pideViaticos
     val hayEquipo = !soloEquipo && state.puedeAutorizar && state.delEquipo.isNotEmpty()
-    val enEquipo = soloEquipo || (hayEquipo && pestana == 1)
+    val pestanas = buildList {
+        if (!soloEquipo) add(Pestana.MIOS)
+        if (soloEquipo || hayEquipo) add(Pestana.EQUIPO)
+        if (state.veMesa) add(Pestana.MESA)
+    }
+    val actual = pestanas.getOrElse(pestana) { pestanas.first() }
+    val enEquipo = actual == Pestana.EQUIPO
+    val enMesa = actual == Pestana.MESA
     val lista = if (enEquipo) state.delEquipo else state.mios
+    var vistaMesa by remember { mutableStateOf(MesaViaticosRules.Vista.BANDEJA) }
+    var rechazando by remember { mutableStateOf<FilaMesaDto?>(null) }
 
-    NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true) }) {
+    NxScreenScaffold(isRefreshing = state.refreshing, onRefresh = { vm.cargar(refresh = true); if (state.veMesa) vm.cargarMesa() }) {
         Column(Modifier.fillMaxSize()) {
-            if (hayEquipo) {
+            if (pestanas.size > 1) {
                 // Vistas del módulo: las pestañas de subrayado de toda la app, con el recuento pegado.
                 NxTabs(
-                    options = listOf("Míos", "Del equipo"),
-                    conteos = listOf(null, state.porAutorizar.takeIf { it > 0 }),
-                    selectedIndex = pestana,
+                    options = pestanas.map { it.etiqueta },
+                    conteos = pestanas.map {
+                        when (it) {
+                            Pestana.MIOS -> null
+                            Pestana.EQUIPO -> state.porAutorizar.takeIf { n -> n > 0 }
+                            Pestana.MESA -> state.mesa.size.takeIf { n -> n > 0 }
+                        }
+                    },
+                    selectedIndex = pestanas.indexOf(actual),
                     onSelect = { pestana = it },
                 )
             }
+
+            if (enMesa) {
+                MesaDeViaticos(
+                    state = state,
+                    vista = vistaMesa,
+                    onVista = { vistaMesa = it },
+                    onAprobar = { vm.resolverFila(it, aprobar = true) },
+                    onRechazar = { rechazando = it },
+                    onAbrir = { onAbrirViatico(it.entidadId) },
+                    onReintentar = vm::cargarMesa,
+                )
+            } else {
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -154,12 +193,24 @@ fun ViaticosScreen(
 
                 item { Spacer(Modifier.height(8.dp)) }
             }
+            }
+        }
+
+        rechazando?.let { fila ->
+            DialogoRechazo(
+                fila = fila,
+                onCancelar = { rechazando = null },
+                onConfirmar = { motivo ->
+                    rechazando = null
+                    vm.resolverFila(fila, aprobar = false, motivo = motivo)
+                },
+            )
         }
 
         // Pedir (o asignar) es la acción de esta pantalla y la única primaria llena: un botón flotante
         // siempre a la mano del pulgar, con la lista llena o vacía (el vacío no repite el botón).
         val asignar = enEquipo && state.puedeAutorizar
-        if (asignar || !soloEquipo) {
+        if (!enMesa && (asignar || !soloEquipo)) {
             MoreFab(
                 text = if (asignar) "Asignar viático" else "Pedir viático",
                 onClick = if (asignar) onAsignarViatico else onNuevoViatico,
@@ -171,6 +222,165 @@ fun ViaticosScreen(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
         )
     }
+}
+
+/** Las pestañas de Viáticos. */
+private enum class Pestana(val etiqueta: String) {
+    MIOS("Míos"),
+    EQUIPO("Del equipo"),
+    MESA("Mesa"),
+}
+
+/**
+ * La mesa de la gestora (`/erp/gestion-viaticos`): Bandeja y Tickets por revisar, primero lo que vence hoy, con
+ * aprobar y rechazar en la tarjeta. Tocar un viático lo abre.
+ */
+@Composable
+private fun MesaDeViaticos(
+    state: ViaticosUiState,
+    vista: MesaViaticosRules.Vista,
+    onVista: (MesaViaticosRules.Vista) -> Unit,
+    onAprobar: (FilaMesaDto) -> Unit,
+    onRechazar: (FilaMesaDto) -> Unit,
+    onAbrir: (FilaMesaDto) -> Unit,
+    onReintentar: () -> Unit,
+) {
+    val filas = MesaViaticosRules.filas(state.mesa, vista)
+    val conteos = MesaViaticosRules.conteos(state.mesa)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "vistas") {
+            MoreFilaDePastillas(
+                MesaViaticosRules.Vista.entries.map { v ->
+                    MorePastilla(etiqueta = v.etiqueta, conteo = conteos[v], seleccionada = v == vista, onClick = { onVista(v) })
+                },
+            )
+        }
+        state.mesaError?.let { msg ->
+            item(key = "error") {
+                NxAlertBanner(
+                    NxAlert(
+                        id = "mesa-error",
+                        title = msg,
+                        subtitle = if (state.mesa.isEmpty()) null else "Abajo sigue lo último que se pudo leer.",
+                        tone = NxTone.Danger,
+                        actionLabel = "Reintentar",
+                        onAction = onReintentar,
+                    ),
+                )
+            }
+        }
+        if (state.mesaCargando && state.mesa.isEmpty()) {
+            item(key = "esqueleto") { NxSkeletonList(itemCount = 3, itemHeight = 120.dp) }
+        } else if (filas.isEmpty() && state.mesaError == null) {
+            item(key = "vacio") {
+                NxEmptyState(
+                    title = "No hay nada pendiente en esta vista",
+                    subtitle = "Lo que llegue aparecerá aquí, primero lo que vence hoy.",
+                    icon = IconosModulo.Viaticos,
+                )
+            }
+        }
+        items(filas, key = { it.clave }) { fila ->
+            TarjetaDeMesa(
+                fila = fila,
+                ocupada = state.mesaOcupada == fila.clave,
+                bloqueada = state.mesaOcupada != null,
+                onAprobar = { onAprobar(fila) },
+                onRechazar = { onRechazar(fila) },
+                onAbrir = if (MesaViaticosRules.abreViatico(fila)) ({ onAbrir(fila) }) else null,
+            )
+        }
+        item(key = "alcance") { MoreNotaDeAlcance(MesaViaticosRules.LIMITE) }
+    }
+}
+
+@Composable
+private fun TarjetaDeMesa(
+    fila: FilaMesaDto,
+    ocupada: Boolean,
+    bloqueada: Boolean,
+    onAprobar: () -> Unit,
+    onRechazar: () -> Unit,
+    onAbrir: (() -> Unit)?,
+) {
+    val accion = MesaViaticosRules.accion(fila)
+    NxPanelShell(onClick = onAbrir) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Text(
+                    fila.titulo?.trim()?.ifEmpty { null } ?: MesaViaticosRules.etiqueta(fila.urgencia),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NxColors.Slate,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                NxStatusChip(
+                    MesaViaticosRules.etiqueta(fila.urgencia),
+                    if (fila.venceHoy == true) NxTone.Danger else NxTone.Neutral,
+                )
+            }
+            fila.resumen?.trim()?.ifEmpty { null }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = NxColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            fila.monto?.takeIf { it > 0 }?.let {
+                Text(Dinero.pesos(Dinero.deApi(it)), style = MaterialTheme.typography.titleMedium, color = NxColors.Slate)
+            }
+            if (accion != MesaViaticosRules.Accion.NINGUNA) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    NxSecondaryButton(
+                        text = MesaViaticosRules.textoRechazar(fila),
+                        onClick = onRechazar,
+                        enabled = !bloqueada,
+                        contentColor = NxColors.DangerText,
+                        modifier = Modifier.weight(1f),
+                    )
+                    NxPrimaryButton(
+                        text = MesaViaticosRules.textoAprobar(fila),
+                        onClick = onAprobar,
+                        enabled = !bloqueada,
+                        loading = ocupada,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DialogoRechazo(fila: FilaMesaDto, onCancelar: () -> Unit, onConfirmar: (String) -> Unit) {
+    var motivo by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onCancelar,
+        title = { Text(MesaViaticosRules.textoRechazar(fila)) },
+        text = {
+            OutlinedTextField(
+                value = motivo,
+                onValueChange = { motivo = it },
+                label = { Text("Motivo del rechazo") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirmar(motivo) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(MesaViaticosRules.textoRechazar(fila), color = NxColors.DangerText)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Volver", color = NxColors.Muted) }
+        },
+        containerColor = NxColors.Card,
+    )
 }
 
 /**

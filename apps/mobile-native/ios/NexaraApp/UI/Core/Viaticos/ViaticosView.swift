@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pestaña de la lista de viáticos.
 private enum PestanaViaticos {
-    case mios, equipo
+    case mios, equipo, mesa
 }
 
 /// «Viáticos» del hub «Más» (Android `ViaticosScreen`): qué pedí, en qué va y
@@ -30,6 +30,8 @@ struct ViaticosView: View {
     @State private var destino: ViaticoDestino?
     /// El aviso push se abre UNA vez: al volver del detalle no se reabre.
     @State private var avisoAbierto = false
+    /// La mesa de la gestora (13-12-2026): se esconde si el servidor contesta 403.
+    @State private var veMesa = ViaticoSesion.veMesa
 
     /// `Int` no es `Identifiable`, y `navigationDestination(item:)` lo exige.
     private struct ViaticoDestino: Identifiable, Hashable {
@@ -57,7 +59,23 @@ struct ViaticosView: View {
 
     private var hayEquipo: Bool { !soloEquipo && ViaticoSesion.administra && !delEquipo.isEmpty }
 
-    private var enEquipo: Bool { soloEquipo || (hayEquipo && pestana == .equipo) }
+    private var enMesa: Bool { veMesa && pestana == .mesa }
+
+    private var enEquipo: Bool { !enMesa && (soloEquipo || (hayEquipo && pestana == .equipo)) }
+
+    /// Las pestañas que tocan: Míos (quien pide), Del equipo (quien autoriza) y Mesa (la gestora).
+    private var pestanas: [NxUnderlineTab<PestanaViaticos>] {
+        var out: [NxUnderlineTab<PestanaViaticos>] = []
+        if !soloEquipo { out.append(NxUnderlineTab(id: .mios, title: "Míos")) }
+        if soloEquipo || hayEquipo {
+            out.append(NxUnderlineTab(
+                id: .equipo,
+                title: porAutorizar > 0 ? "Del equipo · \(NxFormat.integer(porAutorizar))" : "Del equipo"
+            ))
+        }
+        if veMesa { out.append(NxUnderlineTab(id: .mesa, title: "Mesa")) }
+        return out
+    }
 
     private var asignar: Bool { enEquipo && ViaticoSesion.administra }
 
@@ -75,19 +93,17 @@ struct ViaticosView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if hayEquipo {
+            if pestanas.count > 1 {
                 // Pestañas únicas (≤ 4 se reparten por igual). La cuenta va dentro del nombre: sin insignia suelta.
-                NxUnderlineTabs(
-                    tabs: [
-                        NxUnderlineTab(id: PestanaViaticos.mios, title: "Míos"),
-                        NxUnderlineTab(
-                            id: PestanaViaticos.equipo,
-                            title: porAutorizar > 0 ? "Del equipo · \(NxFormat.integer(porAutorizar))" : "Del equipo"
-                        ),
-                    ],
-                    selection: $pestana
-                )
+                NxUnderlineTabs(tabs: pestanas, selection: $pestana)
             }
+            if enMesa {
+                MesaViaticosView(
+                    onAbrirViatico: { destino = ViaticoDestino(id: $0) },
+                    onSinAcceso: { veMesa = false; pestana = soloEquipo ? .equipo : .mios },
+                    mensaje: $mensaje
+                )
+            } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
                     if let error {
@@ -144,11 +160,12 @@ struct ViaticosView: View {
                 .padding(.bottom, NxSpacing.sectionGap)
             }
             .refreshable { await cargar() }
+            }
         }
         .nxScreenBackground()
         // Pedir o asignar es la acción de esta pantalla: un «+» en la barra, sin botón flotante que tape
         // la última tarjeta. Con la lista vacía, el aviso de «Pedir un viático» ya lo ofrece.
-        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !vacioYaInvita && (asignar || !soloEquipo)) {
+        .nxAddButton(asignar ? "Asignar viático" : "Pedir viático", visible: !enMesa && !vacioYaInvita && (asignar || !soloEquipo)) {
             if asignar { asignando = true } else { pidiendo = true }
         }
         .avisoSnackbar($mensaje, abajo: NxSpacing.screenH)
@@ -185,6 +202,8 @@ struct ViaticosView: View {
             }
         }
         .onAppear {
+            // Dirección no tiene «Míos»: su primera pestaña es la del equipo.
+            if soloEquipo && pestana == .mios { pestana = .equipo }
             // El aviso push trae el id: se abre ESE viático, no la lista. Una sola vez.
             if let abrirId, !avisoAbierto {
                 avisoAbierto = true

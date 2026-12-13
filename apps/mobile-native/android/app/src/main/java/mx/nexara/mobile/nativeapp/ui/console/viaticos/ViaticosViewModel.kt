@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mx.nexara.mobile.nativeapp.data.api.FilaMesaDto
 import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
@@ -45,6 +46,13 @@ data class ViaticosUiState(
     val mensaje: String? = null,
     /** Actividades abiertas: a cuál se carga el viático nuevo. */
     val actividades: List<MyActivityItemDto> = emptyList(),
+    /** La mesa de la gestora: `false` si su rol no la lleva o el servidor contestó 403. */
+    val veMesa: Boolean = false,
+    val mesa: List<FilaMesaDto> = emptyList(),
+    val mesaCargando: Boolean = false,
+    val mesaError: String? = null,
+    /** La fila que se está aprobando o rechazando: sus botones se apagan (doble toque). */
+    val mesaOcupada: String? = null,
 ) {
     /** Cuántos del equipo esperan una decisión: es la insignia de la pestaña. */
     val porAutorizar: Int get() = delEquipo.count { it.estaPendiente() }
@@ -60,6 +68,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
             miUsuarioId = repo.miUsuarioId(),
             puedeAutorizar = repo.administraViaticos(),
             pideViaticos = repo.pideViaticos(),
+            veMesa = repo.veMesa(),
         ),
     )
     val state: StateFlow<ViaticosUiState> = _state
@@ -67,6 +76,7 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
     init {
         cargar()
         cargarActividades()
+        if (_state.value.veMesa) cargarMesa()
         // Se deshizo un viático desde el aviso de abajo: la lista se vuelve a leer.
         viewModelScope.launch {
             Deshacer.deshechos.collect { if (it.tipo == Deshacer.TIPO_VIATICO) cargar(refresh = true) }
@@ -99,6 +109,54 @@ class ViaticosViewModel(app: Application) : AndroidViewModel(app) {
                         error = e.toUserMessage("No se pudieron cargar tus viáticos"),
                     )
                 }
+            }
+        }
+    }
+
+    /** La bandeja de la gestora. Un 403 esconde la pestaña: su rol no la lleva aunque la pista dijera que sí. */
+    fun cargarMesa() {
+        _state.update { it.copy(mesaCargando = true) }
+        viewModelScope.launch {
+            try {
+                val bandeja = withContext(Dispatchers.IO) { repo.mesa() }
+                _state.update { it.copy(mesaCargando = false, mesaError = null, mesa = bandeja.items.orEmpty()) }
+            } catch (e: Throwable) {
+                if ((e as? retrofit2.HttpException)?.code() == 403) {
+                    _state.update { it.copy(mesaCargando = false, veMesa = false, mesa = emptyList()) }
+                } else {
+                    _state.update { it.copy(mesaCargando = false, mesaError = e.toUserMessage("No se pudo cargar la mesa")) }
+                }
+            }
+        }
+    }
+
+    /** Aprueba o rechaza una fila de la mesa: un viático (autorizar) o un ticket (revisar), como la web. */
+    fun resolverFila(fila: FilaMesaDto, aprobar: Boolean, motivo: String? = null) {
+        if (_state.value.mesaOcupada != null) return
+        val accion = MesaViaticosRules.accion(fila)
+        if (accion == MesaViaticosRules.Accion.NINGUNA) return
+        _state.update { it.copy(mesaOcupada = fila.clave) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    when (accion) {
+                        MesaViaticosRules.Accion.AUTORIZAR_VIATICO ->
+                            if (aprobar) repo.aprobar(fila.entidadId, null, null) else repo.rechazar(fila.entidadId, motivo)
+                        MesaViaticosRules.Accion.REVISAR_TICKET -> repo.revisarTicket(fila.entidadId, aprobar, motivo)
+                        MesaViaticosRules.Accion.NINGUNA -> Unit
+                    }
+                }
+                _state.update {
+                    it.copy(
+                        mesaOcupada = null,
+                        mensaje = if (aprobar) MesaViaticosRules.avisoAprobado(fila) else MesaViaticosRules.avisoRechazado(fila),
+                        mesa = it.mesa.filterNot { f -> f.clave == fila.clave },
+                    )
+                }
+                cargarMesa()
+                cargar(refresh = true)
+            } catch (e: Throwable) {
+                _state.update { it.copy(mesaOcupada = null, mensaje = e.toUserMessage("No se pudo guardar")) }
             }
         }
     }

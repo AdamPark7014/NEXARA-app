@@ -283,6 +283,32 @@ final class ViaticosRepository {
         return id > 0 ? id : nil
     }
 
+    /// `GET gestion-viaticos/bandeja` — la mesa de la gestora, primero lo que vence hoy. 403 a quien no la lleva.
+    func mesa() async throws -> [FilaMesa] {
+        let data = try await api.get("gestion-viaticos/bandeja")
+        do {
+            return try JSONDecoder().decode(BandejaMesa.self, from: data).items
+        } catch {
+            throw ApiError.decoding(error)
+        }
+    }
+
+    /// `POST gestion-viaticos/tickets/:id/revisar` — la gestora aprueba (pasa a la contadora) o rechaza un ticket.
+    /// Exige señal, como autorizar: es una decisión que el servidor todavía puede rechazar.
+    func revisarTicket(id: Int, aprobar: Bool, motivo: String?) async throws {
+        struct Cuerpo: Encodable {
+            let accion: String
+            let motivo: String?
+        }
+        try await CoreRepository.requireOnline()
+        let limpio = motivo?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let data = try await api.postJSON(
+            "gestion-viaticos/tickets/\(id)/revisar",
+            body: Cuerpo(accion: aprobar ? "aprobar" : "rechazar", motivo: (limpio?.isEmpty ?? true) ? nil : limpio)
+        )
+        if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+
     func lista() async throws -> [Viatico] {
         let data = try await api.get("viatics")
         do {
@@ -426,5 +452,59 @@ final class ViaticosRepository {
         try await CoreRepository.requireOnline()
         let data = try await api.patchJSON("viatics/\(id)/pagado", body: Vacio())
         if CoreRepository.isQueuedOffline(data) { throw CoreError.queuedOffline }
+    }
+}
+
+/// Una fila de la mesa de la gestora (`GET gestion-viaticos/bandeja`). Tolerante: un campo raro no tumba la lista.
+struct FilaMesa: Decodable, Identifiable, Hashable {
+    var clave: String = ""
+    /// `ticket_hoy` · `comprobacion` · `viatico` · `vehiculo` · `multa` · `mantenimiento` · `sin_responsable`.
+    var urgencia: String = ""
+    var titulo: String = ""
+    var resumen: String = ""
+    /// El botón que la web pone («Autorizar», «Enviar a Christian»…).
+    var accion: String = ""
+    var entidadId: Int = 0
+    var venceHoy: Bool = false
+    var monto: Double?
+    var puedeRevisar: Bool = false
+
+    var id: String { clave }
+
+    private enum CodingKeys: String, CodingKey {
+        case clave, urgencia, titulo, resumen, accion, entidadId, venceHoy, monto, puedeRevisar
+    }
+
+    init(clave: String, urgencia: String, entidadId: Int, accion: String = "", venceHoy: Bool = false, puedeRevisar: Bool = false) {
+        self.clave = clave
+        self.urgencia = urgencia
+        self.entidadId = entidadId
+        self.accion = accion
+        self.venceHoy = venceHoy
+        self.puedeRevisar = puedeRevisar
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        clave = (try? c.decode(String.self, forKey: .clave)) ?? ""
+        urgencia = (try? c.decode(String.self, forKey: .urgencia)) ?? ""
+        titulo = (try? c.decode(String.self, forKey: .titulo)) ?? ""
+        resumen = (try? c.decode(String.self, forKey: .resumen)) ?? ""
+        accion = (try? c.decode(String.self, forKey: .accion)) ?? ""
+        entidadId = (try? c.decode(Int.self, forKey: .entidadId)) ?? 0
+        venceHoy = (try? c.decode(Bool.self, forKey: .venceHoy)) ?? false
+        monto = try? c.decode(Double.self, forKey: .monto)
+        puedeRevisar = (try? c.decode(Bool.self, forKey: .puedeRevisar)) ?? false
+    }
+}
+
+struct BandejaMesa: Decodable {
+    var items: [FilaMesa] = []
+
+    private enum CodingKeys: String, CodingKey { case items }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = (try? c.decode([FilaMesa].self, forKey: .items)) ?? []
     }
 }

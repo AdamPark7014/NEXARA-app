@@ -6,6 +6,8 @@ import mx.nexara.mobile.nativeapp.data.AuthRepository
 import mx.nexara.mobile.nativeapp.access.PlatformAccounts
 import mx.nexara.mobile.nativeapp.data.api.ApiClient
 import mx.nexara.mobile.nativeapp.data.api.AsignarViaticoBody
+import mx.nexara.mobile.nativeapp.data.api.BandejaMesaDto
+import mx.nexara.mobile.nativeapp.data.api.RevisarTicketBody
 import mx.nexara.mobile.nativeapp.data.api.ResolverViaticoBody
 import mx.nexara.mobile.nativeapp.data.api.SetRepartoBody
 import mx.nexara.mobile.nativeapp.data.api.ViaticoDto
@@ -74,6 +76,28 @@ class ViaticosRepository(context: Context) {
     }
 
     suspend fun lista(): List<ViaticoDto> = api.lista()
+
+    /**
+     * ¿Le enseñamos la pestaña «Mesa»? La gestora (coord. administrativa), dirección y la contadora, como la web
+     * (`gestion-viaticos` en `section-views.ts`). Es una pista: si el servidor contesta 403, la pestaña se esconde.
+     */
+    fun veMesa(): Boolean {
+        val user = authRepo.loadSession() ?: return false
+        if (user.isSuperAdmin) return true
+        return user.roleKey in setOf("coord_admin", "ceo", "super_admin", "contabilidad", "administrativo")
+    }
+
+    suspend fun mesa(): BandejaMesaDto = api.bandeja()
+
+    suspend fun revisarTicket(id: Long, aprobar: Boolean, motivo: String?) {
+        api.revisarTicket(
+            id,
+            RevisarTicketBody(
+                accion = if (aprobar) "aprobar" else "rechazar",
+                motivo = motivo?.trim()?.takeIf { it.isNotEmpty() },
+            ),
+        ).close()
+    }
 
     suspend fun asignar(
         usuarioId: Long,

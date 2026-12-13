@@ -119,6 +119,34 @@ data class ViaticoParteBody(
 /** `PUT viatics/:id/reparto` — reemplaza el reparto completo. Lista vacía: lo deshace. */
 data class SetRepartoBody(val partes: List<ViaticoParteBody>)
 
+/** Una fila de la mesa de la gestora (`GET gestion-viaticos/bandeja`). */
+data class FilaMesaDto(
+    val clave: String = "",
+    /** `ticket_hoy` · `comprobacion` · `viatico` · `vehiculo` · `multa` · `mantenimiento` · `sin_responsable`. */
+    val urgencia: String = "",
+    val titulo: String? = null,
+    val resumen: String? = null,
+    /** El botón que la web pone («Autorizar», «Enviar a Christian»…). */
+    val accion: String? = null,
+    val entidadId: Long = 0,
+    val venceHoy: Boolean? = null,
+    val monto: Double? = null,
+    val createdAt: String? = null,
+    val puedeRevisar: Boolean? = null,
+)
+
+data class BandejaMesaDto(
+    val items: List<FilaMesaDto>? = null,
+    val avisoLimite: String? = null,
+)
+
+/** `POST gestion-viaticos/tickets/:id/revisar`. */
+data class RevisarTicketBody(
+    /** `aprobar` · `rechazar`. */
+    val accion: String,
+    val motivo: String? = null,
+)
+
 /** `PATCH viatics/:id/approve` — autoriza (con recorte opcional) o rechaza. */
 data class ResolverViaticoBody(
     /** `approve` | `reject`. */
@@ -224,4 +252,12 @@ interface ViaticosApi {
      */
     @PATCH("viatics/{id}/pagado")
     suspend fun marcarPagado(@Path("id") id: Long): ResponseBody
+
+    /** `GET gestion-viaticos/bandeja` — la mesa de la gestora, primero lo que vence hoy. 403 a quien no la lleva. */
+    @GET("gestion-viaticos/bandeja")
+    suspend fun bandeja(): BandejaMesaDto
+
+    /** `POST gestion-viaticos/tickets/:id/revisar` — la gestora aprueba (pasa a la contadora) o rechaza un ticket. */
+    @POST("gestion-viaticos/tickets/{id}/revisar")
+    suspend fun revisarTicket(@Path("id") id: Long, @Body body: RevisarTicketBody): ResponseBody
 }

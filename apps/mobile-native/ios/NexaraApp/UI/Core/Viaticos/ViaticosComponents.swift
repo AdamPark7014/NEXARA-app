@@ -320,4 +320,12 @@ enum ViaticoSesion {
         if user.isSuperAdmin { return true }
         return user.permissions.contains { $0 == "viatics.manage" || $0 == "CONSOLE_ADMIN" }
     }
+
+    /// ¿Le enseñamos la pestaña «Mesa»? La gestora, dirección y la contadora, como la web (`gestion-viaticos`).
+    /// Es una pista: si el servidor contesta 403, la pestaña se esconde.
+    static var veMesa: Bool {
+        guard let user = SessionStore.shared.currentUser else { return false }
+        if user.isSuperAdmin { return true }
+        return ["coord_admin", "ceo", "super_admin", "contabilidad", "administrativo"].contains(user.roleKey ?? "")
+    }
 }
