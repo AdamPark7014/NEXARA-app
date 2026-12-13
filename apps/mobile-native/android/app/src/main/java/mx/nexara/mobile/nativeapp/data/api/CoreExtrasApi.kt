@@ -334,6 +334,13 @@ data class ProyectoResumenSaludDto(
     val avance: ProyectoAvanceDto? = null,
     val requerimientos: ProyectoRequerimientosDto? = null,
     val estadoEtiqueta: String? = null,
+    /** Qué tanto está capturado: sin ficha o sin plan va a «Datos por llenar», como en la web. */
+    val completitud: ProyectoCompletitudDto? = null,
+)
+
+data class ProyectoCompletitudDto(
+    val fichaOk: Boolean? = null,
+    val planOk: Boolean? = null,
 )
 
 /** Una etapa del cronograma. */

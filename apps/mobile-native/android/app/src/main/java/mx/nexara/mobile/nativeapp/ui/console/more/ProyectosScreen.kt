@@ -30,6 +30,7 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxEmptyState
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxScreenScaffold
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxShapes
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSearchField
+import mx.nexara.mobile.nativeapp.ui.enterprise.NxSegmented
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxSkeletonList
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxStatusChip
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxTone
@@ -51,14 +52,18 @@ fun ProyectosScreen(
     val state by vm.state.collectAsState()
     val filtro by vm.filtro.collectAsState()
     val consulta by vm.consulta.collectAsState()
+    val verClientes by vm.verClientes.collectAsState()
+    val cliente by vm.cliente.collectAsState()
 
     LaunchedEffect(Unit) { vm.arrancar() }
 
     val todos = state.datos.orEmpty()
-    val visibles = remember(todos, filtro, consulta, resaltarId) {
-        ProyectosRules.conResaltado(ProyectosRules.aplicar(todos, filtro, consulta), todos, resaltarId)
+    val delCliente = remember(todos, cliente) { cliente?.let { c -> todos.filter { it.client?.id == c.id } } ?: todos }
+    val visibles = remember(todos, filtro, consulta, resaltarId, cliente) {
+        ProyectosRules.conResaltado(ProyectosRules.aplicar(todos, filtro, consulta, cliente?.id), todos, resaltarId)
     }
-    val conteos = remember(todos) { ProyectosRules.conteos(todos) }
+    val conteos = remember(delCliente) { ProyectosRules.conteos(delCliente) }
+    val clientes = remember(todos) { ProyectosRules.clientes(todos) }
 
     NxScreenScaffold(isRefreshing = state.refrescando, onRefresh = vm::refrescar) {
         LazyColumn(
@@ -66,6 +71,34 @@ fun ProyectosScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Como la web: la lista de proyectos o los clientes de proyecto con lo que tienen abierto.
+            if (clientes.isNotEmpty()) {
+                item(key = "vista") {
+                    NxSegmented(
+                        options = listOf("Proyectos", "Clientes · ${clientes.size}"),
+                        selectedIndex = if (verClientes) 1 else 0,
+                        onSelect = { vm.verClientes(it == 1) },
+                    )
+                }
+            }
+
+            if (verClientes) {
+                item(key = "clientes-cabecera") { MoreCabecera(titulo = "Clientes de proyecto") }
+                items(clientes, key = { "cliente-${it.id}" }) { c ->
+                    TarjetaDeCliente(c, onClick = { vm.elegirCliente(c) })
+                }
+                item(key = "alcance-clientes") { MoreNotaDeAlcance(ProyectosRules.LIMITE) }
+                return@LazyColumn
+            }
+
+            cliente?.let { c ->
+                item(key = "cliente-elegido") {
+                    MoreFilaDePastillas(
+                        listOf(MorePastilla(etiqueta = "${c.nombre} · Quitar", seleccionada = true, onClick = { vm.elegirCliente(null) })),
+                    )
+                }
+            }
+
             item(key = "filtros") {
                 MoreFilaDePastillas(
                     ProyectosRules.Filtro.entries.map { opcion ->
@@ -245,6 +278,33 @@ private fun TarjetaDeProyecto(proyecto: ProyectoResumenDto, resaltado: Boolean =
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/** Un cliente de proyecto: nombre, lo que tiene abierto y si algo va en riesgo. Tocarlo filtra la lista. */
+@Composable
+private fun TarjetaDeCliente(c: ProyectosRules.ClienteDeProyecto, onClick: () -> Unit) {
+    MoreTarjeta(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                c.nombre,
+                style = MaterialTheme.typography.titleSmall,
+                color = NxColors.Slate,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (c.enRiesgo > 0) NxStatusChip("En riesgo", NxTone.Warning)
+        }
+        Text(
+            ProyectosRules.resumenCliente(c),
+            style = MaterialTheme.typography.bodySmall,
+            color = NxColors.Muted,
+        )
     }
 }
 

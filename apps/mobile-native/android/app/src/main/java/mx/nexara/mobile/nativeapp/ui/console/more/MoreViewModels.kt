@@ -151,13 +151,31 @@ class ProyectosViewModel(app: Application) : CargaViewModel<List<ProyectoResumen
 
     override suspend fun cargar(): List<ProyectoResumenDto> = repo.proyectos()
 
-    private val _filtro = MutableStateFlow(ProyectosRules.Filtro.ACTIVOS)
+    private val _filtro = MutableStateFlow(ProyectosRules.Filtro.VIGENTES)
     val filtro: StateFlow<ProyectosRules.Filtro> = _filtro
 
     private val _consulta = MutableStateFlow("")
     val consulta: StateFlow<String> = _consulta
 
+    /** `false`: la lista de proyectos; `true`: los clientes de proyecto. */
+    private val _verClientes = MutableStateFlow(false)
+    val verClientes: StateFlow<Boolean> = _verClientes
+
+    /** El cliente elegido en «Clientes de proyecto»: la lista queda solo con lo suyo. */
+    private val _cliente = MutableStateFlow<ProyectosRules.ClienteDeProyecto?>(null)
+    val cliente: StateFlow<ProyectosRules.ClienteDeProyecto?> = _cliente
+
     fun cambiarFiltro(nuevo: ProyectosRules.Filtro) { _filtro.value = nuevo }
+
+    fun verClientes(si: Boolean) { _verClientes.value = si }
+
+    fun elegirCliente(c: ProyectosRules.ClienteDeProyecto?) {
+        _cliente.value = c
+        if (c != null) {
+            _filtro.value = ProyectosRules.Filtro.VIGENTES
+            _verClientes.value = false
+        }
+    }
 
     fun buscar(texto: String) { _consulta.value = texto }
 }

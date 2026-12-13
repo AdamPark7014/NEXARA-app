@@ -192,10 +192,22 @@ object ModulosRules {
         return visibles.filterNot { it.clave in arriba }
     }
 
-    /** La tinta del cuadro grande: la de su módulo y, para Operativo, la de la familia Recursos. */
-    fun tintaDeVertiente(cuadro: CuadroVertiente, oscuro: Boolean): mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta =
-        cuadro.modulo?.let { tintaDe(it.clave, oscuro) }
-            ?: mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas.deModulo(NxFamiliaModulo.RECURSOS, 0.0, oscuro)
+    /**
+     * El color de cada vertiente, el mismo de la web (13-12-2026): Proyectos azul (`--m-proyectos`), Servicios violeta
+     * (`--m-asistencia`) y Operativo tierra (`--m-almacen`) de `apps/web/app/ui-v2.scss`. En oscuro, como la web,
+     * 12 % más negro.
+     */
+    fun colorDeVertiente(v: Vertiente): Long = when (v) {
+        Vertiente.PROYECTOS -> 0xFF0680B8
+        Vertiente.SERVICIOS -> 0xFF7A68BA
+        Vertiente.OPERATIVO -> 0xFFB05E2A
+    }
+
+    fun tintaDeVertiente(cuadro: CuadroVertiente, oscuro: Boolean): mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta {
+        val base = androidx.compose.ui.graphics.Color(colorDeVertiente(cuadro.vertiente))
+        val relleno = if (oscuro) androidx.compose.ui.graphics.lerp(base, androidx.compose.ui.graphics.Color.Black, 0.12f) else base
+        return mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta(relleno, relleno.copy(alpha = if (oscuro) 0.28f else 0.12f))
+    }
 
     /** Texto para TalkBack de un mosaico: «Aprobaciones, 6 por aprobar» o «Almacén». */
     fun descripcion(modulo: Modulo, cifra: Cifra?, favorito: Boolean = false): String =

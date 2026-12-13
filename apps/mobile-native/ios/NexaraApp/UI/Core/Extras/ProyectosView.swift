@@ -10,20 +10,47 @@ struct ProyectosView: View {
     /// Verlo arriba y marcado evita buscarlo en la lista.
     var resaltarId: Int?
     @State private var estado = CoreExtrasEstado<[ProyectoResumenFila]>()
-    @State private var filtro: ProyectosRules.Filtro = .activos
+    @State private var filtro: ProyectosRules.Filtro = .vigentes
     @State private var consulta = ""
+    /// 0: la lista de proyectos; 1: los clientes de proyecto (como la web).
+    @State private var vista = 0
+    /// El cliente elegido en «Clientes de proyecto»: la lista queda solo con lo suyo.
+    @State private var cliente: ProyectosRules.ClienteDeProyecto?
 
     private var todos: [ProyectoResumenFila] { estado.datos ?? [] }
 
     var body: some View {
         let visibles: [ProyectoResumenFila] = ProyectosRules.conResaltado(
-            ProyectosRules.aplicar(todos, filtro: filtro, consulta: consulta),
+            ProyectosRules.aplicar(todos, filtro: filtro, consulta: consulta, clienteId: cliente?.id),
             todos: todos,
             id: resaltarId
         )
-        let conteos = ProyectosRules.conteos(todos)
+        let conteos = ProyectosRules.conteos(cliente.map { c in todos.filter { $0.client?.id == c.id } } ?? todos)
+        let clientes = ProyectosRules.clientes(todos)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NxSpacing.listGap) {
+                if !clientes.isEmpty {
+                    NxSegmented(options: ["Proyectos", "Clientes · \(clientes.count)"], selection: $vista)
+                }
+                if vista == 1 {
+                    MoreCabecera(titulo: "Clientes de proyecto")
+                    NxAgrupadaLista(clientes) { c in
+                        Button {
+                            cliente = c
+                            filtro = .vigentes
+                            vista = 0
+                        } label: {
+                            TarjetaDeCliente(cliente: c)
+                        }
+                        .buttonStyle(NxPressableStyle())
+                    }
+                } else {
+                if let c = cliente {
+                    FilaDePastillasDeConsulta(
+                        pastillas: [PastillaDeConsulta(etiqueta: "\(c.nombre) · Quitar", conteo: nil, seleccionada: true, onClick: { cliente = nil })],
+                        alBorde: true
+                    )
+                }
                 FilaDePastillasDeConsulta(
                     pastillas: ProyectosRules.Filtro.allCases.map { opcion in
                         PastillaDeConsulta(
@@ -68,6 +95,7 @@ struct ProyectosView: View {
                             .accessibilityIdentifier("proyecto-tarjeta")
                         }
                     }
+                }
                 }
 
                 MoreNotaDeAlcance(texto: ProyectosRules.limite)
@@ -167,6 +195,32 @@ private struct TarjetaDeProyecto: View {
     }
 }
 
+/// Un cliente de proyecto: nombre, lo que tiene abierto y si algo va en riesgo. Tocarlo filtra la lista.
+private struct TarjetaDeCliente: View {
+    let cliente: ProyectosRules.ClienteDeProyecto
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NxSpacing.s) {
+            HStack(alignment: .top, spacing: NxSpacing.s) {
+                Text(cliente.nombre)
+                    .font(NxType.titleSmall)
+                    .foregroundStyle(NxColors.fg)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if cliente.enRiesgo > 0 {
+                    NxStatusChip(text: "En riesgo", tone: .warning).fixedSize()
+                }
+            }
+            Text(ProyectosRules.resumenCliente(cliente))
+                .font(NxType.bodySmall)
+                .foregroundStyle(NxColors.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .nxCard(padding: NxSpacing.screenH)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Filtros, orden y textos de la tarjeta (Android `ProyectosRules`).
 enum ProyectosRules {
     /// `SaludProyecto` del servidor (`apps/api/src/projects/proyecto-salud.ts`).
@@ -176,6 +230,7 @@ enum ProyectosRules {
         case enTiempo = "EN_TIEMPO"
         case planeado = "PLANEADO"
         case sinPlan = "SIN_PLAN"
+        case incompleto = "INCOMPLETO"
         case terminado = "TERMINADO"
         case cancelado = "CANCELADO"
         case desconocida = ""
@@ -187,6 +242,7 @@ enum ProyectosRules {
             case .enTiempo: return "En tiempo"
             case .planeado: return "Planeado"
             case .sinPlan: return "Sin fecha de fin"
+            case .incompleto: return "Datos por llenar"
             case .terminado: return "Terminado"
             case .cancelado: return "Cancelado"
             case .desconocida: return "Sin clasificar"
@@ -198,7 +254,7 @@ enum ProyectosRules {
             switch self {
             case .retrasado: return 0
             case .enRiesgo: return 1
-            case .sinPlan: return 2
+            case .sinPlan, .incompleto: return 2
             case .enTiempo: return 3
             case .planeado: return 4
             case .desconocida: return 5
@@ -208,23 +264,26 @@ enum ProyectosRules {
         }
     }
 
-    /// Los filtros de arriba. `todos` no filtra; `atencion` junta retrasado y en riesgo.
+    /// Los focos de la web (`/erp/proyectos`, 13-12-2026): «Vigentes» esconde los cancelados, y En riesgo,
+    /// Atrasados y Datos por llenar filtran la lista. Terminados y Todos completan los estados.
     enum Filtro: String, CaseIterable, Identifiable, Hashable {
-        case todos, atencion, activos, cerrados
+        case vigentes, enRiesgo, atrasados, porLlenar, terminados, todos
 
         var id: String { rawValue }
 
         var etiqueta: String {
             switch self {
+            case .vigentes: return "Vigentes"
+            case .enRiesgo: return "En riesgo"
+            case .atrasados: return "Atrasados"
+            case .porLlenar: return "Datos por llenar"
+            case .terminados: return "Terminados"
             case .todos: return "Todos"
-            case .atencion: return "Necesitan atención"
-            case .activos: return "Activos"
-            case .cerrados: return "Cerrados"
             }
         }
     }
 
-    static let limite = "Aquí solo consultas. Crear proyectos, mover hitos y subir documentos se hacen desde la computadora."
+    static let limite = "Los proyectos nuevos, las etapas y los documentos se capturan desde la computadora."
 
     static func salud(_ valor: String?) -> Salud {
         let clave = (valor ?? "").trimmingCharacters(in: .whitespaces).uppercased()
@@ -242,14 +301,65 @@ enum ProyectosRules {
         }
     }
 
+    private static func cancelado(_ p: ProyectoResumenFila) -> Bool {
+        p.status == "CANCELLED" || salud(p.resumen?.salud) == .cancelado
+    }
+
+    /// Como `esIncompleto` de la web: sin ficha completa, o en curso sin plan.
+    static func incompleto(_ p: ProyectoResumenFila) -> Bool {
+        salud(p.resumen?.salud) == .incompleto || p.resumen?.fichaOk == false
+            || (p.status == "ACTIVE" && p.resumen?.planOk == false)
+    }
+
     static func cumple(_ proyecto: ProyectoResumenFila, _ filtro: Filtro) -> Bool {
         let s = salud(proyecto.resumen?.salud)
         switch filtro {
         case .todos: return true
-        case .atencion: return s == .retrasado || s == .enRiesgo || proyecto.resumen?.enRiesgo == true
-        case .activos: return s != .terminado && s != .cancelado
-        case .cerrados: return s == .terminado || s == .cancelado
+        case .vigentes: return !cancelado(proyecto)
+        // La bandera del servidor ya cuenta a los atrasados; la salud cubre una API que no la mande.
+        case .enRiesgo:
+            return !cancelado(proyecto) && (proyecto.resumen?.enRiesgo == true || s == .retrasado || s == .enRiesgo)
+        case .atrasados: return s == .retrasado
+        case .porLlenar: return !cancelado(proyecto) && incompleto(proyecto)
+        case .terminados: return s == .terminado || proyecto.status == "COMPLETED"
         }
+    }
+
+    /// Un cliente de proyecto con lo que tiene abierto (la vista «Clientes de proyecto» de la web).
+    struct ClienteDeProyecto: Identifiable, Hashable {
+        let id: Int
+        let nombre: String
+        let abiertos: Int
+        let enRiesgo: Int
+    }
+
+    /// Los clientes que ya tienen proyecto: primero los que tienen algo en riesgo, luego los de más abiertos.
+    static func clientes(_ proyectos: [ProyectoResumenFila]) -> [ClienteDeProyecto] {
+        let porCliente = Dictionary(grouping: proyectos.filter { ($0.client?.id ?? 0) > 0 && !cancelado($0) }) { $0.client!.id }
+        return porCliente.map { id, lista in
+            ClienteDeProyecto(
+                id: id,
+                nombre: lista.compactMap { $0.client?.name.nilSiVacio }.first ?? "Cliente sin nombre",
+                abiertos: lista.filter { salud($0.resumen?.salud) != .terminado && $0.status != "COMPLETED" }.count,
+                enRiesgo: lista.filter { cumple($0, .enRiesgo) }.count
+            )
+        }
+        .sorted { a, b in
+            if a.enRiesgo != b.enRiesgo { return a.enRiesgo > b.enRiesgo }
+            if a.abiertos != b.abiertos { return a.abiertos > b.abiertos }
+            return a.nombre.lowercased() < b.nombre.lowercased()
+        }
+    }
+
+    /// «2 abiertos · 1 en riesgo» · «Sin proyectos abiertos».
+    static func resumenCliente(_ c: ClienteDeProyecto) -> String {
+        let abiertos: String
+        switch c.abiertos {
+        case 0: abiertos = "Sin proyectos abiertos"
+        case 1: abiertos = "1 abierto"
+        default: abiertos = "\(c.abiertos) abiertos"
+        }
+        return c.enRiesgo > 0 ? "\(abiertos) · \(c.enRiesgo) en riesgo" : abiertos
     }
 
     /// Filtro + búsqueda por título, cliente o responsable, ya ordenado.
@@ -259,11 +369,13 @@ enum ProyectosRules {
         return [elegido] + visibles.filter { $0.id != id }
     }
 
-    static func aplicar(_ proyectos: [ProyectoResumenFila], filtro: Filtro, consulta: String) -> [ProyectoResumenFila] {
+    static func aplicar(
+        _ proyectos: [ProyectoResumenFila], filtro: Filtro, consulta: String, clienteId: Int? = nil
+    ) -> [ProyectoResumenFila] {
         let q = consulta.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return proyectos
             .filter { p in
-                cumple(p, filtro) && (q.isEmpty || [p.title, p.client?.name, p.responsable?.nombre]
+                cumple(p, filtro) && (clienteId == nil || p.client?.id == clienteId) && (q.isEmpty || [p.title, p.client?.name, p.responsable?.nombre]
                     .compactMap { $0?.lowercased() }
                     .contains { $0.contains(q) })
             }

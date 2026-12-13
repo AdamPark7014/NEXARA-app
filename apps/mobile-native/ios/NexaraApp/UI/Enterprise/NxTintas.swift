@@ -148,6 +148,18 @@ enum NxTintas {
         )
     }
 
+    /// Una tinta de un color fijo de la web (`--m-*` de `ui-v2.scss`): en oscuro, como la web, 12 % más negro;
+    /// la suave es el mismo color transparente.
+    static func deWeb(_ rgb: UInt32) -> NxTinta {
+        let r = CGFloat((rgb >> 16) & 0xFF) / 255, g = CGFloat((rgb >> 8) & 0xFF) / 255, b = CGFloat(rgb & 0xFF) / 255
+        let claro = UIColor(red: r, green: g, blue: b, alpha: 1)
+        let oscuro = UIColor(red: r * 0.88, green: g * 0.88, blue: b * 0.88, alpha: 1)
+        return NxTinta(
+            relleno: dinamico(claro: claro, oscuro: oscuro),
+            suave: dinamico(claro: claro.withAlphaComponent(0.12), oscuro: oscuro.withAlphaComponent(0.28))
+        )
+    }
+
     /// Ocho tintas apagadas para las iniciales de una persona (croma bajo, tonos repartidos).
     static let numPersonas = 8
 

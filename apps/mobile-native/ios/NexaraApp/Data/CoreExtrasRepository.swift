@@ -575,9 +575,17 @@ struct ProyectoResumenSalud: Decodable, Hashable {
     var motivo: String = ""
     var avance: ProyectoAvance?
     var requerimientos: ProyectoRequerimientos?
+    /// Sin ficha completa (`false`) o en curso sin plan: va a «Datos por llenar», como en la web.
+    var fichaOk: Bool?
+    var planOk: Bool?
 
     private enum CodingKeys: String, CodingKey {
-        case salud, etiqueta, enRiesgo, diasDeRetraso, diasRestantes, motivo, avance, requerimientos
+        case salud, etiqueta, enRiesgo, diasDeRetraso, diasRestantes, motivo, avance, requerimientos, completitud
+    }
+
+    private struct Completitud: Decodable {
+        let fichaOk: Bool?
+        let planOk: Bool?
     }
 
     init(from decoder: Decoder) throws {
@@ -590,6 +598,9 @@ struct ProyectoResumenSalud: Decodable, Hashable {
         motivo = (try? c.decode(String.self, forKey: .motivo)) ?? ""
         avance = try? c.decode(ProyectoAvance.self, forKey: .avance)
         requerimientos = try? c.decode(ProyectoRequerimientos.self, forKey: .requerimientos)
+        let completitud = try? c.decode(Completitud.self, forKey: .completitud)
+        fichaOk = completitud?.fichaOk
+        planOk = completitud?.planOk
     }
 }
 
@@ -681,6 +692,7 @@ struct ProyectoFacturaRef: Decodable, Hashable {
 struct ProyectoResumenFila: Decodable, Identifiable, Hashable {
     var id: Int = 0
     var title: String = ""
+    var status: String?
     var client: ProyectoRefCliente?
     var responsable: ProyectoRefPersona?
     var equipoCount: Int = 0
@@ -688,7 +700,7 @@ struct ProyectoResumenFila: Decodable, Identifiable, Hashable {
     var resumen: ProyectoResumenSalud?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, client, responsable, equipoCount, proximoHito, resumen
+        case id, title, status, client, responsable, equipoCount, proximoHito, resumen
     }
 
     init(from decoder: Decoder) throws {
@@ -696,6 +708,7 @@ struct ProyectoResumenFila: Decodable, Identifiable, Hashable {
         id = (try? c.decode(Int.self, forKey: .id)) ?? 0
         let crudo = (try? c.decode(String.self, forKey: .title)) ?? ""
         title = crudo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Proyecto sin título" : crudo
+        status = try? c.decode(String.self, forKey: .status)
         client = try? c.decode(ProyectoRefCliente.self, forKey: .client)
         responsable = try? c.decode(ProyectoRefPersona.self, forKey: .responsable)
         equipoCount = (try? c.decode(Int.self, forKey: .equipoCount)) ?? 0

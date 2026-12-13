@@ -470,9 +470,14 @@ enum ModulosRules {
         var id: String { vertiente.rawValue }
         /// SF Symbol del cuadro: el de su módulo y, para Operativo, la palomita de las tareas.
         var icono: String { modulo?.icono ?? "checkmark.square" }
+        /// El color de la web (13-12-2026): Proyectos azul (`--m-proyectos`), Servicios violeta (`--m-asistencia`)
+        /// y Operativo tierra (`--m-almacen`), como Android `ModulosRules.colorDeVertiente`.
         var tinta: NxTinta {
-            if let modulo { return ModulosRules.tinta(de: modulo) }
-            return NxTintas.deModulo(.recursos, variacion: 0)
+            switch vertiente {
+            case .proyectos: return NxTintas.deWeb(0x0680B8)
+            case .servicios: return NxTintas.deWeb(0x7A68BA)
+            case .operativo: return NxTintas.deWeb(0xB05E2A)
+            }
         }
     }
 

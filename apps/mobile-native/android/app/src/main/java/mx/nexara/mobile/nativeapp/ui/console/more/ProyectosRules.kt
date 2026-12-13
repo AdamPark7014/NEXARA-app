@@ -20,6 +20,7 @@ object ProyectosRules {
         EN_TIEMPO("EN_TIEMPO", "En tiempo"),
         PLANEADO("PLANEADO", "Planeado"),
         SIN_PLAN("SIN_PLAN", "Sin fecha de fin"),
+        INCOMPLETO("INCOMPLETO", "Datos por llenar"),
         TERMINADO("TERMINADO", "Terminado"),
         CANCELADO("CANCELADO", "Cancelado"),
         DESCONOCIDA("", "Sin clasificar"),
@@ -41,6 +42,7 @@ object ProyectosRules {
         Salud.RETRASADO -> 0
         Salud.EN_RIESGO -> 1
         Salud.SIN_PLAN -> 2
+        Salud.INCOMPLETO -> 2
         Salud.EN_TIEMPO -> 3
         Salud.PLANEADO -> 4
         Salud.DESCONOCIDA -> 5
@@ -56,23 +58,69 @@ object ProyectosRules {
             ),
         )
 
-    /** Los filtros de arriba. `TODOS` no filtra; `ATENCION` junta retrasado y en riesgo. */
+    /**
+     * Los focos de la web (`/erp/proyectos`, 13-12-2026): «Vigentes» esconde los cancelados, y las tarjetas
+     * En riesgo, Atrasados y Datos por llenar filtran la lista. Terminados y Todos completan los estados.
+     */
     enum class Filtro(val etiqueta: String) {
+        VIGENTES("Vigentes"),
+        EN_RIESGO("En riesgo"),
+        ATRASADOS("Atrasados"),
+        POR_LLENAR("Datos por llenar"),
+        TERMINADOS("Terminados"),
         TODOS("Todos"),
-        ATENCION("Necesitan atención"),
-        ACTIVOS("Activos"),
-        CERRADOS("Cerrados"),
+    }
+
+    private fun cancelado(p: ProyectoResumenDto): Boolean =
+        p.status == "CANCELLED" || saludDe(p) == Salud.CANCELADO
+
+    /** Como `esIncompleto` de la web: sin ficha completa, o en curso sin plan. */
+    fun incompleto(p: ProyectoResumenDto): Boolean {
+        val c = p.resumen?.completitud
+        return saludDe(p) == Salud.INCOMPLETO || c?.fichaOk == false || (p.status == "ACTIVE" && c?.planOk == false)
     }
 
     fun cumple(proyecto: ProyectoResumenDto, filtro: Filtro): Boolean {
         val s = saludDe(proyecto)
         return when (filtro) {
             Filtro.TODOS -> true
-            Filtro.ATENCION -> s == Salud.RETRASADO || s == Salud.EN_RIESGO ||
-                proyecto.resumen?.enRiesgo == true
-            Filtro.ACTIVOS -> s != Salud.TERMINADO && s != Salud.CANCELADO
-            Filtro.CERRADOS -> s == Salud.TERMINADO || s == Salud.CANCELADO
+            Filtro.VIGENTES -> !cancelado(proyecto)
+            // La bandera del servidor ya cuenta a los atrasados; la salud cubre una API que no la mande.
+            Filtro.EN_RIESGO -> !cancelado(proyecto) &&
+                (proyecto.resumen?.enRiesgo == true || s == Salud.RETRASADO || s == Salud.EN_RIESGO)
+            Filtro.ATRASADOS -> s == Salud.RETRASADO
+            Filtro.POR_LLENAR -> !cancelado(proyecto) && incompleto(proyecto)
+            Filtro.TERMINADOS -> s == Salud.TERMINADO || proyecto.status == "COMPLETED"
         }
+    }
+
+    /** Un cliente de proyecto con lo que tiene abierto (la vista «Clientes de proyecto» de la web). */
+    data class ClienteDeProyecto(val id: Long, val nombre: String, val abiertos: Int, val enRiesgo: Int, val total: Int)
+
+    /** Los clientes que ya tienen proyecto: primero los que tienen algo en riesgo, luego los de más abiertos. */
+    fun clientes(proyectos: List<ProyectoResumenDto>): List<ClienteDeProyecto> =
+        proyectos
+            .filter { it.client?.id != null && !cancelado(it) }
+            .groupBy { it.client!!.id!! }
+            .map { (id, lista) ->
+                ClienteDeProyecto(
+                    id = id,
+                    nombre = lista.firstNotNullOfOrNull { it.client?.name?.trim()?.ifEmpty { null } } ?: "Cliente sin nombre",
+                    abiertos = lista.count { saludDe(it) != Salud.TERMINADO && it.status != "COMPLETED" },
+                    enRiesgo = lista.count { cumple(it, Filtro.EN_RIESGO) },
+                    total = lista.size,
+                )
+            }
+            .sortedWith(compareByDescending<ClienteDeProyecto> { it.enRiesgo }.thenByDescending { it.abiertos }.thenBy { it.nombre.lowercase() })
+
+    /** «2 abiertos · 1 en riesgo» · «Sin proyectos abiertos». */
+    fun resumenCliente(c: ClienteDeProyecto): String {
+        val abiertos = when (c.abiertos) {
+            0 -> "Sin proyectos abiertos"
+            1 -> "1 abierto"
+            else -> "${c.abiertos} abiertos"
+        }
+        return if (c.enRiesgo > 0) "$abiertos · ${c.enRiesgo} en riesgo" else abiertos
     }
 
     /** Filtro + búsqueda por título, cliente o responsable, ya ordenado. */
@@ -89,11 +137,12 @@ object ProyectosRules {
         proyectos: List<ProyectoResumenDto>,
         filtro: Filtro,
         consulta: String,
+        clienteId: Long? = null,
     ): List<ProyectoResumenDto> {
         val q = consulta.trim().lowercase()
         return ordenar(
             proyectos.filter { p ->
-                cumple(p, filtro) && (
+                cumple(p, filtro) && (clienteId == null || p.client?.id == clienteId) && (
                     q.isEmpty() || listOfNotNull(p.title, p.client?.name, p.responsable?.nombre)
                         .any { it.lowercase().contains(q) }
                     )
@@ -198,5 +247,5 @@ object ProyectosRules {
 
     /** Qué no hace esta pantalla. */
     const val LIMITE =
-        "Aquí solo consultas. Crear proyectos, mover hitos y subir documentos se hace desde la computadora."
+        "Los proyectos nuevos, las etapas y los documentos se capturan desde la computadora."
 }

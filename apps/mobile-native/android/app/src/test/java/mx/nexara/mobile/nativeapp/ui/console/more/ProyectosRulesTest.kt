@@ -2,6 +2,7 @@ package mx.nexara.mobile.nativeapp.ui.console.more
 
 import mx.nexara.mobile.nativeapp.data.api.ProyectoAvanceDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoClienteDto
+import mx.nexara.mobile.nativeapp.data.api.ProyectoCompletitudDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoHitoDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoPersonaDto
 import mx.nexara.mobile.nativeapp.data.api.ProyectoResumenDto
@@ -31,10 +32,14 @@ class ProyectosRulesTest {
         responsable: String? = "Ana",
         hito: ProyectoHitoDto? = null,
         equipoCount: Int? = null,
+        status: String? = null,
+        completitud: ProyectoCompletitudDto? = null,
+        clienteId: Long = 9L,
     ) = ProyectoResumenDto(
         id = id,
         title = titulo,
-        client = cliente?.let { ProyectoClienteDto(id = 9L, name = it) },
+        status = status,
+        client = cliente?.let { ProyectoClienteDto(id = clienteId, name = it) },
         responsable = responsable?.let { ProyectoPersonaDto(id = 8L, nombre = it) },
         proximoHito = hito,
         equipoCount = equipoCount,
@@ -46,6 +51,7 @@ class ProyectosRulesTest {
             diasRestantes = diasRestantes,
             motivo = motivo,
             avance = avance,
+            completitud = completitud,
         ),
     )
 
@@ -92,54 +98,90 @@ class ProyectosRulesTest {
     // ── Filtros ──────────────────────────────────────────────────────────────
 
     @Test
-    fun attentionCatchesLateAtRiskAndTheServerFlag() {
-        assertTrue(ProyectosRules.cumple(proyecto(salud = "RETRASADO"), ProyectosRules.Filtro.ATENCION))
-        assertTrue(ProyectosRules.cumple(proyecto(salud = "EN_RIESGO"), ProyectosRules.Filtro.ATENCION))
+    fun theFociAreTheWebOnes() {
+        val f = ProyectosRules.Filtro.entries.map { it.etiqueta }
+        assertEquals(listOf("Vigentes", "En riesgo", "Atrasados", "Datos por llenar", "Terminados", "Todos"), f)
+    }
+
+    @Test
+    fun atRiskCatchesLateAtRiskAndTheServerFlag() {
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "RETRASADO"), ProyectosRules.Filtro.EN_RIESGO))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "EN_RIESGO"), ProyectosRules.Filtro.EN_RIESGO))
         // La bandera del servidor manda aunque la salud diga otra cosa.
-        assertTrue(
-            ProyectosRules.cumple(
-                proyecto(salud = "EN_TIEMPO", enRiesgo = true),
-                ProyectosRules.Filtro.ATENCION,
-            ),
-        )
-        assertTrue(!ProyectosRules.cumple(proyecto(salud = "EN_TIEMPO"), ProyectosRules.Filtro.ATENCION))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "EN_TIEMPO", enRiesgo = true), ProyectosRules.Filtro.EN_RIESGO))
+        assertTrue(!ProyectosRules.cumple(proyecto(salud = "EN_TIEMPO"), ProyectosRules.Filtro.EN_RIESGO))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "RETRASADO"), ProyectosRules.Filtro.ATRASADOS))
+        assertTrue(!ProyectosRules.cumple(proyecto(salud = "EN_RIESGO"), ProyectosRules.Filtro.ATRASADOS))
     }
 
     @Test
-    fun activeLeavesOutWhatIsClosed() {
-        assertTrue(ProyectosRules.cumple(proyecto(salud = "EN_TIEMPO"), ProyectosRules.Filtro.ACTIVOS))
-        assertTrue(!ProyectosRules.cumple(proyecto(salud = "TERMINADO"), ProyectosRules.Filtro.ACTIVOS))
-        assertTrue(!ProyectosRules.cumple(proyecto(salud = "CANCELADO"), ProyectosRules.Filtro.ACTIVOS))
-        assertTrue(ProyectosRules.cumple(proyecto(salud = "CANCELADO"), ProyectosRules.Filtro.CERRADOS))
+    fun currentHidesOnlyTheCancelled() {
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "EN_TIEMPO"), ProyectosRules.Filtro.VIGENTES))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "TERMINADO"), ProyectosRules.Filtro.VIGENTES))
+        assertTrue(!ProyectosRules.cumple(proyecto(salud = "CANCELADO"), ProyectosRules.Filtro.VIGENTES))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "TERMINADO"), ProyectosRules.Filtro.TERMINADOS))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "CANCELADO"), ProyectosRules.Filtro.TODOS))
     }
 
     @Test
-    fun filterAndSearchWorkTogether() {
+    fun dataToFillFollowsTheWeb() {
+        val sinFicha = proyecto(completitud = ProyectoCompletitudDto(fichaOk = false, planOk = true))
+        val enCursoSinPlan = proyecto(status = "ACTIVE", completitud = ProyectoCompletitudDto(fichaOk = true, planOk = false))
+        val planeadoSinPlan = proyecto(status = "PLANNED", completitud = ProyectoCompletitudDto(fichaOk = true, planOk = false))
+        assertTrue(ProyectosRules.cumple(sinFicha, ProyectosRules.Filtro.POR_LLENAR))
+        assertTrue(ProyectosRules.cumple(enCursoSinPlan, ProyectosRules.Filtro.POR_LLENAR))
+        assertTrue(!ProyectosRules.cumple(planeadoSinPlan, ProyectosRules.Filtro.POR_LLENAR))
+        assertTrue(ProyectosRules.cumple(proyecto(salud = "INCOMPLETO"), ProyectosRules.Filtro.POR_LLENAR))
+        assertTrue(!ProyectosRules.cumple(proyecto(), ProyectosRules.Filtro.POR_LLENAR))
+    }
+
+    @Test
+    fun filterSearchAndClientWorkTogether() {
         val lista = listOf(
             proyecto(1, "Enlace Puebla", salud = "RETRASADO", cliente = "ACME"),
-            proyecto(2, "Cámaras Angelópolis", salud = "RETRASADO", cliente = "Otro"),
+            proyecto(2, "Cámaras Angelópolis", salud = "RETRASADO", cliente = "Otro", clienteId = 7L),
             proyecto(3, "Cerrado viejo", salud = "TERMINADO", cliente = "ACME"),
         )
         assertEquals(
             listOf("Enlace Puebla"),
-            ProyectosRules.aplicar(lista, ProyectosRules.Filtro.ATENCION, "acme").map { it.title },
+            ProyectosRules.aplicar(lista, ProyectosRules.Filtro.EN_RIESGO, "acme").map { it.title },
         )
-        assertEquals(2, ProyectosRules.aplicar(lista, ProyectosRules.Filtro.ATENCION, "").size)
+        assertEquals(2, ProyectosRules.aplicar(lista, ProyectosRules.Filtro.EN_RIESGO, "").size)
         assertEquals(3, ProyectosRules.aplicar(lista, ProyectosRules.Filtro.TODOS, "  ").size)
+        assertEquals(listOf(2L), ProyectosRules.aplicar(lista, ProyectosRules.Filtro.VIGENTES, "", clienteId = 7L).map { it.id })
     }
 
     @Test
     fun theChipsCarryTheirCount() {
         val lista = listOf(
-            proyecto(1, salud = "RETRASADO"),
+            proyecto(1, salud = "RETRASADO", enRiesgo = true),
             proyecto(2, salud = "EN_TIEMPO"),
             proyecto(3, salud = "TERMINADO"),
+            proyecto(4, salud = "CANCELADO"),
         )
         val conteos = ProyectosRules.conteos(lista)
-        assertEquals(3, conteos[ProyectosRules.Filtro.TODOS])
-        assertEquals(1, conteos[ProyectosRules.Filtro.ATENCION])
-        assertEquals(2, conteos[ProyectosRules.Filtro.ACTIVOS])
-        assertEquals(1, conteos[ProyectosRules.Filtro.CERRADOS])
+        assertEquals(4, conteos[ProyectosRules.Filtro.TODOS])
+        assertEquals(3, conteos[ProyectosRules.Filtro.VIGENTES])
+        assertEquals(1, conteos[ProyectosRules.Filtro.EN_RIESGO])
+        assertEquals(1, conteos[ProyectosRules.Filtro.ATRASADOS])
+        assertEquals(1, conteos[ProyectosRules.Filtro.TERMINADOS])
+    }
+
+    @Test
+    fun projectClientsPutRiskFirst() {
+        val lista = listOf(
+            proyecto(1, salud = "EN_TIEMPO", cliente = "Bravo", clienteId = 1L),
+            proyecto(2, salud = "EN_TIEMPO", cliente = "Bravo", clienteId = 1L),
+            proyecto(3, salud = "RETRASADO", cliente = "Zeta", clienteId = 2L),
+            proyecto(4, salud = "TERMINADO", cliente = "Alfa", clienteId = 3L),
+            proyecto(5, salud = "CANCELADO", cliente = "Cancelado", clienteId = 4L),
+            proyecto(6, salud = "EN_TIEMPO", cliente = null),
+        )
+        val clientes = ProyectosRules.clientes(lista)
+        assertEquals(listOf("Zeta", "Bravo", "Alfa"), clientes.map { it.nombre })
+        assertEquals("1 abierto · 1 en riesgo", ProyectosRules.resumenCliente(clientes[0]))
+        assertEquals("2 abiertos", ProyectosRules.resumenCliente(clientes[1]))
+        assertEquals("Sin proyectos abiertos", ProyectosRules.resumenCliente(clientes[2]))
     }
 
     // ── Avance ───────────────────────────────────────────────────────────────

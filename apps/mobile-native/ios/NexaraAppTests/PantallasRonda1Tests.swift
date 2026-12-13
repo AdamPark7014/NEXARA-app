@@ -133,6 +133,43 @@ final class PantallasRonda1Tests: XCTestCase {
         XCTAssertNil(ProyectoDetalleRules.conteoDeEtapas(nil))
     }
 
+    // MARK: Lista de proyectos con los focos de la web (13-12-2026)
+
+    func testLosFocosDeLaListaSonLosDeLaWeb() throws {
+        XCTAssertEqual(
+            ProyectosRules.Filtro.allCases.map(\.etiqueta),
+            ["Vigentes", "En riesgo", "Atrasados", "Datos por llenar", "Terminados", "Todos"]
+        )
+        let atrasado = try proyecto(#"{"id": 1, "title": "A", "resumen": {"salud": "RETRASADO", "enRiesgo": true}}"#)
+        let bandera = try proyecto(#"{"id": 2, "title": "B", "resumen": {"salud": "EN_TIEMPO", "enRiesgo": true}}"#)
+        let cancelado = try proyecto(#"{"id": 3, "title": "C", "status": "CANCELLED", "resumen": {"salud": "CANCELADO"}}"#)
+        let sinFicha = try proyecto(#"{"id": 4, "title": "D", "resumen": {"salud": "EN_TIEMPO", "completitud": {"fichaOk": false, "planOk": true}}}"#)
+        let enCursoSinPlan = try proyecto(#"{"id": 5, "title": "E", "status": "ACTIVE", "resumen": {"salud": "EN_TIEMPO", "completitud": {"fichaOk": true, "planOk": false}}}"#)
+        XCTAssertTrue(ProyectosRules.cumple(atrasado, .enRiesgo))
+        XCTAssertTrue(ProyectosRules.cumple(bandera, .enRiesgo))
+        XCTAssertFalse(ProyectosRules.cumple(bandera, .atrasados))
+        XCTAssertFalse(ProyectosRules.cumple(cancelado, .vigentes))
+        XCTAssertTrue(ProyectosRules.cumple(cancelado, .todos))
+        XCTAssertTrue(ProyectosRules.cumple(sinFicha, .porLlenar))
+        XCTAssertTrue(ProyectosRules.cumple(enCursoSinPlan, .porLlenar))
+        XCTAssertFalse(ProyectosRules.cumple(atrasado, .porLlenar))
+    }
+
+    func testLosClientesDeProyectoPonenPrimeroLoQueVaEnRiesgo() throws {
+        let lista = [
+            try proyecto(#"{"id": 1, "title": "A", "client": {"id": 1, "name": "Bravo"}, "resumen": {"salud": "EN_TIEMPO"}}"#),
+            try proyecto(#"{"id": 2, "title": "B", "client": {"id": 1, "name": "Bravo"}, "resumen": {"salud": "EN_TIEMPO"}}"#),
+            try proyecto(#"{"id": 3, "title": "C", "client": {"id": 2, "name": "Zeta"}, "resumen": {"salud": "RETRASADO"}}"#),
+            try proyecto(#"{"id": 4, "title": "D", "client": {"id": 3, "name": "Alfa"}, "resumen": {"salud": "TERMINADO"}}"#),
+            try proyecto(#"{"id": 5, "title": "E", "resumen": {"salud": "EN_TIEMPO"}}"#),
+        ]
+        let clientes = ProyectosRules.clientes(lista)
+        XCTAssertEqual(clientes.map(\.nombre), ["Zeta", "Bravo", "Alfa"])
+        XCTAssertEqual(ProyectosRules.resumenCliente(clientes[0]), "1 abierto · 1 en riesgo")
+        XCTAssertEqual(ProyectosRules.resumenCliente(clientes[2]), "Sin proyectos abiertos")
+        XCTAssertEqual(ProyectosRules.aplicar(lista, filtro: .vigentes, consulta: "", clienteId: 1).map(\.id), [1, 2])
+    }
+
     // MARK: Ficha del proyecto como la web (13-12-2026)
 
     private func ficha(_ json: String) throws -> ProyectoDetalle {
