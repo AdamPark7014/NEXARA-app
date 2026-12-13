@@ -304,7 +304,6 @@ internal fun FlotillaDireccionContenido(
             // gris y dice por qué no se toca.
             NxPeriodNavigator(
                 etiqueta = FlotillaRules.nombreMes(mes),
-                detalle = "Lo que cuesta la flotilla y a dónde se fue",
                 onAnterior = { onMes(FlotillaRules.mesAnterior(mes)) },
                 onSiguiente = { onMes(FlotillaRules.mesSiguiente(mes)) },
                 siguienteHabilitado = puedeAvanzar,
@@ -433,7 +432,6 @@ private fun FilaSolicitud(
             principal = FlotillaRules.nombreSolicitud(solicitud),
             secundario = detalle,
             maxLineasSecundario = 4,
-            fin = { NxStatusChip("Por aprobar", NxTone.Warning) },
             separador = false,
         )
         Row(

@@ -238,6 +238,8 @@ struct GastosView: View {
     /// Qué hoja está abierta. Se guarda la clave y no la fila: al releer del
     /// servidor, la hoja enseña el gasto nuevo, no la copia vieja.
     @State private var abierto: GastoHojaClave?
+    /// Capataz 13-12: aprobar desde la fila con una confirmación que dice cuánto (antes: abrir la hoja y aprobar).
+    @State private var porAprobar: Gasto?
     @State private var altaAbierta = false
     @State private var snackbar: String?
 
@@ -301,6 +303,21 @@ struct GastosView: View {
         .sheet(isPresented: $altaAbierta, onDismiss: { modelo.errorAccion = nil }) {
             HojaDeAltaDeGasto(modelo: modelo, onCerrar: { altaAbierta = false })
         }
+        .confirmationDialog(
+            porAprobar.map { "¿Aprobar \(GastosRules.montoTexto($0))?" } ?? "",
+            isPresented: Binding(get: { porAprobar != nil }, set: { if !$0 { porAprobar = nil } }),
+            titleVisibility: .visible,
+            presenting: porAprobar
+        ) { gasto in
+            Button("Aprobar") {
+                NxHaptics.exito()
+                modelo.autorizar(gasto.id)
+                porAprobar = nil
+            }
+            Button("Cancelar", role: .cancel) { porAprobar = nil }
+        } message: { gasto in
+            Text(GastosRules.sinComprobante(gasto) ? "\(GastosRules.conceptoTexto(gasto)) · sin comprobante" : GastosRules.conceptoTexto(gasto))
+        }
         .sheet(item: $abierto, onDismiss: { modelo.errorAccion = nil }) { clave in
             HojaDeGasto(clave: clave.id, modelo: modelo, onCerrar: { abierto = nil })
         }
@@ -359,13 +376,21 @@ struct GastosView: View {
                     FilaDeGasto(
                         gasto: gasto,
                         primera: indice == 0,
-                        onAbrir: { abierto = GastoHojaClave(id: gasto.id) }
+                        // El chip repetía el filtro elegido («Por aprobar» en la lista «Por aprobar»): solo en «Todos».
+                        conChip: modelo.filtro == .todos,
+                        onAbrir: { abierto = GastoHojaClave(id: gasto.id) },
+                        onAprobar: puedeAprobarDesdeLaFila(gasto) ? { porAprobar = gasto } : nil
                     )
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: NxRadius.l, style: .continuous))
             .nxCardSurface()
         }
+    }
+
+    /// La palomita de la fila: solo en lo pendiente, si administro gastos y la regla local no lo impide (el 403 manda).
+    private func puedeAprobarDesdeLaFila(_ gasto: Gasto) -> Bool {
+        modelo.puedeDecidir && GastosRules.estadoDe(gasto) == .pendiente && modelo.motivoNoAprobar(gasto) == nil
     }
 
     /// El vacío de un filtro no es el de una empresa sin gastos: se nombra el
@@ -432,7 +457,9 @@ struct GastoHojaClave: Identifiable, Hashable {
 private struct FilaDeGasto: View {
     let gasto: Gasto
     let primera: Bool
+    var conChip = true
     let onAbrir: () -> Void
+    var onAprobar: (() -> Void)? = nil
 
     /// Ancho mínimo de la columna del monto: que la cifra no baile de fila en fila.
     private static let anchoMonto: CGFloat = 96
@@ -485,14 +512,21 @@ private struct FilaDeGasto: View {
                             .font(NxType.labelMedium)
                             .foregroundStyle(NxColors.muted)
                             .lineLimit(1)
-                        NxStatusChip(text: GastosRules.etiquetaEstado(gasto), tone: GastosRules.tonoEstado(estado))
+                        if conChip {
+                            NxStatusChip(text: GastosRules.etiquetaEstado(gasto), tone: GastosRules.tonoEstado(estado))
+                        }
                     }
                     .frame(minWidth: Self.anchoMonto, alignment: .trailing)
 
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
+                    if onAprobar == nil {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    } else {
+                        // Hueco para la palomita, que va encima (fuera del botón de la fila).
+                        Color.clear.frame(width: NxMetrics.minTap - 8, height: 1)
+                    }
                 }
                 .padding(.horizontal, NxSpacing.screenH)
                 .padding(.vertical, NxSpacing.s)
@@ -511,5 +545,21 @@ private struct FilaDeGasto: View {
         )
         .accessibilityHint("Abre el gasto")
         .accessibilityAddTraits(.isButton)
+        .overlay(alignment: .trailing) {
+            if let onAprobar {
+                Button(action: onAprobar) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 36, height: 36)
+                        .background(NxColors.brandDeep, in: Circle())
+                        .frame(width: NxMetrics.minTap, height: NxMetrics.minTap)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(NxPressableStyle())
+                .padding(.trailing, NxSpacing.screenH - 10)
+                .accessibilityLabel("Aprobar \(concepto)")
+            }
+        }
     }
 }

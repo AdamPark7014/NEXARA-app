@@ -227,15 +227,33 @@ struct ViaticosView: View {
         }
     }
 
-    /// La tarjeta; a un viático del equipo que espera tu aprobación se le puede
-    /// aprobar o rechazar con una pulsación larga, como en la fila de la web.
+    /// La tarjeta; a un viático del equipo que espera tu aprobación se le pone «Aprobar» a la vista (capataz 13-12:
+    /// la pulsación larga nadie la descubre) y abre la hoja de decisión, que permite recortar la cifra o rechazar.
     @ViewBuilder
     private func tarjeta(_ viatico: Viatico) -> some View {
-        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo) {
+        let decide = ViaticoSesion.administra && miId != nil && viatico.usuarioId != nil
+            && viatico.usuarioId != miId && viatico.estaPendiente
+        let base = TarjetaViatico(viatico: viatico, mostrarPersona: enEquipo, conAccion: decide) {
             destino = ViaticoDestino(id: viatico.id)
         }
-        if ViaticoSesion.administra, let miId, viatico.usuarioId != nil, viatico.usuarioId != miId, viatico.estaPendiente {
-            base.contextMenu {
+        if decide {
+            base
+            .overlay(alignment: .bottomTrailing) {
+                Button("Aprobar") { decision = viatico }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 36)
+                    .background(NxColors.brandDeep, in: Capsule())
+                    .frame(minHeight: NxMetrics.minTap)
+                    .contentShape(Rectangle())
+                    .buttonStyle(NxPressableStyle())
+                    .padding(.trailing, NxSpacing.m)
+                    .padding(.bottom, 6)
+                    .accessibilityLabel("Aprobar \(viatico.titulo)")
+                    .accessibilityIdentifier("viatico-aprobar-\(viatico.id)")
+            }
+            .contextMenu {
                 Button {
                     decision = viatico
                 } label: {
@@ -268,6 +286,8 @@ struct ViaticosView: View {
 private struct TarjetaViatico: View {
     let viatico: Viatico
     let mostrarPersona: Bool
+    /// Lleva el botón «Aprobar» encima, abajo a la derecha: deja ese hueco y quita el chevron.
+    var conAccion = false
     let onClick: () -> Void
 
     private var meta: String {
@@ -317,10 +337,14 @@ private struct TarjetaViatico: View {
                 HStack(alignment: .center, spacing: NxSpacing.s) {
                     ChipsDeViatico(viatico: viatico)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.muted)
-                        .accessibilityHidden(true)
+                    if conAccion {
+                        Color.clear.frame(width: 96, height: NxMetrics.minTap - 8)
+                    } else {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(NxColors.muted)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
         }

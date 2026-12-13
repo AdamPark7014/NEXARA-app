@@ -36,7 +36,6 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                 // Navegador de periodo único: «‹ mes ›» centrado; la flecha apagada se queda a la vista con su motivo.
                 NxPeriodNavigator(
                     titulo: FlotillaRules.nombreMes(mes),
-                    subtitulo: "Lo que cuesta la flotilla y a dónde se fue",
                     puedeIrAtras: true,
                     puedeIrAdelante: puedeAvanzar,
                     motivoAdelante: "Es el mes más reciente",
@@ -160,6 +159,10 @@ struct FlotillaDireccionView<Encabezado: View>: View {
                         onRevisar: {
                             errorDecision = nil
                             revisando = solicitud
+                        },
+                        onAprobar: {
+                            NxHaptics.exito()
+                            decidir(solicitud, aprobar: true, nota: nil)
                         }
                     )
                 }
@@ -298,12 +301,14 @@ private func nxTonoDeFlotilla(_ tono: FlotillaRules.Tono) -> NxTone {
     }
 }
 
-/// Una solicitud de otra persona, como fila de la lista agrupada: el vehículo, quién lo pide, cuándo y para qué, con el
-/// chip «Por aprobar» a la derecha. Toda la fila abre la hoja de revisión: aprobar y rechazar viven ahí.
+/// Una solicitud de otra persona, como fila de la lista agrupada: el vehículo, quién lo pide, cuándo y para qué. Capataz
+/// 13-12: «Aprobar» va en la fila (un toque; usar un vehículo no mueve dinero) y «Revisar» abre la hoja para rechazar
+/// con nota. Sin chip «Por aprobar»: el título de la sección ya lo dice.
 private struct FilaSolicitudVehiculo: View {
     let solicitud: SolicitudPorAprobar
     let decidiendo: Bool
     let onRevisar: () -> Void
+    let onAprobar: () -> Void
 
     private var detalles: [String] {
         [
@@ -315,31 +320,28 @@ private struct FilaSolicitudVehiculo: View {
     }
 
     var body: some View {
-        Button(action: onRevisar) {
-            FilaDeVehiculo(
-                titulo: FlotillaRules.vehiculoDe(solicitud),
-                detalles: detalles,
-                chipTexto: "Por aprobar",
-                chipTono: .warning,
-                pie: {
-                    // El verbo de la fila: qué pasa al tocarla.
-                    HStack(spacing: 4) {
-                        Text("Revisar")
-                            .font(NxV2Type.secundarioFuerte)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .accessibilityHidden(true)
-                    }
-                    .foregroundStyle(NxColors.brandText)
-                    .padding(.top, 6)
-                }
-            )
-            .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onRevisar) {
+                FilaDeVehiculo(titulo: FlotillaRules.vehiculoDe(solicitud), detalles: detalles) { EmptyView() }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(NxPressableStyle())
+            .disabled(decidiendo)
+            .accessibilityLabel("Solicitud de \(FlotillaRules.quienPide(solicitud)): \(FlotillaRules.vehiculoDe(solicitud))")
+            .accessibilityHint("Abre la solicitud para revisarla o rechazarla")
+            HStack(spacing: 8) {
+                Button("Aprobar", action: onAprobar)
+                    .buttonStyle(NxPillButtonStyle(fill: NxColors.brandDeep, foreground: .white))
+                    .disabled(decidiendo)
+                    .accessibilityIdentifier("flotilla-aprobar-\(solicitud.id)")
+                Button("Revisar", action: onRevisar)
+                    .buttonStyle(NxPillButtonStyle(fill: .clear, foreground: NxColors.brandText, border: NxColors.borderStrong))
+                    .disabled(decidiendo)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, NxSpacing.screenH)
+            .padding(.bottom, 12)
         }
-        .buttonStyle(NxPressableStyle())
-        .disabled(decidiendo)
-        .accessibilityLabel("Solicitud de \(FlotillaRules.quienPide(solicitud)): \(FlotillaRules.vehiculoDe(solicitud))")
-        .accessibilityHint("Abre la solicitud para aprobarla o rechazarla")
     }
 }
 

@@ -1,5 +1,9 @@
 package mx.nexara.mobile.nativeapp.ui.console.gastos
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,6 +118,7 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
     // servidor, la hoja tiene que enseñar el gasto nuevo, no la copia vieja.
     var abiertoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var altaAbierta by rememberSaveable { mutableStateOf(false) }
+    var porAprobar by remember { mutableStateOf<GastoDto?>(null) }
 
     val todos = state.datos.orEmpty()
     val visibles = remember(todos, filtro, consulta) { GastosRules.aplicar(todos, filtro, consulta) }
@@ -250,6 +255,8 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
                                     ultima = indice == visibles.lastIndex,
                                     accion = GastosRules.accionVisible(gasto, vm.puedeDecidir, vm.motivoNoAutorizar(gasto)),
                                     onAbrir = { abiertoId = gasto.id },
+                                    // Capataz 13-12: «Aprobar» aprueba aquí mismo tras una confirmación con el importe.
+                                    onAprobar = { porAprobar = gasto },
                                 )
                             }
                         }
@@ -280,6 +287,23 @@ fun GastosScreen(vm: GastosViewModel = viewModel()) {
             onRechazar = { id, motivo -> vm.rechazar(id, motivo) },
             onMarcarPagado = { vm.marcarPagado(it) },
             onCerrar = { abiertoId = null },
+        )
+    }
+
+    porAprobar?.let { gasto ->
+        AlertDialog(
+            onDismissRequest = { porAprobar = null },
+            title = { Text("¿Aprobar ${GastosRules.montoTexto(gasto)}?") },
+            text = {
+                Text(GastosRules.conceptoTexto(gasto) + if (GastosRules.sinComprobante(gasto)) " · sin comprobante" else "")
+            },
+            confirmButton = {
+                TextButton(enabled = !accion.enviando, onClick = {
+                    porAprobar = null
+                    gasto.id?.let { vm.autorizar(it) }
+                }) { Text("Aprobar", color = NxColors.BrandDark) }
+            },
+            dismissButton = { TextButton(onClick = { porAprobar = null }) { Text("Cancelar") } },
         )
     }
 
@@ -363,6 +387,7 @@ private fun FilaDeGasto(
     ultima: Boolean,
     accion: String?,
     onAbrir: () -> Unit,
+    onAprobar: () -> Unit = onAbrir,
 ) {
     val estado = GastosRules.estadoDe(gasto)
     val concepto = GastosRules.conceptoTexto(gasto)
@@ -419,14 +444,31 @@ private fun FilaDeGasto(
                 if (faltaTicket) {
                     NxStatusChip("Sin comprobante", NxTone.Warning)
                 }
-                // La acción a la vista: abrir la fila no cambia nada por sí solo.
+                // La acción a la vista. «Aprobar» es un botón de verdad (un toque y la confirmación);
+                // lo demás («Revisar», «Marcar pagado») abre la hoja.
                 accion?.let {
-                    Text(
-                        "$it ›",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = NxColors.BrandDark,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    if (it == "Aprobar") {
+                        Text(
+                            "Aprobar",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .heightIn(min = 36.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(NxColors.BrandDark)
+                                .clickable(onClick = onAprobar)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    } else {
+                        Text(
+                            "$it ›",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NxColors.BrandDark,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
 
