@@ -41,14 +41,13 @@ describe('ruta del NVR en Traefik', () => {
 
   it('acepta el Host con la IP que manda el NVR, solo en el buzón de equipos', () => {
     expect(router).toContain('Host(`5.78.215.109`)');
-    expect(router).toContain('Host(`integra.nexara.com.mx`)');
     expect(router).toContain('&& PathPrefix(`/api/integra/hik`)');
   });
 
-  it('acepta también api.nexara.com.mx, el nombre que sí resuelve, y conserva integra. hasta mover todos los equipos', () => {
+  it('acepta también api.nexara.com.mx, el nombre que sí resuelve; integra. y core. ya no existen en el proxy (13-12)', () => {
     expect(router).toContain('Host(`api.nexara.com.mx`)');
-    expect(router).toContain('Host(`integra.nexara.com.mx`)');
     expect(router).toContain('Host(`5.78.215.109`)');
+    expect(yml).not.toMatch(/Host\(`(integra|core)\.nexara\.com\.mx`/);
   });
 
   it('sigue con prioridad 200, por encima del 301 a https de api-http (su prioridad es el largo de su regla)', () => {
@@ -68,7 +67,7 @@ describe('ruta del NVR en Traefik', () => {
     expect(isHostAllowed('5.78.215.109')).toBe(false);
     expect(router).toContain('- integra-hik-host');
     const destino = /\n {4}integra-hik-host:\n {6}headers:\n {8}customRequestHeaders:\n {10}Host: (\S+)/.exec(yml)?.[1];
-    expect(destino).toBe('integra.nexara.com.mx');
+    expect(destino).toBe('app.nexara.com.mx');
     expect(isHostAllowed(destino)).toBe(true);
   });
 });
