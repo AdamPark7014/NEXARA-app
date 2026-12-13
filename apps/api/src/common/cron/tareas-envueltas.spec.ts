@@ -138,16 +138,17 @@ describe('tareas envueltas dejan latido', () => {
       expect(estadoDe('vehiculos-avisos-retraso')).toMatchObject({ ultimoResultado: 'error', ultimoError: 'base caída' });
     });
 
-    it('resumen diario: RESUMEN_DIARIO=0 no actúa pero late «ok»; el relevo ni corre ni deja rastro', async () => {
+    it('resumen diario: apagado por omisión no actúa pero late «ok»; RESUMEN_DIARIO=1 lo enciende; el relevo ni corre ni deja rastro', async () => {
       const servicio = new ResumenDiarioService({} as never);
       const enviar = jest.spyOn(servicio, 'enviar').mockResolvedValue({ enviados: 0 } as never);
 
-      process.env.RESUMEN_DIARIO = '0';
+      // Apagado por omisión desde el 12-12-2026 (Adam: «No necesitamos resúmenes de nada»).
+      delete process.env.RESUMEN_DIARIO;
       await servicio.cron();
       expect(enviar).not.toHaveBeenCalled();
       expect(estadoDe('resumen-diario-direccion')).toMatchObject({ ultimoResultado: 'ok', corridas: 1 });
 
-      delete process.env.RESUMEN_DIARIO;
+      process.env.RESUMEN_DIARIO = '1';
       await servicio.cron();
       expect(enviar).toHaveBeenCalledTimes(1);
       expect(estadoDe('resumen-diario-direccion')).toMatchObject({ ultimoResultado: 'ok', corridas: 2 });
