@@ -60,6 +60,10 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
 
   const { avisos: a, margen, directo, indirecto } = datos;
   // Lo que falta capturar para que el margen se lea completo va junto, en un solo aviso (no tres tarjetas de «Sin…»).
+  // Un rubro sin cotizado ni gasto no ocupa un renglón de guiones: los que tienen algo van en la tabla y los demás se
+  // nombran juntos en una línea (revisión a ojo del 13-12).
+  const rubrosConAlgo = datos.rubros.filter((x) => Boolean(x.cotizado) || Boolean(x.real) || Boolean(x.movimientos?.length));
+  const rubrosQuietos = datos.rubros.filter((x) => !rubrosConAlgo.includes(x));
   const faltantes = [
     a.sinCotizacion ? "ligar una cotización al proyecto, para tener contra qué comparar" : null,
     a.sinVenta ? "capturar el presupuesto del proyecto" : null,
@@ -90,7 +94,7 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
               <span className={`${c.rubroHead} ${c.der}`}>Diferencia</span>
               <span className={c.rubroHead}>% consumido</span>
             </div>
-            {datos.rubros.map((r) => (
+            {rubrosConAlgo.map((r) => (
               <div key={r.rubro}>
                 <Renglon titulo={r.etiqueta} detalle={ORIGEN[r.rubro]} cotizado={r.cotizado} real={r.real} diferencia={r.diferencia} consumidoPct={r.consumidoPct} />
                 <details className={vista.origen}>
@@ -99,6 +103,12 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
                 </details>
               </div>
             ))}
+            {rubrosQuietos.length ? (
+              <p className={c.hint}>
+                {rubrosConAlgo.length ? "Todavía sin cotizado ni gasto: " : "Todavía no hay cotizado ni gasto en ningún rubro: "}
+                {rubrosQuietos.map((q) => q.etiqueta.toLowerCase()).join(", ")}.
+              </p>
+            ) : null}
             <Renglon titulo="Costo directo" fuerte cotizado={directo.cotizado} real={directo.real} />
             {indirecto.pct != null ? (
               <Renglon titulo={`Indirectos ${pct(indirecto.pct * 100)}`} cotizado={indirecto.cotizado} real={indirecto.real ?? 0} />
@@ -109,9 +119,9 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
         {datos.vehiculos && (datos.vehiculos.km > 0 || datos.vehiculos.otros > 0) ? (
           <section className={c.card} aria-label="Vehículos en este proyecto">
             <div className={v.cabecera} style={{ marginBottom: 2 }}>
-              <h3 className={c.cardTitle} style={{ margin: 0 }}>
+              <h2 className={c.cardTitle} style={{ margin: 0 }}>
                 Vehículos en este proyecto
-              </h3>
+              </h2>
               <strong className={c.num}>
                 {datos.vehiculos.km.toLocaleString("es-MX")} km · {pesos(datos.vehiculos.importe + datos.vehiculos.otros)}
               </strong>

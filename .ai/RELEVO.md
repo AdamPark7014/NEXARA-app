@@ -2293,3 +2293,15 @@ Encargos escritos sin empezar: `.ai/encargos/2026-11-20-ia-aprendizaje-recurrent
   tabla de Costos de un proyecto sin movimientos enseña seis renglones de «—».
 - **Nada desplegado.** Sin migraciones. Entorno local: `C:\dev\temporal\nx-reest\levantar.ps1` (base 55491, API 3121, web 3026).
 - Paridad: Web hecho · API hecho (formato de importes) · Android hecho (detalle de proyecto) · iOS hecho en código, sin compilar aquí.
+
+## 13-12-2026 12:10 México — claude-code — pendientes a ojo de Usuarios y Costos (ronda 19)
+
+- `apps/web/app/(panels)/erp/users/page.tsx`: las gráficas de inicios de sesión e intentos fallidos solo se pintan si
+  tienen datos; las tarjetas restantes (Mayor riesgo, Cuentas por área, Dispositivos) se reparten el ancho.
+- `apps/web/app/(panels)/erp/proyectos/_componentes/SeccionCostos.tsx`: la tabla solo trae rubros con cotizado, gasto o
+  movimientos; los demás se nombran en una línea. El último `h3` de la pestaña pasó a `h2`.
+- Verificado: `tsc` 0 errores; Vitest de Costos 32/32; capataz ronda 19 (`C:\dev\temporal\nx-reest\r19\INFORME.md`),
+  Usuarios y fichas 22 y 25 a 360/390/844/1366/1920 con pestañas: 10/10 automático.
+- A ojo todavía no es 10. Notado, no tocado: en Costos la banda dice «Margen real $290,000 · 100 %» con costo $0 (engaña)
+  y «Margen cotizado —·—»; en Usuarios el título «Qué alcanza cada rol» queda pegado a las tarjetas de arriba.
+- Nada desplegado. Web: hecho. API: no aplica. Android/iOS: no aplica (pantallas solo de escritorio/web del ERP).

@@ -1119,6 +1119,13 @@ export default function UsersPage() {
   const k = insights?.kpis;
   // Cuatro ceros gigantes no dicen nada: sin cuentas por atender, la cifra dice «Ninguna» (capataz 13-12, ceros-dominantes).
   const NINGUNA = "Ninguna";
+  // Una gráfica sin un solo dato es una tarjeta vacía: solo se pinta la que tiene algo que enseñar, y las que quedan
+  // se reparten el renglón (revisión a ojo del 13-12).
+  const hayIniciosDeSesion = Boolean(insights?.trends.loginsSuccess14d.some((p) => p.count > 0));
+  const hayIntentosFallidos = Boolean(insights?.trends.loginsFailed14d.some((p) => p.count > 0));
+  const anchoDeAcceso = hayIniciosDeSesion && hayIntentosFallidos ? 4 : hayIniciosDeSesion || hayIntentosFallidos ? 6 : 4;
+  // Sin ninguna gráfica, riesgo, áreas y dispositivos comparten un solo renglón de tres.
+  const anchoDeReparto = hayIniciosDeSesion || hayIntentosFallidos ? 6 : 4;
   const initialLoading = loading && !loaded;
   const clearFilters = () => { setUserSearch(""); setFilterActive(""); setFilterRisk(""); };
 
@@ -1416,7 +1423,8 @@ export default function UsersPage() {
 
       {insights && loaded && (
         <DashGrid>
-          <DashCol span={4}>
+          {hayIniciosDeSesion ? (
+          <DashCol span={anchoDeAcceso}>
             <DashPanel title="Inicios de sesión" subtitle="Últimos 14 días">
               <MiniBars
                 label="Inicios de sesión exitosos"
@@ -1424,7 +1432,9 @@ export default function UsersPage() {
               />
             </DashPanel>
           </DashCol>
-          <DashCol span={4}>
+          ) : null}
+          {hayIntentosFallidos ? (
+          <DashCol span={anchoDeAcceso}>
             <DashPanel title="Intentos fallidos" subtitle="Últimos 14 días · un pico puede indicar un ataque">
               <MiniBars
                 label="Intentos fallidos"
@@ -1433,7 +1443,8 @@ export default function UsersPage() {
               />
             </DashPanel>
           </DashCol>
-          <DashCol span={4}>
+          ) : null}
+          <DashCol span={anchoDeAcceso}>
             <DashPanel title="Mayor riesgo" subtitle="Cuentas que conviene revisar primero">
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {insights.riskTop.slice(0, 6).map((r) => (
@@ -1459,7 +1470,7 @@ export default function UsersPage() {
               </div>
             </DashPanel>
           </DashCol>
-          <DashCol span={6}>
+          <DashCol span={anchoDeReparto}>
             <DashPanel title="Cuentas por área" subtitle={`${insights.distributions.byDepartment.length} departamentos`}>
               <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                 {insights.distributions.byDepartment.slice(0, 6).map((d) => (
@@ -1478,7 +1489,7 @@ export default function UsersPage() {
               </div>
             </DashPanel>
           </DashCol>
-          <DashCol span={6}>
+          <DashCol span={anchoDeReparto}>
             <DashPanel title="Dispositivos de acceso" subtitle="Último dispositivo con el que entró cada cuenta">
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {insights.distributions.byDevice.length === 0 && (
