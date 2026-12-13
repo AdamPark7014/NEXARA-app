@@ -376,7 +376,8 @@ struct GastosView: View {
 
     /// La palomita de la fila: solo en lo pendiente, si administro gastos y la regla local no lo impide (el 403 manda).
     private func puedeAprobarDesdeLaFila(_ gasto: Gasto) -> Bool {
-        modelo.puedeDecidir && GastosRules.estadoDe(gasto) == .pendiente && modelo.motivoNoAprobar(gasto) == nil
+        gasto.idServidor != nil && modelo.puedeDecidir && GastosRules.estadoDe(gasto) == .pendiente
+            && modelo.motivoNoAprobar(gasto) == nil
     }
 
     /// El vacío de un filtro no es el de una empresa sin gastos: se nombra el
@@ -457,7 +458,7 @@ private struct ConfirmarAprobacionDeGasto: ViewModifier {
         content.confirmationDialog(titulo, isPresented: mostrando, titleVisibility: .visible, presenting: porAprobar) { (gasto: Gasto) in
             Button("Aprobar") {
                 NxHaptics.exito()
-                onAprobar(gasto.id)
+                if let id = gasto.idServidor { onAprobar(id) }
                 porAprobar = nil
             }
             Button("Cancelar", role: .cancel) { porAprobar = nil }
