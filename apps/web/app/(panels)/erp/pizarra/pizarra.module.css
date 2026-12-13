@@ -97,7 +97,16 @@
   outline: 2px solid var(--ui-focus, #93c5fd);
   outline-offset: 2px;
 }
-@media (pointer: coarse) {
+@media (max-width: 820px), (pointer: coarse) {
+  .pestanasSimples {
+    gap: 8px 16px;
+  }
+  .otrasVistas {
+    gap: 8px;
+  }
+  .otraVista {
+    font-size: var(--ui-fs-body, 14px);
+  }
   .otraVista {
     min-height: 44px;
   }

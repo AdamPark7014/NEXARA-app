@@ -333,6 +333,11 @@
     /* Con el dedo, 8 px entre un botón y el de al lado (objetivos táctiles de 44). */
     gap: 8px;
   }
+  .rowActions > a,
+  .rowActions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -370,7 +375,7 @@
 }
 
 .personSub {
-  font-size: var(--ui-text-xs);
+  font-size: var(--ui-fs-label, 13px);
   color: var(--ui-fg-3);
   white-space: nowrap;
   overflow: hidden;

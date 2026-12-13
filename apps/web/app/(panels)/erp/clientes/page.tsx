@@ -199,9 +199,9 @@ export default function ClientesHubPage() {
             <span className={styles.sub}>
               <span className={c.taxId ? styles.rfc : styles.sinRfc}>{c.taxId || "Sin RFC"}</span>
               {c.legalName && c.legalName !== c.name ? (
-                <span className={styles.razon}>{c.legalName}</span>
+                <span className={styles.razon} title={c.legalName}>{c.legalName}</span>
               ) : c.billingEmail ? (
-                <span className={styles.razon}>{c.billingEmail}</span>
+                <span className={styles.razon} title={c.billingEmail}>{c.billingEmail}</span>
               ) : null}
             </span>
           </span>

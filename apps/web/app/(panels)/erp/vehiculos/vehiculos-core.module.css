@@ -55,7 +55,7 @@
 }
 
 .mini {
-  font-size: 0.72rem;
+  font-size: var(--ui-fs-meta, 12px);
   color: var(--text-secondary);
 }
 
@@ -707,7 +707,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  font-size: 0.78rem;
+  font-size: var(--ui-fs-meta, 12px);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }

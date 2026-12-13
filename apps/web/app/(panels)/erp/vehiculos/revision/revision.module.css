@@ -12,6 +12,13 @@
   font-size: 0.875rem;
 }
 
+/* Enlace dentro de texto tenue: subrayado y con el color del texto fuerte, para que se note y se lea. */
+.tenue a {
+  color: var(--ui-fg);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .unidad {
   display: flex;
   flex-direction: column;

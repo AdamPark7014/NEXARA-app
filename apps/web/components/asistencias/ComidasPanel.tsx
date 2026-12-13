@@ -709,8 +709,8 @@ function FilaPersona({
       <div className={s.filaHead}>
         <Avatar name={fila.nombre} avatarUrl={fila.avatarUrl} size={40} />
         <div className={s.filaQuien}>
-          <span className={s.filaNombre}>{fila.nombre}</span>
-          {fila.puesto ? <span className={s.filaPuesto}>{fila.puesto}</span> : null}
+          <span className={s.filaNombre} title={fila.nombre}>{fila.nombre}</span>
+          {fila.puesto ? <span className={s.filaPuesto} title={fila.puesto}>{fila.puesto}</span> : null}
         </div>
         <span className={s.insignias}>
           <Badge tone={estado.tone} size="sm" dot>

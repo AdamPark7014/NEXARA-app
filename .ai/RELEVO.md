@@ -2305,3 +2305,38 @@ Encargos escritos sin empezar: `.ai/encargos/2026-11-20-ia-aprendizaje-recurrent
 - A ojo todavía no es 10. Notado, no tocado: en Costos la banda dice «Margen real $290,000 · 100 %» con costo $0 (engaña)
   y «Margen cotizado —·—»; en Usuarios el título «Qué alcanza cada rol» queda pegado a las tarjetas de arriba.
 - Nada desplegado. Web: hecho. API: no aplica. Android/iOS: no aplica (pantallas solo de escritorio/web del ERP).
+
+## 13-12-2026 12:20 México / 18:20 UTC — claude-code — PRODUCCIÓN: chats vacíos borrados y vistas previas corregidas
+
+- Adam (hilo «Reestructura», 18:16 UTC): «sí se borraron los datos pero siguen apareciendo los chats por fuera como si aún
+  tuvieran esos mensajes y sí, bórralo de producción eso porfa».
+- Causa: las purgas del 11 y 12-12 borraron filas de `chat_messages`, pero `chat_channels.lastMessageAt` y
+  `lastMessagePreview` se quedaron con el texto del mensaje automático («Resumen de ayer…», «Aprobé tu evidencia…»).
+- Respaldo: `/root/respaldos-predeploy/nexara-20261213-antes-limpiar-chats-vacios.dump` (174 MB, 301 tablas con datos).
+- En una transacción (`/root/chat-q2.sql`): 31 canales DIRECT sin un solo mensaje borrados (sus miembros caen en cascada;
+  un directo se vuelve a crear solo al escribir); 6 canales con mensajes de personas recibieron la vista previa y la fecha
+  de su último mensaje vivo. Los canales públicos y los 42 mensajes de personas no se tocaron (42 vivos antes y después).
+- Verificado por consulta: quedan 17 canales (13 con conversación real, 4 públicos vacíos) y ninguna vista previa automática.
+- Pendiente: si se vuelve a purgar mensajes, recalcular la vista previa del canal en el mismo paso. Sin cambio de código.
+- Plataformas: Web/Android/iOS leen la lista de la API, se corrige sola al refrescar. API: sin cambio de código.
+
+## 13-12-2026 12:50 México — claude-code — ocho módulos por dentro, rondas 20 a 22 (72 → 33 tachones)
+
+- Medidos con el capataz a 390 y 1366 con pestañas: Actividades, Clientes, Cotizaciones, Vehículos, Almacén, Asistencias,
+  Costos y Calendario. Ronda 20: 0/10 (4 bloqueos, 34 graves). Ronda 22: 1 bloqueo, 14 graves, 18 menores.
+- Hecho: festivos como tarjetas en teléfono (`FestivosPanel.tsx`, `festivos.module.css`); «Horas sin proyecto» de Costos
+  sin barra lateral en teléfono y título al tamaño del ERP (`costos.module.scss`); botones táctiles a 8 px
+  (`pizarra.module.css`, `reuniones.module.css`, `DataTable.module.scss` con 44 px en acciones de fila); enlaces de la
+  revisión de vehículos subrayados (`revision.module.css`); tamaños de letra a la escala (`vehiculos-core`, `asistencias`,
+  `clientes-core`, `PersonalCalendar`, `DataTable .personSub`); `title` en textos recortados (Clientes, Comidas); nombre
+  accesible del botón de día en Horarios; banda de Costos de proyecto: «Sin gastos aún» y «Pendiente» en vez de «100 %» y
+  «—·—»; API: títulos del calendario sin emojis (`calendar.service.ts`).
+- Capataz (`C:\dev\scripts\capataz\lib\medidor.js`): `tapado-por-barra` ya no tacha un contenedor por su propia columna
+  congelada.
+- Verificado: `tsc` web 0 errores; Vitest web 406 archivos / 3,501 pruebas en verde. La API local corre de otro checkout,
+  así que el emoji del calendario sigue saliendo en la medición local hasta recompilarla.
+- Falta (ronda 23): avisos de «sin datos» repetidos (Vehículos, Almacén, Asistencias), cifras en cero, 6 tamaños de letra
+  en Almacén/Vehículos, salto al cargar Vehículos en teléfono, renglones de 41 px en festivos y 7 px en Actividades. El
+  bloqueo que queda (404 de `me/kpis/equipo/43`) es la cuenta de prueba, que no está en su propio alcance de KPIs.
+- Nada desplegado. Web: en curso. API: un texto. Android/iOS: no aplica a estas pantallas; pendiente renovar capturas de
+  tienda antes de publicar (pedido de Adam, 13-12).

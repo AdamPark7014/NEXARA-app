@@ -61,7 +61,7 @@
   margin: 3px 0 0;
   color: #fff;
   font-family: var(--ui-font-display);
-  font-size: 30px; /* el mismo h1 que el resto del ERP (base .headTitle) */
+  font-size: var(--ui-text-title, 22px); /* el mismo h1 que el resto del ERP (base .headTitle) */
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -204,7 +204,7 @@
 
   small {
     display: block;
-    font-size: 12px;
+    font-size: var(--ui-fs-label, 13px);
     color: var(--ui-fg-3);
   }
 }
@@ -322,7 +322,7 @@
 
   small {
     display: block;
-    font-size: 12px;
+    font-size: var(--ui-fs-label, 13px);
     color: var(--ui-fg-3);
   }
 
@@ -352,7 +352,7 @@
 .acciones {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* ── Elegir a qué se liga ───────────────────────────────────────────────── */
@@ -384,7 +384,7 @@
 
   small {
     display: block;
-    font-size: 12px;
+    font-size: var(--ui-fs-label, 13px);
     color: var(--ui-fg-3);
   }
 }
@@ -525,7 +525,7 @@
 
   small {
     display: block;
-    font-size: 12px;
+    font-size: var(--ui-fs-label, 13px);
     color: var(--ui-fg-3);
   }
 
@@ -567,3 +567,14 @@
 
 /* Capataz 02-12-2026: 8 px entre pestañas en pantallas táctiles. */
 @media (pointer: coarse) { .tabs { gap: 8px; } }
+
+/* Teléfono: «Horas sin proyecto» deja de ser una rejilla de 660 px con barra lateral; cada renglón se apila. */
+@media (max-width: 720px) {
+  .fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+  }
+  .fila > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}

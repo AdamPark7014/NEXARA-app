@@ -390,27 +390,27 @@ function FilasDelAnio({
         const pasado = f.fecha < hoy;
         return (
           <tr key={f.fecha} data-tono={tono} data-pasado={pasado ? "true" : undefined}>
-            <td>
+            <td data-label="Fecha">
               <Ficha fecha={f.fecha} tono={tono} />
             </td>
-            <td>
+            <td data-label="Día">
               <span className={s.nombre}>{f.nombre}</span>
               <span className={s.sub}>
                 {f.origen === "LEY" ? `LFT art. 74 fr. ${f.fraccion}` : "Lo da la empresa"}
                 {f.nota ? ` · ${f.nota}` : ""}
               </span>
             </td>
-            <td>
+            <td data-label="Tipo">
               <Badge size="sm" tone={f.origen === "LEY" ? "info" : "violet"}>
                 {f.origen === "LEY" ? "De ley" : "De la empresa"}
               </Badge>
             </td>
-            <td>
+            <td data-label="¿Se labora?">
               <Badge size="sm" tone={tono === "labora" ? "warning" : tono === "finde" ? "outline" : "neutral"}>
                 {comoSeTrabaja(f)}
               </Badge>
             </td>
-            <td>
+            <td data-label="Quién trabaja">
               <span className={s.quien}>
                 {f.personas.length && !f.finDeSemana && f.modo !== "NO_SE_LABORA" ? (
                   <span className={s.avatares} aria-hidden="true">
@@ -422,7 +422,7 @@ function FilasDelAnio({
                 {quienTrabaja(f)}
               </span>
             </td>
-            <td>{enLaNomina(f)}</td>
+            <td data-label="En la nómina">{enLaNomina(f)}</td>
             {puedeEditar ? (
               <td className={s.accion}>
                 <Button size="sm" variant={tono === "labora" ? "primary" : "secondary"} onClick={() => onEditar(f)}>

@@ -6,7 +6,7 @@
 
 .tenue {
   color: var(--ui-fg-3);
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
 }
 
 .vacio {
@@ -88,7 +88,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px var(--ui-s2);
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
   min-width: 0;
 }

@@ -82,7 +82,7 @@ a.event:hover { background: var(--surface-2); border-color: var(--border-strong,
 .eventOwner + .eventDesc::before { content: " · "; }
 
 .time {
-  font-size: 13px;
+  font-size: var(--ui-fs-meta, 12px);
   color: var(--text-secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

@@ -85,7 +85,7 @@ export default function SemanaHorarios({ token }: { token: string }) {
         type="button"
         className={s.dia}
         data-tipo={tipoDe(d)}
-        aria-label={`${etiqueta}. Cambiar`}
+        aria-label={conDia ? `${diaCorto(d.fecha)} · ${textoDe(d)}${d.programado && d.horario.motivo ? ` ${d.horario.motivo}` : ""}. ${p.nombre}. Cambiar` : `${etiqueta}. Cambiar`}
         title={d.horario.motivo ?? undefined}
         onClick={() => setAbierto({ userIds: [p.id], fechas: [d.fecha] })}
       >

@@ -64,6 +64,8 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
   // nombran juntos en una línea (revisión a ojo del 13-12).
   const rubrosConAlgo = datos.rubros.filter((x) => Boolean(x.cotizado) || Boolean(x.real) || Boolean(x.movimientos?.length));
   const rubrosQuietos = datos.rubros.filter((x) => !rubrosConAlgo.includes(x));
+  // Con costo $0 el margen «100 %» engaña: todavía no hay gasto contra qué medirlo.
+  const sinGasto = datos.costoReal === 0;
   const faltantes = [
     a.sinCotizacion ? "ligar una cotización al proyecto, para tener contra qué comparar" : null,
     a.sinVenta ? "capturar el presupuesto del proyecto" : null,
@@ -75,8 +77,8 @@ export default function SeccionCostos({ proyecto, token }: Pick<SeccionProps, "p
         <div className={c.kpis}>
           <Kpi cifra={pesos(datos.venta)} texto="Venta sin IVA" />
           <Kpi cifra={pesos(datos.costoReal)} texto="Costo real a la fecha" />
-          <Kpi cifra={`${pesos(margen.cotizado?.importe)} · ${pct(margen.cotizado?.pct)}`} texto="Margen cotizado" tono={tonoDeMargen(margen.cotizado?.pct)} />
-          <Kpi cifra={`${pesos(margen.hoy?.importe)} · ${pct(margen.hoy?.pct)}`} texto="Margen real" tono={tonoDeMargen(margen.hoy?.pct)} />
+          <Kpi cifra={margen.cotizado ? `${pesos(margen.cotizado.importe)} · ${pct(margen.cotizado.pct)}` : "Pendiente"} texto="Margen cotizado" tono={tonoDeMargen(margen.cotizado?.pct)} />
+          <Kpi cifra={sinGasto ? "Sin gastos aún" : `${pesos(margen.hoy?.importe)} · ${pct(margen.hoy?.pct)}`} texto="Margen real" tono={sinGasto ? undefined : tonoDeMargen(margen.hoy?.pct)} />
           <Kpi cifra={pesos(datos.costoAlTerminar)} texto="Costo al terminar" />
           <Kpi cifra={pct(datos.avance)} texto="Avance calculable" />
           <Kpi cifra={horas(datos.manoDeObra.horas)} texto="Horas de trabajo" />

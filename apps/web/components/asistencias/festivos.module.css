@@ -452,3 +452,57 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+
+/* Teléfono: la tabla de seis columnas se vuelve una lista de tarjetas (cada dato con su etiqueta), sin barra lateral. */
+@media (max-width: 720px) {
+  .tablaCaja {
+    overflow-x: visible;
+  }
+  .tabla {
+    min-width: 0;
+  }
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td,
+  .tabla th {
+    display: block;
+  }
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tabla tbody tr {
+    padding: 12px 16px;
+  }
+  .tabla tbody tr.grupo {
+    padding: 0;
+  }
+  .tabla td,
+  .tabla td:first-child,
+  .tabla td:last-child {
+    padding: 4px 0;
+  }
+  .tabla td[data-label] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tabla td[data-label]:not(:first-child):not(:nth-child(2)) {
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    min-height: 56px;
+  }
+  .tabla td[data-label]:not(:first-child):not(:nth-child(2))::before {
+    content: attr(data-label);
+    font-size: var(--ui-text-xs);
+    color: var(--ui-fg-3);
+  }
+  .accion {
+    text-align: left;
+    padding-top: 8px;
+  }
+}
