@@ -119,4 +119,36 @@ class ModulosRulesTest {
         assertEquals("$297,133.50", ModulosRules.cifraCotizaciones("$297,133.50").valor)
         assertEquals("por cerrar · MXN", ModulosRules.cifraCotizaciones("$1.00").pie)
     }
+
+    @Test
+    fun quienLlevaProyectosYClientesVeLasTresVertientesYNoSeRepitenAbajo() {
+        val v = ModulosRules.vertientes(todos, tieneActividades = true)
+        assertEquals(
+            listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.SERVICIOS, ModulosRules.Vertiente.OPERATIVO),
+            v.map { it.vertiente },
+        )
+        assertEquals(listOf(CoreExtraModule.PROYECTOS.key, ModulosRules.CLAVE_CLIENTES, null), v.map { it.modulo?.clave })
+        val abajo = ModulosRules.sinVertientes(todos, v).map { it.clave }
+        assertFalse(CoreExtraModule.PROYECTOS.key in abajo)
+        assertFalse(ModulosRules.CLAVE_CLIENTES in abajo)
+        assertEquals(todos.size - 2, abajo.size)
+    }
+
+    @Test
+    fun elPersonalDeCampoNoVeVertientesYConservaSusModulos() {
+        val tecnico = ModulosRules.visibles(listOf(CoreExtraModule.HERRAMIENTAS, CoreExtraModule.VEHICULOS, CoreExtraModule.VIATICOS), tieneClientes = false)
+        val v = ModulosRules.vertientes(tecnico, tieneActividades = true)
+        assertTrue(v.isEmpty())
+        assertEquals(tecnico, ModulosRules.sinVertientes(tecnico, v))
+    }
+
+    @Test
+    fun conProyectosPeroSinClientesSalenDosVertientes() {
+        val soloProyectos = ModulosRules.visibles(listOf(CoreExtraModule.PROYECTOS, CoreExtraModule.GASTOS), tieneClientes = false)
+        assertEquals(
+            listOf(ModulosRules.Vertiente.PROYECTOS, ModulosRules.Vertiente.OPERATIVO),
+            ModulosRules.vertientes(soloProyectos, tieneActividades = true).map { it.vertiente },
+        )
+        assertEquals(listOf(ModulosRules.Vertiente.PROYECTOS), ModulosRules.vertientes(soloProyectos, tieneActividades = false).map { it.vertiente })
+    }
 }

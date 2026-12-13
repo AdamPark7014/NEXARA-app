@@ -297,7 +297,9 @@ struct CoreShellView: View {
             NavigationStack {
                 ModulosView(
                     modules: extraModules,
-                    showClientes: modules.contains(.clientes)
+                    showClientes: modules.contains(.clientes),
+                    tieneActividades: modules.contains(.actividades),
+                    onAbrirActividades: { if modules.contains(.actividades) { selected = .actividades } }
                 )
             }
         }

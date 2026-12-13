@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
@@ -92,6 +94,9 @@ fun ModulosScreen(
     onAbrirCotizacion: (Long) -> Unit,
     onAbrirPersona: (Long) -> Unit,
     onAbrirCliente: (Long) -> Unit,
+    /** La persona tiene la pestaña Actividades: la vertiente Operativo la abre. */
+    tieneActividades: Boolean = false,
+    onAbrirActividades: () -> Unit = {},
     vm: ModulosViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -104,6 +109,7 @@ fun ModulosScreen(
 
     val visibles = remember(extras, tieneClientes) { ModulosRules.visibles(extras, tieneClientes) }
     val favoritos = remember(guardados, visibles) { ModulosRules.favoritos(guardados, visibles) }
+    val vertientes = remember(visibles, tieneActividades) { ModulosRules.vertientes(visibles, tieneActividades) }
     var editando by rememberSaveable { mutableStateOf(false) }
     var consulta by rememberSaveable { mutableStateOf("") }
     val rol = remember(context) {
@@ -155,6 +161,11 @@ fun ModulosScreen(
         onAbrirCotizacion = onAbrirCotizacion,
         onAbrirPersona = onAbrirPersona,
         onAbrirCliente = onAbrirCliente,
+        vertientes = vertientes,
+        onAbrirVertiente = { c ->
+            haptics.tick()
+            c.modulo?.let(onAbrir) ?: onAbrirActividades()
+        },
     )
 }
 
@@ -176,9 +187,13 @@ internal fun ModulosContenido(
     onAbrirCotizacion: (Long) -> Unit,
     onAbrirPersona: (Long) -> Unit,
     onAbrirCliente: (Long) -> Unit,
+    vertientes: List<ModulosRules.CuadroVertiente> = emptyList(),
+    onAbrirVertiente: (ModulosRules.CuadroVertiente) -> Unit = {},
 ) {
     val oscuro = NxTheme.colors.isDark
-    val restantes = remember(visibles, favoritos, editando) { ModulosRules.restantes(visibles, favoritos, editando) }
+    // Lo que ya abre un cuadro grande no se repite en la cuadrícula.
+    val abajo = remember(visibles, vertientes) { ModulosRules.sinVertientes(visibles, vertientes) }
+    val restantes = remember(abajo, favoritos, editando) { ModulosRules.restantes(abajo, favoritos, editando) }
     val familias = remember(restantes) { ModulosRules.porFamilia(restantes) }
     val tintas = remember(oscuro, visibles) { visibles.associate { it.clave to ModulosRules.tintaDe(it.clave, oscuro) } }
     val abrir = onAbrir
@@ -199,6 +214,15 @@ internal fun ModulosContenido(
         if (consulta.isNotBlank()) {
             resultados(consulta, visibles, rol, state, abrir, onAbrirCotizacion, onAbrirPersona, onAbrirCliente)
         } else {
+            if (vertientes.isNotEmpty() && !editando) {
+                item(key = "vertientes") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        vertientes.forEach { c ->
+                            FilaVertiente(c, ModulosRules.tintaDeVertiente(c, oscuro), onClick = { onAbrirVertiente(c) })
+                        }
+                    }
+                }
+            }
             if (favoritos.isNotEmpty() || editando) {
                 item(key = "favoritos") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -367,6 +391,36 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultados(
 private fun NxThemeOscuro(): Boolean = NxTheme.colors.isDark
 
 // ── Piezas ──────────────────────────────────────────────────────────────────
+
+/** El ícono del cuadro grande: el de su módulo y, para Operativo, la palomita de las tareas. */
+private fun ModulosRules.CuadroVertiente.icono() = modulo?.icono() ?: Icons.Outlined.TaskAlt
+
+/** Vertiente: un renglón grande de lado a lado con su mosaico de 48, el nombre y qué hay dentro. */
+@Composable
+private fun FilaVertiente(cuadro: ModulosRules.CuadroVertiente, tinta: NxTinta, onClick: () -> Unit) {
+    val fuente = remember { MutableInteractionSource() }
+    val v = cuadro.vertiente
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .nxPresion(fuente)
+            .clip(NxFormaGrupo)
+            .background(NxColors.Card)
+            .clickable(interactionSource = fuente, indication = androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${v.titulo}, ${v.frase}" }
+            .heightIn(min = 80.dp)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        NxMosaico(tinta, cuadro.icono(), lado = 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(v.titulo, style = MaterialTheme.typography.titleMedium, color = NxColors.Slate, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(v.frase, style = MaterialTheme.typography.bodyMedium, color = NxColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NxColors.Muted)
+    }
+}
 
 /** Favorito: mosaico de 40, el nombre y su cifra del día (22 en negrita) o, sin dato vivo, lo que hace el módulo. */
 @Composable

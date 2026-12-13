@@ -578,4 +578,28 @@ final class ModulosRulesTests: XCTestCase {
         XCTAssertTrue(ModulosRules.bloques([]).isEmpty)
     }
 
+    // MARK: Vertientes
+
+    func testQuienLlevaProyectosYClientesVeLasTresVertientesYNoSeRepitenAbajo() {
+        let v = ModulosRules.vertientes(visibles: todos, tieneActividades: true)
+        XCTAssertEqual(v.map { $0.vertiente }, [.proyectos, .servicios, .operativo])
+        XCTAssertEqual(v.map { $0.modulo?.clave }, [CoreExtraModule.proyectos.rawValue, ModulosRules.claveClientes, nil])
+        let abajo = claves(ModulosRules.sinVertientes(visibles: todos, vertientes: v))
+        XCTAssertFalse(abajo.contains(CoreExtraModule.proyectos.rawValue))
+        XCTAssertFalse(abajo.contains(ModulosRules.claveClientes))
+        XCTAssertEqual(abajo.count, todos.count - 2)
+    }
+
+    func testElPersonalDeCampoNoVeVertientesYConservaSusModulos() {
+        let v = ModulosRules.vertientes(visibles: tecnico, tieneActividades: true)
+        XCTAssertTrue(v.isEmpty)
+        XCTAssertEqual(ModulosRules.sinVertientes(visibles: tecnico, vertientes: v), tecnico)
+    }
+
+    func testConProyectosPeroSinClientesSalenDosVertientes() {
+        let soloProyectos = ModulosRules.visibles(extras: [.proyectos, .gastos], tieneClientes: false)
+        XCTAssertEqual(ModulosRules.vertientes(visibles: soloProyectos, tieneActividades: true).map { $0.vertiente }, [.proyectos, .operativo])
+        XCTAssertEqual(ModulosRules.vertientes(visibles: soloProyectos, tieneActividades: false).map { $0.vertiente }, [.proyectos])
+    }
+
 }

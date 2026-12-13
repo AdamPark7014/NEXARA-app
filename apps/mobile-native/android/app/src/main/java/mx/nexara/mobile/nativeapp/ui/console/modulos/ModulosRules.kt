@@ -155,6 +155,48 @@ object ModulosRules {
     fun resumen(modulo: Modulo, rol: MoreHubRules.Rol): String =
         modulo.extra?.let { MoreHubRules.resumen(it, rol) } ?: MoreHubRules.RESUMEN_CLIENTES
 
+    // ── Vertientes (reestructura por vertientes, 12-12-2026) ─────────────────
+
+    /**
+     * Las tres vertientes del negocio (Adam: «3 módulos grandotes: proyectos, servicios, operaciones»). Mientras
+     * llegan sus pantallas propias, cada una abre el módulo que hoy guarda ese trabajo y su frase dice lo que hay hoy.
+     * Mismas reglas que la web (`apps/web/lib/inicio-cuadros.ts`).
+     */
+    enum class Vertiente(val titulo: String, val frase: String) {
+        PROYECTOS("Proyectos", "Obra, planeación y cierre"),
+        SERVICIOS("Servicios", "Clientes y sucursales"),
+        OPERATIVO("Operativo", "Actividades y tareas"),
+    }
+
+    /** Un cuadro grande: la vertiente y el módulo que abre (`null` = la pestaña Actividades). */
+    data class CuadroVertiente(val vertiente: Vertiente, val modulo: Modulo?)
+
+    /**
+     * Los cuadros grandes de la persona. Solo salen cuando lleva Proyectos o Clientes: quien nada más tiene sus
+     * actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña.
+     */
+    fun vertientes(visibles: List<Modulo>, tieneActividades: Boolean): List<CuadroVertiente> {
+        val proyectos = visibles.firstOrNull { it.clave == CoreExtraModule.PROYECTOS.key }
+        val clientes = visibles.firstOrNull { it.clave == CLAVE_CLIENTES }
+        if (proyectos == null && clientes == null) return emptyList()
+        return buildList {
+            proyectos?.let { add(CuadroVertiente(Vertiente.PROYECTOS, it)) }
+            clientes?.let { add(CuadroVertiente(Vertiente.SERVICIOS, it)) }
+            if (tieneActividades) add(CuadroVertiente(Vertiente.OPERATIVO, null))
+        }
+    }
+
+    /** Los módulos de abajo: los visibles menos los que ya abre un cuadro grande. */
+    fun sinVertientes(visibles: List<Modulo>, vertientes: List<CuadroVertiente>): List<Modulo> {
+        val arriba = vertientes.mapNotNull { it.modulo?.clave }.toSet()
+        return visibles.filterNot { it.clave in arriba }
+    }
+
+    /** La tinta del cuadro grande: la de su módulo y, para Operativo, la de la familia Recursos. */
+    fun tintaDeVertiente(cuadro: CuadroVertiente, oscuro: Boolean): mx.nexara.mobile.nativeapp.ui.enterprise.NxTinta =
+        cuadro.modulo?.let { tintaDe(it.clave, oscuro) }
+            ?: mx.nexara.mobile.nativeapp.ui.enterprise.NxTintas.deModulo(NxFamiliaModulo.RECURSOS, 0.0, oscuro)
+
     /** Texto para TalkBack de un mosaico: «Aprobaciones, 6 por aprobar» o «Almacén». */
     fun descripcion(modulo: Modulo, cifra: Cifra?, favorito: Boolean = false): String =
         buildString {

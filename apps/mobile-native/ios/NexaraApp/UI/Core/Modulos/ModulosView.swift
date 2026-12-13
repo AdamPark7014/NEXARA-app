@@ -32,6 +32,9 @@ struct ModulosView: View {
     let modules: [CoreExtraModule]
     /// Clientes (`erp-clientes`) vive aquí desde el rediseño v2.
     var showClientes: Bool = false
+    /// La persona tiene la pestaña Actividades: la vertiente Operativo la abre.
+    var tieneActividades: Bool = false
+    var onAbrirActividades: () -> Void = {}
 
     @ObservedObject private var session = SessionStore.shared
     @StateObject private var favoritosStore = ModulosFavoritosStore()
@@ -45,9 +48,16 @@ struct ModulosView: View {
     @State private var destino: ModulosDestino?
     @State private var confirmarSalida = false
 
-    init(modules: [CoreExtraModule], showClientes: Bool = false) {
+    init(
+        modules: [CoreExtraModule],
+        showClientes: Bool = false,
+        tieneActividades: Bool = false,
+        onAbrirActividades: @escaping () -> Void = {}
+    ) {
         self.modules = modules
         self.showClientes = showClientes
+        self.tieneActividades = tieneActividades
+        self.onAbrirActividades = onAbrirActividades
     }
 
     // MARK: Estado derivado
@@ -56,6 +66,11 @@ struct ModulosView: View {
     private var visibles: [ModulosRules.Modulo] {
         let nativos = modules.filter { CoreExtraDestination.tienePantallaNativa($0) }
         return ModulosRules.visibles(extras: nativos, tieneClientes: showClientes)
+    }
+
+    /// Los cuadros grandes (Proyectos, Servicios, Operativo) de quien lleva Proyectos o Clientes.
+    private var vertientes: [ModulosRules.CuadroVertiente] {
+        ModulosRules.vertientes(visibles: visibles, tieneActividades: tieneActividades)
     }
 
     private var rol: RolDelMenu { RolDelMenu.de(session.currentUser) }
@@ -135,6 +150,9 @@ struct ModulosView: View {
 
     @ViewBuilder
     private var bloqueDeModulos: some View {
+        if !vertientes.isEmpty && !editando {
+            seccionVertientes
+        }
         seccionFavoritos
         familias
         if visibles.isEmpty {
@@ -164,6 +182,57 @@ struct ModulosView: View {
             .accessibilityLabel("Tu perfil")
             .accessibilityIdentifier("modulos-perfil-avatar")
         }
+    }
+
+    // MARK: Vertientes
+
+    /// Un renglón grande por vertiente, de lado a lado: mosaico de 48, el nombre y qué hay dentro.
+    private var seccionVertientes: some View {
+        VStack(spacing: 8) {
+            ForEach(vertientes) { cuadro in
+                filaDeVertiente(cuadro)
+            }
+        }
+    }
+
+    private func filaDeVertiente(_ cuadro: ModulosRules.CuadroVertiente) -> some View {
+        let forma = RoundedRectangle(cornerRadius: NxAgrupadaMedidas.radio, style: .continuous)
+        return Button {
+            NxHaptics.tick()
+            if let modulo = cuadro.modulo {
+                destino = destinoDe(modulo)
+            } else {
+                onAbrirActividades()
+            }
+        } label: {
+            HStack(spacing: 16) {
+                ModulosMosaico(tinta: cuadro.tinta, simbolo: cuadro.icono, lado: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(cuadro.vertiente.titulo)
+                        .font(NxV2Type.cuerpoFuerte)
+                        .foregroundStyle(NxColors.fg)
+                        .lineLimit(1)
+                    Text(cuadro.vertiente.frase)
+                        .font(NxV2Type.secundario)
+                        .foregroundStyle(NxColors.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(NxColors.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
+            .background(NxColors.card, in: forma)
+            .contentShape(forma)
+        }
+        .buttonStyle(NxPressableStyle())
+        .accessibilityIdentifier("modulos-vertiente-\(cuadro.vertiente.rawValue)")
+        .accessibilityLabel("\(cuadro.vertiente.titulo), \(cuadro.vertiente.frase)")
+        .accessibilityHint("Abre \(cuadro.vertiente.titulo)")
     }
 
     // MARK: Favoritos
@@ -307,7 +376,9 @@ struct ModulosView: View {
 
     @ViewBuilder
     private var familias: some View {
-        let restantes = ModulosRules.restantes(visibles: visibles, favoritos: favoritos, editando: editando)
+        // Lo que ya abre un cuadro grande no se repite en la cuadrícula.
+        let abajo = ModulosRules.sinVertientes(visibles: visibles, vertientes: vertientes)
+        let restantes = ModulosRules.restantes(visibles: abajo, favoritos: favoritos, editando: editando)
         let grupos = ModulosRules.porFamilia(restantes)
         if usaLista {
             // Letra grande: una lista por familia (los mosaicos de 4 columnas ya no caben).

@@ -435,6 +435,66 @@ enum ModulosRules {
         }
     }
 
+    // MARK: Vertientes (reestructura por vertientes, 12-12-2026)
+
+    /// Las tres vertientes del negocio (Adam: «3 módulos grandotes: proyectos, servicios, operaciones»). Mientras
+    /// llegan sus pantallas propias, cada una abre el módulo que hoy guarda ese trabajo y su frase dice lo que hay hoy.
+    /// Mismas reglas que la web (`apps/web/lib/inicio-cuadros.ts`) y que Android (`ModulosRules.vertientes`).
+    enum Vertiente: String, CaseIterable, Identifiable {
+        case proyectos, servicios, operativo
+
+        var id: String { rawValue }
+
+        var titulo: String {
+            switch self {
+            case .proyectos: return "Proyectos"
+            case .servicios: return "Servicios"
+            case .operativo: return "Operativo"
+            }
+        }
+
+        var frase: String {
+            switch self {
+            case .proyectos: return "Obra, planeación y cierre"
+            case .servicios: return "Clientes y sucursales"
+            case .operativo: return "Actividades y tareas"
+            }
+        }
+    }
+
+    /// Un cuadro grande: la vertiente y el módulo que abre (`nil` = la pestaña Actividades).
+    struct CuadroVertiente: Identifiable, Equatable {
+        let vertiente: Vertiente
+        let modulo: Modulo?
+
+        var id: String { vertiente.rawValue }
+        /// SF Symbol del cuadro: el de su módulo y, para Operativo, la palomita de las tareas.
+        var icono: String { modulo?.icono ?? "checkmark.square" }
+        var tinta: NxTinta {
+            if let modulo { return ModulosRules.tinta(de: modulo) }
+            return NxTintas.deModulo(.recursos, variacion: 0)
+        }
+    }
+
+    /// Los cuadros grandes de la persona. Solo salen cuando lleva Proyectos o Clientes: quien nada más tiene sus
+    /// actividades (instaladores, soporte) ve directo sus módulos, sin cuadros que abran lo mismo que su pestaña.
+    static func vertientes(visibles: [Modulo], tieneActividades: Bool) -> [CuadroVertiente] {
+        let proyectos = visibles.first { $0.clave == CoreExtraModule.proyectos.rawValue }
+        let clientes = visibles.first { $0.clave == claveClientes }
+        if proyectos == nil && clientes == nil { return [] }
+        var salida: [CuadroVertiente] = []
+        if let proyectos { salida.append(CuadroVertiente(vertiente: .proyectos, modulo: proyectos)) }
+        if let clientes { salida.append(CuadroVertiente(vertiente: .servicios, modulo: clientes)) }
+        if tieneActividades { salida.append(CuadroVertiente(vertiente: .operativo, modulo: nil)) }
+        return salida
+    }
+
+    /// Los módulos de abajo: los visibles menos los que ya abre un cuadro grande.
+    static func sinVertientes(visibles: [Modulo], vertientes: [CuadroVertiente]) -> [Modulo] {
+        let arriba = Set(vertientes.compactMap { $0.modulo?.clave })
+        return visibles.filter { !arriba.contains($0.clave) }
+    }
+
     /// Lo que lee VoiceOver de un mosaico: «Aprobaciones, 6 por aprobar, favorito» o «Almacén».
     static func descripcion(_ modulo: Modulo, cifra: Cifra?, favorito: Bool = false) -> String {
         var texto = modulo.etiqueta

@@ -914,6 +914,8 @@ fun ConsoleNavHost(
                     onAbrirCotizacion = { id -> navController.navigate(ConsoleRoutes.cotizacionDetalle(id)) { launchSingleTop = true } },
                     onAbrirPersona = openPerson,
                     onAbrirCliente = { id -> navController.navigate(ConsoleRoutes.clientDetail(id)) { launchSingleTop = true } },
+                    tieneActividades = CoreModule.ACTIVIDADES in modules,
+                    onAbrirActividades = { selectTab(ConsoleRoutes.Activities) },
                 )
             }
             nxComposable(ConsoleRoutes.Vehiculos, style = NxNavAnimStyle.Push) {
