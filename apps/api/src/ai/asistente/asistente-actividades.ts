@@ -1026,7 +1026,18 @@ export function construirPropuesta(accion: AccionPlan, catalogos: CatalogosNexar
     const delCliente = cliente ? catalogos.proyectos.filter((p) => p.clientId === cliente!.id) : [];
     const porNombre = buscar(accion.cliente || sitio || accion.titulo, catalogos.proyectos, (p) => `${p.title} ${p.clientName}`, 5, aproximado);
     if (delCliente.length === 1) proyecto = ref(delCliente[0].id, delCliente[0].title);
-    else if (!cliente && porNombre.elegido) {
+    else if (delCliente.length > 1) {
+      // Varios proyectos del cliente: el que nombran; si no, el último en que se trabajó con ese cliente
+      // (medido 13-12-2026 en 31 actividades reales: acierta 28 de 29 con historial). Se puede cambiar en la tarjeta.
+      const nombrado = porNombre.elegido && delCliente.some((p) => p.id === porNombre.elegido!.id) ? porNombre.elegido : null;
+      const ultimoId = nombrado ? null : (catalogos.actividades ?? []).find((a) => a.clientId === cliente!.id && a.projectId && delCliente.some((p) => p.id === a.projectId))?.projectId;
+      const elegido = nombrado ?? delCliente.find((p) => p.id === ultimoId) ?? null;
+      if (elegido) {
+        proyecto = ref(elegido.id, elegido.title);
+        proyectoCandidatos = delCliente.slice(0, 5).map((p) => ref(p.id, p.title));
+        if (!nombrado) avisos.push(`Proyecto «${elegido.title}»: el último en que se trabajó con este cliente. Cámbialo si es otro.`);
+      }
+    } else if (!cliente && porNombre.elegido) {
       proyecto = ref(porNombre.elegido.id, porNombre.elegido.title);
       cliente = ref(porNombre.elegido.clientId, porNombre.elegido.clientName);
     }

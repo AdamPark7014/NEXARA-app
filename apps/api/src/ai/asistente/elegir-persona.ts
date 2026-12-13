@@ -21,6 +21,8 @@ export type ActividadPasada = {
   ticketTypeCustom: string | null;
   clientId: number | null;
   titulo?: string | null;
+  /** Para proponer el proyecto en que se trabajó por última vez con ese cliente. Opcional. */
+  projectId?: number | null;
 };
 
 export type Trabajo = {

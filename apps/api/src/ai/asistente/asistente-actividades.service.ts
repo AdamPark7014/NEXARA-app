@@ -219,7 +219,7 @@ export class AsistenteActividadesService {
         where: { companyId, deletedAt: null },
         orderBy: { id: 'desc' },
         take: ACTIVIDADES_PARA_NOMBRES,
-        select: { titulo: true, branchName: true, responsableId: true, coreKind: true, ticketType: true, ticketTypeCustom: true, clientId: true },
+        select: { titulo: true, branchName: true, responsableId: true, coreKind: true, ticketType: true, ticketTypeCustom: true, clientId: true, projectId: true },
       }),
     ]);
     return {
