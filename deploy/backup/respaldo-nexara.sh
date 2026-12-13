@@ -5,7 +5,9 @@
 #   casi el 90 % de la base y se regeneran solas). Semanal (domingo): completo.
 # - Formato custom de pg_dump (-Fc, ya comprimido): se restaura con
 #   `pg_restore --clean --if-exists -d <base>` en un contenedor desechable, nunca encima de producción.
-# - Retención: 7 diarios y 4 semanales. Si el disco pasa de 90 %, no respalda y lo dice.
+# - Retención: 7 diarios y 4 semanales. Si quedan menos de 2 GB libres, no respalda y lo dice.
+#   (Antes era «más de 90 %»: en un disco de 75 GB con varios productos eso detuvo el respaldo del
+#   08 al 12-12-2026 aunque quedaban ~6 GB y el diario pesa ~80 MB.)
 # - Instalar: `install -m 755 deploy/backup/respaldo-nexara.sh /root/respaldo-nexara.sh` y
 #   `/etc/cron.d/respaldo-nexara` con `30 9 * * * root /root/respaldo-nexara.sh >> /var/log/respaldo-nexara.log 2>&1`
 #   (09:30 UTC = 03:30 de México).
@@ -16,9 +18,9 @@ CONTENEDOR="${CONTENEDOR:-nexara-db}"
 mkdir -p "$DESTINO"
 chmod 700 "$DESTINO"
 
-USO="$(df --output=pcent / | tail -1 | tr -dc '0-9')"
-if [[ "${USO:-0}" -ge 90 ]]; then
-  echo "$(date -Is) Disco al ${USO} %: no se respalda hoy." >&2
+LIBRE_MB="$(df --output=avail -BM / | tail -1 | tr -dc '0-9')"
+if [[ "${LIBRE_MB:-0}" -lt 2048 ]]; then
+  echo "$(date -Is) Solo ${LIBRE_MB} MB libres: no se respalda hoy." >&2
   exit 1
 fi
 
