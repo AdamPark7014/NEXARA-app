@@ -15,7 +15,7 @@ import androidx.compose.foundation.lazy.items
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,10 +35,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import mx.nexara.mobile.nativeapp.data.api.TeamBoardOpenActivityDto
 import mx.nexara.mobile.nativeapp.data.api.toUserMessage
 import mx.nexara.mobile.nativeapp.data.console.ConsoleRepository
-import mx.nexara.mobile.nativeapp.data.console.CoreActivitiesRepository
 import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxFormTextField
@@ -49,15 +47,14 @@ import mx.nexara.mobile.nativeapp.ui.enterprise.NxUi
 
 data class AsignarViaticoUiState(
     val personas: List<Pair<Long, String>> = emptyList(),
-    val cargandoActividades: Boolean = false,
-    val actividades: List<TeamBoardOpenActivityDto> = emptyList(),
+    /** Nulo mientras carga: proyectos activos y clientes de servicio. */
+    val opciones: OpcionesDestino? = null,
     val enviando: Boolean = false,
     val error: String? = null,
 )
 
 class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
     private val usuarios = ConsoleRepository(app.applicationContext)
-    private val tablero = CoreActivitiesRepository(app.applicationContext)
     private val viaticos = ViaticosRepository(app.applicationContext)
 
     private val _state = MutableStateFlow(AsignarViaticoUiState())
@@ -72,26 +69,20 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(error = e.toUserMessage("No se pudo cargar al personal")) }
             }
         }
-    }
-
-    fun elegirPersona(id: Long) {
-        _state.update { it.copy(cargandoActividades = true, actividades = emptyList(), error = null) }
         viewModelScope.launch {
-            try {
-                val abiertas = withContext(Dispatchers.IO) { tablero.boardUser(id) }.openActivities.orEmpty()
-                _state.update { it.copy(cargandoActividades = false, actividades = abiertas) }
-            } catch (e: Throwable) {
-                _state.update { it.copy(cargandoActividades = false, error = e.toUserMessage("No se pudieron leer sus actividades")) }
-            }
+            val opciones = withContext(Dispatchers.IO) { viaticos.opcionesDestino() }
+            _state.update { it.copy(opciones = opciones) }
         }
     }
 
-    fun asignar(personaId: Long, actividadId: Long, centavos: Long, categoria: String, motivo: String, onListo: () -> Unit) {
+    suspend fun rubros(foraneo: Boolean): List<Pair<String, String>> = viaticos.rubros(foraneo)
+
+    fun asignar(personaId: Long, destino: DestinoElegido, centavos: Long, categoria: String, motivo: String, onListo: () -> Unit) {
         if (_state.value.enviando) return
         _state.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             try {
-                val creado = withContext(Dispatchers.IO) { viaticos.asignar(personaId, actividadId, centavos, categoria, motivo) }
+                val creado = withContext(Dispatchers.IO) { viaticos.asignar(personaId, destino, centavos, categoria, motivo) }
                 _state.update { it.copy(enviando = false) }
                 creado.id?.let {
                     Deshacer.ofrecer("Viático asignado", Deshacer.TIPO_VIATICO, listOf(it), detalle = "Le avisamos en unos segundos")
@@ -104,25 +95,27 @@ class AsignarViaticoViewModel(app: Application) : AndroidViewModel(app) {
     }
 }
 
-/** Dirección le asigna un viático a alguien, ligado a una de sus actividades abiertas. */
+/** Dirección le asigna un viático a alguien, cargado a un proyecto, a un servicio u operativo. */
 @Composable
 fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = viewModel()) {
     val state by vm.state.collectAsState()
     var consulta by remember { mutableStateOf("") }
     var personaId by remember { mutableStateOf<Long?>(null) }
-    var actividadId by remember { mutableStateOf<Long?>(null) }
+    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
+    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var foraneo by remember { mutableStateOf(false) }
     var importe by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf(CATEGORIAS_VIATICO.first().first) }
+    var categoriaElegida by remember { mutableStateOf("ALIMENTACION") }
     var motivo by remember { mutableStateOf("") }
 
+    val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = vm.rubros(foraneo) }
+    val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
+    val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
+    val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
+    val elegido = DestinoGastoRules.elegido(destino, proyectoId, clienteId, foraneo)
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
     val persona = state.personas.firstOrNull { it.first == personaId }
-    val completo = AsignarViaticoRules.completo(personaId, actividadId, centavos, motivo)
-
-    LaunchedEffect(personaId) {
-        actividadId = null
-        personaId?.let(vm::elegirPersona)
-    }
+    val completo = AsignarViaticoRules.completo(personaId, elegido, centavos, motivo)
 
     NxScreenScaffold {
         LazyColumn(
@@ -164,22 +157,18 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
             }
 
             if (persona != null) {
-                item(key = "actividad") { NxSectionHeader(title = "¿Para qué actividad?") }
-                when {
-                    state.cargandoActividades -> item(key = "cargando") {
-                        Text("Buscando sus actividades…", fontSize = 13.sp, color = NxUi.Fg2)
-                    }
-                    state.actividades.isEmpty() -> item(key = "sin-actividades") {
-                        Text(AsignarViaticoRules.avisoSinActividades(persona.second), fontSize = 13.sp, color = NxUi.Fg2)
-                    }
-                    else -> items(state.actividades, key = { "a-${it.id}" }) { a ->
-                        NxFilterChip(
-                            selected = a.id == actividadId,
-                            onClick = { actividadId = a.id },
-                            label = { Text(a.titulo?.trim()?.ifEmpty { null } ?: "Actividad ${a.id}") },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                        )
-                    }
+                item(key = "destino") {
+                    SeccionDestinoGasto(
+                        destino = destino,
+                        onDestino = { destino = it },
+                        eleccion = eleccion,
+                        onEleccion = { eleccion = it },
+                        foraneo = foraneo,
+                        onForaneo = { foraneo = it },
+                        opciones = state.opciones,
+                        error = null,
+                        habilitado = !state.enviando,
+                    )
                 }
                 item(key = "importe") {
                     CampoImporte(
@@ -192,10 +181,10 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                 item(key = "categoria") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         NxSectionHeader(title = "¿En qué?")
-                        CATEGORIAS_VIATICO.forEach { (clave, etiqueta) ->
+                        rubros.forEach { (clave, etiqueta) ->
                             NxFilterChip(
                                 selected = categoria == clave,
-                                onClick = { categoria = clave },
+                                onClick = { categoriaElegida = clave },
                                 label = { Text(etiqueta) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                             )
@@ -222,8 +211,8 @@ fun AsignarViaticoScreen(onCreado: () -> Unit, vm: AsignarViaticoViewModel = vie
                         loading = state.enviando,
                         onClick = {
                             val p = personaId
-                            val a = actividadId
-                            if (p != null && a != null) vm.asignar(p, a, centavos, categoria, motivo, onCreado)
+                            val d = elegido
+                            if (p != null && d != null) vm.asignar(p, d, centavos, categoria, motivo, onCreado)
                         },
                     )
                 }

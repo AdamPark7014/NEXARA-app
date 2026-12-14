@@ -7,18 +7,13 @@ import org.junit.Test
 
 class AsignarViaticoRulesTest {
     @Test
-    fun `pide persona, actividad, importe y concepto`() {
-        assertTrue(AsignarViaticoRules.completo(1, 2, 100, "Gasolina"))
-        assertFalse(AsignarViaticoRules.completo(null, 2, 100, "Gasolina"))
+    fun `pide persona, destino, importe y concepto`() {
+        val op = DestinoElegido(DestinoGasto.OPERATIVO)
+        assertTrue(AsignarViaticoRules.completo(1, op, 100, "Gasolina"))
+        assertFalse(AsignarViaticoRules.completo(null, op, 100, "Gasolina"))
         assertFalse(AsignarViaticoRules.completo(1, null, 100, "Gasolina"))
-        assertFalse(AsignarViaticoRules.completo(1, 2, 0, "Gasolina"))
-        assertFalse(AsignarViaticoRules.completo(1, 2, 100, "   "))
-    }
-
-    @Test
-    fun `sin actividades dice que hacer`() {
-        assertEquals("Carolina no tiene actividades abiertas. Asígnale una primero.", AsignarViaticoRules.avisoSinActividades("Carolina"))
-        assertEquals("Esta persona no tiene actividades abiertas. Asígnale una primero.", AsignarViaticoRules.avisoSinActividades(null))
+        assertFalse(AsignarViaticoRules.completo(1, op, 0, "Gasolina"))
+        assertFalse(AsignarViaticoRules.completo(1, op, 100, "   "))
     }
 
     @Test

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// «Pedir viático» (Android `NuevoViaticoScreen`): cuánto, en qué, el concepto,
-/// la actividad y la foto del ticket.
+/// «Pedir viático» (Android `NuevoViaticoScreen`): cuánto, de qué es (proyecto,
+/// servicio u operativo), en qué, el concepto y la foto del ticket.
 ///
 /// La foto se toma con la **misma cámara en vivo de las evidencias**
 /// (`GeoPhotoCaptureView`); no hay galería. El servidor exige evidencia, así que
@@ -12,8 +12,8 @@ import SwiftUI
 /// visitas cubrió el viaje solo al volver.
 ///
 /// Es una `NxSheet` (SISTEMA-APPS, ronda 2): «Cancelar» arriba a la izquierda y «Pedir» arriba a la derecha,
-/// que dice por qué está apagado. «¿En qué?» es una `NxChoiceList` (selección visible) y la actividad, una
-/// fila que abre su propia hoja.
+/// que dice por qué está apagado. «¿En qué?» es una `NxChoiceList` (selección visible) y el proyecto o el
+/// cliente de servicio, una fila que abre su propia hoja.
 struct NuevoViaticoView: View {
     /// Recibe el mensaje que hay que enseñar (enviado, o en cola sin conexión).
     let onCreado: (String) -> Void
@@ -21,25 +21,34 @@ struct NuevoViaticoView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var importe = ""
-    @State private var categoria = Viatico.categorias.first?.clave ?? "COMBUSTIBLE"
+    @State private var categoriaElegida = "ALIMENTACION"
     @State private var motivo = ""
-    @State private var actividad: MyActivityItem?
-    @State private var actividades: [MyActivityItem] = []
+    @State private var destino: DestinoGasto?
+    @State private var eleccion: OpcionDestino?
+    @State private var foraneo = false
+    @State private var opciones: OpcionesDestino?
+    @State private var rubros = DestinoGastoRules.rubros(foraneo: false)
     @State private var ticket: CapturedGeoPhoto?
     @State private var camara = false
-    @State private var eligiendoActividad = false
     @State private var enviando = false
     @State private var error: String?
 
     private var centavos: Int { Dinero.parsearCentavos(importe) ?? 0 }
+    private var categoria: String { DestinoGastoRules.rubroVigente(categoriaElegida, en: rubros) }
+    private var proyectoId: Int? { destino == .proyecto ? eleccion?.id : nil }
+    private var clienteId: Int? { destino == .servicio ? eleccion?.id : nil }
+    private var elegido: DestinoElegido? {
+        DestinoGastoRules.elegido(destino, proyectoId: proyectoId, clienteId: clienteId, foraneo: foraneo)
+    }
 
     private var completo: Bool {
-        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ticket != nil
+        centavos > 0 && !motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && ticket != nil && elegido != nil
     }
 
     /// Lo primero que falta, en una frase: es lo que dice «Pedir» mientras esté apagado.
     private var falta: String? {
         if importe.trimmingCharacters(in: .whitespaces).isEmpty || centavos <= 0 { return "Captura cuánto gastaste" }
+        if let f = DestinoGastoRules.falta(destino, proyectoId: proyectoId, clienteId: clienteId) { return f }
         if motivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Di en qué se gastó" }
         if ticket == nil { return "Falta la foto del ticket" }
         return nil
@@ -75,15 +84,21 @@ struct NuevoViaticoView: View {
                     )
                 }
 
+                SeccionDestinoGasto(
+                    destino: $destino,
+                    eleccion: $eleccion,
+                    foraneo: $foraneo,
+                    opciones: opciones,
+                    habilitado: !enviando
+                )
+
                 NxFormGroup(header: "¿En qué?") {
                     NxChoiceList(
-                        opciones: Viatico.categorias.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
+                        opciones: rubros.map { NxOpcion(id: $0.clave, titulo: $0.etiqueta) },
                         seleccion: categoria,
                         habilitado: !enviando
-                    ) { categoria = $0 }
+                    ) { categoriaElegida = $0 }
                 }
-
-                selectorActividad
 
                 GrupoDeFotoViatico(
                     titulo: "Foto del ticket",
@@ -104,7 +119,8 @@ struct NuevoViaticoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .task { await cargarActividades() }
+        .task { opciones = await ViaticosRepository.shared.opcionesDestino() }
+        .task(id: foraneo) { rubros = await ViaticosRepository.shared.rubros(foraneo: foraneo) }
         .fullScreenCover(isPresented: $camara) {
             GeoPhotoCaptureView(
                 title: "Foto del ticket",
@@ -120,60 +136,13 @@ struct NuevoViaticoView: View {
                 onCancel: { camara = false }
             )
         }
-        .sheet(isPresented: $eligiendoActividad) {
-            HojaElegirActividadViatico(
-                titulo: "¿A qué actividad se carga?",
-                pista: "Si el viaje cubrió varias, elige una ahora y repártelo después desde el detalle.",
-                actividades: actividades,
-                textoVacio: "No traes actividades abiertas."
-            ) { item in
-                actividad = item
-                eligiendoActividad = false
-            }
-        }
-    }
-
-    // MARK: Piezas
-
-    /// Qué actividad carga el gasto (Android `SelectorActividad`). Opcional: hay viáticos que no son de
-    /// ninguna. Una fila con la actividad (o «Sin actividad») y, si hay una elegida, «Quitar».
-    private var selectorActividad: some View {
-        NxFormGroup(header: "Actividad (opcional)") {
-            NxFormRow(
-                actividad.map { ViaticoTextos.etiqueta($0) } ?? "Sin actividad",
-                onClick: { eligiendoActividad = true }
-            ) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NxColors.muted)
-                    .accessibilityHidden(true)
-            }
-            .disabled(enviando)
-            if actividad != nil {
-                NxInsetDivider()
-                NxFormRow("Quitar la actividad", onClick: { actividad = nil }) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(NxColors.dangerText)
-                        .accessibilityHidden(true)
-                }
-                .disabled(enviando)
-            }
-        }
     }
 
     // MARK: Datos
 
-    /// Aparte: sin actividades se puede pedir igual un viático suelto.
-    private func cargarActividades() async {
-        if let abiertas = try? await CoreRepository.shared.myActivities().open {
-            actividades = abiertas
-        }
-    }
-
     /// Mientras falle, la pantalla se queda con lo que la persona tecleó.
     private func pedir() {
-        guard completo, let ticket, !enviando else { return }
+        guard completo, let ticket, let elegido, !enviando else { return }
         enviando = true
         error = nil
         Task {
@@ -182,7 +151,7 @@ struct NuevoViaticoView: View {
                     centavos: centavos,
                     motivo: motivo,
                     categoria: categoria,
-                    actividadId: actividad?.id,
+                    destino: elegido,
                     ticket: ticket
                 )
                 enviando = false

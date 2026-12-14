@@ -238,6 +238,7 @@ struct Viatico: Decodable, Identifiable, Hashable {
         ("ALIMENTACION", "Comidas"),
         ("HOSPEDAJE", "Hospedaje"),
         ("TRANSPORTE", "Transporte"),
+        ("HERRAMIENTA", "Herramienta y material"),
         ("OTROS", "Otro"),
     ]
 
@@ -261,26 +262,71 @@ final class ViaticosRepository {
     /// Asignar a alguien, ligado a una de sus actividades. No lleva ticket: se comprueba después.
     /// Devuelve el id del viático (para «Deshacer»); nil si no vino.
     @discardableResult
-    func asignar(usuarioId: Int, actividadId: Int, centavos: Int, categoria: String, motivo: String) async throws -> Int? {
+    func asignar(usuarioId: Int, destino: DestinoElegido, centavos: Int, categoria: String, motivo: String) async throws -> Int? {
         struct Cuerpo: Encodable {
             let usuarioId: Int
-            let actividadId: Int
             let montoSolicitado: String
             let categoria: String
             let motivo: String
+            let destino: String
+            let proyectoId: Int?
+            let servicioClienteId: Int?
+            let foraneo: Bool
         }
         let data = try await ApiClient.shared.postJSON(
             "viatics/assign",
             body: Cuerpo(
                 usuarioId: usuarioId,
-                actividadId: actividadId,
                 montoSolicitado: Dinero.formatear(centavos).replacingOccurrences(of: ",", with: ""),
                 categoria: categoria,
-                motivo: motivo.trimmingCharacters(in: .whitespacesAndNewlines)
+                motivo: motivo.trimmingCharacters(in: .whitespacesAndNewlines),
+                destino: destino.destino.rawValue,
+                proyectoId: destino.proyectoId,
+                servicioClienteId: destino.servicioClienteId,
+                foraneo: destino.foraneo
             )
         )
         let id = ConsoleHelpers.mapInt(ConsoleHelpers.decodeMap(data), "id")
         return id > 0 ? id : nil
+    }
+
+    /// Proyectos activos (`viatics/panel/destinos`) y clientes de servicio (`servicios/opciones`) para elegir a qué
+    /// se carga. Lo que falle llega vacío: el formulario sigue sirviendo para «Operativo».
+    func opcionesDestino() async -> OpcionesDestino {
+        struct Proyectos: Decodable {
+            struct P: Decodable { let id: Int; let title: String? }
+            let proyectos: [P]?
+        }
+        struct Clientes: Decodable {
+            struct C: Decodable { let id: Int; let nombre: String? }
+            let clientes: [C]?
+        }
+        async let p = leer(Proyectos.self, "viatics/panel/destinos")
+        async let c = leer(Clientes.self, "servicios/opciones")
+        let (proyectos, clientes) = await (p, c)
+        return OpcionesDestino(
+            proyectos: (proyectos?.proyectos ?? []).map { OpcionDestino(id: $0.id, nombre: $0.title?.nilSiVacio ?? "Proyecto \($0.id)") },
+            clientes: (clientes?.clientes ?? []).map { OpcionDestino(id: $0.id, nombre: $0.nombre?.nilSiVacio ?? "Cliente \($0.id)") }
+        )
+    }
+
+    private func leer<T: Decodable>(_ tipo: T.Type, _ ruta: String) async -> T? {
+        guard let data = try? await api.get(ruta) else { return nil }
+        return try? JSONDecoder().decode(tipo, from: data)
+    }
+
+    /// Los rubros que da la API; sin red, los de siempre con la misma regla de foráneo.
+    func rubros(foraneo: Bool) async -> [(clave: String, etiqueta: String)] {
+        struct Rubros: Decodable {
+            struct R: Decodable { let clave: String; let etiqueta: String? }
+            let rubros: [R]?
+        }
+        if let data = try? await api.get("viatics/panel/rubros", query: ["foraneo": foraneo ? "true" : "false"]),
+           let r = try? JSONDecoder().decode(Rubros.self, from: data),
+           let lista = r.rubros, !lista.isEmpty {
+            return lista.map { ($0.clave, $0.etiqueta ?? $0.clave) }
+        }
+        return DestinoGastoRules.rubros(foraneo: foraneo)
     }
 
     /// `GET gestion-viaticos/bandeja` — la mesa de la gestora, primero lo que vence hoy. 403 a quien no la lleva.
@@ -340,7 +386,7 @@ final class ViaticosRepository {
         centavos: Int,
         motivo: String,
         categoria: String,
-        actividadId: Int?,
+        destino: DestinoElegido,
         ticket: CapturedGeoPhoto
     ) async throws -> (encolado: Bool, id: Int?) {
         var campos: [String: String] = [
@@ -348,10 +394,8 @@ final class ViaticosRepository {
             "motivo": motivo.trimmingCharacters(in: .whitespacesAndNewlines),
             "categoria": categoria,
         ]
-        // Vacío no: `class-transformer` lo volvería `NaN` y `@IsInt()` lo tira.
-        if let actividadId, actividadId > 0 {
-            campos["actividadId"] = String(actividadId)
-        }
+        // Proyecto, servicio u operativo (reestructura 14-12); la liga vacía no viaja.
+        campos.merge(destino.campos) { _, nuevo in nuevo }
         let data = try await api.uploadMultipartFiles(
             "viatics",
             fields: campos,

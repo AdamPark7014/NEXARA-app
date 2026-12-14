@@ -48,7 +48,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import mx.nexara.mobile.nativeapp.data.api.MyActivityItemDto
+import mx.nexara.mobile.nativeapp.data.viaticos.ViaticosRepository
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
 import mx.nexara.mobile.nativeapp.ui.common.GeoPhoto
 import mx.nexara.mobile.nativeapp.ui.common.LiveCameraCaptureDialog
 import mx.nexara.mobile.nativeapp.ui.enterprise.NxColors
@@ -79,13 +81,23 @@ fun NuevoViaticoScreen(
     val state by vm.state.collectAsState()
 
     var importe by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf(CATEGORIAS_VIATICO.first().first) }
     var motivo by remember { mutableStateOf("") }
-    var actividad by remember { mutableStateOf<MyActivityItemDto?>(null) }
+    var destino by remember { mutableStateOf<DestinoGasto?>(null) }
+    var eleccion by remember { mutableStateOf<Pair<Long, String>?>(null) }
+    var foraneo by remember { mutableStateOf(false) }
     var ticket by remember { mutableStateOf<GeoPhoto?>(null) }
     var camaraAbierta by remember { mutableStateOf(false) }
-    var eligiendoActividad by remember { mutableStateOf(false) }
     var intentado by remember { mutableStateOf(false) }
+
+    val contexto = LocalContext.current
+    val repo = remember { ViaticosRepository(contexto.applicationContext) }
+    val opciones by produceState<OpcionesDestino?>(initialValue = null) { value = repo.opcionesDestino() }
+    val rubros by produceState(DestinoGastoRules.rubros(foraneo), foraneo) { value = repo.rubros(foraneo) }
+    var categoriaElegida by remember { mutableStateOf("ALIMENTACION") }
+    val categoria = DestinoGastoRules.rubroVigente(categoriaElegida, rubros)
+    val proyectoId = eleccion?.first.takeIf { destino == DestinoGasto.PROYECTO }
+    val clienteId = eleccion?.first.takeIf { destino == DestinoGasto.SERVICIO }
+    val elegido = DestinoGastoRules.elegido(destino, proyectoId, clienteId, foraneo)
 
     val centavos = Dinero.parsearCentavos(importe) ?: 0L
     val errorImporte = when {
@@ -95,7 +107,7 @@ fun NuevoViaticoScreen(
         else -> null
     }
     val errorMotivo = if (intentado && motivo.isBlank()) "Di en qué se gastó" else null
-    val completo = centavos > 0L && motivo.isNotBlank() && ticket != null
+    val completo = centavos > 0L && motivo.isNotBlank() && ticket != null && elegido != null
 
     NxScreenScaffold {
         LazyColumn(
@@ -116,13 +128,27 @@ fun NuevoViaticoScreen(
             }
 
             item {
+                SeccionDestinoGasto(
+                    destino = destino,
+                    onDestino = { destino = it },
+                    eleccion = eleccion,
+                    onEleccion = { eleccion = it },
+                    foraneo = foraneo,
+                    onForaneo = { foraneo = it },
+                    opciones = opciones,
+                    error = if (intentado) DestinoGastoRules.falta(destino, proyectoId, clienteId) else null,
+                    habilitado = !state.enviando,
+                )
+            }
+
+            item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NxSectionHeader(title = "¿En qué?")
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CATEGORIAS_VIATICO.forEach { (clave, etiqueta) ->
+                        rubros.forEach { (clave, etiqueta) ->
                             NxFilterChip(
                                 selected = categoria == clave,
-                                onClick = { categoria = clave },
+                                onClick = { categoriaElegida = clave },
                                 enabled = !state.enviando,
                                 label = { Text(etiqueta) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
@@ -144,14 +170,6 @@ fun NuevoViaticoScreen(
                 )
             }
 
-            item {
-                SelectorActividad(
-                    actividad = actividad,
-                    habilitado = !state.enviando,
-                    onAbrir = { eligiendoActividad = true },
-                    onQuitar = { actividad = null },
-                )
-            }
 
             item {
                 FotoDelTicket(
@@ -171,12 +189,13 @@ fun NuevoViaticoScreen(
                         onClick = {
                             intentado = true
                             val foto = ticket
-                            if (completo && foto != null) {
+                            val dest = elegido
+                            if (completo && foto != null && dest != null) {
                                 vm.pedir(
                                     centavos = centavos,
                                     motivo = motivo,
                                     categoria = categoria,
-                                    actividadId = actividad?.id,
+                                    destino = dest,
                                     ticket = foto,
                                     onListo = onCreado,
                                 )
@@ -225,102 +244,6 @@ fun NuevoViaticoScreen(
             },
             onDismiss = { camaraAbierta = false },
         )
-    }
-
-    if (eligiendoActividad) {
-        NxModalSheet(onDismissRequest = { eligiendoActividad = false }) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Text(
-                    "¿A qué actividad se carga?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                )
-                Text(
-                    "Si el viaje cubrió varias, elige una ahora y repártelo después desde el detalle.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NxColors.Muted,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
-                if (state.actividades.isEmpty()) {
-                    Text(
-                        "No traes actividades abiertas.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NxColors.Muted,
-                        modifier = Modifier.padding(24.dp),
-                    )
-                } else {
-                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                        items(state.actividades, key = { it.id }) { item ->
-                            TextButton(
-                                onClick = {
-                                    actividad = item
-                                    eligiendoActividad = false
-                                },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-                            ) {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                    Text(
-                                        item.titulo?.takeIf { it.isNotBlank() } ?: "Actividad #${item.id}",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = NxColors.Slate,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        listOfNotNull(item.anNumber, item.cliente)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" · "),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = NxColors.Muted,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Qué actividad carga el gasto. Opcional: hay viáticos que no son de ninguna. */
-@Composable
-private fun SelectorActividad(
-    actividad: MyActivityItemDto?,
-    habilitado: Boolean,
-    onAbrir: () -> Unit,
-    onQuitar: () -> Unit,
-) {
-    NxPanelShell(onClick = if (habilitado) onAbrir else null) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = AlturaToque),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Actividad",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NxColors.Muted,
-                )
-                Text(
-                    actividad?.let { a ->
-                        listOfNotNull(a.anNumber, a.titulo).firstOrNull { it.isNotBlank() }
-                            ?: "Actividad #${a.id}"
-                    } ?: "Sin actividad (opcional)",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (actividad == null) NxColors.Muted else NxColors.Slate,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (actividad != null) {
-                TextButton(onClick = onQuitar, enabled = habilitado) { Text("Quitar") }
-            }
-        }
     }
 }
 

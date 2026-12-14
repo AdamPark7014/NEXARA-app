@@ -84,6 +84,9 @@ extension DemoStore {
             let abiertos = DemoServicios.shared.tickets.filter { ["ABIERTO", "ASIGNADO", "EN_SITIO"].contains($0.estado) }
             return (dj(["nivel": "tecnico", "misTickets": abiertos.map(filaServicio)]), 200)
         }
+        if sub == "opciones" {
+            return (dj(["clientes": [dj(["id": 1, "nombre": "SE"]), dj(["id": 2, "nombre": "TASK US"])], "tickets": []]), 200)
+        }
         guard sub == "tickets" else { return (DemoJSON(), 200) }
         guard parts.count > 2, let id = Int(parts[2]), let i = DemoServicios.shared.tickets.firstIndex(where: { $0.id == id }) else {
             return (DemoServicios.shared.tickets.map(filaServicio), 200)

@@ -176,6 +176,7 @@ val CATEGORIAS_VIATICO: List<Pair<String, String>> = listOf(
     "ALIMENTACION" to "Comidas",
     "HOSPEDAJE" to "Hospedaje",
     "TRANSPORTE" to "Transporte",
+    "HERRAMIENTA" to "Herramienta y material",
     "OTROS" to "Otro",
 )
 

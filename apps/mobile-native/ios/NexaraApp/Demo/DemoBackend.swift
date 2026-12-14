@@ -760,6 +760,19 @@ extension DemoStore {
             if method == "POST" { return createViatico(fields: multipartFields(body), now: now) }
             return empty()
         }
+        if parts[1] == "panel", method == "GET" {
+            // Reestructura 14-12: a qué se carga el gasto y los rubros (hospedaje y casetas solo foráneo).
+            switch parts.count > 2 ? parts[2] : "" {
+            case "destinos":
+                return reply(dj(["proyectos": [
+                    dj(["id": 31, "title": "CCTV Plaza Angelópolis"]),
+                    dj(["id": 32, "title": "Red de datos Hospital Ángeles"]),
+                ]]))
+            default:
+                // Los rubros los pone la app con la misma regla de foráneo (`DestinoGastoRules`).
+                return empty()
+            }
+        }
         guard let id = Int(parts[1]) else { return empty() }
         let action = parts.count > 2 ? parts[2] : ""
         switch (method, action) {

@@ -11,6 +11,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Viáticos de Core — espejo de `apps/api/src/viaticos/viaticos.controller.ts`.
@@ -172,11 +173,33 @@ data class ResolverViaticoBody(
 /** `POST viatics/assign`. El servidor exige actividad o proyecto. */
 data class AsignarViaticoBody(
     val usuarioId: Long,
-    val actividadId: Long,
+    val actividadId: Long? = null,
     val montoSolicitado: String,
     val categoria: String,
     val motivo: String,
+    /** PROYECTO · SERVICIO · OPERATIVO (reestructura 14-12): a qué se carga el gasto. */
+    val destino: String? = null,
+    val proyectoId: Long? = null,
+    val servicioClienteId: Long? = null,
+    val foraneo: Boolean? = null,
 )
+
+/** `GET viatics/panel/destinos`: los proyectos activos para cargar el gasto. */
+data class DestinosGastoDto(
+    val proyectos: List<ProyectoDestinoDto>? = null,
+)
+
+data class ProyectoDestinoDto(val id: Long, val title: String? = null)
+
+/** `GET viatics/panel/rubros?foraneo=`: sin hospedaje ni casetas si no es foráneo. */
+data class RubrosGastoDto(val rubros: List<RubroGastoDto>? = null)
+
+data class RubroGastoDto(val clave: String, val etiqueta: String? = null, val soloForaneo: Boolean? = null)
+
+/** `GET servicios/opciones`: los clientes de servicio a los que se carga un gasto. */
+data class OpcionesServicioDto(val clientes: List<ClienteServicioDto>? = null)
+
+data class ClienteServicioDto(val id: Long, val nombre: String? = null)
 
 interface ViaticosApi {
 
@@ -214,7 +237,20 @@ interface ViaticosApi {
         @Part("projectId") projectId: RequestBody?,
         @Part("vehicleId") vehicleId: RequestBody?,
         @Part ticketEvidencia: MultipartBody.Part,
+        @Part("destino") destino: RequestBody? = null,
+        @Part("proyectoId") proyectoId: RequestBody? = null,
+        @Part("servicioClienteId") servicioClienteId: RequestBody? = null,
+        @Part("foraneo") foraneo: RequestBody? = null,
     ): ResponseBody
+
+    @GET("viatics/panel/destinos")
+    suspend fun destinos(): DestinosGastoDto
+
+    @GET("viatics/panel/rubros")
+    suspend fun rubros(@Query("foraneo") foraneo: Boolean): RubrosGastoDto
+
+    @GET("servicios/opciones")
+    suspend fun opcionesServicio(): OpcionesServicioDto
 
     /** `PUT viatics/:id/reparto` — la suma tiene que ser el total, al centavo. */
     @PUT("viatics/{id}/reparto")

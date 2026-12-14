@@ -1,5 +1,11 @@
 package mx.nexara.mobile.nativeapp.data.viaticos
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoElegido
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.DestinoGastoRules
+import mx.nexara.mobile.nativeapp.ui.console.viaticos.OpcionesDestino
+
 import android.content.Context
 import android.util.Base64
 import mx.nexara.mobile.nativeapp.data.AuthRepository
@@ -101,19 +107,38 @@ class ViaticosRepository(context: Context) {
 
     suspend fun asignar(
         usuarioId: Long,
-        actividadId: Long,
+        destino: DestinoElegido,
         centavos: Long,
         categoria: String,
         motivo: String,
     ): ViaticoDto = api.asignar(
         AsignarViaticoBody(
             usuarioId = usuarioId,
-            actividadId = actividadId,
             montoSolicitado = importe(centavos),
             categoria = categoria,
             motivo = motivo.trim(),
+            destino = destino.destino.clave,
+            proyectoId = destino.proyectoId,
+            servicioClienteId = destino.servicioClienteId,
+            foraneo = destino.foraneo,
         ),
     )
+
+    /** Proyectos activos y clientes de servicio para elegir a qué se carga. Lo que falle llega vacío. */
+    suspend fun opcionesDestino(): OpcionesDestino = coroutineScope {
+        val proyectos = async { runCatching { api.destinos().proyectos.orEmpty() }.getOrDefault(emptyList()) }
+        val clientes = async { runCatching { api.opcionesServicio().clientes.orEmpty() }.getOrDefault(emptyList()) }
+        OpcionesDestino(
+            proyectos = proyectos.await().map { it.id to (it.title?.trim()?.ifEmpty { null } ?: "Proyecto ${it.id}") },
+            clientes = clientes.await().map { it.id to (it.nombre?.trim()?.ifEmpty { null } ?: "Cliente ${it.id}") },
+        )
+    }
+
+    /** Los rubros que da la API; sin red, los de siempre con la misma regla de foráneo. */
+    suspend fun rubros(foraneo: Boolean): List<Pair<String, String>> =
+        runCatching {
+            api.rubros(foraneo).rubros.orEmpty().map { it.clave to (it.etiqueta ?: it.clave) }
+        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: DestinoGastoRules.rubros(foraneo)
 
     suspend fun detalle(id: Long): ViaticoDto = api.detalle(id)
 
@@ -128,16 +153,20 @@ class ViaticosRepository(context: Context) {
         centavos: Long,
         motivo: String,
         categoria: String?,
-        actividadId: Long?,
+        destino: DestinoElegido,
         ticket: GeoPhoto,
     ): AltaViatico = api.crear(
         montoSolicitado = texto(importe(centavos)),
         motivo = texto(motivo.trim()),
         categoria = categoria?.trim()?.takeIf { it.isNotEmpty() }?.let { texto(it) },
-        actividadId = actividadId?.takeIf { it > 0L }?.let { texto(it.toString()) },
+        actividadId = null,
         projectId = null,
         vehicleId = null,
         ticketEvidencia = parteFoto(ticket, "ticket.jpg"),
+        destino = texto(destino.destino.clave),
+        proyectoId = destino.proyectoId?.let { texto(it.toString()) },
+        servicioClienteId = destino.servicioClienteId?.let { texto(it.toString()) },
+        foraneo = texto(destino.foraneo.toString()),
     ).alta()
 
     /**
