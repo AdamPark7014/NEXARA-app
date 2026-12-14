@@ -2,6 +2,19 @@
 
 > **Nexara Piloto (lo que se está construyendo desde el 27-11-2026):** antes de seguir, lee `docs/PILOTO-MANUAL-DE-TRABAJO.md` (cómo se trabaja: método, comandos, decisiones de Adam, estado y qué sigue) y `docs/PILOTO.md` (qué hace cada pieza y sus interruptores).
 
+- **13-12 18:40 México / 00:40 UTC 14-12 (claude-code, hilo «Pulir los procesos con IA», clon `C:\dev\temporal\nexara-ia`): segunda tanda de ahorro y calidad de IA. Solo API, SIN DESPLEGAR (Adam: esperar a que todo llegue a 10). Sin migraciones.**
+  - `09964d937` viático: el tipo del ticket sale por reglas (litros → gasolina; caseta, estacionamiento, hotel, comida por palabras) antes que por la IA; ya no se voltea.
+  - `18e974f67` factura con IA: esquema estricto; desde una cotización se arma por código sin IA; la tasa 0 % ya no se vuelve 16.
+  - `ef65fa2e2` póliza: la IA elige solo entre las cuentas de gasto hoja de la empresa (enum); en producción aún no hay catálogo, corre el modo anterior.
+  - `10bd5d678` Asignar con IA: con varios proyectos del cliente propone el último usado con ese cliente (prod 120 días: 28 de 29) y avisa.
+  - `075b65dad` subtipos escritos a mano se guardan en su forma oficial (`subtipoCanonico`).
+  - `53672b657` CCTV: lectura de ficha y digitalizar croquis guardan 24 h por empresa + SHA-256 (no se paga dos veces).
+  - `ce5926bc9` `configuracionPensamiento`: Opus 5.5 / Fable / Mythos ya no reciben `thinking: disabled` (400).
+  - Pruebas en clon limpio: tsc 0 errores; jest completo 708/718 suites, las 10 rojas eran tiempo agotado por carga de la laptop y pasan solas en banda (17 suites, 279 pruebas).
+  - Nota: `C:\dev\apps\NEXARA-app\node_modules` perdió `@nestjs/passport`; ahí 26 suites no arrancan. No es del código.
+  - Pendiente: borrador editable de la minuta (toca web), revisión con veredicto por regla (IA-07), acta/triage sin uso (IA-08), lab con companyId 0, eval de cotizar.
+  - Plataformas: API hecho. Web, Android, iOS no aplican: los campos nuevos (`tipo`, `concepto`, avisos, proyecto propuesto) llegan en respuestas que ya pintan.
+
 - **13-12 17:07 México / 23:07 UTC (claude-code, hilo «Pulir los procesos con IA»): Asignar con IA y Complejidad gastan menos IA y leen mejor los datos. Solo API, SIN DESPLEGAR (Adam: esperar a que todo llegue a 10). Sin migraciones.**
   - Adam: «gastar la menor cantidad posible de IA… no sacrifiques calidad… sé súper riguroso… que casi no utilice IA».
   - Costo medido en la puerta (13-11 a 13-12): NEXARA US$0.78; 82 % es la minuta con Sonnet (12 llamadas). Diagnóstico: `C:\dev\datos\proyectos-claude\nexara\ia-diagnostico-2026-12-13.md`.
