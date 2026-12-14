@@ -11,7 +11,6 @@ import DataTable, { Tag, Money, PersonCell, type Column } from "@/components/ui/
 import InlineAlert from "@/components/ui/InlineAlert";
 import Modal from "@/components/ui/Modal";
 import { FormField, FormGrid } from "@/components/ui/FormField";
-import HrModuleRail from "@/components/hr/HrModuleRail";
 import { SkeletonList } from "@/components/PageState";
 import { useUser } from "@/components/UserContext";
 import { useHrManagementGuard } from "@/lib/useHrManagementGuard";
@@ -450,7 +449,6 @@ export default function FinesPage() {
       />
       <PestanasPersonas grupo="incidencias" activa="sanciones" />
 
-      <HrModuleRail />
 
       {loaded && loadError && (
         <InlineAlert

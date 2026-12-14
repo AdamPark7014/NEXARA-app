@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import HrModuleRail from "@/components/hr/HrModuleRail";
 import PageHeader from "@/components/ui/PageHeader";
 import PestanasPersonas from "@/components/personas/PestanasPersonas";
 import DataTable, { PersonCell, type Column } from "@/components/ui/DataTable";
@@ -274,7 +273,6 @@ export default function HrIncidenciasPage() {
       />
       <PestanasPersonas grupo="incidencias" activa="bitacora" />
 
-      <HrModuleRail />
 
       <div className={s.semana}>
         <Field label="Semana" hint="Se toma el lunes de la semana que elijas.">
