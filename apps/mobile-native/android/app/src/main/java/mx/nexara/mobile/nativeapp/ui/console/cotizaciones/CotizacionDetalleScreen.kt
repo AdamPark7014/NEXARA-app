@@ -209,17 +209,8 @@ fun CotizacionDetalleScreen(
 /** Lo que le toca decidir aquí a quien la mira. */
 @Composable
 internal fun AccionDeCotizacion(accion: CotizacionesRules.Accion, onAbrir: () -> Unit) {
-    MoreTarjeta {
-        Text(
-            when (accion) {
-                CotizacionesRules.Accion.MARCAR_ENVIADA ->
-                    "¿Ya la enviaste? Dinos cómo salió: con eso le damos seguimiento y te avisamos antes de que venza."
-                CotizacionesRules.Accion.APROBAR ->
-                    "Ya salió al cliente. Si la aceptó, márcala como ganada."
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = NxColors.Slate,
-        )
+    // Capataz 13-12: sin tarjeta ni párrafo de relleno; el botón dice qué hacer.
+    Column {
         MoreBoton(
             onClick = onAbrir,
             modifier = Modifier.fillMaxWidth(),
@@ -463,7 +454,6 @@ internal fun BotonDePdf(
                 Text("PDF interno")
             }
         }
-        Text("El interno trae costo y margen: es solo para ti.", style = MaterialTheme.typography.bodySmall, color = NxColors.Muted)
         if (error != null) {
             NxErrorBlock(error, onRetry = { onDescartarError(); onAbrir() })
         }

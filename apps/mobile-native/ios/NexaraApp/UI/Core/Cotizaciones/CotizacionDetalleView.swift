@@ -114,6 +114,7 @@ struct CotizacionDetalleView: View {
             PDFViewerScreen(title: pdf.titulo, data: pdf.data)
                 .nxBrandNavBar(title: pdf.titulo, showsBell: false)
         }
+        .toolbar { menuDePdf }
         .avisoSnackbar($aviso)
         // Hoja única del sistema: «Cancelar» a la izquierda, la acción a la derecha (apagada hasta elegir, y
         // dice por qué) y la selección VISIBLE con paloma.
@@ -348,6 +349,13 @@ struct CotizacionDetalleView: View {
 
         if botones.pdfEsPrincipal {
             bloqueDePdf(pdfEsPrincipal: true)
+        } else if let errorPdf {
+            // El PDF se pidió desde el menú de la barra y falló: el aviso con «Reintentar» queda a la vista.
+            NxErrorBlock(message: errorPdf, onRetry: {
+                self.errorPdf = nil
+                let interno = ultimoPdfInterno
+                Task { await bajarPdf(interno: interno) }
+            })
         }
 
         // Secciones de la ficha con pestañas subrayadas, igual que el detalle de una actividad (revisión estricta
@@ -365,9 +373,34 @@ struct CotizacionDetalleView: View {
         )
 
         contenido(cotizacion, botones: botones)
+    }
 
-        if !botones.pdfEsPrincipal {
-            bloqueDePdf(pdfEsPrincipal: false)
+    /// Capataz 13-12: los dos PDF ya no van como dos botones grandes al pie; están en el menú «PDF» de la barra.
+    /// Si no hay nada que decidir, el PDF final sigue siendo el botón principal de arriba.
+    @ToolbarContentBuilder
+    private var menuDePdf: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if cotizacion != nil {
+                Menu {
+                    Button { Task { await bajarPdf(interno: false) } } label: {
+                        Label("PDF final", systemImage: "doc.richtext")
+                    }
+                    Button { Task { await bajarPdf(interno: true) } } label: {
+                        Label("PDF interno (costo y margen)", systemImage: "lock.doc")
+                    }
+                } label: {
+                    if descargandoPdf {
+                        ProgressView()
+                    } else {
+                        Text("PDF")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(NxColors.brandText)
+                    }
+                }
+                .disabled(descargandoPdf)
+                .accessibilityLabel("PDF de la cotización")
+                .accessibilityIdentifier("cotizacion-menu-pdf")
+            }
         }
     }
 
@@ -439,9 +472,10 @@ struct CotizacionDetalleView: View {
             NxAgrupada(titulo: "Otras acciones") {
                 ForEach(Array(lista.enumerated()), id: \.element.id) { indice, accion in
                     if indice > 0 { NxAgrupadaDivisor() }
+                    // Sin subtítulo: «Pasar a un compañero» o «Descartar» se entienden solos (capataz 13-12).
                     NxFila(
                         titulo: accion.titulo,
-                        subtitulo: accion.subtitulo,
+                        subtitulo: nil,
                         tituloColor: accion.esDestructiva ? NxColors.dangerText : NxColors.fg,
                         chevron: false,
                         onClick: { abrir(accion) },
@@ -559,22 +593,15 @@ struct CotizacionDetalleView: View {
     @ViewBuilder
     private func acciones(_ cotizacion: CotizacionDetalle) -> some View {
         if hayAccion(cotizacion) {
-            MoreTarjeta {
+            // Capataz 13-12: sin título ni párrafo de relleno; el botón dice qué hacer. Una sola acción llena.
+            VStack(alignment: .leading, spacing: 8) {
                 if CotizacionesRules.puedeMarcarEnviada(cotizacion) {
-                    Text("¿Ya la enviaste?")
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .accessibilityAddTraits(.isHeader)
                     if let faltas = CotizacionesRules.textoFaltas(cotizacion) {
                         Text(faltas)
                             .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
+                            .foregroundStyle(NxColors.warningText)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Text("Dinos cómo salió: con eso le damos seguimiento y te avisamos antes de que venza.")
-                            .font(NxType.bodySmall)
-                            .foregroundStyle(NxColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
                         NxPrimaryButton(actuando ? "Enviando…" : "Marcar como enviada", loading: actuando) {
                             errorAccion = nil
                             medioElegido = nil
@@ -582,27 +609,21 @@ struct CotizacionDetalleView: View {
                         }
                     }
                 } else {
-                    Text("Ya salió: ¿en qué terminó?")
-                        .font(NxType.titleSmall)
-                        .foregroundStyle(NxColors.fg)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Marca lo que respondió el cliente.")
-                        .font(NxType.bodySmall)
-                        .foregroundStyle(NxColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    NxPrimaryButton(actuando ? "Guardando…" : "La ganamos", loading: actuando) {
-                        errorAccion = nil
-                        medioAceptado = nil
-                        hoja = .comoAcepto
-                    }
-                    .accessibilityIdentifier("cotizacion-la-ganamos")
-                    if CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).puedePerder {
-                        NxSecondaryButton("La perdimos", enabled: !actuando, fullWidth: true, tint: NxColors.dangerText) {
+                    HStack(spacing: 8) {
+                        NxPrimaryButton(actuando ? "Guardando…" : "La ganamos", loading: actuando) {
                             errorAccion = nil
-                            motivoElegido = nil
-                            hoja = .porQueSePerdio
+                            medioAceptado = nil
+                            hoja = .comoAcepto
                         }
-                        .accessibilityIdentifier("cotizacion-la-perdimos")
+                        .accessibilityIdentifier("cotizacion-la-ganamos")
+                        if CotizacionEtapasRules.botones(cotizacion, esDireccion: esDireccion).puedePerder {
+                            NxSecondaryButton("La perdimos", enabled: !actuando, fullWidth: true, tint: NxColors.dangerText) {
+                                errorAccion = nil
+                                motivoElegido = nil
+                                hoja = .porQueSePerdio
+                            }
+                            .accessibilityIdentifier("cotizacion-la-perdimos")
+                        }
                     }
                 }
                 if let errorAccion {
@@ -906,7 +927,7 @@ private struct BotonesDePdf: View {
                 )
             }
 
-            NxSecondaryButton("PDF interno (costo y margen)", enabled: !descargando, fullWidth: true, action: onAbrirInterno)
+            // El interno (costo y margen) vive en el menú «PDF» de la barra.
 
             if let error {
                 NxErrorBlock(message: error, onRetry: onReintentar)
