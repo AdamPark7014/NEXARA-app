@@ -23,8 +23,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto; /* en la tira que se desliza (teléfono) la pestaña no se encoge: su texto se saldría */
   gap: 8px;
-  min-height: 38px;
+  min-height: 36px;
   margin-bottom: -1px;
   padding: 0 2px;
   border: 0;
@@ -64,6 +65,8 @@
 
   @media (pointer: coarse) {
     min-height: var(--ui-touch-min);
+    min-width: var(--ui-touch-min);
+    justify-content: center;
   }
 }
 

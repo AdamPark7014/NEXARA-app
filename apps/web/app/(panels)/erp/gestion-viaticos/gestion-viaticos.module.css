@@ -11,13 +11,19 @@
   color: var(--ui-fg);
 }
 
+/* Sin esto la tira de pestañas (que se desliza en el teléfono) ensancha la página y corta las tarjetas a la derecha. */
+.page > * {
+  min-width: 0;
+}
+
 /* ── Botones ── */
 .boton,
+.tonal,
 .primario {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 16px;
   border-radius: var(--ui-radius-md);
   font: inherit;
@@ -48,13 +54,33 @@
   background: var(--ui-brand-hover);
 }
 
+/* Acción de cada renglón: tonal, para que la única principal de la pantalla sea «Asignar viático». */
+.tonal {
+  border: 1px solid transparent;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+.tonal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-brand) 18%, var(--ui-surface));
+}
+
+.boton:active:not(:disabled),
+.tonal:active:not(:disabled),
+.primario:active:not(:disabled) {
+  transform: scale(0.98);
+  filter: brightness(0.92);
+}
+
 .boton:disabled,
+.tonal:disabled,
 .primario:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
 .boton:focus-visible,
+.tonal:focus-visible,
 .primario:focus-visible,
 .etapa:focus-visible,
 .etapaActiva:focus-visible,
@@ -64,12 +90,11 @@
 }
 
 /* ── Filtro por etapa ── */
+/* Las etapas bajan de renglón en vez de deslizarse de lado (capataz: nada se corta a 390). */
 .etapas {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--ui-s2);
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
 }
 
 .etapa,
@@ -79,8 +104,8 @@
   align-items: baseline;
   column-gap: var(--ui-s2);
   flex: 0 0 auto;
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: 32px;
+  padding: 4px 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-surface);
@@ -110,7 +135,7 @@
 
 .etapaDetalle {
   grid-column: 1 / -1;
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
   font-variant-numeric: tabular-nums;
 }
@@ -189,7 +214,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-2);
 }
 
@@ -229,7 +254,7 @@
 }
 
 .motivo {
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -243,7 +268,7 @@
 }
 
 .fecha {
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   font-weight: 400;
   color: var(--ui-fg-3);
 }
@@ -304,7 +329,7 @@
 
 .campo select,
 .campo input {
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--ui-border-strong);
   border-radius: var(--ui-radius-md);
@@ -425,8 +450,31 @@
   }
 
   .acciones .primario,
+  .acciones .tonal,
   .acciones .boton {
     flex: 1 1 0;
+  }
+}
+
+/* En el teléfono todo control mide 44 px (Apple HIG) y el texto de cuerpo 14 px. */
+@media (max-width: 900px) {
+  .boton,
+  .tonal,
+  .primario,
+  .etapa,
+  .etapaActiva,
+  .campo select,
+  .campo input {
+    min-height: 44px;
+  }
+
+  .destino,
+  .motivo,
+  .fecha,
+  .etapaDetalle,
+  .etapaTitulo,
+  .enlace {
+    font-size: var(--ui-fs-body);
   }
 }
 
@@ -460,5 +508,13 @@
   .renglonCorto {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* Teléfono: las etapas en dos columnas parejas (cifras cortas), no tres tarjetas apretadas. */
+@media (max-width: 640px) {
+  .etapas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

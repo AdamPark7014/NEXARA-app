@@ -101,13 +101,15 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-almacen',
     'erp-clients',
     'erp-contabilidad',
-    // Centro de control (29-11): solo el super admin; ningún otro rol lo tiene (prueba de abajo).
     'erp-control',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'executive',
@@ -182,7 +184,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'users',
     'viatics-admin',
     'warehouse',
-
   ],
   ceo: [
     'approvals',
@@ -217,9 +218,12 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-contabilidad',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'executive',
@@ -294,7 +298,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'users',
     'viatics-admin',
     'warehouse',
-
   ],
   arquitecto: [
     'approvals',
@@ -309,6 +312,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-almacen',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
     'erp-proyectos',
@@ -356,7 +360,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'pizarra',
     'reuniones',
     'supervision',
-
   ],
   dir_operaciones: [
     'approvals',
@@ -379,9 +382,11 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-almacen',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'executive',
@@ -434,7 +439,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'reuniones',
     'supervision',
     'warehouse',
-
   ],
   dir_admin: [
     'approvals',
@@ -468,9 +472,12 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-contabilidad',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
+    'erp-operativo',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'executive',
@@ -499,7 +506,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'users',
     'viatics-admin',
     'warehouse',
-
   ],
   coord_admin: [
     'approvals',
@@ -525,9 +531,11 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-contabilidad',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'expenses-admin',
@@ -553,7 +561,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'users',
     'viatics-admin',
     'warehouse',
-
   ],
   administrativo: [
     'approvals',
@@ -572,8 +579,10 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-almacen',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-videovigilancia',
     'expenses-admin',
     'gestion-viaticos',
@@ -588,7 +597,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'supervision',
     'viatics-admin',
     'warehouse',
-
   ],
   coord_operaciones: [
     'approvals',
@@ -601,9 +609,11 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'erp-almacen',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
     'erp-proyectos',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'integra-access',
@@ -649,7 +659,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'pizarra',
     'reuniones',
     'supervision',
-
   ],
   ing_campo: [
     'asistencias',
@@ -657,8 +666,10 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'calendar',
     'chat',
     'documents',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
+    'erp-servicios',
     'erp-vehiculos',
     'lunch-breaks',
     'my-profile',
@@ -680,8 +691,10 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'chat',
     'crm-quotes',
     'documents',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
+    'erp-servicios',
     'erp-vehiculos',
     'integra-access',
     'integra-alarms',
@@ -726,8 +739,10 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'documents',
     'erp-costos',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
+    'erp-servicios',
     'erp-vehiculos',
     'erp-videovigilancia',
     'integra-access',
@@ -763,7 +778,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'pizarra',
     'reuniones',
     'supervision',
-
   ],
   coord_ventas: [
     'approvals',
@@ -788,6 +802,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'dashboard',
     'documents',
     'erp-cotizaciones',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
     'erp-proyectos',
@@ -803,7 +818,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'studio-contacts',
     'studio-leads',
     'supervision',
-
   ],
   vendedor: [
     'attendance',
@@ -893,6 +907,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'dashboard',
     'documents',
     'employee-payments',
+    'erp-documentos',
     'erp-herramientas',
     'erp-organigrama',
     'erp-vehiculos',
@@ -910,7 +925,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'reuniones',
     'supervision',
     'viatics-admin',
-
   ],
   contabilidad: [
     'approvals',
@@ -925,6 +939,7 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'employee-payments',
     'erp-contabilidad',
     'erp-costos',
+    'erp-documentos',
     'erp-organigrama',
     'erp-proyectos',
     'expenses-admin',
@@ -938,7 +953,6 @@ const EXPECTED_MODULES: Record<RoleKey, string[]> = {
     'pizarra',
     'reuniones',
     'viatics-admin',
-
   ],
   cliente: [
     'integra-access',

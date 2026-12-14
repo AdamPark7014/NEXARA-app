@@ -95,6 +95,7 @@ describe("el menú de cada persona", () => {
     expect(menu("ing_campo")).toEqual({
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia"],
+      "Clientes y obra": ["Servicios", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Reuniones"],
       Personas: ["Organigrama"],
     });
@@ -108,7 +109,7 @@ describe("el menú de cada persona", () => {
     expect(menu("administrativo", ORG_EMAILS.daniela)).toEqual({
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia"],
-      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseño de cámaras"],
+      "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Documentos"],
       Recursos: ["Almacén", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Facturar"],
       Personas: ["Organigrama"],
@@ -119,7 +120,7 @@ describe("el menú de cada persona", () => {
     expect(menu("coord_operaciones", ORG_EMAILS.david)).toEqual({
       Inicio: ["Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseño de cámaras"],
+      "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
       Personas: ["Organigrama"],
     });
@@ -129,7 +130,7 @@ describe("el menú de cada persona", () => {
     expect(menu("ceo")).toEqual({
       Inicio: ["Inicio", "Chat"],
       Trabajo: ["Actividades", "Asistencia", "Desempeño"],
-      "Clientes y obra": ["Clientes", "Cotizaciones", "Proyectos", "Diseño de cámaras"],
+      "Clientes y obra": ["Clientes", "Servicios", "Cotizaciones", "Proyectos", "Diseño de cámaras", "Operativo", "Documentos"],
       Recursos: ["Vehículos", "Herramientas", "Almacén", "Reuniones"],
       Dinero: ["Viáticos y gastos", "Nómina y pagos", "Facturar"],
       Personas: ["Usuarios", "Incidencias y sanciones", "Organigrama"],

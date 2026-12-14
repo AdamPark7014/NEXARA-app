@@ -6,12 +6,14 @@
   bottom: calc(var(--nx-tabbar-alto, env(safe-area-inset-bottom, 0px)) + 20px);
   width: 56px;
   height: 56px;
-  border: 0;
+  border: 1px solid var(--ui-border, #e2e8f0);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ui-primary, #1d4ed8);
-  color: var(--ui-on-primary, #fff);
+  /* Botón de superficie (14-12-2026): el chat flota en todas las pantallas y no debe competir con la acción
+     principal de cada una (capataz, un solo primario por pantalla). */
+  background: var(--ui-surface, #fff);
+  color: var(--ui-brand-text, var(--ui-primary, #1d4ed8));
   box-shadow: var(--ui-elev-pop, 0 8px 24px rgba(15, 23, 42, 0.24));
   cursor: pointer;
   transition: transform 0.15s ease;

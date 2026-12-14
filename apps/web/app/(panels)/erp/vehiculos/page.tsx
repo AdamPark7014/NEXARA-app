@@ -159,7 +159,7 @@ export default function VehiculosEstatusPage() {
                     </button>
                     <button
                       type="button"
-                      className={styles.primarioBoton}
+                      className={styles.tonal}
                       disabled={ocupado === s.id}
                       onClick={() => actuar(s.id, () => decidirSolicitudVehiculo(s.id, "approve"), `Aprobada la solicitud de ${s.persona.nombre}`)}
                     >
@@ -283,7 +283,7 @@ function Tarjeta(p: {
             </button>
           ) : null}
           {p.gestiona && v.estado === "DISPONIBLE" ? (
-            <button type="button" className={styles.primarioBoton} disabled={p.ocupado} onClick={p.onPrestar}>
+            <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={p.onPrestar}>
               Prestar
             </button>
           ) : null}

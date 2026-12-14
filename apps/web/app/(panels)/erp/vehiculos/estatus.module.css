@@ -11,13 +11,19 @@
   color: var(--ui-fg);
 }
 
+/* Sin esto la tira de pestañas (que se desliza en el teléfono) ensancha la página y corta las tarjetas a la derecha. */
+.page > * {
+  min-width: 0;
+}
+
 .boton,
+.tonal,
 .primario,
 .primarioBoton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 16px;
   border-radius: var(--ui-radius-md);
   font: inherit;
@@ -50,8 +56,27 @@
   background: var(--ui-brand-hover);
 }
 
+/* Acción de cada vehículo o solicitud: tonal, para que la única principal sea «Dar de alta». */
+.tonal {
+  border: 1px solid transparent;
+  background: var(--ui-brand-soft);
+  color: var(--ui-brand-text);
+}
+
+.tonal:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-brand) 18%, var(--ui-surface));
+}
+
+.boton:active:not(:disabled),
+.tonal:active:not(:disabled),
+.primario:active,
+.primarioBoton:active:not(:disabled) {
+  transform: scale(0.98);
+  filter: brightness(0.92);
+}
+
 .botonTexto {
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 8px;
   border: 0;
   background: none;
@@ -68,6 +93,7 @@
 }
 
 .boton:disabled,
+.tonal:disabled,
 .primarioBoton:disabled,
 .botonTexto:disabled {
   opacity: 0.55;
@@ -75,6 +101,7 @@
 }
 
 .boton:focus-visible,
+.tonal:focus-visible,
 .primario:focus-visible,
 .primarioBoton:focus-visible,
 .botonTexto:focus-visible,
@@ -114,7 +141,7 @@ a.fuerte:hover {
 }
 
 .meta {
-  font-size: var(--ui-fs-meta);
+  font-size: var(--ui-fs-label);
   color: var(--ui-fg-3);
   overflow-wrap: anywhere;
 }
@@ -379,5 +406,20 @@ a.fuerte:hover {
 
   .rejilla {
     grid-template-columns: 1fr;
+  }
+}
+
+/* En el teléfono todo control mide 44 px (Apple HIG) y el texto de cuerpo 14 px. */
+@media (max-width: 900px) {
+  .boton,
+  .tonal,
+  .primario,
+  .primarioBoton,
+  .botonTexto {
+    min-height: 44px;
+  }
+
+  .meta {
+    font-size: var(--ui-fs-body);
   }
 }

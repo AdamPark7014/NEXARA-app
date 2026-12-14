@@ -265,7 +265,7 @@ function Renglon(p: {
             <button type="button" className={styles.boton} disabled={p.ocupado} onClick={p.onRechazar}>
               Rechazar
             </button>
-            <button type="button" className={styles.primario} disabled={p.ocupado} onClick={p.onAprobar}>
+            <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={p.onAprobar}>
               Aprobar
             </button>
           </>
@@ -282,7 +282,7 @@ function Renglon(p: {
                 if (file) p.onPagar(file);
               }}
             />
-            <button type="button" className={styles.primario} disabled={p.ocupado} onClick={() => input.current?.click()}>
+            <button type="button" className={styles.tonal} disabled={p.ocupado} onClick={() => input.current?.click()}>
               Pagar y subir comprobante
             </button>
           </>
@@ -541,7 +541,7 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
                   </button>
                   <button
                     type="button"
-                    className={styles.primario}
+                    className={styles.tonal}
                     disabled={ocupado === f.entidadId}
                     onClick={() => actuar(f.entidadId, () => revisarTicket(token, f.entidadId, { accion: "aprobar" }), "Ticket aprobado")}
                   >
@@ -587,7 +587,7 @@ function Tickets(p: { modo: "TICKETS" | "FACTURAR"; onAviso: (m: string) => void
                 </button>
                 <button
                   type="button"
-                  className={styles.primario}
+                  className={styles.tonal}
                   disabled={ocupado === t.id}
                   onClick={() => actuar(t.id, () => facturarTicket(token, t.id, { accion: "facturado" }), "Ticket facturado")}
                 >
